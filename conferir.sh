@@ -157,7 +157,7 @@ if command -v python3 >/dev/null 2>&1; then
       fi
     done
   else
-    pulado "tests/motor_*.py (numpy/scipy/pandas/statsmodels ausentes no python3)"
+    pulado "tests/motor_*.py (numpy/scipy/pandas/statsmodels ausentes; instale com: pip install -r tests/requirements-motor.txt)"
   fi
 fi
 

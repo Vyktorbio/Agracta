@@ -41,12 +41,19 @@ biblioteca. Desde a onda 1 o `conferir.sh` roda os `motor_*.py` quando encontra 
 bibliotecas, e falha vira `NÃO SUBA` — então o primeiro PR depois desta auditoria
 reprova sem ter mexido em nada.
 
-Agravante: o passo seguinte do workflow, `for t in tests/motor_*.py; do …; done`,
-só devolve o código de saída do **último** teste. Uma falha no meio passa calada.
+(Uma primeira versão desta auditoria dizia que o laço `for t in tests/motor_*.py`
+do workflow escondia falhas do meio. Não esconde: o Actions roda `bash -e`, que
+para no primeiro erro.)
 
-**Correção:** fixar no CI as versões do `estatistica/pyodide/` (Python 3.12) e trocar
-o laço por um que pare no primeiro erro. Em separado, deixar `posthoc.py` compatível
-com as duas APIs, para a próxima troca de Pyodide não pegar de surpresa.
+**Corrigido nesta mesma branch:**
+- `tests/requirements-motor.txt` fixa as versões do `estatistica/pyodide/`. O CI
+  instala a partir dele, e o aviso de "pulado" do `conferir.sh` também aponta
+  para ele.
+- `posthoc.especificacao()` lê `design_info` (0.14) ou `model_spec` (0.15), e os
+  quatro motores que usavam o atributo direto (`posthoc`, `glmcount`,
+  `contrastes`, `mistos`) passaram a usá-la. Os 10 `motor_*.py` passam nas duas
+  versões. No Pyodide 0.14.2 o comportamento é o mesmo de antes, então nenhum
+  aparelho precisa da versão nova com urgência.
 
 ### A2. A senha do Painel Admin é uma chave-mestra no código público
 

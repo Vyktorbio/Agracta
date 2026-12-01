@@ -31,6 +31,22 @@ from scipy import stats
 from statsmodels.stats.multicomp import pairwise_tukeyhsd
 
 
+def especificacao(modelo):
+    """DesignInfo do patsy de um modelo ajustado por fórmula.
+
+    Aceita o modelo (``res.model``) ou os dados (``res.model.data``). O
+    statsmodels 0.14 (o do Pyodide embarcado) guarda em ``data.design_info``;
+    o 0.15 trocou o nome para ``data.model_spec``. Sem isto, o motor quebra no
+    dia em que o Pyodide subir de versão, e o CI quebrava já.
+    """
+    data = getattr(modelo, 'data', modelo)
+    for nome in ('design_info', 'model_spec'):
+        info = getattr(data, nome, None)
+        if info is not None:
+            return info
+    raise AttributeError('O modelo não guarda a especificação da fórmula (design_info/model_spec).')
+
+
 # --------------------------------------------------------------------------- #
 # Compact Letter Display (algoritmo insere-e-absorve, Piepho 2004)
 # --------------------------------------------------------------------------- #
@@ -104,7 +120,7 @@ def comparar_modelo(a, alfa=0.05, maior_melhor=True):
     for _, cel in celulas.iterrows():
         nome = ' × '.join(str(cel[f]) for f in fatores)
         linhas = [{**cel.to_dict(), **({'bloco': b} if b is not None else {})} for b in blocos]
-        design = patsy.build_design_matrices([modelo.model.data.design_info], pd.DataFrame(linhas))[0]
+        design = patsy.build_design_matrices([especificacao(modelo.model)], pd.DataFrame(linhas))[0]
         v = np.asarray(design).mean(axis=0)
         vetores[nome], medias[nome] = v, float(v @ beta)
         erros[nome] = float(np.sqrt(max(0, v @ cov @ v)))

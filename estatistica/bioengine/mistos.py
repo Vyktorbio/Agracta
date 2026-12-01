@@ -11,7 +11,7 @@ import patsy
 import statsmodels.formula.api as smf
 from statsmodels.regression.mixed_linear_model import MixedLMParams
 from scipy import stats
-from .posthoc import _ajuste_p, compact_letters
+from .posthoc import _ajuste_p, compact_letters, especificacao
 from . import diagnostics as diag
 from . import efeito
 
@@ -284,7 +284,7 @@ def analisar_misto(dados,papeis,opcoes):
     def vetor(t,tempo=None):
         grid=pd.DataFrame([{'trat':t,**({'tempo':d} if d is not None else {}),**({'local':l} if l is not None else {})}
                            for d in ([tempo] if tempo is not None else tempos) for l in locais])
-        return np.asarray(patsy.build_design_matrices([modelo.data.design_info],grid)[0]).mean(axis=0)
+        return np.asarray(patsy.build_design_matrices([especificacao(modelo)],grid)[0]).mean(axis=0)
     vet={t:vetor(t) for t in niveis}
     medias={t:float(v@beta) for t,v in vet.items()}
     ep={t:float(np.sqrt(v@inf.C@v)) for t,v in vet.items()}

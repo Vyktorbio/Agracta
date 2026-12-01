@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import patsy
 from scipy import stats, optimize
-from .posthoc import _ajuste_p
+from .posthoc import _ajuste_p, especificacao
 from . import efeito
 
 
@@ -49,7 +49,7 @@ def _vetores_modelo(a):
     for _, cel in df[fatores].drop_duplicates().sort_values(fatores).iterrows():
         nome = ' × '.join(str(cel[f]) for f in fatores)
         grid = pd.DataFrame([{**cel.to_dict(), **({'bloco': b} if b is not None else {})} for b in blocos])
-        vetores[nome] = np.asarray(patsy.build_design_matrices([modelo.model.data.design_info], grid)[0]).mean(axis=0)
+        vetores[nome] = np.asarray(patsy.build_design_matrices([especificacao(modelo.model)], grid)[0]).mean(axis=0)
     return vetores, beta, cov
 
 
