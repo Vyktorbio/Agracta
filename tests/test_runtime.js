@@ -179,7 +179,10 @@ try {
       data = {};
       ensureConfig();
       if (!data.__config) throw new Error("ensureConfig did not initialize __config");
-      if (data.__config.adminPassword !== '21ecaab54a2b091391b1fb10eaf969fabbee7cdad3724f3371ae4dc72b4dad0f') throw new Error("default password hash incorrect");
+      if ('adminPassword' in data.__config) throw new Error("o painel admin não tem mais senha: ensureConfig não pode criar adminPassword");
+      data.__config.adminPassword = 'legado'; ensureConfig();
+      if ('adminPassword' in data.__config) throw new Error("ensureConfig deve apagar a senha legada que ainda chega da nuvem");
+      data.__config.adminEmail = 'tecnico@agracta.com'; ensureConfig();
       if (data.__config.adminEmail !== 'machadovictorchaves@gmail.com') throw new Error("default admin email incorrect");
 
       // checkAccess saiu na 20a publicação: era o controle de acesso da época do
@@ -266,24 +269,34 @@ try {
       // 5. Config merge logic role priority (admin vs tech)
       var localConf = {
         data: {
-          __config: { adminEmail: 'machadovictorchaves@gmail.com', adminPassword: 'old', allowedUsers: [] }
+          __config: { adminEmail: 'machadovictorchaves@gmail.com', nota: 'old', allowedUsers: [] }
         }
       };
       var cloudConf = {
         data: {
-          __config: { adminEmail: 'machadovictorchaves@gmail.com', adminPassword: 'new', allowedUsers: [{ email: 't1@agracta.com', nome: 'Tech 1' }] }
+          __config: { adminEmail: 'machadovictorchaves@gmail.com', nota: 'new', allowedUsers: [{ email: 't1@agracta.com', nome: 'Tech 1' }] }
         }
       };
 
       // When admin merges, local wins
       _authUser = { email: 'machadovictorchaves@gmail.com' };
       var mergedAdmin = cloudMerge(localConf, cloudConf);
-      if (mergedAdmin.data.__config.adminPassword !== 'old') throw new Error("Admin local config should overwrite cloud config");
+      if (mergedAdmin.data.__config.nota !== 'old') throw new Error("Admin local config should overwrite cloud config");
 
       // When technician merges, cloud wins
       _authUser = { email: 't1@agracta.com' };
       var mergedTech = cloudMerge(localConf, cloudConf);
-      if (mergedTech.data.__config.adminPassword !== 'new') throw new Error("Tech local config should be overwritten by cloud config");
+      if (mergedTech.data.__config.nota !== 'new') throw new Error("Tech local config should be overwritten by cloud config");
+
+      // Um técnico que grave o próprio e-mail como adminEmail na nuvem não passa
+      // a vencer a mescla: quem decide é a conta logada, não o dado sincronizado.
+      var cloudTomada = { data: { __config: { adminEmail: 't1@agracta.com', nota: 'da-nuvem', allowedUsers: [] } } };
+      var localTec = { data: { __config: { adminEmail: 't1@agracta.com', nota: 'do-tecnico', allowedUsers: [] } } };
+      _authUser = { email: 't1@agracta.com' };
+      window._adminUnlocked = true;
+      var mergedTomada = cloudMerge(localTec, cloudTomada);
+      window._adminUnlocked = false;
+      if (mergedTomada.data.__config.nota !== 'da-nuvem') throw new Error("adminEmail da nuvem ou painel destravado não podem dar prioridade de admin a um técnico");
     })()
   `);
   console.log("Comprehensive Application Audit Tests PASSED successfully.");

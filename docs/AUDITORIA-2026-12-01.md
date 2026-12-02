@@ -74,9 +74,13 @@ para no primeiro erro.)
 `politica` e portais só aceitam o e-mail do administrador no token. O impacto fica no
 que o próprio app decide no aparelho (`allowedUsers`, `delUsers`, telas do painel).
 
-**Correção:** autoridade de admin só pelo e-mail da sessão (o `isAdmin()` já faz
-isso); tirar o hash fixo, as senhas antigas e o atalho do hash; parar de usar
-`adminEmail` da nuvem como critério na mescla.
+**Corrigido em 02/12/2026 (app.js v244, agracta-app-v401):** o painel abre só para
+a conta do administrador, sem senha. Saíram o hash fixo, as senhas antigas, o
+atalho do hash, o bloco de configuração da senha e a função `sha256`. A senha
+legada que ainda chegar da nuvem é apagada, o `adminEmail` ficou fixo e a mescla
+de `__config` decide pela conta logada. O teste é `tests/test_admin_sem_senha.js`.
+Como a senha antiga continua no histórico do git, se ela for usada em outro lugar,
+deve ser trocada lá.
 
 ### A3. Publicação direta no `main`, sem passar pelo CI
 

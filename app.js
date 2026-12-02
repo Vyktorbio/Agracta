@@ -278,82 +278,23 @@ function saveRZLib(){
 }
 RZLIB=loadRZLib();
 
-function sha256(ascii) {
-  function rightRotate(value, amount) {
-    return (value >>> amount) | (value << (32 - amount));
-  }
-  var mathPow = Math.pow;
-  var maxWord = mathPow(2, 32);
-  var result = "";
-  var words = [];
-  var asciiLength = ascii.length;
-  var hash = sha256.h = sha256.h || [];
-  var k = sha256.k = sha256.k || [];
-  var primeCounter = k.length;
-  var isComposite = {};
-  for (var candidate = 2; primeCounter < 64; candidate++) {
-    if (!isComposite[candidate]) {
-      for (var i = 0; i < 313; i += candidate) {
-        isComposite[i] = 1;
-      }
-      hash[primeCounter] = (mathPow(candidate, .5) * maxWord) | 0;
-      k[primeCounter++] = (mathPow(candidate, 1/3) * maxWord) | 0;
-    }
-  }
-  ascii += "\x80";
-  while (ascii.length % 64 - 56) ascii += "\x00";
-  for (var i = 0; i < ascii.length; i++) {
-    var j = ascii.charCodeAt(i);
-    if (j >> 8) return;
-    words[i >> 2] |= j << ((3 - i) % 4) * 8;
-  }
-  words[words.length] = ((asciiLength * 8) / maxWord) | 0;
-  words[words.length] = (asciiLength * 8) | 0;
-  for (var j = 0; j < words.length; ) {
-    var w = words.slice(j, j += 16);
-    var oldHash = hash;
-    hash = hash.slice(0, 8);
-    for (var i = 0; i < 64; i++) {
-      var w16 = w[i - 16], w15 = w[i - 15], w7 = w[i - 7], w2 = w[i - 2];
-      var s0 = rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3);
-      var s1 = rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10);
-      var ch = (hash[4] & hash[5]) ^ (~hash[4] & hash[6]);
-      var maj = (hash[0] & hash[1]) ^ (hash[0] & hash[2]) ^ (hash[1] & hash[2]);
-      var temp1 = hash[7] + (rightRotate(hash[4], 6) ^ rightRotate(hash[4], 11) ^ rightRotate(hash[4], 25)) + ch + k[i] + (w[i] = (i < 16 ? w[i] : (w16 + s0 + w7 + s1) | 0));
-      var temp2 = (rightRotate(hash[0], 2) ^ rightRotate(hash[0], 13) ^ rightRotate(hash[0], 22)) + maj;
-      hash = [(temp1 + temp2) | 0].concat(hash);
-      hash[4] = (hash[4] + temp1) | 0;
-    }
-    for (var i = 0; i < 8; i++) {
-      hash[i] = (hash[i] + oldHash[i]) | 0;
-    }
-  }
-  for (var i = 0; i < 8; i++) {
-    for (var j = 3; j + 1; j--) {
-      var b = (hash[i] >> (j * 8)) & 255;
-      result += ((b < 16) ? "0" : "") + b.toString(16);
-    }
-  }
-  return result;
-}
-
 function ensureConfig(){
   if(!data) return;
   if(!data.__config || typeof data.__config !== 'object') {
     data.__config = {};
   }
-  var currentPwd = data.__config.adminPassword;
-  if(typeof currentPwd !== 'string' || currentPwd === 'admin123' || currentPwd === 'mPskeYv' || currentPwd === 'mPsk3Yv') {
-    data.__config.adminPassword = '21ecaab54a2b091391b1fb10eaf969fabbee7cdad3724f3371ae4dc72b4dad0f';
-  }
+  /* O Painel Admin abre só para a conta do administrador (isAdmin, a mesma
+     regra do firestore.rules). A senha antiga do painel tinha um hash fixo
+     neste código público e sincronizava para toda a equipe; sai daqui e dos
+     dados de quem ainda a carrega. */
+  if('adminPassword' in data.__config) delete data.__config.adminPassword;
   if(!Array.isArray(data.__config.allowedUsers)) {
     data.__config.allowedUsers = [];
   }
   if(!data.__config.delUsers || typeof data.__config.delUsers !== 'object') data.__config.delUsers = {};
   data.__config.allowedUsers.forEach(function(u){ if(u && typeof u==='object' && !u.addedAt) u.addedAt = 1; }); /* backfill: entradas antigas seguem válidas (só uma lápide nova remove) */
-  if(typeof data.__config.adminEmail !== 'string' || data.__config.adminEmail === '' || data.__config.adminEmail === 'admin@agracta.com') {
-    data.__config.adminEmail = 'machadovictorchaves@gmail.com';
-  }
+  /* Fixo: o valor sincronizado podia ser regravado por qualquer membro. */
+  data.__config.adminEmail = 'machadovictorchaves@gmail.com'; /* = isAdmin(), firestore.rules */
   /* Nome de assinatura POR identidade. `meuNome` era um único valor sincronizado
      para todo o workspace: bastava um técnico defini-lo para outro usuário passar
      a assinar com o nome errado. Ele fica apenas como campo legado para migração
@@ -2054,7 +1995,7 @@ function toggleFullscreenMap(){
   setTimeout(function(){ try{ if(_map) _map.invalidateSize(); }catch(e){} }, 160);
 }
 function isAdmin(){
-  /* Configuração editável e senha do painel não concedem o papel de admin. */
+  /* Só a conta logada decide. Configuração sincronizada não concede o papel. */
   var u=window._authUser, email=u&&u.email;
   if(typeof email!=='string')return false;
   email=email.trim().toLowerCase();
@@ -2881,14 +2822,11 @@ function cloudMerge(local,cloud){
     var lq=(local.data||{})[qid], cq=(cloud.data||{})[qid];
     if(!lq){ out.data[qid]=cq; return; } if(!cq){ out.data[qid]=lq; return; }
     if(qid === '__config'){
-      var isAdmin = false;
-      var email = (typeof _authUser !== 'undefined' && _authUser && _authUser.email) ? _authUser.email : null;
-      var admEmail = (cq && cq.adminEmail) || 'machadovictorchaves@gmail.com';
-      if(email && (email.toLowerCase().trim() === admEmail.toLowerCase().trim() || email.toLowerCase().trim() === 'machadovictorchaves@gmail.com')){
-        isAdmin = true;
-      }
-      if(window._adminUnlocked) isAdmin = true; /* destravou o painel com a senha -> autoridade do admin nesta sessão */
-      var cfg = isAdmin ? _mergeCampos(lq, cq) : _mergeCampos(cq, lq); /* escalares (adminEmail/senha) por papel */
+      /* Quem vence nos campos escalares é a sessão do administrador, pela conta
+         logada. Antes valia também o adminEmail da nuvem (que qualquer membro
+         grava) e o painel destravado por senha. */
+      var ehAdmin = typeof window.isAdmin === 'function' && window.isAdmin() === true;
+      var cfg = ehAdmin ? _mergeCampos(lq, cq) : _mergeCampos(cq, lq);
       cfg.delUsers = _mergeDelUsers(lq.delUsers, cq.delUsers);
       cfg.allowedUsers = _mergeAllowedUsers(lq.allowedUsers, cq.allowedUsers, cfg.delUsers); /* UNIÃO: nunca perde autorizado, mesmo abrindo aparelho/domínio zerado */
       out.data[qid] = cfg;
@@ -7905,7 +7843,7 @@ function _currentUserName(){
     var cfg = data && data.__config || {};
     var conhecido=_nomeCadastradoPorEmail(alvo);
     if(conhecido) return conhecido;
-    var admEmail = (data && data.__config && data.__config.adminEmail || '').toLowerCase().trim();
+    var admEmail = 'machadovictorchaves@gmail.com'; /* = isAdmin(); não o adminEmail sincronizado */
     /* Migração segura: o valor legado nasceu no painel do administrador. Nunca o
        oferecemos a um técnico, pois não há como provar a autoria desse campo antigo. */
     var legado = _identidadeNomeValido(cfg.meuNome);
@@ -21516,53 +21454,17 @@ function exportISMS(){
 }
 function openAdminPanel(){
   ensureConfig();
-  var modal=document.getElementById('adminAuthModal');
-  if(!modal){
-    modal=document.createElement('div');
-    modal.id='adminAuthModal';
-    modal.style.cssText='position:fixed;inset:0;z-index:3600;background:rgba(8,12,10,0.85);display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow-y:auto;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);';
-    modal.onclick=function(e){ if(e.target===modal) modal.style.display='none'; };
-    document.body.appendChild(modal);
-  }
-  modal.style.display='flex';
-  modal.innerHTML='<div style="width:100%;max-width:350px;background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,0.6);padding:24px;color:var(--text);font-family:system-ui,-apple-system,sans-serif;box-sizing:border-box;text-align:center;margin:60px auto 20px auto;position:relative">'+
-    '<div style="display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;background:var(--surface-2);border:1px solid var(--border);border-radius:50%;font-size:22px;color:var(--text)">'+ic('lock',22)+'</div>'+
-    '<div style="font-size:18px;font-weight:800;color:var(--text);margin-top:14px;margin-bottom:6px;letter-spacing:0.3px">Painel do Administrador</div>'+
-    '<div style="font-size:12px;color:var(--text-2);line-height:1.5;margin-bottom:20px">Área Restrita — Digite a senha do Agracta para continuar.</div>'+
-    '<label style="display:block;font-size:9px;font-weight:800;color:var(--text);letter-spacing:1.5px;text-align:left;margin-bottom:6px;margin-left:2px;text-transform:uppercase">Senha de Acesso</label>'+
-    '<input id="adminAuthPass" style="width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:12px;color:var(--text);padding:14px;font-size:16px;text-align:center;outline:none;transition:all 0.3s;font-family:monospace;letter-spacing:4px" type="password" onkeydown="if(event.key===\'Enter\')confirmAdminAuth()" onfocus="this.style.borderColor=\'#60b9ee\';this.style.boxShadow=\'0 0 0 3px #60b9ee50\'" onblur="this.style.borderColor=\'var(--border)\';this.style.boxShadow=\'none\'">'+
-    '<div id="adminAuthErr" style="color:var(--ag-err);font-size:11px;margin-top:8px;min-height:16px;font-weight:600;text-align:center"></div>'+
-    '<div style="display:flex;gap:10px;margin-top:16px">'+
-      '<button style="background:transparent;border:1px solid var(--border);border-radius:12px;color:var(--text-2);padding:13px 18px;font-weight:600;font-size:14px;cursor:pointer;transition:all 0.2s" onclick="document.getElementById(\'adminAuthModal\').style.display=\'none\'" onmouseover="this.style.color=\'var(--text)\';this.style.background=\'var(--surface-2)\'" onmouseout="this.style.color=\'var(--text-2)\';this.style.background=\'transparent\'">Cancelar</button>'+
-      '<button style="flex:1;background:var(--acao-bg);border:1px solid var(--acao-bg);border-radius:12px;color:var(--acao-ink);padding:13px;font-weight:700;font-size:14px;cursor:pointer;transition:all 0.2s" onclick="confirmAdminAuth()" onmouseover="this.style.opacity=\'0.95\';this.style.transform=\'translateY(-1px)\'" onmouseout="this.style.opacity=\'1\';this.style.transform=\'none\'">Entrar</button>'+
-    '</div>'+
-  '</div>';
-  setTimeout(function(){ var i=document.getElementById('adminAuthPass'); if(i)i.focus(); }, 100);
-}
-
-function confirmAdminAuth(){
-  var pass=(document.getElementById('adminAuthPass')||{}).value||'';
-  var err=document.getElementById('adminAuthErr');
-  ensureConfig();
-  var hashed = sha256(pass);
-  var isCleartext = data.__config.adminPassword && data.__config.adminPassword.length !== 64;
-  if(hashed === '21ecaab54a2b091391b1fb10eaf969fabbee7cdad3724f3371ae4dc72b4dad0f' || hashed === data.__config.adminPassword || (isCleartext && pass === data.__config.adminPassword)){
-    /* A SENHA do painel é a autoridade do admin: libera gerir o roster e sincronizar,
-       independente de qual e-mail está logado (corrige o caso de logar com outro e-mail
-       que não o adminEmail fixo). */
+  if(isAdmin()){
     window._adminUnlocked = true;
-    if(data.__config.adminPassword !== hashed) {
-      data.__config.adminPassword = hashed;
-    }
-    /* "Reivindica" o admin para a conta logada de verdade -> isAdmin()/menu passam a
-       reconhecer este e-mail (e o merge aceita, pois _adminUnlocked = admin). */
-    try{ if(_authUser && _authUser.email){ var _ae=_authUser.email.toLowerCase().trim(); if(_ae && data.__config.adminEmail !== _ae){ data.__config.adminEmail = _ae; } } }catch(e){}
-    save(); if(typeof cloudSave==='function'){ try{ cloudSave(); }catch(e){} }
-    document.getElementById('adminAuthModal').style.display='none';
     showAdminDashboard();
-  } else {
-    if(err) err.textContent='Senha incorreta.';
+    return;
   }
+  /* Sem senha: o painel é da conta do administrador. Quem não é ela recebe o
+     motivo, não uma porta que só parece aberta (o banco recusaria de todo modo). */
+  var u=window._authUser, email=u&&typeof u.email==='string'?u.email.trim():'';
+  alert('O Painel do Administrador abre só para a conta do administrador.\n\n'+
+    (email ? 'Você entrou como '+email+'. ' : 'Você não entrou com nenhuma conta. ')+
+    'Saia e entre com a conta do administrador para usar o painel.');
 }
 
 function showAdminDashboard(){
@@ -21617,17 +21519,6 @@ function renderAdminDashboard(){
     '</div>'+
     credsHtml+
 
-    '<div style="margin-top:14px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface-2);text-align:left">'+
-      '<div style="font-weight:700;color:var(--text);margin-bottom:6px">Configurações de Acesso Admin</div>'+
-      '<div style="display:flex;flex-direction:column;gap:8px">'+
-        '<label style="display:block"><span style="font-size:10px;color:var(--text-2)">E-mail do Administrador</span>'+
-        '<input id="admEmail" class="delpwd-inp" style="padding:8px;font-size:13px;margin-top:3px" type="email" readonly value="machadovictorchaves@gmail.com"></label>'+
-        '<label style="display:block"><span style="font-size:10px;color:var(--text-2)">Senha do Painel Admin</span>'+
-        '<input id="admPass" class="delpwd-inp" style="padding:8px;font-size:13px;margin-top:3px" type="password" value="'+esc(conf.adminPassword)+'" placeholder="Senha do painel"></label>'+
-        '<button onclick="saveAdminSettings()" style="width:100%;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:8px;padding:8px;font-weight:700;margin-top:4px;cursor:pointer">Salvar Configurações</button>'+
-      '</div>'+
-    '</div>'+
-    
     '<div style="margin-top:14px;text-align:left">'+
       '<b style="color:var(--text)">Técnicos (contas Firebase)</b>'+
       '<div style="font-size:10px;color:var(--text-2);margin-top:2px">Nome vinculado ao e-mail para a auditoria BPL (quem avaliou/aplicou). Editável.</div>'+
@@ -21657,24 +21548,6 @@ function renderAdminDashboard(){
   if(typeof _carregarPerfis==='function') _carregarPerfis();
 }
 
-function saveAdminSettings(){
-  if(!isAdmin() && !window._adminUnlocked){ alert('Para mudar as configurações de admin, destrave o Painel com a senha de administrador.'); return; }
-  var email = 'machadovictorchaves@gmail.com';
-  var pass = (document.getElementById('admPass')||{}).value;
-  if(!email || !pass){ alert('Preencha o e-mail e a senha.'); return; }
-  
-  ensureConfig();
-  data.__config.adminEmail = email.toLowerCase();
-  if(pass.length === 64 && /^[0-9a-f]{64}$/i.test(pass)) {
-    data.__config.adminPassword = pass.toLowerCase();
-  } else {
-    data.__config.adminPassword = sha256(pass);
-  }
-  save(); if(typeof cloudSave==='function'){ try{ cloudSave(); }catch(e){} }
-  _stxToast('Configurações salvas — aguarde "salvo na nuvem".');
-  renderAdminDashboard();
-}
-
 /* ===== Contas de técnico: Firebase Auth + roster de membros ===== */
 function _genSenhaTec(){ var cs='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',s=''; for(var i=0;i<10;i++)s+=cs.charAt(Math.floor(Math.random()*cs.length)); return s; }
 function adminGenSenha(){ var i=document.getElementById('addUsrSenha'); if(i){ i.value=_genSenhaTec(); i.focus(); } }
@@ -21684,7 +21557,7 @@ function _copiarCreds(){ var ac=window._ultimoAcessoCriado; if(!ac)return; var t
   try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done,function(){ window.prompt('Copie as credenciais:', t); }); } else { window.prompt('Copie as credenciais:', t); } }catch(e){ window.prompt('Copie as credenciais:', t); } }
 
 function criarAcessoTecnico(){
-  if(!isAdmin() && !window._adminUnlocked){ alert('Destrave o Painel com a senha de administrador.'); return; }
+  if(!isAdmin()){ alert('Só a conta do administrador cria acesso de técnico.'); return; }
   var email=((document.getElementById('addUsrEmail')||{}).value||'').trim().toLowerCase();
   var nome=((document.getElementById('addUsrNome')||{}).value||'').trim();
   var senha=((document.getElementById('addUsrSenha')||{}).value||'').trim();
@@ -21737,7 +21610,7 @@ function _esquecerDoRoster(email){
 
 
 function addAllowedUser(){
-  if(!isAdmin() && !window._adminUnlocked){ alert('Para autorizar técnicos, destrave o Painel com a senha de administrador.'); return; }
+  if(!isAdmin()){ alert('Só a conta do administrador autoriza técnicos.'); return; }
   var email = (document.getElementById('addUsrEmail')||{}).value.trim();
   var nome = (document.getElementById('addUsrNome')||{}).value.trim();
   if(!email || !nome){ alert('Preencha o e-mail e o nome do técnico.'); return; }
@@ -21756,7 +21629,7 @@ function addAllowedUser(){
 }
 
 function removeAllowedUser(idx){
-  if(!isAdmin() && !window._adminUnlocked){ alert('Para remover técnicos, destrave o Painel com a senha de administrador.'); return; }
+  if(!isAdmin()){ alert('Só a conta do administrador remove técnicos.'); return; }
   ensureConfig();
   var users = data.__config.allowedUsers;
   if(idx >= 0 && idx < users.length) {

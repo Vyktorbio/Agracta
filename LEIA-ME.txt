@@ -1,3 +1,25 @@
+AGRACTA — PAINEL ADMIN SEM SENHA (CANDIDATA)     02/12/2026
+O PAINEL ABRE SO PARA A CONTA DO ADMINISTRADOR (AUDITORIA A2)
+
+O QUE MUDOU
+- O Painel do Administrador nao pede mais senha. Abre direto para quem entrou com machadovictorchaves@gmail.com; qualquer outra conta, ou sem login, recebe o aviso de que o painel e da conta do administrador e com qual conta entrou.
+- Saiu a senha do painel: o hash fixo no codigo (aceito sempre, mesmo depois de trocar a senha), as senhas antigas em texto, o campo que aceitava colar o proprio hash, o bloco "Configuracoes de Acesso Admin" e a funcao sha256 que so servia a isso.
+- A senha legada que ainda chegar da nuvem e apagada dos dados ao abrir. O adminEmail da configuracao fica fixo no do administrador.
+- Na mescla da configuracao entre aparelhos, quem vence nos campos escalares e a sessao do administrador pela conta logada. Antes valia tambem o adminEmail da nuvem (que qualquer membro grava) e o painel destravado por senha.
+- Nao muda o que o banco permite: firestore.rules ja so aceitava o e-mail do administrador para cadastros, papeis e portais.
+
+VERSOES
+app.js?v=244, pwa-update.js?v=6, sw.js?v=401, agracta-app-v401.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_admin_sem_senha.js.
+- Entrar com a conta do administrador: Menu > Painel Admin abre sem senha; criar e remover tecnico continuam funcionando.
+- Entrar com conta de tecnico: o Painel Admin mostra o aviso e nao abre.
+- Se a senha antiga do painel for usada em outro lugar, troque-a la: ela ficou publica no historico do repositorio.
+- Nao altera Firestore, regras, estudos nem dados de campo.
+
+----------------------------------------------------------------
+
 AGRACTA — LOCALIDADES NO GERENCIAR LOCAIS (CANDIDATA)     15/11/2026
 AGRUPAR LOCAIS JA SALVOS SOB UMA LOCALIDADE
 
