@@ -1,0 +1,9 @@
+# Versões que o app EMBARCA em estatistica/pyodide/ (Python 3.12). Os testes
+# tests/motor_*.py precisam rodar contra estas — e não contra a última do PyPI —
+# senão o portão testa uma biblioteca que nenhum aparelho usa. Ao trocar o
+# Pyodide, atualize esta lista junto.
+numpy==1.26.4
+scipy==1.12.0
+pandas==2.2.0
+statsmodels==0.14.2
+patsy==0.5.6

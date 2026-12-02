@@ -18,7 +18,7 @@ import statsmodels.api as sm
 import statsmodels.formula.api as smf
 
 from . import diagnostics as diag
-from .posthoc import compact_letters, _ajuste_p
+from .posthoc import compact_letters, _ajuste_p, especificacao
 
 
 def _linha(design_info, nivel, blocos=None):
@@ -103,7 +103,7 @@ def glm_contagem(resp, fator, alfa=0.05, bloco=None, maior_melhor=True):
             nota = (f"sobredispersão (φ={over['phi']:.2f}); usando quase-Poisson "
                     "(erros-padrão inflados)")
 
-    design_info = modelo.model.data.design_info
+    design_info = especificacao(modelo.model)
     dispersao = over["phi"] if (familia == "Poisson" and over["sobredisperso"]) else 1.0
     difere, comparacoes = _letras_por_contraste(modelo, niveis, design_info, alfa, dispersao, blocos)
     medias = _medias_preditas(modelo, niveis, design_info, np.exp, blocos)
