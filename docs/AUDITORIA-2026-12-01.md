@@ -135,6 +135,18 @@ até o mapa responder, para decidir o que vale adiar.
 - `clientPortals/{p}/reports/{r}`: qualquer membro ativo pode **apagar** relatório
   publicado.
 
+**Revisto em 03/12/2026:**
+- *E-mail:* corrigido. `memberPath()` e a leitura do próprio cadastro usam
+  `.lower()`. Os campos de autor (`por`, `enviadoPor`, `atualizadoPor`) passam por
+  `ehDaSessao()`, que compara sem diferenciar maiúsculas. Isso foi necessário
+  porque o app grava o histórico com o e-mail como veio e os eventos em
+  minúsculas. Teste no emulador: `tests/email-maiusculas-rules.cjs`.
+- *Relatório do portal:* mantido como está, de propósito. A atualização automática
+  (`integracoes-clientes.js`, `atualizarAutomaticamente`) roda no aparelho de
+  qualquer membro e apaga o relatório de um estudo que deixou de existir. Restringir
+  a exclusão ao administrador travaria essa atualização nos aparelhos dos técnicos.
+  Além disso, quem pode apagar já pode reescrever o conteúdo (`create, update`).
+
 ---
 
 ## BAIXA

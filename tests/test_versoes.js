@@ -115,7 +115,9 @@ ok(!/window\.openCloudHistory=function/.test(sync),'o sync não esconde mais o h
 const rules=fs.readFileSync('firestore.rules','utf8');
 ok(/match \/historico\/\{registro\}[\s\S]*allow update, delete: if false;/.test(rules),'histórico append-only');
 ok(/request\.resource\.data\.em == request\.time/.test(rules),'hora do servidor exigida');
-ok(/request\.resource\.data\.por == request\.auth\.token\.email/.test(rules),'autor da sessão exigido');
+ok(/ehDaSessao\(request\.resource\.data\.por\)/.test(rules)
+   && /function ehDaSessao\(valor\)\s*\{\s*return valor is string && valor\.lower\(\) == request\.auth\.token\.email\.lower\(\);/.test(rules),
+   'autor da sessão exigido (sem depender de maiúsculas)');
 ok(/function gravavelPelaRegraGenerica\(collection\) \{\s*return !\(collection in \[[^\]]*'historico'[^\]]*\]\)/.test(rules)
    && /allow create, update: if gravavelPelaRegraGenerica\(collection\)/.test(rules)
    && /allow delete: if gravavelPelaRegraGenerica\(collection\)/.test(rules),'a regra genérica não reabre o histórico');

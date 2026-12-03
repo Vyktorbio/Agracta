@@ -27,8 +27,15 @@ service cloud.firestore {
         && request.auth.token.email.lower() == 'machadovictorchaves@gmail.com';
     }
 
+    /* O cadastro mora em members/<e-mail em minúsculas>: é assim que o Painel
+       Admin grava e que o app e o proxy leem. O token pode trazer maiúscula. */
     function memberPath() {
-      return /databases/$(database)/documents/workspaces/agracta/members/$(request.auth.token.email);
+      return /databases/$(database)/documents/workspaces/agracta/members/$(request.auth.token.email.lower());
+    }
+    /* Campo de autor (por, enviadoPor, atualizadoPor) = a conta da sessão,
+       sem depender de maiúsculas: o app grava ora como veio, ora em minúsculas. */
+    function ehDaSessao(valor) {
+      return valor is string && valor.lower() == request.auth.token.email.lower();
     }
 
     function memberExists() {
@@ -173,7 +180,7 @@ service cloud.firestore {
          que o app descobre por que travou e quando volta a abrir. */
       match /members/{email} {
         allow read: if isAdmin()
-                    || (signedIn() && email == request.auth.token.email)
+                    || (signedIn() && email == request.auth.token.email.lower())
                     || canUseAgracta();
         allow create, update: if isAdmin() && papelDoCadastroValido();
         allow delete: if isAdmin();
@@ -216,7 +223,7 @@ service cloud.firestore {
           && request.resource.data.minimo.values().hasOnly(['tecnico', 'supervisor', 'diretor'])
           && request.resource.data.corrigirPropria is bool
           && request.resource.data.atualizadoEm == request.time
-          && request.resource.data.atualizadoPor == request.auth.token.email;
+          && ehDaSessao(request.resource.data.atualizadoPor);
         allow delete: if isAdmin();
       }
 
@@ -235,7 +242,7 @@ service cloud.firestore {
           && request.resource.data.docId is string
           && request.resource.data.acao in ['criar','alterar','apagar']
           && request.resource.data.em == request.time
-          && request.resource.data.por == request.auth.token.email;
+          && ehDaSessao(request.resource.data.por);
         allow update, delete: if false;
       }
 
@@ -255,7 +262,7 @@ service cloud.firestore {
           && request.resource.data.tipo is string && request.resource.data.tipo.size() <= 40
           && request.resource.data.json is string && request.resource.data.json.size() <= 60000
           && evento == 'ev:' + hashing.sha256(request.resource.data.json).toHexString().lower()
-          && request.resource.data.enviadoPor == request.auth.token.email
+          && ehDaSessao(request.resource.data.enviadoPor)
           && request.resource.data.recebidoEm == request.time;
         allow update, delete: if false;
       }
