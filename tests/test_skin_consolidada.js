@@ -15,6 +15,10 @@
  * Agora as cores moram em interface-neutra.css (tokens --skin-* nos dois
  * temas) e a fonte em tipografia.css. Este teste guarda o acordo.
  *
+ * Repaginada de 12/2026: a fonte passou de Arial para a do próprio aparelho
+ * (system-ui, com Arial no fim da lista), ainda sem nada baixado, e a seleção
+ * passou do azul royal para o verde da marca. O acordo continua o mesmo.
+ *
  * Rodar: node tests/test_skin_consolidada.js
  */
 'use strict';
@@ -35,19 +39,19 @@ const pedidoIndex = (ler('index.html').match(/tipografia\.css\?v=\d+/) || [])[0]
 assert.ok(pedidoIndex, 'o index.html precisa pedir tipografia.css');
 assert.ok(sw.includes("'./" + pedidoIndex + "'"), 'o sw.js precisa pré-carregar exatamente ' + pedidoIndex);
 for (const f of PAGINAS)
-  assert.ok(ler(f).includes(pedidoIndex), f + ' precisa pedir ' + pedidoIndex + ' (Arial, como o resto do app)');
+  assert.ok(ler(f).includes(pedidoIndex), f + ' precisa pedir ' + pedidoIndex + ' (a fonte do aparelho, como o resto do app)');
 
 /* ------------------------------ 3. nenhuma fonte baixada no app principal */
 assert.ok(!/fonts\.googleapis|fonts\.gstatic/.test(ler('index.html')),
-  'o index.html voltou a baixar fonte do Google: o app usa Arial, e o <link> trava a abertura sem sinal');
+  'o index.html voltou a baixar fonte do Google: o app usa a fonte do aparelho, e o <link> trava a abertura sem sinal');
 
 /* ----------------------------- 4. a fonte da tela não alcança as figuras */
 const tipo = ler('tipografia.css');
 const guarda = tipo.split('\n').find(l => l.startsWith('html body') && /!important/.test(l)) || '';
-assert.ok(/font-family:Arial/.test(guarda), 'a regra que segura Arial nos elementos antigos sumiu');
+assert.ok(/font-family:system-ui,[^;!]*Arial,sans-serif!important/.test(guarda), 'a regra que segura a fonte do aparelho nos elementos antigos sumiu (system-ui primeiro, Arial de reserva)');
 assert.ok(!/[,(]\s*text\s*[,)]/.test(guarda),
-  'a regra de Arial voltou a pegar <text> de SVG: a prancha e o croqui apareceriam diferentes do arquivo baixado');
-assert.ok(!/svg|tspan/.test(guarda), 'a regra de Arial não deve mirar SVG');
+  'a regra da fonte voltou a pegar <text> de SVG: a prancha e o croqui apareceriam diferentes do arquivo baixado');
+assert.ok(!/svg|tspan/.test(guarda), 'a regra da fonte não deve mirar SVG');
 
 /* ------------------------- 5. as cores da skin nascem na interface, nos 2 temas */
 const neutra = ler('interface-neutra.css');
@@ -60,11 +64,14 @@ for (const t of ['--skin-glass', '--skin-card', '--skin-edge', '--skin-ink'])
   assert.ok(escuro.includes(t + ':'), 'o tema escuro precisa definir ' + t + ' — senão herda o vidro branco');
 assert.match(claro, /--gp-glass:var\(--skin-glass\)/, 'o vidro antigo (--gp-glass) segue o da skin');
 
-/* ------------------------ 6. ligado = azul de seleção, sem perder para o grupo escuro */
+/* ------------------------ 6. ligado = cor de seleção (verde da marca), sem perder para o grupo escuro */
 const iGrupo = neutra.indexOf('html :is(.con-btn.ativo,.con-btn.primary,.btn-save');
 const iSel = neutra.indexOf('html :is(.con-btn.ativo,.con-btn.primary){background:var(--skin-selection)');
 assert.ok(iGrupo >= 0 && iSel > iGrupo,
   'o botão ligado precisa vir DEPOIS do grupo escuro, com o mesmo seletor-base, para vencer na cascata');
-assert.match(neutra, /html \.ag-row\.on\{background:var\(--skin-selection\)/, 'a linha ligada da gaveta é azul de seleção');
+assert.match(neutra, /html \.ag-row\.on\{background:var\(--skin-selection\)/, 'a linha ligada da gaveta usa a cor de seleção');
 
-console.log('Skin consolidada: cores na interface, Arial sem download, figuras com a própria fonte OK.');
+assert.match(claro, /--skin-selection:#178048/, 'a seleção é o verde da marca no tom que segura texto branco (4,98:1)');
+assert.ok(!/4169e1/i.test(neutra), 'o azul royal da skin antiga voltou: o app teria duas marcas');
+
+console.log('Skin consolidada: cores na interface, fonte do aparelho sem download, figuras com a própria fonte OK.');

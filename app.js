@@ -4252,7 +4252,7 @@ function renderAgenda(){
   /* Sem o motor do calendário (arquivo que não carregou), a agenda volta a ser
      a lista — que sempre funcionou sem ele. Nunca uma tela em branco. */
   var modo=window.AgendaCore?_agModo():'lista';
-  var h='<div class="ag-title">AGENDA<button class="ag-close" onclick="toggleAgenda()" aria-label="Fechar a agenda">×</button></div>';
+  var h='<div class="ag-title">Agenda<button class="ag-close" onclick="toggleAgenda()" aria-label="Fechar a agenda">×</button></div>';
   if(window.AgendaCore){
     h+='<div class="ag-modo" role="group" aria-label="Como ver a agenda">'+
        '<button type="button" class="'+(modo==='mes'?'on':'')+'" aria-pressed="'+(modo==='mes')+'" onclick="agSetModo(\'mes\')">Calendário</button>'+
@@ -12653,7 +12653,7 @@ function aplicacaoBaixarLotes(study, qid, ap){
 function consumoBlocoHtml(ap){
   var cons=aplicacaoConsumos(ap), avisos=(ap&&ap.consumoAvisos)||[];
   if(!cons.length && !avisos.length) return '';
-  var h='<div class="lote-bloco"><div class="jan-t">BAIXA EM LOTE</div>';
+  var h='<div class="lote-bloco"><div class="jan-t">Baixa em lote</div>';
   if(cons.length){
     h+='<div class="jan-resumo">'+esc(cons.length+' baixa'+(cons.length===1?'':'s')+' registrada'+(cons.length===1?'':'s'))+'</div>';
     h+='<div class="jan-det">'+cons.map(function(c){
@@ -13056,7 +13056,7 @@ function protocoloVerificaHtml(study, _pvQid){
   function linha(a){
     return '<div>'+(a.severidade==='conferir'?'⚠ ':'· ')+esc(a.texto)+'</div>';
   }
-  var h='<div class="lote-bloco"><div class="jan-t">CONFERÊNCIA DO DESENHO</div>';
+  var h='<div class="lote-bloco"><div class="jan-t">Conferência do desenho</div>';
   if(conferir.length) h+='<div class="jan-cob">'+conferir.map(linha).join('')+'</div>';
   if(notas.length) h+='<div class="jan-det">'+notas.map(linha).join('')+'</div>';
   /* A frase do rodapé é a doutrina, e ela precisa estar na tela: quem lê tem de
@@ -15233,7 +15233,7 @@ function openStudyDetail(qid,sid){
      abre antes de sair para o campo. */
   try{
     var _avEst=estudoAvisosEstoque(study, qid);
-    if(_avEst.length) h+='<div class="lote-bloco"><div class="jan-t">ESTOQUE PARA O QUE FALTA</div>'+
+    if(_avEst.length) h+='<div class="lote-bloco"><div class="jan-t">Estoque para o que falta</div>'+
       '<div class="jan-cob">⚠ '+_avEst.map(function(a){ return esc(a.texto); }).join('<br>⚠ ')+'</div></div>';
   }catch(e){}
   if(study.aplicacoes.length===0){
@@ -20924,7 +20924,7 @@ function renderToday(){
 
   var h='<div class="today-head" style="position:relative">';
   h+='<button class="panel-x-tr" onclick="closeToday()" aria-label="Fechar" title="Fechar">✕</button>';
-  h+='<div class="today-title">HOJE</div>';
+  h+='<div class="today-title">Hoje</div>';
   h+='<div class="today-date">'+_agFormatDateTime(Date.now(),{weekday:'long',day:'numeric',month:'long'})+'</div>';
   h+=_hojeClimaHtml();
   h+='</div>';
@@ -22185,8 +22185,8 @@ function janelaBlocoHtml(qid, sid, av){
       (estado==='erro'?'<span class="jan-erro">não consegui na última tentativa</span>':'')+'</div>';
   }
 
-  var h='<div class="jan-bloco"><div class="jan-t">AMBIENTE ENTRE A APLICAÇÃO DE '+
-        esc(isoToBR(j.de)||j.de)+' E ESTA AVALIAÇÃO</div>'+
+  var h='<div class="jan-bloco"><div class="jan-t">Ambiente entre a aplicação de '+
+        esc(isoToBR(j.de)||j.de)+' e esta avaliação</div>'+
         '<div class="jan-resumo">'+esc(janelaResumo(j))+'</div>';
   var det=[];
   if(j.tempMin!=null) det.push('mín '+String(j.tempMin).replace('.',',')+' °C');
@@ -22335,7 +22335,7 @@ function posBlocoHtml(qid, sid, ap){
   }
 
   var lavou=(p.chuvaMm!=null && p.choveu && p.primeiraChuvaHoras!=null && p.primeiraChuvaHoras<=6);
-  var h='<div class="jan-bloco'+(lavou?' pos-lavou':'')+'"><div class="jan-t">CHUVA DEPOIS DESTA APLICAÇÃO</div>'+
+  var h='<div class="jan-bloco'+(lavou?' pos-lavou':'')+'"><div class="jan-t">Chuva depois desta aplicação</div>'+
         '<div class="jan-resumo">'+esc(posResumo(p))+'</div>';
   /* Chuva nas primeiras horas não é detalhe do rodapé: é a explicação mais
      provável de um resultado ruim, e quem lê o cartão precisa tropeçar nela. */
@@ -24483,7 +24483,7 @@ function avDuplaHtml(study, av){
      e mostrar o quadro vazio sugeriria que faltou calcular. */
   var temA=Object.keys(ad.A.notas||{}).length, temB=Object.keys(ad.B.notas||{}).length;
   if(temA && temB){
-    h+='<div class="av-conc"><div class="av-conc-t">CONCORDÂNCIA ENTRE OS AVALIADORES</div>';
+    h+='<div class="av-conc"><div class="av-conc-t">Concordância entre os avaliadores</div>';
     (av.variaveis||[]).forEach(function(v){
       var r=avConcordancia(study, av, v);
       if(!r || r.erro){ h+='<div class="av-conc-l"><b>'+esc(v)+'</b> — '+esc((r&&r.erro)||'sem cálculo')+'</div>'; return; }

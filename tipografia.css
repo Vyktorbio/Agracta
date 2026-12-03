@@ -1,22 +1,30 @@
-/* Tipografia comum a todas as páginas do Agracta: Arial, sem fonte baixada.
-   Era a metade de fontes da skin royal (skin-royal.css); a metade de cores foi
-   para interface-neutra.css.
+/* Tipografia comum a todas as páginas do Agracta: a fonte do PRÓPRIO aparelho
+   (SF no iPhone, Roboto no Android, Segoe no Windows), sem fonte baixada.
+
+   Até a repaginada de 12/2026 era Arial em tudo. Arial não foi escolhida pelo
+   caráter do app: foi o que sobrou quando a skin royal parou de baixar Inter
+   do Google. A fonte do sistema tem o mesmo custo (zero download, abre offline
+   e sem sinal), é a letra que o técnico já lê no celular o dia inteiro, e tem
+   algarismos de largura fixa (tabular-nums), que alinham coluna de nota e dose.
+   Arial fica no fim da lista, para o aparelho que não tiver nenhuma delas.
 
    Por que ainda há uma regra com !important: dezenas de folhas e de estilos
-   gerados em JS antigos declaram Inter, Archivo, IBM Plex ou system-ui direto
+   gerados em JS antigos declaram Inter, Archivo, IBM Plex ou Arial direto
    no elemento. Os tokens abaixo resolvem tudo o que já usa var(); a regra
    seguinte segura o resto.
 
    A regra NÃO alcança <text> de SVG. As figuras (croqui, prancha, gráficos do
-   estudo) declaram a própria fonte no atributo font-family, e é com ela que
-   são baixadas e com ela que a prancha calcula a largura dos rótulos. Forçar
-   Arial na tela mostrava uma figura diferente da que sai no arquivo. */
+   estudo) declaram a própria fonte no atributo font-family (Arial), e é com
+   ela que são baixadas e com ela que a prancha calcula a largura dos rótulos.
+   Forçar a fonte da tela ali mostraria uma figura diferente da que sai no
+   arquivo. */
 :root,html.light,html.ag-depth-light,html:not(.light):has(#authGate){
- --font:Arial,sans-serif;--font-title:Arial,sans-serif;
- --ag-font:Arial,sans-serif;--ag-display:Arial,sans-serif;--ag-mono:Arial,sans-serif;
- --gp-font:Arial,sans-serif;--gp-display:Arial,sans-serif;--gp-mono:Arial,sans-serif;
+ --fonte-app:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ --font:var(--fonte-app);--font-title:var(--fonte-app);
+ --ag-font:var(--fonte-app);--ag-display:var(--fonte-app);--ag-mono:var(--fonte-app);
+ --gp-font:var(--fonte-app);--gp-display:var(--fonte-app);--gp-mono:var(--fonte-app);
 }
-html body,html body :is(button,input,select,textarea,label,h1,h2,h3,h4,p,span,div,small,strong,b,td,th,a){font-family:Arial,sans-serif!important}
+html body,html body :is(button,input,select,textarea,label,h1,h2,h3,h4,p,span,div,small,strong,b,td,th,a){font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif!important;font-variant-numeric:tabular-nums}
 
 /* ⚠ é glifo de TEXTO no Agracta (tests/test_sem_emoji.js), mas é um dos
    caracteres que o Unicode também lista como emoji. No Chrome do Android a
