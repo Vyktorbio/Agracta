@@ -12978,7 +12978,7 @@ function _agrofitCultCarregar(aoPronto){
   if(_agrofitCult||_agrofitCultCarregando) return;
   if(typeof AgrofitCore==='undefined') return;
   _agrofitCultCarregando=true;
-  fetch('data/agrofit-culturas.json?v=1').then(function(r){
+  fetch('data/agrofit-culturas.json?v=2').then(function(r){
     if(!r.ok) throw new Error('HTTP '+r.status);
     return r.json();
   }).then(function(j){
@@ -23410,7 +23410,7 @@ function _agrofitCarregar(cb){
      lugar nenhum, e o sintoma não era "carregando", era "não busca". */
   if(typeof AgrofitCore==='undefined'){ _agrofitErro='O motor do catálogo não carregou.'; _agrofitPintaLista(); return; }
   _agrofitCarregando=true; _agrofitErro=''; _agrofitPintaLista();
-  fetch('data/agrofit.json?v=1').then(function(r){
+  fetch('data/agrofit.json?v=2').then(function(r){
     if(!r.ok) throw new Error('HTTP '+r.status);
     return r.json();
   }).then(function(j){

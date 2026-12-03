@@ -109,6 +109,19 @@ não muda.
 and approve pull requests". Ou o workflow só empurra a branch e avisa, sem abrir PR.
 Depois disso, apagar as branches órfãs.
 
+**Revisto em 03/12/2026 (agracta-app-v403).** A contagem estava errada: das 12
+branches, 10 são `automation/agrofit-*` e 2 são `automation/eppo-*`. O workflow do
+EPPO tem o mesmo passo e o mesmo defeito. Nenhum dos dois chegou a abrir um PR.
+- *Catálogo:* atualizado neste PR com os dados abertos do MAPA de 03/12. São 4.434
+  produtos (antes 4.397, de 03/09): entraram 46 registros e saíram 9.
+- *Workflows:* os dois usam `tools/abrir-revisao.sh`. A branch é fixa e reescrita a
+  cada execução. Um PR já aberto é atualizado. Se o GitHub recusar o PR, o resumo da
+  execução traz o link para abrir à mão e diz qual chave ligar. Depois de abrir o PR,
+  o workflow pede o CI, porque um PR aberto pelo token do Actions não dispara o CI
+  sozinho e ficaria travado com o A3. Teste: `tests/test_abrir_revisao.js`.
+- *Fica com o dono do repositório:* ligar a chave acima (as configurações de Actions
+  não são alcançáveis desta sessão) e apagar as 12 branches antigas.
+
 ### M2. A abertura carrega 3,8 MB de JavaScript, todo bloqueante
 
 `index.html` tem 83 `<script>` sem `defer`/`async`, somando ~3,8 MB (o `app.js`

@@ -1,3 +1,26 @@
+AGRACTA — CATALOGO AGROFIT DE VOLTA (CANDIDATA)     03/12/2026
+O CATALOGO ATUALIZA DE NOVO E A AUTOMACAO NAO DEIXA LIXO (AUDITORIA M1)
+
+O QUE MUDOU
+- Catalogo Agrofit atualizado com os dados abertos do MAPA de hoje: 4.434 produtos (antes 4.397, de 03/09/2026). Entraram 46 registros e sairam 9.
+- Os workflows do Agrofit e do EPPO usam um passo unico, tools/abrir-revisao.sh:
+  - a branch e fixa (automation/agrofit, automation/eppo) e reescrita a cada execucao. Antes cada semana criava uma branch nova antes de tentar a PR, e sobraram 10 do Agrofit e 2 do EPPO;
+  - PR ja aberta e atualizada com o dado novo, em vez de ficar parada;
+  - se o GitHub recusar a PR, o resumo da execucao traz o link para abrir a revisao a mao e diz qual chave ligar;
+  - depois de abrir ou atualizar a PR, o workflow pede o CI. PR aberta pelo proprio Actions nao dispara o CI sozinha e ficaria travada se o main exigir o check "conferir".
+
+VERSOES
+data/agrofit.json?v=2, data/agrofit-culturas.json?v=2, app.js?v=246, integracoes-fontes.js?v=3, pwa-update.js?v=8, sw.js?v=403, agracta-app-v403.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_abrir_revisao.js.
+- No GitHub: Settings > Actions > General > Workflow permissions > marcar "Allow GitHub Actions to create and approve pull requests" e salvar. Sem isso o workflow continua sem abrir a PR (agora avisa como abrir a mao).
+- Depois de ligar: Actions > "Atualizar catalogo Agrofit" > Run workflow. Com o catalogo deste PR ja publicado, ele deve terminar verde dizendo que nada mudou.
+- As branches automation/agrofit-<numero> e automation/eppo-<numero> antigas podem ser apagadas.
+- No app: Banco de itens > buscar um produto recente no Agrofit.
+
+----------------------------------------------------------------
+
 AGRACTA — ABERTURA MAIS LEVE (CANDIDATA)     03/12/2026
 O MAPA APARECE ANTES, SEM REFAZER TRABALHO CARO (AUDITORIA M2)
 
