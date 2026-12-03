@@ -121,6 +121,29 @@ necessário na primeira tela.
 **Primeiro passo:** medir no aparelho (Chrome remoto → Performance) quanto tempo leva
 até o mapa responder, para decidir o que vale adiar.
 
+**Medido e atacado em 03/12/2026 (app.js v245, firebase-sync.js v36, agracta-app-v402).**
+A medição rodou num Chromium headless com a CPU 4× mais lenta, servindo os arquivos
+do disco, com um workspace sintético de 40 quadras e 120 estudos (6 tratamentos × 4
+repetições, 8 avaliações completas cada). Foi medida a segunda abertura, como no
+aparelho do técnico.
+
+O tamanho dos arquivos pesa menos do que parecia. Com o Service Worker, o Chrome já
+guarda o código compilado. O que travava a tela era trabalho repetido ao abrir:
+
+| Causa | Custo na abertura | Correção |
+|---|---|---|
+| `todayISO()` criava um `Intl.DateTimeFormat` por chamada, e o mapa chama milhares de vezes | ~85 ms | um formatador por idioma + opções + fuso (`_agFormatador`) |
+| backup "ao abrir" serializava e gravava tudo com o mapa travado | ~100 ms | o retrato sai na hora; a gravação, no primeiro momento ocioso |
+| selos de Hoje e Agenda recalculavam os eventos de todos os estudos | ~70 ms | logo depois do primeiro quadro |
+| conferência do cofre offline: `stable(clean())` do estado inteiro, dos dois lados | ~280 ms | JSON nativo primeiro (`mesmoEstado`) |
+
+Resultado, mediana de 5 rodadas: `init()` 432 → 277 ms; conferência do cofre 283 →
+60 ms; maior trava contínua 538 → 306 ms. Teste: `tests/test_abertura_leve.js`.
+
+**O que sobra:** desenhar o mapa (Leaflet + máscara de andamento por quadra, ~150 ms)
+e o progresso de cada avaliação, que é calculado de novo para a cor da quadra. Adiar
+módulos inteiros só valeria depois de medir no aparelho, com o Service Worker ativo.
+
 ### M3. Arrumação do repositório
 
 - Mais de 125 branches (40 `claude/`, 25 `codex/`, 16 `feat/`, 12 `automation/`…),
@@ -182,5 +205,5 @@ até o mapa responder, para decidir o que vale adiar.
 3. **A3 + M1**: proteger o `main` e destravar o Agrofit. São ajustes nas configurações
    do GitHub, que só o dono do repositório faz.
 4. **M4**: ajustes nas regras, com teste no emulador.
-5. **M2**: medir no aparelho e depois adiar os módulos que não servem a primeira tela.
+5. **M2**: medir e tirar da abertura o trabalho repetido (feito em 03/12; ver M2).
 6. **M3** e itens baixos: arrumação.

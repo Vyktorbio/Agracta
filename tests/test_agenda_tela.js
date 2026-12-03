@@ -68,7 +68,7 @@ function montar(opts){
   w.openStudyEditAplicacao=id=>chamadas.push(['aplicacao',id]);
   w.showD=q=>chamadas.push(['quadra',q]);
   w.estudoAvisosEstoque=(st)=>st.id==='S1'?[{codigo:'lote-vence-antes',texto:'O lote L-7 vence em 10/10/2026, antes da última aplicação programada (19/10/2026).'}]:[];
-  ['pD','fD','fDIso','isoToBR','addDays','daysBetween','today0','esc','_avCroquiEscJs','_agDateParts','_agFormatDateTime',
+  ['pD','fD','fDIso','isoToBR','addDays','daysBetween','today0','esc','_avCroquiEscJs','_agFormatador','_agDateParts','_agFormatDateTime',
    'studyEventsV2','estudoFinalizado','estudosAtivos','_agEvKey','_agDisp','_agEstaDispensado','_agAcharEstudo',
    '_agTotalDispensados','_agSalvar','agDispensar','agRestaurar','agToggleDispensados','allUpcomingEvents','collectTodayEvents',
    'toggleAgenda','_agModo','agSetModo','agCalItens','_agCalRotulo','_agRelativo','_agAcoesHtml','_agItemHtml','_agFeitoHtml',
