@@ -17,7 +17,7 @@
   function tabela(x){return '<div class="con-scroll"><table><thead><tr><th>Propriedade</th><th>Valor</th><th>Condições e referência</th></tr></thead><tbody>'+x.propriedades.map(function(p){return '<tr><td>'+e(p.nome)+'</td><td>'+ui().numero(p.valor)+' '+e(p.unidade)+'</td><td>'+e(p.condicoes)+'<small>'+e(p.referencia)+'</small></td></tr>';}).join('')+'</tbody></table></div>';}
   w.agFontesAcao=async function(a){
     if(a==='fonteCatalogo'){
-      var r=await fetch('data/agrofit.json?v=1');if(!r.ok)throw Error('Catálogo indisponível neste aparelho.');pronto=w.AgrofitCore.carregar(await r.json());
+      var r=await fetch('data/agrofit.json?v=2');if(!r.ok)throw Error('Catálogo indisponível neste aparelho.');pronto=w.AgrofitCore.carregar(await r.json());
       if(!pronto)throw Error('Catálogo inválido.');ui().pintar();return;
     }
     if(a==='fonteValidar'){
