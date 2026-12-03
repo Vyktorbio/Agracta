@@ -100,11 +100,20 @@ function brToIso(br){
    porque foi consultado em outro aparelho. O instante continua armazenado em
    UTC (ISO/epoch); estas funções cuidam apenas da data/hora civil exibida. */
 var AGRACTA_TIME_ZONE='America/Sao_Paulo';
+/* Criar um Intl.DateTimeFormat custa caro (~0,25 ms num celular de entrada) e
+   o mapa chama todayISO() milhares de vezes ao desenhar as quadras: só isso
+   somava ~85 ms na abertura (auditoria 01/12/2026, M2). O formatador não
+   guarda estado, então um por combinação de idioma, opções e fuso basta. */
+function _agFormatador(locale,opts){
+  var cache=_agFormatador._c||(_agFormatador._c={}), o=Object.assign({},opts,{timeZone:AGRACTA_TIME_ZONE});
+  var chave=locale+'|'+JSON.stringify(o);
+  return cache[chave]||(cache[chave]=new Intl.DateTimeFormat(locale,o));
+}
 function _agDateParts(value){
   var d=value instanceof Date?value:new Date(value==null?Date.now():value), out={};
   if(isNaN(d))return null;
   try{
-    new Intl.DateTimeFormat('en-CA',{timeZone:AGRACTA_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(d).forEach(function(p){if(p.type!=='literal')out[p.type]=p.value;});
+    _agFormatador('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(d).forEach(function(p){if(p.type!=='literal')out[p.type]=p.value;});
     return out;
   }catch(e){
     return {year:String(d.getFullYear()),month:String(d.getMonth()+1).padStart(2,'0'),day:String(d.getDate()).padStart(2,'0'),hour:String(d.getHours()).padStart(2,'0'),minute:String(d.getMinutes()).padStart(2,'0'),second:String(d.getSeconds()).padStart(2,'0')};
@@ -113,7 +122,7 @@ function _agDateParts(value){
 function _agFormatDateTime(value,opts){
   var d=value instanceof Date?value:new Date(value); if(isNaN(d))return '';
   var o=opts?Object.assign({},opts):{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'};
-  try{o.timeZone=AGRACTA_TIME_ZONE;return new Intl.DateTimeFormat('pt-BR',o).format(d);}catch(e){return d.toLocaleString('pt-BR',o);}
+  try{o.timeZone=AGRACTA_TIME_ZONE;return _agFormatador('pt-BR',o).format(d);}catch(e){return d.toLocaleString('pt-BR',o);}
 }
 function _agNowHHMM(){var p=_agDateParts(Date.now());return p?(p.hour+':'+p.minute):'';}
 /* Converte uma data/hora civil do estudo para epoch no fuso operacional. A
@@ -20213,7 +20222,24 @@ function _safetyMaxCopias(copiaChars, obrigatoria){
   var n=AC.copiasPermitidas(m.total-seg, copiaChars, dados);
   return obrigatoria?Math.max(1,n):n;
 }
+function _depoisDoPrimeiroQuadro(fn){
+  if(typeof window.requestAnimationFrame==='function') window.requestAnimationFrame(function(){ setTimeout(fn,0); });
+  else setTimeout(fn,0);
+}
+function _depoisDaAbertura(fn){
+  if(typeof window.requestIdleCallback==='function') window.requestIdleCallback(function(){ fn(); },{timeout:3000});
+  else setTimeout(fn,1200);
+}
+/* Grava o retrato tirado na abertura, uma vez só. Qualquer outro backup que
+   chegue antes do momento ocioso grava este primeiro, para a lista seguir em
+   ordem de tempo. */
+function _gravarBackupAbertura(){
+  var snap=window._safetyAberturaPendente; if(!snap) return;
+  window._safetyAberturaPendente=null;
+  try{ safetyBackup('ao abrir',snap); }catch(e){}
+}
 function safetyBackup(motivo,prepared,onArchived){
+  if(window._safetyAberturaPendente && prepared!==window._safetyAberturaPendente) _gravarBackupAbertura();
   var archive=Promise.resolve(false);
   try{
     var arr=safetyList(), snap=prepared||safetySnap();
@@ -21357,7 +21383,11 @@ function init(){
     try{ injectTopbarButtons(); }catch(e){}
     document.getElementById("dateInfo").textContent=_agFormatDateTime(Date.now(),{day:'numeric',month:'short',year:'numeric'});
     render();
-  updateTodayBadge();renderLeg();updateAgendaBadge();
+  renderLeg();
+  /* Os selos de Hoje e da Agenda recalculam os eventos de todos os estudos
+     (~70 ms num celular de entrada, com 120 estudos). São só contadores nos
+     botões: entram logo depois de o mapa aparecer (auditoria 01/12/2026, M2). */
+  _depoisDoPrimeiroQuadro(function(){ try{ updateTodayBadge(); }catch(e){} try{ updateAgendaBadge(); }catch(e){} });
   ensureLocais(); buildLocalChip(); try{ enquadrarLocalInicial(); }catch(e){}
   /* O Local ativo é a reserva; com permissão, o mapa passa para onde a pessoa
      realmente está, como o botão de localização do Maps. */
@@ -21365,7 +21395,12 @@ function init(){
   /* Chip do clima sobre o mapa. Em try próprio: rede fora do ar aqui não pode
      derrubar o resto do init — o app abre offline no talhão. */
   try{ climaChipIniciar(); }catch(e){}
-  try{ safetyBackup('ao abrir'); }catch(e){}
+  /* Backup "ao abrir" em dois tempos (auditoria 01/12/2026, M2). O RETRATO
+     sai agora, antes de a nuvem poder mesclar qualquer coisa — é ele que
+     permite voltar atrás de uma sincronização ruim. A GRAVAÇÃO (serializar,
+     medir a cota, escrever no localStorage e no cofre) custava ~100 ms com o
+     mapa ainda travado e vai para o primeiro momento ocioso. */
+  try{ window._safetyAberturaPendente=safetySnap(); _depoisDaAbertura(_gravarBackupAbertura); }catch(e){}
   if(typeof authInit==='function') authInit(); else if(typeof cloudStart==='function') cloudStart();
   /* verificação de integridade automática ao abrir: removida a pedido (a função openIntegridade segue no código) */
   }catch(e){

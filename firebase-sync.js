@@ -59,6 +59,16 @@
     if(Array.isArray(v))return '['+v.map(stable).join(',')+']';
     return '{'+Object.keys(v).sort().map(function(k){return JSON.stringify(k)+':'+stable(v[k]);}).join(',')+'}';
   }
+  /* Mesmo estado? Na abertura, o cofre (IndexedDB) é comparado com o estado
+     inteiro do aparelho. stable(clean()) dos dois lados custava ~200 ms num
+     celular de entrada (auditoria 01/12/2026, M2). O cofre é gravado a partir
+     do mesmo cloudState(), na mesma ordem de chaves, então o JSON nativo quase
+     sempre já resolve. JSON igual é estado igual; só quando difere (ordem de
+     chave trocada, por exemplo) cai na comparação que ignora a ordem. */
+  function mesmoEstado(a,b){
+    try{ if(JSON.stringify(a)===JSON.stringify(b)) return true; }catch(e){}
+    return stable(clean(a))===stable(clean(b));
+  }
   /* Firestore não aceita arrays diretamente dentro de outros arrays.
      O Agracta usa matrizes em geometrias/randomizações; por isso, arrays são
      representados como mapas numerados na nuvem e restaurados ao ler. */
@@ -324,7 +334,7 @@
           var temLocal=!!localStorage.getItem('iracema-v7');
           var localTs=parseInt(localStorage.getItem(LOCAL_STATE_TS_KEY)||'0',10)||0;
           var atual=localState(),iguais=false;
-          try{iguais=stable(clean(atual))===stable(clean(snap.state));}catch(e){}
+          try{iguais=mesmoEstado(atual,snap.state);}catch(e){}
           if(iguais){
             try{localStorage.setItem(LOCAL_STATE_TS_KEY,String(snap.savedAt||localTs||Date.now()));}catch(e){}
             sessionStorage.setItem('agracta-idb-restored','1');
