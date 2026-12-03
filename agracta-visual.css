@@ -1,0 +1,180 @@
+/* agracta-visual.css — acabamento da repaginada de 12/2026.
+ *
+ * Carregado por ÚLTIMO no index.html. Feito com o método unslop (de Damir
+ * Sokolovsky, @heydamir, CC BY 4.0): uma direção escrita antes, e cada passe
+ * (espaço, cor, ícone, texto, tipo, layout, detalhe, movimento) aplicado na
+ * tela inteira.
+ *
+ * A direção:
+ *   Produto     caderno de campo de quem conduz ensaio agrícola sob BPL.
+ *   Caráter     exato, rastreável, feito para o sol.
+ *   Mundo       prancheta, etiqueta de parcela, mapa de satélite. A moldura é
+ *               grafite neutro; a cor mora no conteúdo (quadras no mapa,
+ *               croqui por tratamento, gráficos).
+ *   Destaque    o verde da marca (o quadrado cheio do ícone, #37d684). No
+ *               claro ele escurece para #178048, que segura texto branco
+ *               (4,98:1); no escuro fica o verde vivo com texto escuro (9,5:1).
+ *               O azul royal da antiga skin saiu: o app tinha duas marcas.
+ *   Assinatura  a parcela cheia do ícone: um quadradinho verde que marca o que
+ *               já foi feito (.ag-parcela-feita).
+ *
+ * As CORES (rampa grafite e verde) moram nos tokens de interface-neutra.css;
+ * a FONTE em tipografia.css. Aqui ficam só as regras de acabamento. Regra
+ * nova de visual entra AQUI, não numa folha nova por cima — cada repaginada
+ * anterior virou mais uma camada, e é isso que esta acaba de parar.
+ *
+ * Por que !important: as camadas antigas (styles.css, theme-2026.css,
+ * ui-campo.css) declaram quase tudo com !important. Enquanto elas não forem
+ * enxugadas (tools/css-sobrepostas.cjs mostra o que já está morto), esta só
+ * vence assim.
+ */
+:root{
+  --raio-controle:10px; --raio-cartao:14px; --raio-painel:18px;
+  --curva:cubic-bezier(.22,1,.36,1);
+}
+
+/* ------------------------------------------------------------------ tipo */
+/* Estilos que o app.js escreve no próprio elemento. Hierarquia vem de tamanho
+   e cor, não de peso: nada passa de 600. Nenhum texto abaixo de 11px — no sol,
+   de luva, no fim do dia de campo. Nada disso alcança SVG: as figuras saem
+   no arquivo com a fonte e o peso que declaram. */
+:is(
+  [style*="font-weight:650"],
+  [style*="font-weight: 650"],
+  [style*="font-weight:700"],
+  [style*="font-weight: 700"],
+  [style*="font-weight:750"],
+  [style*="font-weight: 750"],
+  [style*="font-weight:800"],
+  [style*="font-weight: 800"],
+  [style*="font-weight:820"],
+  [style*="font-weight: 820"],
+  [style*="font-weight:850"],
+  [style*="font-weight: 850"],
+  [style*="font-weight:900"],
+  [style*="font-weight: 900"],
+  [style*="font-weight:bold"],
+  [style*="font-weight: bold"],
+  [style*="font:700 "],
+  [style*="font:800 "],
+  [style*="font:900 "]
+):not(svg):not(svg *){font-weight:600!important}
+:is(
+  [style*="font-size:7px"],
+  [style*="font-size: 7px"],
+  [style*="font:400 7px"],
+  [style*="font:500 7px"],
+  [style*="font:600 7px"],
+  [style*="font:700 7px"],
+  [style*="font:800 7px"],
+  [style*="font:7px"],
+  [style*="font-size:8px"],
+  [style*="font-size: 8px"],
+  [style*="font:400 8px"],
+  [style*="font:500 8px"],
+  [style*="font:600 8px"],
+  [style*="font:700 8px"],
+  [style*="font:800 8px"],
+  [style*="font:8px"],
+  [style*="font-size:8.5px"],
+  [style*="font-size: 8.5px"],
+  [style*="font:400 8.5px"],
+  [style*="font:500 8.5px"],
+  [style*="font:600 8.5px"],
+  [style*="font:700 8.5px"],
+  [style*="font:800 8.5px"],
+  [style*="font:8.5px"],
+  [style*="font-size:9px"],
+  [style*="font-size: 9px"],
+  [style*="font:400 9px"],
+  [style*="font:500 9px"],
+  [style*="font:600 9px"],
+  [style*="font:700 9px"],
+  [style*="font:800 9px"],
+  [style*="font:9px"],
+  [style*="font-size:9.5px"],
+  [style*="font-size: 9.5px"],
+  [style*="font:400 9.5px"],
+  [style*="font:500 9.5px"],
+  [style*="font:600 9.5px"],
+  [style*="font:700 9.5px"],
+  [style*="font:800 9.5px"],
+  [style*="font:9.5px"],
+  [style*="font-size:10px"],
+  [style*="font-size: 10px"],
+  [style*="font:400 10px"],
+  [style*="font:500 10px"],
+  [style*="font:600 10px"],
+  [style*="font:700 10px"],
+  [style*="font:800 10px"],
+  [style*="font:10px"],
+  [style*="font-size:10.5px"],
+  [style*="font-size: 10.5px"],
+  [style*="font:400 10.5px"],
+  [style*="font:500 10.5px"],
+  [style*="font:600 10.5px"],
+  [style*="font:700 10.5px"],
+  [style*="font:800 10.5px"],
+  [style*="font:10.5px"]
+):not(svg):not(svg *){font-size:11px!important}
+/* Rótulo em maiúsculas espaçadas grita mais do que informa. */
+:is([style*="text-transform:uppercase"],[style*="text-transform: uppercase"]):not(svg):not(svg *){text-transform:none!important;letter-spacing:0!important}
+:is([style*="text-transform:uppercase"],[style*="text-transform: uppercase"]):not(svg):not(svg *)::first-letter{text-transform:uppercase}
+html body :is(.ag-item-type,.sd-meta-lbl,.jan-t,.av-conc-t,.today-sum-l,.today-section-title,.nem-est-sit,.bio-fast-top>span,.agc-det-dia,.cp-tab thead th,.info-l,.se-field label,.fen-title,.ag-group-title,.ag-title,.today-card-badge){
+  text-transform:none!important;letter-spacing:0!important}
+html body :is(.today-sum-l,.agc-det-dia,.sd-meta-lbl,.ag-item-type)::first-letter{text-transform:uppercase}
+/* Siglas dos dias (SEG, TER) seguem em maiúsculas, mas sem espaçamento. */
+html body .hj-sigla{letter-spacing:0!important}
+
+/* Títulos: tamanho e cor, peso médio, sem espaçamento negativo. */
+html body .today-title{font:500 28px/1.15 var(--fonte-app)!important;letter-spacing:0!important;color:var(--gp-text)!important}
+html body .ag-title{font:500 17px/1.2 var(--fonte-app)!important;color:var(--gp-text)!important}
+html body .today-section-title{font:600 13px/1.3 var(--fonte-app)!important;color:var(--gp-text-2)!important;letter-spacing:0!important}
+html body :is(.jan-t,.av-conc-t){font:600 12px/1.3 var(--fonte-app)!important;color:var(--gp-text-2)!important}
+html body .today-sum-n{font:500 32px/1 var(--fonte-app)!important;letter-spacing:0!important;font-variant-numeric:tabular-nums}
+html body .today-sum-l{font:400 13px/1.3 var(--fonte-app)!important;color:var(--gp-text-3)!important}
+
+/* ------------------------------------------------------------------- cor */
+/* Os números do Hoje: só o atrasado tem cor (é a única coisa que pede ação
+   agora). Cada cartão tingido de uma cor fazia tudo pedir atenção ao mesmo
+   tempo, e aí nada pedia. */
+html body .today-sum-item,
+html body .today-sum-item:is(.today,.soon,.urgent){background:var(--gp-s1)!important;border:1px solid var(--gp-line)!important;box-shadow:none!important}
+html body .today-sum-item:is(.today,.soon) .today-sum-n{color:var(--gp-text)!important}
+html body .today-sum-item.urgent .today-sum-n{color:var(--ag-err)!important}
+html body .today-sum-item.urgent{border-color:var(--ag-err-line)!important}
+/* "Faltam 3 parcelas — a próxima é a 102": é a ação, então é o verde. */
+html body .today-card-guia{color:var(--marca-tinta)!important;font-weight:500!important}
+/* Selo do cartão (APL / AV): texto quieto num degrau de superfície. */
+html body .today-card-badge,html body .today-card-badge:is(.apl,.eval){background:var(--gp-s3)!important;color:var(--gp-text-2)!important;font:600 11px/1.4 var(--fonte-app)!important;border-radius:6px!important}
+
+/* Botão principal: a ação de cada tela. Chumbo com texto branco no claro,
+   quase branco com texto escuro no escuro — no escuro ele sumia no fundo.
+   Sem sombra verde e sem pular no hover: só a superfície muda. */
+html body :is(.studies-add,.sd-add,.se-add-trat,.btn-save,.today-card-quick,.gr-ok,.e-save,.p-btn-edit,.study-focus button,.study-plan-actions button,.study-dossier-actions button,.study-parcelas-actions button){
+  min-height:44px!important;background:var(--acao-bg)!important;background-image:none!important;color:var(--acao-ink)!important;
+  border:1px solid transparent!important;border-radius:var(--raio-controle)!important;box-shadow:none!important;
+  font:600 14px/1 var(--fonte-app)!important}
+html body :is(.studies-add,.sd-add,.se-add-trat,.btn-save,.today-card-quick,.gr-ok,.e-save,.p-btn-edit,.study-focus button,.study-plan-actions button,.study-dossier-actions button,.study-parcelas-actions button):hover{
+  background:var(--acao-hover)!important;transform:none!important}
+
+/* --------------------------------------------------------------- detalhe */
+/* Raio por tamanho: controle 10, cartão 14, painel 18. Pílula só no que é
+   pílula de verdade (chip de filtro, selo). */
+html body :is(.btn-save,.btn-cancel,.btn-principal,.con-btn,.auth-btn,.calc-copy,.av-photo-btn,.calc-navb,.e-inp,.e-cancel,.gr-cancel,.se-actions button,.sd-actions button){border-radius:var(--raio-controle)!important}
+html body :is(.se-field input,.se-field select,.se-field textarea){border-radius:var(--raio-controle)!important}
+html body :is(.today-card,.today-sum-item,.study-card,.study-card-v2,.sd-meta,.ag-item,.evento-item,.search-item,.clima-card,.study-plan-card,.study-dossier,.pv-card){border-radius:var(--raio-cartao)!important}
+html body :is(.se-panel,.edit-panel,.panel,.agenda-panel,.main-menu,.ag-drawer){border-radius:var(--raio-painel)!important}
+
+/* Foco visível para quem usa teclado, no verde. */
+html body :is(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--skin-selection)!important;outline-offset:2px!important;box-shadow:none!important}
+
+/* Assinatura: a parcela cheia do ícone. O que já foi feito vira um
+   quadradinho verde levemente torto, como as quadras do logo, em vez do
+   anel vazio. Aparece na agenda e na faixa da semana do Hoje. */
+html body .agc-pt.feito{width:7px!important;height:7px!important;border-radius:1.5px!important;background:var(--marca)!important;box-shadow:none!important;transform:skewY(-8deg)}
+
+/* -------------------------------------------------------------- movimento */
+/* Uma curva só, e o que muda é cor e superfície — nada cresce no hover. */
+html body :is(button,.today-card,.ag-row,.loc-mi,.hj-dia,.agc-dia){transition-property:background-color,border-color,color,opacity,transform!important;transition-duration:.15s!important;transition-timing-function:var(--curva)!important}
+@media(prefers-reduced-motion:reduce){html body *{transition:none!important}}

@@ -170,7 +170,7 @@ eq(av2b.janela,undefined,'sem gravar nada');
 
 console.log('\n--- A tela mostra o estado, nunca some ---');
 var h=ctx.janelaBlocoHtml('Q1','s1',av);
-ck(/AMBIENTE ENTRE A APLICAÇÃO/.test(h),'janela gravada vira bloco');
+ck(/Ambiente entre a aplicação/.test(h),'janela gravada vira bloco');
 ck(/72|80/.test(h),'com os números');
 ck(/reconsultar/.test(h),'e o botão de reconsultar');
 ck(/⚠/.test(h),'e o aviso de cobertura, porque ela é parcial');

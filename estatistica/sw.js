@@ -3,9 +3,9 @@
 const CACHE = "bioensaio-v65-interface";
 const PYO_CACHE = "agracta-pyodide-v1";
 const SHELL = [
-  "../interface-neutra.css?v=7",
+  "../interface-neutra.css?v=8",
   "../profundidade.css?v=4",
-  "../tipografia.css?v=2",
+  "../tipografia.css?v=3",
   /* MANTER igual ao estatistica/index.html: o pré-cache é por URL. Uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede, e deixa sem
      pré-carga justamente o que o HTML vai buscar — a casa parece offline e

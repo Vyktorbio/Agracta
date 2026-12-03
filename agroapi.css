@@ -6,7 +6,7 @@
 .agro-note{font-size:12px;color:var(--text-2,#52606d);line-height:1.5}
 .agro-scroll{max-width:100%;overflow:auto;border:1px solid var(--border,#cdd3d7);border-radius:8px}
 .agro-scroll table{width:100%;border-collapse:collapse;font-size:12px}
-.agro-scroll caption{padding:10px;text-align:left;font-weight:700}
+.agro-scroll caption{padding:10px;text-align:left;font-weight:600}
 .agro-scroll th,.agro-scroll td{padding:9px 12px;border-bottom:1px solid var(--border,#cdd3d7);text-align:left;vertical-align:top}
 .agro-scroll th{background:var(--surface-2,#f4f6f8);white-space:nowrap}
 .agro-scroll td{overflow-wrap:anywhere;min-width:70px}

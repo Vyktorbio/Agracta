@@ -2,34 +2,34 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v403';
+var CACHE = 'agracta-app-v404';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
   './runtime-status.js?v=1',
-  './tipografia.css?v=2',
-  './agroapi.css?v=2', './vendor/agroapi-core.js?v=1', './agroapi.js?v=2',
+  './tipografia.css?v=3',
+  './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=2',
   './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=3', './protocolo-menu.js?v=5', './protocolo-avaliacoes.css?v=2',
-  './interface-neutra.css?v=7', './clima-pagina.css?v=4', './clima-pagina.js?v=4',
-  './relatorio-estudo.js?v=2', './relatorio-local.html', './relatorio-local.js?v=3', './relatorio-local.css?v=1', './vendor/relatorio-core.js?v=3', './vendor/relatorio-docx.js?v=1',
-  './galeria-fotos.js?v=10', './fotos-estudo.js?v=4', './fotos-estudo.css?v=4', './vendor/fotos-core.js?v=3', './vendor/colonia-core.js?v=1', './colonia-medida.js?v=2', './galeria-local.html', './galeria-local.js?v=10', './galeria-local.css?v=3', './vendor/fotos-store.js?v=1', './vendor/fotos-pptx.js?v=3',
-  './croqui-parcelas.js?v=8', './mapa-medir.js?v=5', './notas-local.js?v=4', './croqui-livre.js?v=4', './mapa-inicio.js?v=3', './cores-padrao.css?v=2', './croqui-parcelas.css?v=4',
+  './interface-neutra.css?v=8', './clima-pagina.css?v=5', './clima-pagina.js?v=4',
+  './relatorio-estudo.js?v=2', './relatorio-local.html', './relatorio-local.js?v=3', './relatorio-local.css?v=2', './vendor/relatorio-core.js?v=3', './vendor/relatorio-docx.js?v=1',
+  './galeria-fotos.js?v=10', './fotos-estudo.js?v=4', './fotos-estudo.css?v=5', './vendor/fotos-core.js?v=3', './vendor/colonia-core.js?v=1', './colonia-medida.js?v=2', './galeria-local.html', './galeria-local.js?v=10', './galeria-local.css?v=4', './vendor/fotos-store.js?v=1', './vendor/fotos-pptx.js?v=3',
+  './croqui-parcelas.js?v=8', './mapa-medir.js?v=5', './notas-local.js?v=4', './croqui-livre.js?v=4', './mapa-inicio.js?v=3', './cores-padrao.css?v=3', './agracta-visual.css?v=1', './croqui-parcelas.css?v=5',
   './profundidade.css?v=4',
   './aplicacoes-recolhiveis.js?v=1', './protocolo-vivo.css?v=1',
-  './estudo-figuras.js?v=2', './estudo-pagina.js?v=30', './estudo-pagina.css?v=14',
+  './estudo-figuras.js?v=2', './estudo-pagina.js?v=30', './estudo-pagina.css?v=15',
   /* Vista do campo em 3D: carregada sob demanda pelo estudo-pagina.js, nunca
      no index.html. Fica no pre-cache para abrir offline sem pesar o arranque.
      Sem aspas neste comentario: o portao le strings entre aspas como se fossem
      arquivos da lista. */
-  './campo-3d.js?v=16', './campo-3d.css?v=10', './campo-3d-exportar.js?v=6', './vendor/mp4-muxer.js?v=1', './campo-3d-realista.js?v=5', './vendor/three-agracta.min.js?v=1',
+  './campo-3d.js?v=16', './campo-3d.css?v=11', './campo-3d-exportar.js?v=6', './vendor/mp4-muxer.js?v=1', './campo-3d-realista.js?v=5', './vendor/three-agracta.min.js?v=1',
   './vendor/drone-core.js?v=2', './calculadora-drone.js?v=3',
   './', './index.html',
-  './integracoes.css?v=5', './integracoes.js?v=18', './integracoes-fontes.js?v=3', './integracoes-clientes.js?v=3',
+  './integracoes.css?v=6', './integracoes.js?v=18', './integracoes-fontes.js?v=3', './integracoes-clientes.js?v=3',
   './vendor/avaliacao-core.js?v=4', './vendor/pendencias-core.js?v=1', './vendor/agenda-core.js?v=1', './vendor/conhecimento-core.js?v=1', './vendor/mascara-core.js?v=5', './vendor/croqui-campo-core.js?v=4', './vendor/fontes-core.js?v=1', './vendor/portal-core.js?v=1',
   './cliente.html', './cliente.js?v=2',
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
-  './styles.css?v=42', './theme-2026.css?v=13', './ui-campo.css?v=14', './app.js?v=246',
-  './satelites.css?v=3', './vendor/satelites-core.js?v=2', './satelites.js?v=2',
+  './styles.css?v=43', './theme-2026.css?v=14', './ui-campo.css?v=15', './app.js?v=247',
+  './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=2',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './eventos-app.js?v=4', './trilha-formal.js?v=3',
   './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=1',
   './vendor/leaflet.js', './vendor/leaflet.css',
@@ -43,7 +43,7 @@ var ASSETS = [
   /* Núcleo estatístico auditado + as pranchas de figura do relatório */
   './estatistica.js?v=2', './croqui.html', './prancha.html',
   /* Análise probit da bancada (botão Probit na ficha do laboratório) */
-  './probit.html', './probit.js?v=1', './probit.css?v=3', './vendor/probit-core.js?v=1',
+  './probit.html', './probit.js?v=1', './probit.css?v=4', './vendor/probit-core.js?v=1',
   /* Shell do BioEstat embutido (estatística). Pyodide pesado fica em cache próprio (runtime, 1º uso). */
   './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-24', './estatistica/styles.css?v=bioensaio-auditoria-24',
   './estatistica/exemplos.js?v=bioensaio-auditoria-24', './estatistica/motor-worker.js?v=bioensaio-auditoria-24',
