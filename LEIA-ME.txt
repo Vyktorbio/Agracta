@@ -1,3 +1,21 @@
+AGRACTA — REGRAS: E-MAIL COM MAIUSCULA (CANDIDATA)     03/12/2026
+O CADASTRO E O AUTOR NAO DEPENDEM DE MAIUSCULAS (AUDITORIA M4)
+
+O QUE MUDOU
+- firestore.rules procura o cadastro em members/<e-mail em minusculas>, como o Painel Admin grava e o app e o proxy leem. Antes usava o e-mail do token como veio: uma conta cujo token trouxesse maiuscula ficava trancada fora.
+- Os campos de autor (historico.por, eventos.enviadoPor, politica.atualizadoPor) continuam exigindo a conta da sessao, agora sem diferenciar maiusculas. O app grava o historico como veio do token e os eventos em minusculas.
+- A exclusao de relatorio do portal por membro ficou como estava, de proposito: a atualizacao automatica, que roda no aparelho de qualquer membro, depende dela (ver docs/AUDITORIA-2026-12-01.md, M4).
+
+VERSOES
+Nenhum arquivo do app mudou; nao ha CACHE novo. Muda so firestore.rules.
+
+CONFERIR ANTES DE PUBLICAR
+- npm run test:regras (novo: tests/email-maiusculas-rules.cjs) e bash conferir.sh.
+- Publicar as regras pelo fluxo de sempre: aprovar "Regras do banco — publicar" depois do merge.
+- Depois de publicar, entrar com uma conta de tecnico e salvar algo: o selo de sincronizacao fica verde e o Historico da nuvem mostra a gravacao.
+
+----------------------------------------------------------------
+
 AGRACTA — PAINEL ADMIN SEM SENHA (CANDIDATA)     02/12/2026
 O PAINEL ABRE SO PARA A CONTA DO ADMINISTRADOR (AUDITORIA A2)
 
