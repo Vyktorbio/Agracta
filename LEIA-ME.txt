@@ -1,3 +1,25 @@
+AGRACTA — ABERTURA MAIS LEVE (CANDIDATA)     03/12/2026
+O MAPA APARECE ANTES, SEM REFAZER TRABALHO CARO (AUDITORIA M2)
+
+O QUE MUDOU
+- Medido num Chromium com a CPU 4x mais lenta (celular de entrada), 120 estudos, segunda abertura, mediana de 5 rodadas: init() do app de 432 para 277 ms; conferencia do cofre offline de 283 para 60 ms; maior trava continua da tela de 538 para 306 ms.
+- todayISO() e as datas no fuso da operacao reaproveitam o formatador de data. Antes criavam um Intl.DateTimeFormat a cada chamada, e o mapa chama milhares de vezes ao desenhar as quadras.
+- Backup "ao abrir": o retrato do estado continua saindo na hora, antes de a nuvem mesclar qualquer coisa. Gravar (serializar, medir a cota, escrever) vai para o primeiro momento ocioso. Se outro backup chegar antes (ex.: excluir um estudo logo ao abrir), o da abertura grava primeiro.
+- Os selos de Hoje e da Agenda entram logo depois de o mapa aparecer, nao antes.
+- firebase-sync: a conferencia do cofre offline na abertura compara o JSON nativo primeiro; a comparacao que ignora a ordem das chaves so roda quando o JSON difere. O resultado e o mesmo.
+- Nenhum arquivo deixou de carregar na abertura. Com o Service Worker, o Chrome ja guarda o codigo compilado; o que pesava era o trabalho feito ao abrir.
+
+VERSOES
+app.js?v=245, firebase-sync.js?v=36, pwa-update.js?v=7, sw.js?v=402, agracta-app-v402.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_abertura_leve.js.
+- Abrir o app no celular: o mapa aparece com as quadras coloridas; os numeros de Hoje e da Agenda aparecem em seguida.
+- Menu > Backups: ha uma copia "ao abrir" desta abertura (pode levar uns segundos para aparecer).
+- Nao altera Firestore, regras, estudos nem dados de campo.
+
+----------------------------------------------------------------
+
 AGRACTA — REGRAS: E-MAIL COM MAIUSCULA (CANDIDATA)     03/12/2026
 O CADASTRO E O AUTOR NAO DEPENDEM DE MAIUSCULAS (AUDITORIA M4)
 
