@@ -63,16 +63,16 @@
         'Finalizar, reabrir, aprovar ou emendar o protocolo e corrigir uma avaliação assinada passam a aparecer aqui.</div>';
     }
     if (verif.ok) {
-      h += '<div data-selo="ok" style="border:1px solid #2f6b47;background:rgba(55,214,132,.08);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px">' +
+      h += '<div data-selo="ok" style="border:1px solid var(--ag-ok-line,#2f6b47);background:rgba(55,214,132,.08);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px">' +
         '<b>Íntegra.</b> ' + eventos.length + ' evento(s); cada um confere com o próprio código SHA-256.' +
-        (pend ? ' <span style="color:#f59e0b">' + pend + ' ainda só neste aparelho.</span>' : ' Tudo na nuvem.') + '</div>';
+        (pend ? ' <span style="color:var(--ag-warn,#f59e0b)">' + pend + ' ainda só neste aparelho.</span>' : ' Tudo na nuvem.') + '</div>';
     } else {
-      h += '<div data-selo="problema" style="border:1px solid #8a3b3b;background:rgba(255,90,90,.08);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px">' +
+      h += '<div data-selo="problema" style="border:1px solid var(--ag-err-line,#8a3b3b);background:rgba(255,90,90,.08);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px">' +
         '<b>A trilha não confere.</b> ' + verif.problemas.length + ' problema(s):<br>' +
         verif.problemas.slice(0, 6).map(function (p) { return '• ' + esc(p.problema); }).join('<br>') + '</div>';
     }
     if (confl.length) {
-      h += '<div data-conflitos="' + confl.length + '" style="border:1px solid #8a6b2f;background:rgba(217,180,90,.08);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px">' +
+      h += '<div data-conflitos="' + confl.length + '" style="border:1px solid var(--ag-warn-line,#8a6b2f);background:rgba(217,180,90,.08);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px">' +
         '<b>' + confl.length + ' conflito(s) entre aparelhos:</b> a mesma nota foi corrigida em dois lugares a partir do mesmo valor. ' +
         'As duas correções estão guardadas abaixo; registre uma nova correção para decidir.</div>';
     }
@@ -81,8 +81,8 @@
       var tipo = (E.TIPOS[e.tipo] || {}).rotulo || e.tipo, alvo = '';
       if (e.tipo === 'observacao.corrigida') {
         var p = O.partesDoId(e.entidade.id) || {};
-        alvo = esc(p.parcela || '?') + ' · ' + esc(p.variavel || '?') + ': <span style="color:#ff9a8a">' + esc(valorTxt(e.de)) +
-          '</span> → <span style="color:#9fe0b6">' + esc(valorTxt(e.para)) + '</span>';
+        alvo = esc(p.parcela || '?') + ' · ' + esc(p.variavel || '?') + ': <span style="color:var(--ag-err,#ff9a8a)">' + esc(valorTxt(e.de)) +
+          '</span> → <span style="color:var(--marca-tinta,#9fe0b6)">' + esc(valorTxt(e.para)) + '</span>';
       } else if (e.tipo === 'protocolo.emendado') {
         alvo = esc(valorTxt(e.de)) + ' → ' + esc(valorTxt(e.para));
       }
@@ -94,7 +94,7 @@
         '<div style="display:flex;justify-content:space-between;gap:8px"><b style="color:var(--accent,#37d684)">' + esc(tipo) + '</b>' +
         '<span style="color:var(--text-3,#7c8a80);font-size:10px">' + esc(quando(e.em)) + '</span></div>' +
         (alvo ? '<div>' + alvo + '</div>' : '') +
-        (e.motivo ? '<div style="color:#d8b6e6;font-size:10px">Motivo: <b>' + esc(e.motivo) + '</b></div>' : '') +
+        (e.motivo ? '<div style="color:var(--gp-text-3,#d8b6e6);font-size:10px">Motivo: <b>' + esc(e.motivo) + '</b></div>' : '') +
         '<div style="color:var(--text-2,#9fb1a5);font-size:9px;font-style:italic">Por: <b>' + esc((e.autor && (e.autor.nome || e.autor.email)) || 'Não identificado') + '</b>' +
         (selos.length ? ' · ' + esc(selos.join(' · ')) : '') +
         ' · <span title="' + esc(e.id) + '">' + esc(e.id.slice(3, 15)) + '…</span></div></div>';

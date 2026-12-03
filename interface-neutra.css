@@ -153,7 +153,7 @@ html .ag-row:active{transform:none}
 /* Entrada: uma superfície, controles legíveis e um único indicador de foco. */
 html .auth-gate,html.light .auth-gate{background:var(--surface-2)!important}
 html .auth-box{background:var(--surface)!important;background-image:none!important;border-radius:16px!important;box-shadow:var(--depth-float)!important;padding:32px!important}
-html .auth-logo{font-weight:600!important;letter-spacing:.12em!important}
+html .auth-logo{font-weight:600!important;letter-spacing:0!important}
 html .auth-title{font-weight:500!important;letter-spacing:0!important;margin:24px 0 8px!important}
 html .auth-sub{margin-bottom:24px!important;line-height:1.5}
 html .auth-l{font-size:13px!important;font-weight:500!important;letter-spacing:0!important;text-transform:none!important;margin:16px 0 8px!important}

@@ -96,7 +96,7 @@
       campo('comprimento', 'Comprimento (m)', 0.5) + campo('largura', 'Largura (m)', 0.5) + '</div>' +
       '<div class="livre-prox livre-so"></div>' +
       '<div class="livre-acts livre-so"><button type="button" data-livre-acao="voltar">◀ Parcela</button><button type="button" data-livre-acao="desfazer">Desfazer</button><button type="button" data-livre-acao="pular">Parcela ▶</button></div>' +
-      '<div class="livre-acts livre-so"><button type="button" data-livre-acao="limpar" style="color:#f0a3a3;border-color:#5a2f2f">Apagar parcelas livres</button></div>';
+      '<div class="livre-acts livre-so"><button type="button" data-livre-acao="limpar" style="color:var(--ag-err,#f0a3a3);border-color:var(--ag-err-line,#5a2f2f)">Apagar parcelas livres</button></div>';
     var aj = painel.querySelector('#croquiAjustes') || painel;
     aj.insertBefore(bloco, aj.firstChild);
     bloco.addEventListener('click', function (ev) {

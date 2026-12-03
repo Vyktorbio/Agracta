@@ -122,7 +122,7 @@
 :is([style*="text-transform:uppercase"],[style*="text-transform: uppercase"]):not(svg):not(svg *)::first-letter{text-transform:uppercase}
 html body :is(.ag-item-type,.sd-meta-lbl,.jan-t,.av-conc-t,.today-sum-l,.today-section-title,.nem-est-sit,.bio-fast-top>span,.agc-det-dia,.cp-tab thead th,.info-l,.se-field label,.fen-title,.ag-group-title,.ag-title,.today-card-badge){
   text-transform:none!important;letter-spacing:0!important}
-html body :is(.today-sum-l,.agc-det-dia,.sd-meta-lbl,.ag-item-type)::first-letter{text-transform:uppercase}
+html body :is(.today-sum-l,.agc-det-dia,.sd-meta-lbl,.ag-item-type,.alvo-cab,.alvo-g,.nem-est-sit,.nem-tab th,.study-plan-grid span,.cp-tab thead th)::first-letter{text-transform:uppercase}
 /* Siglas dos dias (SEG, TER) seguem em maiúsculas, mas sem espaçamento. */
 html body .hj-sigla{letter-spacing:0!important}
 

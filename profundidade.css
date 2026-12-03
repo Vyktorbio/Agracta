@@ -74,7 +74,7 @@ html.light,html.ag-depth-light{
 }
 .btn-save,.auth-btn,.con-btn.ativo,.con-btn.primary{
   box-shadow:var(--depth-green)!important;
-  background-image:linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.06))!important;
+  background-image:none!important;
 }
 .con-btn.link{box-shadow:none!important;background-image:none!important}
 .top-bar .btn-sm{box-shadow:none!important;background-image:none!important}
