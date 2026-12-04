@@ -5,8 +5,6 @@
 /* ========================================================================== */
 
 :root{
-  --ag-radius-sm:12px;
-  --ag-radius:14px;
   --ag-radius-lg:20px;
 }
 
@@ -19,9 +17,7 @@ html,body{
 }
 
 body{letter-spacing:0!important}
-button,input,select,textarea{font-family:var(--ag-font)!important}
 button{touch-action:manipulation}
-button:focus-visible,a:focus-visible{outline:3px solid rgba(35,132,82,.35)!important;outline-offset:3px!important}
 
 /* -------------------------------------------------------------------------- */
 /* MAPA EM TELA INTEIRA + BARRA EM ILHAS                                      */
@@ -49,7 +45,6 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(35,132,82,.35)!impor
 }
 
 .tb-brand{min-width:0!important}
-.tb-brand::before{width:25px!important;height:25px!important;margin:0 1px 0 4px!important}
 .top-bar-right{margin-left:auto!important;flex-wrap:nowrap!important}
 
 .loc-chip{
@@ -143,14 +138,6 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(35,132,82,.35)!impor
    trava visual também protege contra um marcador residual de versões antigas. */
 .gps-dot{display:none!important}
 body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!important}
-
-.clima-chip{
-  top:76px!important;
-  right:64px!important;
-  gap:8px!important;
-}
-.clima-chip .cc-t{font:600 16px/1 var(--ag-font)!important}
-.clima-chip .cc-v{color:var(--gp-text-2)!important;font:600 11px/1.2 var(--ag-font)!important}
 .clima-chip .cc-src{padding:3px 6px!important;border-radius:999px!important;font:600 11px/1 var(--ag-font)!important}
 
 .toolbar-extra{gap:0!important}
@@ -170,14 +157,14 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 .tool-note.on .tool-ico{color:#fff!important;background:var(--gp-green-deep)!important}
 .toolbar-extra.open .tool-note::after{content:"Nota"!important}
 
-.bio-fast-card{padding:10px 11px;border:1px solid #cfe0d4;background:#fbfdfb;border-radius:10px;margin-top:7px}
+.bio-fast-card{padding:10px 11px;border:1px solid #cfe0d4;border-radius:10px;margin-top:7px}
 .bio-fast-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;color:#26352c}
-.bio-fast-top>span{flex:0 0 auto;padding:3px 7px;border-radius:999px;background:#e4f3e9;color:#326044;font:600 11px/1 var(--ag-font);letter-spacing:0}
+.bio-fast-top>span{flex:0 0 auto;padding:3px 7px;border-radius:999px;background:#e4f3e9;color:#326044;font:600 11px/1 var(--ag-font)}
 .bio-fast-meta{margin-top:4px;color:#607068;font:600 11px/1.45 var(--ag-font)}
 .bio-fast-card>small{display:block;margin-top:6px;color:#79877e;font:500 11px/1.45 var(--ag-font)}
-.bio-engine-status{padding:10px 11px;border:1px solid #dce5df;background:#f8faf8;border-radius:10px;color:#64736a;font:600 11px/1.45 var(--ag-font);margin-top:7px}
+.bio-engine-status{padding:10px 11px;border:1px solid #dce5df;border-radius:10px;font:600 11px/1.45 var(--ag-font);margin-top:7px}
 .bio-engine-status small{display:block;margin-top:3px;color:#89958e;font-weight:500}
-.av-schema-inherited{margin:0 0 11px;padding:9px 11px;border:1px solid #cfe0d4;background:#f4faf6;color:#356047;border-radius:10px;font:600 11px/1.45 var(--ag-font)}
+.av-schema-inherited{margin:0 0 11px;padding:9px 11px;border:1px solid #cfe0d4;border-radius:10px;font:600 11px/1.45 var(--ag-font)}
 
 .cloud-badge{
   bottom:18px!important;
@@ -203,12 +190,7 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 .main-menu,.loc-menu{
   min-width:270px!important;
   padding:7px!important;
-  color:var(--gp-text)!important;
-  background:var(--gp-glass-strong)!important;
   border:1px solid var(--gp-line)!important;
-  border-radius:18px!important;
-  backdrop-filter:var(--gp-blur)!important;
-  -webkit-backdrop-filter:var(--gp-blur)!important;
 }
 .main-menu button,.loc-mi{
   min-height:46px!important;
@@ -216,12 +198,10 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   display:flex!important;
   align-items:center!important;
   gap:9px!important;
-  color:var(--gp-text-2)!important;
   border-radius:14px!important;
   font:600 13px/1.2 var(--ag-font)!important;
   letter-spacing:0!important;
 }
-.main-menu button:hover,.loc-mi:hover{color:var(--gp-text)!important;background:var(--gp-s3)!important}
 .main-menu .mm-install{color:var(--gp-green)!important;font-weight:600!important}
 .main-menu .mm-sep,.loc-sep{height:1px!important;margin:6px 5px!important;background:var(--gp-line)!important}
 .main-menu .mm-user{padding:9px 12px 3px!important;color:var(--gp-text-3)!important;font:550 11px/1.3 var(--ag-font)!important}
@@ -235,15 +215,9 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 }
 
 .panel,.edit-panel,.se-panel,.ndvi-panel,.gr-panel,.agenda-panel,.loc-box{
-  color:var(--gp-text-2)!important;
-  background:var(--gp-glass-strong)!important;
   border:1px solid var(--gp-line)!important;
-  border-radius:var(--ag-radius-lg)!important;
-  backdrop-filter:var(--gp-blur)!important;
-  -webkit-backdrop-filter:var(--gp-blur)!important;
 }
 .panel{width:500px!important;max-width:calc(100vw - 32px)!important}
-.edit-panel,.se-panel{border-radius:20px!important}
 .panel-header{
   min-height:78px!important;
   padding:19px 22px 15px!important;
@@ -252,7 +226,7 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   border-radius:var(--ag-radius-lg) var(--ag-radius-lg) 0 0!important;
 }
 .panel-body{padding:18px 22px 22px!important}
-.panel-qid{font:600 30px/1 var(--ag-display)!important;letter-spacing:-.04em!important;color:var(--gp-text)!important}
+.panel-qid{font:600 30px/1 var(--ag-display)!important;color:var(--gp-text)!important}
 .panel-qlbl,.edit-title,.studies-title,.sd-section-title,.se-section-title,.gr-title,.ag-title{
   color:var(--gp-text-3)!important;
   font-family:var(--ag-font)!important;
@@ -304,19 +278,8 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 }
 
 .studies-add,.sd-add,.se-add-trat,.btn-save,.today-card-quick,.gr-ok,.e-save,.p-btn-edit,.study-focus button,.study-plan-actions button,.study-dossier-actions button,.study-parcelas-actions button{
-  min-height:42px!important;
   padding:0 15px!important;
-  color:#fff!important;
-  background:var(--gp-green-deep)!important;
-  border:1px solid transparent!important;
-  border-radius:14px!important;
-  box-shadow:none!important;
-  font:600 12px/1 var(--ag-font)!important;
   letter-spacing:0!important;
-}
-.studies-add:hover,.sd-add:hover,.se-add-trat:hover,.btn-save:hover,.today-card-quick:hover,.gr-ok:hover,.e-save:hover,.p-btn-edit:hover{
-  background:var(--gp-green-hover)!important;
-  transform:translateY(-1px);
 }
 .btn-cancel,.e-cancel,.gr-cancel,.sd-back,.ndvi-ix,.sd-actions .btn-sm,.search-close{
   min-height:42px!important;
@@ -337,7 +300,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 /* -------------------------------------------------------------------------- */
 .today-overlay,.sd-overlay{
   color:var(--gp-text-2)!important;
-  background:var(--gp-bg)!important;
 }
 .today-head,.sd-header{
   background:var(--gp-glass-strong)!important;
@@ -345,11 +307,9 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   backdrop-filter:blur(20px)!important;
   -webkit-backdrop-filter:blur(20px)!important;
 }
-.today-title{font:600 clamp(25px,4vw,36px)/1 var(--ag-display)!important;letter-spacing:-.04em!important}
 .sd-codigo{font-size:clamp(18px,3vw,27px)!important;color:var(--gp-text)!important}
 .today-date{font-family:var(--ag-font)!important;color:var(--gp-text-3)!important}
-.today-sum-item{padding:17px 12px!important;border-radius:18px!important}
-.today-sum-n{font:600 32px/1 var(--ag-display)!important;letter-spacing:-.04em!important}
+.today-sum-item{padding:17px 12px!important}
 
 .study-workflow-rail,.se-wizard{padding:6px!important;gap:6px!important;background:var(--gp-s2)!important;border-color:var(--gp-line)!important;border-radius:18px!important}
 .study-workflow-step,.se-wizard-step{border-radius:14px!important}
@@ -379,13 +339,12 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 .trat-table{border-radius:18px!important;overflow:hidden!important}
 .trat-head{padding:10px 14px!important;text-transform:none!important;letter-spacing:.01em!important;font-weight:600!important}
 .trat-row{padding:13px 14px!important;min-height:48px!important}
-.evento-item{padding:14px!important;border-radius:18px!important}
+.evento-item{padding:14px!important}
 .evento-head{min-height:30px!important}.evento-del{width:34px!important;height:34px!important;padding:0!important;border-radius:10px!important}
 .evento-del:hover{background:rgba(189,75,62,.10)!important}
 .evento-tipo{padding:5px 8px!important;border-radius:10px!important}
 .study-plan-card,.study-dossier{padding:17px!important}
 .study-plan-actions,.study-dossier-actions{gap:8px!important;flex-wrap:wrap!important}
-.study-plan-actions button,.study-dossier-actions button{min-height:42px!important}
 .study-plan-actions .secondary,.study-dossier-actions .secondary{color:var(--gp-text-2)!important;background:var(--gp-s2)!important;border-color:var(--gp-line-2)!important;box-shadow:none!important}
 .study-dossier-copy{max-width:730px!important;color:var(--gp-text-3)!important;line-height:1.55!important}
 
@@ -428,32 +387,29 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 /* -------------------------------------------------------------------------- */
 .auth-gate{
   padding:24px!important;
-  background:var(--gp-bg)!important;
 }
 .auth-box{
   width:100%!important;
   max-width:430px!important;
   color:var(--gp-text)!important;
-  background:var(--gp-glass-strong)!important;
   border:1px solid var(--gp-line)!important;
 }
-.auth-logo{font:600 17px/1 var(--ag-display)!important;letter-spacing:0!important}
+.auth-logo{font:600 17px/1 var(--ag-display)!important}
 .auth-logo::before{width:44px!important;height:44px!important;margin-bottom:16px!important}
-.auth-title{margin:18px 0 7px!important;color:var(--gp-text)!important;font:600 32px/1 var(--ag-display)!important;letter-spacing:-.04em!important}
-.auth-sub{margin-bottom:25px!important;color:var(--gp-text-3)!important;font-size:14px!important}
-.auth-l{margin:15px 0 7px!important;color:var(--gp-text-2)!important;font:600 11px/1 var(--ag-font)!important;letter-spacing:.06em!important}
-.auth-i{min-height:50px!important;padding:12px 14px!important;color:var(--gp-text)!important;background:var(--gp-s1)!important;border:1px solid var(--gp-line-2)!important;border-radius:14px!important;font-size:15px!important}
-.auth-i:focus{border-color:var(--skin-selection)!important;box-shadow:var(--ag-focus)!important}
-.auth-btn{min-height:50px!important;margin-top:22px!important;color:#fff!important;background:var(--gp-green-deep)!important;border:0!important;border-radius:14px!important;font:600 15px/1 var(--ag-font)!important}
-.auth-btn:hover{background:var(--gp-green-hover)!important;transform:translateY(-1px)}
-.auth-foot{margin-top:20px!important;color:var(--gp-text-3)!important;font-size:12px!important}
+.auth-title{color:var(--gp-text)!important;font:600 32px/1 var(--ag-display)!important}
+.auth-sub{color:var(--gp-text-3)!important;font-size:14px!important}
+.auth-l{color:var(--gp-text-2)!important;font:600 11px/1 var(--ag-font)!important}
+.auth-i{color:var(--gp-text)!important;background:var(--gp-s1)!important;border:1px solid var(--gp-line-2)!important;font-size:15px!important}
+.auth-btn{border:0!important;font:600 15px/1 var(--ag-font)!important}
+.auth-btn:hover{transform:translateY(-1px)}
+.auth-foot{color:var(--gp-text-3)!important;font-size:12px!important}
 
 /* -------------------------------------------------------------------------- */
 /* MOBILE: localização em cima e navegação principal embaixo                  */
 /* -------------------------------------------------------------------------- */
 @media(max-width:720px){
   .top-bar{align-items:flex-start!important;flex-direction:row!important}
-  .tb-brand::before{width:24px!important;height:24px!important;margin-left:3px!important}
+  .tb-brand::before{margin-left:3px!important}
   .loc-chip b{font-size:12.5px!important}
   .loc-chip .sub{font-size:11px!important}
   .top-bar .btn-sm::before{
@@ -470,7 +426,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   .btn-search svg{width:20px!important;height:20px!important}
 
   .leaflet-top.leaflet-left,.leaflet-top.leaflet-right{top:64px!important}
-  .clima-chip{top:74px!important;right:64px!important}
   .tool-ico{width:48px!important;height:48px!important;min-width:48px!important}
   .cloud-badge{bottom:calc(91px + env(safe-area-inset-bottom,0px))!important;max-width:52vw!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
   .leaflet-bottom{bottom:76px!important}
@@ -486,12 +441,11 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
     max-height:min(88dvh,820px)!important;
     margin:0!important;
     border-width:1px 0 0!important;
-    border-radius:26px 26px 0 0!important;
     padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;
   }
   .panel-header{border-radius:26px 26px 0 0!important}
   .panel-body{padding:17px 18px 18px!important}
-  .ndvi-panel{left:10px!important;right:10px!important;bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;width:auto!important;max-height:calc(100dvh - 178px)!important;border-radius:20px!important}
+  .ndvi-panel{left:10px!important;right:10px!important;bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;width:auto!important;max-height:calc(100dvh - 178px)!important}
 
   #studiesPnl{padding:18px 13px calc(94px + env(safe-area-inset-bottom,0px))!important}
   .studies-dashboard-head{top:-18px!important;padding:18px 0 15px!important}
@@ -523,7 +477,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 }
 
 @media(max-width:430px){
-  .clima-chip .cc-v .cc-w{display:none!important}
   .study-workflow-step{flex-basis:132px!important}
   .study-plan-grid{grid-template-columns:1fr!important}
   .study-plan-grid>div:last-child{grid-column:auto!important}
@@ -597,30 +550,14 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 .tb-brand::before{order:0!important;flex:0 0 auto!important}
 #localChip{order:1!important;flex:1 1 auto!important;min-width:0!important}
 .clima-chip{
-  position:static!important;
   inset:auto!important;
   order:2!important;
   flex:0 0 auto!important;
-  width:auto!important;
-  min-width:42px!important;
-  min-height:34px!important;
-  height:34px!important;
-  max-width:82px!important;
-  margin:0 0 0 2px!important;
-  padding:0 8px!important;
   justify-content:center!important;
-  color:var(--gp-text)!important;
-  background:transparent!important;
-  border:0!important;
   border-left:1px solid var(--gp-line)!important;
-  border-radius:0!important;
-  box-shadow:none!important;
-  backdrop-filter:none!important;
-  -webkit-backdrop-filter:none!important;
 }
-.clima-chip:hover{color:var(--gp-green)!important;background:transparent!important}
-.clima-chip .cc-t{font-size:14px!important;letter-spacing:-.02em!important}
-.clima-chip .cc-v,.clima-chip .cc-src{display:none!important}
+.clima-chip:hover{color:var(--gp-green)!important}
+.clima-chip .cc-t{font-size:14px!important}
 
 /* Ferramentas fechadas = um único botão. Abertas = grade curta e nomeada,
    evitando uma fileira de ícones espalhada por cima das parcelas. */
@@ -709,7 +646,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   .top-bar{padding:8px!important}
   .loc-chip{max-width:calc(100vw - 140px)!important;padding:0 7px!important}
   .loc-chip b{max-width:calc(100vw - 205px)!important}
-  .clima-chip{min-width:42px!important;max-width:50px!important;height:32px!important;padding:0 6px!important}
 
   .top-bar-right{
     right:0!important;
@@ -743,7 +679,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
     bottom:calc(70px + env(safe-area-inset-bottom,0px))!important;
     left:8px!important;
     max-height:calc(100dvh - 146px - env(safe-area-inset-bottom,0px))!important;
-    border-radius:18px!important;
   }
 }
 
@@ -754,7 +689,7 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 
 /* Protocolo vivo (§6) — aprovação, emendas e desvios. Mesma gramática do
    cartão de finalização: verde é o que está assinado, âmbar é o que pede leitura. */
-.pv-card{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:18px;font-size:12px;line-height:1.5;color:var(--gp-text-2);margin-bottom:9px}
+.pv-card{display:flex;flex-direction:column;gap:4px;padding:14px 16px;font-size:12px;line-height:1.5;color:var(--gp-text-2);margin-bottom:9px}
 .pv-card>b{color:var(--gp-text)}
 .pv-aprovado{background:rgba(35,132,82,.09);border:1px solid rgba(35,132,82,.30)}
 .pv-aprovado>span{color:var(--gp-green);font-weight:600}

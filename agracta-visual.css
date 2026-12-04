@@ -24,9 +24,9 @@
  * anterior virou mais uma camada, e é isso que esta acaba de parar.
  *
  * Por que !important: as camadas antigas (styles.css, theme-2026.css,
- * ui-campo.css) declaram quase tudo com !important. Enquanto elas não forem
- * enxugadas (tools/css-sobrepostas.cjs mostra o que já está morto), esta só
- * vence assim.
+ * ui-campo.css) declaram quase tudo com !important, e esta só vence assim.
+ * O que nelas já perde para esta (e para as outras de cima) sai com
+ * tools/css-sobrepostas.cjs: ao mexer aqui, rode-o e apague o que ficou morto.
  */
 :root{
   --raio-controle:10px; --raio-cartao:14px; --raio-painel:18px;

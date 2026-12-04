@@ -16,8 +16,7 @@
   --ag-info:#60a5fa; --ag-info-bg:rgba(96,165,250,.10); --ag-info-line:rgba(96,165,250,.30);
   --ag-err:#f87171;  --ag-err-bg:rgba(248,113,113,.10); --ag-err-line:rgba(248,113,113,.32);
   --gp-amber:var(--ag-warn); --gp-blue:var(--ag-info); --gp-red:var(--ag-err);
-  --warn:var(--ag-warn); --info:var(--ag-info); --danger:var(--ag-err);
-  --vm-warn:var(--ag-warn); --vm-danger:var(--ag-err);
+  --warn:var(--ag-warn); --info:var(--ag-info); --danger:var(--ag-err); --vm-danger:var(--ag-err);
 }
 html.light{
   --ag-ok:#16a34a;   --ag-ok-bg:rgba(22,163,74,.08);   --ag-ok-line:rgba(22,163,74,.28);
@@ -25,8 +24,7 @@ html.light{
   --ag-info:#2563eb; --ag-info-bg:rgba(37,99,235,.07); --ag-info-line:rgba(37,99,235,.26);
   --ag-err:#dc2626;  --ag-err-bg:rgba(220,38,38,.07);  --ag-err-line:rgba(220,38,38,.28);
   --gp-amber:var(--ag-warn); --gp-blue:var(--ag-info); --gp-red:var(--ag-err);
-  --warn:var(--ag-warn); --info:var(--ag-info); --danger:var(--ag-err);
-  --vm-warn:var(--ag-warn); --vm-danger:var(--ag-err);
+  --warn:var(--ag-warn); --info:var(--ag-info); --danger:var(--ag-err); --vm-danger:var(--ag-err);
 }
 
 /* Etapas do estudo (Protocolo → Dossiê): o fundo acompanha a cor nova. */

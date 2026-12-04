@@ -21,8 +21,7 @@
 :root,html.light,html.ag-depth-light,html:not(.light):has(#authGate){
  --fonte-app:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
  --font:var(--fonte-app);--font-title:var(--fonte-app);
- --ag-font:var(--fonte-app);--ag-display:var(--fonte-app);--ag-mono:var(--fonte-app);
- --gp-font:var(--fonte-app);--gp-display:var(--fonte-app);--gp-mono:var(--fonte-app);
+ --ag-font:var(--fonte-app);--ag-display:var(--fonte-app);--ag-mono:var(--fonte-app);--gp-display:var(--fonte-app);--gp-mono:var(--fonte-app);
 }
 html body,html body :is(button,input,select,textarea,label,h1,h2,h3,h4,p,span,div,small,strong,b,td,th,a){font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif!important;font-variant-numeric:tabular-nums}
 

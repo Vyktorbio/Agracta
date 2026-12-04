@@ -5,8 +5,7 @@
  --border:#e2e2e4;--border-soft:#ededef;--text:#171717;--text-2:#525252;--text-3:#6b6b6b;
  --gp-bg:#fafafa;--gp-s1:#fff;--gp-s2:#f4f4f5;--gp-s3:#ebebed;
  --gp-line:#e2e2e4;--gp-line-2:#c8c8cc;--gp-text:#171717;--gp-text-2:#525252;--gp-text-3:#6b6b6b;
- --gp-green:#292b30;--gp-green-deep:#18191c;--gp-green-hover:#35373c;
- --ag-green:#292b30;--ag-green-strong:#18191c;--ag-focus:0 0 0 3px #17804840;
+ --gp-green:#292b30;--gp-green-deep:#18191c;--gp-green-hover:#35373c;--ag-focus:0 0 0 3px #17804840;
  --skin-royal:#178048;--skin-selection:#178048;--skin-selection-ink:#fff;--skin-selection-hover:#14713f;
  --marca:#37d684;--marca-tinta:#14713f;
  --skin-glass:#fff;--skin-card:#fff;--skin-edge:#d9dde1;--skin-ink:#191b1f;
@@ -25,7 +24,7 @@ html:not(.light):has(#authGate){
  --bg:#141415;--surface:#19191b;--surface-2:#232325;--surface-3:#2c2c2f;--border:#36363a;--border-soft:#2c2c2f;
  --text:#ededed;--text-2:#a1a1a6;--text-3:#8e8e94;
  --gp-bg:#141415;--gp-s1:#19191b;--gp-s2:#232325;--gp-s3:#2c2c2f;--gp-line:#36363a;--gp-line-2:#4a4a4f;
- --gp-text:#ededed;--gp-text-2:#a1a1a6;--gp-text-3:#8e8e94;--gp-green:#e6e7ea;--ag-green:#e6e7ea;
+ --gp-text:#ededed;--gp-text-2:#a1a1a6;--gp-text-3:#8e8e94;--gp-green:#e6e7ea;
  --skin-glass:#19191b;--skin-card:#232325;--skin-edge:#36363a;--skin-ink:#fff;
  --gp-glass:var(--skin-glass);--gp-glass-strong:var(--skin-glass);--gp-blur:none;--ag-focus:0 0 0 3px #37d68440;
  --skin-royal:#37d684;--skin-selection:#37d684;--skin-selection-ink:#0c1a12;--skin-selection-hover:#5fe0a0;--marca-tinta:#37d684;
@@ -39,7 +38,7 @@ html:not(.light):has(#authGate){
    depois deste bloco e vale só para html.light. */
 html :is(.main-menu,.loc-menu,.ag-drawer){
  --gp-text:#ededed;--gp-text-2:#a1a1a6;--gp-text-3:#8e8e94;--gp-s1:#19191b;--gp-s2:#232325;--gp-s3:#2c2c2f;
- --gp-line:#36363a;--gp-line-2:#4a4a4f;--gp-green:#ededed;--ag-green:#ededed;--depth-surface:#232325;
+ --gp-line:#36363a;--gp-line-2:#4a4a4f;--gp-green:#ededed;--depth-surface:#232325;
  background:#19191b!important;background-image:none!important;color:#ededed!important;border-color:#36363a!important;
 }
 html :is(.main-menu button,.loc-mi,.ag-row,.ag-dw-x){color:var(--gp-text)!important}
@@ -88,7 +87,7 @@ html.ag-depth-stat :is(.btn-principal,.appnav-item.active,.tab.active,.analysis-
 html.light :is(.main-menu,.loc-menu,.ag-drawer){
  --gp-text:#202124;--gp-text-2:#555860;--gp-text-3:#666a73;
  --gp-s1:#fff;--gp-s2:#f7f7f8;--gp-s3:#eeeef0;
- --gp-line:#dcdce0;--gp-line-2:#c3c5ca;--gp-green:#292b30;--ag-green:#292b30;--depth-surface:#fff;
+ --gp-line:#dcdce0;--gp-line-2:#c3c5ca;--gp-green:#292b30;--depth-surface:#fff;
  background:#fff!important;background-image:none!important;color:#202124!important;border-color:#dcdce0!important;
 }
 html.light :is(.main-menu button,.loc-mi,.ag-row,.ag-dw-x){color:var(--gp-text)!important}

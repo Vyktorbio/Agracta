@@ -1,11 +1,11 @@
 /* Service worker - cache local do app.
    App shell, ícones, fontes, bioengine e Pyodide ficam em cache para uso offline. */
-const CACHE = "bioensaio-v65-interface";
+const CACHE = "bioensaio-v66-interface";
 const PYO_CACHE = "agracta-pyodide-v1";
 const SHELL = [
   "../interface-neutra.css?v=8",
   "../profundidade.css?v=4",
-  "../tipografia.css?v=3",
+  "../tipografia.css?v=4",
   /* MANTER igual ao estatistica/index.html: o pré-cache é por URL. Uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede, e deixa sem
      pré-carga justamente o que o HTML vai buscar — a casa parece offline e
