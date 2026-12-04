@@ -22,10 +22,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
+          package-manager-cache: false
       - name: Conferir no ar = repositório
         env:
           FIREBASE_CHAVE_SA: ${{ secrets.FIREBASE_REGRAS_LEITURA }}
@@ -36,7 +37,7 @@ jobs:
             exit 0
           fi
           node tools/regras-banco.cjs conferir --registro conferencia-regras.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: conferencia-regras
