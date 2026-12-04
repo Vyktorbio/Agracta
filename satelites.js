@@ -330,7 +330,7 @@
       if(s.display) meta = C.escape(s.display.source)+'<br>'+C.dateLabel(s.display.date)+' · grade regional de 9 km · '+(s.display.type === 'superficie' ? '0–5 cm' : '0–100 cm');
     }else{
       controls = '<label for="agSatHours">Período das detecções</label><select id="agSatHours">'+option('24','Últimas 24 horas',s.hours)+option('48','Últimas 48 horas',s.hours)+option('168','Últimos 7 dias',s.hours)+'</select>';
-      legend = '<span style="color:#e6b53a">●</span> Baixa · <span style="color:#f58232">●</span> Nominal · <span style="color:#e53f35">●</span> Alta confiança';
+      legend = '<span style="color:var(--ag-warn,#e6b53a)">●</span> Baixa · <span style="color:var(--ag-warn,#f58232)">●</span> Nominal · <span style="color:var(--ag-err,#e53f35)">●</span> Alta confiança';
       if(s.display){
         var m = s.display.meta, near = fireSummary(s);
         if(near && !s.error) summary = '<p class="ag-sat-summary">'+C.escape(near.texto)+'</p>';

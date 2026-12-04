@@ -483,7 +483,7 @@
       nomeWrap=document.createElement('label');
       nomeWrap.id='authOfflineNameWrap';
       nomeWrap.style.cssText='display:block;margin-top:14px;text-align:left;color:#5c6b62;font:650 12px/1.35 system-ui,sans-serif';
-      nomeWrap.innerHTML='Seu nome no registro BPL<input id="authOfflineName" type="text" autocomplete="name" maxlength="120" placeholder="Ex.: Machado, V. C. — CRBio-01" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px 13px;border:1px solid #cfd8d1;border-radius:12px;background:#fff;color:#26352c;font:600 14px system-ui,sans-serif;outline:none"><small style="display:block;margin-top:5px;color:#7a887f;font-weight:500">Fica salvo neste aparelho e aparece no lugar do e-mail.</small>';
+      nomeWrap.innerHTML='Seu nome no registro BPL<input id="authOfflineName" type="text" autocomplete="name" maxlength="120" placeholder="Ex.: Machado, V. C. — CRBio-01" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px 13px;border:1px solid var(--gp-line,#cfd8d1);border-radius:12px;background:var(--gp-s1,#fff);color:var(--gp-text,#26352c);font:600 14px system-ui,sans-serif;outline:none"><small style="display:block;margin-top:5px;color:var(--gp-text-2,#7a887f);font-weight:500">Fica salvo neste aparelho e aparece no lugar do e-mail.</small>';
     }
     var b=document.createElement('button');
     b.id='authOfflineBtn';b.type='button';b.className='auth-btn';
@@ -1538,7 +1538,7 @@
       d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:5000;background:#3a2a12;color:#ffe7c4;border-top:2px solid #c79a4a;padding:12px 14px;box-shadow:0 -6px 24px rgba(0,0,0,.45);font:13px/1.45 -apple-system,system-ui,sans-serif';
       d.innerHTML='<div style="max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:flex-start">'+
         '<div style="flex:1"><b>Seu acesso ainda não foi liberado.</b><br>Peça ao administrador para adicionar o e-mail <b>'+String(email||'(seu e-mail)').replace(/[<>&]/g,'')+'</b> no <b>Painel Admin</b>. Até lá, os dados da equipe não aparecem neste aparelho.</div>'+
-        '<button id="acessoBannerOk" style="background:#5a4520;color:#ffe7c4;border:none;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer;white-space:nowrap">OK</button>'+
+        '<button id="acessoBannerOk" style="background:#5a4520;color:var(--ag-warn,#ffe7c4);border:none;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer;white-space:nowrap">OK</button>'+
       '</div>';
       document.body.appendChild(d);
       var b=document.getElementById('acessoBannerOk'); if(b) b.onclick=function(){ var x=document.getElementById('acessoBanner'); if(x) x.remove(); };
@@ -2035,7 +2035,7 @@
     var box = document.getElementById('admPerfisList');
     if(!box) return;
     if(!firebaseInit() || !FB.db){
-      box.innerHTML = '<div style="color:#ff8a8a;font-size:12px;text-align:center;padding:8px">Sem conexão.</div>';
+      box.innerHTML = '<div style="color:var(--ag-err,#ff8a8a);font-size:12px;text-align:center;padding:8px">Sem conexão.</div>';
       return;
     }
     FB.db.doc(ROOT).collection('members').get().then(function(snap){
@@ -2065,7 +2065,7 @@
       });
       window._perfisCache = arr;
       if(!arr.length){
-        box.innerHTML = '<div style="color:#8aa88a;font-size:12px;text-align:center;padding:8px">Nenhuma conta ainda. Crie a primeira abaixo.</div>';
+        box.innerHTML = '<div style="color:var(--gp-text-3,#8aa88a);font-size:12px;text-align:center;padding:8px">Nenhuma conta ainda. Crie a primeira abaixo.</div>';
         return;
       }
       var disabledSet = {};
@@ -2074,7 +2074,7 @@
       });
       if(typeof _renderPerfisList === 'function') _renderPerfisList(arr, disabledSet);
     }).catch(function(err){
-      box.innerHTML = '<div style="color:#ff8a8a;font-size:12px;text-align:center;padding:8px">Erro ao ler contas: '+esc(err.message || err)+'</div>';
+      box.innerHTML = '<div style="color:var(--ag-err,#ff8a8a);font-size:12px;text-align:center;padding:8px">Erro ao ler contas: '+esc(err.message || err)+'</div>';
     });
   };
 

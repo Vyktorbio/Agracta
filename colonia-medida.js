@@ -113,7 +113,7 @@ function pintar(){
     var c=med.colonia, prox=proxima(st.key);
     info='<div class="cm-res"><span>Eixo 1</span><b>'+mm(c.d1Mm)+' mm</b><span>Eixo 2 ⟂</span><b>'+mm(c.d2Mm)+' mm</b><span>Média</span><b>'+mm((um(c.d1Mm)+um(c.d2Mm))/2)+' mm</b></div>'+
       (med.avisos&&med.avisos.length?'<ul class="cm-avisos">'+med.avisos.map(function(a){ return '<li>'+esc(a)+'</li>'; }).join('')+'</ul>':'')+
-      '<p class="cm-dica">Confira na foto: <b style="color:#2f85ff">azul</b> na borda interna da placa ('+mm(st.placaMm)+' mm), <b style="color:#1faa55">verde</b> no contorno da colônia.'+
+      '<p class="cm-dica">Confira na foto: <b style="color:var(--ag-info,#2f85ff)">azul</b> na borda interna da placa ('+mm(st.placaMm)+' mm), <b style="color:var(--marca-tinta,#1faa55)">verde</b> no contorno da colônia.'+
       (med.metodo==='manual'?' Cruz medida à mão.':'')+'</p>';
     bt='<button type="button" data-cm="usar">Usar '+mm(c.d1Mm)+' × '+mm(c.d2Mm)+' mm</button>'+
        (prox?'<button type="button" data-cm="proxima">Usar e fotografar a próxima ('+esc(String(prox.parcela||prox.campo||prox.label||prox.key))+')</button>':'')+

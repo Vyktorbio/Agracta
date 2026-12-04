@@ -200,8 +200,8 @@
     var r = resumo(lista), info = cam.painel.querySelector('.croqui-info');
     info.className = 'croqui-info' + (r.longe ? ' falta' : '');
     info.innerHTML = r.total ? ('<b>' + r.total + ' nota(s) com local</b><br>' +
-      '<span style="color:#00ff00">● ' + r.dentro + ' dentro</span> · <span style="color:#ffff00">● ' + r.perto + ' perto</span> · ' +
-      '<span style="color:#ff0000">● ' + r.longe + ' longe</span>' + (r.semCroqui ? ' · <span style="color:#60a5fa">● ' + r.semCroqui + ' sem croqui</span>' : ''))
+      '<span style="color:var(--marca-tinta,#00ff00)">● ' + r.dentro + ' dentro</span> · <span style="color:var(--ag-warn,#ffff00)">● ' + r.perto + ' perto</span> · ' +
+      '<span style="color:var(--ag-err,#ff0000)">● ' + r.longe + ' longe</span>' + (r.semCroqui ? ' · <span style="color:var(--ag-info,#60a5fa)">● ' + r.semCroqui + ' sem croqui</span>' : ''))
       : 'Nenhuma nota com local ainda. O local passa a ser gravado nas notas lançadas a partir de agora, com o GPS ligado.';
     return lista;
   }
@@ -234,8 +234,8 @@
     }).join('');
     p.innerHTML = '<div class="croqui-head"><div class="croqui-title">Notas no mapa</div><button class="croqui-x" data-nm="fechar" aria-label="Fechar">×</button></div>' +
       '<div class="croqui-sub">Onde cada nota foi lançada. Verde dentro da parcela, âmbar perto (margem do GPS), vermelho longe. O valor da nota não aparece.</div>' +
-      '<select data-nm="filtro" style="width:100%;margin-bottom:9px;background:#0c1210;border:1px solid #2c3a32;color:#e8efe9;border-radius:9px;padding:8px">' + sel + '</select>' +
-      '<label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:0 0 9px;color:#e8efe9"><input type="checkbox" data-nm="rota"> Mostrar a rota (notas ligadas na ordem em que foram lançadas)</label>' +
+      '<select data-nm="filtro" style="width:100%;margin-bottom:9px;background:var(--gp-s2,#0c1210);border:1px solid var(--gp-line,#2c3a32);color:var(--gp-text-2,#e8efe9);border-radius:9px;padding:8px">' + sel + '</select>' +
+      '<label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:0 0 9px;color:var(--gp-text-2,#e8efe9)"><input type="checkbox" data-nm="rota"> Mostrar a rota (notas ligadas na ordem em que foram lançadas)</label>' +
       '<div class="croqui-info"></div>' +
       '<div class="croqui-acts"><button data-nm="enquadrar">Ver todas</button><button class="danger" data-nm="fechar">Desligar</button></div>';
     d.body.appendChild(p);

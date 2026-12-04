@@ -423,7 +423,7 @@
     var db = null;
     try{ if(window.firebase && window.firebase.apps && window.firebase.apps.length) db = window.firebase.firestore(); }catch(e){}
     if(!db){
-      box.innerHTML = '<div style="color:#ff8a8a;font-size:12px;text-align:center;padding:8px">Sem conexão.</div>';
+      box.innerHTML = '<div style="color:var(--ag-err,#ff8a8a);font-size:12px;text-align:center;padding:8px">Sem conexão.</div>';
       return;
     }
     db.doc(ROOT).collection('members').get().then(function(snap){
@@ -444,14 +444,14 @@
       });
       window._perfisCache = arr;
       if(!arr.length){
-        box.innerHTML = '<div style="color:#8aa88a;font-size:12px;text-align:center;padding:8px">Nenhuma conta ainda. Crie a primeira abaixo.</div>';
+        box.innerHTML = '<div style="color:var(--gp-text-3,#8aa88a);font-size:12px;text-align:center;padding:8px">Nenhuma conta ainda. Crie a primeira abaixo.</div>';
         return;
       }
       var off = {};
       arr.forEach(function(x){ if(!x.active) off[String(x.email).toLowerCase()] = 1; });
       if(typeof _renderPerfisList === 'function') _renderPerfisList(arr, off);
     }).catch(function(err){
-      box.innerHTML = '<div style="color:#ff8a8a;font-size:12px;text-align:center;padding:8px">Erro ao ler contas: '+
+      box.innerHTML = '<div style="color:var(--ag-err,#ff8a8a);font-size:12px;text-align:center;padding:8px">Erro ao ler contas: '+
         String(err && err.message || err).replace(/[<>&]/g,'')+'</div>';
     });
   };
@@ -470,7 +470,7 @@
       var wrap = document.createElement('div');
       wrap.style.cssText = 'margin-top:7px;border-top:1px dashed #22312a;padding-top:7px';
       wrap.innerHTML =
-        '<label style="display:flex;align-items:center;gap:7px;font-size:11px;color:#9fb8a8;cursor:pointer">'+
+        '<label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--gp-text-3,#9fb8a8);cursor:pointer">'+
           '<input type="checkbox" id="jn_on_'+i+'" '+(j.on?'checked':'')+' onchange="_janelaToggle('+i+')" style="width:auto">'+
           '<span>Só no horário de trabalho</span>'+
         '</label>'+
@@ -480,12 +480,12 @@
               var on = j.dias.indexOf(k) >= 0;
               return '<button type="button" id="jn_d_'+i+'_'+k+'" onclick="_janelaDia('+i+','+k+')" '+
                 'style="flex:1;min-width:34px;padding:5px 0;border-radius:7px;cursor:pointer;font:700 10px system-ui;text-transform:uppercase;'+
-                (on?'background:var(--skin-selection);color:var(--skin-selection-ink);border:1px solid var(--skin-selection)':'background:#111b13;color:#6f8f76;border:1px solid #24332a')+'">'+d+'</button>';
+                (on?'background:var(--skin-selection);color:var(--skin-selection-ink);border:1px solid var(--skin-selection)':'background:#111b13;color:var(--gp-text-2,#6f8f76);border:1px solid var(--gp-line,#24332a)')+'">'+d+'</button>';
             }).join('')+
           '</div>'+
           '<div style="display:flex;gap:6px;align-items:center">'+
             '<input type="time" id="jn_i_'+i+'" value="'+hhmm(j.iniMin)+'" class="delpwd-inp" style="padding:6px;font-size:12px;flex:1">'+
-            '<span style="color:#6f8f76;font-size:11px">até</span>'+
+            '<span style="color:var(--gp-text-2,#6f8f76);font-size:11px">até</span>'+
             '<input type="time" id="jn_f_'+i+'" value="'+hhmm(j.fimMin)+'" class="delpwd-inp" style="padding:6px;font-size:12px;flex:1">'+
             '<button onclick="_janelaSalvar('+i+')" style="background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:7px;padding:0 12px;font-size:11px;font-weight:700;cursor:pointer;align-self:stretch">Salvar</button>'+
           '</div>'+

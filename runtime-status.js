@@ -36,6 +36,8 @@
   }
   var previous=read(KEY),saved=read(LOG);if(Array.isArray(saved))records=saved.slice(-20);
   w.AgractaRuntime={version:VERSION,report:report,showDetails:openDetails};
+  /* Menu › Preferências › Versão e diagnóstico (ui-campo.js). */
+  w.agVersaoDiagnostico=openDetails;
   w.addEventListener('error',function(e){
     if(e.target&&e.target!==w){var t=e.target;if(t.tagName==='SCRIPT'||(t.tagName==='LINK'&&t.rel==='stylesheet'))report('carregamento','Um arquivo necessário não carregou.',t.src||t.href);return;}
     report('erro',e.message||'Falha inesperada no aplicativo.',(e.filename||'')+':'+(e.lineno||0));

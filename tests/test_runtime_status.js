@@ -17,6 +17,8 @@ w.dispatchEvent(new w.Event('pagehide'));assert.equal(JSON.parse(w.sessionStorag
 const clean=boot({version:'391',state:'closed'});assert.equal(clean.document.getElementById('agracta-runtime-notice'),null);
 const interrupted=boot({version:'391',state:'active'});assert.match(interrupted.document.getElementById('agracta-runtime-notice').textContent,/sessão anterior/);
 const hostile=boot();hostile.AgractaRuntime.report('erro','<img src=x onerror=alert(1)>','');assert.equal(hostile.document.querySelector('aside img'),null,'texto de erro nunca vira HTML');
-const src=fs.readFileSync('index.html','utf8');assert.match(src,/runtime-status.js\?v=1/);assert.match(fs.readFileSync('sw.js','utf8'),/runtime-status.js\?v=1/);
+const src=fs.readFileSync('index.html','utf8');const pedido=(src.match(/runtime-status\.js\?v=\d+/)||[])[0];assert.ok(pedido,'o index.html pede runtime-status.js');assert.ok(fs.readFileSync('sw.js','utf8').includes(pedido),'o sw.js pré-carrega a mesma versão: '+pedido);
+/* A versão mora no Menu › Preferências. O selo id=agracta-version ficava na barra que no celular vira a navegação de baixo, e caía entre Mapa e Resultados. */
+assert.ok(!/id="agracta-version"/.test(src),'o selo de versão voltou para a barra de baixo');assert.equal(typeof w.agVersaoDiagnostico,'function','o Menu abre o diagnóstico por window.agVersaoDiagnostico');assert.match(fs.readFileSync('ui-campo.js','utf8'),/'Versão e diagnóstico'[^\n]*agMenuAcao\(\\'agVersaoDiagnostico\\'\)/,'o Menu tem a linha Versão e diagnóstico');
 for(const dom of [w,clean,interrupted,hostile])dom.close();
 console.log('Diagnóstico: versão, erros, rejeições, histórico limitado, interrupção e edição preservada OK.');
