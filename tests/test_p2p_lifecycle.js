@@ -10,7 +10,7 @@ const c={console,Promise,Date,Math,crypto:require('node:crypto').webcrypto,Peer,
  setTimeout:(fn,ms)=>{const t={fn,ms};timeouts.push(t);return t;},clearTimeout:t=>{if(t)t.cancelled=true;},
  addEventListener:(k,f)=>events[k]=f,
  AgractaBundleEngine:{canStart:()=>true,registerPeer:()=>Promise.resolve(),removePeer:()=>Promise.resolve(),verifyPeer:()=>Promise.resolve(true),refreshPeer:()=>Promise.resolve(),getCurrentBundle:()=>{bundles++;return Promise.resolve({});}}};
-c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync('P2p Sync.js','utf8'),c);
+c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync('p2p-sync.js','utf8'),c);
 const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
 (async()=>{
  events['agracta:cloud-ready']();await flush();const first=peers[0];first.emit('open',first.id);await flush();
