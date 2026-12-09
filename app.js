@@ -8146,7 +8146,7 @@ function studyAuditHtml(study){
       '</div>' +
       '<div style="color:var(--text,#e8efe9);word-break:break-word">' + esc(entry.details) + '</div>' +
       (entry.motivo ? '<div style="color:var(--gp-text-3,#d8b6e6);font-size:10px;margin-top:2px">Motivo: <b>'+esc(entry.motivo)+'</b></div>' : '') +
-      ((Array.isArray(entry.mudancas) && entry.mudancas.length) ? '<div style="margin-top:3px;font-size:10px;color:var(--text-2,#9fb1a5);border-left:2px solid var(--border,#26322b);padding-left:6px">'+entry.mudancas.slice(0,12).map(function(m){return esc(m.parcela)+'·'+esc(m.variavel)+': <span style="color:var(--ag-err,#ff9a8a)">'+esc(m.de||'∅')+'</span> → <span style="color:var(--marca-tinta,#9fe0b6)">'+esc(m.para||'∅')+'</span>';}).join('<br>')+((entry.total_mudancas&&entry.total_mudancas>12)?('<br>… +'+(entry.total_mudancas-12)+' alterações'):'')+'</div>' : '') +
+      ((Array.isArray(entry.mudancas) && entry.mudancas.length) ? '<div style="margin-top:3px;font-size:10px;color:var(--text-2,#9fb1a5);border-left:2px solid var(--border,#26322b);padding-left:6px">'+entry.mudancas.slice(0,12).map(function(m){if(m.obs)return 'Obs alteradas';var _de=m.campo?_aplValorBR(m.de).replace('(vazio)',''):m.de,_pa=m.campo?_aplValorBR(m.para).replace('(vazio)',''):m.para;return (m.campo?esc(m.campo):(esc(m.parcela)+'·'+esc(m.variavel)))+': <span style="color:var(--ag-err,#ff9a8a)">'+esc(_de||'∅')+'</span> → <span style="color:var(--marca-tinta,#9fe0b6)">'+esc(_pa||'∅')+'</span>';}).join('<br>')+((entry.total_mudancas&&entry.total_mudancas>12)?('<br>… +'+(entry.total_mudancas-12)+' alterações'):'')+'</div>' : '') +
       '<div style="color:var(--text-2,#9fb1a5);font-size:9px;margin-top:2px;font-style:italic">Por: <b>' + esc(ident.nome) + '</b>' + (ident.email?(' · ID '+esc(ident.email)):'') + '</div>' +
       '</div>';
   });
@@ -15395,10 +15395,12 @@ function openStudyDetail(qid,sid){
     study.aplicacoes.forEach(function(a,i){
       h+='<div class="evento-item">';
       h+='<div class="evento-head"><span class="evento-tipo apl">APL '+(i+1)+'</span><span class="evento-data">'+esc(isoToBR(a.data))+'</span>';
-      h+='<button class="evento-del" onclick="removeAplicacao(\''+a.id+'\')" title="Excluir aplicação" aria-label="Excluir aplicação APL '+(i+1)+'">×</button></div>';
+      if(!_fin) h+='<button class="evento-del" onclick="corrigirAplicacao(\''+a.id+'\')" title="Corrigir aplicação (pede motivo)" aria-label="Corrigir aplicação APL '+(i+1)+'" style="margin-left:auto">✎</button>';
+      h+='<button class="evento-del" onclick="removeAplicacao(\''+a.id+'\')" title="Excluir aplicação" aria-label="Excluir aplicação APL '+(i+1)+'"'+(_fin?'':' style="margin-left:4px"')+'>×</button></div>';
       if(a.bbch){
         h+='<div class="evento-bbch">'+esc(bbchRotulo(studyCrop,a.bbch))+'</div>';
       }
+      try{ var _cTx=_aplCondTexto(a.condicoes); if(_cTx) h+='<div class="evento-obs">'+(a.hora?('Início '+esc(a.hora)+' · '):'')+esc(_cTx)+'</div>'; }catch(e){}
       if(a.obs)h+='<div class="evento-obs">'+esc(a.obs)+'</div>';
       h+=carimboHtml(a.carimbo,a.data,a.hora);
       /* O que saiu do lote e o que caiu do céu depois: as duas coisas que uma
@@ -17501,9 +17503,15 @@ function aplMarcarClima(qual){
   var dia=String((_elD&&_elD.value)||ap.data||hoje).slice(0,10);
   var now=new Date(), hora=_agNowHHMM();
   var passado=!!(dia && hoje && dia<hoje);
-  if(passado){
-    var _sug=(ap[qual]&&ap[qual].hora)||hora;
-    var _r=prompt('Aplicação de '+(((typeof isoToBR==='function')&&isoToBR(dia))||dia)+'.\nQue horas foi o '+(qual==='inicio'?'INÍCIO':'FIM')+'? (HH:MM)', _sug);
+  /* A hora de início digitada no campo é a do campo. Se ela difere da hora de
+     agora (aplicação de hoje lançada depois), pergunta, sugerindo a do campo,
+     em vez de gravar a hora de quem digita. */
+  var _elH=document.getElementById('aeHora'), _hc=(qual==='inicio'&&_elH)?String(_elH.value||'').slice(0,5):'';
+  function _min(hh){ var m=String(hh||'').match(/^(\d{1,2}):(\d{2})/); return m?(+m[1]*60+(+m[2])):NaN; }
+  var _difere=!!(_hc && Math.abs(_min(_hc)-_min(hora))>10);
+  if(passado || _difere){
+    var _sug=_hc||(ap[qual]&&ap[qual].hora)||hora;
+    var _r=prompt((passado?('Aplicação de '+(((typeof isoToBR==='function')&&isoToBR(dia))||dia)+'.\n'):'')+'Que horas foi o '+(qual==='inicio'?'INÍCIO':'FIM')+'? (HH:MM)', _sug);
     if(_r===null) return;
     _r=String(_r).trim().replace(/[hH]/,':');
     var _m=_r.match(/^(\d{1,2}):(\d{2})$/);
@@ -17511,10 +17519,12 @@ function aplMarcarClima(qual){
     hora=(_m[1].length<2?'0':'')+_m[1]+':'+_m[2];
   }
   var ts=now.getTime();
-  if(passado){ var _ep=_agLocalEpoch(dia,hora); if(isFinite(_ep))ts=_ep; }
+  if(passado || _difere){ var _ep=_agLocalEpoch(dia,hora); if(isFinite(_ep))ts=_ep; }
   var btn=document.getElementById(qual==='inicio'?'aplIniBtn':'aplFimBtn'); if(btn){ btn.disabled=true; var _t=btn.textContent; btn.textContent='Clima…'; btn._txt=_t; }
   function done(cl){
     ap[qual]={ ts:ts, data:dia, hora:hora, clima: cl?{fonte:cl.fonte, temp:cl.temp, umidade:cl.umidade, vento:cl.vento, vpd:cl.vpd, chuva:cl.chuva}:{clima_falhou:true} };
+    if(qual==='inicio'){ var _eh=document.getElementById('aeHora'); if(_eh && !_eh.value) _eh.value=hora; }
+    if(qual==='inicio' && cl){ try{ _aplCondPreencherClima(cl); }catch(e){} }
     if(btn){ btn.disabled=false; if(btn._txt)btn.textContent=btn._txt; }
     _aplRenderClimaBox();
     /* salva já (o horário/clima é dado de campo no momento — não pode depender de lembrar de Salvar) */
@@ -17522,6 +17532,168 @@ function aplMarcarClima(qual){
     if(typeof _stxToast==='function')_stxToast((qual==='inicio'?'Início':'Fim')+' registrado · '+hora+(cl&&cl.temp!=null?(' · '+cl.temp+'°C'):''));
   }
   try{ _carimboClima(curV, dia, (passado?hora:null), function(cl){ done(cl); }); }catch(e){ done(null); }
+}
+/* ===== CONDIÇÕES E EXECUÇÃO DA APLICAÇÃO + CORREÇÃO COM MOTIVO ===============
+   Achados de uso (09/12/2026), registrando uma aplicação no campo:
+   - sem rede, a aplicação ficava sem clima nenhum: não havia onde digitar a
+     temperatura, a UR e o vento medidos com o termo-higrômetro e o anemômetro;
+   - aplicador, equipamento, bicos e pressão (o que o relatório BPL pede) não
+     tinham campo;
+   - "Hora" e "▶ Iniciar" eram duas horas para a mesma coisa, e o Iniciar
+     gravava a hora de quem digita, não a do campo;
+   - aplicação registrada não podia ser corrigida, só excluída.
+   O que veio da estação entra marcado como tal; o que a pessoa digita vira
+   "medição manual". Corrigir pede motivo e grava de -> para na trilha. */
+var _aplBase=null, _aplReopen=null;
+var APL_COND_CAMPOS=[
+  ['temp','Temperatura (°C)','num'],['umidade','Umidade relativa (%)','num'],
+  ['vento','Vento (km/h)','num'],['ventoDir','Direção do vento','dir'],['ceu','Céu','ceu'],
+  ['aplicador','Aplicador','txt'],['equipamento','Equipamento','txt'],
+  ['bicos','Bicos / pontas','txt'],['pressao','Pressão de trabalho','txt']];
+var APL_DIRS=['N','NE','L','SE','S','SO','O','NO'];
+var APL_CEU=[['limpo','Céu limpo'],['poucas','Poucas nuvens'],['parcial','Parcialmente nublado'],['nublado','Nublado'],['garoa','Garoa']];
+var APL_FONTE_ROT={estacao:'estação',modelo:'modelo meteorológico',manual:'medição manual',anterior:'da aplicação anterior',protocolo:'do protocolo'};
+function _aplGrausDir(g){ g=parseFloat(g); if(!isFinite(g)) return ''; return APL_DIRS[Math.round((((g%360)+360)%360)/45)%8]; }
+function _aplFonteClima(cl){ return (cl&&String(cl.fonte||'').indexOf('estacao')===0)?'estacao':'modelo'; }
+function _aplCondRotulo(k){ for(var i=0;i<APL_COND_CAMPOS.length;i++) if(APL_COND_CAMPOS[i][0]===k) return APL_COND_CAMPOS[i][1]; return k; }
+function _aplCondInicial(study, ap){
+  var vals={}, fonte={};
+  var c=ap&&ap.condicoes;
+  if(c){ APL_COND_CAMPOS.forEach(function(f){ if(c[f[0]]!=null&&c[f[0]]!==''){ vals[f[0]]=c[f[0]]; fonte[f[0]]=(c.fonte&&c.fonte[f[0]])||'manual'; } }); return {vals:vals,fonte:fonte}; }
+  /* Quem aplica, com que equipamento, bico e pressão quase sempre se repete:
+     vem da aplicação anterior deste estudo, marcado como tal. */
+  var ant=(study.aplicacoes||[]).filter(function(a){ return a&&a.id!==(ap&&ap.id)&&a.condicoes; })
+    .sort(function(a,b){ return String(b.data||'').localeCompare(String(a.data||'')); })[0];
+  ['aplicador','equipamento','bicos','pressao'].forEach(function(k){ if(ant&&ant.condicoes[k]){ vals[k]=ant.condicoes[k]; fonte[k]='anterior'; } });
+  if(!vals.equipamento){
+    var eq=(study.protocolo&&study.protocolo.equipamento)||'';
+    if(!eq){ try{ eq=APLIC_METODOS[studyMetodo(study,curV)]||''; }catch(e){} }
+    if(eq){ vals.equipamento=eq; fonte.equipamento='protocolo'; }
+  }
+  /* O clima marcado no ▶ Iniciar é o do momento da aplicação. */
+  var ci=ap&&ap.inicio&&ap.inicio.clima;
+  if(ci&&!ci.clima_falhou){
+    if(ci.temp!=null){ vals.temp=Math.round(ci.temp*10)/10; fonte.temp=_aplFonteClima(ci); }
+    if(ci.umidade!=null){ vals.umidade=Math.round(ci.umidade); fonte.umidade=_aplFonteClima(ci); }
+    if(ci.vento!=null){ vals.vento=Math.round(ci.vento*10)/10; fonte.vento=_aplFonteClima(ci); }
+  }
+  return {vals:vals,fonte:fonte};
+}
+function _aplCondTag(k,f){ return '<span id="aeCondF_'+k+'" style="font-weight:400;opacity:.7;text-transform:none;letter-spacing:0">'+(f?(' · '+esc(APL_FONTE_ROT[f]||f)):'')+'</span>'; }
+function _aplCondHtml(study, ap){
+  var ini=_aplCondInicial(study, ap), v=ini.vals, fo=ini.fonte;
+  function campo(f){
+    var k=f[0], val=(v[k]==null?'':String(v[k])), at=' id="aeCond_'+k+'" data-fonte="'+esc(fo[k]||'')+'" oninput="_aplCondManual(this)" onchange="_aplCondManual(this)"';
+    var inp;
+    if(f[2]==='dir') inp='<select'+at+'><option value="">—</option>'+APL_DIRS.map(function(d){ return '<option'+(d===val?' selected':'')+'>'+d+'</option>'; }).join('')+'</select>';
+    else if(f[2]==='ceu') inp='<select'+at+'><option value="">—</option>'+APL_CEU.map(function(c){ return '<option value="'+c[0]+'"'+(c[0]===val?' selected':'')+'>'+esc(c[1])+'</option>'; }).join('')+'</select>';
+    else inp='<input type="text"'+(f[2]==='num'?' inputmode="decimal"':'')+at+' value="'+esc(f[2]==='num'?val.replace('.',','):val)+'">';
+    return '<div class="se-field"><label>'+esc(f[1])+_aplCondTag(k,fo[k])+'</label>'+inp+'</div>';
+  }
+  var h='<div class="se-field"><label>Condições e execução</label>'+
+    '<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:0 0 6px">O que a estação trouxe entra marcado como "estação". Sem rede, digite o que mediu: fica como "medição manual".</div>';
+  h+='<div class="se-row">'+campo(APL_COND_CAMPOS[0])+campo(APL_COND_CAMPOS[1])+'</div>';
+  h+='<div class="se-row">'+campo(APL_COND_CAMPOS[2])+campo(APL_COND_CAMPOS[3])+campo(APL_COND_CAMPOS[4])+'</div>';
+  h+='<div class="se-row">'+campo(APL_COND_CAMPOS[5])+campo(APL_COND_CAMPOS[6])+'</div>';
+  h+='<div class="se-row">'+campo(APL_COND_CAMPOS[7])+campo(APL_COND_CAMPOS[8])+'</div>';
+  return h+'</div>';
+}
+function _aplCondManual(el){
+  if(!el) return;
+  el.setAttribute('data-fonte', String(el.value||'').trim()?'manual':'');
+  var k=String(el.id||'').replace('aeCond_',''), t=document.getElementById('aeCondF_'+k);
+  if(t) t.textContent=String(el.value||'').trim()?(' · '+APL_FONTE_ROT.manual):'';
+}
+/* Clima chegou depois de a folha abrir: preenche só o que ainda está vazio. */
+function _aplCondPreencherClima(cl){
+  if(!cl) return;
+  var f=_aplFonteClima(cl);
+  [['temp',cl.temp,1],['umidade',cl.umidade,0],['vento',cl.vento,1],['ventoDir',_aplGrausDir(cl.vento_dir),null]].forEach(function(x){
+    var el=document.getElementById('aeCond_'+x[0]); if(!el||String(el.value||'').trim()||x[1]==null||x[1]==='') return;
+    el.value=(x[2]==null)?x[1]:String(Math.round(x[1]*Math.pow(10,x[2]))/Math.pow(10,x[2])).replace('.',',');
+    el.setAttribute('data-fonte',f);
+    var t=document.getElementById('aeCondF_'+x[0]); if(t) t.textContent=' · '+APL_FONTE_ROT[f];
+  });
+}
+function _aplCondLer(){
+  var out={}, fonte={}, algum=false;
+  APL_COND_CAMPOS.forEach(function(f){
+    var el=document.getElementById('aeCond_'+f[0]); if(!el) return;
+    var raw=String(el.value||'').trim(); if(!raw) return;
+    var val=raw;
+    if(f[2]==='num'){ var n=_numBR(raw,NaN); if(!isFinite(n)) return; val=n; }
+    out[f[0]]=val; fonte[f[0]]=el.getAttribute('data-fonte')||'manual'; algum=true;
+  });
+  if(!algum) return null;
+  out.fonte=fonte; return out;
+}
+function _aplCondTexto(c){
+  if(!c) return '';
+  var p=[], cl=[];
+  if(c.temp!=null) cl.push(String(c.temp).replace('.',',')+' °C');
+  if(c.umidade!=null) cl.push(String(c.umidade).replace('.',',')+'% UR');
+  if(c.vento!=null||c.ventoDir) cl.push('vento '+(c.vento!=null?String(c.vento).replace('.',',')+' km/h':'')+(c.ventoDir?(' '+c.ventoDir):''));
+  if(c.ceu){ var ce=APL_CEU.filter(function(x){ return x[0]===c.ceu; })[0]; cl.push((ce?ce[1]:c.ceu).toLowerCase()); }
+  if(cl.length){
+    var fs={}; ['temp','umidade','vento'].forEach(function(k){ if(c.fonte&&c.fonte[k]) fs[APL_FONTE_ROT[c.fonte[k]]||c.fonte[k]]=1; });
+    p.push(cl.join(' · ')+(Object.keys(fs).length?(' ('+Object.keys(fs).join(', ')+')'):''));
+  }
+  if(c.aplicador) p.push('aplicador '+c.aplicador);
+  if(c.equipamento) p.push(c.equipamento);
+  if(c.bicos) p.push('bicos '+c.bicos);
+  if(c.pressao) p.push(String(c.pressao));
+  return p.join(' · ');
+}
+/* Sem leitura de estação, a conferência da janela usa a medição manual. */
+function _aplCondClima(c){
+  if(!c||(c.temp==null&&c.umidade==null&&c.vento==null)) return null;
+  return {fonte:'manual', temp:(c.temp!=null?c.temp:null), umidade:(c.umidade!=null?c.umidade:null), vento:(c.vento!=null?c.vento:null)};
+}
+function _aplValorBR(v){ v=(v==null?'':String(v)); if(v==='') return '(vazio)'; return /^-?\d+(\.\d+)?$/.test(v)?v.replace('.',','):v; }
+/* O que mudou na aplicação desde que a folha abriu (data, hora, BBCH, início,
+   fim, condições). Obs entra só como "alteradas", como sempre foi. */
+function _aplDiff(base, ap){
+  var out=[];
+  function cmp(campo,a,b){ a=(a==null?'':String(a)); b=(b==null?'':String(b)); if(a!==b) out.push({campo:campo,de:a,para:b}); }
+  cmp('Data',base.data,ap.data); cmp('Hora de início',base.hora,ap.hora); cmp('BBCH',base.bbch,ap.bbch);
+  cmp('Início (▶)',base.inicio&&base.inicio.hora,ap.inicio&&ap.inicio.hora);
+  cmp('Fim (⏹)',base.fim&&base.fim.hora,ap.fim&&ap.fim.hora);
+  var cb=base.condicoes||{}, ca=ap.condicoes||{};
+  APL_COND_CAMPOS.forEach(function(f){ cmp(f[1],cb[f[0]],ca[f[0]]); });
+  if(String(base.obs||'')!==String(ap.obs||'')) out.push({campo:'Obs',de:'',para:'',obs:true});
+  return out;
+}
+function _aplDiffTexto(m){
+  if(!m.length) return 'Nenhuma alteração de conteúdo';
+  return m.map(function(c){ return c.obs?'Obs alteradas':(c.campo+': '+_aplValorBR(c.de)+' -> '+_aplValorBR(c.para)); }).join('; ');
+}
+/* Corrigir uma aplicação registrada: pede o motivo antes de abrir. */
+function corrigirAplicacao(id){
+  var qid=curV, sid=curSid;
+  if(_bloqueadoPorFinalizacao(qid,sid)) return;
+  var m=prompt('Corrigir a aplicação registrada (exigência BPL).\nDescreva o MOTIVO da correção:','');
+  if(m===null) return;
+  m=String(m).trim();
+  if(!m){ alert('A correção precisa de um motivo. Nada foi aberto.'); return; }
+  _aplReopen={id:id, motivo:m};
+  openStudyEditAplicacao(id);
+}
+/* Fechou sem Salvar: o ▶ Iniciar e o ⏹ Terminar já gravaram na hora. Se
+   mudaram, isso entra na trilha (com o motivo, se era uma correção). */
+function _aplTrilhaPendente(){
+  var b=_aplBase, r=_aplReopen; _aplBase=null; _aplReopen=null;
+  if(!b||!editingAplId||editingAplId==='__new__') return false;
+  var q=data[curV], study=q&&(q.estudos||[]).find(function(s){ return s.id===curSid; });
+  var ap=study&&(study.aplicacoes||[]).find(function(a){ return a.id===b.id; });
+  if(!ap) return false;
+  var m=_aplDiff(b, ap).filter(function(c){ return c.campo==='Início (▶)'||c.campo==='Fim (⏹)'; });
+  if(!m.length) return false;
+  var cor=!!(r&&r.id===ap.id);
+  logStudyAuditInObject(study, cor?'Correção de Aplicação':'Edição de Aplicação',
+    'Fechada sem tocar em Salvar: '+_aplDiffTexto(m)+(cor?(' · Motivo: '+r.motivo):''),
+    cor?{motivo:r.motivo, mudancas:m, total_mudancas:m.length}:{mudancas:m, total_mudancas:m.length});
+  ap._ts=Date.now(); save();
+  return true;
 }
 function openStudyEditAplicacao(aid){
   editingAplId=aid;editingAvId=null;draftAv=null;
@@ -17536,17 +17708,23 @@ function openStudyEditAplicacao(aid){
     ap=study.aplicacoes.find(function(a){return a.id===aid});
   }
   if(!ap)return;
+  if(_aplReopen && _aplReopen.id!==ap.id) _aplReopen=null;
+  _aplBase=JSON.parse(JSON.stringify(ap));
+  var _cor=!!_aplReopen;
   var bbchList=bbchListDaQuadra(curV, studyCultura(study,q));
 
-  var h='<div class="se-head"><h3>Aplicação'+(aid==="__new__"?' (nova)':'')+'</h3><button class="se-x" onclick="closeEventEdit()" aria-label="Fechar aplicação" title="Fechar">×</button></div>';
+  var h='<div class="se-head"><h3>Aplicação'+(aid==="__new__"?' (nova)':(_cor?' — correção':''))+'</h3><button class="se-x" onclick="closeEventEdit()" aria-label="Fechar aplicação" title="Fechar">×</button></div>';
   /* Data E hora. Sem a hora, uma aplicação de ontem só podia receber a MÉDIA do
      dia — que mistura a madrugada com a tarde e não é a condição em que se
      aplicou. Com a hora, o carimbo busca a leitura daquele instante na estação. */
+  if(_cor) h+='<div style="margin:0 0 10px;padding:8px 10px;border-radius:9px;border:1px solid var(--ag-warn,#b7791f);font-size:12px;line-height:1.45">Correção de aplicação registrada. <b>Motivo:</b> '+esc(_aplReopen.motivo)+'<br><span style="opacity:.8">Ao salvar, a trilha guarda o que mudou (de → para) com este motivo.</span></div>';
   h+='<div class="se-row">';
   h+='<div class="se-field"><label>Data</label><input type="date" id="aeData" value="'+esc(ap.data)+'"></div>';
-  h+='<div class="se-field"><label>Hora <span style="opacity:.6">da aplicação</span></label><input type="time" id="aeHora" value="'+esc(ap.hora||'')+'"></div>';
+  /* Uma hora só: a de INÍCIO. O ▶ Iniciar usa a que estiver aqui e, vazio o
+     campo, preenche-o com a que marcar. */
+  h+='<div class="se-field"><label>Hora de início</label><input type="time" id="aeHora" value="'+esc(ap.hora||(ap.inicio&&ap.inicio.hora)||'')+'"></div>';
   h+='</div>';
-  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Preencha a hora quando registrar uma aplicação de outro dia: o clima carimbado passa a ser o da estação NAQUELE horário, não a média do dia.</div>';
+  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">É a hora em que a pulverização começou. Em aplicação de outro dia, o clima carimbado é o da estação NAQUELE horário, não a média do dia.</div>';
   if(bbchList){
     h+=bbchAvisoHtml(studyCultura(study,q));
     h+='<div class="se-field"><label>Estádio BBCH no momento</label><select id="aeBBCH" onchange="_janelaAoMudar()"><option value="">—</option>';
@@ -17565,8 +17743,9 @@ function openStudyEditAplicacao(aid){
   h+='<div class="se-field"><label>Janela da aplicação — clima INICIAL e FINAL</label>'+
     '<div style="display:flex;gap:8px;margin-bottom:7px"><button type="button" id="aplIniBtn" class="btn-sm" style="flex:1" onclick="aplMarcarClima(\'inicio\')">▶ Iniciar</button><button type="button" id="aplFimBtn" class="btn-sm" style="flex:1" onclick="aplMarcarClima(\'fim\')">⏹ Terminar</button></div>'+
     '<div id="aplClimaBox" style="font-size:12px;line-height:1.7;background:var(--surface-2,#0c1210);border:1px solid var(--border,#26322b);border-radius:9px;padding:8px 10px"></div></div>';
-  h+='<div class="se-field"><label>Observações</label><textarea id="aeObs" rows="4" placeholder="Condições climáticas, produtos, ocorrências...">'+esc(ap.obs||"")+'</textarea></div>';
-  h+='<div class="se-actions"><button class="btn-save" onclick="saveAplicacao()">Salvar aplicação</button><button class="btn-cancel" onclick="closeEventEdit()">Cancelar</button></div>';
+  try{ h+=_aplCondHtml(study, ap); }catch(e){}
+  h+='<div class="se-field"><label>Observações</label><textarea id="aeObs" rows="4" placeholder="Ocorrências, deriva, interrupções...">'+esc(ap.obs||"")+'</textarea></div>';
+  h+='<div class="se-actions"><button class="btn-save" onclick="saveAplicacao()">'+(_cor?'Salvar correção':'Salvar aplicação')+'</button><button class="btn-cancel" onclick="closeEventEdit()">Cancelar</button></div>';
 
   document.getElementById("eePnl").innerHTML=h;
   _aplRenderClimaBox();
@@ -17578,6 +17757,8 @@ function openStudyEditAplicacao(aid){
   _carimboClima(curV, function(cl){
     /* Clima chegou: refaz a conferência agora com temperatura, UR e vento. */
     try{ _janelaRepinta(study, ap, cl); }catch(e){}
+    /* O clima "de agora" só descreve a aplicação se ela é de hoje. */
+    try{ var _hj=(typeof todayISO==='function')?todayISO():''; if(cl && (!ap.data || ap.data===_hj) && !(ap.inicio&&ap.inicio.clima&&!ap.inicio.clima.clima_falhou)) _aplCondPreencherClima(cl); }catch(e){}
     var el = document.getElementById('aeWeatherAlert');
     if(!el) return;
     if(!cl){
@@ -17834,35 +18015,35 @@ function saveAplicacao(){
   var isNew=(editingAplId==="__new__");
   var ap=isNew?draftAp:study.aplicacoes.find(function(a){return a.id===editingAplId});
   if(!ap)return;
-  var oldData = ap.data;
-  var oldBBCH = ap.bbch;
-  var oldObs = ap.obs;
+  var _base=(_aplBase && _aplBase.id===ap.id)?_aplBase:JSON.parse(JSON.stringify(ap));
+  var _cor=!!(!isNew && _aplReopen && _aplReopen.id===ap.id), _motivo=_cor?_aplReopen.motivo:'';
   ap.data=document.getElementById("aeData").value;
   var _ah=document.getElementById("aeHora");
   if(_ah && _ah.value) ap.hora=_ah.value; else delete ap.hora;
+  if(!ap.hora && ap.inicio && ap.inicio.hora) ap.hora=ap.inicio.hora;
   var bbchEl=document.getElementById("aeBBCH");
   ap.bbch=bbchEl?bbchEl.value:"";
   ap.obs=document.getElementById("aeObs").value.trim();
+  try{ var _cond=_aplCondLer(); if(_cond) ap.condicoes=_cond; else delete ap.condicoes; }catch(e){}
   /* A CONFERÊNCIA VIRA REGISTRO. Não basta ter avisado na tela: quem audita
      depois precisa ver qual janela valia, o que de fato ocorreu, e o motivo do
      desvio. Sem janela declarada, `janelaRegistro` devolve nulo e o campo nem
      existe — estudo antigo continua exatamente como estava. */
   try{
-    var _jr=janelaRegistro(study, ap, (_janelaCtx&&_janelaCtx.clima)||null);
+    var _jr=janelaRegistro(study, ap, (_janelaCtx&&_janelaCtx.clima)||_aplCondClima(ap.condicoes)||null);
     if(_jr) ap.janela=_jr; else delete ap.janela;
   }catch(e){}
 
-  var action = isNew ? 'Registro de Aplicação' : 'Edição de Aplicação';
-  var details = '';
+  var action = isNew ? 'Registro de Aplicação' : (_cor ? 'Correção de Aplicação' : 'Edição de Aplicação');
+  var details = '', _mud=null;
   if(isNew) {
-    details = 'APL registrada para a data ' + ap.data + (ap.bbch ? ' (BBCH ' + ap.bbch + ')' : '');
+    details = 'APL registrada para a data ' + ap.data + (ap.hora ? ' às ' + ap.hora : '') + (ap.bbch ? ' (BBCH ' + ap.bbch + ')' : '');
+    var _ct=_aplCondTexto(ap.condicoes); if(_ct) details += ' · ' + _ct;
   } else {
-    var changes = [];
-    if(oldData !== ap.data) changes.push('Data: ' + oldData + ' -> ' + ap.data);
-    if(oldBBCH !== ap.bbch) changes.push('BBCH: ' + oldBBCH + ' -> ' + ap.bbch);
-    if(oldObs !== ap.obs) changes.push('Obs alteradas');
-    details = changes.length ? changes.join(', ') : 'Nenhuma alteração de conteúdo';
+    _mud = _aplDiff(_base, ap);
+    details = _aplDiffTexto(_mud) + (_cor ? (' · Motivo: ' + _motivo) : '');
   }
+  _aplBase=null; _aplReopen=null;
   
   if(isNew){
     study.aplicacoes.push(ap);
@@ -17889,9 +18070,11 @@ function saveAplicacao(){
   if(!ap.carimbo) carimbar(curV,curSid,ap.id,'apl',ap.data,ap.hora);
   else _recarimbaEvento(curV,curSid,ap.id,'apl',ap.data,ap.hora);
   ap._ts=Date.now(); /* carimbo: no merge, a edição mais nova vence */
-  logStudyAuditInObject(study, action, details);
+  if(_cor) logStudyAuditInObject(study, action, details, {motivo:_motivo, mudancas:_mud, total_mudancas:(_mud||[]).length});
+  else if(_mud) logStudyAuditInObject(study, action, details, {mudancas:_mud, total_mudancas:_mud.length});
+  else logStudyAuditInObject(study, action, details);
   save();
-  _stxToast('✓ Aplicação salva!');
+  _stxToast(_cor?'✓ Correção salva na trilha':'✓ Aplicação salva!');
   if(typeof updateTodayBadge==='function') updateTodayBadge();
   if(typeof updateAgendaBadge==='function') updateAgendaBadge();
   closeEventEdit();
@@ -20346,6 +20529,7 @@ function saveAvaliacao(){
 function closeEventEdit(){
   document.getElementById("eeOvl").classList.remove("open");
   try{ _avTrilhaPendente(); }catch(e){} /* fechou sem Salvar: o que a gravação automática pôs entra na trilha */
+  try{ _aplTrilhaPendente(); }catch(e){} /* idem para o ▶ Iniciar / ⏹ Terminar da aplicação */
   try{ if(_avCloudTimer){ clearTimeout(_avCloudTimer); _avCloudTimer=null; } if(_unsavedChanges && typeof cloudSave==='function') cloudSave(); }catch(e){} /* ao fechar a avaliação, descarrega o autosave pra nuvem (checkpoint) */
   editingAplId=null;editingAvId=null;
   draftAp=null;draftAv=null;

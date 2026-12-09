@@ -187,3 +187,10 @@ html body :is(button,.today-card,.ag-row,.loc-mi,.hj-dia,.agc-dia){transition-pr
    painel de edição da geometria some e volta ao fechar. */
 html body.ag-folha-topo-livre #cloudBadge.cloud-badge{top:calc(10px + env(safe-area-inset-top,0px))!important;bottom:auto!important}
 html body.ag-folha-aberta #edPanel{display:none!important}
+
+/* ------------------------------------------- folha de aplicação/avaliação */
+/* theme-2026 limita .se-panel a 88dvh no celular sem dar rolagem a ele: no
+   editor de aplicação o que passava do limite (Observações, Salvar) era
+   desenhado FORA do fundo branco, por cima do mapa. Quem rola é a camada
+   (#eeOvl, overflow auto); o painel só precisa crescer com o conteúdo. */
+@media(max-width:720px){html body #eePnl.se-panel{max-height:none!important}}
