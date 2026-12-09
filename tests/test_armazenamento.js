@@ -78,8 +78,15 @@ ok(R("save()")===true,'depois disso o dado ainda cresce e grava (a folga existe)
 /* aparelho com dados pequenos: as cópias continuam como antes */
 const pequeno=fakeLS({},5000000);R=app(pequeno);
 R("data={__config:{}, Q1:{cultura:'soja',estudos:[]}};save();");
-for(let i=0;i<12;i++) R("safetyBackup('ao abrir')");
+for(let i=0;i<12;i++) R("data.Q1.n="+i+";safetyBackup('ao abrir')");
 ok(JSON.parse(pequeno.getItem('iracema-safety')).length===10,'dados pequenos: até 10 cópias, como sempre');
+/* abrir de novo sem mudar nada não grava cópia idêntica */
+R("safetyBackup('ao abrir')");R("safetyBackup('ao abrir')");
+ok(JSON.parse(pequeno.getItem('iracema-safety')).length===10 && JSON.parse(pequeno.getItem('iracema-safety')).filter(x=>x.data.Q1.n===11).length===1,'abertura sem mudança não duplica a última cópia');
+/* a cópia antes de excluir sobrevive a muitas aberturas */
+R("data.Q1.n='x';safetyBackup('antes de excluir estudo')");
+for(let i=0;i<15;i++) R("data.Q1.n='a"+i+"';safetyBackup('ao abrir')");
+ok(JSON.parse(pequeno.getItem('iracema-safety')).some(x=>/antes de excluir/.test(x.motivo)),'a cópia "antes de excluir" não sai da fila pelas aberturas');
 
 console.log('\n[3] fotos antigas no servidor');
 const src=fs.readFileSync('firebase-sync.js','utf8');

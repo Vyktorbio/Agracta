@@ -109,7 +109,17 @@
     });
     lista(st.aplicacoes).forEach(function(a,ai){
       var car=a.carimbo||{},ini=a.inicio||{};
-      out.aplicacoes.push({id:a.id||'ap-'+ai,data:a.data||'',hora:a.hora||ini.hora||'',clima:clima(ini.clima||car.clima),ndvi:car.ndvi||null,pos:a.pos||null});
+      /* As condições digitadas na folha (sem rede, a única medição que há) valem
+         quando o carimbo do ▶ não trouxe clima. Antes o dossiê dizia "Sem valores
+         · Não informada" com temperatura, UR e vento registrados. */
+      var cond=a.condicoes||null,cIni=clima(ini.clima||car.clima),temC=function(c){return !!(c&&(c.temp!=null||c.ur!=null||c.vento!=null));};
+      if(!temC(cIni)&&cond&&(cond.temp!=null||cond.umidade!=null||cond.vento!=null)){
+        var fs=cond.fonte||{},rot={estacao:'Estação',modelo:'Modelo meteorológico',manual:'Medição manual',anterior:'Da aplicação anterior',protocolo:'Do protocolo'};
+        var f=fs.temp||fs.umidade||fs.vento||'manual';
+        cIni=clima({fonte:rot[f]||f,temp:cond.temp,umidade:cond.umidade,vento:cond.vento});
+      }
+      var exe=null;if(cond){var ceu={limpo:'céu limpo',poucas:'poucas nuvens',parcial:'parcialmente nublado',nublado:'nublado',garoa:'garoa'};exe=[cond.ventoDir?'vento de '+cond.ventoDir:'',cond.ceu?(ceu[cond.ceu]||cond.ceu):'',cond.aplicador?'aplicador: '+cond.aplicador:'',cond.equipamento?'equipamento: '+cond.equipamento:'',cond.bicos?'bicos: '+cond.bicos:'',cond.pressao?'pressão: '+cond.pressao:''].filter(Boolean).join(' · ')||null;}
+      out.aplicacoes.push({id:a.id||'ap-'+ai,data:a.data||'',hora:a.hora||ini.hora||'',clima:cIni,execucao:exe,ndvi:car.ndvi||null,pos:a.pos||null});
       lista(a.consumos).forEach(function(c,ci){
         var it=item(c.itemId,ctx),lt=it&&lista(it.lotes).find(function(l){return l.id===c.loteId;});
         out.consumos.push({id:JSON.stringify([a.id||ai,c.eventoId||c.id||ci]),aplicacao:a.id||'',data:a.data||'',tratamento:c.tratamentoId||'',
@@ -444,7 +454,7 @@
     if(!ev.length)h+=vazio('Sem aplicações ou avaliações com resultados.');
     h+='<ol class="con-tempo">'+ev.map(function(a){
       var pos=a.pos,pg='';if(pos){pg='<div class="con-note">Chuva '+n(pos.chuvaMm)+' mm / '+n(pos.horas)+' h'+(pos.primeiraChuvaHoras!=null?' · primeira chuva em '+n(pos.primeiraChuvaHoras)+' h':'')+'. '+(!pos.horaConhecida?'Inclui o dia inteiro; hora da aplicação ausente. ':'')+(!pos.completa?'Janela parcial. ':'')+(pos.coberturaPct<100?'Cobertura '+n(pos.coberturaPct)+'%. ':'')+'</div>';}
-      return '<li><b>'+dataBR(a.data)+' '+e(a.hora||'')+' · '+e(a.tipo)+(a.momento?' · '+e(a.momento):'')+'</b><div>'+climaHtml(a.clima)+'</div>'+pg+(a.ndvi&&a.ndvi.ndvi!=null?'<small>NDVI '+n(a.ndvi.ndvi)+' · imagem de '+dataBR(a.ndvi.data)+'. Leitura da área, respeitando a resolução do satélite.</small>':'')+'</li>';
+      return '<li><b>'+dataBR(a.data)+' '+e(a.hora||'')+' · '+e(a.tipo)+(a.momento?' · '+e(a.momento):'')+'</b><div>'+climaHtml(a.clima)+'</div>'+(a.execucao?'<small>'+e(a.execucao)+'</small>':'')+pg+(a.ndvi&&a.ndvi.ndvi!=null?'<small>NDVI '+n(a.ndvi.ndvi)+' · imagem de '+dataBR(a.ndvi.data)+'. Leitura da área, respeitando a resolução do satélite.</small>':'')+'</li>';
     }).join('')+'</ol>';
     if(s.ambiente==='campo'){
       var solo=s.solo||{},a=C.soloNoInicio(solo.analises,s.inicio),cart=solo.cartografico||{},r=a&&a.resultados||{};

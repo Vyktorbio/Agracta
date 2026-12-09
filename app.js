@@ -2059,6 +2059,8 @@ function toggleQuadraEdit(){
   if(editMode){
     if(typeof scoutingModeActive!=='undefined'&&scoutingModeActive) toggleScoutingMode(false);
     if(!_editLayer) _editLayer=LF.layerGroup().addTo(_map); buildEditPanel();
+    /* quem chega pela gaveta das ferramentas: relê já, sem esperar a animação */
+    try{ _agFolhaMarcar(); }catch(e){}
   }
   else {
     editExitCleanup();
@@ -2448,8 +2450,17 @@ function _agFolhaMarcar(){
 }
 (function(){
   if(typeof MutationObserver==='undefined'||typeof document==='undefined'||!document.addEventListener) return;
-  function agenda(){ if(_agFolhaMarcar._agendado) return; _agFolhaMarcar._agendado=true;
+  /* A gaveta e as folhas que deslizam mudam de tamanho/posição por TRANSIÇÃO,
+     sem mutação no fim: a última leitura era feita no meio da animação (folha
+     ainda cobrindo a tela) e a classe ficava presa — "Editar quadras" abria o
+     #edPanel escondido. Relê no fim da transição e, por garantia, logo depois. */
+  var _tardio=null;
+  function agenda(){
+    clearTimeout(_tardio); _tardio=setTimeout(_agFolhaMarcar,450);
+    if(_agFolhaMarcar._agendado) return; _agFolhaMarcar._agendado=true;
     (window.requestAnimationFrame||function(f){ return setTimeout(f,16); })(_agFolhaMarcar); }
+  document.addEventListener('transitionend',function(ev){ var t=ev.target; if(t&&(t===document.body||t.parentNode===document.body)) agenda(); },true);
+  document.addEventListener('animationend',function(ev){ var t=ev.target; if(t&&(t===document.body||t.parentNode===document.body)) agenda(); },true);
   function liga(){
     if(!document.body) return;
     /* Só mudanças nos filhos diretos do <body> interessam: o mapa mexe em style o
@@ -7329,7 +7340,7 @@ function ecReadRows(){
   _ecRows=[].map.call(rows,function(r){ return {
     cultura:(r.querySelector('.ec-c')||{}).value||'',
     cultivar:(r.querySelector('.ec-v')||{}).value||'',
-    plantio:(r.querySelector('.ec-p')||{}).value||''
+    plantio:_plantioISO((r.querySelector('.ec-p')||{}).value||'')
   }; });
 }
 function renderEcRows(){
@@ -7338,7 +7349,7 @@ function renderEcRows(){
     return '<div class="e-cult-row" data-i="'+i+'">'+
       '<div class="e-cult-head"><span class="e-cult-n">Cultura '+(i+1)+(i===0?' \u00b7 principal':'')+'</span>'+(_ecRows.length>1?'<button type="button" class="e-cult-del" onclick="ecDelRow('+i+')">\u2715</button>':'')+'</div>'+
       '<input class="e-inp ec-c" list="clOpts" value="'+esc(c.cultura||'')+'" placeholder="Cultura (escolha ou digite uma nova)" autocomplete="off">'+
-      '<div class="e-row" style="margin-top:6px"><input class="e-inp ec-v" value="'+esc(c.cultivar||'')+'" placeholder="Cultivar"><input class="e-inp ec-p" value="'+esc(c.plantio||'')+'" placeholder="Plantio dd/mm/aaaa"></div>'+
+      '<div class="e-row" style="margin-top:6px"><input class="e-inp ec-v" value="'+esc(c.cultivar||'')+'" placeholder="Cultivar"><input class="e-inp ec-p" type="date" aria-label="Plantio" title="Plantio" value="'+esc(_plantioISO(c.plantio))+'"></div>'+
     '</div>';
   }).join('');
 }
@@ -7530,8 +7541,13 @@ function studyCultura(study,q){
 function studyVariedade(study,q){
   return String((study&&study.variedade)||'').trim() || String((q&&q.cultivar)||'').trim();
 }
+function _plantioISO(v){ v=String(v==null?'':v).trim(); if(!v) return ''; var i=''; try{ i=_impDateISO(v); }catch(e){} return i||v; }
 function studyPlantio(study,q){
-  return String((study&&study.plantio)||'').trim() || String((q&&q.plantio)||'').trim();
+  /* O plantio era texto livre "dd/mm/aaaa" e era gravado assim. Quem compara
+     datas (forense: "aplicação antes do plantio") comparava esse texto com ISO e
+     acusava TODAS as aplicações. Sai sempre em ISO; o que não é data sai como está. */
+  var r=String((study&&study.plantio)||'').trim() || String((q&&q.plantio)||'').trim();
+  return _plantioISO(r);
 }
 
 /* ============ NOVO SISTEMA DE ESTUDOS ============
@@ -8743,7 +8759,13 @@ function bancadaRotacaoEm(st,dataISO){
    acrescentada depois) entra no fim — nunca se perde nem se inventa um pote. */
 function bancadaPotes(st,dataISO){
   var copia=JSON.parse(JSON.stringify(st||{}));
-  var rows=_avRowsForStudy(copia,false), porChave={};
+  /* Estudo randomizado começava com a bancada EM ORDEM (A1–A4 = T1, A5–B2 = T2…):
+     cada tratamento numa faixa, e o efeito de posição (luz, borda, corrente de
+     ar) confundido com o tratamento. A posição inicial passa a ser a do sorteio.
+     Estudo que já tem leitura ou rodízio fica como estava: os potes já foram
+     montados na ordem que a tela mostrava. */
+  var _jaMontado=_bancadaRotacoes(st).length || ((st&&st.avaliacoes)||[]).some(function(a){ return a&&a.notas&&Object.keys(a.notas).length; });
+  var rows=_avRowsForStudy(copia,!!(st&&st.randomizado&&!_jaMontado)), porChave={};
   rows.forEach(function(r){ porChave[r.key]=r; });
   var vig=bancadaRotacaoEm(st,dataISO), out=[], usado={};
   if(vig) vig.rot.ordem.forEach(function(k){ if(porChave[k]&&!usado[k]){ usado[k]=1; out.push(porChave[k]); } });
@@ -8777,9 +8799,16 @@ function bancadaGradeHtml(st,b,opts){
     h+='<button type="button" class="av-croqui-parcela bancada-pote '+est+(opts.selecionado===r.key?' selected':'')+'" style="--pote-cor:'+cor+'"'+
        ' onclick="'+opts.onclick.replace(/\{KEY\}/g,_avCroquiEscJs(r.key))+'"'+
        ' title="'+esc(pos+' · pote '+(r.campo||r.label)+' · '+r.tratId+(r.produto?' · '+r.produto:''))+'">'+
-       '<span class="pos">'+esc(pos)+'</span><span class="n">'+esc(r.tratId)+'</span><span class="p">'+esc(_repDisplay(r.rep))+(r.produto?' · '+esc(r.produto):'')+'</span></button>';
+       '<span class="pos">'+esc(pos)+'</span><span class="n">'+esc(r.tratId)+'</span><span class="p">'+esc(_repDisplay(r.rep))+(_tratDoseCurta(st,r.tratId)?' · '+esc(_tratDoseCurta(st,r.tratId)):(r.produto?' · '+esc(r.produto):''))+'</span></button>';
   });
   return h+'</div></div>';
+}
+/* Numa série de doses do mesmo produto, o que distingue T2 de T6 é a DOSE: o
+   nome truncado ("AGX…") era igual em todos os potes. */
+function _tratDoseCurta(st,tid){
+  var t=((st&&st.tratamentos)||[]).find(function(x){ return x&&x.id===tid; });
+  if(!t||t.testemunha||!String(t.dose||'').trim()) return '';
+  try{ return doseTextoDe(st,t.dose)||String(t.dose); }catch(e){ return String(t.dose); }
 }
 function _bancadaRotuloRotacao(b){
   return b.rotacao?('Rotação '+b.rotacao.n+(b.rotacao.rot.data?' · '+(isoToBR(b.rotacao.rot.data)||b.rotacao.rot.data):'')):'Posição inicial';
@@ -9009,6 +9038,18 @@ function doseSemUnidade(raw){
    completá-la. Este é o estado em que o app ANTES chutava L/ha; agora é o
    estado em que ele pergunta. Testemunha sem dose não conta — não há o que
    calcular nela. */
+/* Unidade da dose que o MOTOR imprime ao lado da CL50 e das doses letais. Antes
+   pegava a 1ª dose não vazia — a testemunha "0" que a escada cria — e passava
+   pelo leitor de texto, que devolve L/ha para número puro: bioensaio em ppm
+   saía "CL50 9,891 L/ha". Agora: estudo em ppm é ppm; senão, a unidade escrita
+   na dose de um tratamento (não testemunha) ou a declarada no estudo. */
+function _doseUnidadeMotor(st){
+  if(!st) return '';
+  if(st.doseModo==='ppm') return 'ppm';
+  var ts=(st.tratamentos||[]).filter(function(t){ return t && !t.testemunha && String(t.dose||'').trim() && !/^0+([.,]0+)?$/.test(String(t.dose).trim()); });
+  for(var i=0;i<ts.length;i++){ if(/[a-zA-Zµ%]/.test(String(ts[i].dose))){ try{ var u=doseUnidadeDe(st, ts[i].dose); if(u) return u; }catch(e){} } }
+  try{ return doseUnidadeDeclarada(st)||''; }catch(e){ return ''; }
+}
 function doseUnidadePendente(study){
   if(!study) return false;
   if(study.doseModo==='ppm') return false;      /* ppm é concentração, não dose por área */
@@ -9383,15 +9424,17 @@ function _nemRender(){
   if(!am.length){
     h+='<div class="calc-empty">Nenhuma amostra registrada ainda.</div>';
   }else{
-    h+='<div class="nem-tab-wrap"><table class="nem-tab"><thead><tr><th>Amostra</th>'+
+    h+='<div class="nem-tab-wrap"><table class="nem-tab"><thead><tr><th>Amostra</th><th>Origem</th>'+
        NEM_ETAPAS.map(function(e){ return '<th>'+e.rot+'</th>'; }).join('')+
-       '<th>Situação</th><th></th></tr></thead><tbody>';
+       '<th>Resultado</th><th>Situação</th><th></th></tr></thead><tbody>';
     am.forEach(function(a,i){
       var st=nemStatus(a);
       h+='<tr><td class="nem-nome"><b>'+esc(a.matriz||'—')+'</b>'+(a.daa!=null&&a.daa!==''?' <span class="nem-daa">'+esc(String(a.daa))+' DAA</span>':'')+'</td>'+
+         '<td><input class="nem-dt nem-txt" style="width:110px" placeholder="T1 · parcela 101" value="'+esc(a.origem||'')+'" onchange="nemSetCampo('+i+',\'origem\',this.value)"></td>'+
          NEM_ETAPAS.map(function(e){
            return '<td><input type="date" class="nem-dt'+(a[e.k]?' ok':'')+'" value="'+esc(a[e.k]||'')+'" onchange="nemSetData('+i+',\''+e.k+'\',this.value)"></td>';
          }).join('')+
+         '<td><input class="nem-dt nem-txt'+(a.resultado!=null&&a.resultado!==''?' ok':'')+'" style="width:92px" inputmode="decimal" placeholder="'+(a.matriz==='Raiz'?'nº/10 g':'nº/100 cm³')+'" title="'+(a.matriz==='Raiz'?'Nematoides por 10 g de raiz':'Nematoides por 100 cm³ de solo')+'" value="'+esc(a.resultado==null?'':String(a.resultado).replace('.',','))+'" onchange="nemSetCampo('+i+',\'resultado\',this.value)"></td>'+
          '<td><span class="nem-chip" style="background:'+st.cor+'1a;border:1px solid '+st.cor+'66;color:'+st.cor+'">'+st.rot+'</span></td>'+
          '<td><button class="nem-del" title="Remover esta amostra" onclick="nemRemover('+i+')">'+ic('trash',14)+'</button></td></tr>';
     });
@@ -9407,6 +9450,8 @@ function nemGerar(){
   var bruto=String((document.getElementById('nemDAA')||{}).value||'').trim();
   var momentos=bruto?bruto.split(/[;,]/).map(function(x){ return x.trim(); }).filter(function(x){ return x!==''; }):[''];
   var dataEntrada=(document.getElementById('nemData')||{}).value||'';
+  var _pe=nemValidaData({},'entrada',dataEntrada);
+  if(_pe){ alert(_pe); return; }
   var am=nemAmostras(est), criadas=0, repetidas=0;
   matrizes.forEach(function(m){
     momentos.forEach(function(d){
@@ -9421,10 +9466,60 @@ function nemGerar(){
   _nemSalvar(); _nemRender();
   if(repetidas) alert(criadas+' amostra(s) adicionada(s). '+repetidas+' já existia(m) e ficaram como estavam.');
 }
+/* Marcos na ordem: nenhum antes do anterior nem depois do seguinte, nenhum no
+   futuro, e não se pula etapa (entregar sem ler é exatamente o erro de planilha
+   que esta fila existe para evitar). Devolve o texto do problema ou ''. */
+function nemValidaData(a,etapa,valor){
+  if(!valor) return '';
+  var hoje=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  if(valor>hoje) return 'A data '+isoToBR(valor)+' ainda não chegou. Registre a etapa no dia em que ela acontecer.';
+  var ix=NEM_ETAPAS.map(function(e){return e.k;}).indexOf(etapa);
+  for(var j=ix-1;j>=0;j--){
+    var k=NEM_ETAPAS[j].k;
+    if(!a[k]) return NEM_ETAPAS[ix].rot+' sem '+NEM_ETAPAS[j].rot.toLowerCase()+': preencha antes a data de '+NEM_ETAPAS[j].rot.toLowerCase()+'.';
+    if(a[k]>valor) return NEM_ETAPAS[ix].rot+' ('+isoToBR(valor)+') antes de '+NEM_ETAPAS[j].rot.toLowerCase()+' ('+isoToBR(a[k])+').';
+  }
+  for(var m=ix+1;m<NEM_ETAPAS.length;m++){
+    var k2=NEM_ETAPAS[m].k;
+    if(a[k2] && a[k2]<valor) return NEM_ETAPAS[ix].rot+' ('+isoToBR(valor)+') depois de '+NEM_ETAPAS[m].rot.toLowerCase()+' ('+isoToBR(a[k2])+').';
+  }
+  if(etapa==='entrega' && (a.resultado==null || a.resultado==='')) return 'Entrega sem resultado: preencha a contagem da leitura antes de marcar a entrega.';
+  return '';
+}
+/* Problemas já gravados (amostras criadas antes desta validação) — a
+   verificação de integridade usa a mesma regra. */
+function nemProblemas(a){
+  var out=[];
+  NEM_ETAPAS.forEach(function(e){ var p=a&&a[e.k]?nemValidaData(Object.assign({},a,(function(){ var o={}; o[e.k]=''; return o; })()),e.k,a[e.k]):''; if(p) out.push(p); });
+  return out;
+}
 function nemSetData(i,etapa,valor){
   var est=_nemEstudo(); if(!est) return;
   var am=nemAmostras(est), a=am[i]; if(!a) return;
+  if(!valor){
+    var ix=NEM_ETAPAS.map(function(e){return e.k;}).indexOf(etapa);
+    var depois=NEM_ETAPAS.slice(ix+1).filter(function(e){ return a[e.k]; });
+    if(depois.length){ alert('Apague antes a data de '+depois.map(function(e){return e.rot.toLowerCase();}).join(' e ')+'.'); _nemRender(); return; }
+  }
+  var prob=nemValidaData(a,etapa,valor);
+  if(prob){ alert(prob+'\n\nNada foi alterado.'); _nemRender(); return; }
   a[etapa]=valor||'';
+  _nemSalvar(); _nemRender();
+}
+function nemSetCampo(i,campo,valor){
+  var est=_nemEstudo(); if(!est) return;
+  var a=nemAmostras(est)[i]; if(!a) return;
+  valor=String(valor||'').trim();
+  if(campo==='resultado'){
+    if(valor===''){
+      if(a.entrega){ alert('A amostra já foi entregue com resultado. Para corrigir, digite o novo valor.'); _nemRender(); return; }
+      a.resultado=''; _nemSalvar(); _nemRender(); return;
+    }
+    var n=parseFloat(valor.replace(/\./g,'').replace(',','.'));
+    if(!isFinite(n) || n<0){ alert('Resultado: digite a contagem (número, ex.: 120 ou 85,5).'); _nemRender(); return; }
+    if(!a.leitura){ alert('Preencha antes a data da leitura: o resultado sai dela.'); _nemRender(); return; }
+    a.resultado=n;
+  } else a[campo]=valor;
   _nemSalvar(); _nemRender();
 }
 function nemRemover(i){
@@ -9437,9 +9532,12 @@ function nemRemover(i){
 function nemCopiar(){
   var est=_nemEstudo(); if(!est) return;
   var L=[(est.codigo||est.nome||est.id)];
-  L.push(['Matriz','DAA'].concat(NEM_ETAPAS.map(function(e){return e.rot;})).concat(['Situação']).join('\t'));
+  L.push(['Matriz','DAA','Origem'].concat(NEM_ETAPAS.map(function(e){return e.rot;})).concat(['Resultado','Unidade','Situação']).join('\t'));
   nemAmostras(est).forEach(function(a){
-    L.push([a.matriz||'',a.daa||''].concat(NEM_ETAPAS.map(function(e){ return isoToBR(a[e.k])||''; })).concat([nemStatus(a).rot]).join('\t'));
+    L.push([a.matriz||'',a.daa||'',a.origem||''].concat(NEM_ETAPAS.map(function(e){ return isoToBR(a[e.k])||''; })).concat([
+      (a.resultado==null||a.resultado==='')?'':String(a.resultado).replace('.',','),
+      (a.resultado==null||a.resultado==='')?'':(a.matriz==='Raiz'?'nº/10 g raiz':'nº/100 cm³ solo'),
+      nemStatus(a).rot]).join('\t'));
   });
   try{ navigator.clipboard.writeText(L.join('\n')); }catch(e){}
   var b=document.querySelector('#nemOvl .calc-copy'); if(b){ var o=b.textContent; b.textContent='Copiado'; setTimeout(function(){ b.textContent=o; },1400); }
@@ -12982,7 +13080,7 @@ function openBioestat(qid, sid, modo){
   if(aoa.length<2){ alert('Esta avaliação ainda não tem valores preenchidos para analisar.'); return; }
   var resp=''; try{ resp=(typeof _currentUserName==='function'?_currentUserName():'')||(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||''; }catch(e){}
   var tipo=''; (s.avaliacoes||[]).some(function(a){ if(a.tipo){ tipo=a.tipo; return true; } return false; });
-  var doseUnit=''; try{ var t0=(s.tratamentos||[]).find(function(t){return t.dose;}); if(t0 && typeof _calcDoseUnit==='function') doseUnit=_calcDoseUnit(t0.dose); }catch(e){}
+  var doseUnit=_doseUnidadeMotor(s);
   var loc=(typeof LOCAIS!=='undefined'&&typeof QLOCAL!=='undefined'&&LOCAIS[QLOCAL[qid]])||{};
   var payload={ aoa:aoa, modo:(modo||'analise'), titulo:(s.codigo||s.nome||s.id),
     responsavel:resp, tipo:tipo, doseUnit:doseUnit, local:(loc.nome||''),
@@ -13984,7 +14082,7 @@ var MOTOR_VERSAO='agracta-20';
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-21';
+var MOTOR_CALCULO='agracta-22'; /* 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
@@ -14005,6 +14103,11 @@ function _bioestatJobs(qid,study){
     aoa.slice(1).forEach(function(r){groups[r[7]]=(groups[r[7]]||0)+1;});
     if(Object.keys(groups).filter(function(k){return groups[k]>=2;}).length<2)return;
     var job={jobKey:(av.id||av.data)+'|'+v,avId:av.id,date:av.data,variavel:v,tipo:_avTipo(av,v),aoa:aoa};
+    /* Contagem com subamostras: o valor da parcela é a MÉDIA das amostras (0,8
+       lagarta/planta), e o modelo de contagem do motor exige inteiros — toda
+       análise saía "Erro de cálculo: Uma contagem precisa conter inteiros".
+       Média de contagens é uma medida contínua: vai como número. */
+    if(job.tipo==='contagem' && aoa.slice(1).some(function(r){ var x=parseFloat(String(r[11]).replace(',','.')); return isFinite(x)&&Math.abs(x-Math.round(x))>1e-9; })) job.tipo='numero';
     /* Placa numa série de concentrações: a pergunta é a CE50, não quais doses
        diferem. Vai para a curva de dose sobre o CRESCIMENTO (diâmetro − disco),
        que é onde "metade da testemunha" tem sentido (Edgington et al., 1971).
@@ -14298,7 +14401,7 @@ function _bioestatTestemunhaBase(study){
    consulta ao cache em disco é assíncrona e precisa vir antes. */
 function _bioestatEnfileirar(qid,sid,study,key,sig,jobs,c,jobsT,jobsF){
   var resp=''; try{resp=_currentUserName();}catch(e){}
-  var doseUnit=''; try{var t0=(study.tratamentos||[]).find(function(t){return t.dose;});if(t0)doseUnit=_calcDoseUnit(t0.dose);}catch(e){}
+  var doseUnit=_doseUnidadeMotor(study);
   function _ftipo(j){ return _bioestatForenseTipo(j); }
   var loc=((LOCAIS[QLOCAL[qid]]||{}).nome||''), qn=quadraNome(qid), tit=study.codigo||study.id;
   jobs.forEach(function(j,i){
@@ -14613,7 +14716,7 @@ function _bioestatDoseHtml(a,nf,pf){
     var meta=[];
     if(c.slope!=null) meta.push('inclinação '+nf(c.slope,3)+(c.slope_se!=null?(' ±'+nf(c.slope_se,3)):''));
     if(c.link) meta.push('ligação '+c.link);
-    if(c.p_qui_quadrado!=null) meta.push('aderência χ²'+(c.gl!=null?('('+c.gl+')'):'')+'='+nf(c.qui_quadrado,2)+' p'+pf(c.p_qui_quadrado));
+    if(c.p_qui_quadrado!=null) meta.push('aderência χ²'+(c.gl!=null?('('+c.gl+')'):'')+'='+nf(c.qui_quadrado,2)+' '+_pTxt(pf(c.p_qui_quadrado)));
     if(c.heterogeneo) meta.push('heterogênea (h='+nf(c.heterogeneidade_h,2)+') — IC alargado por '+(c.criterio_ic||'t de Student'));
     var rn=c.resposta_natural||null;
     if(rn && rn.metodo==='estimada') meta.push('resposta natural estimada C='+nf((rn.C||0)*100,1)+'%'+(rn.C_ep!=null?(' ±'+nf(rn.C_ep*100,1)):'')+' (testemunha no modelo)');
@@ -14627,9 +14730,9 @@ function _bioestatDoseHtml(a,nf,pf){
   var cmp=a.comparacao||null, cmpHtml='';
   if(cmp){
     var par=cmp.paralelismo||{}, pot=cmp.diferenca_potencia||{}, l=[];
-    if(par.p!=null) l.push('paralelismo χ²('+par.gl+')='+nf(par.qui2,2)+' p'+pf(par.p)+(par.paralelo?' — curvas paralelas':' — inclinações diferentes'));
+    if(par.p!=null) l.push('paralelismo χ²('+par.gl+')='+nf(par.qui2,2)+' '+_pTxt(pf(par.p))+(par.paralelo?' — curvas paralelas':' — inclinações diferentes'));
     if(par.erro) l.push('paralelismo não testado: '+String(par.erro));
-    if(pot.p!=null) l.push('potência χ²('+pot.gl+')='+nf(pot.qui2,2)+' p'+pf(pot.p)+(pot.difere?' — potências diferentes':' — sem diferença de potência'));
+    if(pot.p!=null) l.push('potência χ²('+pot.gl+')='+nf(pot.qui2,2)+' '+_pTxt(pf(pot.p))+(pot.difere?' — potências diferentes':' — sem diferença de potência'));
     var rz=(cmp.razoes||[]).map(function(r){
       /* RR90 junto: com inclinações diferentes a razão muda com a dose, e a
          resistência pode aparecer só na CL90 (Robertson & Preisler, 1992) */
@@ -14695,6 +14798,8 @@ function _bioestatBaixarJson(qid,sid,jobKey){
 /* CV do ensaio pela tabela de Pimentel-Gomes (2009), a de uso corrente em
    experimentação agrícola no Brasil: < 10% baixo; 10–20% médio; 20–30% alto;
    > 30% muito alto. Dá ao número a leitura que quem revisa o laudo faz de cabeça. */
+/* "p=0,656", "p<0,001": o sinal entre o p e o número nunca some */
+function _pTxt(t){ t=String(t==null?'—':t); return /^[<>≤≥]/.test(t)?('p'+t):('p='+t); }
 function _cvClassePG(cv){
   if(cv==null||!isFinite(cv)) return '';
   return cv<10?'baixo':(cv<=20?'médio':(cv<=30?'alto':'muito alto'));
@@ -14756,8 +14861,8 @@ function _bioestatResumoCard(job,rel,qid,sid){
      sozinho nas rotas que nem chegam a testar normalidade (dose-resposta, GLM),
      e um ✗ vermelho na tela desqualifica um resultado que estava certo. */
   var press=[];
-  if(nr.teste||nr.p!=null) press.push('normalidade '+ok(nr.normal)+' <span style="color:var(--gp-text-3,#9aa69e)">('+esc(nr.teste||'?')+' p'+pf(nr.p)+')</span>');
-  if(hm.teste||hm.p!=null) press.push('homogeneidade '+ok(hm.homogenea)+' <span style="color:var(--gp-text-3,#9aa69e)">('+esc(hm.teste||'?')+' p'+pf(hm.p)+')</span>');
+  if(nr.teste||nr.p!=null) press.push('normalidade '+ok(nr.normal)+' <span style="color:var(--gp-text-3,#9aa69e)">('+esc(nr.teste||'?')+' '+_pTxt(pf(nr.p))+')</span>');
+  if(hm.teste||hm.p!=null) press.push('homogeneidade '+ok(hm.homogenea)+' <span style="color:var(--gp-text-3,#9aa69e)">('+esc(hm.teste||'?')+' '+_pTxt(pf(hm.p))+')</span>');
   var pressHtml=press.length?('<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:1px">Pressupostos: '+press.join(' · ')+(a.pressupostos_ok===false?' <span style="color:var(--ag-warn,#b07d18)">· revisar pressupostos</span>':'')+'</div>'):'';
   var jsonBtn=(qid&&sid&&job&&job.jobKey)?('<button type="button" onclick="_bioestatBaixarJson('+esc(JSON.stringify(qid))+','+esc(JSON.stringify(sid))+','+esc(JSON.stringify(job.jobKey))+')" style="margin-top:6px;padding:4px 8px;border:1px solid var(--gp-line,#cfdfd5);background:var(--gp-s1,#fff);color:var(--gp-text-2,#486053);border-radius:7px;font:600 10px system-ui;cursor:pointer">Baixar relatório completo (JSON)</button>'):'';
   return '<div style="padding:10px;border:1px solid var(--gp-line,#d9e5dc);background:var(--gp-s1,#fbfdfb);border-radius:9px;margin-top:7px">'+
@@ -14769,7 +14874,7 @@ function _bioestatResumoCard(job,rel,qid,sid){
     (rows?'<div class="av-scroll" style="margin-top:7px"><table class="av-table"><thead><tr><th>Trat.</th><th>'+labelMedia+'</th><th>'+labelErro+'</th>'+(_pvR?'':'<th>Grupo</th>')+(comRel?'<th>vs test.</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+relNota:'')+
     _bioestatDoseHtml(a,nf,pf)+
     (typeof _bioestatCurvaContinuaHtml==='function'?_bioestatCurvaContinuaHtml(a,nf):'')+
-    (anova?'<details style="margin-top:6px"><summary style="font-size:10px;color:var(--gp-text-2,#486053);cursor:pointer;user-select:none">Tabela ANOVA'+(kr.H!=null?' · Kruskal-Wallis H='+nf(kr.H,1)+' (p'+pf(kr.p)+')':'')+'</summary><div class="av-scroll" style="margin-top:5px"><table class="av-table"><thead><tr><th>Fonte</th><th>GL</th><th>SQ</th><th>QM</th><th>F</th><th>p</th>'+(comOmega?'<th title="ω² parcial (Olejnik &amp; Algina, 2003)">ω²p</th>':'')+'</tr></thead><tbody>'+anova+'</tbody></table></div>'+(comOmega?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:2px">ω²p: fração da variação que o termo explica, descontado o acaso (Olejnik &amp; Algina, 2003) — o tamanho do efeito, ao lado do p.</div>':'')+'</details>':'')+
+    (anova?'<details style="margin-top:6px"><summary style="font-size:10px;color:var(--gp-text-2,#486053);cursor:pointer;user-select:none">Tabela ANOVA'+(kr.H!=null?' · Kruskal-Wallis H='+nf(kr.H,1)+' ('+_pTxt(pf(kr.p))+')':'')+'</summary><div class="av-scroll" style="margin-top:5px"><table class="av-table"><thead><tr><th>Fonte</th><th>GL</th><th>SQ</th><th>QM</th><th>F</th><th>p</th>'+(comOmega?'<th title="ω² parcial (Olejnik &amp; Algina, 2003)">ω²p</th>':'')+'</tr></thead><tbody>'+anova+'</tbody></table></div>'+(comOmega?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:2px">ω²p: fração da variação que o termo explica, descontado o acaso (Olejnik &amp; Algina, 2003) — o tamanho do efeito, ao lado do p.</div>':'')+'</details>':'')+
     _bioestatDecisaoHtml(rel)+
     jsonBtn+
   '</div>';
@@ -14814,7 +14919,7 @@ function _bioestatTempoCard(job,rel,qid,sid){
     '<div style="font-size:10px;color:var(--gp-text-2,#5f6f66);margin-top:5px;line-height:1.5"><b>'+esc(rel.tipo_analise||'Mortalidade no tempo')+'</b>'+(meta.length?' · '+esc(meta.join(' · ')):'')+'</div>'+
     (alertas.length?'<div style="font-size:10px;color:var(--ag-warn,#b07d18);margin-top:2px">⚠ '+esc(alertas.join(' · '))+'</div>':'')+
     (linhas?'<div class="av-scroll" style="margin-top:7px"><table class="av-table"><thead><tr><th>Trat.</th><th>TL50</th><th>TL90</th><th>mortes</th><th>Grupo</th></tr></thead><tbody>'+linhas+'</tbody></table></div>':'')+
-    (lr&&lr.p!=null?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:3px">Log-rank χ²('+lr.gl+')='+nf(lr.qui2,2)+' · p'+pf(lr.p)+' — compara as curvas inteiras, não só o último ponto.</div>':'')+
+    (lr&&lr.p!=null?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:3px">Log-rank χ²('+lr.gl+')='+nf(lr.qui2,2)+' · '+_pTxt(pf(lr.p))+' — compara as curvas inteiras, não só o último ponto.</div>':'')+
     _bioestatDecisaoHtml(rel)+jsonBtn+
   '</div>';
 }
@@ -15629,8 +15734,23 @@ function toggleStudyRandomizado(qid,sid){
   var q=data[qid]||{}, study=(q.estudos||[]).find(function(s){return s.id===sid});
   if(!study)return;
   study=normalizeStudy(study);
-  study.randomizado=!study.randomizado;
+  /* Era um interruptor de um toque: desligava a randomização de um estudo em
+     andamento sem perguntar e sem trilha, e o croqui passava a mostrar a ordem
+     do cadastro — outra que a instalada no campo. Com execução registrada, a
+     ordem das parcelas é fato de campo: não se desliga por aqui. */
+  var _exec=(study.aplicacoes||[]).length || (study.avaliacoes||[]).some(function(a){ return a && a.notas && Object.keys(a.notas).length; });
+  if(study.randomizado && _exec){
+    alert('A ordem das parcelas já está no campo: há aplicação ou leitura registrada neste estudo.\n\nDesligar a randomização agora mudaria o croqui e a identificação das parcelas. Se o campo foi instalado em outra ordem, registre um desvio.');
+    return;
+  }
+  var _liga=!study.randomizado;
+  var motivo=prompt((_liga?'Ativar a randomização':'Desligar a randomização')+' deste estudo.\n\n'+(_liga?'As parcelas passam a seguir a ordem sorteada.':'O croqui passa a mostrar a ordem do cadastro (T1A, T2A…).')+'\n\nMotivo (vai para a trilha):','');
+  if(motivo===null) return;
+  motivo=String(motivo).trim();
+  if(!motivo){ alert('Informe o motivo. Nada foi alterado.'); return; }
+  study.randomizado=_liga;
   if(study.randomizado) ensureStudyRandomizacao(study);
+  try{ logStudyAuditInObject(study,'Randomização', (_liga?'Randomização ativada':'Randomização desligada'), {motivo:motivo, mudancas:[{campo:'Randomizado',de:_liga?'não':'sim',para:_liga?'sim':'não'}], total_mudancas:1}); }catch(e){}
   save();
   openStudyDetail(qid,sid);
 }
@@ -15963,7 +16083,13 @@ function _protoValue(rows,labels){
     var n=_protoNorm(rows[r][c]);
     if(!n)continue;
     for(var i=0;i<labels.length;i++) if(n===labels[i] || n.indexOf(labels[i])===0){
-      for(var j=c+1;j<Math.min((rows[r]||[]).length,c+4);j++) if(!_protoEmpty(rows[r][j])) return rows[r][j];
+      /* Célula vazia na frente do rótulo: a próxima célula preenchida pode ser
+         OUTRO rótulo ("Cultivar:" | "" | "Equipamento:") — esse não é valor. */
+      for(var j=c+1;j<Math.min((rows[r]||[]).length,c+4);j++){
+        if(_protoEmpty(rows[r][j])) continue;
+        if(/:\s*$/.test(String(rows[r][j]))) return '';
+        return rows[r][j];
+      }
       return '';
     }
   }
@@ -16493,10 +16619,10 @@ function renderStudyEditModal(){
   h+='<div class="se-row">';
   h+='<div class="se-field"><label>Cultura</label><input type="text" id="seCultura" value="'+esc(s.cultura||'')+'" placeholder="'+esc(_q0.cultura||'Soja')+'"></div>';
   h+='<div class="se-field"><label>Variedade</label><input type="text" id="seVariedade" value="'+esc(s.variedade||'')+'" placeholder="'+esc(_q0.cultivar||'BMX Potência RR')+'"></div>';
-  h+='<div class="se-field"><label>Plantio</label><input type="text" id="sePlantio" value="'+esc(s.plantio||'')+'" placeholder="'+esc(_q0.plantio||'12/05/2026')+'"></div>';
+  h+='<div class="se-field"><label>Plantio</label><input type="date" id="sePlantio" value="'+esc(_plantioISO(s.plantio))+'"></div>';
   h+='</div>';
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Em branco, a figura usa o que está na quadra'+
-     ((_q0.cultura||_q0.cultivar||_q0.plantio)?(' — hoje: '+[_q0.cultura,_q0.cultivar,_q0.plantio].filter(Boolean).join(' · ')):'')+
+     ((_q0.cultura||_q0.cultivar||_q0.plantio)?(' — hoje: '+[_q0.cultura,_q0.cultivar,(_q0.plantio?isoToBR(_plantioISO(_q0.plantio)):'')].filter(Boolean).join(' · ')):'')+
      '. Preencha aqui só quando este estudo for diferente da quadra, ou quando a quadra estiver vazia.</div>';
 
   /* §7-bis. Na bancada isto não existe: o momento do tratamento é o "Dia do
@@ -16942,7 +17068,7 @@ function syncStudyInputs(){
   x=el("seAlvoSci");   if(x) workingStudy.alvoSci=x.value.trim();
   x=el("seCultura");   if(x) workingStudy.cultura=x.value.trim();
   x=el("seVariedade"); if(x) workingStudy.variedade=x.value.trim();
-  x=el("sePlantio");   if(x) workingStudy.plantio=x.value.trim();
+  x=el("sePlantio");   if(x) workingStudy.plantio=_plantioISO(x.value);
   x=el("seTipoEstudo"); if(x) workingStudy.tipoEstudo=x.value;
   x=el("seDataInicio"); if(x) workingStudy.dataInicio=x.value;
   workingStudy.numAplicacoes=intVal("seNumAp",workingStudy.numAplicacoes||1);
@@ -17390,6 +17516,28 @@ function gerarAvaliacoesAuto(s){
   }
   return add;
 }
+/* De→para de tratamentos para a trilha: "Tratamentos/Protocolo modificados" não
+   dizia o que mudou, e é justamente a mudança de dose que se quer reler depois. */
+function _tratDiferencas(antes, depois){
+  antes=antes||[]; depois=depois||[];
+  var out=[], porId={};
+  antes.forEach(function(t,i){ if(t) porId[t.id||('#'+i)]=t; });
+  var vistos={};
+  depois.forEach(function(t,i){
+    if(!t) return; var id=t.id||('#'+i); vistos[id]=1;
+    var a=porId[id];
+    if(!a){ out.push(id+' incluído ('+(t.produto||'—')+' '+(t.dose||'')+')'); return; }
+    [['produto','produto'],['dose','dose'],['nome','nome'],['metodo','método'],['momento','momento'],['obs','obs']].forEach(function(c){
+      var va=String(a[c[0]]==null?'':a[c[0]]), vd=String(t[c[0]]==null?'':t[c[0]]);
+      if(va!==vd) out.push(id+' '+c[1]+': "'+(va||'—')+'" → "'+(vd||'—')+'"');
+    });
+    var ra=JSON.stringify(a.componentes||a.receita||null), rd=JSON.stringify(t.componentes||t.receita||null);
+    if(ra!==rd && String(a.dose||'')===String(t.dose||'')) out.push(id+' receita alterada');
+  });
+  Object.keys(porId).forEach(function(id){ if(!vistos[id]) out.push(id+' removido ('+(porId[id].produto||'—')+')'); });
+  return out;
+}
+
 function saveStudyV2(){
   if(_bloqueadoPorFinalizacao(curV,curSid)) return;
   syncStudyInputs();
@@ -17472,8 +17620,27 @@ function saveStudyV2(){
        poder reler depois, e um par de aspas vazias não conta essa história. */
     var _duAntes=(old.doseUnidade||'(não declarada)'), _duDepois=(s.doseUnidade||'(não declarada)');
     if(_duAntes !== _duDepois) changes.push('Unidade da dose: "' + _duAntes + '" -> "' + _duDepois + '"');
-    if(JSON.stringify(old.tratamentos) !== JSON.stringify(s.tratamentos)) changes.push('Tratamentos/Protocolo modificados');
+    var _tdif=[];
+    if(JSON.stringify(old.tratamentos) !== JSON.stringify(s.tratamentos)){
+      _tdif=_tratDiferencas(old.tratamentos, s.tratamentos);
+      changes.push(_tdif.length ? ('Tratamentos: '+_tdif.join('; ')) : 'Tratamentos/Protocolo modificados (detalhes internos)');
+    }
     details = changes.length ? changes.join(', ') : 'Nenhuma alteração nos campos principais';
+    /* Estudo já em execução: mudar tratamento, dose, repetições ou calendário
+       depois da 1ª aplicação muda o que o campo recebeu. Não se proíbe (pode ser
+       correção de digitação), mas se pergunta e se pede o motivo para a trilha. */
+    var _execAntes=(old.aplicacoes||[]).length;
+    var _estrut=_tdif.length || old.numRepeticoes!==s.numRepeticoes || old.numAplicacoes!==s.numAplicacoes ||
+                old.intervaloDias!==s.intervaloDias || old.dataInicio!==s.dataInicio || _duAntes!==_duDepois;
+    var _motExec='';
+    if(_execAntes && _estrut && !(window.ProtocoloVivoCore && window.ProtocoloVivoCore.info(s).aprovado)){
+      _motExec=prompt('Este estudo já tem '+_execAntes+' aplicação(ões) registrada(s). Você está mudando:\n\n• '+
+        changes.slice(0,8).join('\n• ')+(changes.length>8?'\n• …':'')+
+        '\n\nO que já foi aplicado não muda. Se foi o CAMPO que saiu diferente do planejado, cancele e use "Registrar desvio".\n\nMotivo da alteração (vai para a trilha):','');
+      if(_motExec===null) return;
+      _motExec=String(_motExec).trim();
+      if(!_motExec){ alert('Informe o motivo. Nada foi salvo.'); return; }
+    }
     /* §6 — protocolo APROVADO não se edita em silêncio. Mudou campo do protocolo:
        vira emenda, com motivo, e o protocolo ganha nova versão. Sem motivo o
        estudo não é salvo — o editor continua aberto com o que foi digitado. */
@@ -17502,7 +17669,7 @@ function saveStudyV2(){
     action = 'Criação do Estudo';
     details = 'Código: "' + s.codigo + '", ' + s.tratamentos.length + ' tratamentos, ' + s.numRepeticoes + ' repetições.';
   }
-  logStudyAuditInObject(s, action, details);
+  logStudyAuditInObject(s, action, details, (typeof _motExec!=='undefined'&&_motExec)?{motivo:_motExec}:undefined);
   /* Correção de dado gravado nunca é silenciosa: quem ler a trilha precisa saber
      que a dose exibida mudou, e para qual valor. */
   if(_dessinc.length)
@@ -17572,6 +17739,15 @@ function aplMarcarClima(qual){
   var _elD=document.getElementById('aeData');
   var hoje=(typeof todayISO==='function')?todayISO():'';
   var dia=String((_elD&&_elD.value)||ap.data||hoje).slice(0,10);
+  /* ▶/⏹ é "AGORA". O formulário nasce com a data PLANEJADA (amanhã, por exemplo):
+     carimbar a hora de agora nessa data gravava a aplicação no futuro, com o ts
+     de hoje discordando da própria data. Data futura: o carimbo é de hoje, e a
+     data do formulário acompanha — perguntando antes. */
+  if(dia && hoje && dia>hoje){
+    var _brD=((typeof isoToBR==='function')&&isoToBR(dia))||dia, _brH=((typeof isoToBR==='function')&&isoToBR(hoje))||hoje;
+    if(!confirm('A data desta aplicação está em '+_brD+' (planejada, no futuro).\n\n'+(qual==='inicio'?'Iniciar':'Terminar')+' agora registra a aplicação em HOJE, '+_brH+'.\n\nOK = mudar a data para hoje · Cancelar = não marcar')) return;
+    dia=hoje; if(_elD) _elD.value=hoje;
+  }
   var now=new Date(), hora=_agNowHHMM();
   var passado=!!(dia && hoje && dia<hoje);
   /* A hora de início digitada no campo é a do campo. Se ela difere da hora de
@@ -17720,7 +17896,7 @@ function _aplCondClima(c){
   if(!c||(c.temp==null&&c.umidade==null&&c.vento==null)) return null;
   return {fonte:'manual', temp:(c.temp!=null?c.temp:null), umidade:(c.umidade!=null?c.umidade:null), vento:(c.vento!=null?c.vento:null)};
 }
-function _aplValorBR(v){ v=(v==null?'':String(v)); if(v==='') return '(vazio)'; return /^-?\d+(\.\d+)?$/.test(v)?v.replace('.',','):v; }
+function _aplValorBR(v){ v=(v==null?'':String(v)); if(v==='') return '(vazio)'; if(/^\d{4}-\d{2}-\d{2}$/.test(v)) return v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4); return /^-?\d+(\.\d+)?$/.test(v)?v.replace('.',','):v; }
 /* O que mudou na aplicação desde que a folha abriu (data, hora, BBCH, início,
    fim, condições). Obs entra só como "alteradas", como sempre foi. */
 function _aplDiff(base, ap){
@@ -17761,7 +17937,7 @@ function _aplTrilhaPendente(){
   if(!m.length) return false;
   var cor=!!(r&&r.id===ap.id);
   logStudyAuditInObject(study, cor?'Correção de Aplicação':'Edição de Aplicação',
-    'Fechada sem tocar em Salvar: '+_aplDiffTexto(m)+(cor?(' · Motivo: '+r.motivo):''),
+    'Fechada sem tocar em Salvar: '+_aplDiffTexto(m),
     cor?{motivo:r.motivo, mudancas:m, total_mudancas:m.length}:{mudancas:m, total_mudancas:m.length});
   ap._ts=Date.now(); save();
   return true;
@@ -18088,7 +18264,14 @@ function saveAplicacao(){
   if(!ap)return;
   var _base=(_aplBase && _aplBase.id===ap.id)?_aplBase:JSON.parse(JSON.stringify(ap));
   var _cor=!!(!isNew && _aplReopen && _aplReopen.id===ap.id), _motivo=_cor?_aplReopen.motivo:'';
-  ap.data=document.getElementById("aeData").value;
+  /* Aplicação REGISTRADA com data no futuro é digitação errada (o planejado é a
+     agenda). Avisa antes de gravar; quem confirma segue — o forense ainda aponta. */
+  var _novaData=document.getElementById("aeData").value;
+  try{ var _hj=todayISO(); if(_novaData && _hj && _novaData>_hj && !confirm('A data da aplicação ('+(isoToBR(_novaData)||_novaData)+') está no futuro.\n\nUma aplicação registrada é algo que já aconteceu. Gravar mesmo assim?')) return; }catch(e){}
+  ap.data=_novaData;
+  /* Corrigir a data corrige também o carimbo do ▶/⏹: início e fim são da mesma
+     aplicação; deixá-los no dia antigo fazia o registro discordar de si mesmo. */
+  if(ap.data){ if(ap.inicio&&ap.inicio.data&&ap.inicio.data!==ap.data) ap.inicio.data=ap.data; if(ap.fim&&ap.fim.data&&ap.fim.data!==ap.data) ap.fim.data=ap.data; }
   var _ah=document.getElementById("aeHora");
   if(_ah && _ah.value) ap.hora=_ah.value; else delete ap.hora;
   if(!ap.hora && ap.inicio && ap.inicio.hora) ap.hora=ap.inicio.hora;
@@ -18112,7 +18295,7 @@ function saveAplicacao(){
     var _ct=_aplCondTexto(ap.condicoes); if(_ct) details += ' · ' + _ct;
   } else {
     _mud = _aplDiff(_base, ap);
-    details = _aplDiffTexto(_mud) + (_cor ? (' · Motivo: ' + _motivo) : '');
+    details = _aplDiffTexto(_mud); /* o motivo sai na linha própria da trilha (entry.motivo), uma vez só */
   }
   _aplBase=null; _aplReopen=null;
   
@@ -18970,7 +19153,14 @@ function _avSubOutlierInfo(vals){
   if(pior<0 && xs.length>=4){
     var m=xs.reduce(function(a,b){return a+b;},0)/xs.length;
     var sd=Math.sqrt(xs.reduce(function(a,b){return a+(b-m)*(b-m);},0)/(xs.length-1));
-    if(sd>0) for(var k=0;k<xs.length;k++){ if(Math.abs(xs[k]-m)>2.5*sd){ pior=k; break; } }
+    /* Contagem com muitos zeros: com 9 zeros, um "1" fica a mais de 2,5 DP e o
+       aviso interrompia o lançamento por um valor normal (achado de uso 2). A
+       regra de reserva também exige a diferença mínima de 10 unidades frente à
+       mediana das outras — a mesma régua da regra principal. */
+    if(sd>0) for(var k=0;k<xs.length;k++){
+      var _mo=_avSubMediana(xs.filter(function(_,j){ return j!==k; }));
+      if(Math.abs(xs[k]-m)>2.5*sd && Math.abs(xs[k]-_mo)>=10){ pior=k; break; }
+    }
   }
   if(pior<0) return null;
   var resto=xs.filter(function(_,j){ return j!==pior; }).map(_avSubBR);
@@ -20242,6 +20432,9 @@ function _statSnapshot(s){
 /* "auto_2026-11-25|Severidade" é a chave do cálculo; a pessoa lê "AV 1 (25/11) · Severidade". */
 function _bioJobRotulo(s, jobKey){
   var k=String(jobKey||''), i=k.indexOf('|'), avId=i>=0?k.slice(0,i):k, v=i>=0?k.slice(i+1):'';
+  /* análises da variável inteira, não de uma avaliação */
+  if(avId==='__forense__') return 'Triagem ao longo do tempo'+(v?' · '+v:'');
+  if(avId==='__tempo__') return 'Mortalidade no tempo'+(v?' · '+v:'');
   var avs=((s&&s.avaliacoes)||[]).slice().sort(function(a,b){ return String(a.data||'').localeCompare(String(b.data||'')); });
   var n=-1; for(var j=0;j<avs.length;j++){ if(avs[j]&&avs[j].id===avId){ n=j; break; } }
   if(n<0) return k;
@@ -20830,7 +21023,10 @@ function _markStateRestored(previous,snapshot){
 
 function _safetyCounts(s){ var d=s.data||{}, est=0,ap=0,av=0;
   Object.keys(d).forEach(function(k){ (d[k].estudos||[]).forEach(function(e){ est++; ap+=(e.aplicacoes||[]).length; av+=(e.avaliacoes||[]).length; }); });
-  return { quadras:(s.qgeo?Object.keys(s.qgeo).length:Object.keys(d).length), locais:(s.locais?Object.keys(s.locais).length:0),
+  /* Quadras = chaves de dados (inclui laboratórios, que não têm desenho no
+     mapa); antes contava só as desenhadas e dizia "2 quadras" com 4. */
+  var _qs={}; Object.keys(d).forEach(function(k){ if(k!=='__config') _qs[k]=1; }); Object.keys(s.qgeo||{}).forEach(function(k){ _qs[k]=1; });
+  return { quadras:Object.keys(_qs).length, locais:(s.locais?Object.keys(s.locais).length:0),
            itens:(s.itens?Object.keys(s.itens).length:0), estudos:est, aplic:ap, aval:av,
            /* As notas entram na conta porque agora entram no retrato: sem isso,
               a linha do backup diria as mesmas seis coisas de antes e não haveria
@@ -20879,12 +21075,24 @@ function _gravarBackupAbertura(){
   window._safetyAberturaPendente=null;
   try{ safetyBackup('ao abrir',snap); }catch(e){}
 }
+/* Conteúdo do retrato sem o carimbo e o motivo: duas cópias com a mesma
+   assinatura guardam exatamente o mesmo estado. */
+function _safetyAssinatura(snap){
+  try{ var o=Object.assign({},snap); delete o.ts; delete o.motivo; delete o.counts; return JSON.stringify(o); }catch(e){ return ''; }
+}
 function safetyBackup(motivo,prepared,onArchived){
   if(window._safetyAberturaPendente && prepared!==window._safetyAberturaPendente) _gravarBackupAbertura();
   var archive=Promise.resolve(false);
   try{
     var arr=safetyList(), snap=prepared||safetySnap();
     snap.motivo=motivo||'';snap.counts=_safetyCounts(snap);
+    /* Cada abertura gravava uma cópia idêntica à anterior, e dez aberturas
+       empurravam para fora da fila as cópias "antes de excluir/importar". A
+       abertura só grava se algo mudou desde a última cópia guardada. */
+    if(/^ao abrir/.test(motivo||'') && arr.length){
+      var _ult=arr[arr.length-1];
+      if(_ult && _safetyAssinatura(_ult)===_safetyAssinatura(snap)){ if(onArchived) archive.then(onArchived); return true; }
+    }
     /* Histórico adicional no cofre: fotos grandes continuam recuperáveis
        mesmo sem cota no localStorage. A promessa assíncrona NÃO vale como
        confirmação para quem depende do retorno booleano antes de restaurar. */
@@ -20899,10 +21107,16 @@ function safetyBackup(motivo,prepared,onArchived){
     var _max=10;
     try{_max=_safetyMaxCopias(JSON.stringify(snap).length,!/^ao abrir/.test(motivo||''));}catch(e){}
     if(_max<=0){try{localStorage.removeItem('iracema-safety');}catch(e){}return false;}
-    while(arr.length>Math.min(10,_max))arr.shift();
+    /* Ao aparar, saem primeiro as cópias "ao abrir" mais antigas: as feitas
+       antes de excluir, importar ou restaurar são as que alguém vai procurar. */
+    var _tira=function(){
+      for(var i=0;i<arr.length-1;i++) if(/^ao abrir/.test(arr[i].motivo||'')){ arr.splice(i,1); return; }
+      arr.shift();
+    };
+    while(arr.length>Math.min(10,_max))_tira();
     while(arr.length){
       try{localStorage.setItem('iracema-safety',JSON.stringify(arr));return true;}
-      catch(e){arr.shift();}
+      catch(e){_tira();}
     }
   }catch(e){if(onArchived)archive.then(onArchived);}
   return false;
