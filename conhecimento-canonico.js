@@ -117,9 +117,16 @@
       (c.fora ? ' ' + c.fora + ' observação(ões) ficaram de fora por avaliação invalidada ou registro excluído (eventos formais).' : '') +
       (eppo && eppo.total ? '' : ' A tabela EPPO ainda está vazia, então alvo e cultura são agrupados pelo nome digitado.') + '</p>' +
       '<div class="con-filtros"><label>Buscar variável, alvo ou cultura<input id="conEntreBusca" data-con-entre="busca" type="search" value="' + e(estado.busca) + '" autocomplete="off"></label>' +
-      bot('entreAndamento', estado.andamento ? 'Mostrando também em execução' : 'Só finalizados', 'aria-pressed="' + estado.andamento + '"') + '</div>';
-    if (!c.grupos.length) return topo + '<p class="con-empty">Nenhuma variável aparece em dois ou mais ' +
-      (estado.andamento ? '' : 'estudos finalizados ') + 'com a mesma unidade, alvo e cultura.</p>';
+      bot('entreAndamento', estado.andamento ? 'Mostrar só finalizados' : 'Incluir estudos em execução', 'aria-pressed="' + estado.andamento + '"') + '</div>';
+    if (!c.grupos.length) {
+      /* Só finalizados e nada para mostrar: quase sempre porque ainda nenhum
+         estudo foi finalizado (na sessão local, finalizar nem é possível). Diz
+         quantos grupos aparecem com os em execução, em vez de uma aba vazia. */
+      var alt = estado.andamento ? null : comparacoes(acervo, w.data, eventos, { andamento: true, busca: estado.busca, eppo: eppo });
+      return topo + '<p class="con-empty">Nenhuma variável aparece em dois ou mais ' +
+        (estado.andamento ? '' : 'estudos finalizados ') + 'com a mesma unidade, alvo e cultura.' +
+        (alt && alt.grupos.length ? ' Incluindo os estudos em execução, ' + alt.grupos.length + ' grupo' + (alt.grupos.length === 1 ? ' aparece' : 's aparecem') + ' — toque em "Incluir estudos em execução".' : '') + '</p>';
+    }
     return topo + c.grupos.map(function (gr) {
       var alvo = gr.alvo.nome ? (gr.alvo.nome + (gr.alvo.eppo ? ' · EPPO ' + gr.alvo.eppo : '')) : 'sem alvo';
       var cult = gr.cultura.nome ? (gr.cultura.nome + (gr.cultura.eppo ? ' · EPPO ' + gr.cultura.eppo : '')) : 'sem cultura';

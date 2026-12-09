@@ -2025,7 +2025,7 @@ function toggleMainMenu(){
     '<button onclick="closeMainMenu();toggleQuadraEdit()">'+ic('pencil')+' Editar quadras</button>'+
     '<div class="mm-sep"></div>'+
     '<button onclick="closeMainMenu();exportData()">'+ic('save')+' Backup (arquivo)</button>'+
-    '<button onclick="closeMainMenu();document.getElementById(\'imp\').click()">'+ic('download')+' Importar</button>'+
+    '<button onclick="closeMainMenu();if(_papelPermite(\'restaurar\'))document.getElementById(\'imp\').click()">'+ic('download')+' Importar</button>'+
     '<button onclick="closeMainMenu();openBackups()">'+ic('archive')+' Backups (restaurar)</button>'+
     '<button onclick="closeMainMenu();openCloudHistory()">'+ic('refresh')+' Histórico da nuvem</button>'+
     '<button onclick="closeMainMenu();openAvalRecovery()">'+ic('save')+' Recuperação de avaliações</button>'+
@@ -3003,11 +3003,30 @@ function _papelPermiteMudanca(novo){
   }catch(e){ return true; }
 }
 function _quadraTemEstudo(qid){ return !!(((data||{})[qid]||{}).estudos||[]).length; }
+/* A senha é conferida pela nuvem (reautenticação). Sem conta conectada nela —
+   sessão local ou sem rede — nenhuma ação assinada termina. */
+function _nuvemConectada(){
+  try{ var st=window.AgractaFirebase&&window.AgractaFirebase.status&&window.AgractaFirebase.status(); return !!(st&&st.user); }catch(e){ return false; }
+}
+/* Pergunta SEM avisar (para decidir se um botão aparece). _papelPermite avisa. */
+function _papelPode(acao,ctx){
+  try{ return !window.AgractaPapeis || !!window.AgractaPapeis.permite(acao,ctx).ok; }catch(e){ return true; }
+}
+function _papelExigeTexto(acao,ctx){
+  try{ var r=window.AgractaPapeis.permite(acao,ctx); return r&&r.motivo?r.motivo:''; }catch(e){ return ''; }
+}
 function requireDeletePassword(label, cb, opts){
   opts=opts||{}; window._delPwdOkText=opts.ok||'Excluir';
   /* O gate de confirmação depende só da identidade logada (_authUser); a senha é
      conferida pelo deletePasswordConfirm do firebase-sync.js. */
   if(!cloudInit()||!_authUser||!_authUser.email){ alert('Para confirmar, entre com sua conta e digite a senha.'); return; }
+  /* Sessão local: a senha só é conferida na nuvem. Pedir a senha e só depois
+     dizer "Entre na nuvem" fazia a pessoa digitar à toa. Avisa antes. */
+  if(!_nuvemConectada()){
+    alert((opts.title||'Esta ação')+' pede assinatura com senha, e a senha só é conferida na nuvem.\n\n'+
+          'Você está numa sessão local (sem conexão com a conta). Quando houver internet, entre na nuvem pelo menu e tente de novo. Nada foi alterado.');
+    return;
+  }
   deletePasswordCss(); _deletePwdCb=cb;
   var m=document.getElementById('deletePwdModal');
   if(!m){ m=document.createElement('div'); m.id='deletePwdModal'; m.className='delpwd-ovl'; m.onclick=function(e){ if(e.target===m) deletePasswordClose(); }; document.body.appendChild(m); }
@@ -15635,7 +15654,10 @@ function openStudyDetail(qid,sid){
       h+='<div class="evento-head"><span class="evento-tipo eval">AV '+(i+1)+'</span><span class="evento-data">'+esc(isoToBR(a.data))+_mrot+'</span>'+_pvRot+((a.carimbo&&a.carimbo.rubrica)?'<span title="Avaliação assinada" style="margin-left:6px;font-size:12px">'+ic('pencil',12)+'</span>':'');
       h+='<button class="evento-del" style="color:var(--marca-tinta,#9ac49a)" onclick="openStudyEditAvaliacao(\''+a.id+'\')" title="Editar avaliação" aria-label="Editar avaliação AV '+(i+1)+'">✎</button>';
       h+='<button class="evento-del" onclick="removeAvaliacaoV2(\''+a.id+'\')" title="Excluir avaliação" aria-label="Excluir avaliação AV '+(i+1)+'">×</button></div>';
-      var _prog=AvaliacaoCore.avaliacao(study,a);h+='<small>'+(_prog.complete?'Concluída':(_prog.started?'Parcial · '+_prog.pending+' campos pendentes':'Pendente'))+'</small></summary>';
+      /* Fechar a janela da assinatura deixava a avaliação "Concluída" sem que a
+         lista dissesse que falta assinar. Agora diz, e assina dali mesmo. */
+      var _semAss=!(a.carimbo&&a.carimbo.rubrica) && !estudoFinalizado(study);
+      var _prog=AvaliacaoCore.avaliacao(study,a);h+='<small>'+(_prog.complete?('Concluída'+(_semAss?' · <span class="av-sem-ass" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();assinarAvaliacao(\''+curV+'\',\''+study.id+'\',\''+a.id+'\')" title="Esta avaliação não foi assinada">sem assinatura — assinar</span>':'')):(_prog.started?'Parcial · '+_prog.pending+' campos pendentes':'Pendente'))+'</small></summary>';
       /* Quais são os pendentes e por quê. Só na parcial: na avaliação vazia a
          lista seria a grade inteira. Até 40 linhas; o resto vira contagem. */
       if(_prog.started&&!_prog.complete&&typeof AvaliacaoCore.pendentes==='function'){
@@ -15709,7 +15731,9 @@ function openStudyDetail(qid,sid){
                                           :('<ul>'+_closeReview.issues.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>')))+
        (_closeReview.notes.length?'<small>'+esc(_closeReview.notes.join(' · '))+'</small>':'')+'</div>'+
        '<div style="font-size:11px;color:var(--gp-text-3,#9a8);line-height:1.55;margin:9px 0 8px">Finalizar pede senha e assinatura eletrônica (SHA-256), carimba data e hora e <b>congela a estatística</b>. O estudo passa a somente-leitura e sai da agenda.</div>'+
-       '<button class="btn-sm" onclick="finalizarEstudo(\''+qid+'\',\''+sid+'\')">Finalizar estudo</button>';
+       (_papelPode('finalizar')
+         ? '<button class="btn-sm" onclick="finalizarEstudo(\''+qid+'\',\''+sid+'\')">Finalizar estudo</button>'
+         : '<div class="pv-sem-papel">'+esc(_papelExigeTexto('finalizar')||'Finalizar pede outro papel.')+' Quem pode finalizar faz isso no aparelho dele.</div>');
   }
   h+='</div>';
 
@@ -20613,7 +20637,9 @@ function protocoloVivoHtml(qid,sid,study){
   var h='<div class="sd-section" id="study-protocolo-vivo"><div class="sd-section-title">Protocolo</div>';
   if(!inf.aprovado){
     h+='<div class="pv-card pv-rascunho"><b>Rascunho</b><span>Editável livremente. Ao aprovar, o protocolo ganha versão: dali em diante, mudar tratamentos, doses, repetições ou o plano vira emenda com motivo.</span></div>';
-    if(!fin) h+='<button class="btn-sm" onclick="aprovarProtocolo(\''+qid+'\',\''+sid+'\')">Aprovar protocolo</button>';
+    if(!fin) h+=_papelPode('aprovar')
+      ? '<button class="btn-sm" onclick="aprovarProtocolo(\''+qid+'\',\''+sid+'\')">Aprovar protocolo</button>'
+      : '<div class="pv-sem-papel">'+esc(_papelExigeTexto('aprovar')||'Aprovar pede outro papel.')+'</div>';
   }else{
     var quem=_identidadeBPL(inf.nome,inf.por).nome;
     h+='<div class="pv-card pv-aprovado"><b>Aprovado · versão '+esc(String(inf.versao))+'</b>'+
@@ -20886,6 +20912,15 @@ function saveAvaliacao(){
   try{ journalAval({ ts:Date.now(), who:_currentUserName(), whoEmail:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'', qid:curV, quadra:(typeof quadraNome==='function'?quadraNome(curV):curV), sid:curSid, avid:av.id, data:av.data, tipo:av.tipo, bbch:av.bbch, variaveis:(av.variaveis||[]).slice(), notas:JSON.parse(JSON.stringify(av.notas||{})), notasMeta:JSON.parse(JSON.stringify(av.notasMeta||{})), motivo:_motivo, mudancas:(_mud&&_mud.length?_mud:null) }); }catch(e){}
   /* Etapa 3 Fase B: escrita dupla nas tabelas por-linha (só com flag _dualWrite; nunca quebra o save do blob) */
   _stxToast('✓ Avaliação salva!');
+  /* #56: mortalidade acumulada que cai nesta leitura (ou na seguinte, se esta
+     foi corrigida) avisa na hora, não só no motor lá no fim. */
+  try{
+    var _mq=_mortalidadeQuedas(study).filter(function(x){ return x.avPara===av || x.avDe===av || (x.avPara&&x.avPara.id===av.id) || (x.avDe&&x.avDe.id===av.id); });
+    if(_mq.length) alert('Mortalidade acumulada menor que na leitura anterior ('+_mq.length+' parcela'+(_mq.length===1?'':'s')+'):\n\n• '+
+      _mq.slice(0,8).map(function(x){ return x.parcela+' · '+x.variavel+': '+String(x.de).replace('.',',')+' ('+_momRot(x.avDe)+') → '+String(x.para).replace('.',',')+' ('+_momRot(x.avPara)+')'; }).join('\n• ')+
+      (_mq.length>8?'\n• … e mais '+(_mq.length-8):'')+
+      '\n\nInseto morto não revive: confira a digitação ou se os potes foram trocados. A avaliação foi salva assim.');
+  }catch(e){}
   _avReopen=null;
   if(typeof updateTodayBadge==='function') updateTodayBadge();
   if(typeof updateAgendaBadge==='function') updateAgendaBadge();
@@ -20893,8 +20928,15 @@ function saveAvaliacao(){
   openStudyDetail(curV,curSid);
   /* RUBRICA ao fim da avaliação (ADITIVO: o dado JÁ foi salvo acima; só pede assinatura se ainda não houver). */
   try{
-    if(typeof openRubrica==='function' && !(av.carimbo&&av.carimbo.rubrica)){
-      var _rqid=curV,_rsid=curSid,_raid=av.id,_rdata=av.data;
+    if(typeof openRubrica==='function' && !(av.carimbo&&av.carimbo.rubrica)) assinarAvaliacao(curV,curSid,av.id);
+  }catch(e){}
+}
+function assinarAvaliacao(_rqid,_rsid,_raid){
+  try{
+    var _a0=((((data[_rqid]||{}).estudos||[]).find(function(s){return s.id===_rsid;})||{}).avaliacoes||[]).find(function(x){return x.id===_raid;});
+    if(!_a0) return;
+    var _rdata=_a0.data;
+    {
       openRubrica(function(ok){ if(!ok) return; try{
         var _q=data[_rqid], _st=_q&&(_q.estudos||[]).find(function(s){return s.id===_rsid;});
         var _a=_st&&(_st.avaliacoes||[]).find(function(x){return x.id===_raid;});
@@ -21235,6 +21277,32 @@ function _dataRegistroValida(s){
   var d=pD(t);
   return !!(iso && d && !isNaN(d) && fDIso(d)===iso);
 }
+/* Mortalidade ACUMULADA não cai: inseto morto não revive. Uma leitura menor que
+   a anterior na mesma parcela é erro de digitação (ou de pote trocado) — o motor
+   só dizia isso lá no fim ("n vez(es) em que o nº de vivos AUMENTOU"). Ordena as
+   leituras pelo momento declarado (HAT/DAT) e, sem ele, pela data e hora. */
+function _mortalidadeQuedas(st){
+  var out=[]; if(!st) return out;
+  var avs=(st.avaliacoes||[]).filter(function(a){ return a && a.notas; }).slice();
+  if(avs.length<2) return out;
+  function ordem(a){ var m=avMomento(a,null); return m.explicito?('0|'+String(1e6+m.dias*24).padStart(12,'0')):('1|'+String(a.data||'')+' '+String(a.hora||'')); }
+  avs.sort(function(a,b){ return ordem(a)<ordem(b)?-1:(ordem(a)>ordem(b)?1:0); });
+  var vars={};
+  avs.forEach(function(a){ Object.keys(a.notas||{}).forEach(function(k){ Object.keys(a.notas[k]||{}).forEach(function(v){ if(/mort/i.test(v) && !/corrigid|abbott|henderson|schneider/i.test(v)) vars[v]=1; }); }); });
+  Object.keys(vars).forEach(function(v){
+    var ult={};
+    avs.forEach(function(a){
+      Object.keys(a.notas||{}).forEach(function(k){
+        var x=_numBR((a.notas[k]||{})[v],NaN); if(!isFinite(x)) return;
+        var u=ult[k];
+        if(u && x<u.x-1e-9) out.push({variavel:v, parcela:k, de:u.x, para:x, avDe:u.a, avPara:a});
+        ult[k]={x:x,a:a};
+      });
+    });
+  });
+  return out;
+}
+function _momRot(a){ var m=avMomento(a,null); return m.explicito?m.rotulo:(isoToBR(a.data)||a.data||''); }
 function integridadeScan(){
   var out=[];
   try{
@@ -21285,6 +21353,23 @@ function integridadeScan(){
             ', e nenhuma reabertura depois dela — mas o estudo não está mais finalizado.'});
         }
         if(s.testemunha && nTrat && !tids[s.testemunha]) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): a testemunha definida (“'+s.testemunha+'”) não está entre os tratamentos.'});
+        /* Achados do uso 2 (#30, #48, #56, #59): a verificação dizia "tudo certo"
+           com eles presentes. */
+        var _hojeI=(typeof todayISO==='function')?todayISO():new Date().toISOString().slice(0,10);
+        var _plI=studyPlantio(s,q);
+        if(String(s.plantio||'').trim() && !/^\d{4}-\d{2}-\d{2}$/.test(_plI)) out.push({sev:'baixa',msg:'Estudo “'+cod+'” ('+loc+'): plantio “'+s.plantio+'” não é uma data — abra o estudo e escolha a data no calendário.'});
+        var _antesPl=0, _futuras=0;
+        (s.aplicacoes||[]).forEach(function(ap){
+          var d=String((ap&&ap.data)||'').slice(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+          if(d>_hojeI) _futuras++;
+          if(/^\d{4}-\d{2}-\d{2}$/.test(_plI) && d<_plI) _antesPl++;
+        });
+        if(_futuras) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): '+_futuras+' aplicação(ões) registrada(s) com data futura — registro é do que já aconteceu.'});
+        if(_antesPl) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): '+_antesPl+' aplicação(ões) antes do plantio ('+isoToBR(_plI)+').'});
+        var _nemP=0; (s.amostras||[]).forEach(function(am){ if(nemProblemas(am).length) _nemP++; });
+        if(_nemP) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): '+_nemP+' amostra(s) de nematologia com datas fora de ordem, no futuro ou entregue sem leitura/resultado.'});
+        var _mq=[]; try{ _mq=_mortalidadeQuedas(s); }catch(e){}
+        if(_mq.length) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): mortalidade acumulada caiu '+_mq.length+' vez(es) entre leituras (ex.: '+_mq[0].parcela+', '+_mq[0].variavel+': '+String(_mq[0].de).replace('.',',')+' em '+_momRot(_mq[0].avDe)+' → '+String(_mq[0].para).replace('.',',')+' em '+_momRot(_mq[0].avPara)+').'});
         var orf={};
         (s.avaliacoes||[]).forEach(function(a){
           if(!a) return;
@@ -21472,7 +21557,9 @@ function exportData(){
     var url=URL.createObjectURL(blob);
     var a=document.createElement('a');
     a.href=url;
-    a.download='iracemapolis-'+todayISO()+'.json';
+    /* nome do arquivo: o do app (o formato interno continua o mesmo — a
+       chave _iracema fica, para os backups antigos e novos abrirem igual) */
+    a.download='agracta-backup-'+todayISO()+'.json';
     document.body.appendChild(a);a.click();document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }catch(e){alert('Erro ao exportar: '+e.message)}

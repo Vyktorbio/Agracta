@@ -81,12 +81,20 @@
     estado.email = e; estado.papel = null; estado.politica = null;
     var c = lerCache();
     if (c && c.email === e) { estado.papel = c.papel; estado.politica = c.politica; }
+    /* Sem rede, o Firestore responde do cache local — e um documento que nunca
+       foi baixado chega como exists=false. Isso não é "o cadastro diz técnico":
+       é "não sei". Tratar como técnico sobrescrevia o papel guardado no aparelho
+       e a pessoa perdia, offline, o que podia fazer online. Só o servidor
+       (fromCache=false) decide que o cadastro não existe. */
+    function doCache(doc) { return !!(doc && doc.metadata && doc.metadata.fromCache); }
     estado.unsubM = d.doc(ROOT).collection('members').doc(e).onSnapshot(function (doc) {
+      if (!(doc && doc.exists) && doCache(doc)) return;
       var m = (doc && doc.exists) ? (doc.data() || {}) : {};
       estado.papel = m.papel || 'tecnico';
       gravarCache();
     }, function () { /* sem leitura: fica o último conhecido */ });
     estado.unsubP = d.doc(ROOT).collection('politica').doc('papeis').onSnapshot(function (doc) {
+      if (!(doc && doc.exists) && doCache(doc)) return;
       estado.politica = (doc && doc.exists) ? (doc.data() || {}) : {};
       gravarCache();
       pintarPolitica();

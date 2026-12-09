@@ -1453,3 +1453,6 @@ html.light .study-focus.retomar span{color:#2f6098}
 .bancada-cols{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--gp-text-3,#8e9991)}
 .bancada-cols button{width:28px;height:28px;border-radius:10px;border:1px solid var(--gp-line-2,#3c4740);background:transparent;color:var(--gp-text,#e9ede9);font-size:15px;cursor:pointer}
 .bancada-cols b{min-width:16px;text-align:center;color:var(--gp-text,#e9ede9);font-size:12px}
+
+/* avaliação concluída sem assinatura (uso 2, #29) */
+.av-sem-ass{color:var(--ag-warn,#b07d18);font-weight:700;text-decoration:underline dotted;cursor:pointer}
