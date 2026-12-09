@@ -47,7 +47,7 @@ function groupedChart(s,rows,metric){
  var control=metric==='controle', evs=evaluations(rows), ts=s.tratamentos.filter(function(t){return rows.some(function(r){return r.tratamento===t.id;});});
  if(control&&state&&state.s.key===s.key&&state.reference&&s.tratamentos.some(function(t){return t.id===state.reference;})){
   var reference=state.reference;
-  rows=rows.map(function(r){var ref=rows.find(function(x){return x.avaliacao===r.avaliacao&&x.tratamento===reference;});return Object.assign({},r,{testemunha:r.tratamento===reference,controle:r.tratamento===reference||!ref||typeof w._pctCtrl!=='function'?null:w._pctCtrl(ref.media,r.media,r.sentido,r.tipo)});});
+  rows=rows.map(function(r){var ref=rows.find(function(x){return x.avaliacao===r.avaliacao&&x.tratamento===reference;});return Object.assign({},r,{testemunha:r.tratamento===reference,controle:r.tratamento===reference||!ref||r.eficacia==='previa'||r.eficacia==='nenhum'||typeof w._pctCtrl!=='function'?null:w._pctCtrl(ref.media,r.media,r.sentido,r.tipo)});});
   ts=ts.map(function(t){return Object.assign({},t,{testemunha:t.id===reference});});
  }
  var value=function(r){return r?(control?r.controle:r.media):null;};
@@ -143,7 +143,7 @@ function rawTable(st,s){
 function storedStats(st,s){
  var snap=st.estatisticaFinal;if(!snap)return '';
  return '<h4>Estatística preservada na finalização</h4><p class="con-note">'+e(snap.motor||'Motor registrado')+' · '+e(snap.gerado||'')+'. Valores do fechamento, sem recalcular o estudo.</p>'+arr(snap.itens).map(function(item){var r=item.stat||{};
- return '<h4>'+e(item.variavel)+' · '+e(date(item.data))+' '+e(item.momento||'')+'</h4><dl class="ep-facts">'+fact('p-valor',r.p==null?'Não disponível':String(r.p))+fact('CV (%)',num(r.cv))+fact('DMS de Tukey',num(r.hsd))+'</dl>'+table(['Tratamento','Média','Grupo'],arr(r.order).map(function(id){return [e(id)+' · '+e(tr(s,id).produto),num((r.tMean||{})[id]),e((r.letras||{})[id]||'—')];}));
+ return '<h4>'+e(item.variavel)+' · '+e(date(item.data))+' '+e(item.momento||'')+(item.previa?' · prévia':'')+'</h4>'+(item.previa?'<p class="con-note">Prévia (antes da 1ª aplicação): espera-se igualdade entre os tratamentos; sem letras de comparação.</p>':'')+'<dl class="ep-facts">'+fact('p-valor',r.p==null?'Não disponível':String(r.p))+fact('CV (%)',num(r.cv))+fact('DMS de Tukey',num(r.hsd))+'</dl>'+table(['Tratamento','Média','Grupo'],arr(r.order).map(function(id){return [e(id)+' · '+e(tr(s,id).produto),num((r.tMean||{})[id]),e((r.letras||{})[id]||'—')];}));
  }).join('')+arr(snap.semAnalise).map(function(item){return '<p class="con-note">'+e(item.variavel)+' · '+e(date(item.data))+': '+e(item.porque||'Sem análise registrada')+'</p>';}).join('');
 }
 function fieldNotes(st,s){
