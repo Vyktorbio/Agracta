@@ -143,9 +143,24 @@ function figura(st,g){
  s+=t(M,H-16,'Coordenadas locais em metros, orientadas ao norte geográfico · origem: croqui posicionado no mapa · extraído em '+hoje,{t:11,c:GRAF});
  return {svg:s+'</svg>',width:W,height:H};
 }
+/* SEM POSIÇÃO NO MAPA, UM ESQUEMA LÓGICO, NÃO UMA LISTA POR TRATAMENTO.
+   Achado de uso (09/12/2026): antes de posicionar, o croqui era uma fileira de
+   botões T1A, T1B, T1C… — a ordem do cadastro, que não é a do campo. Quem vai
+   estaquear precisa da ordem do SORTEIO, bloco a bloco. Sem escala: a geometria
+   real só existe depois de posicionar. */
 function rowList(st,g){
  if(g.parcelas.length)return '';
- return '<div class="pc-list">'+w._avRowsForStudy(JSON.parse(JSON.stringify(st)),false).map(r=>'<button type="button" data-pc-pick="'+e(r.key)+'">'+e(r.campo||r.label)+'</button>').join('')+'</div>';
+ const rows=w._avRowsForStudy(JSON.parse(JSON.stringify(st)),true),blocos=[];
+ rows.forEach(r=>{let b=blocos.find(x=>x.rep===r.rep);if(!b){b={rep:r.rep,label:r.repLabel||String(r.rep),rows:[]};blocos.push(b);}b.rows.push(r);});
+ const sorteado=!!st.randomizado;
+ let h='<div class="pc-esquema" aria-label="Esquema lógico das parcelas por bloco">';
+ blocos.forEach(b=>{
+  // Bloco inteiro na ordem T1, T2, T3…: comum no 1º bloco, mas tem de ser decisão, não acidente.
+  const emOrdem=sorteado&&b.rows.length>2&&b.rows.every((r,i)=>r.tratNum===i+1);
+  h+='<div class="pc-bloco"><span class="pc-bloco-rot">Bloco '+e(b.label)+(emOrdem?'<small>em ordem T1→T'+b.rows.length+': confira se é o planejado</small>':'')+'</span>'+
+   '<div class="pc-list">'+b.rows.map(r=>'<button type="button" data-pc-pick="'+e(r.key)+'" aria-label="'+e('Parcela '+(r.campo||r.label)+' · '+r.tratId+' · bloco '+b.label)+'"><b>'+e(r.campo||r.label)+'</b><small>'+e(r.tratId)+'</small></button>').join('')+'</div></div>';
+ });
+ return h+'<p class="pc-hint">Esquema sem escala'+(sorteado?', na ordem do sorteio de cada bloco':' — estudo sem randomização: ordem do cadastro')+'. Posicione o croqui no mapa para ver a disposição real.</p></div>';
 }
 function rowFor(st,key){return w._avRowsForStudy(JSON.parse(JSON.stringify(st)),false).find(r=>r.key===key);}
 function detail(st){

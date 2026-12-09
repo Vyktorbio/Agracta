@@ -14,3 +14,10 @@
 .pc-viewport.pc-fit{height:52dvh;overflow:hidden;scrollbar-gutter:auto}
 .pc-fit .pc-svg{width:100%;height:100%;max-width:100%;overflow:hidden}
 @media(max-width:700px){.pc-viewport.pc-fit{height:42dvh}}
+/* Esquema lógico por bloco, antes de posicionar no mapa (croqui-parcelas.js: rowList). */
+.pc-esquema{display:grid;gap:10px;margin-top:10px}
+.pc-bloco{display:grid;gap:5px}
+.pc-bloco-rot{font:600 12px/1.4 system-ui,sans-serif;color:#344454}
+.pc-bloco-rot small{display:block;font-weight:500;color:#8a5a00}
+.pc-esquema .pc-list button{display:inline-flex;flex-direction:column;align-items:center;min-width:46px;gap:1px}
+.pc-esquema .pc-list button small{font-size:10px;opacity:.75}

@@ -1,3 +1,26 @@
+AGRACTA — APLICACAO E CROQUI (CANDIDATA)     09/12/2026
+CONDICOES DA APLICACAO SEM REDE, UMA HORA DE INICIO, CORRECAO COM MOTIVO E CROQUI POR BLOCO
+
+O QUE MUDOU
+- Aplicacao ganhou "Condicoes e execucao": temperatura, UR, vento, direcao do vento, ceu, aplicador, equipamento, bicos e pressao. O que a estacao traz entra marcado "estacao" (ou "modelo meteorologico"); o que a pessoa digita fica como "medicao manual". Sem rede, a conferencia da janela usa a medicao manual.
+- Aplicador, equipamento, bicos e pressao vem da aplicacao anterior do estudo (marcados "da aplicacao anterior"); sem anterior, o equipamento vem do protocolo ou do metodo. O clima de agora so preenche aplicacao de hoje.
+- "Hora" e "▶ Iniciar" eram duas horas para a mesma coisa. Agora o campo e "Hora de inicio". O Iniciar, quando a hora do campo difere da de agora em mais de 10 min, pergunta sugerindo a do campo; com o campo vazio, marca agora e preenche o campo.
+- Aplicacao registrada ganhou ✎ (corrigir). Pede o motivo (obrigatorio), abre "Aplicacao — correcao" e, ao salvar, a trilha grava "Correcao de Aplicacao" com de -> para de cada campo e o motivo. Edicao comum tambem passa a gravar de -> para. Se a folha fecha sem Salvar depois de um ▶/⏹, a mudanca entra na trilha do mesmo jeito.
+- Croqui sem posicao no mapa: em vez da fileira T1A, T1B… (ordem do cadastro), um esquema sem escala por bloco, na ordem do sorteio. Bloco sorteado que saiu exatamente T1→Tn ganha "confira se e o planejado".
+- Celular: o painel da folha de aplicacao/avaliacao cortava o conteudo em 88% da tela, sem rolagem, e o resto vazava para fora do fundo branco. Agora o painel cresce e a folha rola inteira.
+
+VERSOES
+app.js?v=252, croqui-parcelas.js?v=9, croqui-parcelas.css?v=6, agracta-visual.css?v=5, pwa-update.js?v=13, sw.js?v=412, agracta-app-v412.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_aplicacao_condicoes_croqui.js.
+- No celular, sem rede: nova aplicacao > digitar temperatura, UR e vento > Salvar. A linha da aplicacao (aberta no ▶) mostra "medicao manual".
+- Numa aplicacao registrada: ✎ > motivo > trocar o vento > "Salvar correcao". A trilha mostra "Vento (km/h): … → …" e o motivo.
+- Croqui de um estudo sem posicao: blocos na ordem do sorteio. A folha de avaliacao no celular rola ate "Salvar avaliacao" sem sair do fundo branco.
+- Nao altera Firestore, regras nem estudos ja gravados: aplicacoes antigas continuam sem "condicoes" ate alguem salvar.
+
+----------------------------------------------------------------
+
 AGRACTA — CELULAR (CANDIDATA)     09/12/2026
 O SELO NAO TAPA O SALVAR, A MISTURA CADASTRA ITEM NA HORA E O FRASCO TEM UNIDADE
 
