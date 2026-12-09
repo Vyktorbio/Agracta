@@ -1,3 +1,25 @@
+AGRACTA — CELULAR (CANDIDATA)     09/12/2026
+O SELO NAO TAPA O SALVAR, A MISTURA CADASTRA ITEM NA HORA E O FRASCO TEM UNIDADE
+
+O QUE MUDOU
+- Selo de sincronizacao ("sessao local", "envio pendente"): no celular ele ficava no rodape por cima da linha de botoes das folhas (SALVAR/CANCELAR da quadra, Iniciar/Terminar da aplicacao). Com uma folha que sobe do rodape aberta, ele vai para o topo, sobre o fundo escurecido, e continua tocavel. Em pagina cheia (detalhe do estudo, com "‹ voltar" no topo) ele fica no rodape, como antes.
+- O painel "Editar quadras" (modo de edicao do mapa) ficava por cima do formulario da quadra. Agora some enquanto o formulario esta aberto e volta ao fechar.
+- Mistura (+ Item / adjuvante): a lista ganhou "+ Cadastrar novo item…", com nome e tipo, sem sair do estudo. A dose ja digitada nao se perde e o item novo ja fica escolhido. Nome igual a um item existente usa o existente. Com o Banco de itens vazio, o compositor ja abre nesse cadastro, em vez do alerta que mandava sair do estudo.
+- Capacidade do frasco: numero e seletor de unidade (mL / L). Sem valor gravado, abre em mL para costal, atomizador e bancada, e em L para trator e drone. "2000" com mL sao 2 L. Unidade escrita no campo ("200 mL") continua valendo, e estudo antigo continua em litros.
+- Salvar o estudo com capacidade acima do que cabe no equipamento do metodo (costal e atomizador 30 L, drone 100 L, bancada 5 L, trator 5000 L) pergunta antes. O campo e a ficha do estudo marcam "confira a unidade" em estudo ja gravado acima disso.
+
+VERSOES
+app.js?v=251, agracta-visual.css?v=4, pwa-update.js?v=12, sw.js?v=411, agracta-app-v411.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_celular_folhas.js.
+- No celular, com o selo aparecendo (modo offline, por exemplo): abrir uma quadra para editar e uma aplicacao. O selo fica no topo e SALVAR, Iniciar e Terminar ficam livres.
+- Editar protocolo > tratamento > "+ Item / adjuvante" > "+ Cadastrar novo item…" > "Cadastrar e usar". O item aparece escolhido e depois em Banco de itens.
+- Editar protocolo > Programacao: um estudo com frasco de 2000 L mostra o aviso. Trocar para mL e salvar grava 2 L.
+- Nao altera Firestore, regras, estudos nem dados de campo.
+
+----------------------------------------------------------------
+
 AGRACTA — CADASTRO E PROTOCOLO (CANDIDATA)     09/12/2026
 AGROFIT NAO APAGA O FORMULARIO, PADRAO NAO VIRA "TESTEMUNHA" E O ASSISTENTE NAO PERDE CAMPOS
 
