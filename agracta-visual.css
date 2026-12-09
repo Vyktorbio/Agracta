@@ -178,3 +178,12 @@ html body .agc-pt.feito{width:7px!important;height:7px!important;border-radius:1
 /* Uma curva só, e o que muda é cor e superfície — nada cresce no hover. */
 html body :is(button,.today-card,.ag-row,.loc-mi,.hj-dia,.agc-dia){transition-property:background-color,border-color,color,opacity,transform!important;transition-duration:.15s!important;transition-timing-function:var(--curva)!important}
 @media(prefers-reduced-motion:reduce){html body *{transition:none!important}}
+
+/* ------------------------------------------------------- folha aberta */
+/* Com uma folha que sobe do rodapé aberta (app.js: _agFolhaMarcar põe
+   body.ag-folha-topo-livre), o selo de sincronização sai do rodapé, onde cobria
+   SALVAR/CANCELAR, e vai para o topo, sobre o fundo escurecido acima da folha.
+   Continua tocável. Com qualquer folha cobrindo a tela (ag-folha-aberta), o
+   painel de edição da geometria some e volta ao fechar. */
+html body.ag-folha-topo-livre #cloudBadge.cloud-badge{top:calc(10px + env(safe-area-inset-top,0px))!important;bottom:auto!important}
+html body.ag-folha-aberta #edPanel{display:none!important}

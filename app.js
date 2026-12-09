@@ -2400,6 +2400,67 @@ function cloudBadge(kind,txt){
     el.style.display='none';
   }
 }
+/* FOLHA ABERTA. O selo de sincronização fica no rodapé (fixo, z 1250) e, com uma
+   folha aberta (quadra, aplicação, cadastro do estudo…), cobria justo a linha de
+   botões dela: SALVAR/CANCELAR da quadra, Iniciar/Terminar da aplicação. E o
+   painel de edição da geometria (#edPanel, z 1200) ficava por cima do formulário
+   da quadra. Em vez de listar as ~20 folhas do app (cada uma abre de um jeito:
+   classe "open", style.display, criada na hora), olha-se o efeito: um filho
+   direto do <body>, fixo, z ≥ 900, cobrindo a tela. Com ela, o <body> ganha a
+   classe ag-folha-aberta (o agracta-visual.css esconde o #edPanel enquanto ela
+   cobre o mapa). Se a folha é das que sobem do rodapé e deixam o fundo
+   escurecido à vista no topo, ganha também ag-folha-topo-livre, e o selo sobe
+   para lá. Página cheia (detalhe do estudo, com "‹ voltar" no topo) não: lá o
+   selo fica no rodapé, onde a página rola por baixo dele. */
+function _agFolhaAberta(){
+  var b=document.body; if(!b) return null;
+  var W=window.innerWidth||0, H=window.innerHeight||0, kids=b.children;
+  for(var i=0;i<kids.length;i++){
+    var e=kids[i]; if(e.id==='cloudBadge'||e.id==='edPanel') continue;
+    var cs=window.getComputedStyle?getComputedStyle(e):null; if(!cs) continue;
+    if(cs.position!=='fixed'||cs.display==='none'||cs.visibility==='hidden') continue;
+    if((parseInt(cs.zIndex,10)||0)<900) continue;
+    var r=e.getBoundingClientRect();
+    if(r.width>=W*0.9 && r.height>=H*0.9) return e;
+  }
+  return null;
+}
+/* O topo está livre quando, na faixa onde o selo ficaria, o que se toca é o
+   próprio fundo da folha (o escurecido), e não o conteúdo dela. */
+function _agTopoLivre(folha){
+  if(!folha||!document.elementsFromPoint) return false;
+  var W=window.innerWidth||0, ys=[14,40], xs=[W*0.2,W*0.5,W*0.8];
+  for(var i=0;i<ys.length;i++) for(var j=0;j<xs.length;j++){
+    var pilha=document.elementsFromPoint(xs[j],ys[i]), alvo=null;
+    for(var k=0;k<pilha.length;k++){ if(pilha[k].id!=='cloudBadge'){ alvo=pilha[k]; break; } }
+    if(alvo!==folha) return false;
+  }
+  return true;
+}
+function _agFolhaMarcar(){
+  _agFolhaMarcar._agendado=false;
+  try{
+    var b=document.body; if(!b) return;
+    var f=_agFolhaAberta();
+    b.classList.toggle('ag-folha-aberta',!!f);
+    b.classList.toggle('ag-folha-topo-livre',!!f&&_agTopoLivre(f));
+  }catch(e){}
+}
+(function(){
+  if(typeof MutationObserver==='undefined'||typeof document==='undefined'||!document.addEventListener) return;
+  function agenda(){ if(_agFolhaMarcar._agendado) return; _agFolhaMarcar._agendado=true;
+    (window.requestAnimationFrame||function(f){ return setTimeout(f,16); })(_agFolhaMarcar); }
+  function liga(){
+    if(!document.body) return;
+    /* Só mudanças nos filhos diretos do <body> interessam: o mapa mexe em style o
+       tempo todo, lá dentro, e não deve custar nada aqui. */
+    new MutationObserver(function(rs){
+      for(var i=0;i<rs.length;i++){ var t=rs[i].target; if(t===document.body||t.parentNode===document.body){ agenda(); return; } }
+    }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
+    window.addEventListener('resize',agenda); agenda();
+  }
+  if(document.body) liga(); else document.addEventListener('DOMContentLoaded',liga);
+})();
 /* ESTADO ESTACIONADO E ESTADO VELHO ===========================================
    Uma leitura da nuvem que chega no meio de uma edição de quadra/avaliação fica
    guardada em `_cloudPending` e só é aplicada quando a edição termina. Entre
@@ -15237,7 +15298,7 @@ function openStudyDetail(qid,sid){
   }else{
     if(study.volumeMorto>0) _pc.push('vol. morto '+_br(study.volumeMorto)+' mL');
     if(study.numFrascos>1) _pc.push(study.numFrascos+' frascos/preparo');
-    if(study.capacidadeFrasco>0) _pc.push('frasco '+_br(study.capacidadeFrasco)+' L');
+    if(study.capacidadeFrasco>0) _pc.push('frasco '+_br(study.capacidadeFrasco)+' L'+(study.capacidadeFrasco>_capFrascoLimiteL(study,qid)?' ⚠ confira a unidade':''));
     if(_pc.length) h+='<div class="sd-meta-item"><span class="sd-meta-lbl">Preparo de calda</span><span>'+esc(_pc.join(' · '))+'</span></div>';
   }
   h+='</div>';
@@ -15669,6 +15730,10 @@ var workingStudy=null;
    dado do protocolo: cancelar ou fechar o cadastro nunca deixa componente vazio
    salvo no estudo. */
 var _seCompNovoIdx=null;
+/* Cadastro rápido de item de dentro da mistura: índice do tratamento cujo
+   compositor mostra o mini-formulário (nome e tipo). Antes, banco vazio ou
+   adjuvante não cadastrado mandava sair do estudo para o Banco de itens. */
+var _seCompItemNovoIdx=null;
 
 /* Unidades que a calculadora de CAMPO sabe executar por componente. A porcentagem
    nao e uma "unidade geral do estudo": ela pertence a linha do adjuvante, pois
@@ -15741,7 +15806,7 @@ function _seWizardSummary(s){
 function openStudyEditV2(qid,sid){
   if(_bloqueadoPorFinalizacao(qid,sid)) return;
   curV=qid;curSid=sid;
-  _seCompNovoIdx=null;
+  _seCompNovoIdx=null; _seCompItemNovoIdx=null;
   var q=data[qid];
   var existing=(q.estudos||[]).find(function(s){return s.id===sid});
   if(existing){
@@ -15761,7 +15826,7 @@ function openStudyEditV2(qid,sid){
 
 function openNewStudy(qid){
   curV=qid;
-  _seCompNovoIdx=null;
+  _seCompNovoIdx=null; _seCompItemNovoIdx=null;
   workingStudy=newStudy();
   /* O estudo nasce com uma fotografia do contexto da quadra. Além de deixar o
      formulário explícito, isto impede uma futura troca de cultura da quadra de
@@ -16047,14 +16112,41 @@ function _seTrocaContagem(){
    Número puro = litros, que é como todo estudo já cadastrado está gravado —
    mudar isso reescreveria capacidade de estudo antigo. Com unidade escrita,
    vale a unidade escrita. */
-function _capFrascoL(txt){
+/* `unidade` é a do seletor ao lado do campo ('mL' ou 'L'). Unidade escrita no
+   texto vale mais que a do seletor; sem nenhuma das duas, número puro é litro,
+   como todo estudo antigo está gravado. */
+function _capFrascoL(txt, unidade){
   var s=String(txt==null?'':txt).trim();
   if(!s) return 0;
   var n=_numBR(s.replace(/[^\d.,-]/g,''),0);
   if(!(n>0)) return 0;
   var u=s.toLowerCase().replace(/\s/g,'');
   if(/ml\b|ml$/.test(u)) return n/1000;
+  if(/\dl$/.test(u)) return n;
+  if(unidade==='mL') return n/1000;
   return n;
+}
+/* O que cabe num frasco (ou tanque) de cada método. Acima disso a unidade
+   quase certamente está trocada: "2000" num costal é 2000 mL, não 2000 L. */
+var CAP_FRASCO_LIMITE_L={tractor:5000, drone:100, co2:30, atomizer:30, lab:5, granulado:5};
+function _capFrascoLimiteL(study, qid){
+  var lim=0, ms=[];
+  try{ ms.push(studyMetodo(study, qid)); }catch(e){}
+  try{ (study&&study.metodoPorTratamento?(study.tratamentos||[]):[]).forEach(function(t){ ms.push(tratMetodo(study, qid, t)); }); }catch(e){}
+  ms.forEach(function(m){ var l=CAP_FRASCO_LIMITE_L[m]; if(l>lim) lim=l; });
+  return lim||30;
+}
+/* Unidade em que o campo abre: a do valor gravado; sem valor, a de quem usa o
+   método (mL para frasco de costal e bancada, L para tanque de trator e drone). */
+function _capFrascoUnidadeInicial(study, qid){
+  var cap=_numBR(study&&study.capacidadeFrasco,0);
+  if(cap>0) return cap<1?'mL':'L';
+  return (_capFrascoLimiteL(study, qid)>=100)?'L':'mL';
+}
+function _capFrascoNumero(litros, unidade){
+  var n=_numBR(litros,0); if(!(n>0)) return '';
+  var v=(unidade==='mL')?Math.round(n*1000*1000)/1000:n;
+  return String(v).replace('.',',');
 }
 function _capFrascoTexto(litros){
   var n=_numBR(litros,0);
@@ -16068,12 +16160,13 @@ function _capFrascoTexto(litros){
 function _seCapDica(){
   var el=document.getElementById('seCapDica'), inp=document.getElementById('seCapFrasco');
   if(!el||!inp) return;
-  var L=_capFrascoL(inp.value);
+  var un=(document.getElementById('seCapUnid')||{}).value;
+  var L=_capFrascoL(inp.value, un);
   if(!(L>0)){ el.textContent=inp.value.trim()?'':'Capacidade 0 — não confere se a calda cabe.'; return; }
-  var ml=Math.round(L*1000*1000)/1000;
+  var ml=Math.round(L*1000*1000)/1000, lim=_capFrascoLimiteL(workingStudy, curV);
   el.innerHTML='Entendi <b>'+esc(String(L).replace('.',','))+' L</b> = '+
     esc(String(ml).replace('.',','))+' mL'+
-    (L>=10?' — se quis dizer mililitros, escreva <b>'+esc(String(ml).replace('.',','))+' mL</b>':'');
+    (L>lim?' — <b style="color:var(--ag-warn,#b7791f)">acima de '+esc(String(lim))+' L para este método: confira a unidade</b>':'');
 }
 /* ===== A JANELA DO PROTOCOLO, NA TELA =====================================
    Declarar é opcional e o bloco nasce FECHADO. Um protocolo que não declara
@@ -16386,7 +16479,20 @@ function renderStudyEditModal(){
        escrever "200 mL" é entendido. E a dica embaixo diz o que foi entendido,
        porque um campo que interpreta sem mostrar o resultado troca uma armadilha
        por outra. */
-    h+='<div class="se-field"><label>Capacidade do frasco</label><input type="text" inputmode="decimal" id="seCapFrasco" placeholder="0 = não conferir · ex.: 200 mL" value="'+esc(_capFrascoTexto(s.capacidadeFrasco))+'" oninput="_seCapDica()"><div class="e-hint" id="seCapDica" style="margin:2px 0 0"></div></div>';
+    /* A unidade virou um seletor ao lado do número: com mL pré-escolhido para
+       costal e bancada, "2000" é 2 L, e não 2000 L (achado de uso, 09/12/2026). */
+    var _capU=_capFrascoUnidadeInicial(s, curV), _capLimR=_capFrascoLimiteL(s, curV);
+    /* Linha própria: espremido em um terço da linha, o número não aparecia. */
+    h+='</div><div class="se-row">';
+    h+='<div class="se-field"><label>Capacidade do frasco</label><div style="display:flex;gap:6px;max-width:260px">'+
+       '<input type="text" inputmode="decimal" id="seCapFrasco" placeholder="0 = não conferir" value="'+esc(_capFrascoNumero(s.capacidadeFrasco,_capU))+'" oninput="_seCapDica()" style="flex:1;min-width:0">'+
+       '<select id="seCapUnid" onchange="_seCapDica()" style="width:76px" aria-label="Unidade da capacidade do frasco">'+
+       ['mL','L'].map(function(u){ return '<option value="'+u+'"'+(u===_capU?' selected':'')+'>'+u+'</option>'; }).join('')+
+       '</select></div><div class="e-hint" id="seCapDica" style="margin:2px 0 0">'+
+       /* Estudo antigo com valor acima do que cabe no equipamento: o aviso já
+          aparece ao abrir, não só depois de mexer no campo. */
+       (s.capacidadeFrasco>_capLimR?'Gravado: <b>'+esc(String(s.capacidadeFrasco).replace('.',','))+' L</b> — <b style="color:var(--ag-warn,#b7791f)">acima de '+esc(String(_capLimR))+' L para este método: confira a unidade</b>':'')+
+       '</div></div>';
     h+='</div>';
     h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Já vêm prontos na calculadora de aplicação deste estudo. Volume morto = calda que sobra no equipamento. Capacidade 0 = não conferir se a calda cabe nos frascos.</div>';
   }
@@ -16601,11 +16707,24 @@ function renderStudyEditModal(){
           '<div style="font-size:11px;font-weight:850;color:var(--gp-text,#e8efe9);margin-bottom:7px">ADICIONAR ITEM OU ADJUVANTE À RECEITA</div>'+
           '<div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(68px,.55fr);gap:6px">'+
             '<select id="seCompItem'+i+'" aria-label="Item ou adjuvante" onchange="seTratCompItemMudou('+i+',this.value)">'+
-              '<option value="">— escolha o item —</option>'+_ci.map(function(it){return '<option value="'+esc(it.id)+'">'+esc(it.nome||it.id)+(it.tipo==='adjuvante'?' · adjuvante':'')+'</option>';}).join('')+
+              '<option value="">'+(_ci.length?'— escolha o item —':'— banco de itens vazio —')+'</option>'+_ci.map(function(it){return '<option value="'+esc(it.id)+'">'+esc(it.nome||it.id)+(it.tipo==='adjuvante'?' · adjuvante':'')+'</option>';}).join('')+
+              '<option value="__novo__">+ Cadastrar novo item…</option>'+
             '</select>'+
             '<input id="seCompValor'+i+'" type="text" inputmode="decimal" aria-label="Dose do componente" placeholder="Dose, ex.: 0,1">'+
             '<select id="seCompUnidade'+i+'" aria-label="Unidade do componente" style="grid-column:1/-1">'+_seCompUnidadeOptions(_cdu)+'</select>'+
           '</div>'+
+          (_seCompItemNovoIdx===i?
+            '<div style="border:1px dashed var(--gp-line,#2a3a2a);border-radius:8px;padding:8px;margin:7px 0 2px">'+
+              '<div style="font-size:10.5px;color:var(--gp-muted,#9fb1a5);line-height:1.45;margin-bottom:6px">'+
+                (_ci.length?'Novo item no Banco de itens, sem sair do estudo.':'O Banco de itens está vazio. Cadastre o item aqui, sem sair do estudo.')+
+                ' Registro, concentração e lote podem ser completados depois em Banco de itens.</div>'+
+              '<div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(90px,.8fr);gap:6px">'+
+                '<input id="seCompNovoNome'+i+'" type="text" aria-label="Nome do novo item" placeholder="Nome, ex.: Óleo mineral">'+
+                '<select id="seCompNovoTipo'+i+'" aria-label="Tipo do novo item">'+ITEM_TIPOS.map(function(tp){return '<option value="'+tp[0]+'"'+(tp[0]===(_ci.length?'adjuvante':'teste')?' selected':'')+'>'+esc(tp[1])+'</option>';}).join('')+'</select>'+
+              '</div>'+
+              '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn-sm" style="flex:1" onclick="seTratCompItemNovoSalvar('+i+')">Cadastrar e usar</button>'+
+              (_ci.length?'<button type="button" class="btn-sm" style="flex:0 0 auto" onclick="seTratCompItemNovoCancelar('+i+')">Voltar à lista</button>':'')+'</div>'+
+            '</div>':'')+
           '<div style="font-size:10.5px;color:var(--gp-muted,#9fb1a5);line-height:1.45;margin:6px 0">Adjuvante líquido: escolha <b>% v/v</b>. A porcentagem será aplicada ao volume final de calda, depois da área e do volume morto.</div>'+
           '<div style="display:flex;gap:6px"><button type="button" class="btn-sm" style="flex:1" onclick="seTratCompConfirmar('+i+')">Adicionar à receita</button>'+
           '<button type="button" class="btn-sm" style="flex:0 0 auto" onclick="seTratCompCancelar()">Cancelar</button></div></div>';
@@ -16774,7 +16893,7 @@ function syncStudyInputs(){
   })();
   x=el("seVolMorto"); if(x) workingStudy.volumeMorto=Math.max(0,_numBR(x.value,0));
   x=el("seNumFrascos"); if(x) workingStudy.numFrascos=Math.max(1,Math.round(_numBR(x.value,1))||1);
-  x=el("seCapFrasco"); if(x) workingStudy.capacidadeFrasco=Math.max(0,_capFrascoL(x.value));
+  x=el("seCapFrasco"); if(x) workingStudy.capacidadeFrasco=Math.max(0,_capFrascoL(x.value,(el("seCapUnid")||{}).value));
   /* A janela só é lida quando o bloco está ABERTO — fechado, os campos não
      existem no DOM e `janelaDaTela()` devolveria vazio, apagando o que já
      estava declarado só porque ninguém abriu a seção. */
@@ -16815,14 +16934,16 @@ function syncStudyInputs(){
 function seTratCompNovo(idx){
   try{ _seSyncTudo(); }catch(e){}
   if(!workingStudy||!workingStudy.tratamentos||!workingStudy.tratamentos[idx]) return;
-  if(!itensLista().length){ alert('Cadastre um item no banco antes de montar uma mistura.\n\nMenu → Dados → Banco de itens.'); return; }
   _seCompNovoIdx=(_seCompNovoIdx===idx)?null:idx;
+  /* Banco vazio: o compositor já abre no cadastro rápido, em vez de mandar a
+     pessoa largar o estudo e ir ao Banco de itens. */
+  _seCompItemNovoIdx=(_seCompNovoIdx===idx && !itensLista().length)?idx:null;
   renderStudyEditModal();
   if(_seCompNovoIdx===idx) setTimeout(function(){var e=document.getElementById('seCompItem'+idx);if(e)e.focus();},30);
 }
 function seTratCompCancelar(){
   try{ _seSyncTudo(); }catch(e){}
-  _seCompNovoIdx=null;
+  _seCompNovoIdx=null; _seCompItemNovoIdx=null;
   renderStudyEditModal();
 }
 function _seCompNumero(raw){
@@ -16847,8 +16968,46 @@ function _seCompUnidadeDaDose(raw,fallback){
   return _seCompUnidadeNormalizar(fallback)||'L/ha';
 }
 function seTratCompItemMudou(idx,itemId){
+  if(itemId==='__novo__'){ _seCompItemNovoAbrir(idx); return; }
   var e=document.getElementById('seCompUnidade'+idx); if(!e) return;
   e.value=_seCompUnidadePadrao(itemId);
+}
+/* Dose e unidade já digitadas no compositor não moram no estudo: guardar antes
+   do redesenho e devolver depois, para o cadastro rápido não apagá-las. */
+function _seCompCampos(idx){
+  function v(id){ var e=document.getElementById(id+idx); return e?e.value:null; }
+  return {valor:v('seCompValor'), unidade:v('seCompUnidade')};
+}
+function _seCompCamposDevolver(idx,c,itemId){
+  var ei=document.getElementById('seCompItem'+idx), ev=document.getElementById('seCompValor'+idx), eu=document.getElementById('seCompUnidade'+idx);
+  if(ei && itemId) ei.value=itemId;
+  if(ev && c && c.valor!=null) ev.value=c.valor;
+  if(eu){ if(itemId) eu.value=_seCompUnidadePadrao(itemId); else if(c && c.unidade) eu.value=c.unidade; }
+}
+function _seCompItemNovoAbrir(idx){
+  try{ _seSyncTudo(); }catch(e){}
+  var c=_seCompCampos(idx);
+  _seCompItemNovoIdx=idx; renderStudyEditModal(); _seCompCamposDevolver(idx,c,'');
+  var ei=document.getElementById('seCompItem'+idx); if(ei) ei.value='';
+  setTimeout(function(){ var e=document.getElementById('seCompNovoNome'+idx); if(e&&e.focus) e.focus(); },30);
+}
+function seTratCompItemNovoCancelar(idx){
+  try{ _seSyncTudo(); }catch(e){}
+  var c=_seCompCampos(idx);
+  _seCompItemNovoIdx=null; renderStudyEditModal(); _seCompCamposDevolver(idx,c,'');
+}
+function seTratCompItemNovoSalvar(idx){
+  var en=document.getElementById('seCompNovoNome'+idx), et=document.getElementById('seCompNovoTipo'+idx);
+  var nome=String(en&&en.value||'').trim(), tipo=(et&&et.value)||'teste';
+  if(!nome){ alert('Informe o nome do item.'); if(en&&en.focus) en.focus(); return; }
+  /* Mesmo nome de um item que já existe: usa o que existe, em vez de duplicar. */
+  var igual=itensLista().filter(function(it){ return normStr(it.nome)===normStr(nome); })[0];
+  try{ _seSyncTudo(); }catch(e){}
+  var c=_seCompCampos(idx);
+  var it=igual||itemNovo({nome:nome, tipo:tipo});
+  if(!it){ alert('Não foi possível cadastrar o item.'); return; }
+  _seCompItemNovoIdx=null; renderStudyEditModal(); _seCompCamposDevolver(idx,c,it.id);
+  try{ _stxToast(igual?('Usando "'+it.nome+'", que já estava no banco.'):('"'+it.nome+'" cadastrado no Banco de itens. Complete registro e concentração lá quando puder.')); }catch(e){}
 }
 function seTratCompConfirmar(idx){
   try{ _seSyncTudo(); }catch(e){}
@@ -16874,7 +17033,7 @@ function seTratCompConfirmar(idx){
     delete t.itemId;delete t.doseRef;delete t.loteRef;
   }
   tratCompAdicionar(t,it.id,valor,unidade,null);
-  _seCompNovoIdx=null;
+  _seCompNovoIdx=null; _seCompItemNovoIdx=null;
   renderStudyEditModal();
 }
 function seTratCompEditar(idx,compId,campo,raw){
@@ -17165,6 +17324,20 @@ function saveStudyV2(){
 
   if(!s.codigo){alert("O código do estudo é obrigatório.");return;}
 
+  /* Capacidade acima do que cabe no equipamento do método: quase sempre a unidade
+     trocada. Pergunta antes de gravar; a Calc só avisava depois. */
+  var _capLim=_capFrascoLimiteL(s, curV), _capOld=null;
+  try{ _capOld=((data[curV].estudos||[]).find(function(x){ return x.id===s.id; })||{}).capacidadeFrasco; }catch(e){}
+  if(s.capacidadeFrasco>_capLim && _numBR(_capOld,0)!==s.capacidadeFrasco &&
+     !confirm('Capacidade do frasco: '+String(s.capacidadeFrasco).replace('.',',')+' L.\n\n'+
+              'Para este método o esperado é até '+_capLim+' L. Se quis dizer '+
+              String(Math.round(s.capacidadeFrasco*1000)/1000).replace('.',',')+' mL, troque a unidade para mL.\n\n'+
+              'Salvar assim mesmo?')){
+    studyEditStep=4; renderStudyEditModal();
+    setTimeout(function(){ var c=document.getElementById('seCapFrasco'); if(c&&c.focus) c.focus(); },50);
+    return;
+  }
+
   /* A receita manda; o texto é derivado dela. A tela já impede editar a dose de um
      tratamento com receita, mas isso só vale daqui para a frente: um estudo em que
      alguém digitou "2 L/ha" enquanto a receita dizia 1 guarda a divergência para
@@ -17276,7 +17449,7 @@ function saveStudyV2(){
 
 function closeStudyEditV2(){
   document.getElementById("seOvl").classList.remove("open");
-  _seCompNovoIdx=null;
+  _seCompNovoIdx=null; _seCompItemNovoIdx=null;
   workingStudy=null;
 }
 
