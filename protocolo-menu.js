@@ -41,8 +41,9 @@
     var tr = st.tratamentos || [];
     if (!txt(st.codigo || st.nome, '')) falta.push({ txt: 'código do estudo', etapa: 1 });
     if (tr.length < 2) falta.push({ txt: 'pelo menos 2 tratamentos', etapa: 3 });
-    if (tr.some(function (t) { return !txt(t.produto, ''); })) falta.push({ txt: 'produto de algum tratamento', etapa: 3 });
     var test = ''; try { test = w.studyTestemunha(st); } catch (e) {}
+    /* a mesma isenção do app.js (_studyWorkflow): testemunha sem aplicação não tem produto */
+    if (tr.some(function (t) { return !(t.id === test || (t.testemunha && t.papelControle !== 'positivo')) && !txt(t.produto, ''); })) falta.push({ txt: 'produto de algum tratamento', etapa: 3 });
     if (tr.some(function (t) { return t.id !== test && !t.testemunha && !txt(t.dose, ''); })) falta.push({ txt: 'dose de algum tratamento', etapa: 3 });
     if (!tr.some(function (t) { return t.testemunha; })) aviso.push({ txt: 'nenhum tratamento marcado como Testemunha (o % de controle usa o 1º)', etapa: 3 });
     if (!txt((st.protocolo || {}).tamanhoParcela, '')) aviso.push({ txt: 'tamanho da parcela (o croqui de grade precisa)', etapa: 1 });

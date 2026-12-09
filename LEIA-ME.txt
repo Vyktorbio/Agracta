@@ -1,3 +1,25 @@
+AGRACTA — CADASTRO E PROTOCOLO (CANDIDATA)     09/12/2026
+AGROFIT NAO APAGA O FORMULARIO, PADRAO NAO VIRA "TESTEMUNHA" E O ASSISTENTE NAO PERDE CAMPOS
+
+O QUE MUDOU
+- Banco de itens > Novo item: escolher um produto no Agrofit preenchia o formulario e, no mesmo instante, o redesenho deixava tudo em branco. Agora o que esta nos campos e guardado antes de cada redesenho, inclusive o codigo ja digitado.
+- "Ingrediente(s) ativo(s)" do item novo guarda so os nomes ("Etiprole + Bifentrina"); o texto com numeros fica em "Concentracao". Antes os dois recebiam o mesmo texto. Sem numero reconhecido, fica o texto digitado.
+- Tratamento com papel "Padrao (controle positivo)" ou "Testemunha nao infestada" saia como "(test.)" na Calc, nas exportacoes de notas e como "Testemunha" no dossie. Agora sai "(padrao)", "(sem alvo)" e "Padrao (controle positivo)". O dado nao muda: a regra "marcado ⇔ papel diferente de experimental" continua, e o padrao continua fora da base do % de controle.
+- O protocolo ficava em "Falta produto" para sempre quando a testemunha nao tinha produto. A testemunha sem aplicacao deixa de ser cobrada (no cartao do estudo e no menu do protocolo); o padrao continua precisando do produto.
+- Cadastro do estudo: trocar o metodo de aplicacao, abrir ou cancelar "+ Item / adjuvante", escolher item, dose ou lote, abrir a janela de aplicacao e abrir o historico redesenhavam a tela lendo so os tratamentos. A unidade da dose, o "randomizado", o tamanho da parcela e os outros campos do estudo voltavam ao valor antigo. Agora o estudo inteiro e lido antes do redesenho.
+
+VERSOES
+app.js?v=250, estudo-pagina.js?v=31, protocolo-menu.js?v=6, pwa-update.js?v=11, sw.js?v=410, agracta-app-v410.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_cadastro_protocolo_uso.js.
+- No app: Banco de itens > Novo item > buscar "mancozebe" e escolher um resultado. Os campos ficam preenchidos.
+- Num estudo com T1 testemunha sem produto e T2 "Padrao (controle positivo)": o cartao do estudo diz "Protocolo · Conferido", e a Calc mostra T2 "(padrao)".
+- Editar protocolo: escolher mL/ha, marcar "randomizado" e trocar o metodo de aplicacao. Os dois continuam marcados.
+- Nao altera Firestore, regras, estudos nem dados de campo.
+
+----------------------------------------------------------------
+
 AGRACTA — TRILHA DA AVALIACAO (CANDIDATA)     09/12/2026
 A TRILHA BPL VOLTA A MOSTRAR AS NOTAS LANCADAS E O DE -> PARA DAS CORRECOES
 

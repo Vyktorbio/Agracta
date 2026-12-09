@@ -6294,7 +6294,7 @@ function buildStudyRecord(qid,s){
         L.push(''); L.push(v+' — '+(isoToBR(a.data)||''));
         L.push(_hdr);
         (s.tratamentos||[]).forEach(function(t){
-          var line=t.id+(isTestemunha(s,t.id)?' (test.)':'');
+          var line=t.id+_papelMarca(s,t.id);
           for(var r=1;r<=_reps;r++){ var val=_avNota(a,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v); line+='\t'+(val==null?'':val); }
           L.push(line);
         });
@@ -6313,7 +6313,7 @@ function buildStudyRecord(qid,s){
     L.push(_rh);
     _vars.forEach(function(v){
       s.tratamentos.forEach(function(t){
-        var isT=(t.id===_test), line=v+'\t'+t.id+(isTestemunha(s,t.id)?' (test.)':'');
+        var isT=(t.id===_test), line=v+'\t'+t.id+_papelMarca(s,t.id);
         _avsR.forEach(function(a,ai){
           var mm=_meansAv[ai], mv=mm[t.id]&&mm[t.id][v], tm=mm[_test]&&mm[_test][v];
           var cell=(mv!=null?String(_r1(mv)):'');
@@ -6338,7 +6338,7 @@ function buildStudyRecord(qid,s){
         if(be){
           L.push(v+' — '+(isoToBR(a.data)||'')+'\t'+(be.metodo||'comparação')+(be.p!=null?'\tp='+(be.p<0.001?'<0,001':_r1(be.p)):'')+(be.tipo?'\t'+be.tipo:'')+(be.transform?'\ttransf: '+be.transform:'')+'\t(motor BioEstat)');
           L.push('Trat\tProduto\tMedia\tGrupo');
-          (be.order||[]).forEach(function(tid){ var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{}; var mv=be.vals&&be.vals[tid]; L.push(tid+(isTestemunha(s,tid)?' (test.)':'')+'\t'+(t.produto||'')+'\t'+(mv!=null?_r1(mv):'')+'\t'+(be.letras[tid]||'')); });
+          (be.order||[]).forEach(function(tid){ var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{}; var mv=be.vals&&be.vals[tid]; L.push(tid+_papelMarca(s,tid)+'\t'+(t.produto||'')+'\t'+(mv!=null?_r1(mv):'')+'\t'+(be.letras[tid]||'')); });
           return;
         }
         var st=(typeof statDBC==='function')?statDBC(s,a,v):null;
@@ -6348,7 +6348,7 @@ function buildStudyRecord(qid,s){
         L.push('Trat\tProduto\tMedia\tLetra');
         (st.order||(s.tratamentos||[]).map(function(t){return t.id;})).forEach(function(tid){
           var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{};
-          L.push(tid+(isTestemunha(s,tid)?' (test.)':'')+'\t'+(t.produto||'')+'\t'+_r1(st.tMean[tid])+'\t'+(st.letras[tid]||''));
+          L.push(tid+_papelMarca(s,tid)+'\t'+(t.produto||'')+'\t'+_r1(st.tMean[tid])+'\t'+(st.letras[tid]||''));
         });
       });
     });
@@ -8569,7 +8569,10 @@ function _studyWorkflow(qid,study){
   var faltas=[];
   if(!String(study.codigo||study.nome||'').trim())faltas.push('código');
   if(tr.length<2)faltas.push('2+ tratamentos');
-  if(tr.some(function(t){return !String(t.produto||'').trim();}))faltas.push('produto');
+  /* Testemunha sem aplicação não tem produto: cobrar produto dela deixava o
+     protocolo em "Falta produto" para sempre. O padrão (controle positivo)
+     continua precisando do produto. */
+  if(tr.some(function(t){return !(t.id===test||(t.testemunha&&t.papelControle!=='positivo'))&&!String(t.produto||'').trim();}))faltas.push('produto');
   if(tr.some(function(t){return t.id!==test&&!t.testemunha&&!String(t.dose||'').trim();}))faltas.push('dose');
   var protocolo={id:'protocolo',label:'Protocolo',anchor:'study-stage-protocolo',state:faltas.length?'attention':'complete',detail:faltas.length?('Falta '+faltas.join(', ')):'Conferido'};
   var reps=Math.max(0,parseInt(study.numRepeticoes)||0), nparcelas=tr.length*reps;
@@ -9050,7 +9053,7 @@ function _seFaixasLer(){
 /* Ligar/desligar a chave muda a ESTRUTURA da lista (aparecem ou somem os selects),
    então redesenha — depois de ler o que já estava digitado, para não perder nada. */
 function _seMetodoSync(){
-  try{ syncTratInputs(); }catch(e){}
+  try{ _seSyncTudo(); }catch(e){}
   var sel=document.getElementById('seMetodo');
   if(sel && workingStudy && APLIC_METODOS[sel.value]) workingStudy.metodoAplicacao=sel.value;
   var ck=document.getElementById('seMetodoPorTrat');
@@ -9522,7 +9525,7 @@ function _labCompute(){
       if(mem.erro)throw new Error(mem.erro);
       box.innerHTML=mem.tratamentos.map(function(t){
         var head='<div class="calc-cardh"><span class="calc-tname">'+esc(t.id)+(t.produto?' · '+esc(t.produto):'')+
-          (t.testemunha?' (test.)':'')+'</span><span>'+esc(t.dose==null?'':t.dose)+(ppm?' mg/L':'')+'</span></div>';
+          (t.testemunha?' ('+esc(papelControleCurto(t))+')':'')+'</span><span>'+esc(t.dose==null?'':t.dose)+(ppm?' mg/L':'')+'</span></div>';
         var body='';
         if(t.semPreparo)body='<div class="calc-kv"><span>Testemunha sem aplicação</span><b>não preparar</b></div>';
         else if(t.erro)body='<div class="calc-terr">⚠ '+esc(t.erro)+'</div>';
@@ -10057,7 +10060,7 @@ function _calcCompute(){
     /* §7.2 — o método só entra no cartão quando os tratamentos DIVERGEM. Repetir
        "costal CO₂" em cinco cartões idênticos não informa nada; a diferença, sim. */
     var _met=(_metVariam && typeof tratMetodo==='function')?tratMetodo(study,(_calcSel||{}).qid,t):null;
-    var head='<div class="calc-cardh"><span class="calc-tname">'+esc(t.id)+(t.produto?' · '+esc(t.produto):'')+(_isWitness?' <span style="color:var(--ag-warn,#fbbf24)">(test.)</span>':'')+(_met?' <span class="calc-met">'+esc(APLIC_METODOS_CURTO[_met]||_met)+'</span>':'')+'</span><span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">'+esc((t.dose||'—')+(vol?(' · '+f(vol,0)+' L/ha'):''))+'</span></div>';
+    var head='<div class="calc-cardh"><span class="calc-tname">'+esc(t.id)+(t.produto?' · '+esc(t.produto):'')+(_isWitness?' <span style="color:var(--ag-warn,#fbbf24)">('+esc(papelControleCurto(t))+')</span>':'')+(_met?' <span class="calc-met">'+esc(APLIC_METODOS_CURTO[_met]||_met)+'</span>':'')+'</span><span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">'+esc((t.dose||'—')+(vol?(' · '+f(vol,0)+' L/ha'):''))+'</span></div>';
     if(_isWitness && !(dval>0)){
       html+='<div class="calc-card">'+head+'<div class="calc-kv"><span>Preparo</span><b>não preparar</b><span>Produto / calda</span><b>0 / 0</b></div><div class="calc-warn" style="color:var(--gp-text-3,#7ca88a)">Testemunha sem aplicação: nenhuma calda é necessária.</div></div>';
       return;
@@ -16080,7 +16083,7 @@ function _seCapDica(){
    Campo vazio NÃO é zero. "vento até 0 km/h" reprovaria toda aplicação já
    feita, então o vazio significa "não confiro isto". */
 var _janelaAberta=false;
-function janelaToggle(){ _janelaAberta=!_janelaAberta; try{ renderStudyEditModal(); }catch(e){} }
+function janelaToggle(){ try{ _seSyncTudo(); }catch(e){} _janelaAberta=!_janelaAberta; try{ renderStudyEditModal(); }catch(e){} }
 /* ===== A CONFERÊNCIA NO MOMENTO DA APLICAÇÃO ==============================
    Aqui a janela declarada encontra o que está acontecendo. Três fontes:
    o estádio que a pessoa acabou de escolher na tela, o clima do carimbo, e o
@@ -16810,7 +16813,7 @@ function syncStudyInputs(){
 }
 
 function seTratCompNovo(idx){
-  try{ syncTratInputs(); }catch(e){}
+  try{ _seSyncTudo(); }catch(e){}
   if(!workingStudy||!workingStudy.tratamentos||!workingStudy.tratamentos[idx]) return;
   if(!itensLista().length){ alert('Cadastre um item no banco antes de montar uma mistura.\n\nMenu → Dados → Banco de itens.'); return; }
   _seCompNovoIdx=(_seCompNovoIdx===idx)?null:idx;
@@ -16818,6 +16821,7 @@ function seTratCompNovo(idx){
   if(_seCompNovoIdx===idx) setTimeout(function(){var e=document.getElementById('seCompItem'+idx);if(e)e.focus();},30);
 }
 function seTratCompCancelar(){
+  try{ _seSyncTudo(); }catch(e){}
   _seCompNovoIdx=null;
   renderStudyEditModal();
 }
@@ -16847,7 +16851,7 @@ function seTratCompItemMudou(idx,itemId){
   e.value=_seCompUnidadePadrao(itemId);
 }
 function seTratCompConfirmar(idx){
-  try{ syncTratInputs(); }catch(e){}
+  try{ _seSyncTudo(); }catch(e){}
   var t=workingStudy&&workingStudy.tratamentos&&workingStudy.tratamentos[idx]; if(!t) return;
   var ei=document.getElementById('seCompItem'+idx), ev=document.getElementById('seCompValor'+idx),
       eu=document.getElementById('seCompUnidade'+idx);
@@ -16874,7 +16878,7 @@ function seTratCompConfirmar(idx){
   renderStudyEditModal();
 }
 function seTratCompEditar(idx,compId,campo,raw){
-  try{ syncTratInputs(); }catch(e){}
+  try{ _seSyncTudo(); }catch(e){}
   var t=workingStudy&&workingStudy.tratamentos&&workingStudy.tratamentos[idx]; if(!t) return;
   var c=tratComponentes(t).filter(function(x){return x&&x.id===compId;})[0]; if(!c) return;
   if(campo==='valor'){
@@ -16891,14 +16895,14 @@ function seTratCompEditar(idx,compId,campo,raw){
   renderStudyEditModal();
 }
 function seTratCompRemover(idx, compId){
-  try{ syncTratInputs(); }catch(e){}
+  try{ _seSyncTudo(); }catch(e){}
   var t=workingStudy&&workingStudy.tratamentos&&workingStudy.tratamentos[idx];
   if(!t) return;
   tratCompRemover(t, compId);
   renderStudyEditModal();
 }
 function seTratCompLote(idx,compId,loteId){
-  try{syncTratInputs();}catch(e){}
+  try{_seSyncTudo();}catch(e){}
   var t=workingStudy&&workingStudy.tratamentos&&workingStudy.tratamentos[idx];if(!t)return;
   var c=tratComponentes(t).filter(function(x){return x&&x.id===compId;})[0];if(!c||!c.itemId)return;
   if(!loteId){delete c.loteRef;renderStudyEditModal();return;}
@@ -16908,7 +16912,7 @@ function seTratCompLote(idx,compId,loteId){
 }
 
 function seEscadaAbrir(){
-  try{ syncTratInputs(); }catch(e){}
+  try{ _seSyncTudo(); }catch(e){}
   var lista=itensLista();
   if(!lista.length){ alert('Cadastre um item no banco antes de montar a escada.\n\nMenu → Dados → Banco de itens.'); return; }
   var q=prompt('Escada de doses — qual item?\n\n'+lista.map(function(x,n){ return (n+1)+'. '+(x.nome||x.id); }).join('\n'));
@@ -16934,14 +16938,14 @@ function seEscadaAbrir(){
 /* Ligar/desligar o item do tratamento. Redesenha porque a lista de doses muda com o
    item, e mostrar dose de outro produto seria pior que não mostrar nenhuma. */
 function seTratItem(idx, itemId){
-  try{ syncTratInputs(); }catch(e){}
+  try{ _seSyncTudo(); }catch(e){}
   var t=workingStudy&&workingStudy.tratamentos&&workingStudy.tratamentos[idx];
   if(!t) return;
   if(itemId) tratLigarItem(t, itemId, null); else tratDesligarItem(t);
   renderStudyEditModal();
 }
 function seTratDose(idx, doseId){
-  try{ syncTratInputs(); }catch(e){}
+  try{ _seSyncTudo(); }catch(e){}
   var t=workingStudy&&workingStudy.tratamentos&&workingStudy.tratamentos[idx];
   if(!t||!t.itemId) return;
   if(doseId) tratLigarItem(t, t.itemId, doseId);
@@ -16949,7 +16953,7 @@ function seTratDose(idx, doseId){
   renderStudyEditModal();
 }
 function seTratLote(idx,loteId){
-  try{ syncTratInputs(); }catch(e){}
+  try{ _seSyncTudo(); }catch(e){}
   var t=workingStudy&&workingStudy.tratamentos&&workingStudy.tratamentos[idx];
   if(!t||!t.itemId) return;
   if(loteId && !tratLigarLote(t,loteId)){ alert('Lote não encontrado para este item.'); return; }
@@ -17018,6 +17022,17 @@ function seTratDoseDigitada(inp){
   try{ syncTratInputs(); }catch(e){}
 }
 
+/* Antes de redesenhar o cadastro, ler TODOS os campos do estudo, não só os dos
+   tratamentos: unidade da dose, "randomizado", avaliações e o resto moram fora
+   da lista de tratamentos e se perdiam a cada redesenho (trocar o método,
+   "+ Item / adjuvante", escolher item/dose/lote). As quatro etapas ficam no DOM
+   (só escondidas), então ler tudo é seguro com o painel aberto. */
+function _seSyncTudo(){
+  /* seParcelaComp só existe no cadastro completo: no de nematologia ele falta, e
+     syncStudyInputs leria "parcela vazia" e apagaria a medida. */
+  if(workingStudy && document.getElementById('seCodigo') && document.getElementById('seParcelaComp')) syncStudyInputs();
+  else syncTratInputs();
+}
 function syncTratInputs(){
   /* Lê os valores atuais dos inputs para não perder dados ao renderizar */
   var trats=document.querySelectorAll("#seTratList .se-trat");
@@ -19209,6 +19224,27 @@ function studyTestemunha(s){ /* base do % de controle: 1ª testemunha marcada (p
 /* Conjunto de testemunhas/checks = referência primária (% controle) + as marcadas por tratamento */
 function studyTestemunhas(s){ var set={}, ref=studyTestemunha(s); if(ref)set[ref]=true; (s.tratamentos||[]).forEach(function(t){ if(t&&t.testemunha)set[t.id]=true; }); return Object.keys(set); }
 function isTestemunha(s,id){ return studyTestemunhas(s).indexOf(id)>=0; }
+/* Rótulo curto do papel de controle. "Padrão (controle positivo)" e
+   "Testemunha não infestada" continuam marcados como testemunha (regra única de
+   _tratAlinharPapel), mas não são testemunha para quem lê: antes saíam como
+   "(test.)" na Calc, nas exportações e no dossiê. */
+function papelControleCurto(t){
+  if(!t||!t.testemunha) return '';
+  if(t.papelControle==='positivo') return 'padrão';
+  if(t.papelControle==='sem_alvo') return 'sem alvo';
+  return 'test.';
+}
+function papelControleRotulo(t){
+  if(!t||!t.testemunha) return '';
+  if(t.papelControle==='positivo') return 'Padrão (controle positivo)';
+  if(t.papelControle==='sem_alvo') return 'Testemunha não infestada';
+  return 'Testemunha';
+}
+function _papelMarca(s,id){
+  if(!isTestemunha(s,id)) return '';
+  var t=((s&&s.tratamentos)||[]).filter(function(x){ return x&&x.id===id; })[0];
+  return ' ('+((t&&t.testemunha)?papelControleCurto(t):'test.')+')';
+}
 function _avMeans(study, av){
   var rows=_avRowsForStudy(study,false), vars=(av.variaveis||[]), sum={}, cnt={};
   rows.forEach(function(rw){ vars.forEach(function(v){ var n=parseFloat(String(_avNota(av,rw,v)).replace(',','.')); if(!isNaN(n)){ var k=rw.tratId; (sum[k]=sum[k]||{}); (cnt[k]=cnt[k]||{}); sum[k][v]=(sum[k][v]||0)+n; cnt[k][v]=(cnt[k][v]||0)+1; } }); });
@@ -23118,6 +23154,7 @@ function _histSidAtual(){
 
 var _histAbertos={};
 function histToggle(chave){
+  try{ if(document.getElementById('sePnl')) _seSyncTudo(); }catch(e){}
   _histAbertos[chave]=!_histAbertos[chave];
   try{ renderStudyEditModal(); }catch(e){}
 }
@@ -23381,7 +23418,7 @@ function _itOvl(){
     o.onclick=function(e){ if(e.target===o) fecharItens(); }; document.body.appendChild(o); }
   return o;
 }
-function fecharItens(){ var o=document.getElementById('itensOvl'); if(o) o.style.display='none'; _itemAberto=null; _itemRascunho=null; _loteAberto=null; _migAberta=false; }
+function fecharItens(){ var o=document.getElementById('itensOvl'); if(o) o.style.display='none'; _itNovoRascunho=null; _itemAberto=null; _itemRascunho=null; _loteAberto=null; _migAberta=false; }
 
 function abrirItens(){
   if(typeof closeMainMenu==='function') closeMainMenu();
@@ -23393,8 +23430,23 @@ function abrirItens(){
 }
 function _itensBusca(v){ _itemBusca=v||''; _itensPinta(); }
 
+/* O formulário de item novo é redesenhado inteiro por _itensPinta (escolher no
+   Agrofit, descartar a escolha). Sem guardar o que estava nos campos, cada
+   redesenho devolvia o formulário vazio: escolher um produto do Agrofit
+   preenchia tudo e apagava em seguida. O rascunho guarda os campos antes do
+   redesenho, e _itemNovoHtml os devolve. */
+var _itNovoRascunho=null;
+var _IT_NOVO_CAMPOS=['itNome','itNovoCodigo','itNovoTitular','itNovoAtivos','itNovoForm','itNovoRegistro','itNovoTipo','itNovoSituacao'];
+function _itNovoGuardar(){
+  if(_itemAberto!=='__novo__' || !document.getElementById('itNome')) return;
+  var r={};
+  _IT_NOVO_CAMPOS.forEach(function(id){ var e=document.getElementById(id); if(e) r[id]=String(e.value==null?'':e.value); });
+  _itNovoRascunho=r;
+}
+function _itNovoVal(id){ return (_itNovoRascunho && _itNovoRascunho[id]!=null)?_itNovoRascunho[id]:''; }
 function _itensPinta(){
   var o=document.getElementById('itensOvl'); if(!o) return;
+  _itNovoGuardar();
   if(_migAberta){ o.innerHTML=_migracaoHtml(); return; }
   if(_itemAberto){ o.innerHTML=_itemFichaHtml(_itemAberto); return; }
   var q=normStr(_itemBusca), lista=itensLista().filter(function(it){
@@ -23429,7 +23481,7 @@ function _itensPinta(){
 }
 
 function itemAbrir(id){ _itemAberto=id; _itemRascunho=null; _loteAberto=null; _itensPinta(); }
-function itemVoltar(){ _itemAberto=null; _itemRascunho=null; _loteAberto=null; _itensPinta(); }
+function itemVoltar(){ _itNovoRascunho=null; _itemAberto=null; _itemRascunho=null; _loteAberto=null; _itensPinta(); }
 
 function itemAbrirNovo(){
   /* Rascunho so existe na tela. Antes, abrir este formulario ja persistia um item
@@ -23438,7 +23490,7 @@ function itemAbrirNovo(){
   /* Formulário novo começa sem a busca anterior: reaproveitar o produto da
      última vez faria o item nascer com registro de outro. */
   _agrofitSel=null; _agrofitTermo=''; _agrofitErro=''; _itLeitura=null;
-  _itemAberto='__novo__'; _itensPinta();
+  _itNovoRascunho=null; _itemAberto='__novo__'; _itensPinta();
   setTimeout(function(){ var i=document.getElementById('itNome'); if(i) i.focus(); },50);
 }
 
@@ -23639,25 +23691,40 @@ function _itemNovoHtml(){
         'value="'+esc(_agrofitTermo||'')+'" oninput="agrofitBusca()" autocomplete="off"></div>'+
         '<div id="itAgrofitRes" class="it-agf-res">'+_agrofitListaHtml()+'</div>'+
         _agrofitSelHtml()+
-        '<div class="it-f"><label>Nome *</label><input id="itNome" placeholder="como o patrocinador chama"></div>'+
-        '<div class="it-row"><div class="it-f"><label>Código experimental</label><input id="itNovoCodigo" placeholder="ex.: XYZ-2026-01"></div>'+
-        '<div class="it-f"><label>Patrocinador / titular</label><input id="itNovoTitular"></div></div>'+
+        '<div class="it-f"><label>Nome *</label><input id="itNome" placeholder="como o patrocinador chama" value="'+esc(_itNovoVal('itNome'))+'"></div>'+
+        '<div class="it-row"><div class="it-f"><label>Código experimental</label><input id="itNovoCodigo" placeholder="ex.: XYZ-2026-01" value="'+esc(_itNovoVal('itNovoCodigo'))+'"></div>'+
+        '<div class="it-f"><label>Patrocinador / titular</label><input id="itNovoTitular" value="'+esc(_itNovoVal('itNovoTitular'))+'"></div></div>'+
         /* O ingrediente ativo passa a existir no CADASTRO, não só depois de
            salvar e reabrir. É o campo que mais custa numa leva de produtos. */
         '<div class="it-f"><label>Ingrediente(s) ativo(s) e concentração</label>'+
         '<input id="itNovoAtivos" placeholder="ex.: Etiprole 70 g/L + Bifentrina 45 g/L" '+
-        'oninput="itemLerAtivos()" autocomplete="off"></div>'+
+        'oninput="itemLerAtivos()" autocomplete="off" value="'+esc(_itNovoVal('itNovoAtivos'))+'"></div>'+
         '<div id="itNovoLeitura">'+_itLeituraHtml()+'</div>'+
         '<div class="it-row"><div class="it-f"><label>Formulação</label>'+
-        '<input id="itNovoForm" placeholder="SC, WG, EC…"></div>'+
+        '<input id="itNovoForm" placeholder="SC, WG, EC…" value="'+esc(_itNovoVal('itNovoForm'))+'"></div>'+
         '<div class="it-f"><label>Registro <span style="text-transform:none;letter-spacing:0;font-weight:600;opacity:.7">— se houver</span></label>'+
-        '<input id="itNovoRegistro" placeholder="experimental não tem"></div></div>'+
+        '<input id="itNovoRegistro" placeholder="experimental não tem" value="'+esc(_itNovoVal('itNovoRegistro'))+'"></div></div>'+
         '<div class="it-row"><div class="it-f"><label>Tipo</label><select id="itNovoTipo">'+
-        ITEM_TIPOS.map(function(t){return '<option value="'+t[0]+'">'+esc(t[1])+'</option>';}).join('')+'</select></div>'+
+        ITEM_TIPOS.map(function(t){return '<option value="'+t[0]+'"'+(t[0]===_itNovoVal('itNovoTipo')?' selected':'')+'>'+esc(t[1])+'</option>';}).join('')+'</select></div>'+
         '<div class="it-f"><label>Situação</label><select id="itNovoSituacao">'+
-        ITEM_SITUACOES.map(function(t){return '<option value="'+t[0]+'"'+(t[0]==='experimental'?' selected':'')+'>'+esc(t[1])+'</option>';}).join('')+
+        ITEM_SITUACOES.map(function(t){return '<option value="'+t[0]+'"'+(t[0]===(_itNovoVal('itNovoSituacao')||'experimental')?' selected':'')+'>'+esc(t[1])+'</option>';}).join('')+
         '</select></div></div><button class="it-btn" onclick="itemNovoSalvar()">Salvar item</button></div>';
   return h;
+}
+/* "Ingrediente(s) ativo(s)" guarda os NOMES; o texto com números vai para a
+   concentração. Antes os dois campos recebiam o mesmo texto e a ficha do item
+   mostrava a concentração repetida como se fosse o nome do ativo. Se a leitura
+   não acha nome com número, fica o texto digitado, como antes. */
+function _itNomesAtivos(txt){
+  txt=String(txt||'').trim(); if(!txt) return '';
+  var D=(typeof window!=='undefined')?window.DoseCore:null, nomes=[];
+  try{
+    var r=(D&&D.lerConcentracaoLivre)?D.lerConcentracaoLivre(txt):null;
+    ((r&&r.componentes)||[]).forEach(function(c){
+      if(c && c.valor!=null){ var n=String(c.nome||'').trim(); if(n && nomes.indexOf(n)<0) nomes.push(n); }
+    });
+  }catch(e){}
+  return nomes.length?nomes.join(' + '):txt;
 }
 function itemNovoSalvar(){
   function v(id){var e=document.getElementById(id);return e?String(e.value||'').trim():'';}
@@ -23667,7 +23734,7 @@ function itemNovoSalvar(){
     dup.map(function(x){return x.nome;}).join(', ')+'.\n\nCadastrar mesmo assim?')) return;
   var dados={nome:nome,codigo:v('itNovoCodigo'),titular:v('itNovoTitular'),
     tipo:v('itNovoTipo')||'teste',situacao:v('itNovoSituacao')||'experimental',
-    ativos:v('itNovoAtivos'), concentracao:v('itNovoAtivos'),
+    ativos:_itNomesAtivos(v('itNovoAtivos')), concentracao:v('itNovoAtivos'),
     formulacao:v('itNovoForm'), registro:v('itNovoRegistro')};
   /* O que veio do Agrofit só entra se o NOME ainda for o que o catálogo trouxe.
      Se a pessoa reescreveu o nome, ela está cadastrando outra coisa, e herdar
@@ -23698,7 +23765,7 @@ function itemNovoSalvar(){
   var it=itemNovo(dados);
   if(!it){alert('Não foi possível salvar o item.');return;}
   _agrofitSel=null; _agrofitTermo=''; _agrofitErro='';
-  _itemRascunho=null;_itemAberto=it.id;_itensPinta();
+  _itNovoRascunho=null; _itemRascunho=null;_itemAberto=it.id;_itensPinta();
 }
 
 /* ---- Migracao: os produtos que ja foram digitados ----
