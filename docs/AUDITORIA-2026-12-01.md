@@ -164,6 +164,13 @@ módulos inteiros só valeria depois de medir no aparelho, com o Service Worker 
 - `LEIA-ME.txt` tem 154 KB e 3.378 linhas de notas de publicação; o que importa agora
   fica enterrado.
 
+**Revisto em 04/12/2026:**
+- *LEIA-ME:* as notas de 03/09 a 19/10/2026 foram para `docs/LEIA-ME-HISTORICO.txt`, sem
+  mudar o texto. O `LEIA-ME.txt` ficou com as publicações de novembro em diante (14 KB)
+  e aponta para o histórico no fim. Nenhum script lê o arquivo.
+- *Branches:* apagar branch alheia é bloqueado nesta sessão. Fica com o dono do
+  repositório. As 12 `automation/*` antigas já não se repetem desde o M1.
+
 ### M4. Detalhes nas regras do Firestore
 
 - `memberPath()` usa o e-mail do token sem `.lower()`, mas P2P e portal usam
@@ -192,6 +199,19 @@ módulos inteiros só valeria depois de medir no aparelho, com o Service Worker 
 - Os workflows usam `actions/*@v4` em Node 20, que o GitHub já marca como obsoleto.
 - 81 `TODO`/`FIXME`/`XXX` no código próprio.
 
+**Revisto em 04/12/2026 (agracta-app-v408):**
+- *Nome com espaço:* `P2p Sync.js` virou `p2p-sync.js` no HTML, no pré-cache, no teste e
+  na validação. `tests/test_nomes_arquivos.js` impede outro nome com espaço no que o app
+  carrega.
+- *Actions:* todas em Node 24. São checkout v7, setup-node v7, setup-python v7,
+  setup-java v6 e upload-artifact v7, as versões atuais nos repositórios oficiais. A
+  partir da v5, o setup-node liga cache sozinho. Ele ficou desligado
+  (`package-manager-cache: false`), como o próprio README recomenda para workflows com
+  permissão de escrita. O CI do PR exercita checkout, node, java e python. O
+  upload-artifact só roda nos workflows de regras.
+- *TODOs:* a contagem estava errada. Os 81 eram "TODO" no sentido de "todo/toda" em
+  português e "MÉTODO". Não há nenhum `TODO`/`FIXME` de verdade no código próprio.
+
 ---
 
 ## O que está sólido
@@ -219,4 +239,4 @@ módulos inteiros só valeria depois de medir no aparelho, com o Service Worker 
    do GitHub, que só o dono do repositório faz.
 4. **M4**: ajustes nas regras, com teste no emulador.
 5. **M2**: medir e tirar da abertura o trabalho repetido (feito em 03/12; ver M2).
-6. **M3** e itens baixos: arrumação.
+6. **M3** e itens baixos: arrumação (feito em 04/12, menos apagar branches; ver M3 e BAIXA).

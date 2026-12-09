@@ -340,7 +340,7 @@ renomeado, esta lista acompanha):
 - `vendor/dose-core.js` · `vendor/biocalc-campo-core.js` · `vendor/biocalc-lab-core.js` · `vendor/aplicacao-core.js` — URS-14
 - `vendor/relatorio-core.js` · `relatorio-estudo.js` — URS-15
 - `sw.js` · `runtime-status.js` · `pwa-update.js` — URS-16
-- `P2p Sync.js` — URS-11, 16
+- `p2p-sync.js` — URS-11, 16
 - `vendor/mascara-core.js` — visualização de andamento, OQ-19
 - `tools/regras-banco.cjs` · `.github/workflows/regras-publicar.yml` — URS-16
 - `app.js` — **crítico quando a mudança toca** gravação, avaliação, assinatura, finalização, protocolo, exclusão ou restauração
