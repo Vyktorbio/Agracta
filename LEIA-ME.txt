@@ -1,3 +1,26 @@
+AGRACTA — ANALISE (CANDIDATA)     09/12/2026
+A PREVIA DO DIA DA APLICACAO NAO VIRA RESULTADO E A SUBAMOSTRA ERRADA AVISA NA HORA
+
+O QUE MUDOU
+- Previa: alem da leitura de data anterior a 1a aplicacao, agora e previa a do mesmo dia com hora anterior ao inicio da aplicacao (▶ Iniciar ou "Hora de inicio") e a marcada "Previa" no novo tipo de avaliacao. A marcacao vale tambem antes de haver aplicacao registrada; depois da 1a aplicacao ela nao vale.
+- Na previa nao ha % de controle nem letras de Tukey: cartao estatistico, relatorio TXT, planilhas, retrato da finalizacao e dossie. O teste F continua, lido como "as parcelas partiram iguais?" (✓ partida homogenea / ⚠ partiram diferentes). A prancha nao usa a previa do dia (0 DAA) como resultado.
+- Leitura no dia da 1a aplicacao sem hora: o app nao presume. A lista de avaliacoes mostra "previa?", e a folha e o cartao estatistico explicam como marcar.
+- A contagem depois da aplicacao usa a previa do dia para Henderson & Tilton.
+- Subamostra destoante: a regra antiga (media ± 2,5 DP) nunca disparava com 3 a 8 amostras. Agora compara com a mediana das outras (5x maior e pelo menos 10 unidades acima): "Confira: 45 (amostra 3) contra 4,1 e 4,6 nesta parcela." Ao tocar Pronto, ou ao sair da ultima amostra no modo automatico, pede confirmacao uma vez. Cancelar volta para a amostra. Nao bloqueia.
+- CV acima de 30%: o cartao estatistico aponta a parcela que mais pesa no erro, com o valor, a media do tratamento e quanto do erro ela explica.
+- O selo do cartao rapido dizia "previa imediata"; virou "resultado imediato", para nao confundir com a previa.
+
+VERSOES
+app.js?v=253, estudo-pagina.js?v=32, pwa-update.js?v=14, sw.js?v=413, agracta-app-v413.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_analise_previa_subamostra.js.
+- Num estudo com avaliacao no dia da 1a aplicacao: a lista mostra "previa?". Marcar o tipo "Previa" e salvar: a etiqueta vira "Previa" e o cartao estatistico perde as letras.
+- Abrir as subamostras de uma parcela e digitar 4,1 / 4,6 / 45: o aviso aparece e o Pronto pergunta.
+- Nao altera Firestore, regras nem dados ja gravados. Avaliacoes antigas so mudam de leitura se forem do dia da 1a aplicacao com hora anterior ao inicio.
+
+----------------------------------------------------------------
+
 AGRACTA — APLICACAO E CROQUI (CANDIDATA)     09/12/2026
 CONDICOES DA APLICACAO SEM REDE, UMA HORA DE INICIO, CORRECAO COM MOTIVO E CROQUI POR BLOCO
 
