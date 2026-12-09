@@ -9,7 +9,8 @@
      volta para a lista e nao o encontra mais. */
   function viewLimpa(){return {aba:'produtos',busca:'',filtro:{},selecionado:'',estudo:'',estadoEstudo:'todos',fEstudo:{ordem:'recente'}};}
   function e(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-  function n(x){return x==null?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:3});}
+  /* casas: 3 por padrão; médias e DP com 2, porcentagens de controle com 1 (a exportação leva o valor inteiro) */
+  function n(x,d){return x==null?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:(d==null?3:d)});}
   function dataBR(x){return /^\d{4}-\d{2}-\d{2}$/.test(String(x))?x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(0,4):e(x||'Sem data');}
   function lista(x){return C.lista(x);}
   function dinheiro(x){return x==null?'Sem preço':Number(x).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
@@ -71,7 +72,7 @@
       repeticoes:Math.max(1,parseInt(st.numRepeticoes,10)||1),avaliacoes:[],
       solo:q.solo||null,atualizadoEm:isoTimestamp(st._ts)};
     lista(st.tratamentos).forEach(function(t){if(!t)return;var ids=identidades(t,qid,st.id,ctx);
-      out.tratamentos.push({id:t.id,produto:ids.nome,identidades:ids.ids,dose:t.dose||'',metodo:metodo(st,qid,t),testemunha:t.testemunha===true||(!lista(st.tratamentos).some(function(x){return x&&x.testemunha;})&&st.testemunha===t.id)});
+      out.tratamentos.push({id:t.id,produto:ids.nome,identidades:ids.ids,dose:((typeof w.doseTextoDe==='function'?w.doseTextoDe(st,t.dose):t.dose)||''),metodo:metodo(st,qid,t),testemunha:t.testemunha===true||(!lista(st.tratamentos).some(function(x){return x&&x.testemunha;})&&st.testemunha===t.id)});
     });
     var test=out.tratamentos.find(function(t){return t.testemunha&&t.id===st.testemunha;})||out.tratamentos.find(function(t){return t.testemunha;});
     var reps=Math.max(1,parseInt(st.numRepeticoes,10)||1);
@@ -151,7 +152,7 @@
   function tabela(linhas){
     if(!linhas.length)return vazio('Nenhum resultado lançado para esta seleção.');
     return '<div class="con-scroll"><table><caption>Resultados por estudo, avaliação e tratamento</caption><thead><tr><th>Estudo / tratamento</th><th>Produto e dose</th><th>Avaliação</th><th>n</th><th>Média</th><th>DP</th><th>Controle / eficácia</th></tr></thead><tbody>'+linhas.map(function(r){
-      return '<tr><td>'+bot('estudo',e(r.codigo),'data-key="'+e(r.estudo)+'"','link')+'<small>'+e(r.tratamento)+' · '+e(r.local)+'</small></td><td>'+e(r.produto)+'<small>'+e(r.dose)+' · '+e(r.metodo)+'</small></td><td>'+e(r.variavel)+'<small>'+dataBR(r.data)+(r.momento?' · '+e(r.momento):' · momento não declarado')+'</small></td><td>'+n(r.n)+'</td><td>'+n(r.media)+(r.unidade?' '+e(r.unidade):'')+'</td><td>'+n(r.dp)+'</td><td>'+(r.testemunha?'Testemunha':r.controle==null?'—':n(r.controle)+'%')+'</td></tr>';
+      return '<tr><td>'+bot('estudo',e(r.codigo),'data-key="'+e(r.estudo)+'"','link')+'<small>'+e(r.tratamento)+' · '+e(r.local)+'</small></td><td>'+e(r.produto)+'<small>'+e(r.dose)+' · '+e(r.metodo)+'</small></td><td>'+e(r.variavel)+'<small>'+dataBR(r.data)+(r.momento?' · '+e(r.momento):' · momento não declarado')+'</small></td><td>'+n(r.n)+'</td><td>'+n(r.media,2)+(r.unidade?' '+e(r.unidade):'')+'</td><td>'+n(r.dp,2)+'</td><td>'+(r.testemunha?'Testemunha':r.controle==null?'—':n(r.controle,1)+'%')+'</td></tr>';
     }).join('')+'</tbody></table></div><p class="con-note">n = unidades com valor registrado. DP = desvio-padrão dessas unidades, não intervalo de confiança. Faixas e subamostras exigem conferir o delineamento. O controle usa a testemunha marcada ou a referência selecionada no estudo; resultados de estudos distintos não são combinados.</p>';
   }
   function dataHoraBR(x){var d=new Date(x);return x&&Number.isFinite(d.getTime())?d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'data não registrada';}
@@ -173,7 +174,10 @@
     return '<div class="con-acoes">'+bot('estudo','Abrir','data-key="'+e(s.key)+'"')+
       (s.finalizado?bot('estReabrir','Reabrir','data-key="'+e(s.key)+'"')
                    :bot('estFinalizar','Finalizar','data-key="'+e(s.key)+'"'))+
-      bot('estExcluir','Excluir','data-key="'+e(s.key)+'"','perigo')+'</div>';
+      /* Excluir não fica ao lado de Abrir: um toque errado no cartão não pode ser o
+         caminho mais curto para apagar um estudo. Mora no ⋯ (e continua pedindo senha). */
+      '<details class="con-mais"><summary aria-label="Mais ações do estudo" title="Mais ações">⋯</summary>'+
+      bot('estExcluir','Excluir estudo','data-key="'+e(s.key)+'"','perigo')+'</details></div>';
   }
   function listaEstudos(xs,op){
     if(!xs.length)return vazio((op&&op.vazio)||'Nenhum estudo corresponde aos filtros.');
