@@ -1,3 +1,27 @@
+AGRACTA — TRILHA DA AVALIACAO (CANDIDATA)     09/12/2026
+A TRILHA BPL VOLTA A MOSTRAR AS NOTAS LANCADAS E O DE -> PARA DAS CORRECOES
+
+O QUE MUDOU
+- A gravacao automatica da avaliacao (cada nota digitada ja vai para o estudo) apagava o "antes" da trilha. Ao tocar em Salvar, o app comparava a avaliacao com ela mesma e escrevia "Edicao de Avaliacao — Nenhuma alteracao de conteudo", inclusive em correcao de avaliacao assinada com motivo.
+- Agora o app guarda uma copia da avaliacao no momento em que o editor abre e compara com ela:
+  - avaliacao nova: "Registro de Avaliacao — AV registrada para a data X (tipo) [BBCH] · N valor(es) lancado(s)";
+  - edicao: data, momento, tipo, BBCH, observacoes e "Notas: K celula(s) — T4R1 · Desfolha (%): 7 -> 8,4" (ate 3 exemplos);
+  - mudanca so nas subamostras, sem mudar a media, tambem aparece;
+  - a correcao de avaliacao assinada volta a gerar o evento formal "Dado corrigido" com cada celula e o motivo.
+- Fechar o editor sem tocar em Salvar tambem deixa a linha na trilha, marcada "Fechada sem tocar em Salvar (gravacao automatica)". Se era avaliacao assinada reaberta, o motivo fica na linha e a assinatura antiga e invalidada, como no Salvar.
+- Abrir e fechar sem mudar nada, ou fechar um rascunho novo em branco, nao escreve nada.
+
+VERSOES
+app.js?v=249, pwa-update.js?v=10, sw.js?v=409, agracta-app-v409.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_trilha_avaliacao_autosave.js.
+- No app: lancar uma avaliacao nova e ver "Registro de Avaliacao" com a contagem de valores na Trilha de Auditoria BPL do estudo.
+- Reabrir uma avaliacao assinada, informar o motivo, mudar uma nota e salvar: a trilha mostra a celula com de -> para e o motivo, e a Trilha formal mostra "Dado corrigido".
+- Nao altera Firestore, regras, estudos nem dados de campo. Linhas antigas "Nenhuma alteracao de conteudo" ficam como estao.
+
+----------------------------------------------------------------
+
 AGRACTA — ARRUMACAO (CANDIDATA)     04/12/2026
 NOME DO P2P, ACTIONS EM NODE 24 E LEIA-ME ENXUTO (AUDITORIA M3 E ITENS BAIXOS)
 

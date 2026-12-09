@@ -7966,6 +7966,84 @@ function _avDiffCells(oldN, newN){
   });
   return out;
 }
+/* O "ANTES" DA TRILHA É TIRADO AO ABRIR, NÃO AO SALVAR.
+   A gravação automática (_avPersistNow) escreve notas, BBCH, tipo e observação
+   na avaliação a cada lançamento. Comparar no Salvar era comparar o dado com
+   ele mesmo: a trilha dizia "Nenhuma alteração de conteúdo" depois de 96 notas,
+   e a correção de uma avaliação assinada (3,6 -> 9,9) ficava sem de->para e sem
+   evento formal. _avBase guarda o estado de quando o editor abriu; o Salvar e o
+   fechar sem salvar comparam contra ele. */
+var _avBase=null;
+function _avBaseDe(av, nova, qid, sid){
+  function cl(x){ return x==null?x:JSON.parse(JSON.stringify(x)); }
+  return { avid:av.id, qid:qid, sid:sid, nova:!!nova,
+           data:av.data, tipo:av.tipo, bbch:av.bbch, obs:av.obs,
+           momento:av.momento?(av.momento.valor+' '+av.momento.unidade):'',
+           notas:cl(av.notas||{}), bruto:cl(av.bruto||{}) };
+}
+function _avValorBR(v){ v=(v==null?'':String(v)); return v===''?'(vazio)':v.replace('.',','); }
+/* Pares parcela/variável cujo dado bruto (subamostras, n/N) mudou. A média em
+   notas costuma mudar junto; isto pega o que ela esconde (mesma média). */
+function _avDiffBruto(oldB, newB){
+  oldB=oldB||{}; newB=newB||{}; var n=0, rows={};
+  Object.keys(oldB).forEach(function(r){rows[r]=1;}); Object.keys(newB).forEach(function(r){rows[r]=1;});
+  Object.keys(rows).forEach(function(r){
+    var o=oldB[r]||{}, w=newB[r]||{}, cols={};
+    Object.keys(o).forEach(function(c){cols[c]=1;}); Object.keys(w).forEach(function(c){cols[c]=1;});
+    Object.keys(cols).forEach(function(c){ if(JSON.stringify(o[c]==null?null:o[c])!==JSON.stringify(w[c]==null?null:w[c])) n++; });
+  });
+  return n;
+}
+/* O que a trilha diz de uma avaliação, comparada com a base. Puro: não grava. */
+function _avTrilhaResumo(base, av){
+  var nova=!!(base&&base.nova);
+  var mud=_avDiffCells(base?base.notas:{}, av.notas);
+  var brutoN=_avDiffBruto(base?base.bruto:{}, av.bruto);
+  var changes=[];
+  if(nova){
+    var lanc=0, nt=av.notas||{};
+    Object.keys(nt).forEach(function(r){ var row=nt[r]||{}; Object.keys(row).forEach(function(c){ if(row[c]!=null && String(row[c])!=='') lanc++; }); });
+    changes.push('AV registrada para a data '+av.data+(av.tipo?' ('+av.tipo+')':'')+(av.bbch?' [BBCH '+av.bbch+']':''));
+    changes.push(lanc+' valor(es) lançado(s)');
+    return { acao:'Registro de Avaliação', details:changes.join(' · '), mudancas:null, total:lanc, mudou:true };
+  }
+  var nm=av.momento?(av.momento.valor+' '+av.momento.unidade):'';
+  if(base.data!==av.data) changes.push('Data: '+base.data+' -> '+av.data);
+  if(base.momento!==nm) changes.push('Momento: '+(base.momento||'(pela data)')+' -> '+(nm||'(pela data)'));
+  if((base.tipo||'')!==(av.tipo||'')) changes.push('Tipo: '+(base.tipo||'—')+' -> '+(av.tipo||'—'));
+  if((base.bbch||'')!==(av.bbch||'')) changes.push('BBCH: '+(base.bbch||'—')+' -> '+(av.bbch||'—'));
+  if((base.obs||'')!==(av.obs||'')) changes.push('Obs alteradas');
+  if(mud.length){
+    var ex=mud.slice(0,3).map(function(m){ return m.parcela+' · '+m.variavel+': '+_avValorBR(m.de)+' -> '+_avValorBR(m.para); });
+    changes.push('Notas: '+mud.length+' célula(s) — '+ex.join('; ')+(mud.length>3?'; …':''));
+  }
+  if(brutoN && !mud.length) changes.push('Subamostras: '+brutoN+' alteração(ões) sem mudar a média');
+  return { acao:'Edição de Avaliação', details:changes.length?changes.join(', '):'Nenhuma alteração de conteúdo',
+           mudancas:mud, total:mud.length, mudou:changes.length>0 };
+}
+/* Editor fechado (ou trocado por outra avaliação) sem tocar em Salvar: a
+   gravação automática já pôs o dado na avaliação. Ele entra na trilha do mesmo
+   jeito — e, se era uma avaliação ASSINADA reaberta, a assinatura deixa de
+   valer, como no Salvar. Sem mudança, não registra nada. */
+function _avTrilhaPendente(){
+  var b=_avBase; _avBase=null;
+  if(!b) return false;
+  try{
+    var q=data[b.qid], study=q&&(q.estudos||[]).find(function(s){return s.id===b.sid;});
+    var av=study&&(study.avaliacoes||[]).find(function(a){return a.id===b.avid;});
+    if(!av) return false;   /* rascunho que nunca chegou a ser gravado */
+    var r=_avTrilhaResumo(b, av);
+    if(!r.mudou || (b.nova && !r.total)) return false;
+    var reab=(_avReopen && _avReopen.avid===av.id)?_avReopen:null;
+    if(reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
+    logStudyAuditInObject(study, r.acao, 'Fechada sem tocar em Salvar (gravação automática): '+r.details,
+      { mudancas:(r.mudancas&&r.mudancas.length?r.mudancas.slice(0,80):null), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:reab?reab.motivo:null });
+    if(reab) _avReopen=null;
+    av._ts=Date.now();
+    save();
+    return true;
+  }catch(e){ return false; }
+}
 /* Reabrir avaliação ASSINADA p/ editar (BPL: exige motivo, fica na trilha) */
 var _avReopen=null;
 function reabrirAvaliacao(aid){
@@ -19413,6 +19491,12 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
     av=study.avaliacoes.find(function(a){return a.id===aid});
   }
   if(!av)return;
+  /* Base da trilha: tirada na PRIMEIRA abertura desta avaliação. As reaberturas
+     no meio da edição (trocar avaliador, leitura dupla, rascunho novo que a
+     gravação automática já pôs no estudo) mantêm a base de antes. Outra
+     avaliação abrindo por cima: o que ficou da anterior vai para a trilha. */
+  if(_avBase && _avBase.avid!==av.id) _avTrilhaPendente();
+  if(!_avBase) _avBase=_avBaseDe(av, aid==="__new__", curV, curSid);
   /* Avaliações da mesma série medem, em geral, o mesmo conjunto de variáveis.
      Herdamos somente o ESQUEMA da leitura anterior — nunca os valores — para
      evitar recriar “Ferrugem”, tipo e escala em toda data da agenda. */
@@ -19954,13 +20038,10 @@ function saveAvaliacao(){
   var isNew=(editingAvId==="__new__");
   var av=isNew?draftAv:study.avaliacoes.find(function(a){return a.id===editingAvId});
   if(!av)return;
-  
-  var oldData=av.data;
-  var oldTipo=av.tipo;
-  var oldBBCH=av.bbch;
-  var oldObs=av.obs;
-  var oldNotas = JSON.parse(JSON.stringify(av.notas || {}));
-  var oldMom=av.momento?(av.momento.valor+' '+av.momento.unidade):'';
+  /* Base da trilha: a de quando o editor abriu (ver _avBase). Sem ela (caminho
+     que não passou por openStudyEditAvaliacao), o estado de agora — o mesmo
+     comportamento de antes, e não pior. */
+  var _base=(_avBase && _avBase.avid===av.id)?_avBase:_avBaseDe(av, isNew, curV, curSid);
 
   av.data=document.getElementById("vData").value;
   /* Momento explícito: só grava se valor E unidade vierem juntos. Qualquer um dos
@@ -20002,38 +20083,12 @@ function saveAvaliacao(){
   }
   av.varcfg=_avGrid.varcfg||{}; av.bruto=_avGrid.bruto||{}; /* config e dado bruto das sub-amostras/razão */
   
-  var action = isNew ? 'Registro de Avaliação' : 'Edição de Avaliação';
-  var details = '';
-  if(isNew) {
-    details = 'AV registrada para a data ' + av.data + (av.tipo ? ' (' + av.tipo + ')' : '') + (av.bbch ? ' [BBCH ' + av.bbch + ']' : '');
-  } else {
-    var changes = [];
-    if(oldData !== av.data) changes.push('Data: ' + oldData + ' -> ' + av.data);
-    var _nm=av.momento?(av.momento.valor+' '+av.momento.unidade):'';
-    if(oldMom !== _nm) changes.push('Momento: ' + (oldMom||'(pela data)') + ' -> ' + (_nm||'(pela data)'));
-    if(oldTipo !== av.tipo) changes.push('Tipo: ' + oldTipo + ' -> ' + av.tipo);
-    if(oldBBCH !== av.bbch) changes.push('BBCH: ' + oldBBCH + ' -> ' + av.bbch);
-    if(oldObs !== av.obs) changes.push('Obs alteradas');
-    
-    var notesChanged = false;
-    var keys = Object.keys(Object.assign({}, oldNotas, av.notas));
-    for(var k=0; k<keys.length; k++){
-      var key = keys[k];
-      var oRow = oldNotas[key] || {};
-      var nRow = av.notas[key] || {};
-      var vkeys = Object.keys(Object.assign({}, oRow, nRow));
-      for(var v=0; v<vkeys.length; v++){
-        var vk = vkeys[v];
-        if(String(oRow[vk]||'') !== String(nRow[vk]||'')) {
-          notesChanged = true;
-          break;
-        }
-      }
-      if(notesChanged) break;
-    }
-    if(notesChanged) changes.push('Notas das parcelas atualizadas');
-    details = changes.length ? changes.join(', ') : 'Nenhuma alteração de conteúdo';
-  }
+  /* Uma avaliação nova continua NOVA para a trilha mesmo depois que a gravação
+     automática a pôs no estudo (editingAvId deixa de ser "__new__" no primeiro
+     lançamento) — antes ela entrava como "Edição" e sem nada dito. */
+  var _res = _avTrilhaResumo(_base, av);
+  var action = _res.acao;
+  var details = _res.details;
   
   if(isNew){
     study.avaliacoes.push(av);
@@ -20043,12 +20098,13 @@ function saveAvaliacao(){
   else _recarimbaEvento(curV,curSid,av.id,'aval',av.data,av.hora);
   av._ts=Date.now(); /* carimbo: no merge, a edição mais nova vence */
   /* Trilha BPL: de→por célula + motivo (quando reabertura de avaliação assinada) */
-  var _mud = isNew ? null : _avDiffCells(oldNotas, av.notas);
+  var _mud = _res.mudancas;
   var _reab = (_avReopen && _avReopen.avid===av.id) ? _avReopen : null;
   var _motivo = _reab ? _reab.motivo : null;
   /* editar avaliação ASSINADA invalida a assinatura → exige NOVA (exigência BPL) */
   if(_reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
-  logStudyAuditInObject(study, action, details, { mudancas:(_mud&&_mud.length?_mud.slice(0,80):null), total_mudancas:(_mud?_mud.length:null), motivo:_motivo });
+  logStudyAuditInObject(study, action, details, { mudancas:(_mud&&_mud.length?_mud.slice(0,80):null), total_mudancas:(_mud?_mud.length:_res.total), motivo:_motivo });
+  _avBase=null; /* registrado: fechar o editor agora não registra de novo */
   save();
   /* rede de segurança no aparelho: registra a avaliação no diário (IndexedDB). Best-effort, nunca quebra o salvar. */
   try{ journalAval({ ts:Date.now(), who:_currentUserName(), whoEmail:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'', qid:curV, quadra:(typeof quadraNome==='function'?quadraNome(curV):curV), sid:curSid, avid:av.id, data:av.data, tipo:av.tipo, bbch:av.bbch, variaveis:(av.variaveis||[]).slice(), notas:JSON.parse(JSON.stringify(av.notas||{})), notasMeta:JSON.parse(JSON.stringify(av.notasMeta||{})), motivo:_motivo, mudancas:(_mud&&_mud.length?_mud:null) }); }catch(e){}
@@ -20080,6 +20136,7 @@ function saveAvaliacao(){
 
 function closeEventEdit(){
   document.getElementById("eeOvl").classList.remove("open");
+  try{ _avTrilhaPendente(); }catch(e){} /* fechou sem Salvar: o que a gravação automática pôs entra na trilha */
   try{ if(_avCloudTimer){ clearTimeout(_avCloudTimer); _avCloudTimer=null; } if(_unsavedChanges && typeof cloudSave==='function') cloudSave(); }catch(e){} /* ao fechar a avaliação, descarrega o autosave pra nuvem (checkpoint) */
   editingAplId=null;editingAvId=null;
   draftAp=null;draftAv=null;
