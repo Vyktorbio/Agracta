@@ -27,7 +27,8 @@ abaixo é baixado pelo aparelho como está.
 
 O `index.html` carrega as bibliotecas e a maior parte dos motores puros antes do
 `app.js`; os módulos que se penduram nele vêm depois. A barra de baixo tem,
-nesta ordem: Mapa, Conhecimento, Hoje, Agenda, Buscar e Menu.
+nesta ordem: Mapa, Resultados, Hoje, Agenda, Buscar e Menu. (No código, a aba
+Resultados ainda se chama Conhecimento: `integracoes.js`, `abrirConhecimento`.)
 
 | Área | Arquivos |
 |---|---|

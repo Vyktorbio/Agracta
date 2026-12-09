@@ -194,3 +194,8 @@ html body.ag-folha-aberta #edPanel{display:none!important}
    desenhado FORA do fundo branco, por cima do mapa. Quem rola é a camada
    (#eeOvl, overflow auto); o painel só precisa crescer com o conteúdo. */
 @media(max-width:720px){html body #eePnl.se-panel{max-height:none!important}}
+/* Cartão de estudo (Resultados): Excluir mora no ⋯, longe do Abrir. */
+html body .con-acoes .con-mais{flex:0 0 auto!important;position:relative!important}
+html body .con-acoes .con-mais>summary{list-style:none!important;cursor:pointer!important;min-height:40px!important;min-width:40px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:1px solid var(--border,#e0e8e2)!important;border-radius:10px!important;font-size:18px!important;line-height:1!important;background:var(--surface,#fff)!important;color:var(--text-2,#486053)!important}
+html body .con-acoes .con-mais>summary::-webkit-details-marker{display:none}
+html body .con-acoes .con-mais[open]>.con-btn{position:absolute!important;right:0!important;bottom:calc(100% + 6px)!important;z-index:5!important;white-space:nowrap!important;min-width:max-content!important;flex:none!important;box-shadow:0 6px 18px rgba(0,0,0,.15)!important;background:var(--surface,#fff)!important}

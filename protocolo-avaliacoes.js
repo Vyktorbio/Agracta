@@ -42,7 +42,8 @@ function render(){
   h+=campo('Uma nota e descrição por linha','<textarea data-pa="escalaLegenda" placeholder="0 — normal&#10;1 — atividade reduzida">'+esc(c.escalaLegenda||c.escalaNome||'')+'</textarea>')+'</details></fieldset>';
  });
  h+='</div><button type="button" data-action="add">+ Variável</button><h3>Aplicar alterações</h3><p>Novas avaliações usarão estas regras. Selecione explicitamente quais avaliações existentes atualizar. Leituras preenchidas e assinaturas são protegidas.</p>';
- (s.avaliacoes||[]).forEach(function(a){h+='<label class="pa-check"><input type="checkbox" data-av="'+esc(a.id)+'"'+(ctx.ids.indexOf(a.id)>=0?' checked':'')+'> '+esc(a.data)+' · '+esc(a.momento?String(a.momento.valor)+' '+a.momento.unidade:(a.tipo||a.id))+'</label>';});
+ /* "AV 1 · 25/11/2026", não "2026-11-25 · auto_2026-11-25": o id é chave interna */
+ (s.avaliacoes||[]).slice().sort(function(a,b){return String(a.data||'').localeCompare(String(b.data||''));}).forEach(function(a,i){var d=String(a.data||''),br=/^\d{4}-\d{2}-\d{2}/.test(d)?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):d,extra=a.momento?String(a.momento.valor)+' '+a.momento.unidade:(a.tipo||'');h+='<label class="pa-check"><input type="checkbox" data-av="'+esc(a.id)+'"'+(ctx.ids.indexOf(a.id)>=0?' checked':'')+'> AV '+(i+1)+' · '+esc(br)+(extra?' · '+esc(extra):'')+'</label>';});
  h+=campo('Motivo da alteração', '<textarea id="paMotivo">'+esc(ctx.motivo)+'</textarea>');
  h+='<p id="paErro" role="alert"></p><div class="pa-actions"><button type="button" data-action="review">Revisar alterações</button><button type="button" data-action="close">Cancelar</button></div><div id="paReview"></div>';
  document.getElementById('paModal').innerHTML=h;

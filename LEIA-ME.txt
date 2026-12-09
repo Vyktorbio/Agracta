@@ -1,3 +1,30 @@
+AGRACTA — ACABAMENTO (CANDIDATA)     09/12/2026
+DOSE COM UNIDADE, DELINEAMENTO POR EXTENSO, ROTULOS SEM CHAVE INTERNA E MENOS CASAS DECIMAIS
+
+O QUE MUDOU
+- Ficha do estudo: a dose so com numero sai com a unidade declarada no estudo ("250 mL/ha", nao "250"), e o V. Calda so com numero sai em L/ha. O delineamento aparece como "Blocos ao acaso (DBC)" ou "Faixas", nao "dbc".
+- Resultados e dossie: a dose tambem com unidade. O dossie, sem volume no protocolo, mostra o volume dos tratamentos (um valor so, ou "varia por tratamento (150 a 200 L/ha)").
+- Ranking e tabela de Resultados: media e DP com ate 2 casas, controle com 1 ("67,7%", nao "67,668%"). A exportacao continua com o valor inteiro.
+- Trilha: "aplicacao.memoriaCalculo" aparece como "Memoria de calculo" (o gravado nao muda). As entradas novas de aplicacao trazem a data em dd/mm/aaaa.
+- Fechamento: "auto_2026-11-25|Severidade…: Pendente — Nao calculado no fechamento" virou "AV 1 (25/11) · Severidade…: ainda nao calculada".
+- Lotes: datas de recebimento, validade e eventos em dd/mm/aaaa.
+- Regras de avaliacao (aplicar alteracoes): a lista mostra "AV 1 · 25/11/2026", sem o id interno.
+- Aviso de local criado: aponta para "Ferramentas do mapa → Editar quadras" (o ☰ do mapa nao aparece mais).
+- Cartao do estudo em Resultados: "Excluir" saiu do lado de "Abrir" e foi para o ⋯ (continua pedindo senha).
+- "Tipo de estudo": o texto de ajuda diz o que faz (ordena as sugestoes do catalogo), sem prometer variaveis criadas.
+- README: a aba da barra se chama Resultados.
+
+VERSOES
+app.js?v=254, integracoes.js?v=19, estudo-pagina.js?v=33, protocolo-avaliacoes.js?v=4, agracta-visual.css?v=6, pwa-update.js?v=15, sw.js?v=414, agracta-app-v414.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_acabamento_uso.js.
+- Num estudo com unidade de dose declarada: a ficha mostra "250 mL/ha" e "150 L/ha"; o ranking de Resultados mostra "Controle 67,7%".
+- Resultados > Estudos: o cartao mostra Abrir, Finalizar e ⋯; o ⋯ abre "Excluir estudo".
+- Nao altera Firestore, regras nem dados gravados: so o que a tela mostra.
+
+----------------------------------------------------------------
+
 AGRACTA — ANALISE (CANDIDATA)     09/12/2026
 A PREVIA DO DIA DA APLICACAO NAO VIRA RESULTADO E A SUBAMOSTRA ERRADA AVISA NA HORA
 

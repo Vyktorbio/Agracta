@@ -1927,7 +1927,7 @@ function criarLocal(){
   LOCAIS[id]={nome:nome, centro:centro, zoom:zoom}; _touchLocal(id); saveLocais(); _locPick=null;
   var m=document.getElementById('locModal'); if(m) m.style.display='none';
   setLocalAtivo(id);
-  setTimeout(function(){ alert('Local "'+nome+'" criado!\n\nAgora toque em ☰ Menu → Editar quadras → ＋ Nova quadra para desenhar as quadras deste local. Elas já ficam georreferenciadas e o NDVI funciona dentro delas.'); },180);
+  setTimeout(function(){ alert('Local "'+nome+'" criado!\n\nAgora, no Mapa, toque em Ferramentas do mapa (o botão de camadas) → Editar quadras → ＋ Nova quadra para desenhar as quadras deste local. Elas já ficam georreferenciadas e o NDVI funciona dentro delas.'); },180);
 }
 
 function renomearLocal(id){
@@ -8002,6 +8002,10 @@ function definirMeuNome(){
   try{ if(typeof renderAdminDashboard === 'function') renderAdminDashboard(); }catch(e){}
 }
 /* Trilha BPL: além de quem/quando/ação, aceita extra (mudancas de→para, motivo). Append-only. */
+/* Ações gravadas com chave técnica ("aplicacao.memoriaCalculo") aparecem com
+   nome de gente. O que fica gravado não muda: a trilha é o registro. */
+var TRILHA_ACAO_ROTULO={'aplicacao.memoriaCalculo':'Memória de cálculo'};
+function _trilhaAcaoRotulo(a){ return TRILHA_ACAO_ROTULO[a]||a||''; }
 function logStudyAuditInObject(study, action, details, extra) {
   if(!study) return;
   if(!Array.isArray(study.audit)) study.audit = [];
@@ -8150,7 +8154,7 @@ function studyAuditHtml(study){
     var ident=_identidadeBPL(entry.user,entry.por);
     html += '<div style="border-bottom:1px solid var(--border,#26322b);padding-bottom:6px;font-size:11px;line-height:1.45">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">' +
-        '<span style="color:var(--accent,#37d684);font-weight:700">' + esc(entry.action) + '</span>' +
+        '<span style="color:var(--accent,#37d684);font-weight:700">' + esc(_trilhaAcaoRotulo(entry.action)) + '</span>' +
         '<span style="color:var(--text-3,#7c8a80);font-size:10px">' + dateStr + '</span>' +
       '</div>' +
       '<div style="color:var(--text,#e8efe9);word-break:break-word">' + esc(entry.details) + '</div>' +
@@ -9027,6 +9031,32 @@ function doseUnidadeDe(study, raw){
    está. Mistura ("500 + 300") recebe a unidade em CADA componente — rotuloTratamento
    quebra o texto por " + " para casar com cada produto, e uma unidade solta no fim
    ficaria pendurada só no último. */
+/* ACABAMENTO (achados de uso, 09/12/2026): o que a tela mostrava cru. */
+/* "dbc" é chave interna; a ficha mostra o nome do delineamento. */
+function rotuloDelineamento(v){
+  var k=String(v==null?'':v).trim(), m={dbc:'Blocos ao acaso (DBC)', faixas:'Faixas', dic:'Inteiramente casualizado (DIC)'};
+  return m[k.toLowerCase()]||k||'Blocos ao acaso (DBC)';
+}
+/* Volume de calda: "150" é L/ha (é o que o protocolo pede); com unidade escrita, fica como está. */
+function _volumeCaldaTexto(v){
+  var x=String(v==null?'':v).trim();
+  if(!x) return '';
+  return /^\d+([.,]\d+)?$/.test(x)?(x.replace('.',',')+' L/ha'):x;
+}
+/* O volume do ESTUDO, a partir dos tratamentos: um valor só quando todos usam
+   o mesmo; senão, a faixa. Testemunha sem aplicação não conta. */
+function volumeCaldaDoEstudo(study){
+  var vs=[];
+  ((study&&study.tratamentos)||[]).forEach(function(t){ var v=String((t&&t.volume)||'').trim(); if(v && vs.indexOf(v)<0) vs.push(v); });
+  if(!vs.length) return '';
+  if(vs.length===1) return _volumeCaldaTexto(vs[0]);
+  var ns=vs.map(function(v){ return parseFloat(v.replace(',','.')); });
+  if(ns.every(function(n,i){ return isFinite(n) && /^\d+([.,]\d+)?$/.test(vs[i]); })){
+    var mn=Math.min.apply(null,ns), mx=Math.max.apply(null,ns);
+    return 'varia por tratamento ('+String(mn).replace('.',',')+' a '+String(mx).replace('.',',')+' L/ha)';
+  }
+  return 'varia por tratamento ('+vs.map(_volumeCaldaTexto).join('; ')+')';
+}
 function doseTextoDe(study, raw){
   var s=String(raw==null?'':raw).trim();
   if(!s) return '';
@@ -15379,8 +15409,8 @@ function openStudyDetail(qid,sid){
       h+='<div class="trat-row">';
       h+='<span class="trat-id">'+esc(t.id)+'</span>';
       h+='<span>'+esc(t.produto||"—")+'</span>';
-      h+='<span>'+esc(t.dose||"—")+'</span>';
-      h+='<span>'+esc(t.volume||"—")+(t.veiculo?' <span style="opacity:.65">em '+esc(t.veiculo)+'</span>':'')+'</span>';
+      h+='<span>'+esc(doseTextoDe(study,t.dose)||"—")+'</span>';
+      h+='<span>'+esc(_volumeCaldaTexto(t.volume)||"—")+(t.veiculo?' <span style="opacity:.65">em '+esc(t.veiculo)+'</span>':'')+'</span>';
       if(t.obs)h+='<span class="trat-obs">'+esc(t.obs)+'</span>';
       h+='</div>';
     });
@@ -15397,14 +15427,14 @@ function openStudyDetail(qid,sid){
     var _bq=_avCroquiEscJs(qid), _bs=_avCroquiEscJs(sid), _bb=bancadaPotes(study,null);
     h+='<div id="study-stage-planejamento" class="study-stage-anchor" aria-hidden="true"></div>'+
        '<div class="sd-section study-plan-card"><div class="sd-section-title">Planejamento &amp; potes</div><div class="study-plan-grid">'+
-       '<div><span>Delineamento</span><b>'+esc(study.delineamento||study.desenho||'DBC')+'</b></div><div><span>Potes</span><b>'+esc(String(_bb.potes.length))+'</b></div><div><span>Na bancada</span><b>'+esc(_bancadaRotuloRotacao(_bb))+'</b></div></div><div class="study-plan-actions">'+
+       '<div><span>Delineamento</span><b>'+esc(rotuloDelineamento(study.delineamento||study.desenho))+'</b></div><div><span>Potes</span><b>'+esc(String(_bb.potes.length))+'</b></div><div><span>Na bancada</span><b>'+esc(_bancadaRotuloRotacao(_bb))+'</b></div></div><div class="study-plan-actions">'+
        '<button type="button" onclick="openBancada(\''+_bq+'\',\''+_bs+'\')">Ver bancada</button>'+
        (!_fin?'<button type="button" class="secondary" onclick="bancadaNovaRotacao(\''+_bq+'\',\''+_bs+'\')">Nova rotação</button>':'')+
        (!_fin?'<button type="button" class="secondary" onclick="openStudyEditV2(\''+_bq+'\',\''+_bs+'\')">Editar planejamento</button>':'')+'</div></div>';
   }else{
     h+='<div id="study-stage-planejamento" class="study-stage-anchor" aria-hidden="true"></div>'+
        '<div class="sd-section study-plan-card"><div class="sd-section-title">Planejamento &amp; parcelas</div><div class="study-plan-grid">'+
-       '<div><span>Delineamento</span><b>'+esc(study.delineamento||study.desenho||'DBC')+'</b></div><div><span>Parcelas</span><b>'+esc(String(study.tratamentos.length*study.numRepeticoes))+'</b></div><div><span>Ordem de campo</span><b>'+(_studyRandomOk(study)?'Randomizada':(study.randomizado?'A conferir':'Sequencial'))+'</b></div></div><div class="study-plan-actions">'+
+       '<div><span>Delineamento</span><b>'+esc(rotuloDelineamento(study.delineamento||study.desenho))+'</b></div><div><span>Parcelas</span><b>'+esc(String(study.tratamentos.length*study.numRepeticoes))+'</b></div><div><span>Ordem de campo</span><b>'+(_studyRandomOk(study)?'Randomizada':(study.randomizado?'A conferir':'Sequencial'))+'</b></div></div><div class="study-plan-actions">'+
        '<button type="button" onclick="openStudyParcelas(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Ver croqui das parcelas</button>'+
        /* O croqui de papel diz a ORDEM; o croqui no mapa diz o LUGAR. Os dois
           botoes ficam lado a lado porque a pergunta e a mesma, em dois passos. */
@@ -16423,7 +16453,7 @@ function renderStudyEditModal(){
   var _lt=quadraLabTipo(curV), _tipos=(_lt&&TIPOS_POR_LAB[_lt])?TIPOS_POR_LAB[_lt].slice():TIPOS_ESTUDO.slice();
   if(s.tipoEstudo && _tipos.indexOf(s.tipoEstudo)<0) _tipos.push(s.tipoEstudo);
   _tipos.forEach(function(t){ h+='<option value="'+esc(t)+'"'+(t===s.tipoEstudo?' selected':'')+'>'+esc(t)+'</option>'; });
-  h+='</select><div class="e-hint">Define o catálogo de variáveis sugerido ao criar as colunas da avaliação (nome, tipo, sub-amostras e N padrão já certos).</div></div>';
+  h+='</select><div class="e-hint">Não cria variáveis sozinho: ordena as sugestões do catálogo quando você toca em "+ coluna" na avaliação (nome, tipo, subamostras e N padrão já certos).</div></div>';
 
   h+='<div class="se-field"><label>Descrição / objetivo</label>';
   h+='<textarea id="seDescricao" placeholder="Ex: Avaliação de eficácia de fungicidas sistêmicos no controle de ferrugem asiática" rows="3">'+esc(s.descricao)+'</textarea></div>';
@@ -18078,7 +18108,7 @@ function saveAplicacao(){
   var action = isNew ? 'Registro de Aplicação' : (_cor ? 'Correção de Aplicação' : 'Edição de Aplicação');
   var details = '', _mud=null;
   if(isNew) {
-    details = 'APL registrada para a data ' + ap.data + (ap.hora ? ' às ' + ap.hora : '') + (ap.bbch ? ' (BBCH ' + ap.bbch + ')' : '');
+    details = 'APL registrada para a data ' + (isoToBR(ap.data)||ap.data) + (ap.hora ? ' às ' + ap.hora : '') + (ap.bbch ? ' (BBCH ' + ap.bbch + ')' : '');
     var _ct=_aplCondTexto(ap.condicoes); if(_ct) details += ' · ' + _ct;
   } else {
     _mud = _aplDiff(_base, ap);
@@ -18100,7 +18130,7 @@ function saveAplicacao(){
     if(_memAuto){
       ap.memoriaCalculo=_memAuto;
       logStudyAuditInObject(study,'aplicacao.memoriaCalculo',
-        'Memória de cálculo derivada do estudo ao salvar a aplicação '+(ap.data||ap.id),
+        'Memória de cálculo derivada do estudo ao salvar a aplicação '+((ap.data&&isoToBR(ap.data))||ap.data||ap.id),
         {aplicacao:ap.id, origem:'derivada', motor:_memAuto.motor, motorVersao:_memAuto.motorVersao});
     }
   }catch(e){}
@@ -20209,6 +20239,15 @@ function _statSnapshot(s){
    explica, antes da senha/rubrica, o que ainda está incompleto. A pessoa pode
    fechar um ensaio excepcional, mas nunca sem enxergar a pendência que entrará
    no dossiê. */
+/* "auto_2026-11-25|Severidade" é a chave do cálculo; a pessoa lê "AV 1 (25/11) · Severidade". */
+function _bioJobRotulo(s, jobKey){
+  var k=String(jobKey||''), i=k.indexOf('|'), avId=i>=0?k.slice(0,i):k, v=i>=0?k.slice(i+1):'';
+  var avs=((s&&s.avaliacoes)||[]).slice().sort(function(a,b){ return String(a.data||'').localeCompare(String(b.data||'')); });
+  var n=-1; for(var j=0;j<avs.length;j++){ if(avs[j]&&avs[j].id===avId){ n=j; break; } }
+  if(n<0) return k;
+  var d=String(avs[n].data||''), dm=/^\d{4}-\d{2}-\d{2}/.test(d)?(d.slice(8,10)+'/'+d.slice(5,7)):d;
+  return 'AV '+(n+1)+(dm?' ('+dm+')':'')+(v?' · '+v:'');
+}
 function _studyFinalizationReview(qid,s){
   s=normalizeStudy(s); var q=data[qid]||{}, issues=[], notes=[];
   var crop=studyCultura(s,q), test=''; try{test=studyTestemunha(s);}catch(e){}
@@ -20228,7 +20267,7 @@ function _studyFinalizationReview(qid,s){
   var jobs=(typeof _bioestatJobs==='function')?_bioestatJobs(qid,s):[];
   if(feitas && !jobs.length) issues.push('Nenhuma comparação estatística válida');
   var avancado=_bioestatSnapshotAvancado(qid,s);
-  avancado.pendencias.forEach(function(p){notes.push(p.jobKey+': '+(p.estado==='erro'?'Erro de cálculo — ':'Pendente — ')+p.motivo);});
+  avancado.pendencias.forEach(function(p){notes.push(_bioJobRotulo(s,p.jobKey)+': '+(p.estado==='erro'?('erro de cálculo — '+p.motivo):(p.motivo==='Não calculado no fechamento'?'ainda não calculada':p.motivo)));});
   if(avancado.indisponiveis.length)notes.push(avancado.indisponiveis.length+' avaliação(ões)/variável(is) sem comparação automática; resultados descritivos preservados.');
   try{ if(!_currentUserName()) notes.push('O nome do responsável será solicitado na assinatura'); }catch(e){}
   try{
@@ -24449,12 +24488,12 @@ function _itemLotesHtml(it){
     if(!l){_loteAberto=null;}else{
       h+='<button class="it-btn alt" style="padding:6px 9px" onclick="itemLoteVoltar()">‹ Todos os lotes</button>'+
          '<div class="it-dose" style="margin-top:8px"><div><b>Lote '+esc(l.codigo)+'</b><div class="it-sub">Recebido em '+
-         esc(l.recebidoEm||'—')+(l.validade?(' · validade '+esc(l.validade)):'')+(l.armazenamento?(' · '+esc(l.armazenamento)):'')+
+         esc(isoToBR(l.recebidoEm)||l.recebidoEm||'—')+(l.validade?(' · validade '+esc(isoToBR(l.validade)||l.validade)):'')+(l.armazenamento?(' · '+esc(l.armazenamento)):'')+
          '</div></div><span class="it-tag">saldo '+esc(String(itemLoteSaldo(l)).replace('.',','))+' '+esc(l.unidade||'')+'</span></div>';
       (l.eventos||[]).slice().reverse().forEach(function(e){
         h+='<div class="it-dose"><div><b>'+esc(_loteTipoRotulo(e.tipo))+' · '+
            esc(String(e.quantidade).replace('.',','))+' '+esc(e.unidade||'')+'</b><div class="it-sub">'+
-           esc([e.em,e.responsavel,e.documento,e.destino,e.estudoId&&('estudo '+e.estudoId),e.tratamentoId&&('trat. '+e.tratamentoId),e.obs].filter(Boolean).join(' · '))+
+           esc([(isoToBR(String(e.em||'').slice(0,10))||e.em),e.responsavel,e.documento,e.destino,e.estudoId&&('estudo '+e.estudoId),e.tratamentoId&&('trat. '+e.tratamentoId),e.obs].filter(Boolean).join(' · '))+
            '</div></div><span class="it-tag">saldo '+esc(String(e.saldoApos).replace('.',','))+'</span></div>';
       });
       h+='<div class="it-row" style="margin-top:8px"><div class="it-f"><label>Evento</label><select id="ltEvTipo">'+
@@ -24473,7 +24512,7 @@ function _itemLotesHtml(it){
   if(!lotes.length) h+='<div class="it-vazio">Nenhum lote recebido. Cadastre o material físico quando ele entrar.</div>';
   lotes.forEach(function(l){
     h+='<div class="it-lin" onclick="itemLoteAbrir(\''+esc(l.id)+'\')"><div><div class="it-nome">'+esc(l.codigo)+'</div><div class="it-sub">'+
-       esc([l.recebidoEm,l.validade&&('validade '+l.validade),l.fornecedor,l.armazenamento].filter(Boolean).join(' · '))+
+       esc([(isoToBR(l.recebidoEm)||l.recebidoEm),l.validade&&('validade '+(isoToBR(l.validade)||l.validade)),l.fornecedor,l.armazenamento].filter(Boolean).join(' · '))+
        '</div></div><span class="it-tag">'+esc(String(itemLoteSaldo(l)).replace('.',','))+' '+esc(l.unidade||'')+'</span></div>';
   });
   h+='<div class="it-row" style="margin-top:8px"><div class="it-f"><label>Código do lote *</label><input id="ltCodigo"></div>'+
