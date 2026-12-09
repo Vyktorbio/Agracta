@@ -49,7 +49,7 @@ var ctx={
   _itemRascunho:null, _itemAberto:null, String:String, Object:Object
 };
 vm.createContext(ctx);
-vm.runInContext(pega('itemNovoSalvar'),ctx);
+vm.runInContext(pega('_itNomesAtivos')+'\n'+pega('itemNovoSalvar'),ctx);
 
 /* A tela DEPOIS de escolher no Agrofit: os campos ficam preenchidos à vista. */
 function telaComCatalogo(nome){

@@ -96,7 +96,7 @@ vm.runInContext([
   pega('calcAbas'), pega('calcAbaAtual'), pega('_calcFinalizado'),
   pega('tratComponentes'), pega('tratTemReceita'),
   pega('_seCompUnidadeNormalizar'), pega('_seCompUnidadeOptions'),
-  pega('calcVolumeAmbiguoHtml'), pega('calcVolumeDoTratamento'), pega('_calcCompute')
+  pega('calcVolumeAmbiguoHtml'), pega('calcVolumeDoTratamento'), pega('papelControleCurto'), pega('_calcCompute')
 ].join('\n'), ctx);
 
 function pinta(detalhe){
