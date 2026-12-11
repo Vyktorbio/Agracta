@@ -2,20 +2,20 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v414';
+var CACHE = 'agracta-app-v415';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
-  './runtime-status.js?v=2',
+  './runtime-status.js?v=3',
   './tipografia.css?v=4',
-  './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=2',
-  './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=4', './protocolo-menu.js?v=6', './protocolo-avaliacoes.css?v=2',
-  './interface-neutra.css?v=10', './clima-pagina.css?v=7', './clima-pagina.js?v=4',
-  './relatorio-estudo.js?v=2', './relatorio-local.html', './relatorio-local.js?v=3', './relatorio-local.css?v=2', './vendor/relatorio-core.js?v=3', './vendor/relatorio-docx.js?v=1',
+  './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=3',
+  './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=5', './protocolo-menu.js?v=7', './protocolo-avaliacoes.css?v=2',
+  './interface-neutra.css?v=11', './clima-pagina.css?v=7', './clima-pagina.js?v=4',
+  './relatorio-estudo.js?v=2', './relatorio-local.html', './relatorio-local.js?v=3', './relatorio-local.css?v=2', './vendor/relatorio-core.js?v=4', './vendor/relatorio-docx.js?v=2',
   './galeria-fotos.js?v=10', './fotos-estudo.js?v=4', './fotos-estudo.css?v=5', './vendor/fotos-core.js?v=3', './vendor/colonia-core.js?v=1', './colonia-medida.js?v=3', './galeria-local.html', './galeria-local.js?v=10', './galeria-local.css?v=4', './vendor/fotos-store.js?v=1', './vendor/fotos-pptx.js?v=3',
-  './croqui-parcelas.js?v=9', './mapa-medir.js?v=5', './notas-local.js?v=5', './croqui-livre.js?v=5', './mapa-inicio.js?v=4', './cores-padrao.css?v=4', './agracta-visual.css?v=6', './croqui-parcelas.css?v=6',
+  './croqui-parcelas.js?v=10', './mapa-medir.js?v=5', './notas-local.js?v=5', './croqui-livre.js?v=5', './mapa-inicio.js?v=5', './cores-padrao.css?v=4', './agracta-visual.css?v=6', './croqui-parcelas.css?v=6',
   './profundidade.css?v=5',
   './aplicacoes-recolhiveis.js?v=1', './protocolo-vivo.css?v=1',
-  './estudo-figuras.js?v=2', './estudo-pagina.js?v=33', './estudo-pagina.css?v=16',
+  './estudo-figuras.js?v=2', './estudo-pagina.js?v=34', './estudo-pagina.css?v=16',
   /* Vista do campo em 3D: carregada sob demanda pelo estudo-pagina.js, nunca
      no index.html. Fica no pre-cache para abrir offline sem pesar o arranque.
      Sem aspas neste comentario: o portao le strings entre aspas como se fossem
@@ -23,23 +23,23 @@ var ASSETS = [
   './campo-3d.js?v=16', './campo-3d.css?v=11', './campo-3d-exportar.js?v=6', './vendor/mp4-muxer.js?v=1', './campo-3d-realista.js?v=5', './vendor/three-agracta.min.js?v=1',
   './vendor/drone-core.js?v=2', './calculadora-drone.js?v=3',
   './', './index.html',
-  './integracoes.css?v=6', './integracoes.js?v=19', './integracoes-fontes.js?v=3', './integracoes-clientes.js?v=3',
-  './vendor/avaliacao-core.js?v=4', './vendor/pendencias-core.js?v=1', './vendor/agenda-core.js?v=1', './vendor/conhecimento-core.js?v=1', './vendor/mascara-core.js?v=5', './vendor/croqui-campo-core.js?v=4', './vendor/fontes-core.js?v=1', './vendor/portal-core.js?v=1',
-  './cliente.html', './cliente.js?v=2',
+  './integracoes.css?v=6', './integracoes.js?v=20', './integracoes-fontes.js?v=4', './integracoes-clientes.js?v=3',
+  './vendor/avaliacao-core.js?v=4', './vendor/pendencias-core.js?v=1', './vendor/agenda-core.js?v=1', './vendor/conhecimento-core.js?v=2', './vendor/mascara-core.js?v=5', './vendor/croqui-campo-core.js?v=4', './vendor/fontes-core.js?v=1', './vendor/portal-core.js?v=1',
+  './cliente.html', './cliente.js?v=3',
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
-  './styles.css?v=45', './theme-2026.css?v=16', './ui-campo.css?v=17', './app.js?v=254',
+  './styles.css?v=46', './theme-2026.css?v=17', './ui-campo.css?v=18', './app.js?v=255',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=3',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './eventos-app.js?v=4', './trilha-formal.js?v=4',
-  './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=1',
+  './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=2',
   './vendor/leaflet.js', './vendor/leaflet.css',
   './vendor/leaflet-rotate.js',
   './vendor/Leaflet.ImageOverlay.Rotated.js',
-  './vendor/quadras-default.js?v=2', './vendor/biocalc-campo-core.js?v=9', './vendor/aplicacao-core.js?v=2', './vendor/nutricao-core.js', './vendor/concordancia-core.js', './vendor/dose-core.js?v=7', './vendor/consumo-core.js', './vendor/protocolo-core.js', './vendor/protocolo-vivo-core.js?v=2', './vendor/versoes-core.js?v=3', './vendor/campo-inteligente-core.js?v=1', './campo-inteligente.js?v=3', './vendor/fotos-notas-core.js?v=1', './vendor/arena-core.js?v=3', './vendor/bioensaio-core.js?v=3', './vendor/armazenamento-core.js?v=1', './vendor/agrofit-core.js?v=2', './vendor/ativos-en-core.js?v=1', './vendor/bbch-core.js?v=2', './vendor/janela-core.js?v=1', './vendor/historico-core.js?v=1', './data/agrofit.json?v=2', './data/agrofit-culturas.json?v=2', './vendor/biocalc-lab-core.js?v=4', './vendor/xlsx.full.min.js', './vendor/jszip.min.js',
+  './vendor/quadras-default.js?v=2', './vendor/biocalc-campo-core.js?v=9', './vendor/aplicacao-core.js?v=2', './vendor/nutricao-core.js', './vendor/concordancia-core.js', './vendor/dose-core.js?v=7', './vendor/consumo-core.js', './vendor/protocolo-core.js', './vendor/protocolo-vivo-core.js?v=2', './vendor/versoes-core.js?v=3', './vendor/campo-inteligente-core.js?v=1', './campo-inteligente.js?v=3', './vendor/fotos-notas-core.js?v=1', './vendor/arena-core.js?v=3', './vendor/bioensaio-core.js?v=4', './vendor/armazenamento-core.js?v=1', './vendor/agrofit-core.js?v=2', './vendor/ativos-en-core.js?v=1', './vendor/bbch-core.js?v=2', './vendor/janela-core.js?v=1', './vendor/historico-core.js?v=1', './data/agrofit.json?v=2', './data/agrofit-culturas.json?v=2', './vendor/biocalc-lab-core.js?v=5', './vendor/xlsx.full.min.js', './vendor/jszip.min.js',
   './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js',
   './vendor/firebase-firestore-compat.js', './firebase-config.js', './firebase-sync.js?v=37',
-  './acesso-horario.js?v=8', './vendor/papeis-core.js?v=1', './papeis-app.js?v=4', './ui-campo.js?v=30', './alvos-catalogo.js?v=2',
-  './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=15', './p2p-sync.js?v=4',
+  './acesso-horario.js?v=8', './vendor/papeis-core.js?v=1', './papeis-app.js?v=5', './ui-campo.js?v=31', './alvos-catalogo.js?v=2',
+  './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=16', './p2p-sync.js?v=4',
   /* Núcleo estatístico auditado + as pranchas de figura do relatório */
   './estatistica.js?v=2', './croqui.html', './prancha.html',
   /* Análise probit da bancada (botão Probit na ficha do laboratório) */

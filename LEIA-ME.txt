@@ -1,3 +1,32 @@
+AGRACTA — SEGUNDO USO COMPLETO (CANDIDATA)     11/12/2026
+OS 72 ACHADOS DO SEGUNDO USO: DADO GRAVADO ERRADO, SESSAO LOCAL, LABORATORIO, RELATORIO E ACABAMENTO
+
+O QUE MUDOU
+- Dados: plantio passa a ser campo de data e e gravado em ISO (o texto antigo e convertido); a forense deixou de acusar toda aplicacao como "anterior ao plantio". Unidade da dose para o motor vem do estudo (CL50 em ppm, nao L/ha). Randomizacao nao se desliga com execucao registrada. Editar estudo depois da 1a aplicacao pede motivo, e a trilha grava de -> para dos tratamentos. Correcao de aplicacao com datas dd/mm/aaaa e motivo uma vez so.
+- Copias de seguranca: abrir o app sem mudanca nao cria copia repetida; as copias importantes nao saem da fila primeiro.
+- Sessao local e papeis: o papel guardado nao vira "tecnico" quando o cadastro vem do cache; Aprovar/Finalizar so para quem pode; acao assinada avisa antes de pedir a senha quando nao ha nuvem. Exportacao sai como agracta-backup-AAAA-MM-DD.json.
+- Integridade: aponta plantio em texto, aplicacao futura ou antes do plantio, amostra de nematologia fora de ordem e mortalidade acumulada que cai (tambem avisada ao salvar a avaliacao). Avaliacao concluida sem assinatura diz isso na lista.
+- Laboratorio: aplicacao de bancada com deposito (sem vento/ceu/bicos); via de exposicao; DIC ou DBC (no DIC o motor nao desconta bloco); "potes"; Probit abre com a ultima leitura do estudo; Nematologia tem pagina propria (fila de amostras com origem e resultado).
+- Relatorio Word/Markdown: "Gerado em" dd/mm/aaaa hh:mm, numeros com virgula e casas fixas, APL n e AV n no lugar de ids, delineamento por extenso, responsavel do historico, previa rotulada, forense e anexo legiveis. O pacote para R continua cru.
+- Dossie e Resultados: previa rotulada (tambem no portal do cliente), eixos com passo redondo, testemunha fora de Produtos, "Atualizado ha" conta avaliacao e aplicacao, inicio pela 1a aplicacao real.
+- Ficha: AUDPC sem a previa, % ctrl e media das subamostras com virgula, cabecalho com a 1a aplicacao real.
+- Prancha: tipo "Praga — dano ou infestacao".
+- prompt() trocado por formulario em desvio, escada de doses, nome de variavel e exclusao de local.
+- Mapa e locais: opcoes legiveis, uma folha por vez (Esc fecha), desfazer na edicao de quadra (toque longo remove vertice; mudanca de geometria com estudo em andamento vai para a trilha), "locais", local sem estudo exclui sem nuvem digitando o nome, Menu agrupa por localidade.
+- Nota de campo: hora, autor, Editar; "Aplicar tratamento" aparece no Hoje. O Hoje nao cobre mais a barra de baixo.
+- Croqui das quadras: plural certo, sem data NDVI inventada, arquivo com o nome do que pinta. Os botoes da ferramenta continuam em portugues de proposito (so a folha muda de idioma).
+
+VERSOES
+app.js?v=255, integracoes.js?v=20, estudo-pagina.js?v=34, integracoes-fontes.js?v=4, cliente.js?v=3, conhecimento-canonico.js?v=2, croqui-parcelas.js?v=10, mapa-inicio.js?v=5, papeis-app.js?v=5, protocolo-avaliacoes.js?v=5, protocolo-menu.js?v=7, runtime-status.js?v=3, agroapi.js?v=3, ui-campo.js?v=31, ui-campo.css?v=18, styles.css?v=46, theme-2026.css?v=17, interface-neutra.css?v=11, vendor/conhecimento-core.js?v=2, vendor/relatorio-core.js?v=4, vendor/relatorio-docx.js?v=2, vendor/bioensaio-core.js?v=4, vendor/biocalc-lab-core.js?v=5, probit.js?v=2, probit.css?v=5, estatistica app.js?v=bioensaio-auditoria-25 (bioensaio-v67-interface), pwa-update.js?v=16, sw.js?v=415, agracta-app-v415.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novos testes: tests/test_uso2_dados.js, test_uso2_sessao.js, test_uso2_laboratorio.js, test_uso2_textos.js, test_uso2_visual.js.
+- MOTOR_CALCULO mudou (agracta-22): os calculos guardados recalculam uma vez.
+- Plantio antigo em texto ("28/10/2026") e convertido para ISO na leitura; confira um estudo antigo na Verificacao de integridade.
+- Nao altera Firestore nem regras. Notas de campo novas ganham criadoHora, autor e, ao editar, editadoEm/editadoPor.
+
+----------------------------------------------------------------
+
 AGRACTA — ACABAMENTO (CANDIDATA)     09/12/2026
 DOSE COM UNIDADE, DELINEAMENTO POR EXTENSO, ROTULOS SEM CHAVE INTERNA E MENOS CASAS DECIMAIS
 

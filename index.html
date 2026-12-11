@@ -14,8 +14,8 @@
      no <html> fica para a regra de CSS que só deva valer no iPhone/iPad. -->
 <script>(function(){try{var n=navigator,ios=/iP(hone|od|ad)/.test(n.userAgent||'')||(n.platform==='MacIntel'&&n.maxTouchPoints>1);if(!ios)return;document.documentElement.classList.add('ios');var m=document.querySelector('meta[name="viewport"]');if(m&&!/maximum-scale/.test(m.content))m.content+=', maximum-scale=1';}catch(e){}})();</script>
 <title>Agracta</title>
-<script src="runtime-status.js?v=2"></script>
-<link rel="stylesheet" href="styles.css?v=45">
+<script src="runtime-status.js?v=3"></script>
+<link rel="stylesheet" href="styles.css?v=46">
 <link rel="stylesheet" href="integracoes.css?v=6">
 <link rel="stylesheet" href="estudo-pagina.css?v=16">
 <link rel="stylesheet" href="croqui-parcelas.css?v=6">
@@ -33,8 +33,8 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 </style>
 <script>document.documentElement.classList.add('pre-auth');try{if(localStorage.getItem('agracta-theme')!=='dark'){document.documentElement.classList.add('light');}else{document.addEventListener('DOMContentLoaded',function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content='#151619';});}}catch(e){document.documentElement.classList.add('light');}</script>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="theme-2026.css?v=16">
-<link rel="stylesheet" href="ui-campo.css?v=17">
+<link rel="stylesheet" href="theme-2026.css?v=17">
+<link rel="stylesheet" href="ui-campo.css?v=18">
 <link rel="stylesheet" href="satelites.css?v=4">
 <link rel="stylesheet" href="agroapi.css?v=3">
 <link rel="stylesheet" href="profundidade.css?v=5">
@@ -50,7 +50,7 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
      O icon-192 é transparente e virava traço cinza num quadrado preto. Este é
      opaco, no fundo do app, no tamanho que o iPhone usa (180). -->
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
-<link rel="stylesheet" href="interface-neutra.css?v=10">
+<link rel="stylesheet" href="interface-neutra.css?v=11">
 <link rel="stylesheet" href="clima-pagina.css?v=7">
 <link rel="stylesheet" href="tipografia.css?v=4">
 </head>
@@ -156,14 +156,14 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 <script src="vendor/versoes-core.js?v=3"></script>
 <script src="vendor/fotos-notas-core.js?v=1"></script>
 <script src="vendor/arena-core.js?v=3"></script>
-<script src="vendor/bioensaio-core.js?v=3"></script>
+<script src="vendor/bioensaio-core.js?v=4"></script>
 <script src="vendor/armazenamento-core.js?v=1"></script>
 <script src="vendor/agrofit-core.js?v=2"></script>
 <script src="vendor/ativos-en-core.js?v=1"></script>
 <script src="vendor/bbch-core.js?v=2"></script>
 <script src="vendor/janela-core.js?v=1"></script>
 <script src="vendor/historico-core.js?v=1"></script>
-<script src="vendor/conhecimento-core.js?v=1"></script>
+<script src="vendor/conhecimento-core.js?v=2"></script>
 <script src="vendor/protocolo-avaliacao-core.js?v=1"></script>
 <script src="vendor/avaliacao-core.js?v=4"></script>
 <script src="vendor/pendencias-core.js?v=1"></script>
@@ -172,17 +172,17 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 <script src="vendor/croqui-campo-core.js?v=4"></script>
 <script src="vendor/fontes-core.js?v=1"></script>
 <script src="vendor/portal-core.js?v=1"></script>
-<script src="vendor/biocalc-lab-core.js?v=4"></script>
+<script src="vendor/biocalc-lab-core.js?v=5"></script>
 <script>window.LF=window.L;/* Leaflet alias: o app reusa 'L' para rótulos */</script>
 <script src="alvos-catalogo.js?v=2"></script>
-<script src="app.js?v=254"></script>
+<script src="app.js?v=255"></script>
 <script src="aplicacoes-recolhiveis.js?v=1"></script>
 <link rel="stylesheet" href="protocolo-vivo.css?v=1">
 <link rel="stylesheet" href="protocolo-avaliacoes.css?v=2">
 <link rel="stylesheet" href="cores-padrao.css?v=4">
 <link rel="stylesheet" href="agracta-visual.css?v=6">
-<script src="protocolo-avaliacoes.js?v=4"></script>
-<script src="protocolo-menu.js?v=6"></script>
+<script src="protocolo-avaliacoes.js?v=5"></script>
+<script src="protocolo-menu.js?v=7"></script>
 <script src="vendor/observacao-core.js?v=1"></script>
 <script src="vendor/eventos-core.js?v=3"></script>
 <script src="vendor/assinatura-core.js?v=2"></script>
@@ -201,33 +201,33 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 <!-- Camadas de 2027: controle de horário de acesso e a nova casca de uso
      (gaveta única + faixa de datas). Carregam por último e sobrepõem o legado. -->
 <script src="acesso-horario.js?v=8"></script>
-<script src="papeis-app.js?v=4"></script>
-<script src="ui-campo.js?v=30"></script>
+<script src="papeis-app.js?v=5"></script>
+<script src="ui-campo.js?v=31"></script>
 <script src="vendor/satelites-core.js?v=2"></script>
 <script src="satelites.js?v=3"></script>
-<script src="integracoes.js?v=19"></script>
-<script src="conhecimento-canonico.js?v=1"></script>
+<script src="integracoes.js?v=20"></script>
+<script src="conhecimento-canonico.js?v=2"></script>
 <script src="estudo-figuras.js?v=2"></script>
-<script src="estudo-pagina.js?v=33"></script>
+<script src="estudo-pagina.js?v=34"></script>
 <script src="galeria-fotos.js?v=10"></script>
 <script src="vendor/fotos-core.js?v=3"></script>
 <script src="vendor/fotos-store.js?v=1"></script>
 <script src="fotos-estudo.js?v=4"></script>
 <script src="vendor/colonia-core.js?v=1"></script>
 <script src="colonia-medida.js?v=3"></script>
-<script src="croqui-parcelas.js?v=9"></script>
+<script src="croqui-parcelas.js?v=10"></script>
 <script src="mapa-medir.js?v=5"></script>
 <script src="notas-local.js?v=5"></script>
 <script src="croqui-livre.js?v=5"></script>
-<script src="mapa-inicio.js?v=4"></script>
+<script src="mapa-inicio.js?v=5"></script>
 <script src="relatorio-estudo.js?v=2"></script>
-<script src="integracoes-fontes.js?v=3"></script>
+<script src="integracoes-fontes.js?v=4"></script>
 <script src="integracoes-clientes.js?v=3"></script>
 <script src="clima-pagina.js?v=4"></script>
 <script src="vendor/agroapi-core.js?v=1"></script>
-<script src="agroapi.js?v=2"></script>
+<script src="agroapi.js?v=3"></script>
 <!-- iPhone: devolve a página ao lugar quando o iOS a deixa deslocada (teclado, girar). -->
 <script src="iphone.js?v=1"></script>
-<script src="pwa-update.js?v=15"></script>
+<script src="pwa-update.js?v=16"></script>
 </body>
 </html>
