@@ -7,6 +7,17 @@ function option(value,label,current){return '<option value="'+esc(value)+'"'+(va
 function campo(label,html){return '<label class="pa-campo">'+label+html+'</label>';}
 function input(k,v,type){return '<input data-pa="'+k+'" type="'+(type||'text')+'" value="'+esc(v==null?'':String(v))+'">';}
 function estudo(){return data[ctx.qid].estudos.find(function(s){return s.id===ctx.sid;});}
+/* Datas na tela em dd/mm/aaaa; guardadas em ISO. A tela pedia AAAA-MM-DD e a
+   revisão listava "2026-12-09, 2026-12-16…" (uso 2, #24). */
+function br(d){d=String(d||'');return /^\d{4}-\d{2}-\d{2}/.test(d)?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):d;}
+function iso(t){t=String(t||'').trim();var m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);return t;}
+/* Tipo pelo nome: "(%)" começava como "número" e a pessoa precisava lembrar de trocar. */
+function tipoPeloNome(n){n=String(n||'');
+ if(/n\s*\/\s*N|mortos\s*\/|raz[aã]o/i.test(n))return 'razao';
+ if(/%|porcent/i.test(n))return 'pct';
+ if(/^n[ºo°.]|\bn[ºo°]\s|contagem|n[uú]mero de/i.test(n))return 'contagem';
+ if(/\bnota\b|escala/i.test(n))return 'escala';
+ return 'numero';}
 w.openProtocoloAvaliacoes=function(qid,sid){
  var s=(data[qid].estudos||[]).find(function(s){return s.id===sid;});if(!s||estudoFinalizado(s))return;
  var p=copy(s.avaliacaoProtocolo||{variaveis:[]}),seen={};p.variaveis.forEach(function(r){seen[r.nome]=true;});
@@ -32,7 +43,7 @@ function render(){
   h+=campo('N padrão (razão n/N)',input('N',c.N||0,'number'));
   h+='<div>Aplicável aos tratamentos:</div>';
   s.tratamentos.forEach(function(t){h+='<label class="pa-check"><input type="checkbox" data-trat="'+esc(t.id)+'"'+((c.naTratamentos||[]).indexOf(t.id)<0?' checked':'')+'> '+esc(t.id)+'</label>';});
-  h+=campo('Datas específicas (AAAA-MM-DD, separadas por vírgula; vazio = todas)',input('datas',(r.datas||[]).join(', ')));
+  h+=campo('Datas específicas (dd/mm/aaaa, separadas por vírgula; vazio = todas)',input('datas',(r.datas||[]).map(br).join(', ')));
   h+=campo('Cálculo de controle','<select data-pa="calculoControle">'+option('nenhum','Somente resultados e médias',c.calculoControle||'nenhum')+option('auto','Eficácia / redução frente à referência',c.calculoControle)+'</select>');
   h+=campo('Referência do cálculo','<select data-pa="referencia">'+option('','Selecione',c.referencia)+s.tratamentos.map(function(t){return option(t.id,t.id+' · '+t.produto,c.referencia);}).join('')+'</select>');
   h+=campo('Sentido','<select data-pa="sentido">'+option('menor','Menor resultado é melhor',c.sentido||'menor')+option('maior','Maior resultado é melhor',c.sentido)+'</select>');
@@ -41,7 +52,7 @@ function render(){
   h+=campo('Resumo da escala','<select data-pa="escalaModo">'+option('nota','Manter notas (sem conversão percentual)',c.escalaModo||'indice')+option('indice','Índice percentual (McKinney)',c.escalaModo||'indice')+'</select>');
   h+=campo('Uma nota e descrição por linha','<textarea data-pa="escalaLegenda" placeholder="0 — normal&#10;1 — atividade reduzida">'+esc(c.escalaLegenda||c.escalaNome||'')+'</textarea>')+'</details></fieldset>';
  });
- h+='</div><button type="button" data-action="add">+ Variável</button><h3>Aplicar alterações</h3><p>Novas avaliações usarão estas regras. Selecione explicitamente quais avaliações existentes atualizar. Leituras preenchidas e assinaturas são protegidas.</p>';
+ h+='</div><div class="pa-nova"><input id="paNovaVar" type="text" placeholder="Nome da nova variável, ex.: Plantas com dano (%)"><button type="button" data-action="add">+ Variável</button></div><h3>Aplicar alterações</h3><p>Novas avaliações usarão estas regras. Selecione explicitamente quais avaliações existentes atualizar. Leituras preenchidas e assinaturas são protegidas.</p>';
  /* "AV 1 · 25/11/2026", não "2026-11-25 · auto_2026-11-25": o id é chave interna */
  (s.avaliacoes||[]).slice().sort(function(a,b){return String(a.data||'').localeCompare(String(b.data||''));}).forEach(function(a,i){var d=String(a.data||''),br=/^\d{4}-\d{2}-\d{2}/.test(d)?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):d,extra=a.momento?String(a.momento.valor)+' '+a.momento.unidade:(a.tipo||'');h+='<label class="pa-check"><input type="checkbox" data-av="'+esc(a.id)+'"'+(ctx.ids.indexOf(a.id)>=0?' checked':'')+'> AV '+(i+1)+' · '+esc(br)+(extra?' · '+esc(extra):'')+'</label>';});
  h+=campo('Motivo da alteração', '<textarea id="paMotivo">'+esc(ctx.motivo)+'</textarea>');
@@ -53,7 +64,7 @@ function ler(){
  Array.from(d.querySelectorAll('[data-role]')).forEach(function(x){ctx.roles[x.dataset.role]=x.value;});
  ctx.ids=Array.from(d.querySelectorAll('[data-av]:checked')).map(function(x){return x.dataset.av;});ctx.motivo=d.querySelector('#paMotivo').value;
  ctx.p.variaveis.forEach(function(r,i){var el=d.querySelector('[data-rule="'+i+'"]'),get=function(k){return el.querySelector('[data-pa="'+k+'"]').value;};
- r.tipo=get('tipo');r.datas=get('datas').split(',').map(function(x){return x.trim();}).filter(Boolean);
+ r.tipo=get('tipo');r.datas=get('datas').split(/[,;]/).map(iso).filter(Boolean);
  r.cfg=Object.assign({},r.cfg,{sub:Math.max(1,Number(get('sub'))||1),N:Math.max(0,Number(get('N'))||0),calculoControle:get('calculoControle'),referencia:get('referencia'),sentido:get('sentido'),escalaMin:Number(get('escalaMin')),escalaMax:Number(get('escalaMax')),escalaModo:get('escalaModo'),escalaLegenda:get('escalaLegenda').trim(),naTratamentos:Array.from(el.querySelectorAll('[data-trat]')).filter(function(x){return !x.checked;}).map(function(x){return x.dataset.trat;})});
  });return d;
 }
@@ -78,8 +89,8 @@ function salvar(){
 }
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-action]'),d=document.getElementById('paModal');if(!b||!d||!d.contains(b))return;
  try{if(b.dataset.action==='close')d.close();
- else if(b.dataset.action==='add'){ler();var nome=prompt('Nome da variável:');if(nome&&nome.trim()){ctx.p.variaveis.push({nome:nome.trim(),tipo:'numero',cfg:{calculoControle:'nenhum',escalaModo:'nota'}});render();}}
- else if(b.dataset.action==='review'){var x=preparar();d.querySelector('#paReview').textContent='Serão atualizadas '+x.ids.length+' avaliações existentes ('+x.mudancas.map(function(m){return m.av.data;}).join(', ')+') e as regras para novas avaliações. Nenhuma leitura será alterada.';var btn=document.createElement('button');btn.textContent='Confirmar e salvar protocolo';btn.dataset.action='save';d.querySelector('#paReview').appendChild(btn);}
+ else if(b.dataset.action==='add'){ler();var _in=d.querySelector('#paNovaVar'),nome=_in?_in.value:'';if(!nome||!nome.trim()){var _e=d.querySelector('#paErro');if(_e)_e.textContent='Escreva o nome da variável ao lado do botão.';if(_in)_in.focus();}else{ctx.p.variaveis.push({nome:nome.trim(),tipo:tipoPeloNome(nome),cfg:{calculoControle:'nenhum',escalaModo:'nota'}});render();}}
+ else if(b.dataset.action==='review'){var x=preparar();d.querySelector('#paReview').textContent='Serão atualizadas '+x.ids.length+' avaliações existentes ('+x.mudancas.map(function(m){return br(m.av.data);}).join(', ')+') e as regras para novas avaliações. Nenhuma leitura será alterada.';var btn=document.createElement('button');btn.textContent='Confirmar e salvar protocolo';btn.dataset.action='save';d.querySelector('#paReview').appendChild(btn);}
  else if(b.dataset.action==='save')salvar();
  }catch(e){d.querySelector('#paErro').textContent=e.message;}
 });

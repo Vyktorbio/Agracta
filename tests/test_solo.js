@@ -87,7 +87,7 @@ var fontes=['soloDaQuadra','soloObservado','_soloGeom','_soloChaveCoord','_soloL
   'soloObsHtml','soloSalvarObservado','soloCancelarObservado','_soloVal','_soloDataBR',
   '_soloOrdemDe','_croquiSolo',
   '_soloRecorteInicial','soloLayerAtiva','soloRecorteAtivo','soloSetRecorte','soloSetOpacidade','soloLimpar',
-  '_soloMapaFalhou','_soloMapaLegendaCss','soloMapaLegendaAlternar',
+  '_msgRede','_soloMapaFalhou','_soloMapaLegendaCss','soloMapaLegendaAlternar',
   'soloMapaLegendaEsconder','soloMapaLegendaMostrar',
   'soloCarregarMapa','soloOnMove','soloBindMove','toggleSoloLayer',
   '_soloSet','soloAnalises','soloAnaliseAtual',

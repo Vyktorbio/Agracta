@@ -436,7 +436,8 @@
         if(typeof navigator !== 'undefined' && navigator.onLine === false)
           ndviStatus('Sem conexão com a internet no momento.', 'err');
         else
-          ndviStatus('Servidor de imagens dormindo — acordando, tente de novo em ~1 min.', 'err');
+          /* sem resposta não prova servidor dormindo: pode ser a rede caindo */
+          ndviStatus('Não consegui falar com o servidor de imagens. Sem internet, tente quando houver sinal; com sinal, ele pode estar acordando — tente de novo em ~1 min.', 'err');
       });
   }
 

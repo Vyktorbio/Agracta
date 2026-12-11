@@ -6413,12 +6413,12 @@ function buildStudyRecord(qid,s){
         var isT=(t.id===_test), line=v+'\t'+t.id+_papelMarca(s,t.id);
         _avsR.forEach(function(a,ai){
           var mm=_meansAv[ai], mv=mm[t.id]&&mm[t.id][v], tm=mm[_test]&&mm[_test][v];
-          var cell=(mv!=null?String(_r1(mv)):'');
-          if(!isT){ var _c=_avEficacia(s,a,v,t.id,tm,mv); if(_c!=null) cell+=' ('+_r1(_c)+'%)'; }
+          var cell=(mv!=null?String(_r1t(mv)):'');
+          if(!isT){ var _c=_avEficacia(s,a,v,t.id,tm,mv); if(_c!=null) cell+=' ('+_r1t(_c)+'%)'; }
           line+='\t'+cell;
         });
         var au=_audpc(v,t.id), tau=_audpc(v,_test), ac=(au!=null?String(Math.round(au)):'');
-        if(!isT && tau!=null && tau>0 && au!=null) ac+=' ('+_r1((tau-au)/tau*100)+'%)';
+        if(!isT && tau!=null && tau>0 && au!=null) ac+=' ('+_r1t((tau-au)/tau*100)+'%)';
         line+='\t'+ac;
         L.push(line);
       });
@@ -6434,19 +6434,19 @@ function buildStudyRecord(qid,s){
         L.push('');
         var _pvT=false; try{ _pvT=_avEhPrevia(s,a); }catch(e){}
         if(be){
-          L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\t'+(be.metodo||'comparação')+(be.p!=null?'\tp='+(be.p<0.001?'<0,001':_r1(be.p)):'')+(be.tipo?'\t'+be.tipo:'')+(be.transform?'\ttransf: '+be.transform:'')+'\t(motor BioEstat)'+(_pvT?'\t'+_statPreviaTxt(be.p):''));
+          L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\t'+(be.metodo||'comparação')+(be.p!=null?'\tp='+(be.p<0.001?'<0,001':_r1t(be.p)):'')+(be.tipo?'\t'+be.tipo:'')+(be.transform?'\ttransf: '+be.transform:'')+'\t(motor BioEstat)'+(_pvT?'\t'+_statPreviaTxt(be.p):''));
           L.push('Trat\tProduto\tMedia\tGrupo');
-          (be.order||[]).forEach(function(tid){ var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{}; var mv=be.vals&&be.vals[tid]; L.push(tid+_papelMarca(s,tid)+'\t'+(t.produto||'')+'\t'+(mv!=null?_r1(mv):'')+'\t'+(_pvT?'':(be.letras[tid]||''))); });
+          (be.order||[]).forEach(function(tid){ var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{}; var mv=be.vals&&be.vals[tid]; L.push(tid+_papelMarca(s,tid)+'\t'+(t.produto||'')+'\t'+(mv!=null?_r1t(mv):'')+'\t'+(_pvT?'':(be.letras[tid]||''))); });
           return;
         }
         var st=(typeof statDBC==='function')?statDBC(s,a,v):null;
         if(!st){ L.push(v+' — '+(isoToBR(a.data)||'')+'\t(insuficiente ou desbalanceado p/ ANOVA)'); return; }
         if(st.semResiduo){ L.push(v+' — '+(isoToBR(a.data)||'')+'\tsem variacao residual: teste F nao calculavel'); }
-        else L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\tF='+_r1(st.F)+'\tp='+(st.p<0.001?'<0,001':_r1(st.p))+'\tCV='+_r1(st.cv)+'%\t'+(_pvT?_statPreviaTxt(st.p):(st.sig?'significativo':'ns'))+'\t(ANOVA-DBC rapida — motor nao rodou)');
+        else L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\tF='+_r1t(st.F)+'\tp='+(st.p<0.001?'<0,001':_r1t(st.p))+'\tCV='+_r1t(st.cv)+'%\t'+(_pvT?_statPreviaTxt(st.p):(st.sig?'significativo':'ns'))+'\t(ANOVA-DBC rapida — motor nao rodou)');
         L.push('Trat\tProduto\tMedia\tLetra');
         (st.order||(s.tratamentos||[]).map(function(t){return t.id;})).forEach(function(tid){
           var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{};
-          L.push(tid+_papelMarca(s,tid)+'\t'+(t.produto||'')+'\t'+_r1(st.tMean[tid])+'\t'+(_pvT?'':(st.letras[tid]||'')));
+          L.push(tid+_papelMarca(s,tid)+'\t'+(t.produto||'')+'\t'+_r1t(st.tMean[tid])+'\t'+(_pvT?'':(st.letras[tid]||'')));
         });
       });
     });
@@ -6540,9 +6540,9 @@ function buildStudyModelo(qid, s, opts){
       if(letra) put(r,c0+7, letra);
     });
     if(!paraColar){ var rf=15+trats.length;
-      if(be){ lbl(rf,c0,(be.metodo||'comparação')+(be.p!=null?('  p='+(be.p<0.001?'<0,001':_r1(be.p))+(be.p<0.05?'  *':'  ns')):'')+'  · motor BioEstat'); }
+      if(be){ lbl(rf,c0,(be.metodo||'comparação')+(be.p!=null?('  p='+(be.p<0.001?'<0,001':_r1t(be.p))+(be.p<0.05?'  *':'  ns')):'')+'  · motor BioEstat'); }
       else if(st && st.semResiduo){ lbl(rf,c0,'Sem variação residual — teste F não calculável. '+st.semResiduo); }
-      else if(st){ lbl(rf,c0,'F='+_r1(st.F)+'  p='+(st.p<0.001?'<0,001':_r1(st.p))+'  CV='+_r1(st.cv)+'%'+(st.sig?'  *':'  ns')+'  · ANOVA-DBC rápida'); }
+      else if(st){ lbl(rf,c0,'F='+_r1t(st.F)+'  p='+(st.p<0.001?'<0,001':_r1t(st.p))+'  CV='+_r1t(st.cv)+'%'+(st.sig?'  *':'  ns')+'  · ANOVA-DBC rápida'); }
     }
   }); });
   /* CÁLCULO DE APLICAÇÃO (motor BioCalculo) — calda/produto por tratamento. Só no download/cópia
@@ -8695,7 +8695,11 @@ function _studyWorkflow(qid,study){
   var execucao={id:'execucao',label:'Aplicação',anchor:'study-stage-execucao',state:feitas>=nap?'complete':(feitas?'active':(study.dataInicio?'ready':'pending')),detail:feitas+' de '+nap+' registrada'+(nap===1?'':'s')};
   var avs=study.avaliacoes||[], progresso=AvaliacaoCore.estudo(study), avFeitas=progresso.concluidas;
   var avaliacoes={id:'avaliacoes',label:'Avaliações',anchor:'study-stage-avaliacoes',state:!avs.length?'pending':(progresso.complete?'complete':(progresso.started?'active':'ready')),detail:avFeitas+' de '+avs.length+' concluídas'+(progresso.parciais?' · '+progresso.parciais+' parciais':'')};
-  var jobs=(typeof _bioestatJobs==='function')?_bioestatJobs(qid,study):[], c=_bioAutoCache[qid+'|'+study.id], rr=c&&c.results||{};
+  var jobs=(typeof _bioestatJobs==='function')?_bioestatJobs(qid,study):[], c=_bioAutoCache[qid+'|'+study.id];
+  /* Resultado de outra assinatura (dados mudaram depois do cálculo) não conta
+     como pronto; e o que acabou de chegar conta, sem depender de reabrir. */
+  try{ if(c&&c.sig!==_bioestatSignature(study)) c=null; }catch(e){}
+  var rr=c&&c.results||{};
   var jobsF=(typeof _bioestatJobsForense==='function')?_bioestatJobsForense(qid,study,jobs):[];
   var anaDone=jobs.length>0&&jobs.every(function(j){return !!rr[j.jobKey];}), forDone=jobsF.length>0&&jobsF.every(function(j){return !!rr[j.jobKey];});
   var anaErr=jobs.some(function(j){return rr[j.jobKey]&&rr[j.jobKey].ok===false;}), forErr=jobsF.some(function(j){return rr[j.jobKey]&&rr[j.jobKey].ok===false;});
@@ -15560,8 +15564,12 @@ function openStudyDetail(qid,sid){
   h+= isQuadraLab(qid)
     ? '<div class="sd-meta-item"><span class="sd-meta-lbl">Laboratório</span><span>'+esc(quadraLabTipo(qid)||"—")+'</span></div>'
     : '<div class="sd-meta-item"><span class="sd-meta-lbl">Cultura do estudo</span><span>'+esc(studyCrop||"—")+(studyVar?" · "+esc(studyVar):"")+'</span></div>';
-  if(study.dataInicio){
-    h+='<div class="sd-meta-item"><span class="sd-meta-lbl">1ª aplicação</span><span>'+esc(isoToBR(study.dataInicio))+'</span></div>';
+  /* A data REAL da 1ª aplicação manda; a planejada só aparece enquanto não há
+     registro (e dita como prevista). Antes o cabeçalho mostrava a planejada
+     mesmo com a APL 1 registrada em outro dia. */
+  var _apl1=(study.aplicacoes||[]).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort()[0]||'';
+  if(_apl1||study.dataInicio){
+    h+='<div class="sd-meta-item"><span class="sd-meta-lbl">1ª aplicação</span><span>'+esc(isoToBR(_apl1||study.dataInicio))+(_apl1?'':' <small>(prevista)</small>')+'</span></div>';
   }
   h+='<div class="sd-meta-item"><span class="sd-meta-lbl">Delineamento</span><span>'+study.tratamentos.length+' trat. × '+study.numRepeticoes+' rep. = '+(study.tratamentos.length*study.numRepeticoes)+(isQuadraLab(qid)?' potes':' parcelas')+(study.randomizado?' · randomizado':'')+'</span></div>';
   if(study.numAplicacoes>1){
@@ -17405,24 +17413,35 @@ function seEscadaAbrir(){
   try{ _seSyncTudo(); }catch(e){}
   var lista=itensLista();
   if(!lista.length){ alert('Cadastre um item no banco antes de montar a escada.\n\nMenu → Dados → Banco de itens.'); return; }
-  var q=prompt('Escada de doses — qual item?\n\n'+lista.map(function(x,n){ return (n+1)+'. '+(x.nome||x.id); }).join('\n'));
-  if(q==null) return;
-  var n=parseInt(String(q).trim(),10);
-  var it=(n>=1&&n<=lista.length)?lista[n-1]:null;
-  if(!it){ alert('Digite o número do item da lista.'); return; }
-  var ref=prompt('Dose de referência (o 1×)?\n\nEx.: 0,8 L/ha');
-  if(ref==null) return;
-  var v=_calcNum(ref), u=String(ref).replace(/[\d.,\s]/g,'').trim()||'L/ha';
+  /* Um formulário só, no lugar de quatro prompt() — e a dose de referência é
+     conferida: "25, 50, 100" virava 25,5 L/ha sem aviso, e a escada saía em
+     L/ha num estudo que declara mL/ha (uso 2, #23). */
   var UN=(window.DoseCore&&DoseCore.UNIDADES)||{};
-  if(!UN[u]) u='L/ha';
-  var ms=prompt('Múltiplos, separados por vírgula.\n\nPadrão: 0,25 · 0,5 · 1 · 2','0.25, 0.5, 1, 2');
-  if(ms==null) return;
-  var mult=String(ms).split(/[;,]/).map(function(x){ return Number(String(x).trim().replace(',','.')); }).filter(function(x){ return isFinite(x)&&x>0; });
-  var comT=confirm('Incluir testemunha sem aplicação?\n\nEla é o zero da escada — um ensaio de dose-resposta sem o zero não tem de onde partir.');
-  var r=tratEscadaCriar(workingStudy, it.id, v, u, mult, {comTestemunha:comT});
-  if(r.erro){ alert(r.erro); return; }
-  if(typeof _stxToast==='function') _stxToast('✓ '+r.criados.length+' tratamento(s) criados');
-  renderStudyEditModal();
+  var uEst=(workingStudy&&workingStudy.doseUnidade&&UN[workingStudy.doseUnidade])?workingStudy.doseUnidade:'';
+  _formulario({titulo:'Escada de doses', sub:'Cria um tratamento por múltiplo da dose de referência, todos com o mesmo item.', ok:'Criar tratamentos',
+    campos:[{id:'item', rotulo:'Item', tipo:'select', obrigatorio:true, opcoes:lista.map(function(x){ return [x.id, x.nome||x.id]; })},
+            {id:'ref', rotulo:'Dose de referência (o 1×)', obrigatorio:true, placeholder:uEst?('ex.: 800 '+uEst):'ex.: 0,8 L/ha',
+             dica:uEst?('Uma dose só. Sem unidade, vale a do estudo: '+uEst+'.'):'Uma dose só, com a unidade (L/ha, mL/ha, g/ha, kg/ha…).'},
+            {id:'mult', rotulo:'Múltiplos', obrigatorio:true, valor:'0,25; 0,5; 1; 2', dica:'Separados por ponto e vírgula.'},
+            {id:'test', rotulo:'Testemunha sem aplicação', tipo:'select', valor:'sim', opcoes:[['sim','Incluir — é o zero da escada'],['nao','Não incluir']]}]},
+    function(v){
+      var ref=String(v.ref||'').trim();
+      var nums=ref.match(/\d+(?:[.,]\d+)*/g)||[];
+      if(nums.length!==1 || /[;]|\d\s*,\s+\d/.test(ref)) return 'A dose de referência é UMA dose (o 1×). As outras saem dos múltiplos.';
+      var val=_calcNum(nums[0]), u=ref.replace(nums[0],'').trim();
+      if(!(val>0)) return 'Dose de referência inválida.';
+      if(!u) u=uEst||'';
+      if(!u) return 'Escreva a unidade da dose (ex.: 0,8 L/ha).';
+      if(!UN[u]) return 'Unidade "'+u+'" não reconhecida. Use L/ha, mL/ha, g/ha, kg/ha…';
+      if(uEst && u!==uEst) return 'O estudo declara as doses em '+uEst+'. Escreva a referência em '+uEst+' para não misturar unidades.';
+      var mult=String(v.mult).split(/[;]|,\s+/).map(function(x){ return Number(String(x).trim().replace(',','.')); }).filter(function(x){ return isFinite(x)&&x>0; });
+      if(!mult.length) return 'Informe ao menos um múltiplo, ex.: 0,5; 1; 2.';
+      var r=tratEscadaCriar(workingStudy, v.item, val, u, mult, {comTestemunha:v.test!=='nao'});
+      if(r.erro) return r.erro;
+      if(typeof _stxToast==='function') _stxToast('✓ '+r.criados.length+' tratamento(s) criados');
+      renderStudyEditModal();
+      return '';
+    });
 }
 
 /* Ligar/desligar o item do tratamento. Redesenha porque a lista de doses muda com o
@@ -18984,14 +19003,14 @@ function _avRefreshDer(){
   Array.prototype.forEach.call(w.querySelectorAll('.av-der'), function(el){
     var k=el.getAttribute('data-dt'), v=el.getAttribute('data-dv'); if(!k||!v) return;
     var val=(_avGrid.notas[k]&&_avGrid.notas[k][v]!=null)?String(_avGrid.notas[k][v]):'';
-    el.textContent=(val===''?'—':val+_avDerSuf(_avCfg(_avGrid,v)));
+    el.textContent=(val===''?'—':_vBR(val)+_avDerSuf(_avCfg(_avGrid,v)));
     el.classList.toggle('vazio', val==='');
   });
   Array.prototype.forEach.call(w.querySelectorAll('.av-subbtn'), function(el){
     var k=el.getAttribute('data-dt'), v=el.getAttribute('data-dv'); if(!k||!v) return;
     var cfg=_avCfg(_avGrid,v), val=(_avGrid.notas[k]&&_avGrid.notas[k][v]!=null)?String(_avGrid.notas[k][v]):'';
     var ch=_avSubCheias((_avGrid.bruto[k]||{})[v]);
-    el.innerHTML=(val===''?'—':esc(val))+'<small>'+ch+'/'+cfg.sub+'</small>';
+    el.innerHTML=(val===''?'—':esc(_vBR(val)))+'<small>'+ch+'/'+cfg.sub+'</small>';
     el.classList.toggle('cheia', ch>=cfg.sub);
   });
 }
@@ -19102,15 +19121,15 @@ function _avCellHtml(rw,v){
       '<input class="av-cell av-cell-sm" data-t="'+k+'" data-v="'+ev+'" data-b="n" value="'+esc(nv)+'" inputmode="numeric" onblur="avValidateCell(this)">'+
       '<span class="av-sep">/</span>'+
       '<input class="av-cell av-cell-sm" data-t="'+k+'" data-v="'+ev+'" data-b="N" value="'+esc(Nv)+'" inputmode="numeric" onblur="avValidateCell(this)">'+
-      '</div><div class="av-der'+(val===''?' vazio':'')+'" data-dt="'+k+'" data-dv="'+ev+'">'+(val===''?'—':esc(val)+_avDerSuf(cfg))+'</div>';
+      '</div><div class="av-der'+(val===''?' vazio':'')+'" data-dt="'+k+'" data-dv="'+ev+'">'+(val===''?'—':esc(_vBR(val))+_avDerSuf(cfg))+'</div>';
   } else if(cfg.sub>1){
     var celS=(_avGrid.bruto[rw.key]||{})[v]||{}, ch=_avSubCheias(celS);
     return '<button type="button" class="av-subbtn'+(ch>=cfg.sub?' cheia':'')+'" data-dt="'+k+'" data-dv="'+ev+'" onclick="avOpenSub(\''+k+'\',\''+ev.replace(/\\/g,"\\\\").replace(/'/g,"\\'")+'\')">'+
-      (val===''?'—':esc(val))+'<small>'+ch+'/'+cfg.sub+'</small></button>';
+      (val===''?'—':esc(_vBR(val)))+'<small>'+ch+'/'+cfg.sub+'</small></button>';
   } else if(cfg.tipo==='escala'){
     var celE=(_avGrid.bruto[rw.key]||{})[v]||{}, e0=((celE.sub||[])[0]);
     return '<input class="av-cell" data-t="'+k+'" data-v="'+ev+'" data-b="s0" value="'+esc(e0==null?'':e0)+'" inputmode="numeric" placeholder="'+(cfg.escalaMin||0)+'–'+cfg.escalaMax+'" onblur="avValidateCell(this)">'+
-      '<div class="av-der'+(val===''?' vazio':'')+'" data-dt="'+k+'" data-dv="'+ev+'">'+(val===''?'—':esc(val)+_avDerSuf(cfg))+'</div>';
+      '<div class="av-der'+(val===''?' vazio':'')+'" data-dt="'+k+'" data-dv="'+ev+'">'+(val===''?'—':esc(_vBR(val))+_avDerSuf(cfg))+'</div>';
   } else if(cfg.tipo==='contagem'){
     return '<div class="av-cellwrap"><button type="button" class="av-step" onclick="avBump(this,-1)">−</button><input class="av-cell" data-t="'+k+'" data-v="'+ev+'" value="'+esc(val)+'" inputmode="numeric" onblur="avValidateCell(this)"><button type="button" class="av-step" onclick="avBump(this,1)">+</button></div>';
   } else {
@@ -20065,6 +20084,10 @@ function _avMeans(study, av){
   var m={}; Object.keys(sum).forEach(function(k){ m[k]={}; vars.forEach(function(v){ if(cnt[k]&&cnt[k][v]) m[k][v]=sum[k][v]/cnt[k][v]; }); }); return m;
 }
 function _r1(x){ return Math.round(x*10)/10; }
+/* O mesmo arredondamento, escrito para gente: vírgula decimal ("45,3", não "45.3"). */
+/* Valor DERIVADO na grade (média das subamostras, n/N): só exibição, com vírgula. */
+function _vBR(v){ return /^-?\d+\.\d+$/.test(String(v))?String(v).replace('.',','):String(v); }
+function _r1t(x){ return String(_r1(x)).replace('.',','); }
 function _pctCtrl(ref, val, sentido, tipo){
   /* % de controle vs testemunha, em duas famílias:
 
@@ -20245,8 +20268,8 @@ function avResultHtml(study, av){
       if(t.id===test) ctrl='<b>ref.</b>';
       else if(t.papelControle==='sem_alvo')ctrl='<span>sem alvo</span>';
       else if(_met.metodo==='previa') ctrl='<span style="color:var(--gp-text-3,#8a948e)">base</span>';
-      else { var _c=_avEficacia(study,av,v,t.id,tm,mv,_met); ctrl=(_c!=null)?(_r1(_c)+'%'):'—'; }
-      h+='<tr><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+(mv!=null?_r1(mv):'—')+'</td><td>'+ctrl+'</td></tr>'; });
+      else { var _c=_avEficacia(study,av,v,t.id,tm,mv,_met); ctrl=(_c!=null)?(_r1t(_c)+'%'):'—'; }
+      h+='<tr><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+(mv!=null?_r1t(mv):'—')+'</td><td>'+ctrl+'</td></tr>'; });
     h+='</tbody></table></div>';
     if(_met.metodo==='previa') h+='<div class="e-hint" style="margin:2px 0 6px">Leitura antes da primeira aplicação: é a base da comparação, não resultado — por isso não há eficácia aqui.</div>';
     else if(_met.metodo==='ht') h+='<div class="e-hint" style="margin:2px 0 6px">Eficácia de Henderson &amp; Tilton (1955): (1 − Ta·Cb ÷ Tb·Ca) × 100, com a contagem prévia de '+esc(isoToBR(_met.previa.data)||_met.previa.data||'')+' — desconta a população de partida de cada parcela e a variação da testemunha.</div>';
@@ -20254,7 +20277,10 @@ function avResultHtml(study, av){
   return h;
 }
 function studyAudpcHtml(study){
-  var avs=study.avaliacoes.slice().filter(function(a){return a.data && a.variaveis && a.variaveis.length;}).sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
+  /* A prévia é antes da 1ª aplicação: não entra na curva. A folha de gráficos
+     (prancha) já a deixava de fora; a tabela dizia "5 datas" e a folha "4". */
+  var avs=study.avaliacoes.slice().filter(function(a){return a.data && a.variaveis && a.variaveis.length && !(typeof _avEhPrevia==='function' && _avEhPrevia(study,a));}).sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
+  var _audPrev=(study.avaliacoes||[]).some(function(a){return a&&a.data&&typeof _avEhPrevia==='function'&&_avEhPrevia(study,a);});
   if(avs.length<2) return '';
   var byVar={}; avs.forEach(function(av){ var m=_avMeans(study,av); (av.variaveis||[]).forEach(function(v){ (byVar[v]=byVar[v]||[]).push({date:av.data,m:m}); }); });
   var test=studyTestemunha(study), ts=(study.tratamentos||[]), h='';
@@ -20278,11 +20304,11 @@ function studyAudpcHtml(study){
     var ta=audpc(test);
     /* Só chega aqui variável de dano/doença — em 'maior' a seção já saiu acima.
        A conta é a redução de Abbott sobre a AACPD, que é o que ela sempre foi. */
-    h+='<div class="res-title">'+esc(v)+' · '+pts.length+' datas, '+days[days.length-1]+'d</div><div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>AUDPC</th><th>% ctrl</th></tr></thead><tbody>';
+    h+='<div class="res-title">'+esc(v)+' · '+pts.length+' datas, '+days[days.length-1]+' dias'+(_audPrev?' (sem a prévia)':'')+'</div><div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>AUDPC</th><th>% ctrl</th></tr></thead><tbody>';
     ts.forEach(function(t){ var a=audpc(t.id), ctrl;
       if(t.id===test) ctrl='<b>test.</b>';
       else if(t.papelControle==='sem_alvo')ctrl='—';
-      else { var _c=_pctCtrl(ta,a,'menor'); ctrl=(_c!=null)?(_r1(_c)+'%'):'—'; }
+      else { var _c=_pctCtrl(ta,a,'menor'); ctrl=(_c!=null)?(_r1t(_c)+'%'):'—'; }
       h+='<tr><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+(a!=null?Math.round(a):'—')+'</td><td>'+ctrl+'</td></tr>'; });
     h+='</tbody></table></div>';
   });
@@ -20821,24 +20847,62 @@ function aprovarProtocolo(qid,sid){
     }, 'Aprovar o protocolo de '+(s.codigo||s.id));
   }, {title:'Aprovar protocolo', ok:'Aprovar'});
 }
+/* Formulário de uma tela só, no lugar de prompt() em sequência: três prompts
+   seguidos, e um erro de formato no segundo jogava fora o que foi digitado no
+   primeiro (uso 2, #34). Aqui o erro aparece no próprio formulário, que fica
+   aberto com tudo o que já foi escrito.
+   campos: [{id, rotulo, tipo:'text'|'textarea'|'date'|'select', valor, opcoes:[[v,rot]], dica, obrigatorio}]
+   onOk(vals) devolve '' (fecha) ou o texto do problema (mantém aberto). */
+function _formulario(o, onOk){
+  try{ _calcCss(); }catch(e){}
+  var ov=document.getElementById('agFormOvl');
+  if(!ov){ ov=document.createElement('div'); ov.id='agFormOvl'; ov.className='calc-ovl'; document.body.appendChild(ov); }
+  ov.onclick=function(e){ if(e.target===ov) ov.style.display='none'; };
+  var h='<div class="calc-box" style="max-width:460px"><div class="calc-top"><div class="calc-title">'+esc(o.titulo||'')+'</div>'+
+    '<button class="calc-x" onclick="document.getElementById(\'agFormOvl\').style.display=\'none\'" aria-label="Fechar">×</button></div>';
+  if(o.sub) h+='<div class="calc-sub">'+esc(o.sub)+'</div>';
+  (o.campos||[]).forEach(function(c){
+    var id='agF_'+c.id, v=(c.valor==null?'':String(c.valor)), inp;
+    if(c.tipo==='textarea') inp='<textarea id="'+id+'" class="calc-inp" rows="3" style="width:100%;box-sizing:border-box">'+esc(v)+'</textarea>';
+    else if(c.tipo==='select') inp='<select id="'+id+'" class="calc-inp" style="width:100%">'+(c.opcoes||[]).map(function(op){ return '<option value="'+esc(op[0])+'"'+(String(op[0])===v?' selected':'')+'>'+esc(op[1])+'</option>'; }).join('')+'</select>';
+    else inp='<input id="'+id+'" class="calc-inp" type="'+(c.tipo==='date'?'date':'text')+'" value="'+esc(v)+'"'+(c.placeholder?' placeholder="'+esc(c.placeholder)+'"':'')+' style="width:100%;box-sizing:border-box">';
+    h+='<label class="calc-lab" for="'+id+'" style="display:block;margin-top:10px">'+esc(c.rotulo)+(c.obrigatorio?'':' <span style="opacity:.6;font-weight:400">opcional</span>')+'</label>'+inp+
+       (c.dica?'<div class="calclab-src">'+esc(c.dica)+'</div>':'');
+  });
+  h+='<div id="agFormErr" style="color:var(--ag-bad,#c0392b);font-size:12px;min-height:16px;margin-top:8px" role="alert"></div>'+
+     '<div class="calc-actions"><button class="calc-copy" id="agFormOk">'+esc(o.ok||'Salvar')+'</button><button class="calc-close" onclick="document.getElementById(\'agFormOvl\').style.display=\'none\'">Cancelar</button></div></div>';
+  ov.innerHTML=h; ov.style.display='flex';
+  document.getElementById('agFormOk').onclick=function(){
+    var vals={}, falta='';
+    (o.campos||[]).forEach(function(c){ var el=document.getElementById('agF_'+c.id); vals[c.id]=el?String(el.value||'').trim():''; if(c.obrigatorio&&!vals[c.id]&&!falta) falta='Preencha: '+c.rotulo+'.'; });
+    var err=falta||onOk(vals)||'';
+    if(err){ document.getElementById('agFormErr').textContent=err; return; }
+    ov.style.display='none';
+  };
+  setTimeout(function(){ var f=ov.querySelector('textarea,input,select'); if(f&&f.focus) f.focus(); },50);
+}
 function registrarDesvio(qid,sid){
-  var PV=window.ProtocoloVivoCore; var s=_estudoDe(qid,sid); if(!PV||!s) return;
+  var PV=window.ProtocoloVivoCore; var s0=_estudoDe(qid,sid); if(!PV||!s0) return;
   if(_bloqueadoPorFinalizacao(qid,sid)) return;
-  var desc=prompt('O que saiu do protocolo?\n\nEx.: 2ª aplicação feita no dia 16 e não no 14, por chuva.');
-  if(desc===null) return; desc=String(desc).trim();
-  if(!desc){ alert('Desvio sem descrição não é registrado.'); return; }
-  var quando=prompt('Quando aconteceu? (AAAA-MM-DD — deixe em branco se não souber)', todayISO());
-  if(quando===null) return; quando=String(quando).trim();
-  if(quando && !/^\d{4}-\d{2}-\d{2}$/.test(quando)){ alert('Data em formato AAAA-MM-DD, ex.: '+todayISO()+'. Nada foi registrado.'); return; }
-  var imp=prompt('Impacto no estudo (em branco = não avaliado):\n\nEx.: nenhum sobre a eficácia — intervalo ficou dentro da janela do alvo.');
-  if(imp===null) return;
-  var dv; try{ dv=PV.desvio({data:quando, descricao:desc, impacto:imp}, _pvAutor()); }catch(e){ alert(e.message); return; }
+  _formulario({titulo:'Registrar desvio', sub:'O que saiu do protocolo na execução. O protocolo continua valendo; o desvio fica registrado com data, autor e impacto.', ok:'Registrar desvio',
+    campos:[{id:'desc', rotulo:'O que saiu do protocolo', tipo:'textarea', obrigatorio:true, dica:'Ex.: 2ª aplicação feita no dia 16 e não no 14, por chuva.'},
+            {id:'quando', rotulo:'Quando aconteceu', tipo:'date', valor:todayISO(), dica:'Em branco se não souber.'},
+            {id:'imp', rotulo:'Impacto no estudo', tipo:'textarea', dica:'Em branco = não avaliado. Ex.: nenhum sobre a eficácia — intervalo ficou dentro da janela do alvo.'}]},
+    function(v){
+      if(v.quando && v.quando>todayISO()) return 'A data do desvio ainda não chegou.';
+      return _registrarDesvioGravar(qid,sid,v.desc,v.quando,v.imp);
+    });
+}
+function _registrarDesvioGravar(qid,sid,desc,quando,imp){
+  var PV=window.ProtocoloVivoCore, s=_estudoDe(qid,sid); if(!PV||!s) return 'Estudo não encontrado.';
+  var dv; try{ dv=PV.desvio({data:quando, descricao:desc, impacto:imp}, _pvAutor()); }catch(e){ return e.message; }
   if(!Array.isArray(s.desvios)) s.desvios=[];
   s.desvios.push(dv);
-  logStudyAuditInObject(s,'Desvio de protocolo',(quando?(quando+' — '):'')+desc+' · Impacto: '+(dv.impacto||'não avaliado'));
+  logStudyAuditInObject(s,'Desvio de protocolo',(quando?(isoToBR(quando)+' — '):'')+desc+' · Impacto: '+(dv.impacto||'não avaliado'));
   s._ts=Date.now(); save();
   _stxToast('✓ Desvio registrado');
   openStudyDetail(qid,sid);
+  return '';
 }
 
 /* ===== RUBRICA (assinatura por toque) — módulo isolado, aditivo ===== */
@@ -20950,7 +21014,7 @@ function openAvalRecovery(){
     box.innerHTML='<div style="font-size:11px;color:var(--text-2);margin-bottom:6px">'+arr.length+' registro(s) — mais recente primeiro</div>'+arr.slice(0,300).map(function(r){
       var d=new Date(r.ts||0), dt=isNaN(d)?'':_agFormatDateTime(d);
       return '<div style="border-bottom:1px solid var(--gp-line,#1f2c22);padding:7px 0;font-size:12px">'+
-        '<div style="color:var(--text);font-weight:700">'+esc(r.quadra||r.qid||'—')+' · '+esc(r.data||'')+(r.tipo?' · '+esc(r.tipo):'')+'</div>'+
+        '<div style="color:var(--text);font-weight:700">'+esc(r.quadra||r.qid||'—')+' · '+esc(isoToBR(r.data)||r.data||'')+(r.tipo?' · '+esc(r.tipo):'')+'</div>'+
         '<div style="color:var(--text-2);font-size:11px">'+_avjCells(r)+' valor(es) · '+esc(r.who||'—')+' · '+dt+'</div>'+
       '</div>';
     }).join('');
@@ -22257,7 +22321,12 @@ function renderSearchResults(query){
     (d.estudos||[]).forEach(function(s){
       s=normalizeStudy(s);
       var trat=(s.tratamentos||[]).map(function(t){return [t.id,t.produto,t.dose,t.volume,t.obs].join(' ');}).join(' ');
-      var stxt=[s.codigo,s.nome,s.descricao,s.tipo,quadraNome(qid),trat].join(' ');
+      /* Também alvo, local, pessoas e datas (dd/mm): "lagarta", "rio claro",
+         "Souza" e "09/12" não achavam nada (uso 2, #60). */
+      var _loc=''; try{ var _l=LOCAIS&&QLOCAL&&LOCAIS[QLOCAL[qid]]; _loc=(_l&&_l.nome)||''; }catch(e){}
+      var _pes=[]; try{ (s.aplicacoes||[]).forEach(function(a){ var c=a&&a.condicoes; if(c&&c.aplicador) _pes.push(c.aplicador); }); (s.audit||[]).forEach(function(e){ if(e&&e.user) _pes.push(e.user); }); if(s.responsavel) _pes.push(s.responsavel); if(s.protocolo&&s.protocolo.diretor) _pes.push(s.protocolo.diretor); }catch(e){}
+      var _datas=[]; try{ [s.dataInicio].concat((s.aplicacoes||[]).map(function(a){return a&&a.data;}),(s.avaliacoes||[]).map(function(a){return a&&a.data;})).forEach(function(d){ if(d){ _datas.push(isoToBR(d)); } }); }catch(e){}
+      var stxt=[s.codigo,s.nome,s.descricao,s.tipo,s.tipoEstudo,s.alvo,s.alvoSci,(s.protocolo||{}).alvo,quadraNome(qid),_loc,trat,_pes.join(' '),_datas.join(' ')].join(' ');
       var hit=!q || normStr(stxt).indexOf(q)>=0 || score>0;
       if(hit){
         results.push({qid:qid,d:d,s:s,matches:["estudo"],score:score+(q&&normStr(stxt).indexOf(q)>=0?8:0),type:"estudo"});
@@ -22286,7 +22355,7 @@ function renderSearchResults(query){
         h+='<div class="search-item estudo" onclick="jumpToStudy(\''+esc(r.qid)+'\',\''+esc(r.s.id)+'\')">';
         h+='<div class="search-item-head">';
         h+='<span class="search-item-id">'+esc(r.s.codigo||"(sem código)")+'</span>';
-        h+='<span class="search-item-tag">'+esc(r.qid)+'</span>';
+        h+='<span class="search-item-tag">'+esc(quadraNome(r.qid))+'</span>';
         h+='</div>';
         if(r.s.descricao)h+='<div class="search-item-sub">'+esc(r.s.descricao.slice(0,60))+(r.s.descricao.length>60?'…':'')+'</div>';
         h+='</div>';
@@ -22889,7 +22958,7 @@ function consultarSolo(id, cb, forcar){
     })
     .catch(function(err){
       if(seq!==_soloSeq) return;
-      _soloEstado[id]={erro:(err&&err.message)||String(err)};
+      _soloEstado[id]={erro:_msgRede(err,'a consulta de solo não carregou')};
       try{ if(curV===id && typeof showD==='function') showD(id); }catch(e){}
       cb(null);
     });
@@ -23095,7 +23164,7 @@ function consultarSoloPropriedades(id, cb, forcar){
     })
     .catch(function(err){
       if(seq!==_soloPropSeq) return;
-      _soloPropEstado[id]={erro:(err&&err.message)||String(err)};
+      _soloPropEstado[id]={erro:_msgRede(err,'a consulta de solo não carregou')};
       try{ if(curV===id && typeof showD==='function') showD(id); }catch(e){}
       cb(null);
     });
@@ -24782,7 +24851,7 @@ function migracaoAcaoLigar(chave, sel){
 
 function _migracaoHtml(){
   var r=_migResumo||{candidatos:[], finalizados:0, ligaveis:0};
-  var h='<div class="it-box"><div class="it-top"><div class="it-t">Produtos ja digitados</div>'+
+  var h='<div class="it-box"><div class="it-top"><div class="it-t">Produtos já digitados</div>'+
         '<button class="it-x" onclick="fecharItens()" aria-label="Fechar">&times;</button></div>';
   h+='<button class="it-btn alt" onclick="migracaoVoltar()">&lsaquo; Banco de itens</button><div style="height:10px"></div>';
 
@@ -24792,9 +24861,9 @@ function _migracaoHtml(){
   }
 
   h+='<div class="it-dup" style="border-color:rgba(120,170,215,.3);color:var(--ag-info,#cfe0ef)">'+
-     'Estes nomes foram digitados a mao nos estudos. Cadastrar cada um <b>uma vez</b> faz o'+
-     ' produto virar identidade: a partir dai a dose, o registro e o historico andam junto com ele.'+
-     ' Nada e ligado sozinho — voce confirma cada um.'+
+     'Estes nomes foram digitados à mão nos estudos. Cadastrar cada um <b>uma vez</b> faz o'+
+     ' produto virar identidade: a partir daí a dose, o registro e o histórico andam junto com ele.'+
+     ' Nada é ligado sozinho — você confirma cada um.'+
      (r.finalizados?('<br><br>'+r.finalizados+' ocorrência'+(r.finalizados===1?'':'s')+
        ' está em estudo finalizado. Ao confirmar, o Agracta cria um <b>vínculo histórico externo</b>: o estudo assinado não é alterado, mas passa a entrar no histórico e na matriz do item.'):'')+
      '</div>';
@@ -24808,7 +24877,7 @@ function _migracaoHtml(){
 
     var uso=c.ocorrencias+' uso'+(c.ocorrencias===1?'':'s')+' em '+c.nEstudos+' estudo'+(c.nEstudos===1?'':'s');
     h+='<div class="it-sub">'+esc(uso)+
-       (c.grafias.length>1?(' &middot; escrito tambem como '+esc(c.grafias.slice(1).join(', '))):'')+'</div>';
+       (c.grafias.length>1?(' &middot; escrito também como '+esc(c.grafias.slice(1).join(', '))):'')+'</div>';
 
     if(c.finalizadosSimples){
       h+='<div class="it-sub" style="color:var(--gp-text-3,#7ca88a)">'+c.finalizadosSimples+' uso'+(c.finalizadosSimples===1?'':'s')+
@@ -24820,9 +24889,9 @@ function _migracaoHtml(){
        nao vai ser ligado por aqui, e prometer o contrario seria mentir na tela. */
     if(c.emMistura){
       h+='<div class="it-sub" style="color:var(--ag-warn,#d8b26a)">'+c.emMistura+' desse'+(c.emMistura===1?'':'s')+
-         ' uso'+(c.emMistura===1?'':'s')+' esta dentro de uma mistura (ex.: "A + B"). '+
-         (pode?('Serao ligados '+c.simples+', e a mistura continua como esta ate virar receita.')
-              :'Nenhum pode ser ligado por aqui: monte a receita no tratamento, para o adjuvante nao se perder.')+
+         ' uso'+(c.emMistura===1?'':'s')+' está dentro de uma mistura (ex.: "A + B"). '+
+         (pode?('Serão ligados '+c.simples+', e a mistura continua como está até virar receita.')
+              :'Nenhum pode ser ligado por aqui: monte a receita no tratamento, para o adjuvante não se perder.')+
          '</div>';
     }
     if(c.finalizadosMistura){
@@ -24832,7 +24901,7 @@ function _migracaoHtml(){
     }
 
     if(c.sugestoes && c.sugestoes.length){
-      h+='<div class="it-sub" style="color:var(--ag-info,#8fb6d8)">Ja existe algo parecido no banco: '+
+      h+='<div class="it-sub" style="color:var(--ag-info,#8fb6d8)">Já existe algo parecido no banco: '+
          esc(c.sugestoes.map(function(x){ return x.nome; }).join(', '))+'</div>';
     }
 
@@ -24862,15 +24931,15 @@ function _migracaoHtml(){
 function _itemMatrizHtml(itemId){
   var m=itemMatrizDose(itemId);
   if(!m.blocos.length && !m.naoLidas.length) return '';
-  var h='<div class="it-t" style="font-size:13px;margin:14px 0 6px">Doses ja testadas</div>';
+  var h='<div class="it-t" style="font-size:13px;margin:14px 0 6px">Doses já testadas</div>';
 
   /* Duas familias de dose no mesmo item nao formam uma escada. Dizer isso e o ponto
      do relatorio: sem o aviso, alguem le "0,4 a 1000" como uma faixa. */
   if(!m.comparavel){
     h+='<div class="it-dup">Este item foi usado em <b>escalas diferentes</b> ('+
        esc(m.blocos.map(function(b){ return b.rotulo; }).join(' e '))+
-       '). Elas nao se convertem uma na outra sem um numero que aqui nao existe, entao'+
-       ' aparecem separadas — comparar dose entre elas seria inventar uma serie que nao existe.</div>';
+       '). Elas não se convertem uma na outra sem um número que aqui não existe, então'+
+       ' aparecem separadas — comparar dose entre elas seria inventar uma série que não existe.</div>';
   }
 
   m.blocos.forEach(function(b){
@@ -24882,7 +24951,7 @@ function _itemMatrizHtml(itemId){
       h+='<div class="it-dose"><div><b>'+esc(ln.texto)+'</b>'+
          /* Grafias diferentes da MESMA dose ficam visiveis: e assim que se descobre
             que a equipe escreve "0,4 L/ha" e "400 mL/ha" para a mesma coisa. */
-         (ln.grafiasLista.length>1?(' <span style="opacity:.6;font-weight:600">tambem escrita '+esc(ln.grafiasLista.slice(1).join(', '))+'</span>'):'')+
+         (ln.grafiasLista.length>1?(' <span style="opacity:.6;font-weight:600">também escrita '+esc(ln.grafiasLista.slice(1).join(', '))+'</span>'):'')+
          '<div class="it-sub">'+esc(det.join(' · '))+'</div></div>'+
          '<span class="it-tag">'+ln.nUsos+'&times;</span></div>';
     });
@@ -25354,9 +25423,9 @@ function _doseLer(raw){
 function _doseMotivo(raw){
   var s=String(raw==null?'':raw).trim();
   if(!s) return 'sem dose registrada';
-  if(!(_calcNum(s)>0)) return 'sem numero legivel';
-  if(/%/.test(s)) return '"%" sozinho nao diz se e v/v (volume) ou m/v (massa) — sao doses diferentes';
-  return 'unidade nao reconhecida';
+  if(!(_calcNum(s)>0)) return 'sem número legível';
+  if(/%/.test(s)) return '"%" sozinho não diz se é v/v (volume) ou m/v (massa) — são doses diferentes';
+  return 'unidade não reconhecida';
 }
 
 function itemMatrizDose(itemId){
@@ -25365,8 +25434,12 @@ function itemMatrizDose(itemId){
   var blocos={}, naoLidas=[];
 
   usos.forEach(function(u){
-    var d=DC?_doseLer(u.dose):null;
-    if(!d){ naoLidas.push({uso:u, motivo:_doseMotivo(u.dose)}); return; }
+    /* "50" num estudo que declara mL/ha É 50 mL/ha: o número puro herda a
+       unidade do estudo (uso 2, #70), como no cálculo e no relatório. */
+    var dRaw=u.dose;
+    try{ var _st=_estudoDe(u.qid,u.estudoId||u.sid); if(_st&&_st.doseUnidade&&/^\s*\d[\d.,]*\s*$/.test(String(dRaw||''))) dRaw=String(dRaw).trim()+' '+_st.doseUnidade; }catch(e){}
+    var d=DC?_doseLer(dRaw):null;
+    if(!d){ naoLidas.push({uso:u, motivo:_doseMotivo(dRaw)}); return; }
     /* "planta", "placa" e "vaso" compartilham a base mL/alvo, mas uma planta nao e
        uma placa: o alvo entra na chave, senao dose de casa de vegetacao se somaria
        com dose de bancada. */
@@ -26370,11 +26443,22 @@ function soloSetOpacidade(v){
   if(_soloLayer) _soloLayer.setOpacity(_soloOpacidade);
 }
 
+/* "Failed to fetch" é o que o navegador diz quando não há rede (ou o servidor
+   não atende), em inglês e sem dizer o que fazer (uso 2, #2, #66). Traduz para
+   o que a pessoa no campo precisa ouvir; outros erros passam como estão. */
+function _msgRede(err, oque){
+  var m=String((err&&err.message)||err||'');
+  var semRede=(typeof navigator!=='undefined'&&navigator.onLine===false);
+  if(semRede || /failed to fetch|networkerror|load failed|network request failed|err_internet|err_network/i.test(m))
+    return (semRede?'Sem internet':'Não consegui falar com o servidor')+(oque?(' — '+oque):'')+'. '+(semRede?'Tente de novo quando houver sinal.':'Confira a internet e tente de novo em instantes.');
+  return m||'Não foi possível concluir.';
+}
+window._msgRede=_msgRede;
 function _soloMapaFalhou(msg,seq){
   if(seq!==_soloMapaSeq)return;
   if(!_soloLayer){_soloMapaLigada=false;try{soloMapaLegendaEsconder();}catch(e){}}
   try{ if(typeof agSincronizarGaveta==='function') agSincronizarGaveta(); }catch(e){}
-  try{ if(typeof _stxToast==='function') _stxToast('Solo: '+msg); }catch(e){}
+  try{ if(typeof _stxToast==='function') _stxToast(/^(Sem internet|Não consegui)/.test(String(msg))?String(msg):('Solo: '+msg)); }catch(e){}
 }
 function _soloMapaLegendaCss(){
   if(document.getElementById('soloMapaLegendaCss'))return;
@@ -26464,7 +26548,7 @@ function soloCarregarMapa(silencioso){
     })
     .catch(function(err){
       if(seq!==_soloMapaSeq) return;
-      _soloMapaFalhou((err&&err.message)||String(err),seq);
+      _soloMapaFalhou(_msgRede(err,'o mapa de solos não carregou'),seq);
     });
 }
 

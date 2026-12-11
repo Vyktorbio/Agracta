@@ -101,6 +101,7 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
         <label class="opt ativo"><input type="radio" name="ensaio" value="auto" checked><span class="marcador"></span>Pelo cadastro do estudo</label>
         <label class="opt"><input type="radio" name="ensaio" value="mortalidade"><span class="marcador"></span>Mortalidade — bioensaio</label>
         <label class="opt"><input type="radio" name="ensaio" value="doenca"><span class="marcador"></span>Doença — severidade no campo</label>
+        <label class="opt"><input type="radio" name="ensaio" value="praga"><span class="marcador"></span>Praga — dano ou infestação no campo</label>
         <label class="opt"><input type="radio" name="ensaio" value="invitro"><span class="marcador"></span>Fungo in vitro — inibição</label>
         <label class="opt"><input type="radio" name="ensaio" value="fito"><span class="marcador"></span>Fitotoxicidade / seletividade</label>
         <label class="opt"><input type="radio" name="ensaio" value="livre"><span class="marcador"></span>Livre — eu escolho tudo</span></label>
@@ -632,6 +633,7 @@ const _mSEV0 = TRAT.map((_,i)=> DAA.map((_,d)=> _md(BLOCOS.map((_,b)=> SEV[i][b]
 const PRESETS = {
   mortalidade:  {rot:"Mortalidade — bioensaio",        base:"data",  serie:"ambos"},
   doenca:       {rot:"Doença — severidade no campo",   base:"aacpd", serie:"sev"},
+  praga:        {rot:"Praga — dano ou infestação no campo", base:"data", serie:"ambos"},
   invitro:      {rot:"Fungo in vitro — inibição",      base:"data",  serie:"ambos"},
   fito:         {rot:"Fitotoxicidade / seletividade",  base:"data",  serie:"sev"},
   produtividade:{rot:"Produtividade",                  base:"data",  serie:"sev"},
@@ -644,7 +646,12 @@ const _TIPO2PRESET = {
 };
 /* Sem tipo cadastrado, o sentido da variável ainda diz muito: 'maior' é
    mortalidade e afins. É palpite, e o painel diz que é palpite. */
-const PRESET_DETECTADO = _TIPO2PRESET[String(ESTUDO.tipoEstudo||'').trim()]
+/* Eficácia contra PRAGA no campo (lagarta, percevejo, ácaro…) não é doença:
+   a folha dizia "Doença — severidade" e chamava % de plantas com dano de
+   "Severidade". O alvo e o nome da variável denunciam a praga. */
+const _PRAGA_RE = /lagart|percevej|pulg[ãa]o|mosca|[áa]caro|tripes|cigarr|broca|besour|vaquinh|lesma|caracol|inset|praga|dano|ataque|ovos|ninfa|larva|spodoptera|helicoverpa|chrysodeixis|euschistus|bemisia/i;
+const _EH_PRAGA_EST = !LAB && _PRAGA_RE.test([(ESTUDO.variavel||{}).nome, ESTUDO.alvo, ESTUDO.alvoSci].filter(Boolean).join(' ')) && !/ferrugem|mancha|m[íi]ldio|o[íi]dio|antracnose|podrid|cercospora|severidad/i.test(String((ESTUDO.variavel||{}).nome||''));
+const PRESET_DETECTADO = (_EH_PRAGA_EST && /^(Eficácia|)$/.test(String(ESTUDO.tipoEstudo||'').trim()) ? 'praga' : null) || _TIPO2PRESET[String(ESTUDO.tipoEstudo||'').trim()]
                       || (LAB ? (SENT === 'maior' ? 'mortalidade' : 'invitro')
                               : (SENT === 'maior' ? 'mortalidade' : 'doenca'));
 function presetAtual(){
@@ -813,7 +820,7 @@ const _VEN = {
    Antes isso dependia do contexto e do sentido, então uma variável chamada
    "Mortalidade" numa quadra não marcada como laboratório, ou com o sentido mal
    cadastrado, saía como "Severidade". O nome dela já dizia tudo. */
-const _MEDIDAS = /mortalidad|mortos|morte|sobreviv|efic[áa]cia|controle|incid[êe]ncia|infesta[çc][ãa]o|desfolha|fitotox|seletivid|germina|produtiv|stand|inibi[çc][ãa]o|crescimento|di[âa]metro|esporula|n[ºo°]?\s*de\s|n[úu]mero de|peso|nota|severidad|sever/i;
+const _MEDIDAS = /dano|ataque|plantas com|lagartas?\b|ovos|ninfas?|adultos|larvas?|infesta|mortalidad|mortos|morte|sobreviv|efic[áa]cia|controle|incid[êe]ncia|infesta[çc][ãa]o|desfolha|fitotox|seletivid|germina|produtiv|stand|inibi[çc][ãa]o|crescimento|di[âa]metro|esporula|n[ºo°]?\s*de\s|n[úu]mero de|peso|nota|severidad|sever/i;
 const _EH_MEDIDA = _MEDIDAS.test(_VNOME);
 /* "Progresso da DOENÇA" só cabe quando a figura é mesmo de doença: quando a
    variável nomeia o patógeno/alvo, ou quando a medida é de doença (severidade,

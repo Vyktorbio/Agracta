@@ -159,7 +159,7 @@
     var linhas=resultados([s],{}).map(function(r){
       var x={};['avaliacao','tratamento','produto','dose','variavel','unidade','momento','data','hora','metodo'].forEach(function(k){x[k]=textoSeguro(r[k]);});
       ['n','media','dp','controle'].forEach(function(k){x[k]=numero(r[k]);});
-      x.testemunha=r.testemunha===true;return x;
+      x.testemunha=r.testemunha===true;if(r.eficacia==='previa')x.eficacia='previa';return x;
     });
     return {
       schema:1,codigo:textoSeguro(s.codigo),cultura:textoSeguro(s.cultura),alvo:textoSeguro(s.alvo),

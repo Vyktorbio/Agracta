@@ -14,6 +14,11 @@
   function dataBR(x){return /^\d{4}-\d{2}-\d{2}$/.test(String(x))?x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(0,4):e(x||'Sem data');}
   function lista(x){return C.lista(x);}
   function dinheiro(x){return x==null?'Sem preço':Number(x).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+  /* "Atualizado há" conta o que a pessoa fez no estudo — avaliação salva,
+     aplicação registrada, edição — e não só a edição do cadastro (_ts). */
+  function ultimaMudanca(st){var m=Number(st._ts)||0;lista(st.audit).forEach(function(a){var t=Number(a&&a.ts)||Date.parse(a&&a.iso||'')||0;if(t>m)m=t;});
+    lista(st.avaliacoes).concat(lista(st.aplicacoes)).forEach(function(a){if(!a)return;[a._ts,a.salvoEm,a.atualizadoEm,a.carimbo&&a.carimbo.ts,a.carimbo&&a.carimbo.em].forEach(function(x){var t=typeof x==='number'?x:Date.parse(x||'')||0;if(t>m)m=t;});});
+    return m||st._ts;}
   function isoTimestamp(x){var d=new Date(x);return x&&Number.isFinite(d.getTime())?d.toISOString():'';}
   function item(id,ctx){var its=ctx?ctx.itens:w.ITENS,del=ctx?ctx._deletedItens:w._delItens;return id&&its&&!(del||{})[id]?its[id]||null:null;}
   function msg(t){var b=document.getElementById('conhecimentoAviso');if(b)b.textContent=t;else if(w._stxToast)w._stxToast(t);}
@@ -25,6 +30,11 @@
   }
   function identidades(t,qid,sid,ctx){
     var ps=[],nomes=[],cs=lista(t.componentes),base=item(t.itemId,ctx);
+    /* Testemunha sem produto não é produto: aparecia em Resultados > Produtos
+       como "Testemunha" e "Testemunha sem aplicação". O controle positivo
+       (padrão) tem produto e segue indexado. */
+    if(!base&&!cs.length&&t.papelControle!=='positivo'&&(t.testemunha===true||/^testemunha\b/i.test(String(t.produto||'').trim())))
+      return {ids:[],nome:String(t.produto||'').trim()||'Testemunha'};
     if(base&&base.codigoCego)return {ids:[{key:'item:'+base.id,nome:base.codigoCego,tipo:'produto',identificado:true}],nome:base.codigoCego};
     if(!cs.length)cs=[{itemId:t.itemId,nome:t.produto,ia:t.ia||t.ingredienteAtivo}];
     cs.forEach(function(c){
@@ -70,7 +80,7 @@
       desenho:st.desenho==='faixas'?'Faixas / unidades registradas':st.desenho==='dbc'?'Blocos ao acaso':st.desenho==='dic'?'Inteiramente casualizado':'Não informado',metodo:metodo(st,qid),
       tratamentos:[],resultados:[],aplicacoes:[],consumos:[],integracoes:st.integracoes||null,
       repeticoes:Math.max(1,parseInt(st.numRepeticoes,10)||1),avaliacoes:[],
-      solo:q.solo||null,atualizadoEm:isoTimestamp(st._ts)};
+      solo:q.solo||null,atualizadoEm:isoTimestamp(ultimaMudanca(st))};
     lista(st.tratamentos).forEach(function(t){if(!t)return;var ids=identidades(t,qid,st.id,ctx);
       out.tratamentos.push({id:t.id,produto:ids.nome,identidades:ids.ids,dose:((typeof w.doseTextoDe==='function'?w.doseTextoDe(st,t.dose):t.dose)||''),metodo:metodo(st,qid,t),testemunha:t.testemunha===true||(!lista(st.tratamentos).some(function(x){return x&&x.testemunha;})&&st.testemunha===t.id)});
     });
@@ -162,7 +172,7 @@
   function tabela(linhas){
     if(!linhas.length)return vazio('Nenhum resultado lançado para esta seleção.');
     return '<div class="con-scroll"><table><caption>Resultados por estudo, avaliação e tratamento</caption><thead><tr><th>Estudo / tratamento</th><th>Produto e dose</th><th>Avaliação</th><th>n</th><th>Média</th><th>DP</th><th>Controle / eficácia</th></tr></thead><tbody>'+linhas.map(function(r){
-      return '<tr><td>'+bot('estudo',e(r.codigo),'data-key="'+e(r.estudo)+'"','link')+'<small>'+e(r.tratamento)+' · '+e(r.local)+'</small></td><td>'+e(r.produto)+'<small>'+e(r.dose)+' · '+e(r.metodo)+'</small></td><td>'+e(r.variavel)+'<small>'+dataBR(r.data)+(r.momento?' · '+e(r.momento):' · momento não declarado')+'</small></td><td>'+n(r.n)+'</td><td>'+n(r.media,2)+(r.unidade?' '+e(r.unidade):'')+'</td><td>'+n(r.dp,2)+'</td><td>'+(r.testemunha?'Testemunha':r.controle==null?'—':n(r.controle,1)+'%')+'</td></tr>';
+      return '<tr><td>'+bot('estudo',e(r.codigo),'data-key="'+e(r.estudo)+'"','link')+'<small>'+e(r.tratamento)+' · '+e(r.local)+'</small></td><td>'+e(r.produto)+'<small>'+e(r.dose)+' · '+e(r.metodo)+'</small></td><td>'+e(r.variavel)+'<small>'+dataBR(r.data)+(r.eficacia==='previa'?' · Prévia (antes da 1ª aplicação)':r.momento?' · '+e(r.momento):' · momento não declarado')+'</small></td><td>'+n(r.n)+'</td><td>'+n(r.media,2)+(r.unidade?' '+e(r.unidade):'')+'</td><td>'+n(r.dp,2)+'</td><td>'+(r.testemunha?'Testemunha':r.controle==null?'—':n(r.controle,1)+'%')+'</td></tr>';
     }).join('')+'</tbody></table></div><p class="con-note">n = unidades com valor registrado. DP = desvio-padrão dessas unidades, não intervalo de confiança. Faixas e subamostras exigem conferir o delineamento. O controle usa a testemunha marcada ou a referência selecionada no estudo; resultados de estudos distintos não são combinados.</p>';
   }
   function dataHoraBR(x){var d=new Date(x);return x&&Number.isFinite(d.getTime())?d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'data não registrada';}
