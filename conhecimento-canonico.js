@@ -124,7 +124,7 @@
          quantos grupos aparecem com os em execução, em vez de uma aba vazia. */
       var alt = estado.andamento ? null : comparacoes(acervo, w.data, eventos, { andamento: true, busca: estado.busca, eppo: eppo });
       return topo + '<p class="con-empty">Nenhuma variável aparece em dois ou mais ' +
-        (estado.andamento ? '' : 'estudos finalizados ') + 'com a mesma unidade, alvo e cultura.' +
+        (estado.andamento ? 'estudos ' : 'estudos finalizados ') + 'com a mesma unidade, alvo e cultura.' +
         (alt && alt.grupos.length ? ' Incluindo os estudos em execução, ' + alt.grupos.length + ' grupo' + (alt.grupos.length === 1 ? ' aparece' : 's aparecem') + ' — toque em "Incluir estudos em execução".' : '') + '</p>';
     }
     return topo + c.grupos.map(function (gr) {

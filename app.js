@@ -11281,6 +11281,13 @@ function _bioPainelPotter(qid, sid, study, ds, R, refs){
     var v=L.validade, cor=(v.estado==='invalido')?'erro':(v.estado==='sem'?'alerta':'ok');
     H+=_bioChip(esc(L.rotulo)+': testemunha '+(L.testemunhaMort==null?'—':_bioBR(L.testemunhaMort,1)+'%')+(v.estado==='invalido'?' ✗ repetir':(v.estado==='sem'?'':' ✓')), cor);
   });
+  /* #56 (no cartão): mortalidade acumulada que cai entre leituras — inseto morto
+     não revive. O aviso ao salvar some depois; o cartão continua dizendo. */
+  try{
+    var _mq=(typeof _mortalidadeQuedas==='function')?_mortalidadeQuedas(study):[];
+    if(_mq.length){ var _q0=_mq[0];
+      H+=_bioChip('⚠ Mortalidade acumulada caiu '+_mq.length+' vez'+(_mq.length===1?'':'es')+' entre leituras (ex.: '+esc(_q0.parcela)+' '+esc(_momRot(_q0.avDe))+' '+_bioBR(_q0.de,1)+' → '+esc(_momRot(_q0.avPara))+' '+_bioBR(_q0.para,1)+') — confira digitação ou troca de potes','alerta'); }
+  }catch(e){}
   /* uma coluna por leitura: mortalidade e eficácia de Abbott */
   H+='<div class="av-scroll" style="margin-top:4px"><table class="av-table"><thead><tr><th>Trat.</th><th>Dose</th>';
   R.leituras.forEach(function(L){ H+='<th>'+esc(L.rotulo)+'<br><small style="font-weight:400">mort. · Abbott</small></th>'; });

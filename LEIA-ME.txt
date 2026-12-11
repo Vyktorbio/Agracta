@@ -14,10 +14,11 @@ O QUE MUDOU
 - prompt() trocado por formulario em desvio, escada de doses, nome de variavel e exclusao de local.
 - Mapa e locais: opcoes legiveis, uma folha por vez (Esc fecha), desfazer na edicao de quadra (toque longo remove vertice; mudanca de geometria com estudo em andamento vai para a trilha), "locais", local sem estudo exclui sem nuvem digitando o nome, Menu agrupa por localidade.
 - Nota de campo: hora, autor, Editar; "Aplicar tratamento" aparece no Hoje. O Hoje nao cobre mais a barra de baixo.
+- Conferido no app depois das correcoes: anexo do relatorio com virgula e "Memoria de calculo" (nao a chave), cartao do Potter avisa mortalidade acumulada que cai, "Entre estudos" sem palavra faltando, sw guarda a versao do motor que a pagina carrega.
 - Croqui das quadras: plural certo, sem data NDVI inventada, arquivo com o nome do que pinta. Os botoes da ferramenta continuam em portugues de proposito (so a folha muda de idioma).
 
 VERSOES
-app.js?v=255, integracoes.js?v=20, estudo-pagina.js?v=34, integracoes-fontes.js?v=4, cliente.js?v=3, conhecimento-canonico.js?v=2, croqui-parcelas.js?v=10, mapa-inicio.js?v=5, papeis-app.js?v=5, protocolo-avaliacoes.js?v=5, protocolo-menu.js?v=7, runtime-status.js?v=3, agroapi.js?v=3, ui-campo.js?v=31, ui-campo.css?v=18, styles.css?v=46, theme-2026.css?v=17, interface-neutra.css?v=11, vendor/conhecimento-core.js?v=2, vendor/relatorio-core.js?v=4, vendor/relatorio-docx.js?v=2, vendor/bioensaio-core.js?v=4, vendor/biocalc-lab-core.js?v=5, probit.js?v=2, probit.css?v=5, estatistica app.js?v=bioensaio-auditoria-25 (bioensaio-v67-interface), pwa-update.js?v=16, sw.js?v=415, agracta-app-v415.
+app.js?v=256, integracoes.js?v=20, estudo-pagina.js?v=34, integracoes-fontes.js?v=4, cliente.js?v=3, conhecimento-canonico.js?v=3, croqui-parcelas.js?v=10, mapa-inicio.js?v=5, papeis-app.js?v=5, protocolo-avaliacoes.js?v=5, protocolo-menu.js?v=7, runtime-status.js?v=3, agroapi.js?v=3, ui-campo.js?v=31, ui-campo.css?v=18, styles.css?v=46, theme-2026.css?v=17, interface-neutra.css?v=11, vendor/conhecimento-core.js?v=2, vendor/relatorio-core.js?v=5, vendor/relatorio-docx.js?v=2, vendor/bioensaio-core.js?v=4, vendor/biocalc-lab-core.js?v=5, probit.js?v=2, probit.css?v=5, estatistica app.js?v=bioensaio-auditoria-25 (bioensaio-v67-interface), pwa-update.js?v=17, sw.js?v=416, agracta-app-v416.
 
 CONFERIR ANTES DE PUBLICAR
 - Rodar bash conferir.sh. Novos testes: tests/test_uso2_dados.js, test_uso2_sessao.js, test_uso2_laboratorio.js, test_uso2_textos.js, test_uso2_visual.js.

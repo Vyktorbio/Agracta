@@ -21,9 +21,12 @@ function aplRotulo(st,id){const n=A(st&&st.aplicacoes).findIndex(a=>a&&a.id===id
 function jobRotulo(st,j){const k=txt(j&&j.jobKey),i=k.indexOf('|'),av=i>=0?k.slice(0,i):'',v=(j&&j.variavel)||(i>=0?k.slice(i+1):k);
  if(j&&j.modo==='forense'||av==='__forense__')return 'Triagem forense ao longo do tempo · '+v;
  if(j&&j.modo==='tempo'||av==='__tempo__')return 'Mortalidade no tempo · '+v;
- const id=(j&&j.avId)||av;const xs=avOrdem(st);const a=xs.find(x=>(x.id||'')===id)||xs.find(x=>txt(x.data)===txt(j&&j.date));
- return (a?avRotulo(st,a.id||''):(j&&j.date?brData(j.date):'Avaliação'))+' · '+v;}
-const NOMES={study:'Estudo',context:'Contexto',quadra:'Quadra',local:'Local',solo:'Solo',analises:'Análises',resultados:'Resultados',audit:'Histórico',auditLog:'Histórico técnico',antes:'Antes',depois:'Depois',tratamentos:'Tratamentos',avaliacoes:'Avaliações',aplicacoes:'Aplicações',eventos:'Eventos',achados:'Achados',codigo:'Código',protocolo:'Protocolo',finalizacao:'Finalização',notas:'Notas',variaveis:'Variáveis',tipos:'Tipos',varcfg:'Configuração das variáveis',condicoes:'Condições',consumos:'Consumos',geometria:'Geometria',vinculos:'Vínculos',custos:'Custos',estudo:'Estudo',jobs:'Análises',results:'Resultados',pendencias:'Pendências',indisponiveis:'Sem comparação',randomizacao:'Randomização',ordem:'Ordem',dose:'Dose',produto:'Produto',data:'Data',hora:'Hora',nome:'Nome',user:'Usuário',acao:'Ação',detalhes:'Detalhes',id:'Identificador',bruto:'Dados brutos',carimbo:'Carimbo',clima:'Clima',momento:'Momento',valor:'Valor',unidade:'Unidade'};
+ const id=(j&&j.avId)||av,dt=txt(j&&j.date)||((/^auto_(\d{4}-\d{2}-\d{2})/.exec(id)||[])[1]||'');const xs=avOrdem(st);const a=xs.find(x=>(x.id||'')===id)||(dt?xs.find(x=>txt(x.data)===dt):null);
+ return (a?avRotulo(st,a.id||''):(dt?brData(dt):'Avaliação'))+' · '+v;}
+const NOMES={study:'Estudo',context:'Contexto',quadra:'Quadra',local:'Local',solo:'Solo',analises:'Análises',resultados:'Resultados',audit:'Histórico',auditLog:'Histórico técnico',antes:'Antes',depois:'Depois',tratamentos:'Tratamentos',avaliacoes:'Avaliações',aplicacoes:'Aplicações',eventos:'Eventos',achados:'Achados',codigo:'Código',protocolo:'Protocolo',finalizacao:'Finalização',notas:'Notas',variaveis:'Variáveis',tipos:'Tipos',varcfg:'Configuração das variáveis',condicoes:'Condições',consumos:'Consumos',geometria:'Geometria',vinculos:'Vínculos',custos:'Custos',estudo:'Estudo',jobs:'Análises',results:'Resultados',pendencias:'Pendências',indisponiveis:'Sem comparação',randomizacao:'Randomização',ordem:'Ordem',dose:'Dose',produto:'Produto',data:'Data',hora:'Hora',nome:'Nome',user:'Usuário',acao:'Ação',detalhes:'Detalhes',id:'Identificador',bruto:'Dados brutos',carimbo:'Carimbo',clima:'Clima',momento:'Momento',valor:'Valor',unidade:'Unidade',action:'Ação',details:'Detalhes',autenticado:'Autenticado',timestamp:'Quando',memoriaCalculo:'Memória de cálculo',barra:'Barra',componentes:'Componentes',veiculo:'Veículo',perFrasco:'Por frasco',taxaRealLHa:'Taxa real (L/ha)',desvioPct:'Desvio (%)',resultado:'Resultado',jobKey:'Análise',avId:'Avaliação',date:'Data',datas:'Datas',modo:'Modo',variavel:'Variável',estado:'Estado',motivo:'Motivo'};
+const MODOS={analise:'Análise',forense:'Triagem forense',tempo:'No tempo'},ESTADOS={pendente:'Pendente',calculado:'Calculado',erro:'Erro'};
+/* Ações da trilha gravadas com chave técnica: o registro fica, o relatório mostra o nome. */
+const ACOES={'aplicacao.memoriaCalculo':'Memória de cálculo'};
 /* "/audit/1/antes/tratamentos/0/id" → "Histórico › 2 › Antes › Tratamentos › 1 › Identificador";
    "auto_2026-12-09|Severidade" e "__forense__|X" → o rótulo que a tela usa. */
 function campoRotulo(st,path){return txt(path).split('/').filter(Boolean).map(k=>k.replace(/~1/g,'/').replace(/~0/g,'~')).map(k=>{
@@ -34,11 +37,17 @@ function campoRotulo(st,path){return txt(path).split('/').filter(Boolean).map(k=
  if(A(st&&st.avaliacoes).some(a=>a&&a.id===k))return avRotulo(st,k);
  return k.replace(/_/g,' ');}).join(' › ');}
 /* Códigos internos ("leitura-menor-que-a-anterior") viram frase; datas viram dd/mm/aaaa. */
-function valorRotulo(campo,v){const t=txt(v);if(t==='true')return 'Sim';if(t==='false')return 'Não';if(t==='null')return '';
+function valorRotulo(campo,v,st){const t=txt(v);
+ if(/\/jobKey$/.test(campo)&&t.indexOf('|')>0)return jobRotulo(st,{jobKey:t});
+ if(/\/avId$/.test(campo)){const xs=avOrdem(st);if(xs.some(a=>(a.id||'')===t))return avRotulo(st,t);const d=(/^auto_(\d{4}-\d{2}-\d{2})$/.exec(t)||[])[1];if(d){const a=xs.find(x=>txt(x.data)===d);return a?avRotulo(st,a.id||''):brData(d);}}
+ if(/\/(ts|em|timestamp)$/.test(campo)&&/^1\d{12}$/.test(t))return brDataHora(new Date(Number(t)).toISOString());
+ if(/\/modo$/.test(campo)&&MODOS[t])return MODOS[t];if(/\/estado$/.test(campo)&&ESTADOS[t])return ESTADOS[t];if(t==='true')return 'Sim';if(t==='false')return 'Não';if(t==='null')return '';
  if(ISO_T.test(t))return brDataHora(t);if(ISO_D.test(t))return brData(t);
  if(/\/codigo$/.test(campo)&&/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(t)){const f=t.replace(/-/g,' ');return f.charAt(0).toUpperCase()+f.slice(1);}
- if(/^-?\d+\.\d{5,}$/.test(t))return brNum(Number(t),4);return t;}
-function legivel(st,value){return flatten(value).map(r=>[campoRotulo(st,r.campo),valorRotulo(r.campo,r.valor)]);}
+ if(/\/(action|acao)$/.test(campo)&&ACOES[t])return ACOES[t];
+ /* Número com ponto (0.25, 1779.555, 1.42e-14) sai com vírgula, como no resto do relatório. */
+ if(/^-?\d+(?:\.\d+)?(?:e[-+]?\d+)?$/i.test(t)&&/[.e]/i.test(t))return brNum(Number(t),4);return t;}
+function legivel(st,value){return flatten(value).map(r=>[campoRotulo(st,r.campo),valorRotulo(r.campo,r.valor,st)]);}
 function note(notes,t,r,v){const key=t+'R'+r;let x=(notes[key]||{})[v];if((x==null||x==='')&&r===1)x=(notes[t]||{})[v];return x==null?'':x;}
 function data(c){
  const s=c.projection,st=c.study,reps=Math.max(1,parseInt(st.numRepeticoes,10)||1),values=[],readers=[],raw=[],plots=[];

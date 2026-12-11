@@ -92,4 +92,18 @@ ok(tp('Plantas com dano (%)')==='pct'&&tp('Mortos/total')!=='pct','tipo da vari�
 const brf=new Function(pa.match(/function br\(d\)\{[^\n]+/)[0]+';return br;')();
 ok(brf('2026-12-09')==='09/12/2026','datas do protocolo em dd/mm/aaaa');
 ok(/placeholder="Buscar quadra, estudo, alvo, produto, local, pessoa ou data…"/.test(fs.readFileSync(__dirname+'/../index.html','utf8')),'busca diz o que encontra');
+/* Verificação no app: anexo do relatório ainda tinha ponto e ação crua */
+ok(R.valorRotulo('/quadra/solo/analises/0/resultados/B','0.25')==='0,25'&&R.valorRotulo('/x/perFrasco','1779.555')==='1779,555','anexo: número com vírgula');
+ok(R.valorRotulo('/x/desvioPct','1.4210854715202004e-14')==='0','anexo: resíduo de ponto flutuante vira 0');
+ok(R.valorRotulo('/audit/3/action','aplicacao.memoriaCalculo')==='Memória de cálculo'&&R.campoRotulo({},'/audit/3/action')==='Histórico › 4 › Ação','anexo: ação da trilha com nome');
+ok(R.valorRotulo('/x/versao','1.2.3')==='1.2.3'&&R.valorRotulo('/x/codigo','EST-2026-0915')==='EST-2026-0915','anexo: códigos e versões intactos');
+ok(/\(estado\.andamento \? 'estudos ' : 'estudos finalizados '\)/.test(fs.readFileSync(__dirname+'/../conhecimento-canonico.js','utf8')),'Entre estudos: "dois ou mais estudos"');
+ok(/Mortalidade acumulada caiu '\+_mq\.length/.test(app)&&/function _bioPainelPotter[\s\S]{0,1800}_mortalidadeQuedas\(study\)/.test(app),'#56: cartão do Potter avisa queda da mortalidade acumulada');
+const swt=fs.readFileSync(__dirname+'/../sw.js','utf8'),eix=fs.readFileSync(__dirname+'/../estatistica/index.html','utf8');
+ok(swt.indexOf('./estatistica/app.js?v='+eix.match(/app\.js\?v=([\w-]+)/)[1]+"'")>0,'sw guarda a mesma versão do motor que a página carrega');
+const stA={avaliacoes:[{id:'a1',data:'2026-12-09'},{id:'a2',data:'2027-01-06'}]};
+ok(R.valorRotulo('/x/jobKey','__forense__|Plantas com dano (%)',stA)==='Triagem forense ao longo do tempo · Plantas com dano (%)','anexo: jobKey forense legível');
+ok(R.valorRotulo('/x/jobKey','auto_2027-01-06|Lagartas vivas por planta',stA)==='AV 2 (06/01/2027) · Lagartas vivas por planta'&&R.valorRotulo('/x/avId','auto_2027-01-06',stA)==='AV 2 (06/01/2027)','anexo: avaliação automática pela data');
+ok(R.valorRotulo('/x/modo','analise',stA)==='Análise'&&R.valorRotulo('/x/estado','pendente',stA)==='Pendente','anexo: modo e estado com nome');
+ok(/^\d\d\/\d\d\/\d{4} \d\d:\d\d$/.test(R.valorRotulo('/audit/2/ts','1796837467433',stA))&&R.valorRotulo('/x/n','1796837467433',stA)==='1796837467433','anexo: carimbo ts vira data e hora; outros números não');
 console.log('test_uso2_textos: '+n+' verificações ok');

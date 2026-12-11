@@ -2,7 +2,7 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v415';
+var CACHE = 'agracta-app-v416';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
   './runtime-status.js?v=3',
@@ -10,7 +10,7 @@ var ASSETS = [
   './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=3',
   './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=5', './protocolo-menu.js?v=7', './protocolo-avaliacoes.css?v=2',
   './interface-neutra.css?v=11', './clima-pagina.css?v=7', './clima-pagina.js?v=4',
-  './relatorio-estudo.js?v=2', './relatorio-local.html', './relatorio-local.js?v=3', './relatorio-local.css?v=2', './vendor/relatorio-core.js?v=4', './vendor/relatorio-docx.js?v=2',
+  './relatorio-estudo.js?v=2', './relatorio-local.html', './relatorio-local.js?v=3', './relatorio-local.css?v=2', './vendor/relatorio-core.js?v=5', './vendor/relatorio-docx.js?v=2',
   './galeria-fotos.js?v=10', './fotos-estudo.js?v=4', './fotos-estudo.css?v=5', './vendor/fotos-core.js?v=3', './vendor/colonia-core.js?v=1', './colonia-medida.js?v=3', './galeria-local.html', './galeria-local.js?v=10', './galeria-local.css?v=4', './vendor/fotos-store.js?v=1', './vendor/fotos-pptx.js?v=3',
   './croqui-parcelas.js?v=10', './mapa-medir.js?v=5', './notas-local.js?v=5', './croqui-livre.js?v=5', './mapa-inicio.js?v=5', './cores-padrao.css?v=4', './agracta-visual.css?v=6', './croqui-parcelas.css?v=6',
   './profundidade.css?v=5',
@@ -28,10 +28,10 @@ var ASSETS = [
   './cliente.html', './cliente.js?v=3',
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
-  './styles.css?v=46', './theme-2026.css?v=17', './ui-campo.css?v=18', './app.js?v=255',
+  './styles.css?v=46', './theme-2026.css?v=17', './ui-campo.css?v=18', './app.js?v=256',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=3',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './eventos-app.js?v=4', './trilha-formal.js?v=4',
-  './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=2',
+  './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=3',
   './vendor/leaflet.js', './vendor/leaflet.css',
   './vendor/leaflet-rotate.js',
   './vendor/Leaflet.ImageOverlay.Rotated.js',
@@ -39,13 +39,13 @@ var ASSETS = [
   './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js',
   './vendor/firebase-firestore-compat.js', './firebase-config.js', './firebase-sync.js?v=37',
   './acesso-horario.js?v=8', './vendor/papeis-core.js?v=1', './papeis-app.js?v=5', './ui-campo.js?v=31', './alvos-catalogo.js?v=2',
-  './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=16', './p2p-sync.js?v=4',
+  './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=17', './p2p-sync.js?v=4',
   /* Núcleo estatístico auditado + as pranchas de figura do relatório */
   './estatistica.js?v=2', './croqui.html', './prancha.html',
   /* Análise probit da bancada (botão Probit na ficha do laboratório) */
   './probit.html', './probit.js?v=2', './probit.css?v=5', './vendor/probit-core.js?v=1',
   /* Shell do BioEstat embutido (estatística). Pyodide pesado fica em cache próprio (runtime, 1º uso). */
-  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-24', './estatistica/styles.css?v=bioensaio-auditoria-24',
+  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-25', './estatistica/styles.css?v=bioensaio-auditoria-24',
   './estatistica/exemplos.js?v=bioensaio-auditoria-24', './estatistica/motor-worker.js?v=bioensaio-auditoria-24',
   './estatistica/manifest.webmanifest?v=bioensaio-auditoria-24', './estatistica/lib/xlsx.full.min.js',
   './estatistica/pyodide/pyodide.js',
