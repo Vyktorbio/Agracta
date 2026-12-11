@@ -171,7 +171,7 @@
     return {delta:delta, anterior:atual, previsto:study.dataInicio, real:apls[0], itens:itens,
       texto:'A 1ª aplicação foi em '+br(apls[0])+', '+Math.abs(delta)+' dia'+(Math.abs(delta)===1?'':'s')+
         (delta>0?' depois':' antes')+' do previsto ('+br(study.dataInicio)+'). '+
-        itens.length+' avaliação'+(itens.length===1?'':'ões')+' prevista'+(itens.length===1?'':'s')+
+        itens.length+' '+(itens.length===1?'avaliação':'avaliações')+' prevista'+(itens.length===1?'':'s')+
         ' ainda vazia'+(itens.length===1?'':'s')+' pode'+(itens.length===1?'':'m')+' acompanhar: '+
         itens.slice(0,4).map(function(x){ return br(x.de)+' → '+br(x.para); }).join(', ')+(itens.length>4?'…':'')+'.'};
   }

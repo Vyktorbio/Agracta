@@ -14,6 +14,11 @@
   function dataBR(x){return /^\d{4}-\d{2}-\d{2}$/.test(String(x))?x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(0,4):e(x||'Sem data');}
   function lista(x){return C.lista(x);}
   function dinheiro(x){return x==null?'Sem preço':Number(x).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+  /* "Atualizado há" conta o que a pessoa fez no estudo — avaliação salva,
+     aplicação registrada, edição — e não só a edição do cadastro (_ts). */
+  function ultimaMudanca(st){var m=Number(st._ts)||0;lista(st.audit).forEach(function(a){var t=Number(a&&a.ts)||Date.parse(a&&a.iso||'')||0;if(t>m)m=t;});
+    lista(st.avaliacoes).concat(lista(st.aplicacoes)).forEach(function(a){if(!a)return;[a._ts,a.salvoEm,a.atualizadoEm,a.carimbo&&a.carimbo.ts,a.carimbo&&a.carimbo.em].forEach(function(x){var t=typeof x==='number'?x:Date.parse(x||'')||0;if(t>m)m=t;});});
+    return m||st._ts;}
   function isoTimestamp(x){var d=new Date(x);return x&&Number.isFinite(d.getTime())?d.toISOString():'';}
   function item(id,ctx){var its=ctx?ctx.itens:w.ITENS,del=ctx?ctx._deletedItens:w._delItens;return id&&its&&!(del||{})[id]?its[id]||null:null;}
   function msg(t){var b=document.getElementById('conhecimentoAviso');if(b)b.textContent=t;else if(w._stxToast)w._stxToast(t);}
@@ -25,6 +30,11 @@
   }
   function identidades(t,qid,sid,ctx){
     var ps=[],nomes=[],cs=lista(t.componentes),base=item(t.itemId,ctx);
+    /* Testemunha sem produto não é produto: aparecia em Resultados > Produtos
+       como "Testemunha" e "Testemunha sem aplicação". O controle positivo
+       (padrão) tem produto e segue indexado. */
+    if(!base&&!cs.length&&t.papelControle!=='positivo'&&(t.testemunha===true||/^testemunha\b/i.test(String(t.produto||'').trim())))
+      return {ids:[],nome:String(t.produto||'').trim()||'Testemunha'};
     if(base&&base.codigoCego)return {ids:[{key:'item:'+base.id,nome:base.codigoCego,tipo:'produto',identificado:true}],nome:base.codigoCego};
     if(!cs.length)cs=[{itemId:t.itemId,nome:t.produto,ia:t.ia||t.ingredienteAtivo}];
     cs.forEach(function(c){
@@ -65,12 +75,12 @@
     var out={key:C.chave(qid,st.id),qid:qid,sid:st.id,codigo:st.codigo||st.nome||st.id,
       cultura:st.cultura||q.cultura||'',alvo:st.alvo||p.alvo||'',tipoEstudo:st.tipoEstudo||'',
       local:loc&&loc.nome||'Sem local',quadra:typeof w.quadraNome==='function'?w.quadraNome(qid):qid,
-      ambiente:lab?'laboratorio':'campo',inicio:st.dataInicio||'',finalizado:!!(st.finalizacao&&st.finalizacao.em),
+      ambiente:lab?'laboratorio':'campo',labTipo:lab?(q.labTipo||''):'',amostras:Array.isArray(st.amostras)?st.amostras.length:0,inicio:st.dataInicio||'',finalizado:!!(st.finalizacao&&st.finalizacao.em),
       finalizadoEm:(st.finalizacao&&st.finalizacao.em)||'',finalizadoPor:(st.finalizacao&&(st.finalizacao.nome||st.finalizacao.por))||'',
-      desenho:st.desenho==='faixas'?'Faixas / unidades registradas':st.desenho==='dbc'?'Blocos ao acaso':'Não informado',metodo:metodo(st,qid),
+      desenho:st.desenho==='faixas'?'Faixas / unidades registradas':st.desenho==='dbc'?'Blocos ao acaso':st.desenho==='dic'?'Inteiramente casualizado':'Não informado',metodo:metodo(st,qid),
       tratamentos:[],resultados:[],aplicacoes:[],consumos:[],integracoes:st.integracoes||null,
       repeticoes:Math.max(1,parseInt(st.numRepeticoes,10)||1),avaliacoes:[],
-      solo:q.solo||null,atualizadoEm:isoTimestamp(st._ts)};
+      solo:q.solo||null,atualizadoEm:isoTimestamp(ultimaMudanca(st))};
     lista(st.tratamentos).forEach(function(t){if(!t)return;var ids=identidades(t,qid,st.id,ctx);
       out.tratamentos.push({id:t.id,produto:ids.nome,identidades:ids.ids,dose:((typeof w.doseTextoDe==='function'?w.doseTextoDe(st,t.dose):t.dose)||''),metodo:metodo(st,qid,t),testemunha:t.testemunha===true||(!lista(st.tratamentos).some(function(x){return x&&x.testemunha;})&&st.testemunha===t.id)});
     });
@@ -109,7 +119,17 @@
     });
     lista(st.aplicacoes).forEach(function(a,ai){
       var car=a.carimbo||{},ini=a.inicio||{};
-      out.aplicacoes.push({id:a.id||'ap-'+ai,data:a.data||'',hora:a.hora||ini.hora||'',clima:clima(ini.clima||car.clima),ndvi:car.ndvi||null,pos:a.pos||null});
+      /* As condições digitadas na folha (sem rede, a única medição que há) valem
+         quando o carimbo do ▶ não trouxe clima. Antes o dossiê dizia "Sem valores
+         · Não informada" com temperatura, UR e vento registrados. */
+      var cond=a.condicoes||null,cIni=clima(ini.clima||car.clima),temC=function(c){return !!(c&&(c.temp!=null||c.ur!=null||c.vento!=null));};
+      if(!temC(cIni)&&cond&&(cond.temp!=null||cond.umidade!=null||cond.vento!=null)){
+        var fs=cond.fonte||{},rot={estacao:'Estação',modelo:'Modelo meteorológico',manual:'Medição manual',anterior:'Da aplicação anterior',protocolo:'Do protocolo'};
+        var f=fs.temp||fs.umidade||fs.vento||'manual';
+        cIni=clima({fonte:rot[f]||f,temp:cond.temp,umidade:cond.umidade,vento:cond.vento});
+      }
+      var exe=null;if(cond){var ceu={limpo:'céu limpo',poucas:'poucas nuvens',parcial:'parcialmente nublado',nublado:'nublado',garoa:'garoa'};exe=[cond.ventoDir?'vento de '+cond.ventoDir:'',cond.ceu?(ceu[cond.ceu]||cond.ceu):'',cond.aplicador?'aplicador: '+cond.aplicador:'',cond.equipamento?'equipamento: '+cond.equipamento:'',cond.bicos?'bicos: '+cond.bicos:'',cond.pressao?'pressão: '+cond.pressao:''].filter(Boolean).join(' · ')||null;}
+      out.aplicacoes.push({id:a.id||'ap-'+ai,data:a.data||'',hora:a.hora||ini.hora||'',clima:cIni,execucao:exe,ndvi:car.ndvi||null,pos:a.pos||null});
       lista(a.consumos).forEach(function(c,ci){
         var it=item(c.itemId,ctx),lt=it&&lista(it.lotes).find(function(l){return l.id===c.loteId;});
         out.consumos.push({id:JSON.stringify([a.id||ai,c.eventoId||c.id||ci]),aplicacao:a.id||'',data:a.data||'',tratamento:c.tratamentoId||'',
@@ -152,7 +172,7 @@
   function tabela(linhas){
     if(!linhas.length)return vazio('Nenhum resultado lançado para esta seleção.');
     return '<div class="con-scroll"><table><caption>Resultados por estudo, avaliação e tratamento</caption><thead><tr><th>Estudo / tratamento</th><th>Produto e dose</th><th>Avaliação</th><th>n</th><th>Média</th><th>DP</th><th>Controle / eficácia</th></tr></thead><tbody>'+linhas.map(function(r){
-      return '<tr><td>'+bot('estudo',e(r.codigo),'data-key="'+e(r.estudo)+'"','link')+'<small>'+e(r.tratamento)+' · '+e(r.local)+'</small></td><td>'+e(r.produto)+'<small>'+e(r.dose)+' · '+e(r.metodo)+'</small></td><td>'+e(r.variavel)+'<small>'+dataBR(r.data)+(r.momento?' · '+e(r.momento):' · momento não declarado')+'</small></td><td>'+n(r.n)+'</td><td>'+n(r.media,2)+(r.unidade?' '+e(r.unidade):'')+'</td><td>'+n(r.dp,2)+'</td><td>'+(r.testemunha?'Testemunha':r.controle==null?'—':n(r.controle,1)+'%')+'</td></tr>';
+      return '<tr><td>'+bot('estudo',e(r.codigo),'data-key="'+e(r.estudo)+'"','link')+'<small>'+e(r.tratamento)+' · '+e(r.local)+'</small></td><td>'+e(r.produto)+'<small>'+e(r.dose)+' · '+e(r.metodo)+'</small></td><td>'+e(r.variavel)+'<small>'+dataBR(r.data)+(r.eficacia==='previa'?' · Prévia (antes da 1ª aplicação)':r.momento?' · '+e(r.momento):' · momento não declarado')+'</small></td><td>'+n(r.n)+'</td><td>'+n(r.media,2)+(r.unidade?' '+e(r.unidade):'')+'</td><td>'+n(r.dp,2)+'</td><td>'+(r.testemunha?'Testemunha':r.controle==null?'—':n(r.controle,1)+'%')+'</td></tr>';
     }).join('')+'</tbody></table></div><p class="con-note">n = unidades com valor registrado. DP = desvio-padrão dessas unidades, não intervalo de confiança. Faixas e subamostras exigem conferir o delineamento. O controle usa a testemunha marcada ou a referência selecionada no estudo; resultados de estudos distintos não são combinados.</p>';
   }
   function dataHoraBR(x){var d=new Date(x);return x&&Number.isFinite(d.getTime())?d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'data não registrada';}
@@ -273,15 +293,19 @@
      onde um painel deste tamanho afogaria a página. */
   function cartaoGrande(s){
     var st=situacao(s), pr=progresso(s), cli=clienteDe(s);
-    var linhas=[rotulo(s.local),cli,s.inicio?'Início em '+dataBR(s.inicio):''].filter(Boolean);
+    /* Laboratório: o cartão dizia "24 parcelas" (são potes), "Cultura não
+       informada" e não dizia qual laboratório. Nematologia é fila de amostras. */
+    var lab=s.ambiente==='laboratorio', nem=lab&&s.labTipo==='Nematologia';
+    var linhas=[lab?(s.quadra+(s.labTipo?' · '+s.labTipo:'')):'',rotulo(s.local),cli,s.inicio?'Início em '+dataBR(s.inicio):''].filter(Boolean);
     return '<article class="con-cartao">'+
       '<div class="con-cartao-faixa" style="--tom:'+tomDaCultura(s.cultura)+'">'+
-        '<span class="con-cultura">'+e(rotulo(s.cultura)||'Cultura não informada')+'</span>'+
+        '<span class="con-cultura">'+e(rotulo(s.cultura)||(lab?('Laboratório'+(s.labTipo?' · '+s.labTipo:'')):'Cultura não informada'))+'</span>'+
         '<span class="con-selo '+st.chave+'">'+e(st.rot)+'</span></div>'+
-      bot('estudo','<b>'+e(rotulo(s.codigo)||s.sid)+'</b><span>'+e(rotulo(s.alvo)||'Alvo não informado')+'</span>'+
+      bot('estudo','<b>'+e(rotulo(s.codigo)||s.sid)+'</b><span>'+e(rotulo(s.alvo)||(nem?'Fila de amostras':'Alvo não informado'))+'</span>'+
         '<small>'+linhas.map(e).join('<br>')+'</small>','data-key="'+e(s.key)+'"','cartao-corpo')+
       '<div class="con-medidas">'+
-        '<div><b>'+(s.tratamentos.length*s.repeticoes)+'</b><span>parcelas</span></div>'+
+        (nem?'<div><b>'+s.amostras+'</b><span>amostra'+(s.amostras===1?'':'s')+'</span></div>'
+            :'<div><b>'+(s.tratamentos.length*s.repeticoes)+'</b><span>'+(lab?'potes':'parcelas')+'</span></div>')+
         (pr.total?'<div><b>'+pr.feitas+' de '+pr.total+'</b><span>avaliações concluídas</span></div>':'<div><span>Sem avaliações cadastradas</span></div>')+
         faisca(s)+'</div>'+
       (pr.total?'<div class="con-barra" role="img" aria-label="'+pr.pct+'% das avaliações cadastradas estão completas">'+
@@ -444,7 +468,7 @@
     if(!ev.length)h+=vazio('Sem aplicações ou avaliações com resultados.');
     h+='<ol class="con-tempo">'+ev.map(function(a){
       var pos=a.pos,pg='';if(pos){pg='<div class="con-note">Chuva '+n(pos.chuvaMm)+' mm / '+n(pos.horas)+' h'+(pos.primeiraChuvaHoras!=null?' · primeira chuva em '+n(pos.primeiraChuvaHoras)+' h':'')+'. '+(!pos.horaConhecida?'Inclui o dia inteiro; hora da aplicação ausente. ':'')+(!pos.completa?'Janela parcial. ':'')+(pos.coberturaPct<100?'Cobertura '+n(pos.coberturaPct)+'%. ':'')+'</div>';}
-      return '<li><b>'+dataBR(a.data)+' '+e(a.hora||'')+' · '+e(a.tipo)+(a.momento?' · '+e(a.momento):'')+'</b><div>'+climaHtml(a.clima)+'</div>'+pg+(a.ndvi&&a.ndvi.ndvi!=null?'<small>NDVI '+n(a.ndvi.ndvi)+' · imagem de '+dataBR(a.ndvi.data)+'. Leitura da área, respeitando a resolução do satélite.</small>':'')+'</li>';
+      return '<li><b>'+dataBR(a.data)+' '+e(a.hora||'')+' · '+e(a.tipo)+(a.momento?' · '+e(a.momento):'')+'</b><div>'+climaHtml(a.clima)+'</div>'+(a.execucao?'<small>'+e(a.execucao)+'</small>':'')+pg+(a.ndvi&&a.ndvi.ndvi!=null?'<small>NDVI '+n(a.ndvi.ndvi)+' · imagem de '+dataBR(a.ndvi.data)+'. Leitura da área, respeitando a resolução do satélite.</small>':'')+'</li>';
     }).join('')+'</ol>';
     if(s.ambiente==='campo'){
       var solo=s.solo||{},a=C.soloNoInicio(solo.analises,s.inicio),cart=solo.cartografico||{},r=a&&a.resultados||{};

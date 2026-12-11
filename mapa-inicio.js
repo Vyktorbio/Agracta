@@ -45,13 +45,13 @@
     var atual = pref() === 'local' ? 'local:' + w.localAtivo : 'gps';
     var ops = Object.keys(w.LOCAIS || {}).map(function (id) {
       var v = 'local:' + id;
-      return '<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--gp-line,#2a3a2a);border-radius:10px;margin-top:6px;cursor:pointer;font-size:14px;color:#eaf0ea;text-transform:none;letter-spacing:0">' +
+      return '<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--gp-line,#2a3a2a);border-radius:10px;margin-top:6px;cursor:pointer;font-size:14px;color:var(--gp-text,#eaf0ea);text-transform:none;letter-spacing:0">' +
         '<input type="radio" name="abrirEm" value="' + esc(v) + '"' + (v === atual ? ' checked' : '') + ' style="width:auto"> ' + esc(nomeLocal(id)) + '</label>';
     }).join('');
     m.innerHTML = '<div class="loc-box"><h3>⌂ Abrir o app em</h3>' +
       '<div style="font-size:12px;color:var(--gp-text-3,#8aa88a);line-height:1.4">Onde o mapa abre toda vez. Com um lugar escolhido, o GPS não arrasta o mapa ao abrir — o botão ⌂ do mapa volta para cá.</div>' +
       ops +
-      '<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--gp-line,#2a3a2a);border-radius:10px;margin-top:6px;cursor:pointer;font-size:14px;color:#eaf0ea;text-transform:none;letter-spacing:0">' +
+      '<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--gp-line,#2a3a2a);border-radius:10px;margin-top:6px;cursor:pointer;font-size:14px;color:var(--gp-text,#eaf0ea);text-transform:none;letter-spacing:0">' +
       '<input type="radio" name="abrirEm" value="gps"' + (atual === 'gps' ? ' checked' : '') + ' style="width:auto"> Minha posição (GPS)</label>' +
       '<div class="row" style="margin-top:12px"><button class="loc-btn loc-ok" data-abrir-em="ok">Salvar</button><button class="loc-btn loc-cancel" data-abrir-em="cancelar">Cancelar</button></div></div>';
     m.style.display = 'flex';
@@ -183,6 +183,26 @@
     _obsGaveta = new w.MutationObserver(function () { var dw = d.getElementById('agDrawer'); if (dw) vigiar(dw); });
     _obsGaveta.observe(d.body, { childList: true });
   }
+
+  /* Uma folha por vez: tocar outra ferramenta da gaveta fecha a folha que
+     estava aberta ("Abrir o app em", locais, renomear) — antes elas se
+     empilhavam. Esc fecha a de cima (formulário, folha de local, calculadora). */
+  function folhasAbertas() {
+    return Array.prototype.filter.call(d.querySelectorAll('.loc-modal,.calc-ovl'), function (m) { return m.style.display === 'flex' || m.style.display === 'block'; });
+  }
+  if (typeof d.addEventListener === 'function') d.addEventListener('click', function (e) {
+    var row = e.target && e.target.closest && e.target.closest('#agDrawer .ag-row');
+    if (!row) return;
+    folhasAbertas().forEach(function (m) { if (m.classList.contains('loc-modal')) m.style.display = 'none'; });
+  }, true);
+  if (typeof d.addEventListener === 'function') d.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    var abertas = folhasAbertas();
+    if (!abertas.length) return;
+    abertas.sort(function (a, b) { return (parseInt(w.getComputedStyle(b).zIndex, 10) || 0) - (parseInt(w.getComputedStyle(a).zIndex, 10) || 0); });
+    abertas[0].style.display = 'none';
+    e.stopPropagation();
+  }, true);
 
   w.AgMapaInicio = { pref: pref, gravar: gravar, escolher: escolher, irParaInicio: irParaInicio, instalar: function () { instalarAbertura(); instalarMenu(); instalarBotao(); instalarNaGaveta(); } };
   w.AgMapaInicio.instalar();

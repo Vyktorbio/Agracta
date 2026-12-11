@@ -5,12 +5,20 @@ var C=w.ConhecimentoCore, state=null;
 var colors=['#16a34a','#2563eb','#ea580c','#9333ea','#0891b2','#e11d48','#ca8a04','#4f46e5'];
 function e(v){return w.agConhecimento.esc(v);}
 function num(v,d){return w.agConhecimento.numero(v,d);}
+/* Passo "redondo" (1, 2, 2,5, 5 × 10^k): as marcas do eixo eram 1,541 · 3,082 · 4,623… */
+function niceStep(range,n){var raw=Math.abs(range)/Math.max(1,n)||1,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;}
 function arr(v){return Array.isArray(v)?v:[];}
 function date(v){return /^\d{4}-\d{2}-\d{2}$/.test(v||'')?v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4):String(v||'Sem data');}
 function stamp(r){var d=/^\d{4}-\d{2}-\d{2}$/.test(r.data||'')?Date.parse(r.data+'T'+(/^\d{2}:\d{2}/.test(r.hora||'')?r.hora.slice(0,5):'00:00')+':00Z'):NaN;return Number.isFinite(d)?d:null;}
 function signature(r){return JSON.stringify([r.variavel,r.tipo,r.unidade,r.sentido]);}
 function unit(r){return r.unidade||(r.tipo==='pct'?'%':r.tipo==='contagem'?'contagem':'');}
-function label(r){return date(r.data)+(r.hora?' · '+r.hora:'')+(r.momento?' · '+r.momento:'');}
+/* "Plantas com dano (%)" já traz a unidade: não vira "(%) (%)". */
+function varUn(v,u){v=String(v||'');u=String(u||'').trim();return !u||v.toLowerCase().indexOf('('+u.toLowerCase()+')')>=0?v:v+' ('+u+')';}
+/* "6x3.5 m" → "6 × 3,5 m" */
+function medida(v){return v==null||v===''?v:String(v).replace(/(\d)\.(\d)/g,'$1,$2').replace(/(\d)\s*[xX×]\s*(\d)/g,'$1 × $2');}
+/* Início é a 1ª aplicação registrada; sem ela, a data planejada, dita como tal. */
+function inicioTexto(st,s){var ds=arr(st.aplicacoes).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort();return ds.length?date(ds[0])+' (1ª aplicação)':s.inicio?date(s.inicio)+' (planejado)':'';}
+function label(r){return date(r.data)+(r.hora?' · '+r.hora:'')+(r.eficacia==='previa'?' · prévia':r.momento?' · '+r.momento:'');}
 function tr(s,id){return s.tratamentos.find(function(t){return t.id===id;})||{id:id,produto:'Sem produto'};}
 function color(s,id){return colors[Math.max(0,s.tratamentos.findIndex(function(t){return t.id===id;}))%colors.length];}
 function section(id,title,body){return '<section id="ep-'+id+'" class="ep-section"><h3>'+title+'</h3>'+body+'</section>';}
@@ -24,9 +32,10 @@ function lineChart(rows){
  var s=state.s, dated=rows.filter(function(r){return stamp(r)!==null;}), times=Array.from(new Set(dated.map(stamp))).sort(function(a,b){return a-b;});
  if(!dated.length)return empty('Cadastre a data das avaliações para visualizar a evolução temporal.');
  var lo=Math.min(0,...dated.map(function(r){return r.media;})),hi=Math.max(0,...dated.map(function(r){return r.media;}));if(hi===lo)hi=lo+1;
+ var lstep=niceStep(hi-lo,4);lo=Math.floor(lo/lstep)*lstep;hi=Math.ceil(hi/lstep)*lstep;if(hi===lo)hi=lo+lstep;var nTicks=Math.round((hi-lo)/lstep);
  var y=function(v){return 252-(v-lo)/(hi-lo)*208;},x=function(t){return times.length===1?360:62+(t-times[0])/(times[times.length-1]-times[0])*586;};
  var svg='<svg class="ep-line" viewBox="0 0 700 320" role="img" aria-label="'+e(rows[0].variavel)+' por data. Médias por tratamento; os valores estão na tabela de resultados."><title>'+e(rows[0].variavel)+' por data</title>';
- for(var i=0;i<=4;i++){var v=lo+(hi-lo)*i/4;svg+='<line x1="62" x2="648" y1="'+y(v)+'" y2="'+y(v)+'" class="ep-grid"/><text x="52" y="'+(y(v)+5)+'" text-anchor="end">'+num(v)+'</text>';}
+ for(var i=0;i<=nTicks;i++){var v=lo+lstep*i;svg+='<line x1="62" x2="648" y1="'+y(v)+'" y2="'+y(v)+'" class="ep-grid"/><text x="52" y="'+(y(v)+5)+'" text-anchor="end">'+num(v)+'</text>';}
  var tickTimes=times.filter(function(t,i){return times.length<=5||i===0||i===times.length-1||i%Math.ceil(times.length/4)===0;});
  tickTimes.forEach(function(t){svg+='<text x="'+x(t)+'" y="283" text-anchor="middle">'+e(date(new Date(t).toISOString().slice(0,10)).slice(0,5))+'</text>';});
  svg+='<text x="62" y="22">'+e(unit(rows[0]))+'</text><text x="355" y="310" text-anchor="middle">Data da avaliação</text>';
@@ -53,7 +62,7 @@ function groupedChart(s,rows,metric){
  var value=function(r){return r?(control?r.controle:r.media):null;};
  var vals=rows.map(value).filter(function(v){return v!==null&&Number.isFinite(v);});
  var lo=Math.min(0,...vals),hi=Math.max(0,...vals);if(hi===lo)hi=lo+1;
- var step=(hi-lo)/5,top=hi+step*.5,bottom=lo<0?lo-step*.5:0;
+ var step=niceStep(hi-lo,5),top=Math.ceil(hi/step)*step,bottom=lo<0?Math.floor(lo/step)*step:0;if(top-hi<step*.25)top+=step;var nMarcas=Math.round((top-bottom)/step);
  var bw=46,gap=5,groupW=Math.max(180,evs.length*(bw+gap)+30),width=86+ts.length*groupW+22,height=465;
  var y=function(v){return 316-(v-bottom)/(top-bottom)*260;};
  function whyMissing(t,av,r){
@@ -72,8 +81,8 @@ function groupedChart(s,rows,metric){
  var metodos=Array.from(new Set(rows.map(function(r){return r.eficacia;}).filter(function(m){return m&&m!=='previa';})));
  var title=control?('Eficácia (%) por tratamento e data'+(metodos.indexOf('ht')>=0?' — Henderson & Tilton com prévia; Abbott nas demais':' — Abbott')):rows[0].variavel+' por tratamento e data';
  var svg='<svg class="ep-group-svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+e(title)+'"><title>'+e(title)+'</title><desc>Cada grupo é um tratamento e cada cor é uma avaliação. Toque em uma barra para consultar valor, data e número de repetições.</desc>';
- for(var k=0;k<=5;k++){var v=lo+step*k;svg+='<line class="ep-grid" x1="74" x2="'+(width-16)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="64" y="'+(y(v)+5)+'" text-anchor="end">'+num(v)+'</text>';}
- svg+='<text x="74" y="25">'+e(control?'Eficácia (%)':rows[0].variavel+(unit(rows[0])?' ('+unit(rows[0])+')':''))+'</text><line class="ep-baseline" x1="74" x2="'+(width-16)+'" y1="'+y(0)+'" y2="'+y(0)+'"/>';
+ for(var k=0;k<=nMarcas;k++){var v=bottom+step*k;svg+='<line class="ep-grid" x1="74" x2="'+(width-16)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="64" y="'+(y(v)+5)+'" text-anchor="end">'+num(v)+'</text>';}
+ svg+='<text x="74" y="25">'+e(control?'Eficácia (%)':varUn(rows[0].variavel,unit(rows[0])))+'</text><line class="ep-baseline" x1="74" x2="'+(width-16)+'" y1="'+y(0)+'" y2="'+y(0)+'"/>';
  function wrap(text,max){var words=String(text||'').split(/\s+/),out=[],line='';words.forEach(function(word){if((line+' '+word).trim().length>max&&line){out.push(line);line='';}while(word.length>max){if(line){out.push(line);line='';}out.push(word.slice(0,max));word=word.slice(max);}line+=(line?' ':'')+word;});if(line)out.push(line);return out;}
  ts.forEach(function(t,ti){var gx=86+ti*groupW,offset=(groupW-evs.length*(bw+gap))/2;
   evs.forEach(function(av,ai){var r=rows.find(function(r){return r.tratamento===t.id&&r.avaliacao===av.avaliacao;}),v=value(r),x=gx+offset+ai*(bw+gap),missing=v===null||!Number.isFinite(v);
@@ -82,7 +91,11 @@ function groupedChart(s,rows,metric){
    var barY=Math.min(y(0),y(v)),barH=Math.abs(y(0)-y(v));
    svg+='<g class="ep-bar" tabindex="0" data-ep-detail="'+e(detail)+'" data-value="'+v+'" data-n="'+r.n+'" aria-label="'+e(detail)+'"><title>'+e(detail)+'</title><rect x="'+x+'" y="'+barY+'" width="'+bw+'" height="'+barH+'" fill="'+fill(ai)+'"/><rect class="ep-bar-hit" x="'+x+'" y="'+(barH<8?y(0)-8:barY)+'" width="'+bw+'" height="'+Math.max(16,barH)+'" fill="transparent"/><text x="'+(x+bw/2)+'" y="'+(v<0?y(v)+18:y(v)-9)+'" text-anchor="middle">'+num(v)+'</text></g>';
   });
-  var lines=[t.id].concat(wrap(t.produto,Math.max(18,Math.floor(groupW/8))).slice(0,3)).concat(wrap(t.dose||'',Math.max(18,Math.floor(groupW/8))).slice(0,2));
+  /* Mistura quebra no "+", um componente por linha; o que não cabe ganha "…"
+     em vez de sumir no meio da palavra ("Mancozebe | 800 Acrom"). */
+  var mx=Math.max(18,Math.floor(groupW/8)),corta=function(ls,n){if(ls.length<=n)return ls;var r=ls.slice(0,n);r[n-1]=r[n-1].replace(/.?$/,'…');return r;};
+  var prodL=[];String(t.produto||'').split(/\s+\+\s+/).forEach(function(c,ci){wrap((ci?'+ ':'')+c,mx).forEach(function(l){prodL.push(l);});});
+  var lines=[t.id].concat(corta(prodL,4)).concat(corta(wrap(t.dose||'',mx),2));
   lines.forEach(function(line,i){svg+='<text class="ep-group-label" x="'+(gx+groupW/2)+'" y="'+(343+i*19)+'" text-anchor="middle">'+e(line)+'</text>';});
  });
  svg+='</svg>';
@@ -143,7 +156,7 @@ function rawTable(st,s){
 function storedStats(st,s){
  var snap=st.estatisticaFinal;if(!snap)return '';
  return '<h4>Estatística preservada na finalização</h4><p class="con-note">'+e(snap.motor||'Motor registrado')+' · '+e(snap.gerado||'')+'. Valores do fechamento, sem recalcular o estudo.</p>'+arr(snap.itens).map(function(item){var r=item.stat||{};
- return '<h4>'+e(item.variavel)+' · '+e(date(item.data))+' '+e(item.momento||'')+(item.previa?' · prévia':'')+'</h4>'+(item.previa?'<p class="con-note">Prévia (antes da 1ª aplicação): espera-se igualdade entre os tratamentos; sem letras de comparação.</p>':'')+'<dl class="ep-facts">'+fact('p-valor',r.p==null?'Não disponível':String(r.p))+fact('CV (%)',num(r.cv))+fact('DMS de Tukey',num(r.hsd))+'</dl>'+table(['Tratamento','Média','Grupo'],arr(r.order).map(function(id){return [e(id)+' · '+e(tr(s,id).produto),num((r.tMean||{})[id]),e((r.letras||{})[id]||'—')];}));
+ return '<h4>'+e(item.variavel)+' · '+e(date(item.data))+' '+e(item.momento||'')+(item.previa?' · prévia':'')+'</h4>'+(item.previa?'<p class="con-note">Prévia (antes da 1ª aplicação): espera-se igualdade entre os tratamentos; sem letras de comparação.</p>':'')+'<dl class="ep-facts">'+fact('p-valor',r.p==null?'Não disponível':String(r.p))+fact('CV (%)',num(r.cv))+fact('DMS de Tukey',num(r.hsd))+'</dl>'+(item.previa?table(['Tratamento','Média'],arr(r.order).map(function(id){return [e(id)+' · '+e(tr(s,id).produto),num((r.tMean||{})[id])];})):table(['Tratamento','Média','Grupo'],arr(r.order).map(function(id){return [e(id)+' · '+e(tr(s,id).produto),num((r.tMean||{})[id]),e((r.letras||{})[id]||'—')];})));
  }).join('')+arr(snap.semAnalise).map(function(item){return '<p class="con-note">'+e(item.variavel)+' · '+e(date(item.data))+': '+e(item.porque||'Sem análise registrada')+'</p>';}).join('');
 }
 function fieldNotes(st,s){
@@ -212,8 +225,9 @@ function analyses(st,s){
     html+='<p>'+e(v.resumo||'Consulte os testes e sua cobertura abaixo.')+'</p>';
     html+='<p>Testes executados: '+e(v.testes_executados==null?'Não informado':v.testes_executados)+' · Inconclusivos: '+e(v.testes_inconclusivos==null?'Não informado':v.testes_inconclusivos)+'</p>';
     html+=arr(r.achados).map(function(f){return '<details class="ep-finding"><summary>'+e(f.nome)+' · '+e(f.executado===false?'Inconclusivo':f.severidade==='clear'?'Sem sinal neste teste':f.severidade||'Conferir')+'</summary><p>'+e(f.leitura||'')+'</p><p>'+e(f.explicacao_inocente||'')+'</p></details>';}).join('');
-   }else if(j.modo==='tempo'&&typeof w._bioestatTempoCard==='function')html+=w._bioestatTempoCard(j,r);
-   else if(typeof w._bioestatResumoCard==='function')html+=w._bioestatResumoCard(j,r);
+   }else if(j.modo==='tempo'&&typeof w._bioestatTempoCard==='function')html+=w._bioestatTempoCard(j,r,s.qid,s.sid);
+   /* qid/sid: sem eles o cartão não acha a avaliação e trata a prévia como resultado (letras e "vs test.") */
+   else if(typeof w._bioestatResumoCard==='function')html+=w._bioestatResumoCard(j,r,s.qid,s.sid);
    html+='<details data-report-key="'+e(j.jobKey)+'"><summary>Relatório completo e parâmetros</summary>'+reportTree(r)+'</details>';
   }
   html+='</article>';
@@ -330,7 +344,7 @@ function render(s,parts){
  if(larga)h+=section('campo','Ver no campo','<div class="ep-campo-grid"><div id="ep-campo3d" class="ep-campo-host" aria-live="polite"><p class="con-empty">Montando a vista do campo…</p></div>'+croqui(st,s,reps)+'</div>');
  h+=section('fotos','Gráficos, slides e fotos','<p>Configure os gráficos e baixe as figuras e os slides deste estudo. As fotos das parcelas ficam na galeria exclusiva deste aparelho.</p><button type="button" class="con-btn" data-ep-action="charts">Gráficos e slides</button> <button type="button" class="con-btn" data-ep-action="report">Relatório completo e R</button> <button type="button" class="con-btn" data-ep-action="photos">Abrir galeria local e montar slides</button>');
  h+=section('graficos','Resultados em perspectiva','<div id="ep-charts-body">'+charts()+'</div>');
- var facts=fact('Início',date(s.inicio))+fact('Delineamento',s.desenho)+fact('Método de aplicação',s.metodo)+fact('Cultivar',st.variedade||st.cultivar||p.cultivar)+fact('Aplicações previstas',st.numAplicacoes)+fact('Intervalo entre aplicações (dias)',st.intervaloDias)+fact('Parcela',p.tamanhoParcela)+fact('Volume de calda',p.volumeCalda||p.volumeCaldaLHa&&p.volumeCaldaLHa+' L/ha'||(typeof w.volumeCaldaDoEstudo==='function'?w.volumeCaldaDoEstudo(st):''))+fact('Protocolo de origem',st.protocoloOrigem&&st.protocoloOrigem.nome);
+ var facts=fact('Início',inicioTexto(st,s))+fact('Delineamento',s.desenho)+fact('Método de aplicação',s.metodo)+fact('Cultivar',st.variedade||st.cultivar||p.cultivar)+fact('Aplicações previstas',st.numAplicacoes)+fact('Intervalo entre aplicações (dias)',st.intervaloDias)+fact('Parcela',medida(p.tamanhoParcela))+fact('Volume de calda',p.volumeCalda||p.volumeCaldaLHa&&p.volumeCaldaLHa+' L/ha'||(typeof w.volumeCaldaDoEstudo==='function'?w.volumeCaldaDoEstudo(st):''))+fact('Protocolo de origem',st.protocoloOrigem&&st.protocoloOrigem.nome);
  h+=section('protocolo','Protocolo e tratamentos',(st.descricao?'<p class="ep-description">'+e(st.descricao)+'</p>':'')+'<dl class="ep-facts">'+facts+'</dl>'+table(['Tratamento','Produto','Dose','Método','Referência'],s.tratamentos.map(function(t){var o=arr(st.tratamentos).filter(function(x){return x&&x.id===t.id;})[0];var ref=o&&typeof w.papelControleRotulo==='function'?w.papelControleRotulo(o):'';return [e(t.id),e(t.produto),e(t.dose||'Não informada'),e(t.metodo),ref?e(ref):t.testemunha?'Testemunha':'—'];})));
  h+=section('resultados','Todos os resultados',parts.tabela+storedStats(st,s));
  h+=section('analises','Análise bioestatística e forense','<div id="ep-analysis-body">'+analyses(st,s)+'</div>');
@@ -341,7 +355,7 @@ function render(s,parts){
  h+=section('contexto','Identificação e vínculos',parts.integracoes);
  h+=section('custos','Consumo e custos',parts.custos);
  var audits=arr(st.audit||st.auditLog).slice().sort(function(a,b){return Number(b.ts||0)-Number(a.ts||0);});
- h+=section('historico','Histórico do estudo',(s.finalizado?'<p>Finalizado em '+e(s.finalizadoEm)+' · '+e(s.finalizadoPor||'Responsável não informado')+'</p>':'')+(audits.length?table(['Quando','Responsável','Ação'],audits.map(function(a){var dt=new Date(a.iso||a.ts);return [e(Number.isFinite(dt.getTime())?dt.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Sem data'),e(a.user||a.nome||'Não identificado'),e(a.action||a.acao||'Registro')];})):empty('Nenhum evento de auditoria disponível neste estudo.')));
+ h+=section('historico','Histórico do estudo',(s.finalizado?'<p>Finalizado em '+e(s.finalizadoEm)+' · '+e(s.finalizadoPor||'Responsável não informado')+'</p>':'')+(audits.length?table(['Quando','Responsável','Ação'],audits.map(function(a){var dt=new Date(a.iso||a.ts);return [e(Number.isFinite(dt.getTime())?dt.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Sem data'),e(a.user||a.nome||'Não identificado'),e((typeof w._trilhaAcaoRotulo==='function'?w._trilhaAcaoRotulo(a.action||a.acao):(a.action||a.acao))||'Registro')];})):empty('Nenhum evento de auditoria disponível neste estudo.')));
  /* O HTML ainda não está na página quando render() devolve: quem monta a
     vista espera o próximo instante, e desiste calado se o dossiê já mudou. */
  if(larga)w.setTimeout(montarCampo,0);

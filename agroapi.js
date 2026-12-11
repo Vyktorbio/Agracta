@@ -10,7 +10,10 @@ function e(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return 
 function bot(action,label,extra){return '<button type="button" class="con-btn" data-agro="'+action+'" '+(extra||'')+'>'+label+'</button>';}
 function option(value,label,current){return '<option value="'+e(value)+'"'+(String(value)===String(current)?' selected':'')+'>'+e(label)+'</option>';}
 function alive(el){return el&&el.isConnected&&d.getElementById(el.id)===el;}
-function status(el,message){if(alive(el))el.innerHTML='<p class="agro-note" role="status">'+e(message)+'</p>';}
+function status(el,message){
+ /* erro de rede cru ("Failed to fetch") vira frase de quem está no campo */
+ if(typeof w._msgRede==='function'&&/failed to fetch|networkerror|load failed/i.test(String(message||'')))message=w._msgRede(message,'a consulta não carregou');
+ if(alive(el))el.innerHTML='<p class="agro-note" role="status">'+e(message)+'</p>';}
 function source(result){
  var stamp=result&&result.queriedAt;
  return '<p class="agro-note">'+e(result&&result.source||'Embrapa')+

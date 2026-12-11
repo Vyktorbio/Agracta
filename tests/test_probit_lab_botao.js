@@ -22,19 +22,20 @@ const ini = src.indexOf("h+='</div><div class=\"panel-btns\">'+");
 const fim = src.indexOf('document.getElementById("dPnl").innerHTML=h;', ini);
 assert.ok(ini > 0 && fim > ini, 'achei a fileira de botões da ficha da quadra');
 const BOTOES = src.slice(ini, fim);
-function botoes(lab) {
-  const ctx = { h: '', id: 'Q1', _lab: lab, esc: s => String(s), ic: n => '[' + n + ']' };
+function botoes(lab, tipo) {
+  const ctx = { h: '', id: 'Q1', _lab: lab, esc: s => String(s), ic: n => '[' + n + ']', quadraLabTipo: () => tipo || 'Entomologia' };
   vm.createContext(ctx); vm.runInContext(BOTOES, ctx); return ctx.h;
 }
 const lab = botoes(true), campo = botoes(false);
-assert.match(lab, /onclick="abrirProbit\(\)"[^>]*>\[curve\] Probit<\/button>/, 'laboratório: botão Probit com o ícone da curva');
+assert.match(lab, /onclick="abrirProbit\('Q1'\)"[^>]*>\[curve\] Probit<\/button>/, 'laboratório: botão Probit com o ícone da curva (leva o laboratório, para abrir com os dados do estudo)');
+assert.doesNotMatch(botoes(true, 'Nematologia'), /abrirProbit/, 'Nematologia é fila de amostras: sem Probit');
 assert.doesNotMatch(lab, /ndviSerie/, 'laboratório continua sem NDVI (não tem polígono nem satélite)');
 assert.match(lab, /EDITAR LABORAT/, 'e o botão de editar o laboratório continua lá');
 assert.match(campo, /ndviSerie\('Q1'\)/, 'quadra de campo continua com o NDVI');
 assert.doesNotMatch(campo, /abrirProbit/, 'e não ganha o Probit: a ferramenta é da bancada');
 
 /* ---------------------------------------------------- 2. o que ele abre --- */
-const m = src.match(/function abrirProbit\(\)\{([^}]*)\}/);
+const m = src.match(/function abrirProbit\(qid\)\{([\s\S]*?)\n\}/);
 assert.ok(m, 'abrirProbit existe');
 assert.match(m[1], /_openPranchaFrame\('probit\.html'/, 'abre probit.html na moldura das pranchas (com Fechar)');
 assert.match(src, /curve:'<path/, 'o ícone curve existe na tabela do ic()');
@@ -44,7 +45,7 @@ const html = fs.readFileSync('probit.html', 'utf8');
 assert.match(html, /Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'/, 'probit.html com a CSP estrita das páginas isoladas');
 assert.doesNotMatch(html, /<script>|<style>|\sstyle="/, 'sem script, estilo nem atributo style inline no HTML');
 assert.match(html, /src="vendor\/probit-core\.js\?v=1"/, 'carrega o motor');
-assert.match(html, /src="probit\.js\?v=1"/, 'carrega a tela');
+assert.match(html, /src="probit\.js\?v=2"/, 'carrega a tela');
 const js = fs.readFileSync('probit.js', 'utf8');
 assert.doesNotMatch(js, /style="|\.style\.|style=\\"/, 'a tela não pinta estilo inline (a CSP o bloquearia): cor de série é classe');
 assert.doesNotMatch(js, /fill="var\(|stroke="var\(/, 'nem var() em atributo de SVG');

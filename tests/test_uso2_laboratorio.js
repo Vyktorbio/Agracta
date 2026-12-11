@@ -1,0 +1,53 @@
+/* Segundo uso exaustivo (09/12/2026) — laboratório.
+ *
+ *   #55 cartão do Potter dizia "calculando" sem nada calculando;
+ *   #57 Probit abria sempre no exemplo do livro;
+ *   #58 "1.000,0x" na solução-mãe e "0,1 ppm mg/L";
+ *   #51 todo estudo nascia DBC, sem escolha de DIC;
+ *   #53 via de exposição só pulverização;
+ *   #62 cartão de laboratório dizia "parcelas" e "Cultura não informada".
+ *
+ * Rodar: node tests/test_uso2_laboratorio.js
+ */
+'use strict';
+const assert = require('assert'), fs = require('fs');
+const c = require('./state-harness.cjs').createContext();
+let n = 0; const ok = (cond, msg) => { assert.ok(cond, msg); n++; console.log('  ok   ' + msg); };
+
+console.log('\n#55 "calculando" só quando calcula');
+c._bioAutoCache['L|S'] = { status: 'idle', results: {} };
+ok(/Iniciar cálculos estatísticos/.test(c._bioPendTxt('L', 'S')), 'parado: diz para tocar Iniciar cálculos');
+c._bioAutoCache['L|S'].status = 'loading';
+ok(/calculando/.test(c._bioPendTxt('L', 'S')), 'rodando: calculando');
+
+console.log('\n#58 solução-mãe');
+const src = fs.readFileSync('vendor/biocalc-lab-core.js', 'utf8');
+ok(!/fmtVivo\(fator\)\+"x/.test(src) && /"× \(/.test(src), 'fator sai inteiro, com ×');
+
+console.log('\n#51 delineamento');
+const st = c.normalizeStudy({ id: 'S', codigo: 'X', desenho: 'dic', tratamentos: [], avaliacoes: [], aplicacoes: [] });
+ok(st.desenho === 'dic', 'DIC sobrevive à normalização');
+ok(c.normalizeStudy({ id: 'S2', desenho: 'qualquer' }).desenho === 'dbc', 'valor estranho vira DBC, como antes');
+const est = fs.readFileSync('estatistica/app.js', 'utf8');
+ok(/payload\.delineamento === 'dic'\) delete papeis\.bloco/.test(est), 'motor tira o bloco no DIC');
+ok(/delineamento:\(study\.desenho==='dic'\?'dic':'dbc'\)/.test(fs.readFileSync('app.js', 'utf8')), 'app manda o delineamento ao motor');
+
+console.log('\n#53 via de exposição');
+const BC = require('../vendor/bioensaio-core.js');
+const P = BC.protocolo({ bioensaio: { potter: { via: 'ingestao' } } }, 'potter');
+ok(P.via === 'ingestao', 'ingestão gravada');
+ok(BC.protocolo({ bioensaio: { potter: { via: 'xyz' } } }, 'potter').via === 'pulverizacao', 'via desconhecida volta para pulverização');
+
+console.log('\n#57 Probit com os dados do estudo');
+c.data = { Lab: { tipo: 'lab', labTipo: 'Entomologia', estudos: [] } };
+c.bioensaioDados = () => ({ metodo: 'potter', serie: { unidade: 'ppm' }, leituras: [{ rotulo: '72 HAT', parcelas: [
+  { tratId: 'T1', n: 1, N: 10 }, { tratId: 'T1', n: 0, N: 10 }, { tratId: 'T2', n: 4, N: 10 }, { tratId: 'T2', n: 5, N: 10 }, { tratId: 'T3', n: 9, N: 10 }] }],
+  tratamentos: [{ id: 'T1', testemunha: true, nome: 'Testemunha' }, { id: 'T2', dose: 0.5, nome: 'AGX' }, { id: 'T3', dose: 2, nome: 'AGX' }] });
+const txt = c._probitTextoDoEstudo('Lab', { codigo: 'EST-1' });
+ok(/^=EST-1 · 72 HAT \(ppm\)\n\*AGX\n0 20 1\n0,5 20 9\n2 10 9$/.test(txt), 'formato PoloPlus: dose, testados, mortos (somando repetições)');
+
+console.log('\n#62 cartão de laboratório');
+const ig = fs.readFileSync('integracoes.js', 'utf8');
+ok(/lab\?'potes':'parcelas'/.test(ig) && /Fila de amostras/.test(ig), 'potes e fila de amostras');
+
+console.log('\n' + n + ' verificações ok');

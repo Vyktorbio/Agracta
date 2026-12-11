@@ -178,6 +178,8 @@ html.light .clima-chip .cc-src.sat{color:#2f6098;border-color:rgba(47,96,152,.28
 /* Tabela de tratamentos */
 .trat-head{display:grid;grid-template-columns:50px 1fr 80px 80px;gap:6px;font-size:11px}
 .trat-row{display:grid;grid-template-columns:50px 1fr 80px 80px;gap:6px;border-top:1px solid #1a2a1a;font-size:13px;align-items:center}
+#seOvl.se-ppm input[data-f="volume"],#seOvl.se-ppm input[data-f="veiculo"]{display:none}
+.trat-sem-vol .trat-head,.trat-sem-vol .trat-row{grid-template-columns:50px 1fr 90px}
 .trat-obs{grid-column:1/-1;font-size:12px;color:#789;font-style:italic;padding-top:4px;border-top:1px dashed #1a2a1a;margin-top:4px}
 
 /* Lista de eventos (aplicações / avaliações) */
@@ -1453,3 +1455,6 @@ html.light .study-focus.retomar span{color:#2f6098}
 .bancada-cols{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--gp-text-3,#8e9991)}
 .bancada-cols button{width:28px;height:28px;border-radius:10px;border:1px solid var(--gp-line-2,#3c4740);background:transparent;color:var(--gp-text,#e9ede9);font-size:15px;cursor:pointer}
 .bancada-cols b{min-width:16px;text-align:center;color:var(--gp-text,#e9ede9);font-size:12px}
+
+/* avaliação concluída sem assinatura (uso 2, #29) */
+.av-sem-ass{color:var(--ag-warn,#b07d18);font-weight:700;text-decoration:underline dotted;cursor:pointer}

@@ -37,7 +37,7 @@ const ctx={String,Number,Math,isFinite,isNaN,parseFloat,parseInt,Object,Array,JS
 ctx.window=ctx; ctx.self=ctx; vm.createContext(ctx);
 ['pD','daysBetween','isoToBR','_fmtMom','avMomento','_numBR','_avRowKey','_avNota','_avTipo','_avCel',
  'esc','studyCultura','_doseSerieDoEstudo','_bioestatEixoTempo','_bioestatContagem','_bioestatAoa',
- '_bioestatTempoAoa','_bioestatJobsTempo','_bioestatDecisaoHtml','_bioestatTempoCard']
+ '_bioestatTempoAoa','_bioestatJobsTempo','_pTxt','_bioestatDecisaoHtml','_bioestatTempoCard']
   .forEach(n=>vm.runInContext(pega(n),ctx));
 ctx.LOCAIS={L1:{nome:'Lab'}}; ctx.QLOCAL={Q1:'L1'}; ctx.data={Q1:{estudos:[]}};
 ctx.quadraNome=()=>'Bancada'; ctx.studyTestemunha=()=>'T1'; ctx.tratComponentes=()=>[];

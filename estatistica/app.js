@@ -4165,6 +4165,9 @@ function __agractaHandoff(payload){
            de campo imita 'variâncias uniformes' e 'dados lisos') e roda os testes de gradiente e de
            ordem das repetições */
         var papeis = modo === 'forense' ? {resposta: resposta, tratamento: 'tratamento', repeticao: 'bloco', estrato: ['data_avaliacao']} : (modo === 'analise' ? {resposta: resposta, fatores: ['tratamento'], bloco: 'bloco'} : null);
+        /* DIC declarado no estudo: sem termo de bloco no modelo. A repetição
+           continua na tabela (identifica a parcela), mas não vira fator. */
+        if(papeis && modo === 'analise' && payload.delineamento === 'dic') delete papeis.bloco;
         /* A dose só viaja quando o Agracta já provou que o ensaio É uma série
            de doses (mesmo item, 3+ níveis, mesma unidade). Chegando, ela tem
            de vir com papel: sem isso a coluna existe e a rota continua sendo

@@ -256,8 +256,9 @@ const L = {
     quadras:"quadras", totais:"ha totais", geradoEm:"Gerado em", poligonos:"polígonos georreferenciados sobre mapa",
     figura:"Figura 1", croqui:"Croqui", aerea:"Imagem aérea",
     ref:"Sistema de referência",
-    frase:(n,a,p)=>`das ${n} quadras ${escopoTexto()}, totalizando ${a} ha, ${p}.`,
-    pTrat:"com identificação do estudo ou cultura por cor", pQuadra:"com cada quadra identificada por cor",
+    frase:(n,a,p)=>n===1?`da quadra ${escopoTexto()}, com ${a} ha, ${p}.`:`das ${n} quadras ${escopoTexto()}, totalizando ${a} ha, ${p}.`,
+    quadrasN:n=>n===1?"quadra":"quadras", semNdvi:"sem cena NDVI carregada · quadras em cinza", semNdviQ:"cinza = sem NDVI",
+    pTrat:"com identificação do estudo ou cultura por cor", pQuadra:n=>n===1?"identificada por cor":"com cada quadra identificada por cor",
     pNdvi:"com as quadras coloridas pelo NDVI médio obtido de imagem Sentinel-2",
     pSolo:"com as quadras coloridas pela ordem do solo segundo o SiBCS",
     pVazio:"sem preenchimento"
@@ -268,8 +269,9 @@ const L = {
     quadras:"field blocks", totais:"ha total", geradoEm:"Generated on", poligonos:"georeferenced polygons over map",
     figura:"Figure 1", croqui:"Sketch map", aerea:"Aerial imagery",
     ref:"Spatial reference",
-    frase:(n,a,p)=>`of the ${n} field blocks ${escopoTexto()}, totalling ${a} ha, ${p}.`,
-    pTrat:"with study or crop identified by colour", pQuadra:"with each field block identified by colour",
+    frase:(n,a,p)=>n===1?`of the field block ${escopoTexto()}, ${a} ha, ${p}.`:`of the ${n} field blocks ${escopoTexto()}, totalling ${a} ha, ${p}.`,
+    quadrasN:n=>n===1?"field block":"field blocks", semNdvi:"no NDVI scene loaded · blocks in grey", semNdviQ:"grey = no NDVI",
+    pTrat:"with study or crop identified by colour", pQuadra:n=>n===1?"identified by colour":"with each field block identified by colour",
     pNdvi:"with blocks shaded by mean NDVI derived from Sentinel-2 imagery",
     pSolo:"with blocks coloured by soil order under the Brazilian system (SiBCS)",
     pVazio:"outline only"
@@ -795,7 +797,7 @@ function desenhar(){
         ly += 22;
       }
       if(usados.length > mostra.length){
-        s += `<text x="${lx}" y="${ly+10}" font-family="${F_COND}" font-size="11.5" font-style="italic" fill="#646c6b">+${usados.length-mostra.length} ${esc(t().quadras)}</text>`;
+        s += `<text x="${lx}" y="${ly+10}" font-family="${F_COND}" font-size="11.5" font-style="italic" fill="#646c6b">+${usados.length-mostra.length} ${esc(t().quadrasN(usados.length-mostra.length))}</text>`;
       }
     } else if(estado.pintura==="solo"){
       /* Composição pedológica da ÁREA, não de cada quadra. Quando o levantamento
@@ -860,7 +862,7 @@ function desenhar(){
         s += `<line x1="${lx+18}" y1="${y}" x2="${lx+24}" y2="${y}" stroke="#15181a" stroke-width="0.8"/>`;
         s += `<text x="${lx+29}" y="${y+4}" font-family="${F_COND}" font-size="11.5" fill="#15181a">${num(v)}</text>`;
       });
-      s += `<text x="${lx}" y="${ly+hBarra+26}" font-family="${F_COND}" font-size="11.5" fill="#646c6b">${t().fonteNdvi} · ${ESTUDO.dataNdvi[estado.idioma]}</text>`;
+      s += `<text x="${lx}" y="${ly+hBarra+26}" font-family="${F_COND}" font-size="11.5" fill="#646c6b">${ESTUDO.dataNdvi&&ESTUDO.dataNdvi[estado.idioma] ? `${t().fonteNdvi} · ${ESTUDO.dataNdvi[estado.idioma]}${QS().some(q=>q.ndvi==null)?` · ${t().semNdviQ}`:''}` : t().semNdvi}</text>`;
     }
   }
 
@@ -869,7 +871,7 @@ function desenhar(){
     const total = QUADRAS.reduce((a,q)=>a+areaM2(q.pts),0)/10000;
     s += `<line x1="${M}" y1="${baseMapa+26}" x2="${W-M}" y2="${baseMapa+26}" stroke="#15181a" stroke-width="1.1"/>`;
     const linhas = [
-      `${QUADRAS.length} ${t().quadras} · ${num(total)} ${t().totais} · ${esc(ESTUDO.datum)}`,
+      `${QUADRAS.length} ${t().quadrasN(QUADRAS.length)} · ${num(total)} ${t().totais} · ${esc(ESTUDO.datum)}`,
       /* procedencia da figura: QUANDO foi gerada e O QUE ela e. A folha nao assina a
          ferramenta que a desenhou — quem responde pelo documento e o estudo, nao o app. */
       `${t().geradoEm} ${carimboHora()} · ${t().poligonos}`
@@ -912,13 +914,14 @@ function textoLegenda(){
   const QUADRAS = QS();
   const d = t();
   const total = num(QUADRAS.reduce((a,q)=>a+areaM2(q.pts),0)/10000);
-  const pintura = estado.pintura==="quadra" ? d.pQuadra
+  const pintura = estado.pintura==="quadra" ? d.pQuadra(QUADRAS.length)
                 : estado.pintura==="tratamento" ? d.pTrat
                 : estado.pintura==="ndvi" ? d.pNdvi
                 : estado.pintura==="solo" ? d.pSolo : d.pVazio;
   const fundo = estado.fundo==="croqui" ? d.croqui : d.aerea;
   return `${fundo} ${d.frase(QUADRAS.length, total, pintura)} `
-       + `${[lugaresDaSelecao().length===1 ? lugaresDaSelecao()[0] : "", E().safra].filter(Boolean).join(", ")}${lugaresDaSelecao().length===1||E().safra?". ":""}${d.ref}: ${ESTUDO.datum}.`;
+       /* o lugar já está no "de <local>" da frase: repetir no fim era redundante */
+       + `${E().safra ? E().safra+". " : ""}${d.ref}: ${ESTUDO.datum}.`;
 }
 
 /* Carimbo de geracao: data E hora do momento em que a folha foi desenhada. */
@@ -1103,8 +1106,12 @@ function baixar(blob, nome){
   a.href = url; a.download = nome; a.click();
   setTimeout(()=>URL.revokeObjectURL(url), 1500);
 }
+/* O nome diz o que a folha pinta, na língua dela: "tratamento" saía mesmo
+   pintando por estudo/cultura. */
+const _PINT_ARQ = { pt:{tratamento:"estudo-cultura", quadra:"quadras", ndvi:"ndvi", solo:"solo", vazio:"contorno"},
+                    en:{tratamento:"study-crop", quadra:"blocks", ndvi:"ndvi", solo:"soil", vazio:"outline"} };
 const nomeArquivo = ext =>
-  `${ESTUDO.codigo}_${estado.idioma==="pt"?"croqui":"map"}_${estado.pintura}_${ESTUDO.data.en}.${ext}`;
+  `${String(ESTUDO.codigo).replace(/[\\/:*?"<>|\s]+/g,"-")}_${estado.idioma==="pt"?"croqui":"map"}_${(_PINT_ARQ[estado.idioma]||_PINT_ARQ.pt)[estado.pintura]||estado.pintura}_${ESTUDO.data.en}.${ext}`;
 
 document.getElementById("btn-svg").addEventListener("click", ()=>{
   baixar(new Blob([svgTexto()],{type:"image/svg+xml;charset=utf-8"}), nomeArquivo("svg"));

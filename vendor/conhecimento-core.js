@@ -118,7 +118,7 @@
   }
   function ambiente(s){
     var eventos=[];
-    lista(s.aplicacoes).forEach(function(a){eventos.push({tipo:'Aplicação',id:a.id,data:a.data,hora:a.hora,clima:a.clima||null,pos:a.pos||null,ndvi:a.ndvi||null});});
+    lista(s.aplicacoes).forEach(function(a){eventos.push({tipo:'Aplicação',id:a.id,data:a.data,hora:a.hora,clima:a.clima||null,execucao:a.execucao||null,pos:a.pos||null,ndvi:a.ndvi||null});});
     var avals=new Map();
     lista(s.resultados).forEach(function(r){
       if(!avals.has(r.avaliacao))avals.set(r.avaliacao,{tipo:'Avaliação',id:r.avaliacao,data:r.data,hora:r.hora,momento:r.momento,variaveis:[],clima:r.clima||null,ndvi:r.ndvi||null});
@@ -159,7 +159,7 @@
     var linhas=resultados([s],{}).map(function(r){
       var x={};['avaliacao','tratamento','produto','dose','variavel','unidade','momento','data','hora','metodo'].forEach(function(k){x[k]=textoSeguro(r[k]);});
       ['n','media','dp','controle'].forEach(function(k){x[k]=numero(r[k]);});
-      x.testemunha=r.testemunha===true;return x;
+      x.testemunha=r.testemunha===true;if(r.eficacia==='previa')x.eficacia='previa';return x;
     });
     return {
       schema:1,codigo:textoSeguro(s.codigo),cultura:textoSeguro(s.cultura),alvo:textoSeguro(s.alvo),

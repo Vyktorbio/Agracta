@@ -104,7 +104,7 @@ eq(naCalda.linhas.length,1,'e a da calda a sua');
 ck(!porArea.linhas.some(function(l){ return l.texto.indexOf('mL/L')>=0; }),'nenhuma dose de calda vazou para a escada por área');
 var html=ctx._itemMatrizHtml('IT');
 ck(html.indexOf('escalas diferentes')>=0,'a tela avisa que são escalas diferentes');
-ck(html.indexOf('inventar uma serie que nao existe')>=0,'e diz por que não as junta');
+ck(html.indexOf('inventar uma série que não existe')>=0,'e diz por que não as junta');
 
 console.log('\n--- Receita usa a dose de cada componente ---');
 ctx._hist=[];
@@ -148,7 +148,7 @@ eq(m.nUsos,4,'e o total de usos continua batendo com a realidade');
 var mot=m.naoLidas.map(function(x){return x.motivo;});
 ck(mot.some(function(x){ return x.indexOf('v/v')>=0; }),'"%" sozinho é explicado: não diz se é v/v ou m/v');
 ck(mot.some(function(x){ return x.indexOf('sem dose')>=0; }),'dose vazia é dita como vazia');
-ck(mot.some(function(x){ return x.indexOf('sem numero')>=0; }),'e "a gosto" como sem número legível');
+ck(mot.some(function(x){ return x.indexOf('sem número')>=0; }),'e "a gosto" como sem número legível');
 html=ctx._itemMatrizHtml('IT');
 ck(html.indexOf('fora da matriz')>=0,'a tela mostra quantos ficaram de fora');
 ck(html.indexOf('v/v')>=0,'com o motivo junto, para a pessoa poder corrigir o dado');

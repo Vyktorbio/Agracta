@@ -157,7 +157,11 @@ function rowList(st,g){
  blocos.forEach(b=>{
   // Bloco inteiro na ordem T1, T2, T3…: comum no 1º bloco, mas tem de ser decisão, não acidente.
   const emOrdem=sorteado&&b.rows.length>2&&b.rows.every((r,i)=>r.tratNum===i+1);
-  h+='<div class="pc-bloco"><span class="pc-bloco-rot">Bloco '+e(b.label)+(emOrdem?'<small>em ordem T1→T'+b.rows.length+': confira se é o planejado</small>':'')+'</span>'+
+  /* O modelo da casa (planilha de randomizações) põe o bloco A em ordem DE
+     PROPÓSITO: é o bloco de identificação. Aí não há o que conferir; o aviso
+     fica para bloco em ordem que não veio do modelo. */
+  const doModelo=emOrdem&&String(b.rep)==='1'&&st.randomizacao&&st.randomizacao.modelo==='planilha';
+  h+='<div class="pc-bloco"><span class="pc-bloco-rot">Bloco '+e(b.label)+(doModelo?'<small>em ordem T1→T'+b.rows.length+': bloco de identificação do modelo de randomização da casa</small>':emOrdem?'<small>em ordem T1→T'+b.rows.length+': confira se é o planejado</small>':'')+'</span>'+
    '<div class="pc-list">'+b.rows.map(r=>'<button type="button" data-pc-pick="'+e(r.key)+'" aria-label="'+e('Parcela '+(r.campo||r.label)+' · '+r.tratId+' · bloco '+b.label)+'"><b>'+e(r.campo||r.label)+'</b><small>'+e(r.tratId)+'</small></button>').join('')+'</div></div>';
  });
  return h+'<p class="pc-hint">Esquema sem escala'+(sorteado?', na ordem do sorteio de cada bloco':' — estudo sem randomização: ordem do cadastro')+'. Posicione o croqui no mapa para ver a disposição real.</p></div>';

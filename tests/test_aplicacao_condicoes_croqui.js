@@ -126,7 +126,7 @@ const ent = ultimo();
 ok(ent.action === 'Correção de Aplicação', 'trilha: ação "Correção de Aplicação"');
 const ej = JSON.stringify(ent);
 ok(/Vento \(km\/h\): \(vazio\) -> 4,2/.test(ej), 'trilha: de -> para, em BR');
-ok(/Motivo: Vento anotado errado/.test(ej) && /"motivo":"Vento anotado errado na prancheta"/.test(ej), 'trilha: motivo no texto e no campo estruturado');
+ok(!/Motivo: Vento anotado errado/.test(ent.details||'') && /"motivo":"Vento anotado errado na prancheta"/.test(ej), 'trilha: motivo só no campo estruturado (a trilha o mostra uma vez, não duas)');
 ok(/"total_mudancas":1/.test(ej) && !/Aplicador/.test(ej), 'só o que mudou: aplicador igual não entra');
 ok(toasts.includes('✓ Correção salva na trilha'), 'aviso diz que a correção foi para a trilha');
 ok(!c._aplReopen && !c._aplBase, 'estado da correção limpo depois de salvar');
@@ -135,7 +135,7 @@ ok(study.aplicacoes.find(a => a.id === 'A1').condicoes.fonte.vento === 'manual',
 console.log('\n5. Diff e texto');
 const d = c._aplDiff({ data: '2026-01-01', obs: 'a', condicoes: { pressao: '2.5' } }, { data: '2026-01-02', obs: 'b', condicoes: { pressao: '3' } });
 ok(d.length === 3 && d.some(x => x.obs), 'diff: data, condição e obs');
-ok(c._aplDiffTexto(d) === 'Data: 2026-01-01 -> 2026-01-02; Pressão de trabalho: 2,5 -> 3; Obs alteradas', 'texto do diff');
+ok(c._aplDiffTexto(d) === 'Data: 01/01/2026 -> 02/01/2026; Pressão de trabalho: 2,5 -> 3; Obs alteradas', 'texto do diff');
 ok(c._aplValorBR('J. Pereira') === 'J. Pereira' && c._aplValorBR('6.5') === '6,5' && c._aplValorBR('') === '(vazio)', 'vírgula só em número');
 ok(c._aplDiffTexto([]) === 'Nenhuma alteração de conteúdo', 'sem mudança: diz que não houve');
 

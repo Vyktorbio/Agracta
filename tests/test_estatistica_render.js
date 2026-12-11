@@ -43,7 +43,7 @@ var ctx={ String:String, Number:Number, Math:Math, isFinite:isFinite, JSON:JSON,
           Date:Date, isoToBR:function(x){return x;} };
 ctx.window=ctx; ctx.self=ctx;
 vm.createContext(ctx);
-['esc','_bioestatP','_bioestatRotuloDose','_bioestatDoseHtml','_bioestatCurvaContinuaHtml','_bioestatDecisaoHtml','_cvClassePG','_bioestatResumoCard',
+['esc','_bioestatP','_bioestatRotuloDose','_bioestatDoseHtml','_bioestatCurvaContinuaHtml','_bioestatDecisaoHtml','_pTxt','_cvClassePG','_bioestatResumoCard',
  'studyTestemunha','_bioestatTestemunhaBase']
   .forEach(function(n){ vm.runInContext(pega(n),ctx); });
 
