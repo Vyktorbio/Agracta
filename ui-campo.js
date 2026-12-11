@@ -729,16 +729,29 @@
     try{ ensureLocais(); }catch(err){ return '<div class="ag-local-dica">Locais indisponíveis.</div>'; }
     var ids = Object.keys(LOCAIS || {});
     if(!ids.length) return '<div class="ag-local-dica">Nenhum local cadastrado ainda.</div>';
-    ids.forEach(function(id){
+    /* Localidade (LOCAIS[id].localidade) agrupa locais já salvos: o menu
+       mostrava os locais soltos, e o agrupamento criado não aparecia aqui. */
+    function linhaLocal(id, dentro){
       var L = LOCAIS[id] || {}, n = 0;
       try{ n = (quadrasDoLocal(id) || []).length; }catch(err){}
       var ativo = (id === localAtivo);
-      h += '<button class="ag-row ag-local' + (ativo ? ' on' : '') + '" onclick="agIrParaLocal(' + JSON.stringify(id).replace(/"/g,'&quot;') + ')">' +
+      return '<button class="ag-row ag-local' + (ativo ? ' on' : '') + '"' + (dentro ? ' style="margin-left:14px;width:calc(100% - 14px)"' : '') + ' onclick="agIrParaLocal(' + JSON.stringify(id).replace(/"/g,'&quot;') + ')">' +
              '<span class="ag-ic">' + svg(ativo ? I.pinCheio : I.pin) + '</span>' +
              '<span class="ag-lbl">' + e_(L.nome || id) +
                '<span class="ag-sub">' + n + ' quadra' + (n === 1 ? '' : 's') + (ativo ? ' · aqui agora' : '') + '</span>' +
              '</span>' +
            '</button>';
+    }
+    var grupos = {}, ordem = [];
+    ids.forEach(function(id){
+      var g = String((LOCAIS[id] || {}).localidade || '').trim();
+      if(!g){ h += linhaLocal(id, false); return; }
+      if(!grupos[g]){ grupos[g] = []; ordem.push(g); }
+      grupos[g].push(id);
+    });
+    ordem.forEach(function(g){
+      h += '<div class="ag-sec-t" style="margin-top:8px">' + e_(g) + ' <span style="font-weight:400;opacity:.7">· localidade · ' + grupos[g].length + ' ' + (grupos[g].length === 1 ? 'local' : 'locais') + '</span></div>';
+      grupos[g].forEach(function(id){ h += linhaLocal(id, true); });
     });
     /* Desligar a troca automatica nao pode ser porta sem maçaneta do outro lado:
        quem disse "nao" um dia tem de conseguir dizer "pode de novo". Aparece so

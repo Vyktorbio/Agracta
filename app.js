@@ -17,7 +17,10 @@ ESTUFAS:[{m:9999,s:"\u2014",l:"Estrutura",c:"#78909c"}],
 _:[{m:20,s:"09",l:"Inicial",c:"#66bb6a"},{m:60,s:"19",l:"Vegetativo",c:"#2e7d32"},{m:90,s:"61",l:"Reprodutivo",c:"#fdd835"},{m:130,s:"85",l:"Maturação",c:"#f57c00"},{m:9999,s:"97",l:"Fim ciclo",c:"#9e9e9e"}]
 };
 var CC={Soja:"#4caf50","Algodão":"#bcaaa4",Café:"#8d6e63",Milho:"#fbc02d","Feijão":"#7cb342",Tomate:"#ef5350",Morango:"#ec407a","Melão":"#ffca28","Cana de açúcar":"#43a047",Pastagem:"#66bb6a",CITROS:"#ff9800",ESTUFAS:"#78909c",Pousio:"#757575",_:"#66bb6a"};
-var CL=["Soja","Algodão","Milho","Café","Feijão","Tomate","Morango","Melão","Cana de açúcar","Pastagem","CITROS","ESTUFAS","Pousio"];
+var CL=["Soja","Algodão","Milho","Café","Feijão","Tomate","Morango","Melão","Cana de açúcar","Pastagem","Citros","Estufas","Pousio"];
+/* "CITROS"/"ESTUFAS" eram as únicas em caixa alta na lista. Os valores antigos
+   continuam valendo (cor e fenologia), só a sugestão mudou de grafia. */
+FEN.Citros=FEN.CITROS; FEN.Estufas=FEN.ESTUFAS; CC.Citros=CC.CITROS; CC.Estufas=CC.ESTUFAS;
 /* ===== Culturas adicionais por GRUPO BBCH (estende FEN/CC/CL de forma aditiva) ===== */
 function _fenRamp(a){ var r=["#66bb6a","#43a047","#2e7d32","#9ccc65","#cddc39","#fdd835","#ffb300","#f57c00","#d84315","#8d6e63"]; var n=a.length;
   return a.map(function(s,i){ return {m:s[0],s:s[1],l:s[2],c:r[Math.min(r.length-1,Math.round(i*(r.length-1)/Math.max(1,n-1)))]}; }); }
@@ -1713,7 +1716,7 @@ function fundirLugaresDuplicados(silencioso){
   try{ renderLocalChip(); }catch(e){}
   try{ render(); }catch(e){}
   if(!silencioso && typeof _stxToast==='function')
-    _stxToast(apagados.length+' local'+(apagados.length>1?'is':'')+' duplicado'+(apagados.length>1?'s':'')+' fundido'+(apagados.length>1?'s':'')+' · '+movidas+' quadras religadas');
+    _stxToast(apagados.length+' '+(apagados.length>1?'locais':'local')+' duplicado'+(apagados.length>1?'s':'')+' fundido'+(apagados.length>1?'s':'')+' · '+movidas+' quadras religadas');
   return apagados.length;
 }
 function toggleLocalMenu(){ if(document.getElementById('localMenu')){ closeLocalMenu(); } else { openLocalMenu(); } }
@@ -1731,7 +1734,7 @@ function openLocalMenu(){
   var _dup=diagnosticarLugares().duplicados;
   if(_dup.length){
     html+='<div class="loc-sep"></div><div class="loc-mi" data-fundir="1" style="color:var(--ag-warn,#a8571e)">'+
-          '&#9888; '+_dup.length+' local'+(_dup.length>1?'is':'')+' repetido'+(_dup.length>1?'s':'')+' — juntar</div>';
+          '&#9888; '+_dup.length+' '+(_dup.length>1?'locais':'local')+' repetido'+(_dup.length>1?'s':'')+' — juntar</div>';
   }
   html+='<div class="loc-sep"></div><div class="loc-mi loc-new" data-new="1">'+ic('plus',15)+' Novo local…</div>'+
         '<div class="loc-mi loc-manage" data-manage="1">'+ic('gear',15)+' Gerenciar locais</div>';
@@ -1761,8 +1764,9 @@ function excluirLocal(id){
   ensureLocais(); if(!LOCAIS[id]) return;
   if(Object.keys(LOCAIS).length<=1){ alert('Não dá pra excluir o último local — precisa existir pelo menos um.'); return; }
   var qs=quadrasDoLocal(id), nome=LOCAIS[id].nome;
-  if(qs.some(_quadraTemEstudo) && !_papelPermite('excluir')) return;
-  requireDeletePassword('Excluir o local "'+nome+'"'+(qs.length?(' e suas '+qs.length+' quadra(s).'):'.'), function(){
+  var temEstudo=qs.some(_quadraTemEstudo);
+  if(temEstudo && !_papelPermite('excluir')) return;
+  var _apagar=function(){
     safetyBackup('antes de excluir local '+nome);
     qs.forEach(function(q){ delete QGEO[q]; if(data[q]) delete data[q]; delete QLOCAL[q]; if(QNOME) delete QNOME[q]; _delQuadras[q]=Date.now(); });
     delete LOCAIS[id];
@@ -1774,7 +1778,21 @@ function excluirLocal(id){
     if(typeof updateAgendaBadge==='function') updateAgendaBadge();
     setLocalAtivo(localAtivo);
     if(document.getElementById('locManage')) gerenciarLocais(); /* re-renderiza o painel se aberto */
-  });
+  };
+  var rotulo='Excluir o local "'+nome+'"'+(qs.length?(' e suas '+qs.length+' quadra'+(qs.length>1?'s':'')+'.'):'.');
+  /* Sem estudo dentro, a senha (que só a nuvem confere) não protege dado de
+     ensaio nenhum — e quem trabalha só no aparelho ficava com o local de teste
+     para sempre. Aí basta digitar o nome. Com estudo, a assinatura continua. */
+  if(!temEstudo && !_nuvemConectada()){
+    _formulario({titulo:'Excluir local', sub:rotulo+' Nenhum estudo neste local.', ok:'Excluir',
+      campos:[{id:'nome', rotulo:'Para confirmar, digite o nome do local', obrigatorio:true, placeholder:nome}]},
+      function(v){
+        if(v.nome.toLowerCase()!==String(nome).trim().toLowerCase()) return 'O nome não confere. Nada foi excluído.';
+        _apagar(); return '';
+      });
+    return;
+  }
+  requireDeletePassword(rotulo, _apagar);
 }
 /* Painel "Gerenciar locais" — excluir qualquer local (com confirmação forte) */
 /* ---- Localidades: agrupam locais JÁ salvos sob um nome (ex.: as duas áreas do
@@ -1816,7 +1834,7 @@ function abrirLocalidade(kEnc){
   document.body.appendChild(m); /* por último no DOM: fica acima do painel Gerenciar locais */
   m.innerHTML='<div class="loc-box"><h3>'+(_locdChave?'Editar localidade':'Nova localidade')+'</h3>'+
     '<div style="font-size:11px;color:var(--gp-text-2,#6a8a6a);margin-bottom:2px">Junta locais já salvos sob um nome. Os locais e as quadras ficam como estão, e dá pra separar depois.</div>'+
-    '<label>Nome da localidade</label><input id="locdNome" placeholder="Ex.: Bosqueiro" autocomplete="off" value="'+esc(atual)+'">'+
+    '<label>Nome da localidade</label><input id="locdNome" placeholder="Ex.: Fazenda Santa Rita" autocomplete="off" value="'+esc(atual)+'">'+
     '<label>Locais que entram nela</label><div class="lm-chks">'+lista+'</div>'+
     '<div class="row" style="margin-top:12px"><button class="loc-btn loc-ok" onclick="salvarLocalidade()">'+(_locdChave?'Salvar':'Criar localidade')+'</button><button class="loc-btn loc-cancel" onclick="document.getElementById(\'locModal\').style.display=\'none\'">Cancelar</button></div></div>';
   m.style.display='flex';
@@ -1839,7 +1857,7 @@ function salvarLocalidade(){
     else if(_locdChave && atual && _locNorm(atual)===_locdChave){ delete L.localidade; _touchLocal(id); mudou++; }
   });
   if(mudou) saveLocais();
-  _localidadesRefresh(mudou ? 'Localidade "'+nome+'" · '+nMarc+' local'+(nMarc===1?'':'is') : '');
+  _localidadesRefresh(mudou ? 'Localidade "'+nome+'" · '+nMarc+' '+(nMarc===1?'local':'locais') : '');
 }
 function separarDaLocalidade(id){
   ensureLocais(); var L=LOCAIS[id]; if(!L||!L.localidade) return;
@@ -1851,7 +1869,7 @@ function desfazerLocalidade(kEnc){
   var k=decodeURIComponent(kEnc||''), ids=Object.keys(LOCAIS).filter(function(id){ return _locNorm(_localidadeDe(id))===k; });
   if(!ids.length) return;
   var nome=_localidadeDe(ids[0]);
-  if(!confirm('Desfazer a localidade "'+nome+'"?\n\nOs '+ids.length+' local'+(ids.length===1?'':'is')+' e as quadras continuam como estão; só deixam de ficar agrupados.')) return;
+  if(!confirm('Desfazer a localidade "'+nome+'"?\n\nOs '+ids.length+' '+(ids.length===1?'local':'locais')+' e as quadras continuam como estão; só deixam de ficar agrupados.')) return;
   ids.forEach(function(id){ delete LOCAIS[id].localidade; _touchLocal(id); });
   saveLocais();
   _localidadesRefresh('Localidade "'+nome+'" desfeita');
@@ -1870,12 +1888,12 @@ function gerenciarLocais(){
   var rows=_localidadesBlocos().map(function(b){
     if(!b.nome) return linha(b.ids[0], false);
     var k=_kq(_locNorm(b.nome)), q=b.ids.length;
-    return '<div class="lm-grp"><div class="lm-grp-h"><div class="lm-info"><b>'+esc(b.nome)+'</b><span>Localidade · '+q+' local'+(q===1?'':'is')+'</span></div>'+
+    return '<div class="lm-grp"><div class="lm-grp-h"><div class="lm-info"><b>'+esc(b.nome)+'</b><span>Localidade · '+q+' '+(q===1?'local':'locais')+'</span></div>'+
       '<div class="lm-acts" style="display:flex;gap:6px"><button class="lm-sec" onclick="abrirLocalidade(\''+k+'\')">Editar</button><button class="lm-sec" onclick="desfazerLocalidade(\''+k+'\')">Desfazer</button></div></div>'+
       b.ids.map(function(id){ return linha(id, true); }).join('')+'</div>';
   }).join('');
   m.innerHTML='<div class="loc-box" style="position:relative"><button class="panel-x-tr" onclick="document.getElementById(\'locManage\').style.display=\'none\'" aria-label="Fechar" title="Fechar">✕</button><h3>'+ic('gear',16)+' Gerenciar locais</h3>'+
-    '<div style="font-size:11px;color:var(--gp-text-3,#8a948e);margin-bottom:8px">Excluir um local remove ele e as quadras dele (pede confirmação digitando o nome). Não dá pra excluir o último. Localidade junta locais já salvos (ex.: as duas áreas do Bosqueiro) sem mexer nas quadras.</div>'+
+    '<div style="font-size:11px;color:var(--gp-text-3,#8a948e);margin-bottom:8px">Excluir um local remove ele e as quadras dele. Com estudo dentro, pede a senha da conta; sem estudo, basta digitar o nome do local. Não dá pra excluir o último. Localidade junta locais já salvos (ex.: duas áreas da mesma fazenda) sem mexer nas quadras.</div>'+
     '<button class="loc-btn loc-2nd" style="width:100%;flex:none;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:2px" onclick="abrirLocalidade(\'\')">'+ic('plus',15)+' Nova localidade</button>'+
     rows+
     '<div class="row" style="margin-top:12px"><button class="loc-btn loc-cancel" onclick="document.getElementById(\'locManage\').style.display=\'none\'">Fechar</button></div></div>';
@@ -2063,6 +2081,7 @@ function toggleQuadraEdit(){
     try{ _agFolhaMarcar(); }catch(e){}
   }
   else {
+    try{ _geoRegistrarTrilha(); }catch(e){}
     editExitCleanup();
     /* Ao sair da edição, as alterações locais são a verdade: descarta o estado
        represado (eco antigo) e empurra o estado atual na hora — senão os últimos
@@ -2075,6 +2094,41 @@ function toggleQuadraEdit(){
 function editExitCleanup(){ if(_editLayer) _editLayer.clearLayers(); _editPoly=null; var p=document.getElementById('edPanel'); if(p)p.style.display='none'; }
 function selectQuadra(id){ if(!editMode||drawMode) return; editId=id; render(); buildEditPanel(); }
 
+/* ===== Desfazer e trilha da geometria =====
+   Um arrasto acidental de vértice salvava na hora, sem volta. Cada mudança
+   guarda o polígono anterior (desfazer, por quadra, nesta sessão de edição).
+   E a quadra que tem estudo em andamento ganha, ao concluir a edição, um
+   registro na trilha do estudo: a área mudou é fato que o estudo precisa ter. */
+var _geoUndo={}, _geoOriginal={};
+function _geoGuardar(id){
+  if(!id||!QGEO[id]) return;
+  var c=JSON.parse(JSON.stringify(QGEO[id]));
+  if(!_geoOriginal[id]) _geoOriginal[id]=c;
+  (_geoUndo[id]=_geoUndo[id]||[]).push(c);
+  if(_geoUndo[id].length>50) _geoUndo[id].shift();
+}
+function geoDesfazer(){
+  var id=editId, pilha=id&&_geoUndo[id]; if(!pilha||!pilha.length) return;
+  QGEO[id]=pilha.pop(); _touchQGEO(id); saveQGEO(); render(); buildEditPanel();
+  _stxToast('Desfeito'+(pilha.length?' · ainda dá para desfazer '+pilha.length:''));
+}
+function _geoRegistrarTrilha(){
+  Object.keys(_geoOriginal).forEach(function(id){
+    var antes=_geoOriginal[id], depois=QGEO[id];
+    if(!depois||JSON.stringify(antes)===JSON.stringify(depois)) return;
+    var aAntes=null, aDepois=null;
+    try{ var bak=QGEO[id]; QGEO[id]=antes; aAntes=quadraAreaHa(id); QGEO[id]=bak; aDepois=quadraAreaHa(id); }catch(e){}
+    var f=function(x){ return x==null?'?':String(Math.round(x*100)/100).replace('.',','); };
+    var mudou=false;
+    ((data[id]||{}).estudos||[]).forEach(function(st){
+      if(!st||estudoFinalizado(st)) return;
+      logStudyAuditInObject(st,'Geometria da quadra alterada','Área: '+f(aAntes)+' ha → '+f(aDepois)+' ha · vértices: '+antes.length+' → '+depois.length,{quadra:quadraNome(id)});
+      mudou=true;
+    });
+    if(mudou) save();
+  });
+  _geoUndo={}; _geoOriginal={};
+}
 function drawVertexHandles(){
   if(!_editLayer) return;
   _editLayer.clearLayers();
@@ -2084,15 +2138,18 @@ function drawVertexHandles(){
   pts.forEach(function(ll,i){
     var m=LF.marker(ll,{draggable:true, zIndexOffset:1200,
       icon:LF.divIcon({className:'v-handle',html:'<div></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(_editLayer);
+    m.on('dragstart',function(){ _geoGuardar(editId); });
     m.on('drag',function(){ var p=m.getLatLng(); QGEO[editId][i]=[p.lat,p.lng]; if(_editPoly) _editPoly.setLatLngs(QGEO[editId]); });
-    m.on('dragend',function(){ _touchQGEO(editId); saveQGEO(); drawVertexHandles(); });
-    m.on('dblclick',function(ev){ LF.DomEvent.stop(ev); if(QGEO[editId].length>3){ QGEO[editId].splice(i,1); _touchQGEO(editId); saveQGEO(); render(); } });
+    m.on('dragend',function(){ _touchQGEO(editId); saveQGEO(); drawVertexHandles(); try{ buildEditPanel(); }catch(e){} });
+    /* duplo-clique no computador; toque longo no celular (duplo toque é zoom) */
+    var _remover=function(ev){ if(ev) LF.DomEvent.stop(ev); if(QGEO[editId].length>3){ _geoGuardar(editId); QGEO[editId].splice(i,1); _touchQGEO(editId); saveQGEO(); render(); buildEditPanel(); } };
+    m.on('dblclick',_remover); m.on('contextmenu',_remover);
   });
   for(var i=0;i<pts.length;i++){
     var a=pts[i], b=pts[(i+1)%pts.length], mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     (function(insertAt,midll){
       LF.marker(midll,{zIndexOffset:1100, icon:LF.divIcon({className:'v-mid',html:'<div>+</div>',iconSize:[13,13],iconAnchor:[6,6]})})
-        .addTo(_editLayer).on('click',function(){ QGEO[editId].splice(insertAt+1,0,midll); _touchQGEO(editId); saveQGEO(); render(); });
+        .addTo(_editLayer).on('click',function(){ _geoGuardar(editId); QGEO[editId].splice(insertAt+1,0,midll); _touchQGEO(editId); saveQGEO(); render(); buildEditPanel(); });
     })(i, mid);
   }
 }
@@ -2306,7 +2363,7 @@ function buildEditPanel(){
     var _lab=isQuadraLab(editId);
     html+='<div class="gr-hint">Editando <b>'+esc(quadraNome(editId))+'</b>. '+
       (_lab?'Quadra de <b>laborat&oacute;rio</b>: sem pol&iacute;gono. Arraste o <b>marcador do laborat&oacute;rio</b> para posicionar o lab. (Salva sozinho.)'
-           :'Arraste os <b>pontos amarelos</b>; clique no <b>+</b> para inserir; <b>duplo-clique</b> remove. Clique em outra quadra para troc&aacute;-la. (Salva sozinho.)')+'</div>'+
+           :'Arraste os <b>pontos amarelos</b>; toque no <b>+</b> para inserir; <b>toque longo</b> (ou duplo-clique) remove. Toque em outra quadra para troc&aacute;-la. (Salva sozinho; com estudo em andamento, a mudan&ccedil;a entra na trilha do estudo.)')+'</div>'+
       '<div class="gr-tipo"><span class="gr-tipo-lbl">Tipo</span>'+
         '<button class="gr-tipo-op'+(_lab?'':' on')+'" onclick="trocarTipoQuadra(\'campo\')">'+ic('map',13)+' Campo</button>'+
         '<button class="gr-tipo-op'+(_lab?' on':'')+'" onclick="trocarTipoQuadra(\'lab\')">'+ic('ciliado',13)+' Laborat&oacute;rio</button></div>'+
@@ -2316,7 +2373,7 @@ function buildEditPanel(){
           return '<button class="gr-tipo-op'+(on?' on':'')+'"'+(on?' style="background:'+labTipoCor(t)+';border-color:'+labTipoCor(t)+';color:#fff"':'')+
                  ' onclick="trocarLabTipo(\''+t+'\')">'+t+'</button>';
         }).join('')+'</div>'):'')+
-      '<div class="gr-btns"><button class="gr-ok" onclick="novaQuadraTipo()">&#43; Nova</button><button class="gr-reset" onclick="deleteQuadra()">Excluir</button><button class="gr-cancel" onclick="toggleQuadraEdit()">Concluir</button></div>';
+      '<div class="gr-btns"><button class="gr-ok" onclick="novaQuadraTipo()">&#43; Nova</button>'+((_geoUndo[editId]||[]).length?'<button class="gr-cancel" onclick="geoDesfazer()">&#8630; Desfazer ('+_geoUndo[editId].length+')</button>':'')+'<button class="gr-reset" onclick="deleteQuadra()">Excluir</button><button class="gr-cancel" onclick="toggleQuadraEdit()">Concluir</button></div>';
   } else {
     html+='<div class="gr-hint">Clique numa <b>quadra</b> para ajustar os v&eacute;rtices ou trocar o tipo, ou crie uma <b>nova</b>. Tudo salva automaticamente.</div>'+
       '<div class="gr-btns"><button class="gr-ok" onclick="novaQuadraTipo()">&#43; Nova quadra</button><button class="gr-cancel" onclick="toggleQuadraEdit()">Concluir</button></div>';
@@ -5102,8 +5159,8 @@ function openNoteModal(lat, lng){
   var qid=findQuadraContaining(lat, lng);
   
   var h='<button class="panel-x-tr" onclick="closeNoteModal()" aria-label="Fechar" title="Fechar">✕</button>'+
-        '<div class="edit-title">NÚCLEO REGISTRADOR</div>'+
-        '<div class="edit-id">Nova Observação</div>'+
+        '<div class="edit-title">Nota de campo</div>'+
+        '<div class="edit-id">Nova observação</div>'+
         '<div class="edit-subtitle">'+lat.toFixed(6)+', '+lng.toFixed(6)+(qid?' &middot; Talhão: '+quadraNome(qid):'')+'</div>';
         
   h+='<form id="noteForm" onsubmit="saveNoteForm(event)">'+
@@ -5263,7 +5320,11 @@ function saveNoteForm(event){
     severidade:severity,
     recomendacao:recommendation,
     descricao:description,
-    criadoEm:new Date().toISOString().split('T')[0],
+    criadoEm:(typeof todayISO==='function'?todayISO():new Date().toISOString().split('T')[0]),
+    /* hora e autor: a nota é um registro de campo, e sem eles não se sabe
+       quando nem por quem a observação foi feita */
+    criadoHora:(function(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); })(),
+    autor:(typeof _currentUserName==='function'?(_currentUserName()||''):''),
     resolvido:false,
     _ts:Date.now() /* carimbo: no merge, a edição mais nova vence */
   };
@@ -5385,12 +5446,12 @@ function getNotePopupHtml(n){
   var h='<div class="note-popup" style="font-family:-apple-system,system-ui,sans-serif;color:var(--text, #ddd);padding:2px;">'+
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;border-bottom:1px solid var(--border, rgba(255,255,255,0.08));padding-bottom:6px;">'+
             '<span style="font-size:10px;font-weight:700;color:'+catColor+';letter-spacing:1px;text-transform:uppercase;">'+catName+'</span>'+
-            '<span style="font-size:10px;color:var(--text-3, #888);">'+n.criadoEm+'</span>'+
+            '<span style="font-size:10px;color:var(--text-3, #888);">'+esc((isoToBR(n.criadoEm)||n.criadoEm||'')+(n.criadoHora?' '+n.criadoHora:''))+'</span>'+
           '</div>'+
           '<h3 style="margin:0 0 6px 0;font-size:14px;font-weight:700;color:var(--text, #fff);line-height:1.2;">'+esc(n.titulo)+'</h3>';
           
-  if(n.quadraId){
-    h+='<div style="font-size:11px;color:var(--text-2, #aaa);margin-bottom:8px;"><b>Talhão:</b> '+esc(quadraNome(n.quadraId))+'</div>';
+  if(n.quadraId||n.autor){
+    h+='<div style="font-size:11px;color:var(--text-2, #aaa);margin-bottom:8px;">'+(n.quadraId?'<b>Quadra:</b> '+esc(quadraNome(n.quadraId)):'')+(n.autor?(n.quadraId?' · ':'')+'<b>Por:</b> '+esc(n.autor):'')+(n.editadoEm?' · editada em '+esc(isoToBR(String(n.editadoEm).slice(0,10))):'')+'</div>';
   }
   
   var sevLabels={
@@ -5431,8 +5492,9 @@ function getNotePopupHtml(n){
   
   h+='<div style="display:flex;gap:6px;margin-top:8px;">'+
          '<button onclick="toggleNoteResolved(\''+n.id+'\')" style="flex:1;background:var(--accent-soft, #1e3a1e);color:var(--accent, #8c8);border:1px solid var(--accent, #3a5a3a);padding:5px 8px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:bold;">'+ 
-           (n.resolvido?'Reabrir':'Marcar Resolvido')+ 
+           (n.resolvido?'Reabrir':'Marcar resolvida')+ 
          '</button>'+
+         '<button onclick="editarNota(\''+n.id+'\')" style="background:none;color:var(--text, #ddd);border:1px solid var(--border, #3a4a3a);padding:5px 8px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:bold;">Editar</button>'+
          '<button onclick="deleteNote(\''+n.id+'\')" style="background:rgba(215,90,78,.15);color:var(--danger, #f88);border:1px solid var(--danger, #5a3a3a);padding:5px 8px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:bold;">'+
            'Excluir'+
          '</button>'+
@@ -5473,6 +5535,46 @@ function openFullPhoto(noteId){
   modal.style.display='flex';
 }
 
+/* Editar a nota: título, categoria, severidade, ação e descrição. A foto, a
+   posição e a data de criação ficam; a edição ganha data e carimbo de merge. */
+function editarNota(noteId){
+  ensureNotas();
+  var n=NOTAS_CAMPO.find(function(x){ return x&&x.id===noteId; }); if(!n) return;
+  try{ _map.closePopup(); }catch(e){}
+  _formulario({titulo:'Editar nota de campo', ok:'Salvar',
+    campos:[{id:'titulo', rotulo:'Título', obrigatorio:true, valor:n.titulo},
+            {id:'categoria', rotulo:'Categoria', tipo:'select', obrigatorio:true, valor:n.categoria||'outro', opcoes:[['praga','Praga'],['doenca','Doença'],['daninha','Planta daninha'],['deficiencia','Deficiência nutricional'],['irrigacao','Irrigação'],['vazamento','Vazamento'],['buraco','Buraco / erosão'],['manutencao','Manutenção (geral)'],['outro','Outro / observação geral']]},
+            {id:'severidade', rotulo:'Severidade', tipo:'select', obrigatorio:true, valor:n.severidade||'baixa', opcoes:[['baixa','Baixa'],['media','Média'],['alta','Alta']]},
+            {id:'recomendacao', rotulo:'Ação', tipo:'select', obrigatorio:true, valor:n.recomendacao||'monitorar', opcoes:[['monitorar','Apenas monitorar'],['aplicar','Aplicar tratamento'],['nenhuma','Nenhuma ação']]},
+            {id:'descricao', rotulo:'Descrição', tipo:'textarea', valor:n.descricao||''}]},
+    function(v){
+      n.titulo=v.titulo; n.categoria=v.categoria; n.severidade=v.severidade; n.recomendacao=v.recomendacao; n.descricao=v.descricao;
+      n.editadoEm=new Date().toISOString(); n.editadoPor=(typeof _currentUserName==='function'?(_currentUserName()||''):''); n._ts=Date.now();
+      saveNotas(); renderNotas(true);
+      try{ var _to=document.getElementById('todayOvl'); if(_to&&_to.classList.contains('open')) renderToday(); }catch(e){}
+      _stxToast('✓ Nota atualizada');
+      return '';
+    });
+}
+/* Notas que pedem "Aplicar tratamento" e ainda estão abertas são trabalho:
+   entram no Hoje. Antes só existiam no mapa. */
+function _notasPedindoAcao(){
+  try{ ensureNotas(); }catch(e){ return []; }
+  return (NOTAS_CAMPO||[]).filter(function(n){
+    return n && n.recomendacao==='aplicar' && !n.resolvido && !(typeof _delNotas!=='undefined'&&_delNotas&&_delNotas[n.id]);
+  }).sort(function(a,b){ return String(a.criadoEm||'').localeCompare(String(b.criadoEm||'')); });
+}
+function irParaNota(noteId){
+  ensureNotas();
+  var n=NOTAS_CAMPO.find(function(x){ return x&&x.id===noteId; }); if(!n) return;
+  try{ if(typeof closeToday==='function') closeToday(); }catch(e){}
+  try{ if(n.localId&&n.localId!==localAtivo&&typeof setLocalAtivo==='function') setLocalAtivo(n.localId); }catch(e){}
+  try{
+    _map.setView([n.lat,n.lng], Math.max(_map.getZoom(),18));
+    renderNotas(true);
+    _notesLayer.eachLayer(function(l){ var p=l.getLatLng&&l.getLatLng(); if(p&&Math.abs(p.lat-n.lat)<1e-9&&Math.abs(p.lng-n.lng)<1e-9&&l.openPopup) l.openPopup(); });
+  }catch(e){}
+}
 function toggleNoteResolved(noteId){
   ensureNotas();
   var idx=-1;
@@ -7209,10 +7311,10 @@ function showD(id){
   }else{
   h='<div class="panel-header" style="position:relative;border-bottom:1px solid '+ac+'22"><button class="panel-x-tr" onclick="closeDetail()" aria-label="Fechar" title="Fechar">✕</button><div><div class="panel-qlbl" style="color:'+ac+'">QUADRA</div><div class="panel-qid">'+esc(quadraNome(id))+'</div></div><div class="panel-sbox" style="background:'+st.c+'15;border:1px solid '+st.c+'55;margin-right:36px"><div class="panel-scode" style="color:'+st.c+'">'+esc(st.s)+'</div><div class="panel-slbl" style="color:'+st.c+'">'+esc(st.l)+'</div></div></div>';
 
-  h+='<div class="panel-body"><div class="info-grid"><div><div class="info-l">CULTURA</div><div class="info-v" style="color:'+ac+'">'+esc(d.cultura||"\u2014")+'</div></div><div><div class="info-l">CULTIVAR</div><div class="info-v">'+esc(d.cultivar||"\u2014")+'</div></div><div><div class="info-l">PLANTIO</div><div class="info-v">'+(pd?pd.toLocaleDateString("pt-BR"):"\u2014")+'</div></div><div><div class="info-l">DAP</div><div class="info-v" style="color:'+st.c+'">'+(dap!==null?(dap>=0?dap+" dias":"em "+Math.abs(dap)+"d"):"\u2014")+'</div></div><div><div class="info-l">\u00c1REA</div><div class="info-v">'+(aHa!=null?aHa.toFixed(2)+" ha":d.area?d.area+" ha":"\u2014")+'</div></div><div><div class="info-l">EST\u00c1GIO</div><div class="info-v" style="color:'+st.c+'">'+esc(st.l)+'</div></div></div>';
+  h+='<div class="panel-body"><div class="info-grid"><div><div class="info-l">CULTURA</div><div class="info-v" style="color:'+ac+'">'+esc(d.cultura||"\u2014")+'</div></div><div><div class="info-l">CULTIVAR</div><div class="info-v">'+esc(d.cultivar||"\u2014")+'</div></div><div><div class="info-l">PLANTIO</div><div class="info-v">'+(pd?pd.toLocaleDateString("pt-BR"):"\u2014")+'</div></div><div><div class="info-l">DAP</div><div class="info-v" style="color:'+st.c+'">'+(dap!==null?(dap>=0?dap+" dias":"em "+Math.abs(dap)+"d"):"\u2014")+'</div></div><div><div class="info-l">\u00c1REA</div><div class="info-v">'+(aHa!=null?aHa.toFixed(2).replace('.',',')+" ha":d.area?String(d.area).replace('.',',')+" ha":"\u2014")+'</div></div><div><div class="info-l">EST\u00c1GIO</div><div class="info-v" style="color:'+st.c+'">'+esc(st.l)+'</div></div></div>';
 
   h+='<div style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--gp-text-3,#727c75);border-top:1px solid var(--gp-line,rgba(255,255,255,.09));padding-top:10px">'+
-     '<span title="Área calculada do polígono">'+ic('ruler',12)+' <b style="color:var(--gp-text,#e9ede9)">'+(aHa!=null?aHa.toFixed(2)+' ha':'—')+'</b> <span style="color:var(--gp-text-3,#727c75)">medida</span></span>'+
+     '<span title="Área calculada do polígono">'+ic('ruler',12)+' <b style="color:var(--gp-text,#e9ede9)">'+(aHa!=null?aHa.toFixed(2).replace('.',',')+' ha':'—')+'</b> <span style="color:var(--gp-text-3,#727c75)">medida</span></span>'+
      (dim?'<span title="Comprimento × largura — retângulo de menor área que encaixa na quadra (medido ao longo dos eixos dela)">'+ic('ruler',12)+' <b style="color:var(--gp-text,#e9ede9)">'+Math.round(dim.comprimento)+' &times; '+Math.round(dim.largura)+' m</b> <span style="color:var(--gp-text-3,#727c75)">C&times;L</span></span>':'')+
      (ctr?'<span title="Coordenadas do centro da quadra">'+ic('pin',12)+' <b style="color:var(--gp-text,#e9ede9)">'+ctr[0].toFixed(5)+', '+ctr[1].toFixed(5)+'</b></span>':'')+
      '</div>';
@@ -7353,7 +7455,7 @@ function getCulturas(d){
   return [];
 }
 var _ecRows=[];
-function _ecOpts(sel){ var o='<option value="">\u2014 selecionar \u2014</option>'; for(var i=0;i<CL.length;i++){ o+='<option value="'+esc(CL[i])+'"'+(sel===CL[i]?' selected':'')+'>'+esc(CL[i])+'</option>'; } return o; }
+function _ecOpts(sel){ var o='<option value="">\u2014 selecionar \u2014</option>'; for(var i=0;i<CL.length;i++){ o+='<option value="'+esc(CL[i])+'"'+(sel===CL[i]||(sel&&String(sel).toLowerCase()===CL[i].toLowerCase())?' selected':'')+'>'+esc(CL[i])+'</option>'; } return o; }
 function ecReadRows(){
   var rows=document.querySelectorAll('#ecRows .e-cult-row');
   _ecRows=[].map.call(rows,function(r){ return {
@@ -7396,7 +7498,7 @@ function openE(id){
         '</select>'
       : '<label class="e-lbl">CULTURAS</label><div id="ecRows"></div>'+
         '<button type="button" class="e-add-cult" onclick="ecAddRow()">+ Adicionar cultura</button>'+
-        '<label class="e-lbl">\u00c1REA (HA)'+(_medHa!=null?' <span style="color:var(--gp-text-3,#8aa88a);font-weight:400">\u00b7 medida do mapa: '+_medHa.toFixed(2)+'</span>':'')+'</label><input id="ea" class="e-inp" value="'+(_medHa!=null?_medHa.toFixed(2):(d.area!=null?d.area:""))+'" placeholder="'+(_medHa!=null?_medHa.toFixed(2):"1.0")+'" type="text" inputmode="decimal">'
+        '<label class="e-lbl">\u00c1REA (HA)'+(_medHa!=null?' <span style="color:var(--gp-text-3,#8aa88a);font-weight:400">\u00b7 medida do mapa: '+_medHa.toFixed(2).replace('.',',')+'</span>':'')+'</label><input id="ea" class="e-inp" value="'+(_medHa!=null?_medHa.toFixed(2).replace('.',','):(d.area!=null?String(d.area).replace('.',','):""))+'" placeholder="'+(_medHa!=null?_medHa.toFixed(2).replace('.',','):"1,0")+'" type="text" inputmode="decimal">'
     )+
     '<div class="e-btns"><button class="e-btn e-save" onclick="saveE()">SALVAR</button><button class="e-btn e-cancel" onclick="closeEdit()">CANCELAR</button></div>'+
     '<button type="button" class="e-btn-del" onclick="deleteQuadraFromEdit()">'+(_lab?'EXCLUIR LABORAT\u00d3RIO':'EXCLUIR QUADRA')+'</button>';
@@ -7933,7 +8035,7 @@ function _identidadeBPL(nome, email){
 
 /* Nome legível do usuário logado (perfis/roster/admin) — p/ auditoria e assinatura */
 /* QUEM ASSINA. Isto vai para a trilha BPL e para a rubrica das avaliações, então
-   tem de ser o NOME da pessoa — "Machado, V. C." —, não o e-mail nem o cargo.
+   tem de ser o NOME da pessoa — "Sobrenome, N. N." —, não o e-mail nem o cargo.
 
    Antes a ordem falhava para quem mais usa o app: o roster `allowedUsers` só
    ganha nome quando um técnico é CRIADO pelo painel, e o administrador nunca
@@ -7985,7 +8087,7 @@ function _nomeParaAssinatura(){
   try{
     var q = (window.prompt(
       'Antes de registrar, diga como o seu nome deve aparecer na trilha BPL e na rubrica.\n\n' +
-      'Use o formato do relatório — ex.: Machado, V. C. — CRBio-01', '') || '').trim();
+      'Use o formato do relatório — ex.: Sobrenome, N. N. — CRBio-00', '') || '').trim();
     if(q){ _gravarNomeAssinatura(q); return q; }
   }catch(e){}
   return 'Não identificado';
@@ -8011,7 +8113,7 @@ function definirMeuNome(){
   try{ ensureConfig(); }catch(e){}
   var email = (typeof _authUser !== 'undefined' && _authUser && _authUser.email) ? String(_authUser.email).toLowerCase().trim() : '';
   var atual = (data && data.__config && data.__config.nomesPorEmail && data.__config.nomesPorEmail[email]) || _currentUserName() || '';
-  var novo = (window.prompt('Como o seu nome deve aparecer na trilha BPL e na rubrica das avaliações?\n\nUse o formato que você usa no relatório — ex.: Machado, V. C. — CRBio-01', atual) || '').trim();
+  var novo = (window.prompt('Como o seu nome deve aparecer na trilha BPL e na rubrica das avaliações?\n\nUse o formato que você usa no relatório — ex.: Sobrenome, N. N. — CRBio-00', atual) || '').trim();
   if(novo === '') return;
   /* Com sessão, o nome fica preso ao e-mail — não contamina outra identidade.
      Sem sessão, fica no aparelho: é assim que quem trabalha offline consegue
@@ -10283,7 +10385,7 @@ function _calcCompute(){
     /* §7.2 — o método só entra no cartão quando os tratamentos DIVERGEM. Repetir
        "costal CO₂" em cinco cartões idênticos não informa nada; a diferença, sim. */
     var _met=(_metVariam && typeof tratMetodo==='function')?tratMetodo(study,(_calcSel||{}).qid,t):null;
-    var head='<div class="calc-cardh"><span class="calc-tname">'+esc(t.id)+(t.produto?' · '+esc(t.produto):'')+(_isWitness?' <span style="color:var(--ag-warn,#fbbf24)">('+esc(papelControleCurto(t))+')</span>':'')+(_met?' <span class="calc-met">'+esc(APLIC_METODOS_CURTO[_met]||_met)+'</span>':'')+'</span><span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">'+esc((t.dose||'—')+(vol?(' · '+f(vol,0)+' L/ha'):''))+'</span></div>';
+    var head='<div class="calc-cardh"><span class="calc-tname">'+esc(t.id)+(t.produto?' · '+esc(t.produto):'')+(_isWitness?' <span style="color:var(--ag-warn,#fbbf24)">('+esc(papelControleCurto(t))+')</span>':'')+(_met?' <span class="calc-met">'+esc(APLIC_METODOS_CURTO[_met]||_met)+'</span>':'')+'</span><span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">'+esc(((typeof doseTextoDe==='function'&&t.dose?doseTextoDe(study,t.dose):t.dose)||'—')+(vol?(' · calda '+f(vol,0)+' L/ha'):''))+'</span></div>';
     if(_isWitness && !(dval>0)){
       html+='<div class="calc-card">'+head+'<div class="calc-kv"><span>Preparo</span><b>não preparar</b><span>Produto / calda</span><b>0 / 0</b></div><div class="calc-warn" style="color:var(--gp-text-3,#7ca88a)">Testemunha sem aplicação: nenhuma calda é necessária.</div></div>';
       return;
@@ -13963,8 +14065,9 @@ function _croquiPayload(){
       codigo: estudo ? (estudo.codigo||estudo.nome||'') : (localNome||'AGRACTA'),
       autor: autor, datum: 'SIRGAS 2000 (WGS 84)',
       data: { pt: br, en: iso },
-      dataNdvi: { pt: (typeof ndviDate!=='undefined'&&ndviDate)?(isoToBR(ndviDate)||ndviDate):br,
-                  en: (typeof ndviDate!=='undefined'&&ndviDate)?ndviDate:iso },
+      /* Sem cena NDVI carregada não há data de cena: antes caía na data de hoje,
+         e a legenda afirmava "Sentinel-2 · <hoje>" sobre quadras todas cinza. */
+      dataNdvi: (typeof ndviDate!=='undefined'&&ndviDate) ? { pt:(isoToBR(ndviDate)||ndviDate), en:ndviDate } : null,
       pt: { titulo: titulo, local: localNome, cultura: cultura, safra: '' },
       en: { titulo: titulo, local: localNome, cultura: cultura, safra: '' }
     },
@@ -16737,7 +16840,10 @@ function renderStudyEditModal(){
   h+='<div class="se-section-title">Identificação (vai no rodapé das figuras)</div>';
   h+='<div class="se-row">';
   var _labI=false; try{ _labI=isQuadraLab(curV); }catch(e){}
-  h+='<div class="se-field"><label>Alvo</label><input type="text" id="seAlvo" value="'+esc(s.alvo||'')+'" placeholder="'+(_labI?'Lagarta-do-cartucho':'Ferrugem asiática')+'"></div>';
+  /* O catálogo de alvos (alvos-catalogo.js) já sabe o binômio: o campo sugere
+     pelo nome usado no campo e escolher um preenche o nome científico. */
+  var _alvDl=''; try{ if(typeof window.alvosBuscar==='function'){ var _cAl=s.cultura||_q0.cultura||''; var _ch=window.alvosCultura&&window.alvosCultura(_cAl); var _base=_ch?window.ALVOS_POR_CULTURA[_ch]:window.ALVOS_TODOS; _alvDl='<datalist id="seAlvoDl">'+(_base||[]).slice(0,300).map(function(a){ return '<option value="'+esc(a.comum)+'">'+esc(a.cientifico)+'</option>'; }).join('')+'</datalist>'; } }catch(e){}
+  h+='<div class="se-field"><label>Alvo</label><input type="text" id="seAlvo" list="seAlvoDl" oninput="seAlvoCatalogo()" onchange="seAlvoCatalogo()" value="'+esc(s.alvo||'')+'" placeholder="'+(_labI?'Lagarta-do-cartucho':'Ferrugem asiática')+'">'+_alvDl+'</div>';
   h+='<div class="se-field"><label>Nome científico <span style="opacity:.6">itálico na figura</span></label><input type="text" id="seAlvoSci" value="'+esc(s.alvoSci||'')+'" placeholder="'+(_labI?'Spodoptera frugiperda':'Phakopsora pachyrhizi')+'"></div>';
   h+='</div>';
   h+='<div class="se-row">';
@@ -17409,6 +17515,13 @@ function seTratCompLote(idx,compId,loteId){
   renderStudyEditModal();
 }
 
+function seAlvoCatalogo(){
+  var a=document.getElementById('seAlvo'), sc=document.getElementById('seAlvoSci'); if(!a||!sc||String(sc.value||'').trim()) return;
+  var n=function(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); };
+  var alvo=n(a.value); if(!alvo||!window.ALVOS_TODOS) return;
+  var hit=window.ALVOS_TODOS.find(function(x){ return n(x.comum)===alvo; });
+  if(hit) sc.value=hit.cientifico;
+}
 function seEscadaAbrir(){
   try{ _seSyncTudo(); }catch(e){}
   var lista=itensLista();
@@ -22013,6 +22126,8 @@ quadraHasAlert=function(qid){
 /* ============ PAINEL "HOJE" ============ */
 
 function openToday(){
+  /* um popup de nota aberto no mapa ficava por cima do painel */
+  try{ if(typeof _map!=='undefined'&&_map) _map.closePopup(); }catch(e){}
   renderToday();
   document.getElementById("todayOvl").classList.add("open");
 }
@@ -22123,6 +22238,17 @@ function renderToday(){
     h+='</div>';
   }else{
     h+='<div class="today-list">'+paraHoje.map(function(e){ return renderTodayCard(e); }).join('')+'</div>';
+  }
+
+  var _nAc=(typeof _notasPedindoAcao==='function')?_notasPedindoAcao():[];
+  if(_nAc.length){
+    h+='<div class="today-section-title">Notas de campo pedindo aplicação ('+_nAc.length+')</div><div class="hj-feitos">';
+    _nAc.forEach(function(n){
+      h+='<button type="button" class="hj-feito" onclick="irParaNota(\''+esc(_avCroquiEscJs(n.id))+'\')">'+
+         '<span class="hj-ok" aria-hidden="true">!</span><span class="hj-feito-t"><b>'+esc(n.titulo||'Nota de campo')+'</b>'+
+         '<small>'+esc([n.quadraId?quadraNome(n.quadraId):'', isoToBR(n.criadoEm)||'', n.severidade?('severidade '+({baixa:'baixa',media:'média',alta:'alta'}[n.severidade]||n.severidade)):''].filter(Boolean).join(' · '))+'</small></span></button>';
+    });
+    h+='</div>';
   }
 
   /* AMANHÃ: o que se separa hoje para não faltar amanhã. */
@@ -22450,6 +22576,12 @@ function injectTopbarButtons(){
   btnHoje.className="btn-sm btn-today";
   btnHoje.innerHTML=ic('calendar',18)+'<span class="tb-nav-label">Hoje</span><span id="todayBadge" class="today-badge">0</span>';
   btnHoje.onclick=openToday;
+  /* Qualquer outro botão da barra fecha o HOJE: a Agenda abria por trás dele. */
+  if(!tbr.__fechaHoje){ tbr.__fechaHoje=true; tbr.addEventListener('click',function(ev){
+    var b=ev.target&&ev.target.closest&&ev.target.closest('button'); if(!b||b.classList.contains('btn-today')) return;
+    try{ closeToday(); }catch(e){}
+    try{ if(typeof _map!=='undefined'&&_map) _map.closePopup(); }catch(e){}
+  },true); }
   var btnBusca=document.createElement("button");
   btnBusca.className="btn-sm btn-search";
   btnBusca.innerHTML=ic('search',18)+'<span class="tb-nav-label">Buscar</span>';
@@ -22685,7 +22817,7 @@ function renderAdminDashboard(){
       '<div style="font-weight:700;color:var(--text);margin-bottom:6px">Como você assina</div>'+
       '<div style="font-size:12px;color:var(--text);line-height:1.6">Trilha BPL e rubrica saem como:<br><b style="font-size:13px">'+esc(_currentUserName())+'</b></div>'+
       '<button onclick="definirMeuNome()" style="margin-top:8px;width:100%;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:7px;padding:8px;font-weight:700;font-size:12px;cursor:pointer">Mudar o nome da assinatura</button>'+
-      '<div style="font-size:10px;color:var(--text-2);margin-top:6px">Use o formato do relatório — ex.: Machado, V. C. — CRBio-01. Vale para as PRÓXIMAS assinaturas; o que já foi assinado não muda, por exigência de BPL.</div>'+
+      '<div style="font-size:10px;color:var(--text-2);margin-top:6px">Use o formato do relatório — ex.: Sobrenome, N. N. — CRBio-00. Vale para as PRÓXIMAS assinaturas; o que já foi assinado não muda, por exigência de BPL.</div>'+
     '</div>'+
     credsHtml+
 
@@ -25897,7 +26029,8 @@ function soloAnaliseHtml(id){
 
   var ind=soloIndices(atual.resultados);
   h+='<div class="solo-meta"><span>Coleta <b>'+esc(_soloDataBR(atual.data))+'</b></span>';
-  if(atual.laboratorio) h+='<span>Lab <b>'+esc(atual.laboratorio)+'</b></span>';
+  /* "Lab Lab Solo Piracicaba": o rótulo só entra quando o nome não diz que é laboratório */
+  if(atual.laboratorio) h+='<span>'+(/\blab/i.test(atual.laboratorio)?'':'Laboratório ')+'<b>'+esc(atual.laboratorio)+'</b></span>';
   if(atual.profundidade) h+='<span>Prof. <b>'+esc(atual.profundidade)+' cm</b></span>';
   h+='<span class="solo-src ok">laudo</span></div>';
 

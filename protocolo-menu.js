@@ -17,6 +17,12 @@
   var d = w.document;
   var PAPEIS = { experimental: 'Experimental', sem_intervencao: 'Testemunha (controle negativo)', sem_alvo: 'Testemunha não infestada', positivo: 'Padrão (controle positivo)' };
 
+  /* "6x3.5 m" → "6 × 3,5 m"; só acrescenta "m" quando o texto não traz unidade
+     (antes saía "6x3.5 m m"). */
+  function medida(v) {
+    var t = String(v == null ? '' : v).trim().replace(/(\d)\.(\d)/g, '$1,$2').replace(/(\d)\s*[xX×]\s*(\d)/g, '$1 × $2');
+    return /[a-zA-Zµ²]\s*$/.test(t) ? t : t + ' m';
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function estudo(qid, sid) { return ((w.data && w.data[qid] && w.data[qid].estudos) || []).filter(function (s) { return s && s.id === sid; })[0] || null; }
   function br(iso) { return /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.slice(8) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : (iso || ''); }
@@ -65,7 +71,7 @@
       codigo: txt(st.codigo || st.nome, st.id), tipo: txt(st.tipoEstudo, '—'), objetivo: txt(st.objetivo || st.descricao, ''),
       cultura: txt(st.cultura, ''), alvo: txt(st.alvo, ''), parcela: txt((st.protocolo || {}).tamanhoParcela, ''),
       tratamentos: tr.map(function (t) {
-        return { id: t.id, produto: txt(t.produto, '—'), dose: txt(t.dose, t.testemunha ? '—' : ''), testemunha: !!t.testemunha,
+        return { id: t.id, produto: txt(t.produto, '—'), dose: (t.testemunha && /^0([.,]0+)?$/.test(String(t.dose == null ? '' : t.dose).trim())) ? '—' : txt((typeof w.doseTextoDe === 'function' && t.dose) ? w.doseTextoDe(st, t.dose) : t.dose, t.testemunha ? '—' : ''), testemunha: !!t.testemunha,
           papel: t.papelControle ? (PAPEIS[t.papelControle] || t.papelControle) : (t.testemunha ? 'Testemunha' : 'Experimental') };
       }),
       desenho: st.desenho === 'faixas' ? 'Faixas (um tratamento por área)' : 'Blocos ao acaso (DBC)',
@@ -125,7 +131,7 @@
       '<dt>Código</dt><dd>' + esc(r.codigo) + '</dd><dt>Tipo de estudo</dt><dd>' + esc(r.tipo) + '</dd>' +
       (r.objetivo ? '<dt>Objetivo</dt><dd>' + esc(r.objetivo) + '</dd>' : '') +
       '<dt>Cultura · alvo</dt><dd>' + esc([r.cultura || 'cultura da quadra', r.alvo || 'sem alvo'].join(' · ')) + '</dd>' +
-      '<dt>Parcela</dt><dd>' + esc(r.parcela ? r.parcela + ' m' : 'não informada') + '</dd></dl>' +
+      '<dt>Parcela</dt><dd>' + esc(r.parcela ? medida(r.parcela) : 'não informada') + '</dd></dl>' +
       botoes([['etapa1', 'Editar identificação e parcela', true], ['etapa2', 'Cultura, alvo e execução'], ['importar', 'Importar de planilha']], fin) + '</section>';
 
     h += '<section class="pm-sec"><h3>2. Tratamentos, doses e papéis</h3><table class="pm-tab"><tr><th>Trat.</th><th>Produto</th><th>Dose</th><th>Papel</th></tr>' +

@@ -638,6 +638,11 @@ html:not(.light) .top-bar{
    atrás dele. Enquanto o selo aparece, a agenda ganha um pé do tamanho dele. */
 @media(max-width:720px){
   body:has(#cloudBadge[style*="display: block"]) .agenda-panel{padding-bottom:66px!important}
+  /* O HOJE cobria a barra de baixo inteira: para ir à Agenda ou ao Mapa era
+     preciso achar o ×. Agora ele para em cima da barra, e o selo de sessão
+     local não cobre mais o último item da lista. */
+  .today-overlay{bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
+  body:has(#cloudBadge[style*="display: block"]) #todayPnl{padding-bottom:150px!important}
 }
 
 /* ==========================================================================

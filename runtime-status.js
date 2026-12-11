@@ -12,12 +12,15 @@
     if(!d.body)return;
     if(details)details.remove();
     details=d.createElement('section');details.id='agracta-runtime-details';details.setAttribute('role','dialog');details.setAttribute('aria-label','Versão e diagnóstico do Agracta');
-    details.style.cssText='position:fixed;inset:calc(12px + env(safe-area-inset-top,0px)) 12px calc(90px + env(safe-area-inset-bottom,0px));z-index:2147483647;background:var(--surface,#fff);color:var(--text,#142f52);border:1px solid #789;border-radius:12px;padding:16px;overflow:auto;font:14px Arial;box-shadow:0 5px 25px #0005';
-    var h=d.createElement('h2');h.textContent='Agracta v'+VERSION;details.appendChild(h);
-    var p=d.createElement('p');p.textContent='Diagnóstico guardado somente nesta aba. Confira o último registro do ensaio antes de continuar após uma falha.';details.appendChild(p);
-    var area=d.createElement('textarea');area.readOnly=true;area.value=summary();area.setAttribute('aria-label','Detalhes para copiar');area.style.cssText='display:block;width:100%;box-sizing:border-box;min-height:180px;font:12px monospace';details.appendChild(area);
-    details.appendChild(button('Copiar detalhes',function(){area.focus();area.select();if(w.navigator.clipboard)w.navigator.clipboard.writeText(area.value).catch(function(){/* texto permanece selecionado para cópia manual */});}));
-    details.appendChild(button('Fechar',function(){details.remove();details=null;}));d.body.appendChild(details);
+    details.style.cssText='position:fixed;inset:calc(12px + env(safe-area-inset-top,0px)) 12px calc(90px + env(safe-area-inset-bottom,0px));z-index:2147483647;background:var(--gp-s1,var(--surface,#fff));color:var(--gp-text,var(--text,#171717));border:1px solid var(--gp-line,#d9dde1);border-radius:16px;padding:18px;overflow:auto;font:14px/1.45 var(--ag-font,system-ui,-apple-system,sans-serif);box-shadow:0 18px 50px rgba(0,0,0,.25);max-width:560px;margin:0 auto';
+    var h=d.createElement('h2');h.textContent='Agracta v'+VERSION;h.style.cssText='margin:0 0 6px;font-size:18px';details.appendChild(h);
+    var p=d.createElement('p');p.textContent='Diagnóstico guardado somente nesta aba. Confira o último registro do ensaio antes de continuar após uma falha.';p.style.cssText='margin:0 0 12px;color:var(--gp-text-2,#525252)';details.appendChild(p);
+    var area=d.createElement('textarea');area.readOnly=true;area.value=summary();area.setAttribute('aria-label','Detalhes para copiar');area.style.cssText='display:block;width:100%;box-sizing:border-box;min-height:180px;font:12px/1.4 ui-monospace,monospace;padding:10px;border-radius:10px;border:1px solid var(--gp-line,#d9dde1);background:var(--gp-s2,#f4f4f5);color:inherit;margin-bottom:12px';details.appendChild(area);
+    var acoes=d.createElement('div');acoes.style.cssText='display:flex;gap:8px';
+    acoes.appendChild(button('Copiar detalhes',function(){area.focus();area.select();if(w.navigator.clipboard)w.navigator.clipboard.writeText(area.value).catch(function(){/* texto permanece selecionado para cópia manual */});}));
+    acoes.appendChild(button('Fechar',function(){details.remove();details=null;}));
+    Array.prototype.forEach.call(acoes.children,function(b){b.style.flex='1';b.style.fontWeight='600';});
+    details.appendChild(acoes);d.body.appendChild(details);
   }
   function show(){
     if(!d.body||rendering||!records.length)return;

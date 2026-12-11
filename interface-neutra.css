@@ -44,7 +44,7 @@ html :is(.main-menu,.loc-menu,.ag-drawer){
 html :is(.main-menu button,.loc-mi,.ag-row,.ag-dw-x){color:var(--gp-text)!important}
 html :is(.main-menu button,.loc-mi,.ag-row):hover{background:#2c2c2f!important;color:#ededed!important}
 html .ag-row.on{background:var(--skin-selection)!important;border-color:var(--skin-selection)!important;color:var(--skin-selection-ink)!important}
-html .ag-row.on .ag-chk{background:var(--skin-selection-ink)!important}html .ag-row.on .ag-chk::after{background:#fff!important}
+html .ag-row.on .ag-chk{background:var(--skin-selection-ink)!important}html .ag-row.on .ag-chk::after{background:var(--skin-selection)!important}
 html :is(.ag-dw-head,.ag-sec-t,.mm-user,.mm-user b){color:var(--gp-text)!important}
 /* Cabeçalhos e controles principais. */
 html .ep-hero{background:var(--surface-2);border:1px solid var(--border);box-shadow:none!important;color:var(--text)}
@@ -94,7 +94,7 @@ html.light :is(.main-menu button,.loc-mi,.ag-row,.ag-dw-x){color:var(--gp-text)!
 html.light :is(.main-menu button,.loc-mi,.ag-row):hover{background:#f4f4f5!important;color:#171717!important}
 html.light .ag-row.on{background:var(--skin-selection)!important;border-color:var(--skin-selection)!important;color:var(--skin-selection-ink)!important}
 html.light .ag-row.on .ag-chk{background:var(--skin-selection-ink)!important}
-html.light .ag-row.on .ag-chk::after{background:#fff!important}
+html.light .ag-row.on .ag-chk::after{background:var(--skin-selection)!important}
 html.light :is(.ag-dw-head,.ag-sec-t,.mm-user,.mm-user b){color:var(--gp-text)!important}
 /* O véu atrás da gaveta escurecia como se fosse noite: no dia ele só precisa
    apagar um pouco o que está atrás, não pintar de preto. */
@@ -165,3 +165,6 @@ html .ep-page :is(h2,h3,h4){font-weight:500;letter-spacing:0}
 html .ep-page :is(.ep-stats strong,.ep-progress>strong){font-weight:500;font-variant-numeric:tabular-nums}
 html .ep-eyebrow{letter-spacing:0;font-weight:500}
 @media(max-width:480px){html .auth-box{padding:24px!important}html .auth-gate{padding:16px!important}}
+/* Chave ligada: trilho branco, botão na cor da seleção (era branco sobre branco).
+   Folhas de local: "Cancelar" legível nos dois temas (era #bbb sobre #222). */
+html .loc-cancel{background:var(--gp-s2,#232325)!important;color:var(--gp-text,#ededed)!important;border:1px solid var(--gp-line-2,#c8c8cc)!important}
