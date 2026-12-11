@@ -961,6 +961,9 @@
 
   window.agImportar = function(){
     agMenu(false);
+    /* Uso 2, #68: o papel é conferido ANTES do seletor de arquivo. A correção
+       estava só no botão do menu antigo; este é o menu que aparece. */
+    try{ if(typeof window._papelPermite==='function' && !window._papelPermite('restaurar')) return; }catch(e){}
     setTimeout(function(){ var i = $('imp'); if(i) i.click(); }, 180);
   };
   window.agZoom = function(d){

@@ -1779,7 +1779,7 @@ function excluirLocal(id){
     setLocalAtivo(localAtivo);
     if(document.getElementById('locManage')) gerenciarLocais(); /* re-renderiza o painel se aberto */
   };
-  var rotulo='Excluir o local "'+nome+'"'+(qs.length?(' e suas '+qs.length+' quadra'+(qs.length>1?'s':'')+'.'):'.');
+  var rotulo='Excluir o local "'+nome+'"'+(qs.length?(qs.length>1?(' e suas '+qs.length+' quadras.'):' e sua quadra.'):'.');
   /* Sem estudo dentro, a senha (que só a nuvem confere) não protege dado de
      ensaio nenhum — e quem trabalha só no aparelho ficava com o local de teste
      para sempre. Aí basta digitar o nome. Com estudo, a assinatura continua. */
@@ -2103,7 +2103,10 @@ var _geoUndo={}, _geoOriginal={};
 function _geoGuardar(id){
   if(!id||!QGEO[id]) return;
   var c=JSON.parse(JSON.stringify(QGEO[id]));
-  if(!_geoOriginal[id]) _geoOriginal[id]=c;
+  /* Cópia própria: o mesmo objeto na pilha voltava para QGEO no Desfazer, o
+     próximo arrasto o alterava no lugar e o "original" mudava junto — a
+     trilha concluía que nada tinha mudado. */
+  if(!_geoOriginal[id]) _geoOriginal[id]=JSON.parse(JSON.stringify(c));
   (_geoUndo[id]=_geoUndo[id]||[]).push(c);
   if(_geoUndo[id].length>50) _geoUndo[id].shift();
 }
@@ -3058,6 +3061,12 @@ function _papelPermiteMudanca(novo){
       '\n\nNada foi alterado. Peça a quem tem o papel, ou ao administrador no Painel Admin.');
     return false;
   }catch(e){ return true; }
+}
+/* Excluir estudo, como Aprovar e Finalizar (uso 2, #25): quem não pode lê
+   quem pode, em vez de um botão que só avisa depois do toque. */
+function _sdExcluirEstudoHtml(qid,sid){
+  if(!_papelPode('excluir')){ var m=_papelExigeTexto('excluir'); return '<div class="sd-danger-zone"><div style="font-size:11px;color:var(--gp-text-3,#8a948e)">'+esc(m||'Excluir estudo pede supervisor ou acima.')+'</div></div>'; }
+  return '<div class="sd-danger-zone"><button class="btn-danger" onclick="confirmDeleteStudy(\''+qid+'\',\''+sid+'\')">Excluir estudo</button></div>';
 }
 function _quadraTemEstudo(qid){ return !!(((data||{})[qid]||{}).estudos||[]).length; }
 /* A senha é conferida pela nuvem (reautenticação). Sem conta conectada nela —
@@ -5196,9 +5205,9 @@ function openNoteModal(lat, lng){
        '<div>'+
          '<label class="e-lbl">RECOMENDAÇÃO</label>'+
          '<select id="noteRecommendation" class="e-inp" required style="background:var(--gp-s2,#060a06);color:var(--gp-text-2,#ddd);border:1px solid var(--gp-line,#1e2e1e);">'+
-           '<option value="monitorar">Apenas Monitorar</option>'+
-           '<option value="aplicar">Aplicar Tratamento</option>'+
-           '<option value="nenhuma">Nenhuma Ação</option>'+
+           '<option value="monitorar">Apenas monitorar</option>'+
+           '<option value="aplicar">Aplicar tratamento</option>'+
+           '<option value="nenhuma">Nenhuma ação</option>'+
          '</select>'+
        '</div>'+
      '</div>'+
@@ -5461,8 +5470,8 @@ function getNotePopupHtml(n){
   };
   var recLabels={
     monitorar:'Monitorar',
-    aplicar:'Aplicar Tratamento',
-    nenhuma:'Nenhuma Ação'
+    aplicar:'Aplicar tratamento',
+    nenhuma:'Nenhuma ação'
   };
   
   if(n.severidade || n.recomendacao){
@@ -9339,6 +9348,9 @@ function _seDesenhoSync(){
 function _seDoseModoSync(){
   var m=document.getElementById('seDoseModo'), w=document.getElementById('seDoseUnidWrap');
   if(w) w.style.display=(m && m.value==='ppm')?'none':'';
+  /* Em concentração (ppm) não há calda por hectare: "V. Calda" e "Veículo"
+     somem dos tratamentos (o que já estava digitado continua gravado). */
+  var o=document.getElementById('seOvl'); if(o&&o.classList) o.classList.toggle('se-ppm', !!(m && m.value==='ppm'));
 }
 function _calcAllStudies(){
   var out=[]; try{ ensureLocais(); }catch(e){}
@@ -15037,7 +15049,11 @@ function _bioestatResumoCard(job,rel,qid,sid){
   var relCel=function(t){
     if(t===refT) return '<span style="color:var(--gp-text-3,#9aa69e)">ref.</span>';
     var e=relT[t]; if(!e||e.relativo_pct==null) return '—';
-    return pctf(e.relativo_pct)+(e.relativo_ic_inf!=null?' <span style="color:var(--gp-text-3,#9aa69e);white-space:nowrap">('+pctf(e.relativo_ic_inf)+' a '+pctf(e.relativo_ic_sup)+')</span>':'');
+    /* Fieller pode dar razão negativa; numa variável que não fica abaixo de
+       zero (%, contagem, nota, n/N, ou dados todos ≥ 0) cair mais de 100% é
+       impossível: o limite inferior é −100% ("−200,7%" saía na tela). */
+    var inf=e.relativo_ic_inf; if(inf!=null && inf<-100 && _relNaoNegativo(job)) inf=-100;
+    return pctf(e.relativo_pct)+(e.relativo_ic_inf!=null?' <span style="color:var(--gp-text-3,#9aa69e);white-space:nowrap">('+pctf(inf)+' a '+pctf(e.relativo_ic_sup)+')</span>':'');
   };
   var rows=''; order.forEach(function(t){ var d=desc[t]||{}, val=(valsObj&&valsObj[t]!=null)?valsObj[t]:d.media;
     var erro=glm?null:ajustada?(cmp.erros_padrao||{})[t]:d.dp;
@@ -15215,6 +15231,14 @@ function _bioestatFalhaHtml(qid,sid,html){
   return '<div style="padding:10px 11px;border:1px solid var(--ag-err-line,#edc8c8);background:var(--ag-err-bg,#fff7f7);border-radius:10px;margin-top:7px;color:var(--ag-err,#8a4a4a);font-size:11px;font-weight:600;line-height:1.45">'+html+
     '<button type="button" onclick="_bioestatRepetir('+esc(JSON.stringify(qid))+','+esc(JSON.stringify(sid))+')" style="display:block;margin-top:7px;padding:7px 12px;border:1px solid var(--ag-err-line,#d9a3a3);background:var(--gp-s1,#fff);color:var(--ag-err,#8a3a3a);border-radius:8px;font:700 11px system-ui;cursor:pointer">Tentar de novo</button></div>';
 }
+/* A variável não fica abaixo de zero? Pelo tipo, ou por todos os valores ≥ 0. */
+function _relNaoNegativo(job){
+  if(!job) return false;
+  if(/^(pct|contagem|razao|escala)$/.test(String(job.tipo||''))) return true;
+  var rows=(job.aoa||[]).slice(1), visto=false;
+  for(var i=0;i<rows.length;i++){ var x=parseFloat(String(rows[i]&&rows[i][11]).replace(',','.')); if(!isFinite(x)) continue; if(x<0) return false; visto=true; }
+  return visto;
+}
 function _bioestatIntegratedHtml(qid,sid,study){
   var jobs=_bioestatJobs(qid,study);
   var abrir=study.desenho==='faixas'?'':'<button class="bio-configurar" onclick="openBioestat('+esc(JSON.stringify(qid))+','+esc(JSON.stringify(sid))+')">Configurar análise <span>Testemunha, modelos mistos e evolução no tempo</span></button>';
@@ -15236,6 +15260,13 @@ function _bioestatIntegratedHtml(qid,sid,study){
   }
   var tot=(c&&c.sig===sig&&c.total)||(jobs.length+_bioestatJobsForense(qid,study,jobs).length), body='', fbody='';
   if(!c||c.sig!==sig){
+    /* O pedido fica gravado no aparelho (agracta-bio-solicitado), mas o motor
+       só andava no toque do botão: reabrir o app depois de pedir deixava
+       "Preparando… 0 de N" para sempre, sem botão. Pedido feito e nada na
+       mesa: retoma. Depois da 1ª volta c.sig===sig e não entra mais aqui. */
+    if(_bioSolicitado[key]===sig && !estudoFinalizado(study) && typeof setTimeout==='function'){
+      setTimeout(function(){ try{ var c2=_bioAutoCache[key]; if(c2&&c2.sig===sig) return; _bioestatEnsureStudy(qid,sid); _bioestatRefreshOpen(_bioAutoCache[key]); }catch(e){} },0);
+    }
     jobs.forEach(function(j){body+=_bioestatRapidoCard(j,study);});
     /* Texto de partida: a linha é reescrita no lugar assim que o motor diz em
        que pé está (abrindo, baixando, carregando, calculando). */
@@ -15606,11 +15637,13 @@ function _nemEstudoDetalhe(qid,sid,study){
       am.map(function(a){ var st=nemStatus(a);
         return '<tr><td>'+esc(a.matriz||'—')+(a.daa!=null&&a.daa!==''?' · '+esc(String(a.daa))+' DAA':'')+'</td><td>'+esc(a.origem||'—')+'</td><td>'+esc(isoToBR(a.entrada)||'—')+'</td>'+
           '<td>'+((a.resultado==null||a.resultado==='')?'—':esc(String(a.resultado).replace('.',','))+' <small>'+(a.matriz==='Raiz'?'/10 g':'/100 cm³')+'</small>')+'</td>'+
-          '<td style="color:'+st.cor+';font-weight:600">'+esc(st.rot)+'</td></tr>'; }).join('')+'</tbody></table></div>';
+          /* Entregue sem leitura, datas fora de ordem: a integridade já apontava,
+             a própria página dizia só "Entregue". */
+          '<td style="color:'+st.cor+';font-weight:600">'+esc(st.rot)+(function(){ var pr=[]; try{ pr=nemProblemas(a); }catch(e){} return pr.length?'<br><small style="color:var(--ag-err,#d84b43);font-weight:600">⚠ '+esc(pr[0])+'</small>':''; })()+'</td></tr>'; }).join('')+'</tbody></table></div>';
   }
   if(!fin) h+='<button class="btn-sm" style="margin-top:9px" onclick="openNemAmostras(\''+qid+'\',\''+sid+'\')">Abrir fila de amostras</button>';
   h+='</div>';
-  h+='<div class="sd-danger-zone"><button class="btn-danger" onclick="confirmDeleteStudy(\''+qid+'\',\''+sid+'\')">Excluir estudo</button></div>';
+  h+=_sdExcluirEstudoHtml(qid,sid);
   document.getElementById("sdPnl").innerHTML=h;
   document.getElementById("sdOvl").classList.add("open");
 }
@@ -15732,14 +15765,18 @@ function openStudyDetail(qid,sid){
   if(study.tratamentos.length===0){
     h+='<div class="sd-empty">Nenhum tratamento cadastrado. Toque em <b>Editar</b> para adicionar.</div>';
   }else{
-    h+='<div class="trat-table">';
-    h+='<div class="trat-head"><span>#</span><span>Produto</span><span>Dose</span><span>V. Calda</span></div>';
+    /* Bioensaio em concentração (ppm) não tem calda por hectare: a coluna
+       "V. Calda" saía inteira com "—". Sem volume nem veículo em nenhum
+       tratamento, a coluna não aparece. */
+    var _semVol=!study.tratamentos.some(function(t){ return String(t.volume||'').trim()||String(t.veiculo||'').trim(); });
+    h+='<div class="trat-table'+(_semVol?' trat-sem-vol':'')+'">';
+    h+='<div class="trat-head"><span>#</span><span>Produto</span><span>Dose</span>'+(_semVol?'':'<span>V. Calda</span>')+'</div>';
     study.tratamentos.forEach(function(t){
       h+='<div class="trat-row">';
       h+='<span class="trat-id">'+esc(t.id)+'</span>';
-      h+='<span>'+esc(t.produto||"—")+'</span>';
+      h+='<span>'+esc(t.produto||(t.testemunha||t.id===study.testemunha?"Testemunha":"—"))+'</span>';
       h+='<span>'+esc(doseTextoDe(study,t.dose)||"—")+'</span>';
-      h+='<span>'+esc(_volumeCaldaTexto(t.volume)||"—")+(t.veiculo?' <span style="opacity:.65">em '+esc(t.veiculo)+'</span>':'')+'</span>';
+      if(!_semVol) h+='<span>'+esc(_volumeCaldaTexto(t.volume)||"—")+(t.veiculo?' <span style="opacity:.65">em '+esc(t.veiculo)+'</span>':'')+'</span>';
       if(t.obs)h+='<span class="trat-obs">'+esc(t.obs)+'</span>';
       h+='</div>';
     });
@@ -15943,7 +15980,7 @@ function openStudyDetail(qid,sid){
   h+='</div>';
 
   /* Botão excluir estudo */
-  h+='<div class="sd-danger-zone"><button class="btn-danger" onclick="confirmDeleteStudy(\''+qid+'\',\''+sid+'\')">Excluir estudo</button></div>';
+  h+=_sdExcluirEstudoHtml(qid,sid);
 
   document.getElementById("sdPnl").innerHTML=h;
   document.getElementById("sdOvl").classList.add("open");
@@ -16222,7 +16259,7 @@ function _seWizardActions(){
 function _seWizardSummary(s){
   var n=(s.tratamentos||[]).length, reps=s.numRepeticoes||0, av=s.avalNum||0;
   var parcelas=(s.desenho==='faixas')?n*Math.max(1,reps):n*Math.max(1,reps);
-  return '<div class="se-wizard-summary"><b>Resumo do estudo</b><span>'+esc(s.codigo||'Sem código')+' · '+n+' tratamento'+(n===1?'':'s')+' · '+reps+' repetiç'+(reps===1?'ão':'ões')+' · '+parcelas+' parcela'+(parcelas===1?'':'s')+(av?' · '+av+' avaliação'+(av===1?'':'ões'):'')+'</span></div>';
+  return '<div class="se-wizard-summary"><b>Resumo do estudo</b><span>'+esc(s.codigo||'Sem código')+' · '+n+' tratamento'+(n===1?'':'s')+' · '+reps+' repetiç'+(reps===1?'ão':'ões')+' · '+parcelas+' parcela'+(parcelas===1?'':'s')+(av?' · '+av+' '+(av===1?'avaliação':'avaliações'):'')+'</span></div>';
 }
 
 function openStudyEditV2(qid,sid){
@@ -17204,6 +17241,7 @@ function renderStudyEditModal(){
   h+=_seWizardActions();
 
   document.getElementById("sePnl").innerHTML=h;
+  try{ if(typeof _seDoseModoSync==='function') _seDoseModoSync(); }catch(e){}
   /* A lista de faixas é montada DEPOIS do innerHTML porque depende dos
      tratamentos já renderizados. addTrat/removeTrat redesenham o modal inteiro,
      então ela se refaz sozinha quando um tratamento entra ou sai. */
@@ -17556,6 +17594,10 @@ function seEscadaAbrir(){
       if(uEst && u!==uEst) return 'O estudo declara as doses em '+uEst+'. Escreva a referência em '+uEst+' para não misturar unidades.';
       var mult=String(v.mult).split(/[;]|,\s+/).map(function(x){ return Number(String(x).trim().replace(',','.')); }).filter(function(x){ return isFinite(x)&&x>0; });
       if(!mult.length) return 'Informe ao menos um múltiplo, ex.: 0,5; 1; 2.';
+      /* "25, 50, 100" no campo de múltiplos são DOSES, não 25×: com referência
+         400 saíam 10000–40000 mL/ha sem aviso. Múltiplo acima de 10× é engano. */
+      var _grande=mult.filter(function(x){ return x>10; });
+      if(_grande.length) return 'Múltiplo de '+String(_grande[0]).replace('.',',')+'× daria '+String(val*_grande[0]).replace('.',',')+' '+u+'. Múltiplos são vezes a referência (0,5 = metade, 2 = o dobro). Se '+v.mult+' são as doses, use a menor como referência e escreva os múltiplos (ex.: 25; 50; 100 com referência 25 → 1; 2; 4).';
       var r=tratEscadaCriar(workingStudy, v.item, val, u, mult, {comTestemunha:v.test!=='nao'});
       if(r.erro) return r.erro;
       if(typeof _stxToast==='function') _stxToast('✓ '+r.criados.length+' tratamento(s) criados');
@@ -21153,6 +21195,14 @@ function saveAvaliacao(){
      comportamento de antes, e não pior. */
   var _base=(_avBase && _avBase.avid===av.id)?_avBase:_avBaseDe(av, isNew, curV, curSid);
 
+  /* Data no futuro: a avaliação prevista para 14/12 lida hoje ficava gravada
+     em 14/12, sem aviso (o mesmo do ▶ Iniciar da aplicação, #30). */
+  try{
+    var _vdEl=document.getElementById("vData"), _hjAv=(typeof todayISO==='function')?todayISO():'';
+    if(_vdEl && _hjAv && /^\d{4}-\d{2}-\d{2}$/.test(_vdEl.value) && _vdEl.value>_hjAv &&
+       confirm('A data desta avaliação é '+isoToBR(_vdEl.value)+' (no futuro).\n\nAvaliação salva é leitura feita. OK = mudar a data para hoje, '+isoToBR(_hjAv)+' · Cancelar = manter '+isoToBR(_vdEl.value)+'.'))
+      _vdEl.value=_hjAv;
+  }catch(e){}
   av.data=document.getElementById("vData").value;
   /* Momento explícito: só grava se valor E unidade vierem juntos. Qualquer um dos
      dois vazio significa "derivar da data" e o campo some do registro. */
@@ -21673,6 +21723,8 @@ function integridadeScan(){
           if(/^\d{4}-\d{2}-\d{2}$/.test(_plI) && d<_plI) _antesPl++;
         });
         if(_futuras) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): '+_futuras+' aplicação(ões) registrada(s) com data futura — registro é do que já aconteceu.'});
+        var _avFut=(s.avaliacoes||[]).filter(function(av){ var d=String((av&&av.data)||'').slice(0,10); return /^\d{4}-\d{2}-\d{2}$/.test(d) && d>_hojeI && av.notas && Object.keys(av.notas).length; }).length;
+        if(_avFut) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): '+_avFut+' avaliação(ões) com leitura lançada e data futura — confira a data.'});
         if(_antesPl) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): '+_antesPl+' aplicação(ões) antes do plantio ('+isoToBR(_plI)+').'});
         var _nemP=0; (s.amostras||[]).forEach(function(am){ if(nemProblemas(am).length) _nemP++; });
         if(_nemP) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): '+_nemP+' amostra(s) de nematologia com datas fora de ordem, no futuro ou entregue sem leitura/resultado.'});

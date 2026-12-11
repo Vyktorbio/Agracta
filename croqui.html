@@ -258,7 +258,7 @@ const L = {
     ref:"Sistema de referência",
     frase:(n,a,p)=>n===1?`da quadra ${escopoTexto()}, com ${a} ha, ${p}.`:`das ${n} quadras ${escopoTexto()}, totalizando ${a} ha, ${p}.`,
     quadrasN:n=>n===1?"quadra":"quadras", semNdvi:"sem cena NDVI carregada · quadras em cinza", semNdviQ:"cinza = sem NDVI",
-    pTrat:"com identificação do estudo ou cultura por cor", pQuadra:"com cada quadra identificada por cor",
+    pTrat:"com identificação do estudo ou cultura por cor", pQuadra:n=>n===1?"identificada por cor":"com cada quadra identificada por cor",
     pNdvi:"com as quadras coloridas pelo NDVI médio obtido de imagem Sentinel-2",
     pSolo:"com as quadras coloridas pela ordem do solo segundo o SiBCS",
     pVazio:"sem preenchimento"
@@ -271,7 +271,7 @@ const L = {
     ref:"Spatial reference",
     frase:(n,a,p)=>n===1?`of the field block ${escopoTexto()}, ${a} ha, ${p}.`:`of the ${n} field blocks ${escopoTexto()}, totalling ${a} ha, ${p}.`,
     quadrasN:n=>n===1?"field block":"field blocks", semNdvi:"no NDVI scene loaded · blocks in grey", semNdviQ:"grey = no NDVI",
-    pTrat:"with study or crop identified by colour", pQuadra:"with each field block identified by colour",
+    pTrat:"with study or crop identified by colour", pQuadra:n=>n===1?"identified by colour":"with each field block identified by colour",
     pNdvi:"with blocks shaded by mean NDVI derived from Sentinel-2 imagery",
     pSolo:"with blocks coloured by soil order under the Brazilian system (SiBCS)",
     pVazio:"outline only"
@@ -914,7 +914,7 @@ function textoLegenda(){
   const QUADRAS = QS();
   const d = t();
   const total = num(QUADRAS.reduce((a,q)=>a+areaM2(q.pts),0)/10000);
-  const pintura = estado.pintura==="quadra" ? d.pQuadra
+  const pintura = estado.pintura==="quadra" ? d.pQuadra(QUADRAS.length)
                 : estado.pintura==="tratamento" ? d.pTrat
                 : estado.pintura==="ndvi" ? d.pNdvi
                 : estado.pintura==="solo" ? d.pSolo : d.pVazio;
