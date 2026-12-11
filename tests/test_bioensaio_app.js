@@ -112,7 +112,7 @@ ck(/72 HAT: testemunha 25% ✗ repetir/.test(html),'72 HAT: testemunha 25% → l
 ck(/<s>/.test(html),'a eficácia da leitura inválida sai riscada');
 ck(/IOBC/.test(html) && /moderadamente nocivo|levemente nocivo|nocivo/.test(html),'inimigo natural: classe IOBC');
 ck(/Depósito 1,8 mg\/cm²/.test(html),'depósito calculado pela pesagem (12,7 mg em Ø 3 cm ≈ 1,8 mg/cm²)');
-ck(/calculando no motor estatístico/.test(html),'CL50: enquanto o motor não respondeu, diz que está calculando');
+ck(/ainda não calculado — toque em “Iniciar cálculos estatísticos”/.test(html),'CL50: sem pedido ao motor, diz que ainda não foi calculado e como pedir (não "calculando" para sempre)');
 ck(/ABBOTT, W\. S\./.test(html) && /WORLD HEALTH ORGANIZATION/.test(html) && /STERK, G\./.test(html),'referências em ABNT no painel');
 ck(/Mortalidade × tempo/.test(html) && /<svg/.test(html),'gráfico de mortalidade no tempo');
 /* o motor respondeu: CL50/CL90 da leitura de 24 HAT */

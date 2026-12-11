@@ -304,6 +304,16 @@
     $('copy-status').textContent = 'Arquivo baixado.';
   });
 
-  if (!carregar()) $('data').value = SAMPLE;
+  /* Aberto a partir de um laboratório com bioensaio lido: chega a última leitura
+     do estudo, já no formato PoloPlus. Lido uma vez; o pacote é apagado. */
+  function doEstudo() {
+    try {
+      var h = JSON.parse(localStorage.getItem('agracta-probit-handoff') || 'null');
+      localStorage.removeItem('agracta-probit-handoff');
+      if (!h || !h.data || Date.now() - (h.ts || 0) > 120000) return false;
+      $('data').value = h.data; $('ref').value = '0'; return true;
+    } catch (e) { return false; }
+  }
+  if (!doEstudo() && !carregar()) $('data').value = SAMPLE;
   calcular();
 })();

@@ -100,7 +100,9 @@ ck(man.indexOf('__tempo__|Mortalidade')>=0 && man.indexOf('a24|Mortalidade')>=0 
    'o estudo tem o job de sobrevivência no tempo e um por leitura (as chaves que o painel e o laudo leem)');
 run(P,"_bioAutoCache['QE|SP']={sig:'x',results:{'a24|Mortalidade':"+JSON.stringify(CL24)+"}};");
 var html=run(P,"bioensaioPainelHtml('QE','SP',data.QE.estudos[0])");
-ck(/TL50: calculando no motor estatístico/.test(html),'motor ainda sem a curva de sobrevivência: diz que está calculando');
+ck(/TL50: ainda não calculado/.test(html),'motor ainda sem a curva de sobrevivência: diz que ainda não foi calculada');
+run(P,"_bioAutoCache['QE|SP'].status='loading';");
+ck(/TL50: calculando no motor estatístico/.test(run(P,"bioensaioPainelHtml('QE','SP',data.QE.estudos[0])")),'com o motor rodando: calculando');
 run(P,"_bioAutoCache['QE|SP'].results['__tempo__|Mortalidade']="+JSON.stringify(KM)+";");
 html=run(P,"bioensaioPainelHtml('QE','SP',data.QE.estudos[0])");
 ck(/TL50 e TL90/.test(html) && /18,5 h/.test(html) && /40,2 h/.test(html),'T4: TL50 18,5 h e TL90 40,2 h (leituras em HAT → horas)');

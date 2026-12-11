@@ -65,9 +65,9 @@
     var out={key:C.chave(qid,st.id),qid:qid,sid:st.id,codigo:st.codigo||st.nome||st.id,
       cultura:st.cultura||q.cultura||'',alvo:st.alvo||p.alvo||'',tipoEstudo:st.tipoEstudo||'',
       local:loc&&loc.nome||'Sem local',quadra:typeof w.quadraNome==='function'?w.quadraNome(qid):qid,
-      ambiente:lab?'laboratorio':'campo',inicio:st.dataInicio||'',finalizado:!!(st.finalizacao&&st.finalizacao.em),
+      ambiente:lab?'laboratorio':'campo',labTipo:lab?(q.labTipo||''):'',amostras:Array.isArray(st.amostras)?st.amostras.length:0,inicio:st.dataInicio||'',finalizado:!!(st.finalizacao&&st.finalizacao.em),
       finalizadoEm:(st.finalizacao&&st.finalizacao.em)||'',finalizadoPor:(st.finalizacao&&(st.finalizacao.nome||st.finalizacao.por))||'',
-      desenho:st.desenho==='faixas'?'Faixas / unidades registradas':st.desenho==='dbc'?'Blocos ao acaso':'Não informado',metodo:metodo(st,qid),
+      desenho:st.desenho==='faixas'?'Faixas / unidades registradas':st.desenho==='dbc'?'Blocos ao acaso':st.desenho==='dic'?'Inteiramente casualizado':'Não informado',metodo:metodo(st,qid),
       tratamentos:[],resultados:[],aplicacoes:[],consumos:[],integracoes:st.integracoes||null,
       repeticoes:Math.max(1,parseInt(st.numRepeticoes,10)||1),avaliacoes:[],
       solo:q.solo||null,atualizadoEm:isoTimestamp(st._ts)};
@@ -283,15 +283,19 @@
      onde um painel deste tamanho afogaria a página. */
   function cartaoGrande(s){
     var st=situacao(s), pr=progresso(s), cli=clienteDe(s);
-    var linhas=[rotulo(s.local),cli,s.inicio?'Início em '+dataBR(s.inicio):''].filter(Boolean);
+    /* Laboratório: o cartão dizia "24 parcelas" (são potes), "Cultura não
+       informada" e não dizia qual laboratório. Nematologia é fila de amostras. */
+    var lab=s.ambiente==='laboratorio', nem=lab&&s.labTipo==='Nematologia';
+    var linhas=[lab?(s.quadra+(s.labTipo?' · '+s.labTipo:'')):'',rotulo(s.local),cli,s.inicio?'Início em '+dataBR(s.inicio):''].filter(Boolean);
     return '<article class="con-cartao">'+
       '<div class="con-cartao-faixa" style="--tom:'+tomDaCultura(s.cultura)+'">'+
-        '<span class="con-cultura">'+e(rotulo(s.cultura)||'Cultura não informada')+'</span>'+
+        '<span class="con-cultura">'+e(rotulo(s.cultura)||(lab?('Laboratório'+(s.labTipo?' · '+s.labTipo:'')):'Cultura não informada'))+'</span>'+
         '<span class="con-selo '+st.chave+'">'+e(st.rot)+'</span></div>'+
-      bot('estudo','<b>'+e(rotulo(s.codigo)||s.sid)+'</b><span>'+e(rotulo(s.alvo)||'Alvo não informado')+'</span>'+
+      bot('estudo','<b>'+e(rotulo(s.codigo)||s.sid)+'</b><span>'+e(rotulo(s.alvo)||(nem?'Fila de amostras':'Alvo não informado'))+'</span>'+
         '<small>'+linhas.map(e).join('<br>')+'</small>','data-key="'+e(s.key)+'"','cartao-corpo')+
       '<div class="con-medidas">'+
-        '<div><b>'+(s.tratamentos.length*s.repeticoes)+'</b><span>parcelas</span></div>'+
+        (nem?'<div><b>'+s.amostras+'</b><span>amostra'+(s.amostras===1?'':'s')+'</span></div>'
+            :'<div><b>'+(s.tratamentos.length*s.repeticoes)+'</b><span>'+(lab?'potes':'parcelas')+'</span></div>')+
         (pr.total?'<div><b>'+pr.feitas+' de '+pr.total+'</b><span>avaliações concluídas</span></div>':'<div><span>Sem avaliações cadastradas</span></div>')+
         faisca(s)+'</div>'+
       (pr.total?'<div class="con-barra" role="img" aria-label="'+pr.pct+'% das avaliações cadastradas estão completas">'+

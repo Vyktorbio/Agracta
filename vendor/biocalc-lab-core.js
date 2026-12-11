@@ -155,13 +155,15 @@
     if(!(uL>0)||uL>=20)return null;
     var fator=Math.pow(10,Math.ceil(Math.log10(20/uL)));
     if(!Number.isFinite(fator)||mL*fator>volumeFinalMl)return null;
+    /* O fator é potência de 10, inteiro: "1.000,0x" lia como mil vírgula zero. */
+    var fx=Number(fator).toLocaleString('pt-BR',{maximumFractionDigits:0});
     return{
       fator:fator,
       /* como preparar a mãe: 1 parte de produto em `fator` partes de solução */
       prepararMl:round(volumeFinalMl/fator,4),
-      preparoTexto:"1 mL de produto + solvente até "+fmtVivo(fator)+" mL",
+      preparoTexto:"1 mL de produto + solvente até "+fx+" mL",
       pipetarMl:round(mL*fator,6),
-      msg:"Prepare uma solução-mãe "+fmtVivo(fator)+"x ("+"1 mL de produto + solvente até "+fmtVivo(fator)+" mL"+") e pipete "+fmtVivo(mL*fator*1000)+" µL dela."
+      msg:"Prepare uma solução-mãe "+fx+"× ("+"1 mL de produto + solvente até "+fx+" mL"+") e pipete "+fmtVivo(mL*fator*1000)+" µL dela."
     };
   }
 

@@ -90,6 +90,9 @@
       rotulo:'Torre de Potter', especialidade:'Entomologia',
       descricao:'Artrópodes pulverizados na Torre de Potter; mortos de N por arena em cada leitura.',
       parametros:{
+        /* Via de exposição: o método de bancada da casa é a Torre, mas o mesmo
+           cadastro serve a ingestão (dieta ou folha tratada), imersão e tópica. */
+        via:{rotulo:'Via de exposição', padrao:'pulverizacao'},
         volumeMl:{rotulo:'Volume pulverizado (mL)', padrao:2},
         pressaoKpa:{rotulo:'Pressão (kPa)', padrao:null},
         depositoAlvo:{rotulo:'Depósito alvo (mg/cm²)', padrao:null},
@@ -140,6 +143,13 @@
   }
 
   /* Protocolo normalizado: o que o estudo gravou, com os padrões por baixo. */
+  var VIAS={
+    pulverizacao:'Pulverização em Torre de Potter',
+    residual:'Contato residual (superfície tratada)',
+    ingestao:'Ingestão (dieta ou folha tratada)',
+    imersao:'Imersão de folha',
+    topica:'Aplicação tópica'
+  };
   function protocolo(study, metodo){
     var b=(study&&study.bioensaio&&typeof study.bioensaio==='object')?study.bioensaio:{};
     var def=METODOS[metodo]; if(!def) return null;
@@ -152,6 +162,7 @@
     });
     if(metodo==='potter'){
       out.categoria=(out.categoria==='inimigo')?'inimigo':'praga';
+      if(!VIAS[out.via]) out.via='pulverizacao';
       /* indivíduos por arena: é o N — já vive na unidade experimental do estudo */
       var a=(study&&study.arena)||{};
       out.individuosPorArena=num(a.organismosPorUnidade);
@@ -386,7 +397,7 @@
     return ds.metodo==='placa'?resumoPlaca(ds):resumoPotter(ds);
   }
 
-  var API={VERSAO:VERSAO, REFERENCIAS:REFERENCIAS, refsDe:refsDe, METODOS:METODOS,
+  var API={VERSAO:VERSAO, REFERENCIAS:REFERENCIAS, refsDe:refsDe, METODOS:METODOS, VIAS:VIAS,
     metodoDoEstudo:metodoDoEstudo, protocolo:protocolo, variaveisIniciais:variaveisIniciais,
     papelDaVariavel:papelDaVariavel,
     num:num, abbott:abbott, hendersonTilton:hendersonTilton, validadeTestemunha:validadeTestemunha,

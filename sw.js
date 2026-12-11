@@ -43,7 +43,7 @@ var ASSETS = [
   /* Núcleo estatístico auditado + as pranchas de figura do relatório */
   './estatistica.js?v=2', './croqui.html', './prancha.html',
   /* Análise probit da bancada (botão Probit na ficha do laboratório) */
-  './probit.html', './probit.js?v=1', './probit.css?v=4', './vendor/probit-core.js?v=1',
+  './probit.html', './probit.js?v=2', './probit.css?v=5', './vendor/probit-core.js?v=1',
   /* Shell do BioEstat embutido (estatística). Pyodide pesado fica em cache próprio (runtime, 1º uso). */
   './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-24', './estatistica/styles.css?v=bioensaio-auditoria-24',
   './estatistica/exemplos.js?v=bioensaio-auditoria-24', './estatistica/motor-worker.js?v=bioensaio-auditoria-24',
