@@ -220,7 +220,7 @@ function _acompSet(qid, fn){
   var a=data[qid].acomp||{ativo:false, freqDias:7, registros:[]};
   if(!a.registros) a.registros=[];
   fn(a);
-  data[qid].acomp=a; data[qid]._ts=Date.now();
+  data[qid].acomp=a; data[qid]._ts=_agoraTS();
   try{ save(); }catch(e){}
   try{ updateAgendaBadge(); }catch(e){}
   try{ updateTodayBadge(); }catch(e){}
@@ -474,6 +474,11 @@ function normStr(s){return String(s||"").toLowerCase().normalize("NFD").replace(
 /* ============ STATE ============ */
 var data={},legO=false,agO=false,curV=null,curE=null,curS=null,curSid=null;
 var RZLIB_KEY="iracema-randomizacoes-v1", RZLIB=[];
+/* Lápides da biblioteca de randomizações: excluir num aparelho valia só até o
+   próximo sync — a cópia da nuvem trazia o item de volta. */
+var RZDEL_KEY="iracema-randomizacoes-del-v1", _delRZ={};
+try{ _delRZ=JSON.parse(localStorage.getItem(RZDEL_KEY)||'{}')||{}; }catch(e){ _delRZ={}; }
+function saveDelRZ(){ try{ localStorage.setItem(RZDEL_KEY, JSON.stringify(_delRZ||{})); }catch(e){} }
 
 function normalizeRZLib(arr){
   arr=Array.isArray(arr)?arr:[];
@@ -483,10 +488,11 @@ function normalizeRZLib(arr){
     if(!x.id)x.id='rz'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
     x.nome=String(x.nome||'Randomização').slice(0,80);
     x.updatedAt=parseInt(x.updatedAt)||Date.now();
-    by[x.id]=x;
+    /* mesmo id repetido: fica a versão mais nova (empate: a que veio antes) */
+    if(!by[x.id] || x.updatedAt>by[x.id].updatedAt) by[x.id]=x;
   });
   Object.keys(by).forEach(function(id){ out.push(by[id]); });
-  out.sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);});
+  out.sort(function(a,b){return ((b.updatedAt||0)-(a.updatedAt||0)) || (a.id<b.id?-1:a.id>b.id?1:0);});
   return out.slice(0,20);
 }
 function loadRZLib(){ try{ return normalizeRZLib(JSON.parse(localStorage.getItem(RZLIB_KEY)||'[]')); }catch(e){ return []; } }
@@ -1405,7 +1411,7 @@ function saveQGEO(){ try{ localStorage.setItem(QGEO_KEY, JSON.stringify(QGEO)); 
 var QGEO_TS_KEY="iracema-qgeots-v1", QGEO_TS=null, GEOREF_TS_KEY="iracema-georefts-v1", GEOREF_TS=null;
 function loadQGEOTS(){ try{ var s=localStorage.getItem(QGEO_TS_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
 function saveQGEOTS(){ try{ localStorage.setItem(QGEO_TS_KEY, JSON.stringify(QGEO_TS||{})); }catch(e){} }
-function _touchQGEO(qid){ if(!qid) return; if(!QGEO_TS||typeof QGEO_TS!=='object') QGEO_TS={}; QGEO_TS[qid]=Date.now(); saveQGEOTS(); }
+function _touchQGEO(qid){ if(!qid) return; if(!QGEO_TS||typeof QGEO_TS!=='object') QGEO_TS={}; QGEO_TS[qid]=_agoraTS(); saveQGEOTS(); }
 function loadGeorefTS(){ try{ var n=parseInt(localStorage.getItem(GEOREF_TS_KEY),10); return isNaN(n)?0:n; }catch(e){ return 0; } }
 function saveGeorefTS(){ try{ localStorage.setItem(GEOREF_TS_KEY, String(GEOREF_TS||0)); }catch(e){} }
 function _touchGeoref(){ GEOREF_TS=Date.now(); saveGeorefTS(); }
@@ -1470,9 +1476,9 @@ function ensureCfgTS(){
   if(!LOCAIS_TS||typeof LOCAIS_TS!=='object') LOCAIS_TS=ld(LOCAISTS_KEY);
 }
 function saveCfgTS(){ try{ localStorage.setItem(QNOMETS_KEY,JSON.stringify(QNOME_TS||{})); localStorage.setItem(QLOCALTS_KEY,JSON.stringify(QLOCAL_TS||{})); localStorage.setItem(LOCAISTS_KEY,JSON.stringify(LOCAIS_TS||{})); }catch(e){} }
-function _touchQNome(id){ ensureCfgTS(); QNOME_TS[id]=Date.now(); saveCfgTS(); }
-function _touchQLocal(id){ ensureCfgTS(); QLOCAL_TS[id]=Date.now(); saveCfgTS(); }
-function _touchLocal(id){ ensureCfgTS(); LOCAIS_TS[id]=Date.now(); saveCfgTS(); }
+function _touchQNome(id){ ensureCfgTS(); QNOME_TS[id]=_agoraTS(); saveCfgTS(); }
+function _touchQLocal(id){ ensureCfgTS(); QLOCAL_TS[id]=_agoraTS(); saveCfgTS(); }
+function _touchLocal(id){ ensureCfgTS(); LOCAIS_TS[id]=_agoraTS(); saveCfgTS(); }
 function loadLocais(){ try{ var s=localStorage.getItem(LOCAIS_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
 function saveLocais(){ try{ localStorage.setItem(LOCAIS_KEY, JSON.stringify(LOCAIS)); }catch(e){} if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }
 function loadQLocal(){ try{ var s=localStorage.getItem(QLOCAL_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
@@ -1975,9 +1981,9 @@ function excluirLocal(id){
   if(temEstudo && !_papelPermite('excluir')) return;
   var _apagar=function(){
     safetyBackup('antes de excluir local '+nome);
-    qs.forEach(function(q){ delete QGEO[q]; if(data[q]) delete data[q]; delete QLOCAL[q]; if(QNOME) delete QNOME[q]; _delQuadras[q]=Date.now(); });
+    qs.forEach(function(q){ delete QGEO[q]; if(data[q]) delete data[q]; delete QLOCAL[q]; if(QNOME) delete QNOME[q]; _delQuadras[q]=_agoraTS(); });
     delete LOCAIS[id];
-    _delLocais[id]=Date.now(); saveDelTombs();
+    _delLocais[id]=_agoraTS(); saveDelTombs();
     var resto=Object.keys(LOCAIS);
     if(localAtivo===id) localAtivo=resto[0];
     _cloudAllowShrink=true; /* exclusão intencional (merge preserva adições de outros aparelhos) */
@@ -2576,7 +2582,7 @@ function deleteQuadra(){
     safetyBackup('antes de excluir quadra '+nome);
     delete QGEO[id]; if(data[id]) delete data[id];
     ensureLocais(); delete QLOCAL[id]; if(QNOME) delete QNOME[id];
-    _delQuadras[id]=Date.now(); saveDelTombs(); /* tombstone */
+    _delQuadras[id]=_agoraTS(); saveDelTombs(); /* tombstone */
     _cloudAllowShrink=true; /* exclusão intencional (merge preserva o que outro aparelho adicionou) */
     saveQLocal(); saveQNome();
     saveQGEO(); save(); editId=null; render(); buildEditPanel(); updateAgendaBadge();
@@ -2665,6 +2671,7 @@ function cloudState(){
     qlocalts:(QLOCAL_TS||{}),
     locaists:(LOCAIS_TS||{}),
     randomizacoes:RZLIB,
+    _deletedRandomizacoes:_delRZ,
     _deletedQuadras:_delQuadras,
     _deletedLocais:_delLocais,
     notas_campo:NOTAS_CAMPO,
@@ -2815,7 +2822,7 @@ function cloudApply(st){
   _cloudApplying=true;
   try{
     if(restored){
-      _delQuadras={};_delLocais={};_delNotas={};_delItens={};
+      _delQuadras={};_delLocais={};_delNotas={};_delItens={};_delRZ={};saveDelRZ();
     }
     if(st.rev!=null) _cloudRev=st.rev;
     if(st.data && typeof st.data==='object'){ data=st.data; try{ localStorage.setItem("iracema-v7", JSON.stringify(data)); }catch(e){} }
@@ -2830,6 +2837,7 @@ function cloudApply(st){
     if(st.qlocalts && typeof st.qlocalts==='object'){ QLOCAL_TS=st.qlocalts; }
     if(st.locaists && typeof st.locaists==='object'){ LOCAIS_TS=st.locaists; }
     saveCfgTS();
+    if(st._deletedRandomizacoes && typeof st._deletedRandomizacoes==='object'){ _delRZ=_mergeTombs(_delRZ, st._deletedRandomizacoes); saveDelRZ(); }
     if(Array.isArray(st.randomizacoes)){ RZLIB=normalizeRZLib(st.randomizacoes); try{ localStorage.setItem(RZLIB_KEY, JSON.stringify(RZLIB)); }catch(e){} }
     if(st._deletedQuadras && typeof st._deletedQuadras==='object'){ _delQuadras=_mergeTombs(_delQuadras, st._deletedQuadras); }
     if(st._deletedLocais && typeof st._deletedLocais==='object'){ _delLocais=_mergeTombs(_delLocais, st._deletedLocais); }
@@ -2905,6 +2913,43 @@ function _mergeById(la,ca,mergeFn,deleted){
    hora se resolve pelo máximo; texto não tem máximo. Passar o `__config` pelo
    máximo transformava `Number('machadovictorchaves@gmail.com')` em NaN e gravava
    ZERO no lugar do e-mail, da senha e da tabela de nomes. */
+/* HORA DA MESCLA. Quem decide qual edição vence é o carimbo _ts; com o relógio
+   do celular, um aparelho adiantado 1 h vencia uma correção feita 30 min depois
+   em outro. O acesso-horario.js já mede o desvio para a hora do servidor; aqui
+   ele passa a valer para todo carimbo de mescla e lápide. */
+function _agoraTS(){
+  try{ var r=(typeof window!=='undefined'&&typeof window.agAcessoRelogio==='function')?window.agAcessoRelogio():null;
+       var d=r&&Number(r.desvioMs); return Date.now()+(isFinite(d)?d:0); }catch(e){ return Date.now(); }
+}
+/* CARIMBO (GPS, clima, NDVI, rubrica): registro de fato, junta campo a campo —
+   valor vence vazio; os dois com valor, o lado vencedor do registro. Antes o
+   carimbo ia inteiro com o registro, e num empate de _ts cada aparelho ficava
+   com o seu: um sem GPS, outro com — e um regravava por cima do outro sem fim. */
+function _mergeCarimbo(vence, perde){
+  if(!vence&&!perde) return undefined;
+  var o={},k; perde=perde||{}; vence=vence||{};
+  for(k in perde) if(perde[k]!=null) o[k]=perde[k];
+  for(k in vence) if(vence[k]!=null) o[k]=vence[k];
+  return o;
+}
+/* EMPATE DE _ts com conteúdo diferente: cada aparelho escolhia o SEU lado
+   (local) e os dois regravavam um por cima do outro, gastando a cota de leitura
+   sem parar. O desempate precisa dar o mesmo resultado nos dois aparelhos: no
+   empate vence a NUVEM (como _mergeMapTS já faz) — mas o que só um lado tem
+   (campo vazio do outro) não se perde. */
+function _mescla2(la, ca, lt, ct){
+  var m={},k;
+  if(lt>ct){ for(k in ca)m[k]=ca[k]; for(k in la)m[k]=la[k]; }
+  else if(ct>lt){ for(k in la)m[k]=la[k]; for(k in ca)m[k]=ca[k]; }
+  else {
+    /* empate: nuvem vence onde os dois têm valor; vazio não apaga valor */
+    for(k in la)m[k]=la[k];
+    for(k in ca){ if(ca[k]!=null || !(k in la)) m[k]=ca[k]; }
+  }
+  if(la.carimbo||ca.carimbo) m.carimbo=_mergeCarimbo(lt>ct?la.carimbo:ca.carimbo, lt>ct?ca.carimbo:la.carimbo);
+  if(lt||ct) m._ts=Math.max(lt,ct);
+  return m;
+}
 function _mergeCampos(a,b){ var o={},k; if(b)for(k in b)o[k]=b[k]; if(a)for(k in a)o[k]=a[k]; return o; }
 function _mergeTombs(a,b){
   var o={},k;
@@ -2921,16 +2966,20 @@ function _mergeAllowedUsers(la,ca,del){
   ca.forEach(add); la.forEach(add);
   var out=[]; Object.keys(by).forEach(function(e){ var u=by[e]; if((u.addedAt||0) >= (del[e]||0)) out.push(u); }); return out;
 }
-function _mergeRZLib(a,b){ return normalizeRZLib((b||[]).concat(a||[])); }
-function _markDeleted(o,key,id){ if(!o||!id)return; if(!o[key]||typeof o[key]!=='object')o[key]={}; o[key][id]=Date.now(); }
+/* Por id, a edição mais nova (updatedAt) vence; empate: nuvem. Item com lápide
+   igual ou mais nova que a última edição fica de fora (excluído não volta). */
+function _mergeRZLib(a,b,del){
+  del=del||{};
+  return normalizeRZLib((b||[]).concat(a||[]).map(function(x){ return x&&typeof x==='object'?Object.assign({},x):x; }))
+    .filter(function(x){ return !(del[x.id] && del[x.id]>=(x.updatedAt||0)); });
+}
+function _markDeleted(o,key,id){ if(!o||!id)return; if(!o[key]||typeof o[key]!=='object')o[key]={}; o[key][id]=_agoraTS(); }
 /* Merge de UMA avaliação: une variáveis/tipos e notas por parcela/tratamento e variável.
    Células com metadado usam a edição mais recente; vazio antigo não apaga valor novo. */
 function _mergeAval(la,ca){
-  /* campos escalares (data/tipo/bbch/obs): a edição mais NOVA vence; empate/sem carimbo: local (compat) */
-  var _lt=la._ts||0, _ct=ca._ts||0, m={},k;
-  if(_ct>_lt){ for(k in la)m[k]=la[k]; for(k in ca)m[k]=ca[k]; }
-  else { for(k in ca)m[k]=ca[k]; for(k in la)m[k]=la[k]; }
-  if(_lt||_ct) m._ts=Math.max(_lt,_ct);
+  /* campos escalares (data/tipo/bbch/obs): a edição mais NOVA vence; empate/sem carimbo: nuvem, sem apagar valor */
+  var _lt=la._ts||0, _ct=ca._ts||0;
+  var m=_mescla2(la,ca,_lt,_ct);
   var vars=(ca.variaveis||[]).slice();
   (la.variaveis||[]).forEach(function(v){ if(vars.indexOf(v)<0) vars.push(v); });
   m.variaveis=vars;
@@ -2984,7 +3033,7 @@ function _mergeAval(la,ca){
      outro gravava depois. Junta avaliador a avaliador, célula a célula (o lado
      mais novo vence só onde os dois têm valor), e refaz a média. */
   if(la.avaliadores||ca.avaliadores){
-    var novo=(_ct>_lt)?ca:la, velho=(novo===ca)?la:ca, av2={};
+    var novo=(_lt>_ct)?la:ca, velho=(novo===ca)?la:ca, av2={};
     [velho.avaliadores||{},novo.avaliadores||{}].forEach(function(src){
       Object.keys(src).forEach(function(q){
         var r=src[q]; if(!r||typeof r!=='object') return;
@@ -3087,11 +3136,17 @@ function _mergeTrilha(la,ca){
   return out;
 }
 function _mergeAplicacao(la,ca){
-  var novo=((ca&&ca._ts)||0)>((la&&la._ts)||0) ? ca : la;
+  if(!la||!ca) return la||ca||null;
+  var _alt=la._ts||0, _act=ca._ts||0;
+  /* empate: a nuvem vence (o mesmo nos dois aparelhos), ver _mescla2 */
+  var novo=(_alt>_act) ? la : ca;
   var velho=(novo===ca)?la:ca;
-  if(!novo) return velho||null;
-  if(!velho) return novo;
-  var m={},k; for(k in novo) m[k]=novo[k];
+  /* com carimbos diferentes o lado mais novo vai INTEIRO (hora/janela apagadas
+     de propósito não voltam); só no empate os campos se juntam (_mescla2) */
+  var m;
+  if(_alt===_act) m=_mescla2(la,ca,_alt,_act);
+  else { m={}; for(var k in novo) m[k]=novo[k];
+         if(la.carimbo||ca.carimbo) m.carimbo=_mergeCarimbo(novo.carimbo, velho.carimbo); }
   APL_REGISTROS.forEach(function(f){
     if(m[f]==null && velho[f]!=null) m[f]=velho[f];
   });
@@ -3117,18 +3172,16 @@ function _estadoFechamentoPelaTrilha(audit){
   return !ult?'':(ult.a==='Reabertura do Estudo'?'aberto':'fechado');
 }
 function _mergeStudy(ls,cs){
-  /* escalares do estudo: a edição mais NOVA vence; empate/sem carimbo: local (compat) */
-  var lt=ls._ts||0, ct=cs._ts||0, m={},k;
-  if(ct>lt){ for(k in ls)m[k]=ls[k]; for(k in cs)m[k]=cs[k]; }
-  else { for(k in cs)m[k]=cs[k]; for(k in ls)m[k]=ls[k]; }
-  if(lt||ct) m._ts=Math.max(lt,ct);
+  /* escalares do estudo: a edição mais NOVA vence; empate/sem carimbo: nuvem (igual nos dois aparelhos) */
+  var lt=ls._ts||0, ct=cs._ts||0;
+  var m=_mescla2(ls,cs,lt,ct);
   var delAp=_mergeTombs(ls._deletedAplicacoes,cs._deletedAplicacoes), delAv=_mergeTombs(ls._deletedAvaliacoes,cs._deletedAvaliacoes);
   m._deletedAplicacoes=delAp; m._deletedAvaliacoes=delAv;
   m.aplicacoes=_mergeById(ls.aplicacoes,cs.aplicacoes,_mergeAplicacao,delAp);
   m.avaliacoes=_mergeById(ls.avaliacoes,cs.avaliacoes,_mergeAval,delAv);
   if(Array.isArray(ls.audit)||Array.isArray(cs.audit)) m.audit=_mergeTrilha(ls.audit,cs.audit);
   if(_estadoFechamentoPelaTrilha(m.audit)==='aberto'){ delete m.finalizacao; delete m.estatisticaFinal; }
-  if(ls.condicaoInicial||cs.condicaoInicial) m.condicaoInicial=_mergeCondInicial(ls.condicaoInicial,cs.condicaoInicial,ct>lt);
+  if(ls.condicaoInicial||cs.condicaoInicial) m.condicaoInicial=_mergeCondInicial(ls.condicaoInicial,cs.condicaoInicial,ct>=lt);
   if(typeof ConhecimentoCore!=="undefined" && (ls.integracoes||cs.integracoes)) m.integracoes=ConhecimentoCore.merge(ls.integracoes,cs.integracoes);
   if(!(ls.tratamentos&&ls.tratamentos.length)&&(cs.tratamentos&&cs.tratamentos.length)) m.tratamentos=cs.tratamentos;
   return m;
@@ -3155,12 +3208,10 @@ function _mergeCondInicial(a,b,bVence){
   return out;
 }
 function _mergeNota(la,ca){
-  /* a edição mais NOVA vence (permite REABRIR nota resolvida); empate/sem carimbo: local + resolvida vence (compat) */
-  var lt=la._ts||0, ct=ca._ts||0, m={}, k;
-  if(ct>lt){ for(k in la)m[k]=la[k]; for(k in ca)m[k]=ca[k]; }
-  else { for(k in ca)m[k]=ca[k]; for(k in la)m[k]=la[k]; }
-  if(lt||ct) m._ts=Math.max(lt,ct);
-  else m.resolvido = la.resolvido || ca.resolvido;
+  /* a edição mais NOVA vence (permite REABRIR nota resolvida); empate: nuvem; sem carimbo: resolvida vence */
+  var lt=la._ts||0, ct=ca._ts||0;
+  var m=_mescla2(la,ca,lt,ct);
+  if(!lt&&!ct) m.resolvido = la.resolvido || ca.resolvido;
   if(!m.foto) m.foto = la.foto || ca.foto;
   if(!m.fotoLocal) m.fotoLocal = la.fotoLocal || ca.fotoLocal;
   return m;
@@ -3202,7 +3253,9 @@ function cloudMerge(local,cloud){
     out.itens[id]=_mi.map[id];
     if(_mi.ts[id]) out.itensts[id]=_mi.ts[id];
   });
-  out.randomizacoes=_mergeRZLib(local.randomizacoes,cloud.randomizacoes);
+  var delRZ=_mergeTombs(local._deletedRandomizacoes,cloud._deletedRandomizacoes);
+  out._deletedRandomizacoes=delRZ;
+  out.randomizacoes=_mergeRZLib(local.randomizacoes,cloud.randomizacoes,delRZ);
   var _lgt=local.georefts||0,_cgt=cloud.georefts||0; out.georef=(_lgt>_cgt)?(local.georef||cloud.georef):(cloud.georef||local.georef); out.georefts=Math.max(_lgt,_cgt); /* georef: mais recente vence (empate => nuvem) */
   out.notas_campo = _mergeById(local.notas_campo, cloud.notas_campo, _mergeNota, delN);
   out.data={};
@@ -4419,7 +4472,7 @@ function salvarCroqui(){
   var _gps=_croquiEdit.gps;
   if(_gps && !_gps.buscando && _gps.acc>0) st.croqui.ancora={fonte:'gps',acc:_gps.acc,em:_gps.em||new Date().toISOString()};
   else st.croqui.ancora={fonte:'mao',em:new Date().toISOString()};
-  st._ts=Date.now(); /* carimbo: no merge entre aparelhos a edição mais nova vence */
+  st._ts=_agoraTS(); /* carimbo: no merge entre aparelhos a edição mais nova vence */
   save();
   fecharCroquiEditor();
   if(typeof _stxToast==='function') _stxToast('Croqui posicionado.');
@@ -4430,7 +4483,7 @@ function removerCroqui(){
   if(!confirm('Tirar o croqui deste ensaio do mapa?\nO ensaio e os dados continuam; só a posição é apagada.')) return;
   /* null, não delete: na mescla entre aparelhos um campo ausente voltava da
      cópia mais velha e o croqui removido reaparecia; o null do lado mais novo vence. */
-  st.croqui=null; st._ts=Date.now();
+  st.croqui=null; st._ts=_agoraTS();
   save();
   fecharCroquiEditor();
   if(typeof _stxToast==='function') _stxToast('Croqui removido do mapa.');
@@ -5244,7 +5297,7 @@ function deleteQuadraFromEdit(){
     safetyBackup('antes de excluir quadra '+nome);
     delete QGEO[id]; if(data[id]) delete data[id];
     ensureLocais(); delete QLOCAL[id]; if(QNOME) delete QNOME[id];
-    _delQuadras[id]=Date.now(); saveDelTombs();
+    _delQuadras[id]=_agoraTS(); saveDelTombs();
     _cloudAllowShrink=true;
     saveQLocal(); saveQNome();
     saveQGEO(); save();
@@ -5626,7 +5679,7 @@ function saveNoteForm(event){
     criadoHora:(function(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); })(),
     autor:(typeof _currentUserName==='function'?(_currentUserName()||''):''),
     resolvido:false,
-    _ts:Date.now() /* carimbo: no merge, a edição mais nova vence */
+    _ts:_agoraTS() /* carimbo: no merge, a edição mais nova vence */
   };
   
   function concluir(){
@@ -5849,7 +5902,7 @@ function editarNota(noteId){
             {id:'descricao', rotulo:'Descrição', tipo:'textarea', valor:n.descricao||''}]},
     function(v){
       n.titulo=v.titulo; n.categoria=v.categoria; n.severidade=v.severidade; n.recomendacao=v.recomendacao; n.descricao=v.descricao;
-      n.editadoEm=new Date().toISOString(); n.editadoPor=(typeof _currentUserName==='function'?(_currentUserName()||''):''); n._ts=Date.now();
+      n.editadoEm=new Date().toISOString(); n.editadoPor=(typeof _currentUserName==='function'?(_currentUserName()||''):''); n._ts=_agoraTS();
       saveNotas(); renderNotas(true);
       try{ var _to=document.getElementById('todayOvl'); if(_to&&_to.classList.contains('open')) renderToday(); }catch(e){}
       _stxToast('✓ Nota atualizada');
@@ -5886,7 +5939,7 @@ function toggleNoteResolved(noteId){
   }
   if(idx!==-1){
     NOTAS_CAMPO[idx].resolvido=!NOTAS_CAMPO[idx].resolvido;
-    NOTAS_CAMPO[idx]._ts=Date.now(); /* carimbo: resolver/reabrir mais novo vence no merge */
+    NOTAS_CAMPO[idx]._ts=_agoraTS(); /* carimbo: resolver/reabrir mais novo vence no merge */
     saveNotas();
     try{ _map.closePopup(); }catch(e){}
     renderNotas(true);
@@ -5915,7 +5968,7 @@ function deleteNote(noteId){
         if(!guardado)throw Error('Não consegui guardar a cópia de segurança.');
         var atual=NOTAS_CAMPO.findIndex(function(n){return n.id===noteId;});
         if(atual<0)return false;
-        _delNotas[noteId]=Date.now();
+        _delNotas[noteId]=_agoraTS();
         NOTAS_CAMPO.splice(atual,1);
         saveNotas();
         delete _FOTO_NOTA[noteId];
@@ -7864,7 +7917,7 @@ function saveE(){
     area:(elArea?(_numBR(elArea.value,null)||null):(ehLab?null:prev.area)),   /* "0,35" do teclado do iPhone */
     estudos:estudos,
     _deletedStudies:prev._deletedStudies, /* preserva lápides de estudos (antes, editar a quadra as apagava) */
-    _ts:Date.now() /* carimbo: no merge, a edição mais nova vence */
+    _ts:_agoraTS() /* carimbo: no merge, a edição mais nova vence */
   };
   /* O objeto acima é montado do ZERO — sem isto, salvar a tela de edição
      transformava o laboratório de volta em quadra de campo e perdia o ponto
@@ -8592,7 +8645,7 @@ function _avTrilhaPendente(){
     logStudyAuditInObject(study, r.acao, 'Fechada sem tocar em Salvar (gravação automática): '+r.details,
       { mudancas:(r.mudancas&&r.mudancas.length?r.mudancas.slice(0,80):null), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:reab?reab.motivo:null });
     if(reab) _avReopen=null;
-    av._ts=Date.now();
+    av._ts=_agoraTS();
     save();
     return true;
   }catch(e){ return false; }
@@ -9889,7 +9942,7 @@ function _nemEstudo(){
 }
 function _nemSalvar(){
   var est=_nemEstudo(); if(!est) return;
-  est._ts=Date.now();
+  est._ts=_agoraTS();
   save();
   if(typeof render==='function') render();
   /* a página do estudo, se aberta por baixo da fila, acompanha */
@@ -10396,7 +10449,7 @@ function calcCompEditar(tratId, compId, campo, valor){
   try{ logStudyAuditInObject(st,'Dose editada no preparo',
     'Tratamento '+tratId+' · '+(c.nome||'componente')+' → '+String(c.valor).replace('.',',')+' '+(c.unidade||''),
     {origem:'calculadora'}); }catch(e){}
-  st._ts=Date.now();
+  st._ts=_agoraTS();
   try{ save(); }catch(e){}
   try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){}
   _calcRenderShell();
@@ -10608,7 +10661,7 @@ function calcConfirmarVolume(valor){
       'confirmado '+String(v).replace('.',',')+' L/ha como volume de calda.',
       {origem:'confirmada'});
   }catch(e){}
-  st._ts=Date.now();
+  st._ts=_agoraTS();
   try{ save(); }catch(e){}
   try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){}
   try{ _calcRenderShell(); }catch(e){}
@@ -10627,7 +10680,7 @@ function calcConfirmarUnidadeDose(u){
       ' (antes: '+antes+'). É ela que passa a completar toda dose escrita sem unidade.',
       {origem:'confirmada'});
   }catch(e){}
-  st._ts=Date.now();
+  st._ts=_agoraTS();
   try{ save(); }catch(e){}
   try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){}
   try{ _calcRenderShell(); }catch(e){}
@@ -11167,7 +11220,7 @@ function condicaoInicialDefinir(qid,sid,padraoArena){
   if(!ci.valores) ci.valores={}; if(!ci.meta) ci.meta={};
   st.condicaoInicial=ci;
   logStudyAuditInObject(st,'Condição inicial — variáveis',(antes||'—')+' → '+(ci.variaveis.join(', ')||'—'));
-  st._ts=Date.now(); save();
+  st._ts=_agoraTS(); save();
   openStudyDetail(qid,sid);
   setTimeout(function(){ var el=document.getElementById('study-condicao-inicial'); if(el&&el.scrollIntoView) el.scrollIntoView({block:'start'}); },60);
 }
@@ -11184,7 +11237,7 @@ function condicaoInicialSet(qid,sid,key,v,valor){
   /* Corrigir uma medida já lançada fica na trilha; o primeiro lançamento não
      polui a trilha com 48 linhas. */
   if(antes!=null && antes!=='') logStudyAuditInObject(st,'Condição inicial corrigida',key+' · '+v+': '+antes+' → '+(valor||'(vazio)'));
-  st._ts=Date.now(); save();
+  st._ts=_agoraTS(); save();
 }
 
 /* ===================== GRÁFICOS DA ARENA ==========================================
@@ -13270,7 +13323,7 @@ function calcGravarMemoria(){
      distingue esta da memória derivada automaticamente ao salvar a aplicação. */
   mem.origem='conferida';
   ap.memoriaCalculo=mem;
-  ap._ts=Date.now();
+  ap._ts=_agoraTS();
   /* §7.3 — o perfil se APRENDE aqui, de uma calibração que já foi julgada boa o
      bastante para ser gravada. Só a configuração; as leituras nunca. */
   try{ if(mem.barra) perfilEquipGravar(mem.barra); }catch(e){}
@@ -13499,7 +13552,7 @@ function consumoConferir(qid, sid, apid){
   if(typeof _bloqueadoPorFinalizacao==='function' && _bloqueadoPorFinalizacao(qid,sid)) return;
   var r=aplicacaoBaixarLotes(study, qid, ap);
   if(r&&r.feitas.length){
-    ap._ts=Date.now();
+    ap._ts=_agoraTS();
     try{ save(); }catch(e){}
     if(typeof _stxToast==='function') _stxToast('✓ '+r.feitas.length+' '+_nP(r.feitas.length,'baixa registrada','baixas registradas')+'');
   }else if(typeof _stxToast==='function'){
@@ -15963,7 +16016,7 @@ function _impCriar(){
     if(!novo){ alert('Escolha uma quadra ou digite o nome de uma nova.'); return; }
     try{ ensureLocais(); }catch(e){}
     qid=(typeof uid==='function')?uid():('q'+Date.now());
-    data[qid]={ cultura:f.cultura||'', cultivar:f.cultivar||'', plantio:_impDateISO(f.plantio)||'', area:null, culturas:(f.cultura?[{cultura:f.cultura,cultivar:f.cultivar||'',plantio:_impDateISO(f.plantio)||''}]:[]), estudos:[], _ts:Date.now() };
+    data[qid]={ cultura:f.cultura||'', cultivar:f.cultivar||'', plantio:_impDateISO(f.plantio)||'', area:null, culturas:(f.cultura?[{cultura:f.cultura,cultivar:f.cultivar||'',plantio:_impDateISO(f.plantio)||''}]:[]), estudos:[], _ts:_agoraTS() };
     QNOME[qid]=novo; try{ _touchQNome&&_touchQNome(qid); }catch(e){}
     QLOCAL[qid]=(typeof HOME_LOCAL!=='undefined'?HOME_LOCAL:Object.keys(LOCAIS||{})[0])||'iracemapolis'; try{ _touchQLocal&&_touchQLocal(qid); }catch(e){}
     try{ saveQNome(); saveQLocal(); }catch(e){}
@@ -16012,7 +16065,7 @@ function _impCriar(){
     adjuvante:f.adjuvante||'', endereco:f.endereco||'', classeSolo:f.classeSolo||'' };
   try{ s.protocoloOrigem={ arquivo:'modelo-protocolo', importadoEm:new Date().toISOString(), campos:JSON.parse(JSON.stringify(f)) }; }catch(e){}
   try{ if(typeof logStudyAuditInObject==='function') logStudyAuditInObject(s, 'Protocolo importado da planilha', (s.codigo||'(sem código)')+' · '+s.tratamentos.length+' '+_nP(s.tratamentos.length,'tratamento','tratamentos')+'', {origem:'planilha-modelo'}); }catch(e){}
-  s._ts=Date.now();
+  s._ts=_agoraTS();
   data[qid].estudos.push(s);
   /* cultura na quadra, se vazia */
   if(f.cultura && !data[qid].cultura){ data[qid].cultura=f.cultura; if(f.cultivar) data[qid].cultivar=f.cultivar; }
@@ -16470,7 +16523,7 @@ function saveRandomizacaoLibrary(){
   var name=(document.getElementById('rzLibName').value||'Randomização').trim()||'Randomização';
   var key=_studyProtocolKey(study), existing=RZLIB.find(function(x){return x.key===key && x.nome.toLowerCase()===name.toLowerCase();});
   var item=existing||{id:'rz'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
-  item.nome=name; item.key=key; item.texto=String(txt||'').trim(); item.randomizacao=parsed.randomizacao; item.updatedAt=Date.now();
+  item.nome=name; item.key=key; item.texto=String(txt||'').trim(); item.randomizacao=parsed.randomizacao; item.updatedAt=_agoraTS();
   RZLIB=RZLIB.filter(function(x){return x.id!==item.id;});
   RZLIB.unshift(item);
   saveRZLib();
@@ -16496,6 +16549,7 @@ function deleteRandomizacaoLibrary(){
   if(!item)return;
   requireDeletePassword('Excluir a randomização salva "'+item.nome+'".', function(){
     RZLIB=RZLIB.filter(function(x){return x.id!==id;});
+    _delRZ[id]=_agoraTS(); saveDelRZ();
     saveRZLib();
     if(_rzCtx) openRandomizacaoModal(_rzCtx.qid,_rzCtx.sid);
   });
@@ -16869,7 +16923,7 @@ function parseStudyProtocolRows(rows,nomeArquivo){
   if(!trats.length && maxTrat) for(var ti=1;ti<=maxTrat;ti++)trats.push(newTratamento(ti));
   var numAplicacoes=Math.max(1,parseInt(numAp)||1), intervalo=Math.max(0,parseInt(intAp)||0);
   var schedule=_protoSchedule(rows,meta.inicio,intervalo), avals=[], byDate={};
-  schedule.forEach(function(d){ var a={id:'auto_'+d,data:d,tipo:'',bbch:'',obs:'',variaveis:[],tipos:{},notas:{},auto:true,_ts:Date.now()}; avals.push(a);byDate[d]=a; }); /* _ts: lápide de exclusão antiga não engole a avaliação importada agora */
+  schedule.forEach(function(d){ var a={id:'auto_'+d,data:d,tipo:'',bbch:'',obs:'',variaveis:[],tipos:{},notas:{},auto:true,_ts:_agoraTS()}; avals.push(a);byDate[d]=a; }); /* _ts: lápide de exclusão antiga não engole a avaliação importada agora */
   var erow=-1;
   for(var er=0;er<Math.min(rows.length,80);er++){
     var hits=0; for(var ec=11;ec<(rows[er]||[]).length;ec++)if(_protoNorm(rows[er][ec]).indexOf('avaliacao')===0)hits++;
@@ -18216,7 +18270,7 @@ function _gerarAvalMomentos(s){
     var _avid='auto_'+mo.unidade.toLowerCase()+String(mo.valor).replace('.','_');
     if(s._deletedAvaliacoes) delete s._deletedAvaliacoes[_avid];
     s.avaliacoes.push({id:_avid, data:q.data, hora:q.hora, momento:{valor:mo.valor, unidade:mo.unidade},
-      tipo:'', bbch:'', obs:'', variaveis:[], tipos:{}, notas:{}, auto:true, _ts:Date.now()});
+      tipo:'', bbch:'', obs:'', variaveis:[], tipos:{}, notas:{}, auto:true, _ts:_agoraTS()});
     tem[k]=true; add++;
   });
   return add;
@@ -18248,7 +18302,7 @@ function gerarAvaliacoesAuto(s){
     /* o id é determinístico por data, então ele SEMPRE colide com uma exclusão anterior da
        mesma data. Limpa a lápide local e carimba _ts para o merge saber que esta é nova. */
     if(s._deletedAvaliacoes) delete s._deletedAvaliacoes[_avid];
-    s.avaliacoes.push({id:_avid,data:d,tipo:'',bbch:'',obs:'',variaveis:[],tipos:{},notas:{},auto:true,_ts:Date.now()}); /* id determinístico por data: 2 aparelhos geram o MESMO id -> o merge não duplica */
+    s.avaliacoes.push({id:_avid,data:d,tipo:'',bbch:'',obs:'',variaveis:[],tipos:{},notas:{},auto:true,_ts:_agoraTS()}); /* id determinístico por data: 2 aparelhos geram o MESMO id -> o merge não duplica */
     temData[d]=true; add++;
   }
   return add;
@@ -18413,7 +18467,7 @@ function saveStudyV2(){
     logStudyAuditInObject(s, 'Dose ressincronizada com a receita',
       'A dose escrita divergia da receita estruturada e foi refeita a partir dela — '+
       _dessinc.join(' · '), {origem:'derivada', tratamentos:_dessinc.length});
-  s._ts=Date.now(); /* carimbo: no merge, a edição mais nova vence */
+  s._ts=_agoraTS(); /* carimbo: no merge, a edição mais nova vence */
 
   if(idx>=0)q.estudos[idx]=s;
   else q.estudos.push(s);
@@ -18719,7 +18773,7 @@ function _aplTrilhaPendente(){
   logStudyAuditInObject(study, cor?'Correção de Aplicação':'Edição de Aplicação',
     'Fechada sem tocar em Salvar: '+_aplDiffTexto(m),
     cor?{motivo:r.motivo, mudancas:m, total_mudancas:m.length}:{mudancas:m, total_mudancas:m.length});
-  ap._ts=Date.now(); save();
+  ap._ts=_agoraTS(); save();
   return true;
 }
 function openStudyEditAplicacao(aid){
@@ -18838,7 +18892,9 @@ function _carimboFind(qid,sid,recId,kind){
 function _carimboSet(qid,sid,recId,kind,field,val){
   var r=_carimboFind(qid,sid,recId,kind); if(!r) return;
   if(!r.carimbo) r.carimbo={};
-  r.carimbo[field]=val; try{ save(); }catch(e){}
+  r.carimbo[field]=val;
+  /* sem carimbo de hora, a mescla via empate e os aparelhos brigavam (ver _mescla2) */
+  r._ts=_agoraTS(); try{ save(); }catch(e){}
   try{ if(curV===qid && curSid===sid && document.getElementById('sdOvl') && document.getElementById('sdOvl').classList.contains('open')) openStudyDetail(qid,sid); }catch(e){}
 }
 function _carimboLoc(cb){
@@ -19104,7 +19160,7 @@ function saveAplicacao(){
   try{ aplicacaoBaixarLotes(study, curV, ap); }catch(e){}
   if(!ap.carimbo) carimbar(curV,curSid,ap.id,'apl',ap.data,ap.hora);
   else _recarimbaEvento(curV,curSid,ap.id,'apl',ap.data,ap.hora);
-  ap._ts=Date.now(); /* carimbo: no merge, a edição mais nova vence */
+  ap._ts=_agoraTS(); /* carimbo: no merge, a edição mais nova vence */
   if(_cor) logStudyAuditInObject(study, action, details, {motivo:_motivo, mudancas:_mud, total_mudancas:(_mud||[]).length});
   else if(_mud) logStudyAuditInObject(study, action, details, {mudancas:_mud, total_mudancas:_mud.length});
   else logStudyAuditInObject(study, action, details);
@@ -19427,7 +19483,7 @@ function _avTouchCell(row,v){
   if(!_avGrid.meta||typeof _avGrid.meta!=='object') _avGrid.meta={};
   if(!_avGrid.meta[row]) _avGrid.meta[row]={};
   _avGrid.meta[row][v]={
-    ts:Date.now(),
+    ts:_agoraTS(),
     user:_avGridUser(),
     por:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||null
   };
@@ -20270,7 +20326,7 @@ function _avPersistNow(){
     if(typeof avTriagemImediata==='function')avTriagemImediata();
     /* a triagem forense completa (motor) refaz quando a pessoa parar de digitar */
     if(typeof avForenseCompletaAgendar==='function')avForenseCompletaAgendar();
-    av._ts=Date.now(); /* carimbo: no merge, a edição mais nova vence */
+    av._ts=_agoraTS(); /* carimbo: no merge, a edição mais nova vence */
     /* A GRAVAÇÃO NO APARELHO ESPERA A PESSOA PARAR DE DIGITAR. Antes era aqui,
        síncrona, a CADA TECLA do lançamento rápido (oninput) e a cada célula:
        JSON.stringify do `data` INTEIRO — todos os estudos, e as notas de campo
@@ -20653,7 +20709,7 @@ function avRenameCol(name){
   ((st&&st.avaliacoes)||[]).forEach(function(a){ n+=trocaEm(a); });
   if(st){
     try{ logStudyAuditInObject(st,'Correção do nome de variável','"'+name+'" -> "'+novo+'" (em todas as avaliações do estudo)'); }catch(e){}
-    st._ts=Date.now();
+    st._ts=_agoraTS();
   }
   try{ save(); }catch(e){}
   renderAvGrid();
@@ -20680,7 +20736,7 @@ function avTipoCol(name){
   var n=1; ((st&&st.avaliacoes)||[]).forEach(function(a){ if(a && (a.variaveis||[]).indexOf(name)>=0){ if(!a.tipos) a.tipos={}; n+=troca(a); } });
   if(st){
     try{ logStudyAuditInObject(st,'Tipo de variável','"'+name+'": '+(AV_TIPO_LABEL[atual]||atual)+' -> '+(AV_TIPO_LABEL[novo]||novo)+' (em todas as avaliações do estudo)'); }catch(e){}
-    st._ts=Date.now();
+    st._ts=_agoraTS();
   }
   try{ save(); }catch(e){}
   renderAvGrid();
@@ -21497,7 +21553,7 @@ function finalizarEstudo(qid,sid){
       logStudyAuditInObject(st,'Finalização do Estudo',
         'Estudo finalizado e travado. '+st.finalizacao.nResultados+' '+_nP(st.finalizacao.nResultados,'resultado','resultados')+' de estatística congelados. Assinatura SHA-256 '+st.finalizacao.assinatura.hash+'.',
         {rubrica:1});
-      st._ts=Date.now();
+      st._ts=_agoraTS();
       save();
       alert('Estudo finalizado.\n\n'+st.finalizacao.nResultados+' '+_nP(st.finalizacao.nResultados,'resultado','resultados')+' de estatística congelados em '+
             _agFormatDateTime(st.finalizacao.em)+'.\n\nEle saiu da agenda e dos lembretes de hoje.');
@@ -21528,7 +21584,7 @@ function reabrirEstudo(qid,sid){
     logStudyAuditInObject(st,'Reabertura do Estudo',
       'Reaberto para edição. Motivo: "'+motivo+'". A finalização de '+
       (fin.em?_agFormatDateTime(fin.em):'—')+' foi arquivada.');
-    st._ts=Date.now();
+    st._ts=_agoraTS();
     save();
     _refazTelasDoEstudo();
     openStudyDetail(qid,sid);
@@ -21612,7 +21668,7 @@ function aprovarProtocolo(qid,sid){
       st.protocoloVivo.assinatura=_assinaturaNova('protocolo.aprovado',AssinaturaCore.conteudoProtocolo(st.protocoloVivo),'Protocolo aprovado como versão 1');
       st.protocoloVivo.rubrica=AssinaturaCore.rubricaDe(st.protocoloVivo.assinatura);
       logStudyAuditInObject(st,'Aprovação do protocolo','Protocolo aprovado como versão 1. Assinatura SHA-256 '+st.protocoloVivo.assinatura.hash+'.',{rubrica:1});
-      st._ts=Date.now(); save();
+      st._ts=_agoraTS(); save();
       _stxToast('✓ Protocolo aprovado · versão 1');
       openStudyDetail(qid,sid);
     }, 'Aprovar o protocolo de '+(s.codigo||s.id));
@@ -21673,7 +21729,7 @@ function _registrarDesvioGravar(qid,sid,desc,quando,imp){
   if(!Array.isArray(s.desvios)) s.desvios=[];
   s.desvios.push(dv);
   logStudyAuditInObject(s,'Desvio de protocolo',(quando?(isoToBR(quando)+' — '):'')+desc+' · Impacto: '+(dv.impacto||'não avaliado'));
-  s._ts=Date.now(); save();
+  s._ts=_agoraTS(); save();
   _stxToast('✓ Desvio registrado');
   openStudyDetail(qid,sid);
   return '';
@@ -21878,7 +21934,7 @@ function saveAvaliacao(){
   }
   if(!av.carimbo) carimbar(curV,curSid,av.id,'aval',av.data,av.hora);
   else _recarimbaEvento(curV,curSid,av.id,'aval',av.data,av.hora);
-  av._ts=Date.now(); /* carimbo: no merge, a edição mais nova vence */
+  av._ts=_agoraTS(); /* carimbo: no merge, a edição mais nova vence */
   /* Trilha BPL: de→por célula + motivo (quando reabertura de avaliação assinada) */
   var _mud = _res.mudancas;
   var _reab = (_avReopen && _avReopen.avid===av.id) ? _avReopen : null;
@@ -21926,7 +21982,7 @@ function assinarAvaliacao(_rqid,_rsid,_raid){
           var _ass=_assinaturaNova('avaliacao',AssinaturaCore.conteudoAvaliacao(_a),'Conferido e assinado');
           _a.carimbo.assinatura=_ass; _a.carimbo.rubrica=AssinaturaCore.rubricaDe(_ass); _a.carimbo.rubricaEm=_ass.em;
           _a.carimbo.rubricaPor=_ass.por; _a.carimbo.rubricaNome=_ass.nome; _a.carimbo.rubricaSignificado=_ass.significado;
-          save(); if(typeof setUnsavedChanges==='function')setUnsavedChanges(true); if(typeof cloudSave==='function')cloudSave();
+          _a._ts=_agoraTS(); save(); if(typeof setUnsavedChanges==='function')setUnsavedChanges(true); if(typeof cloudSave==='function')cloudSave();
           if(typeof openStudyDetail==='function')openStudyDetail(_rqid,_rsid); }
       }catch(e){} }, 'Avaliação '+(isoToBR(_rdata)||_rdata||''));
     }
@@ -23763,7 +23819,7 @@ function _soloSet(id, patch){
   var solo=data[id].solo||{};
   for(var k in patch){ if(Object.prototype.hasOwnProperty.call(patch,k)) solo[k]=patch[k]; }
   data[id].solo=solo;
-  data[id]._ts=Date.now();
+  data[id]._ts=_agoraTS();
   try{ save(); }catch(e){}
 }
 function _soloGravar(id, cart){ _soloSet(id, {cartografico:cart}); }
@@ -24303,7 +24359,7 @@ function consultarPos(qid, sid, ap, horas, forcar, cb){
     };
     if(ap.pos){ ap.posAnteriores=(ap.posAnteriores||[]); ap.posAnteriores.push(ap.pos); }
     ap.pos=p;
-    ap._ts=Date.now();
+    ap._ts=_agoraTS();
     try{ save(); }catch(e){}
     cb(p);
   }).catch(function(){
@@ -24406,7 +24462,7 @@ function posManual(qid, sid, apid){
              chuvaMm:mm,choveu:mm>0,primeiraChuvaHoras:(mm>0?pr:null),fonte:'pluviometro',manual:true,obs:v.obs||'',por:quem,
              ts:Date.now(),iso:new Date().toISOString(),app:(typeof APP_VER!=='undefined'?APP_VER:null)};
       if(ap.pos){ ap.posAnteriores=(ap.posAnteriores||[]); ap.posAnteriores.push(ap.pos); }
-      ap.pos=p; ap._ts=Date.now();
+      ap.pos=p; ap._ts=_agoraTS();
       try{ logStudyAuditInObject(study,'chuva_pos_aplicacao','Aplicação de '+isoToBR(ap.data)+': '+posResumo(p)+' (pluviômetro)'); }catch(e){}
       try{ save(); }catch(e){}
       try{ openStudyDetail(qid,sid); }catch(e){}
@@ -26682,7 +26738,7 @@ function consultarJanela(qid, sid, av, forcar, cb){
        informação, não correção silenciosa. */
     if(av.janela){ av.janelasAnteriores=(av.janelasAnteriores||[]); av.janelasAnteriores.push(av.janela); }
     av.janela=j;
-    av._ts=Date.now();
+    av._ts=_agoraTS();
     try{ save(); }catch(e){}
     cb(j);
   }).catch(function(){

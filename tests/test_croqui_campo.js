@@ -446,7 +446,7 @@ assert.equal(C.anguloPara(anc.lat,anc.lng,anc),anc.ang,'arrasto em cima da ânco
   const salva=app.slice(app.indexOf('function salvarCroqui('));
   const salvaCorpo=salva.slice(0,salva.indexOf('\nfunction '));
   assert.match(salvaCorpo,/st\.croqui=\{/,'a posição é salva no estudo');
-  assert.match(salvaCorpo,/st\._ts=Date\.now\(\)/,'e carimbada, senão o merge entre aparelhos a descarta');
+  assert.match(salvaCorpo,/st\._ts=_agoraTS\(\)/,'e carimbada, senão o merge entre aparelhos a descarta');
 
   /* (d) O desenho precisa ser redesenhado pelo render do mapa, senão só
      aparece depois de mexer em outra coisa. */

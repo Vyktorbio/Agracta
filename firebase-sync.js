@@ -1797,6 +1797,7 @@
     if(typeof originalOpenAdminPanel==='function')originalOpenAdminPanel();
   };
 
+  var _membrosSincronizados = null;
   function syncAllowedUsersToMembers(){
     if(!FB.db || !FB.user) return;
     if(!isFirebaseAdminEmail(FB.user.email)) return;
@@ -1805,6 +1806,12 @@
       users = data.__config.allowedUsers || [];
     } catch(e){}
     if(!users.length) return;
+    /* Rodava a cada leitura da nuvem (cada onSnapshot) e relia a coleção inteira
+       de membros: N leituras cobradas por sync, só no aparelho do administrador.
+       Agora: uma vez por sessão, e de novo só se a lista de e-mails mudar. */
+    var assinatura = FB.user.email + '|' + users.map(function(u){ return (u && u.email ? String(u.email).trim().toLowerCase() : ''); }).sort().join(',');
+    if(_membrosSincronizados === assinatura) return;
+    _membrosSincronizados = assinatura;
     FB.db.doc(ROOT).collection('members').get().then(function(snap){
       var existing = {};
       snap.forEach(function(d){ existing[d.id.toLowerCase()] = true; });
@@ -1824,6 +1831,7 @@
         }
       });
     }).catch(function(err){
+      _membrosSincronizados = null; /* tenta de novo na próxima leitura */
       console.error('[Agracta Firebase] Erro ao listar membros para sincronização:', err);
     });
   }

@@ -102,12 +102,20 @@
     return h + '</div>';
   }
 
+  var _ultimaSinc = 0;
   function preencher(el, study) {
     var A = w.AgractaEventos;
     if (!A || !A.ficha || !el) return Promise.resolve();
     var qid = A.qidDoEstudo(study), sid = study.id;
     return A.importarLegado(study).then(function () {
-      try { if (A.sincronizar) A.sincronizar().then(function (r) { if (r && (r.enviados || r.recebidos)) preencher(el, study); }); } catch (e) {}
+      /* No máximo uma rodada a cada 2 min por abrir a tela: cada repintura
+         pedia uma, e cada uma lia a nuvem (cota). O login e a volta da rede
+         continuam sincronizando por conta própria. */
+      var agora = Date.now();
+      if (agora - _ultimaSinc > 120000) {
+        _ultimaSinc = agora;
+        try { if (A.sincronizar) A.sincronizar().then(function (r) { if (r && (r.enviados || r.recebidos)) preencher(el, study); }); } catch (e) {}
+      }
       return A.ficha(qid, sid);
     }).then(function (f) {
       el.innerHTML = renderizar(f, w.EventosCore.verificar(f.eventos));

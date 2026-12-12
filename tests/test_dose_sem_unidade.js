@@ -69,7 +69,7 @@ var ctx={
   estudoFinalizado:function(){ return false; }
 };
 ctx.window=ctx; ctx.globalThis=ctx;
-vm.createContext(ctx);
+vm.createContext(ctx); require("./_agora_ts.js")(vm, ctx);
 
 vm.runInContext([
   pega('_calcNum'), pega('_calcVal'), pega('_calcCapAtualL'), pega('_calcDoseUnit'),

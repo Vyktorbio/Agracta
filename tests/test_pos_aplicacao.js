@@ -62,7 +62,7 @@ var ctx={
   openStudyDetail:function(){}
 };
 ctx.window=ctx; ctx.globalThis=ctx;
-vm.createContext(ctx);
+vm.createContext(ctx); require("./_agora_ts.js")(vm, ctx);
 vm.runInContext([
   'var _posSeq=0, _posEstado={}, POS_HORAS_PADRAO=48;',
   pega('posDaAplicacao'), pega('_posChave'), pega('consultarPos'),

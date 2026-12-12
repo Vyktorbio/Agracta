@@ -23,7 +23,7 @@ function pega(n){var i=src.indexOf('function '+n+'(');if(i<0)throw new Error('nÃ
  return src.slice(i,j);}
 
 var ctx={console:console,String:String,Date:Date,Number:Number,Math:Math};
-vm.createContext(ctx);
+vm.createContext(ctx); require("./_agora_ts.js")(vm, ctx);
 vm.runInContext(
   pega('isoToBR')+'\n'+pega('_carimboQuando')+'\n'+pega('_carimboTSV')+'\n'+
   pega('_carimboFind')+'\n'+pega('_carimboSet')+'\n'+pega('_recarimbaEvento')+'\n'+

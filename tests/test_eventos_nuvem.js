@@ -14,9 +14,10 @@ const { IDBFactory } = require('fake-indexeddb');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 const SERVER_TS = { __ts: true };
+const FOLGA_TESTE = 3600000; /* maior que a folga de 10 min do app */
 function servidor() {
   const docs = new Map();
-  return { docs, falharConfirmacao: 0, pendurar: false, gravacoes: 0 };
+  return { docs, falharConfirmacao: 0, pendurar: false, gravacoes: 0, lidos: 0, consultas: [], relogio: 0 };
 }
 function fakeFirebase(srv, email) {
   const ouvintes = [];
@@ -31,7 +32,7 @@ function fakeFirebase(srv, email) {
           if (srv.docs.has(id)) return Promise.reject(e);                         /* só criar */
           if (id !== 'ev:' + crypto.createHash('sha256').update(d.json, 'utf8').digest('hex')) return Promise.reject(e);
           if (d.enviadoPor !== email || d.recebidoEm !== SERVER_TS) return Promise.reject(e);
-          srv.docs.set(id, Object.assign({}, d, { recebidoEm: Date.now() }));
+          srv.docs.set(id, Object.assign({}, d, { recebidoEm: srv.relogio ? ++srv.relogio : Date.now() }));
           if (srv.falharConfirmacao > 0) { srv.falharConfirmacao--; return Promise.reject(new Error('unavailable')); }
           return Promise.resolve();
         },
@@ -39,13 +40,24 @@ function fakeFirebase(srv, email) {
       };
     },
     collection() {
-      return { get() {
-        return Promise.resolve({ forEach(fn) { srv.docs.forEach((d, id) => fn({ id, data: () => d })); } });
-      } };
+      /* consulta: a coleção inteira ou `recebidoEm > x`; conta o que leu (cota) */
+      const q = (desde) => ({
+        where(campo, op, v) { return q(v.__ms); },
+        orderBy() { return this; },
+        get() {
+          srv.consultas.push(desde == null ? 'tudo' : 'desde');
+          return Promise.resolve({ forEach(fn) { srv.docs.forEach((d, id) => {
+            if (desde != null && !(d.recebidoEm > desde)) return;
+            srv.lidos++; fn({ id, data: () => d });
+          }); } });
+        }
+      });
+      return q(null);
     }
   };
   const firestore = () => db;
   firestore.FieldValue = { serverTimestamp: () => SERVER_TS };
+  firestore.Timestamp = { fromMillis: ms => ({ __ms: ms }) };
   return {
     apps: [1],
     auth: () => ({ currentUser: email ? { email } : null, onAuthStateChanged: fn => ouvintes.push(fn) }),
@@ -60,9 +72,9 @@ var _authUser={ email:'ana@x.com' };
 var _avReopen=null;
 function _currentUserName(){ return 'Ana'; }
 function logStudyAuditInObject(study, action, details, extra){ study.audit.push({ action:action }); return 'ok'; }`;
-function aparelho(srv, email, idb) {
+function aparelho(srv, email, idb, ls) {
   const ctx = { console: { warn: () => { ctx._avisos++; } }, _avisos: 0,
-    localStorage: { getItem: () => null, setItem: () => {} },
+    localStorage: ls || { getItem: () => null, setItem: () => {} },
     indexedDB: idb || new IDBFactory(), Promise,
     setTimeout: (f, t) => { const h = setTimeout(f, t); if (h.unref) h.unref(); return h; }, clearTimeout,
     addEventListener: () => {}, navigator: { onLine: true }, firebase: fakeFirebase(srv, email) };
@@ -144,6 +156,30 @@ const registro = async c => { await c.AgractaEventos.ocioso(); return c.AgractaE
   const t0 = Date.now();
   const regF = await registro(F);
   ok(regF.length === 2 && Date.now() - t0 < 2000, 'gravação local não espera a nuvem');
+
+  /* 7. LEITURA INCREMENTAL (cota): a primeira rodada lê tudo; as seguintes só
+        o que chegou depois do cursor (com folga). Base local vazia: tudo de novo. */
+  const srv7 = servidor(); srv7.relogio = 10000000;
+  const mapa = new Map(), ls7 = { getItem: k => mapa.has(k) ? mapa.get(k) : null, setItem: (k, v) => mapa.set(k, String(v)) };
+  const G = aparelho(srv7, 'ana@x.com', null, ls7);
+  logar(G, 'Finalização do Estudo'); logar(G, 'Reabertura do Estudo');
+  await G.AgractaEventos.ocioso();
+  await G.AgractaEventos.sincronizar();
+  ok(srv7.consultas.join() === 'tudo', 'primeira rodada: lê a coleção inteira');
+  /* 300 eventos antigos de outros estudos, bem antes do cursor */
+  for (let i = 0; i < 300; i++) srv7.docs.set('velho' + i, { estudo: 'x', json: '{}', recebidoEm: 1000 + i });
+  srv7.relogio += FOLGA_TESTE;
+  const H = aparelho(srv7, 'bia@x.com');
+  logar(H, 'Finalização do Estudo'); await H.AgractaEventos.ocioso();
+  await H.AgractaEventos.sincronizar({ soEnviar: true });
+  srv7.lidos = 0;
+  const r7 = await G.AgractaEventos.sincronizar();
+  ok(srv7.consultas[srv7.consultas.length - 1] === 'desde', 'segunda rodada: só o que chegou depois do cursor');
+  ok(r7.recebidos === 1 && srv7.lidos <= 3, 'leu só o novo e a folga de 10 min, não os 300 antigos (' + srv7.lidos + ' lidos)');
+  ok(Number(mapa.get('agracta-eventos-cursor:ana@x.com')) === srv7.relogio, 'cursor avança até o último recebido');
+  const G2 = aparelho(srv7, 'ana@x.com', null, ls7);   /* mesmo login, base local limpa */
+  await G2.AgractaEventos.sincronizar();
+  ok(srv7.consultas[srv7.consultas.length - 1] === 'tudo', 'base local vazia: lê tudo de novo, mesmo com cursor');
 
   console.log('eventos na nuvem: ' + n + ' verificações OK.');
   process.exit(0);

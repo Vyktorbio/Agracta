@@ -37,7 +37,7 @@ var ctx = {
               addEventListener: function (ev, fn) { listeners[ev] = fn; } },
   window: { addEventListener: function (ev, fn) { listeners['w:' + ev] = fn; } }
 };
-vm.createContext(ctx);
+vm.createContext(ctx); require("./_agora_ts.js")(vm, ctx);
 vm.runInContext(
   'var data={Q:{estudos:[{id:"S1",avaliacoes:[{id:"A1",notas:{}}]}]}};' +
   'var curV="Q", curSid="S1", editingAvId="A1", draftAv=null;' +

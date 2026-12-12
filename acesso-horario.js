@@ -263,7 +263,12 @@
   function iniciarVigilancia(){
     clearInterval(estado.timer);
     estado.timer = setInterval(checar, CHECAGEM_MS);
-    document.addEventListener('visibilitychange', function(){ if(!document.hidden) checar(); });
+    /* uma vez só: cada login somava mais um ouvinte, e cada volta ao app
+       rodava a checagem N vezes */
+    if(!estado.ouvindoVisibilidade){
+      estado.ouvindoVisibilidade = true;
+      document.addEventListener('visibilitychange', function(){ if(!document.hidden) checar(); });
+    }
     checar();
   }
 
@@ -293,7 +298,18 @@
     var db;
     try{ db = window.firebase.firestore(); }catch(e){ return false; }
     if(!db) return false;
+    /* Já assinando o MESMO cadastro: mantém a assinatura (cada nova assinatura
+       relê o documento — leitura cobrada — e o login dispara isto várias vezes).
+       Só decide de novo com o que já se sabe. */
+    if(estado.unsub && estado.unsubEmail === email){
+      if(estado.verificado){
+        if(Object.prototype.hasOwnProperty.call(ADMINS,email) || !foraAgora(estado.janela)){ liberarTela(); checar(); }
+        else encerrar('Janela permitida: '+descrever(estado.janela));
+      }
+      return true;
+    }
     try{ if(estado.unsub) estado.unsub(); }catch(e){}
+    estado.unsubEmail = email;
     estado.unsub = db.doc(ROOT).collection('members').doc(email).onSnapshot(function(doc){
       var m = (doc && doc.exists) ? (doc.data()||{}) : {};
       estado.janela = normalizar(m.janela);
@@ -355,7 +371,7 @@
     document.documentElement.classList.add('pre-auth');
     clearInterval(estado.timer);
     try{ if(estado.unsub) estado.unsub(); }catch(e){}
-    estado.unsub = null; estado.travado = false;
+    estado.unsub = null; estado.unsubEmail = null; estado.travado = false;
     esconderAviso();
     if(typeof _show === 'function') return _show.apply(this, arguments);
   };
