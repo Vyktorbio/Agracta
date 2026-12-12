@@ -206,5 +206,25 @@ for i in range(5): bc['k'+str(i)]=i
 eq(len(bc),3,'_BoundedCache respeita teto máximo')
 check('k0' not in bc and 'k4' in bc,'_BoundedCache remove entrada mais antiga')
 
+print('\nJanela de horário do cadastro (mesmo teste de withinWindow nas regras)')
+import calendar
+# Quarta-feira, 10:00 em Brasília = 13:00 UTC.
+QUA10=calendar.timegm((2026,12,9,13,0,0))
+def doc_janela(dias,ini,fim,on=True):
+    return {'fields':{'active':{'booleanValue':True},'janela':{'mapValue':{'fields':{
+        'on':{'booleanValue':on},'dias':{'arrayValue':{'values':[{'integerValue':str(d)} for d in dias]}},
+        'iniMin':{'integerValue':str(ini)},'fimMin':{'integerValue':str(fim)}}}}}}
+m._membros.clear()
+check(m.membro_ativo('j1@lab.com','t',QUA10,lambda e,t:doc_janela([1,2,3,4,5],8*60,18*60)),'dentro da janela (quarta 10h, seg–sex 8h–18h)')
+m._membros.clear()
+check(not m.membro_ativo('j2@lab.com','t',QUA10,lambda e,t:doc_janela([1,2,3,4,5],12*60,18*60)),'antes do início: recusado')
+m._membros.clear()
+check(not m.membro_ativo('j3@lab.com','t',QUA10,lambda e,t:doc_janela([0,6],0,1440)),'dia fora da lista: recusado')
+m._membros.clear()
+check(m.membro_ativo('j4@lab.com','t',QUA10,lambda e,t:doc_janela([0],12*60,13*60,on=False)),'janela desligada: vale sempre')
+m._membros.clear()
+check(m.membro_ativo('j5@lab.com','t',QUA10,lambda e,t:doc_janela([3],8*60,10*60+1)),'janela lida e guardada')
+check(not m.membro_ativo('j5@lab.com','t',QUA10+120,lambda e,t:(_ for _ in ()).throw(AssertionError('deveria vir do cache'))),'o cache guarda a janela e o horário é conferido a cada pedido')
+
 print('\n%d ok, %d falha(s)'%(passes[0],falhas[0]))
 sys.exit(1 if falhas[0] else 0)
