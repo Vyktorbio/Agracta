@@ -15,7 +15,7 @@
   function existe(id){return !!el(id);}
   function chama(nome){return function(){if(typeof w[nome]==='function')w[nome]();};}
   function confirma(texto,fechar){return function(){if(typeof w.confirm!=='function'||w.confirm(texto))fechar();else return false;};}
-  function notaDigitada(){var t=el('noteTitle'),x=el('noteDescription');return !!((t&&t.value.trim())||(x&&x.value.trim())||w._tempPhotoBase64);}
+  function notaDigitada(){if(typeof w.notaMudou==='function')return w.notaMudou();var t=el('noteTitle'),x=el('noteDescription');return !!((t&&t.value.trim())||(x&&x.value.trim())||w._tempPhotoBase64);}
   var FOLHAS=[
     ['mainMenu',existe,chama('closeMainMenu')],
     ['localMenu',existe,chama('closeLocalMenu')],
@@ -40,7 +40,11 @@
     ['dOvl',aberta,chama('closeDetail')],
     ['searchOvl',aberta,chama('closeSearch')],
     ['todayOvl',aberta,chama('closeToday')],
-    ['measurePanel',existe,chama('closeMeasure')]
+    ['measurePanel',existe,function(){
+      /* No meio de uma caminhada com o GPS, um voltar sem querer parava o registro. */
+      var m=w._measure;
+      if(m&&m.gpsWatch&&m.pts&&m.pts.length&&typeof w.confirm==='function'&&!w.confirm('O GPS está registrando o contorno. Parar e fechar a medição?'))return false;
+      chama('closeMeasure')();}]
   ];
   function topo(){for(var i=0;i<FOLHAS.length;i++){try{if(FOLHAS[i][1](FOLHAS[i][0]))return FOLHAS[i];}catch(e){}}return null;}
   function armar(){try{if(!(w.history.state&&w.history.state.agractaGuarda))w.history.pushState({agractaGuarda:1},'');}catch(e){}}

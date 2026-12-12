@@ -328,7 +328,7 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 .sd-meta-item>span:last-child{text-align:right!important;color:var(--gp-text)!important;font-weight:600!important}
 .sd-section{margin:25px 0!important}
 .sd-section-title{margin-bottom:11px!important;text-transform:none!important;letter-spacing:.01em!important;font-size:13px!important;color:var(--gp-text)!important}
-.sd-section-title::before,.sd-section-title::after{content:none!important}
+.sd-section-title::before,.sd-section-title::after,.se-section-title::before,.se-section-title::after{content:none!important} /* no editor o tracinho caía na linha de base e parecia um '_' antes do título */
 .sd-descricao,.study-protocol-origin{padding:14px 16px!important;line-height:1.6!important}
 .study-protocol-origin{color:var(--gp-text-2)!important;background:var(--gp-s2)!important;border:1px solid var(--gp-line)!important;border-radius:18px!important;font-size:12px!important}
 .study-protocol-origin>b{color:var(--gp-text)!important}

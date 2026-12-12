@@ -82,14 +82,14 @@ ok(!D.els.seOvl.classList.contains('open')&&D.els.sdOvl.classList.contains('open
 ok(hist.length>=1&&voltou===0,'a guarda é reposta e o app não sai');
 ouv.popstate();ouv.popstate();
 ok(voltou===1,'sem nenhuma folha aberta, voltar sai como antes');
-ok(/<script src="voltar\.js\?v=1"><\/script>/.test(fs.readFileSync('index.html','utf8'))&&/'\.\/voltar\.js\?v=1'/.test(fs.readFileSync('sw.js','utf8')),'carregado e no pré-cache');
+ok(/<script src="voltar\.js\?v=2"><\/script>/.test(fs.readFileSync('index.html','utf8'))&&/'\.\/voltar\.js\?v=2'/.test(fs.readFileSync('sw.js','utf8')),'carregado e no pré-cache');
 
 /* 4. Item 30 e observações: foto de volta, mesmos nomes ao criar, editar e no balão. */
 const criar=pega(app,'openNoteModal'),editar=pega(app,'editarNota'),balao=pega(app,'getNotePopupHtml');
 ok(/id="notePhoto"[^>]*accept="image\/\*"[^>]*capture="environment"[^>]*onchange="handleNotePhoto\(event\)"/.test(criar),'campo de foto no formulário da nota');
 ok(/notePhotoStatus/.test(criar)&&/notePhotoPreview/.test(criar),'com estado e prévia');
 for(const k of ['titulo','categoria','severidade','recomendacao','descricao'])
-  ok(criar.indexOf('NOTA_CAMPOS.'+k)>=0&&editar.indexOf('NOTA_CAMPOS.'+k)>=0,'mesmo nome de campo ao criar e editar: '+k);
+  ok(criar.indexOf('NOTA_CAMPOS.'+k)>=0&&/openNoteModal\(n\.lat, n\.lng, n\.id\)/.test(editar),'mesmo nome de campo ao criar e editar (é o mesmo formulário): '+k);
 ok(/NOTA_CAMPOS\.severidade/.test(balao)&&/NOTA_CAMPOS\.recomendacao/.test(balao),'o balão usa os mesmos nomes');
 ok(!/Talhão/.test(criar)&&/Quadra:/.test(criar),'"quadra", como no resto do app');
 const ctx2={};vm.createContext(ctx2);

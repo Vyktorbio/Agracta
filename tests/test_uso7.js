@@ -64,7 +64,7 @@ ok(/climaPaginaOvl[\s\S]{0,120}fecharClimaPagina\(\)/.test(rd('mapa-inicio.js'))
 
 /* 7. Importar planilha: tem porta, lê planilha comum e não cria estudo vazio. */
 {
-  ok(/onclick="openImportProtocolo\(\\''\+id\+'\\'\)"[^>]*>PLANILHA<\/button>/.test(app),'botão PLANILHA na quadra');
+  ok(/onclick="openImportProtocolo\(\\''\+id\+'\\'\)"[^>]*>Planilha<\/button>/.test(app),'botão PLANILHA na quadra');
   const ctx={};vm.createContext(ctx);
   vm.runInContext(fn(app,'_impNorm')+';'+fn(app,'_impTratamentos')+';this.t=_impTratamentos;',ctx);
   const r=ctx.t([['Número de Estudo:','X'],[],['Tratamentos','Nome comercial','Dose (L/ha)'],['T1','Testemunha','-'],['T2','Fungicida X','0,5'],['T3','Fungicida Y','0,6 kg/ha']]);
