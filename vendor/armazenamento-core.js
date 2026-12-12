@@ -38,7 +38,17 @@
     {re:/^iracema-(qgeo|qgeots|georef|georefts|locais|qlocal|qnome|qnomets|qlocalts|locaists|randomizacoes|delq|dell|deln)(-v1)?$/, grupo:'dados', rotulo:'Mapa, locais e sorteios'},
     {re:/^agracta-itens/, grupo:'dados', rotulo:'Banco de itens'},
     {re:/^agracta-solo-tabelas/, grupo:'outros', rotulo:'Tabelas de solo carregadas'},
-    {re:/^agracta-calc-drone-/, grupo:'outros', rotulo:'Rascunhos da calculadora do drone'}
+    {re:/^agracta-calc-drone-/, grupo:'outros', rotulo:'Rascunhos da calculadora do drone'},
+    /* Uso 6: estas chaves apareciam cruas na tela ("agracta-calc-barra-smx…",
+       "agracta-perfil-equip-v1"). Toda chave do app ganha um nome legível. */
+    {re:/^agracta-calc-/, grupo:'outros', rotulo:'Rascunhos da calculadora'},
+    {re:/^agracta-perfil-equip/, grupo:'outros', rotulo:'Perfis de equipamento'},
+    {re:/^agracta-probit-/, grupo:'outros', rotulo:'Rascunho do probit'},
+    {re:/^agracta-(diario-avaliacoes-|journal)/, grupo:'seguranca', rotulo:'Diário de recuperação das avaliações'},
+    {re:/^agracta-notas-local/, grupo:'dados', rotulo:'Notas de campo deste aparelho'},
+    {re:/^agracta-(estatistica|dossie)-/, grupo:'outros', rotulo:'Análises guardadas'},
+    {re:/^agracta-runtime-/, grupo:'outros', rotulo:'Diagnóstico do app'},
+    {re:/^(agracta|iracema)-/, grupo:'outros', rotulo:'Preferências e ajustes deste aparelho'}
   ];
   var GRUPOS={dados:'Seus dados',seguranca:'Cópias de segurança',cache:'Cache descartável',outros:'Outros'};
 

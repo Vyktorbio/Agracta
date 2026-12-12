@@ -847,7 +847,7 @@ function measureRenderPanel(){
       '<button class="'+(_haRef?'on':'')+'" onclick="measureToggleHaRef()">1 ha</button>'+
       '<button onclick="measureUndo()">Desfazer</button>'+
       '<button class="danger" onclick="measureClear()">Limpar</button>';
-  p.innerHTML='<div class="measure-head"><div class="measure-title">'+(drawing?'Desenho ativo':'Medição')+'</div><button class="measure-x" onclick="closeMeasure()">×</button></div>'+
+  p.innerHTML='<div class="measure-head"><div class="measure-title">'+(drawing?'Desenho ativo':'Medição')+'</div><button class="measure-x" onclick="closeMeasure()" aria-label="Fechar a medição">×</button></div>'+
     '<div class="measure-read">'+readHtml+'</div>'+
     '<div class="measure-actions">'+actions+'</div>'+
     '<div class="measure-note">'+esc(measureNote())+'</div>';
@@ -1902,7 +1902,7 @@ function gerenciarLocais(){
     if(!b.nome) return linha(b.ids[0], false);
     var k=_kq(_locNorm(b.nome)), q=b.ids.length;
     return '<div class="lm-grp"><div class="lm-grp-h"><div class="lm-info"><b>'+esc(b.nome)+'</b><span>Localidade · '+q+' '+(q===1?'local':'locais')+'</span></div>'+
-      '<div class="lm-acts" style="display:flex;gap:6px"><button class="lm-sec" onclick="abrirLocalidade(\''+k+'\')">Editar</button><button class="lm-sec" onclick="desfazerLocalidade(\''+k+'\')">Desfazer</button></div></div>'+
+      '<div class="lm-acts" style="display:flex;gap:6px"><button class="lm-sec" onclick="abrirLocalidade(\''+k+'\')">Editar</button><button class="lm-sec" onclick="desfazerLocalidade(\''+k+'\')" title="Separa os locais de novo; as quadras não mudam">Desagrupar</button></div></div>'+
       b.ids.map(function(id){ return linha(id, true); }).join('')+'</div>';
   }).join('');
   m.innerHTML='<div class="loc-box" style="position:relative"><button class="panel-x-tr" onclick="document.getElementById(\'locManage\').style.display=\'none\'" aria-label="Fechar" title="Fechar">✕</button><h3>'+ic('gear',16)+' Gerenciar locais</h3>'+
@@ -1931,8 +1931,12 @@ function abrirNovoLocal(){
   setTimeout(function(){ var i=document.getElementById('locNome'); if(i) i.focus(); var bi=document.getElementById('locBusca'); if(bi) bi.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); geocodeGo(); } }; },60);
 }
 function geocodeGo(){
-  var q=((document.getElementById('locBusca')||{}).value||'').trim(); if(!q) return;
-  var res=document.getElementById('locRes'); if(res) res.innerHTML='<div style="color:var(--gp-text-3,#8aa88a);font-size:12px;padding:6px">Buscando…</div>';
+  var q=((document.getElementById('locBusca')||{}).value||'').trim();
+  var res=document.getElementById('locRes');
+  /* "Buscar" vazio não fazia nada; sem internet esperava o erro da rede. Uso 6. */
+  if(!q){ if(res) res.innerHTML='<div style="color:var(--gp-text-3,#8aa88a);font-size:12px;padding:6px">Digite um endereço ou cidade para buscar.</div>'; var _lb=document.getElementById('locBusca'); if(_lb&&_lb.focus) _lb.focus(); return; }
+  if(navigator.onLine===false){ if(res) res.innerHTML='<div style="color:var(--ag-err,#c88);font-size:12px;padding:6px">Sem internet: a busca de endereço precisa de conexão. Use o que está visível no mapa agora.</div>'; return; }
+  if(res) res.innerHTML='<div style="color:var(--gp-text-3,#8aa88a);font-size:12px;padding:6px">Buscando…</div>';
   fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=pt-BR&q='+encodeURIComponent(q))
     .then(function(r){return r.json();}).then(function(arr){
       if(!arr||!arr.length){ if(res) res.innerHTML='<div style="color:var(--ag-err,#c88);font-size:12px;padding:6px">Nada encontrado.</div>'; return; }
@@ -1958,7 +1962,9 @@ function criarLocal(){
   LOCAIS[id]={nome:nome, centro:centro, zoom:zoom}; _touchLocal(id); saveLocais(); _locPick=null;
   var m=document.getElementById('locModal'); if(m) m.style.display='none';
   setLocalAtivo(id);
-  setTimeout(function(){ alert('Local "'+nome+'" criado!\n\nAgora, no Mapa, toque em Ferramentas do mapa (o botão de camadas) → Editar quadras → ＋ Nova quadra para desenhar as quadras deste local. Elas já ficam georreferenciadas e o NDVI funciona dentro delas.'); },180);
+  /* Painel do app no lugar do alert(), e o caminho com os nomes de hoje: o
+     botão "Ferramentas do mapa (camadas)" virou "Mapa" na barra de baixo. Uso 6. */
+  setTimeout(function(){ _avisoApp('Local "'+nome+'" criado','Agora desenhe as quadras deste local: toque em Mapa (barra de baixo) → Editar quadras → ＋ Nova quadra.\n\nElas já ficam georreferenciadas e o NDVI funciona dentro delas.'); },180);
 }
 
 function renomearLocal(id){
@@ -2002,6 +2008,11 @@ function isiOS(){ var n=navigator||{}; return /iphone|ipad|ipod/i.test(n.userAge
    apagar o que o site guardou no aparelho depois de 7 dias sem uso, e o app da
    Tela de Início fica fora dessa limpeza. Ele guarda os dados separado do
    Safari, por isso a pessoa entra de novo depois de instalar. */
+/* Passos de instalação no painel do app (antes, alert() longo e cortado). */
+function _avisoApp(titulo, texto){
+  if(typeof _formulario!=='function'){ alert(titulo+'\n\n'+texto); return; }
+  _formulario({titulo:titulo, texto:texto, ok:'Entendi', semCancelar:true, campos:[]}, function(){ return ''; });
+}
 var INSTALAR_IOS_TXT='Instalar no iPhone:\n\n'+
   '1) Abra o Agracta no SAFARI (não dentro do WhatsApp/Instagram).\n'+
   '2) Toque em ••• (ao lado do endereço) e depois em Compartilhar. Em iOS mais antigo, o Compartilhar (quadrado com a seta ↑) fica direto na barra.\n'+
@@ -2012,8 +2023,11 @@ var INSTALAR_IOS_TXT='Instalar no iPhone:\n\n'+
 function installApp(){
   if(typeof closeMainMenu==='function') closeMainMenu();
   if(_deferredPrompt){ _deferredPrompt.prompt(); try{ _deferredPrompt.userChoice.then(function(){ _deferredPrompt=null; }); }catch(e){} return; }
-  if(isiOS()){ alert(INSTALAR_IOS_TXT); return; }
-  alert('Instalar no Android:\n\n1) Abra este site no CHROME (não dentro do WhatsApp/Instagram)\n2) Toque no menu ⋮ (3 pontinhos, canto de cima)\n3) Toque em "Instalar app" (ou "Adicionar à tela inicial")\n4) Confirme.');
+  /* Já aberto como app instalado: os passos de instalar não servem para nada. */
+  var _inst=false; try{ _inst=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true; }catch(e){}
+  if(_inst){ _avisoApp('O Agracta já está instalado','Você está usando o app instalado neste aparelho. Para atualizar, use Menu › Preferências › Atualizar Agracta.'); return; }
+  if(isiOS()){ _avisoApp('Instalar no iPhone',INSTALAR_IOS_TXT.replace(/^Instalar no iPhone:\n\n/,'')); return; }
+  _avisoApp('Instalar no Android',String('Instalar no Android:\n\n1) Abra este site no CHROME (não dentro do WhatsApp/Instagram)\n2) Toque no menu ⋮ (3 pontinhos, canto de cima)\n3) Toque em "Instalar app" (ou "Adicionar à tela inicial")\n4) Confirme.').replace(/^Instalar no Android:\n\n/,''));
 }
 /* Atualização: limpa service worker + caches (preserva o Pyodide) e recarrega na versão nova.
    Resolve o PWA preso numa versão velha sem precisar desinstalar. Os dados ficam salvos (localStorage/Firestore). */
@@ -2383,6 +2397,9 @@ function trocarLabTipo(t){
   if(setQuadraLabTipo(editId,t)){ render(); buildEditPanel(); }
 }
 function buildEditPanel(){
+  /* Notas no mapa abertas por cima escondiam o painel de edição (Uso 6):
+     um painel flutuante de cada vez. */
+  try{ if(document.getElementById('notasMapaPanel') && window.AgNotasLocal) AgNotasLocal.fechar(); }catch(e){}
   var p=document.getElementById('edPanel');
   if(!p){ p=document.createElement('div'); p.id='edPanel'; p.className='gr-panel'; document.body.appendChild(p); }
   var html='<div class="gr-title">EDITAR QUADRAS</div>';
@@ -3889,7 +3906,7 @@ function croquiCss(){
      "Salvar" sumiam. Cor de painel sobre mapa não é cor de tema. */
   s.textContent='.croqui-tip{background:rgba(20,22,20,.86);color:#fff;border:none;font:600 10px/1 system-ui,sans-serif;box-shadow:none;padding:3px 5px}.croqui-tip:before{display:none}.croqui-tip-fixa{background:rgba(20,22,20,.55);font-size:var(--croqui-fonte,9px);padding:.22em .36em;line-height:1.1}'+
   '.croqui-panel{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:1250;width:300px;max-width:calc(100vw - 24px);background:rgba(15,21,18,.97);border:1px solid #2c3a32;border-radius:14px;box-shadow:0 18px 54px rgba(0,0,0,.52);padding:12px;color:#e8efe9;font-family:system-ui,sans-serif;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}'+
-  '.croqui-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.croqui-title{font-size:12px;font-weight:900;letter-spacing:1px;color:var(--text);text-transform:uppercase}.croqui-x{background:none;border:none;color:#93a599;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}'+
+  '.croqui-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.croqui-title{font-size:12px;font-weight:900;letter-spacing:1px;color:#e8efe9;text-transform:uppercase}.croqui-x{background:none;border:none;color:#93a599;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;min-width:40px;min-height:40px;margin:-8px -8px -8px 0}'+
   '.croqui-sub{font-size:11px;color:#93a599;margin:-4px 0 9px;line-height:1.4}.croqui-sub b{color:#e8efe9}'+
   '.croqui-seg{display:flex;gap:6px;margin-bottom:9px}.croqui-seg button{flex:1;background:#0c1210;border:1px solid #2c3a32;color:#b9c6bd;border-radius:9px;padding:7px 4px;font:700 11px system-ui,sans-serif;cursor:pointer}.croqui-seg button.on{background:var(--skin-selection);border-color:var(--skin-selection);color:var(--skin-selection-ink)}'+
   '.croqui-mini{font-size:10px;color:#93a599;padding:8px 0 0}.croqui-nums{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}.croqui-nums label{display:block;font-size:9px;color:#93a599;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}.croqui-nums input{width:100%;background:#0c1210;border:1px solid #2c3a32;color:#e8efe9;border-radius:9px;padding:7px 8px;font:600 13px system-ui,sans-serif}'+
@@ -6516,10 +6533,10 @@ function buildStudyRecord(qid,s){
   var L=[]; function add(k,v){ L.push(k+'\t'+(v==null?'':String(v))); }
   add('Local',locNome); add('Quadra',quadraNome(qid));
   add('Cultura',studyCultura(s,q)); add('Cultivar',studyVariedade(s,q));
-  add('Estudo (codigo)',s.codigo||''); if(s.descricao) add('Descricao',s.descricao);
-  add('Inicio',isoToBR(s.dataInicio)||''); add('No aplicacoes',s.numAplicacoes);
-  add('Intervalo (dias)',s.intervaloDias); add('Repeticoes',s.numRepeticoes);
-  add('Tratamentos',s.tratamentos.length); add('Parcelas (trat x rep)', s.tratamentos.length*s.numRepeticoes);
+  add('Estudo (código)',s.codigo||''); if(s.descricao) add('Descrição',s.descricao);
+  add('Início',isoToBR(s.dataInicio)||''); add('Nº de aplicações',s.numAplicacoes);
+  add('Intervalo (dias)',s.intervaloDias); add('Repetições',s.numRepeticoes);
+  add('Tratamentos',s.tratamentos.length); add('Parcelas (trat. × rep.)', s.tratamentos.length*s.numRepeticoes);
   add('Area (ha)', aHa!=null?aHa.toFixed(2):''); if(dim) add('Dimensoes C x L (m)', Math.round(dim.comprimento)+' x '+Math.round(dim.largura));
   if(ctr) add('Coordenadas (lat, lng)', ctr[0].toFixed(6)+', '+ctr[1].toFixed(6));
   function byData(a,b){ return (a.data||'').localeCompare(b.data||''); }
@@ -6538,7 +6555,7 @@ function buildStudyRecord(qid,s){
   var _vars=[]; _avsM.forEach(function(a){ (a.variaveis||[]).forEach(function(v){ if(_vars.indexOf(v)<0)_vars.push(v); }); });
   /* MATRIZ tratamento × repetição (colável no Excel), AGRUPADA POR VARIÁVEL */
   if(_avsM.length){
-    L.push(''); L.push('MATRIZ DE RESULTADOS (tratamento x repeticao)');
+    L.push(''); L.push('MATRIZ DE RESULTADOS (tratamento × repetição)');
     var _reps=Math.max(1,parseInt(s.numRepeticoes)||1), _hdr='Trat'; for(var _r=1;_r<=_reps;_r++) _hdr+='\t'+_repLetter(_r);
     _vars.forEach(function(v){
       _avsM.forEach(function(a){
@@ -6560,8 +6577,8 @@ function buildStudyRecord(qid,s){
     var _meansAv=_avsR.map(function(a){ return _avMeans(s,a); });
     var _bv={}; _avsR.forEach(function(a,ai){ if(!a.data)return; (a.variaveis||[]).forEach(function(v){ (_bv[v]=_bv[v]||[]).push({date:a.data,m:_meansAv[ai]}); }); });
     function _audpc(v,tr){ var pts=_bv[v]; if(!pts||pts.length<2)return null; var t0=new Date(pts[0].date), days=pts.map(function(p){return Math.max(0,Math.round((new Date(p.date)-t0)/864e5));}); var ss=0,prev=null,pt=null; for(var i=0;i<pts.length;i++){ var mm=pts[i].m, y=mm&&mm[tr]&&mm[tr][v]; if(y==null)return null; if(prev!=null)ss+=(prev+y)/2*(days[i]-pt); prev=y; pt=days[i]; } return ss; }
-    L.push(''); L.push('RESUMO — media por avaliacao · (% controle vs testemunha '+_test+') · AUDPC');
-    var _rh='Variavel\tTrat'; _avsR.forEach(function(a){ _rh+='\t'+(isoToBR(a.data)||''); }); _rh+='\tAUDPC';
+    L.push(''); L.push('RESUMO — média por avaliação · (% controle vs testemunha '+_test+') · AUDPC');
+    var _rh='Variável\tTrat'; _avsR.forEach(function(a){ _rh+='\t'+(isoToBR(a.data)||''); }); _rh+='\tAUDPC';
     L.push(_rh);
     _vars.forEach(function(v){
       s.tratamentos.forEach(function(t){
@@ -6581,7 +6598,7 @@ function buildStudyRecord(qid,s){
   }
   /* ESTATÍSTICA — ANOVA-DBC + Tukey 5% por avaliação/variável (médias + letras + F/p/CV) */
   if(_avsM.length){
-    L.push(''); L.push('ESTATISTICA — comparacao de medias (motor BioEstat; ANOVA-DBC rapida como reserva). Mesma letra = nao difere.');
+    L.push(''); L.push('ESTATÍSTICA — comparação de médias (motor BioEstat; ANOVA-DBC rápida como reserva). Mesma letra = não difere.');
     _vars.forEach(function(v){
       _avsM.forEach(function(a){
         if((a.variaveis||[]).indexOf(v)<0) return;
@@ -6590,15 +6607,15 @@ function buildStudyRecord(qid,s){
         var _pvT=false; try{ _pvT=_avEhPrevia(s,a); }catch(e){}
         if(be){
           L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\t'+(be.metodo||'comparação')+(be.p!=null?'\tp='+(be.p<0.001?'<0,001':_r1t(be.p)):'')+(be.tipo?'\t'+be.tipo:'')+(be.transform?'\ttransf: '+be.transform:'')+'\t(motor BioEstat)'+(_pvT?'\t'+_statPreviaTxt(be.p):''));
-          L.push('Trat\tProduto\tMedia\tGrupo');
+          L.push('Trat\tProduto\tMédia\tGrupo');
           (be.order||[]).forEach(function(tid){ var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{}; var mv=be.vals&&be.vals[tid]; L.push(tid+_papelMarca(s,tid)+'\t'+(t.produto||'')+'\t'+(mv!=null?_r1t(mv):'')+'\t'+(_pvT?'':(be.letras[tid]||''))); });
           return;
         }
         var st=(typeof statDBC==='function')?statDBC(s,a,v):null;
         if(!st){ L.push(v+' — '+(isoToBR(a.data)||'')+'\t(insuficiente ou desbalanceado p/ ANOVA)'); return; }
-        if(st.semResiduo){ L.push(v+' — '+(isoToBR(a.data)||'')+'\tsem variacao residual: teste F nao calculavel'); }
-        else L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\tF='+_r1t(st.F)+'\tp='+(st.p<0.001?'<0,001':_r1t(st.p))+'\tCV='+_r1t(st.cv)+'%\t'+(_pvT?_statPreviaTxt(st.p):(st.sig?'significativo':'ns'))+'\t(ANOVA-DBC rapida — motor nao rodou)');
-        L.push('Trat\tProduto\tMedia\tLetra');
+        if(st.semResiduo){ L.push(v+' — '+(isoToBR(a.data)||'')+'\tsem variação residual: teste F não calculável'); }
+        else L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\tF='+_r1t(st.F)+'\tp='+(st.p<0.001?'<0,001':_r1t(st.p))+'\tCV='+_r1t(st.cv)+'%\t'+(_pvT?_statPreviaTxt(st.p):(st.sig?'significativo':'ns'))+'\t(ANOVA-DBC rápida — motor não rodou)');
+        L.push('Trat\tProduto\tMédia\tLetra');
         (st.order||(s.tratamentos||[]).map(function(t){return t.id;})).forEach(function(tid){
           var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{};
           L.push(tid+_papelMarca(s,tid)+'\t'+(t.produto||'')+'\t'+_r1t(st.tMean[tid])+'\t'+(_pvT?'':(st.letras[tid]||'')));
@@ -12485,7 +12502,7 @@ function aplicacaoHerancaHtml(study, qid, ap){
   var h='<div class="se-section-title">O que vai ser aplicado</div>';
   var linha=[];
   linha.push(trats.length+' '+_nP(trats.length,'tratamento','tratamentos')+'');
-  linha.push(Math.max(1,parseInt(study.numRepeticoes)||1)+' parcela(s) cada');
+  var _npc=Math.max(1,parseInt(study.numRepeticoes)||1); linha.push(_npc+' '+_nP(_npc,'parcela','parcelas')+' cada');
   if(cfg.parcelaComprimento>0&&cfg.parcelaLargura>0) linha.push('parcela '+f(cfg.parcelaComprimento,1)+'×'+f(cfg.parcelaLargura,1)+' m');
   if(cfg.volumeCaldaLHa>0) linha.push(f(cfg.volumeCaldaLHa,0)+' L/ha');
   if(met && !variam && APLIC_METODOS[met]) linha.push(APLIC_METODOS[met]);
@@ -21268,6 +21285,9 @@ function _formulario(o, onOk){
   var h='<div class="calc-box" style="max-width:460px"><div class="calc-top"><div class="calc-title">'+esc(o.titulo||'')+'</div>'+
     '<button class="calc-x" onclick="document.getElementById(\'agFormOvl\').style.display=\'none\'" aria-label="Fechar">×</button></div>';
   if(o.sub) h+='<div class="calc-sub">'+esc(o.sub)+'</div>';
+  /* Texto de instrução (passos, avisos): quebras de linha preservadas. Usado no
+     lugar de alert() longo, que no celular sai cortado e sem rolagem. Uso 6. */
+  if(o.texto) h+='<div class="calc-sub" style="white-space:pre-line;line-height:1.45;margin-top:6px">'+esc(o.texto)+'</div>';
   (o.campos||[]).forEach(function(c){
     var id='agF_'+c.id, v=(c.valor==null?'':String(c.valor)), inp;
     if(c.tipo==='textarea') inp='<textarea id="'+id+'" class="calc-inp" rows="3" style="width:100%;box-sizing:border-box">'+esc(v)+'</textarea>';
@@ -21277,7 +21297,7 @@ function _formulario(o, onOk){
        (c.dica?'<div class="calclab-src">'+esc(c.dica)+'</div>':'');
   });
   h+='<div id="agFormErr" style="color:var(--ag-bad,#c0392b);font-size:12px;min-height:16px;margin-top:8px" role="alert"></div>'+
-     '<div class="calc-actions"><button class="calc-copy" id="agFormOk">'+esc(o.ok||'Salvar')+'</button><button class="calc-close" onclick="document.getElementById(\'agFormOvl\').style.display=\'none\'">Cancelar</button></div></div>';
+     '<div class="calc-actions"><button class="calc-copy" id="agFormOk">'+esc(o.ok||'Salvar')+'</button>'+(o.semCancelar?'':'<button class="calc-close" onclick="document.getElementById(\'agFormOvl\').style.display=\'none\'">Cancelar</button>')+'</div></div>';
   ov.innerHTML=h; ov.style.display='flex';
   document.getElementById('agFormOk').onclick=function(){
     var vals={}, falta='';
@@ -21409,7 +21429,7 @@ function openAvalRecovery(){
   if(!m){ m=document.createElement('div'); m.id='avalRecModal'; m.style.cssText='position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.66);display:flex;align-items:flex-start;justify-content:center;padding:18px 12px;overflow-y:auto;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)'; m.onclick=function(e){ if(e.target===m) m.style.display='none'; }; document.body.appendChild(m); }
   m.style.display='flex';
   m.innerHTML='<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;max-width:520px;width:100%;padding:18px;box-sizing:border-box;color:var(--text);font:13px system-ui,sans-serif;margin:12px auto;box-shadow:0 20px 60px rgba(0,0,0,.7)">'+
-    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Recuperação de avaliações</b><button onclick="document.getElementById(\'avalRecModal\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Recuperação de avaliações</b><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'avalRecModal\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
     '<div style="font-size:11px;color:var(--text-2);margin-top:4px;line-height:1.5">Diário local deste aparelho (caixa-preta, independente da nuvem). Toda avaliação salva aqui fica registrada para recuperação.</div>'+
     '<div id="avalRecList" style="max-height:46vh;overflow-y:auto;margin-top:10px;border:1px solid var(--border);border-radius:10px;padding:8px;background:var(--surface-2)">Carregando…</div>'+
     '<button onclick="exportAvalJournal()" style="width:100%;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:9px;padding:11px;font-weight:800;margin-top:12px;cursor:pointer">Exportar diário (JSON)</button>'+
@@ -21830,10 +21850,10 @@ function safetyApply(snap){
 /* ===================== HISTÓRICO DA NUVEM (restaurar versões) ===================== */
 function _chShell(inner){
   return '<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;max-width:480px;width:100%;padding:16px;box-sizing:border-box;color:var(--text);max-height:85vh;overflow:auto;font:13px system-ui,sans-serif">'+
-    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Histórico da nuvem</b><button onclick="document.getElementById(\'chModal\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Histórico da nuvem</b><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'chModal\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
     '<div style="font-size:11px;color:var(--text-2);margin-top:4px">Cada gravação guarda a versão anterior na nuvem. Restaurar guarda o estado atual antes — nada se perde.</div>'+
     inner+
-    '<div style="margin-top:12px"><button onclick="document.getElementById(\'chModal\').style.display=\'none\'" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Fechar</button></div>'+
+    '<div style="margin-top:12px"><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'chModal\').style.display=\'none\'" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Fechar</button></div>'+
   '</div>';
 }
 function openCloudHistory(){
@@ -22006,10 +22026,10 @@ function openIntegridade(){
   var body = ig.length ? ig.map(function(x){ return '<div style="border:1px solid var(--border);border-left:3px solid '+(sevcor[x.sev]||'var(--gp-line,#888)')+';border-radius:8px;padding:9px 11px;margin-top:7px"><div style="font-size:10px;font-weight:800;letter-spacing:.4px;color:'+(sevcor[x.sev]||'var(--gp-text-2,#888)')+'">'+(sevlab[x.sev]||'')+'</div><div style="font-size:13px;color:var(--text);margin-top:2px">'+esc(x.msg)+'</div></div>'; }).join('')
     : '<div style="text-align:center;color:var(--ag-ok);font-size:14px;margin:18px 0"><div style="font-size:30px;line-height:1">✓</div>Tudo certo — nenhuma inconsistência encontrada.</div>';
   m.innerHTML='<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;max-width:480px;width:100%;padding:16px;box-sizing:border-box;color:var(--text);max-height:85vh;overflow:auto;font:13px system-ui,sans-serif">'+
-    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Verificação de integridade</b><button onclick="document.getElementById(\'integModal\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Verificação de integridade</b><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'integModal\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
     '<div style="font-size:11px;color:var(--text-2);margin-top:4px">Confere estudos, tratamentos, testemunha e vínculos. Não altera nada — só aponta o que revisar.'+(ig.length?(' <b style="color:var(--ag-warn)">'+ig.length+' '+_nP(ig.length,'aviso','avisos')+'.</b>'):'')+'</div>'+
     body+
-    '<div style="margin-top:12px"><button onclick="document.getElementById(\'integModal\').style.display=\'none\'" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Fechar</button></div>'+
+    '<div style="margin-top:12px"><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'integModal\').style.display=\'none\'" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Fechar</button></div>'+
   '</div>';
   m.style.display='flex';
 }
@@ -22037,7 +22057,7 @@ function openArmazenamento(){
   var top=_rots.slice(0,8).map(function(i){ return '<div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:3px 0;border-bottom:1px solid var(--gp-line,#1a241c)"><span>'+esc(i.rotulo)+'</span><b>'+_armMB(i.chars)+'</b></div>'; }).join('');
   var nSeg=safetyList().length;
   var h='<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;max-width:480px;width:100%;padding:16px;box-sizing:border-box;color:var(--text);max-height:85vh;overflow:auto;font:13px system-ui,sans-serif">'+
-    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Armazenamento do aparelho</b><button onclick="document.getElementById(\'armModal\').style.display=\'none\'" style="background:none;border:0;color:var(--text-2);font-size:22px;cursor:pointer">×</button></div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Armazenamento do aparelho</b><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'armModal\').style.display=\'none\'" style="background:none;border:0;color:var(--text-2);font-size:22px;cursor:pointer">×</button></div>'+
     '<div style="margin-top:10px;font-weight:700">Armazenamento rápido: '+Math.round(md.usoPct)+'% <span style="font-weight:400;color:var(--text-2)">de ~'+_armMB(md.limite)+' (estimativa)</span></div>'+barra+
     '<div style="font-size:11px;color:var(--text-2);line-height:1.9">'+leg+'</div>'+
     (md.usoPct>80?'<div style="margin-top:6px;padding:8px;border-radius:8px;background:var(--ag-warn-bg,#2a210c);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn);font-size:12px">Quase cheio. Com ele cheio, uma edição pode não gravar aqui — o app segue pelo cofre, mas é melhor liberar espaço.</div>':'')+
@@ -22137,7 +22157,7 @@ function _showBackups(list){
       '<button onclick="safetyRestoreAt('+i+')" style="flex:none;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer">Restaurar</button></div>';
   }).join('') : '<div style="color:var(--text-2);font-size:12px;margin-top:8px">Nenhum backup local ainda. São criados automaticamente antes de excluir/importar.</div>';
   m.innerHTML='<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;max-width:470px;width:100%;padding:16px;box-sizing:border-box;color:var(--text);max-height:85vh;overflow:auto;font:13px system-ui,sans-serif">'+
-    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Backups locais</b><button onclick="document.getElementById(\'bkpModal\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Backups locais</b><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'bkpModal\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
     '<div style="font-size:11px;color:var(--text-2);margin-top:4px">Cópias automáticas antes de excluir/importar (só neste aparelho). Incluem as observações; mantenha também os arquivos das fotos salvos no aparelho. Restaurar guarda o estado atual antes — e não restaura se não conseguir guardar. Exporte uma cópia para recuperar em outro aparelho.</div>'+
     rows+
     '<div style="margin-top:12px"><button onclick="exportData()" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Exportar tudo agora (arquivo)</button></div>'+
@@ -22385,7 +22405,10 @@ renderStudyCard=function(qid,study){
   if(study.descricao)h+='<div class="study-card-v2-desc">'+esc(study.descricao.slice(0,100))+(study.descricao.length>100?'…':'')+'</div>';
   h+='<div class="study-card-v2-meta">';
   h+='<span>'+study.tratamentos.length+' trat. × '+study.numRepeticoes+' rep.</span>';
-  if(study.dataInicio)h+='<span>início '+esc(isoToBR(study.dataInicio))+'</span>';
+  /* Início real = 1ª aplicação registrada (como no dossiê); sem ela, a prevista. Uso 6. */
+  var _ini=(study.aplicacoes||[]).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort()[0];
+  if(_ini)h+='<span>início '+esc(isoToBR(_ini))+'</span>';
+  else if(study.dataInicio)h+='<span>início previsto '+esc(isoToBR(study.dataInicio))+'</span>';
   h+='<span>'+study.aplicacoes.length+' '+_nP(study.aplicacoes.length,'aplicação feita','aplicações feitas')+'</span>';
   var _avFt=AvaliacaoCore.estudo(study).concluidas, _avTt=(study.avaliacoes||[]).length;
   h+='<span>'+_avFt+' de '+_avTt+' aval. concluídas</span>';
@@ -23440,7 +23463,7 @@ function _soloCss(){
   s.textContent='.solo-box{margin-top:12px;border-top:1px solid var(--gp-line,rgba(255,255,255,.09));padding-top:10px;font:12px system-ui,sans-serif}'+
    '.solo-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}'+
    '.solo-h b{font-size:10px;letter-spacing:.8px;color:var(--gp-text-3,#727c75);font-weight:700}'+
-   '.solo-rf{background:none;border:1px solid var(--gp-line,rgba(255,255,255,.14));color:var(--gp-text-3,#8b968e);border-radius:7px;padding:3px 9px;font-size:10px;font-weight:700;cursor:pointer}'+
+   '.solo-rf{background:none;border:1px solid var(--gp-line,rgba(255,255,255,.14));color:var(--gp-text-2,#b9c6bd);border-radius:8px;padding:6px 12px;min-height:34px;font-size:12px;font-weight:700;cursor:pointer}'+ /* 20 px de altura e letra de 10 px: difícil de tocar no campo (Uso 6) */
    '.solo-rf:hover{color:var(--gp-text,#e9ede9);border-color:rgba(255,255,255,.3)}'+
    '.solo-cl{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--gp-text,#e9ede9);line-height:1.3}'+
    '.solo-dot{flex:none;width:10px;height:10px;border-radius:3px}'+
@@ -24994,7 +25017,7 @@ function _itensPinta(){
      exatamente o tipo de ruido que a tela nao deve ter. */
   if(_migPendentes>0){
     h+='<button class="it-btn alt" onclick="migracaoAbrir()">'+_migPendentes+' produto'+(_migPendentes===1?'':'s')+
-       ' ja digitado'+(_migPendentes===1?'':'s')+' esperando cadastro</button>';
+       ' já digitado'+(_migPendentes===1?'':'s')+' esperando cadastro</button>';
   }
   h+='<div style="margin-top:12px">';
   if(!lista.length){

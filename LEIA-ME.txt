@@ -1,3 +1,25 @@
+AGRACTA — USO FORA DOS ESTUDOS (CANDIDATA)     12/12/2026
+NAVEGACAO, USABILIDADE, TEXTOS E BOTOES EM TODAS AS TELAS
+
+O QUE MUDOU
+- Toque: os "x" de fechar tinham 10 a 21 px (Agenda, Backups, Historico, Recuperacao, Armazenamento, Integridade, Banco de itens, Clima, Medicao, Notas no mapa); agora 40 px. Dispensar lembrete 32 px. Selo do clima com area de toque maior. Botoes da quadra (Consultar, Registrar, + Lancar, Carregar tabelas) sairam de 20 px.
+- Esc fecha tambem o Clima, as Notas no mapa e o painel da quadra (nao fecha por baixo de uma folha de estudo, nem folhas com edicao).
+- Notas no mapa: titulo legivel no tema claro; "Editar quadras" fecha as notas (o painel cobria a edicao).
+- Avisos no painel do app, nao em alert() cortado: instalar o app (Android e iPhone; ja instalado diz isso) e "local criado", agora com o caminho de hoje (Mapa > Editar quadras > + Nova quadra).
+- Novo local: "Buscar" vazio pede o endereco; sem internet diz que a busca precisa de conexao.
+- Armazenamento: toda chave do app tem nome legivel (sumiram "agracta-calc-barra-..." e "agracta-perfil-equip-v1").
+- Resultados: no celular as 8 abas ficam numa linha que rola (antes, tres linhas de botoes). Cartao do estudo e lista da quadra mostram o inicio real (1a aplicacao) ou "inicio previsto".
+- Textos: acentos no "Copiar" do estudo (codigo, descricao, inicio, repeticoes, media, estatistica, variacao) e no banco de itens ("ja digitado"); "parcela(s) cada" no plural certo; localidade "Desfazer" virou "Desagrupar".
+
+VERSOES
+app.js?v=260, styles.css?v=50, ui-campo.css?v=19, mapa-inicio.js?v=7, integracoes.js?v=22, integracoes.css?v=7, vendor/armazenamento-core.js?v=2, runtime-status VERSION 420, pwa-update.js?v=21, sw.js?v=420, agracta-app-v420.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_uso6.js.
+- Nenhum dado novo; nao altera Firestore nem regras.
+
+----------------------------------------------------------------
+
 AGRACTA — VARREDURA DOS MENUS E ESTUDO GRANDE (CANDIDATA)     12/12/2026
 10 TRATAMENTOS x 6 REPETICOES, MISTURA DE TANQUE, DUAS TESTEMUNHAS, ESCALA 0-9
 

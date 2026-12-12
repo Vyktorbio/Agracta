@@ -1490,3 +1490,11 @@ body:has(.se-overlay.open) #navHud,body:has(.sd-overlay.open) #navHud,body:has(.
    verde-claro (#afa) sobre o cartão branco — quase invisíveis no estudo grande. */
 html.light .se-trat-id{color:#1d7f4e}
 html.light .evento-tipo.apl{background:#e3f3e8;color:#1d7f4e}
+/* Alvos de toque dos "×" de fechar: tinham 10–15 px de largura (Agenda, Backups,
+   Histórico, Recuperação, Armazenamento, Integridade, Banco de itens) e o dedo
+   errava. 40 px é o mínimo confortável; o desenho do × não muda. Uso 6. */
+.ag-pnl-x,.it-x,.ag-close{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;margin:-8px -8px -8px 0}
+.ag-x{min-width:32px;min-height:32px}
+/* Mesmo conserto de alvo de toque nos painéis do mapa: Clima, Índices,
+   Medição (gr-x e measure-x tinham 18–21 px). Uso 6. */
+.gr-x,.measure-x{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;margin:-10px -10px -10px 0}
