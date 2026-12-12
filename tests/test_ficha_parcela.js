@@ -15,7 +15,7 @@ const rows=[['T1',1],['T1',2],['T2',1]].map(([t,r])=>({key:t+'R'+r,tratId:t,rep:
 w._avStudy=()=>({id:'S'});w._avRowsForStudy=()=>rows;
 const selecionadas=[];w.avCroquiSelect=k=>{selecionadas.push(k);w.eval('_avCroquiKey='+JSON.stringify(k));};
 let persistidos=0;w._avPersistNow=()=>persistidos++;w._stxToast=()=>{};w._avWriteBruto=(t,v,b,val)=>val;w._avRefreshDer=()=>{};
-['_avCellHtml','_avFichaHtml','avFichaIr','_avEspelhar','_avLerDigitado','avValidateCell'].forEach(n=>w.eval(fn(n)));
+['_avEhMedidaLivre','_avTetoPct','_avPlaceholder','_avCellHtml','_avFichaHtml','avFichaIr','_avEspelhar','_avLerDigitado','avValidateCell'].forEach(n=>w.eval(fn(n)));
 const wrap=d.getElementById('avGridWrap');
 const pinta=()=>{wrap.innerHTML=w._avFichaHtml(rows,w._avGrid.variaveis)+'<table class="av-table"><tr><td>'+w._avCellHtml(rows[1],'Severidade')+'</td></tr></table>';};
 
