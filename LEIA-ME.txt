@@ -1,3 +1,22 @@
+AGRACTA — CAMPO E TELAS: VOLTAR DO ANDROID, SINAL FRACO, FOTO NA NOTA (CANDIDATA)     12/12/2026
+REVISAO DE CODIGO (CLAUDE DUET), LOTE 4 DE 4: CAMPO E TELAS
+
+O QUE MUDOU
+- Botao voltar do Android: com uma folha aberta (estudo, nota, avaliacao, prancha, gaveta, Hoje, busca...), voltar fecha a folha de cima em vez de sair do app. Edicao de estudo e nota com texto perguntam antes de descartar. Sem folha aberta, voltar sai como antes.
+- Sinal fraco: o app (e a prancha, o croqui e as outras folhas de figura) espera a rede ate 3,5 s; depois abre a copia guardada e atualiza em segundo plano. Antes a tela ficava branca.
+- Nota de campo: o campo de foto voltou (camera ou galeria, com previa e "Remover foto"). Criar, editar e o balao do mapa usam os mesmos nomes de campo (Titulo, Categoria, Severidade, Acao recomendada, Descricao) e as mesmas opcoes, escritas de um jeito so; "Talhao" virou "Quadra", como no resto do app.
+- Coluna de avaliacao removida ou renomeada nao volta mais na sincronizacao (antes "Severidade" renomeada ficava duplicada em todas as avaliacoes). Leitura gravada depois da remocao, num aparelho que nao sabia dela, nao se perde.
+- Sair da conta: tenta enviar o que falta (ate 10 s); se sobrar pendencia, pergunta, e avisa no proximo login quando quem entra e outra pessoa. O ouvinte da nuvem e encerrado.
+- Documento acima de 1 MB (estudo com trilha enorme): fica de fora e o resto sobe; o selo diz qual nao subiu. Antes nada mais subia e a nova tentativa a cada 60 s gastava leituras.
+- Medir area com GPS: so permissao negada desliga; sem sinal momentaneo o painel avisa e o contorno continua.
+- Prancha e croqui com as fontes IBM Plex no proprio app (pasta fontes/, licenca OFL): nao esperam o Google Fonts e saem com a fonte certa offline.
+- Botoes de campo com alvo de toque de 44 px (GPS e sair da observacao, fechar da prancha, X das folhas).
+- Chip do local atualiza depois de juntar locais; balao da nota escapa severidade e acao; pacote P2P nao apaga o cache de fotos antigas nem adia a leitura completa de seguranca.
+
+VERIFICADO
+- tests/test_revisao_lote4.js (33 verificacoes), test_sw_shell_offline.js (rede pendurada), suite completa.
+- Nao conferido em tela: o formulario novo da nota e o voltar num Android de verdade.
+
 AGRACTA — ACESSO E PAPEIS: QUEM PODE O QUE, CONFERIDO PELO BANCO (CANDIDATA)     12/12/2026
 REVISAO DE CODIGO (CLAUDE DUET), LOTE 3 DE 4: ACESSO, PAPEIS E TRILHA
 

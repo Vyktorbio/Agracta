@@ -522,6 +522,7 @@
       displayName:user.displayName||'',name:user.displayName||''
     }:null;
     if(user){
+      _avisarPendenciaDeOutro(user);
       if(trustedForUser(user)){
         try{hideAuthGate();}catch(e){}
       }else{
@@ -592,8 +593,32 @@
       authErr(msg);
     });
   };
+  /* SAIR COM PENDÊNCIA. Antes saía sem tentar enviar: o que ficou no aparelho
+     subia no próximo login com o nome de quem entrasse (histórico e updatedBy
+     de outra pessoa). Agora tenta enviar (até 10 s); se sobrar pendência,
+     pergunta, e guarda de quem ela é para avisar no próximo login. */
+  var PENDENTE_DE_KEY='agracta-pendente-de';
   window.doLogout=function(){
     if(typeof closeMainMenu==='function')closeMainMenu();
+    var quem=String((FB.user&&FB.user.email)||'').toLowerCase();
+    if(!window._unsavedChanges){try{localStorage.removeItem(PENDENTE_DE_KEY);}catch(_e){}_sairAgora();return Promise.resolve(true);}
+    var tentativa=(window._unsavedChanges&&FB.user&&FB.db&&(typeof navigator==='undefined'||navigator.onLine!==false)&&typeof window.cloudSave==='function')
+      ?_comPrazo(Promise.resolve(window.cloudSave()),10000).catch(function(){return false;}):Promise.resolve(false);
+    if(window._unsavedChanges&&typeof _stxToast==='function')try{_stxToast('Enviando o que falta antes de sair…');}catch(_e){}
+    return tentativa.then(function(){
+      if(window._unsavedChanges){
+        var ok=typeof window.confirm!=='function'||window.confirm(
+          'Há alterações deste aparelho que ainda não subiram para a nuvem.\n\n'+
+          'Se sair agora, elas ficam guardadas aqui e sobem no próximo login — registradas em nome de quem entrar.\n\nSair mesmo assim?');
+        if(!ok)return false;
+        try{if(quem)localStorage.setItem(PENDENTE_DE_KEY,quem);}catch(_e){}
+      }else{try{localStorage.removeItem(PENDENTE_DE_KEY);}catch(_e){}}
+      _sairAgora();
+      return true;
+    });
+  };
+  function _sairAgora(){
+    if(FB.unsub){try{FB.unsub();}catch(_e){}FB.unsub=null;}
     checkpointPut(localState(),true).catch(checkpointFalhou);
     try{localStorage.removeItem(TRUST_KEY);}catch(e){}
     /* A cópia do servidor guardada para a leitura incremental é deste login. */
@@ -601,7 +626,17 @@
     if(FB.auth)FB.auth.signOut();
     FB.user=null;window._authUser=null;
     showAuthGate();
-  };
+  }
+  /* Entrou outra pessoa num aparelho com pendência de quem saiu: avisa. */
+  function _avisarPendenciaDeOutro(user){
+    try{
+      var de=localStorage.getItem(PENDENTE_DE_KEY)||'',eu=String((user&&user.email)||'').toLowerCase();
+      if(!de)return;
+      if(de===eu){localStorage.removeItem(PENDENTE_DE_KEY);return;}
+      if(typeof _stxToast==='function')_stxToast('Este aparelho tem alterações de '+de+' que não subiram. Elas vão subir agora, registradas em seu nome.');
+      localStorage.removeItem(PENDENTE_DE_KEY);
+    }catch(_e){}
+  }
 
   /* Arquivo de finalizações anteriores: só recebe itens (BPL — nada sai).
      Junta sem perder: o que veio no documento do estudo (aparelho em versão
@@ -1048,8 +1083,15 @@
       var r=await readRemote(attempt>0);
       var merged=typeof cloudMerge==='function'?cloudMerge(st,r.state):st;
       var next=splitState(merged),newRev=(Number(r.meta.rev)||0)+1;
-      var todosOps=queueOps(next,r.flat,newRev);
-      FB.writePlan={next:next,ops:todosOps};FB.pendingWrites=todosOps.length;
+      /* DOCUMENTO GRANDE DEMAIS FICA DE FORA, O RESTO SOBE. O Firestore recusa
+         documento acima de 1 MiB e recusa a transação INTEIRA: um estudo com
+         trilha enorme impedia que qualquer outra coisa do aparelho subisse, e a
+         nova tentativa a cada 60 s gastava leituras para sempre. O documento
+         retido continua no aparelho e o selo avisa qual é. */
+      var envio=_semGrandes(next,r.flat);
+      var todosOps=queueOps(envio.flat,r.flat,newRev);
+      FB.writePlan={next:envio.flat,ops:todosOps};FB.pendingWrites=todosOps.length;
+      FB.retidos=envio.retidos;
       if(!todosOps.length){
         merged.rev=r.meta.rev||0;
         return {state:merged,flat:next,rev:merged.rev,written:false};
@@ -1094,7 +1136,7 @@
         merged.rev=newRev;
         /* Fotos antigas são só leitura e ficam no cache de leitura até a
            próxima revisão. Não comparar essas fatias com o estado gravável. */
-        FB.remoteFlat=Object.assign({},next,{media:r.flat.media||{}});
+        FB.remoteFlat=Object.assign({},envio.flat,{media:r.flat.media||{}});
         FB.lastRev=newRev;FB.lastSeenWrite=lastWriteId;FB.remoteToken=null;
         salvarCacheRemoto();
         try{
@@ -1156,6 +1198,10 @@
       setUnsavedChanges(false);cloudApply(current);
       window._cloudRev=current.rev;FB.pendingWrites=0;FB.writePlan=null;
       setUnsavedChanges(changed);cloudBadge(changed?'saving':'saved');
+      if(FB.retidos&&FB.retidos.length){
+        var _r=FB.retidos[0];
+        cloudBadge('error','=⚠ não subiu: '+_r.nome+' passou de 1 MB ('+_r.kb+' KB)'+(FB.retidos.length>1?' e mais '+(FB.retidos.length-1):'')+' · o resto subiu · salvo neste aparelho');
+      }
       checkpointPut(current).catch(checkpointFalhou);
       if(result.written){
         try{window.dispatchEvent(new CustomEvent('agracta:sincronizado',{detail:{state:result.state,rev:result.rev}}));}catch(_e){}
@@ -1181,7 +1227,8 @@
       if(grandeDemais)
         cloudBadge('error','=⚠ não subiu: '+grandeDemais.nome+' passou de 1 MB ('+grandeDemais.kb+' KB) · salvo neste aparelho');
       else cloudBadge('error','=⚠ não subiu ('+cod+') · salvo neste aparelho · toque para tentar de novo');
-      _agendarNovaTentativa();
+      /* Tentar de novo não encolhe o documento: sem nova tentativa automática. */
+      if(!grandeDemais)_agendarNovaTentativa();
       throw e;
     });
     FB.pushPromise.catch(function(){});
@@ -1219,6 +1266,25 @@
       return batch.update.apply(batch,args);
     }
     return batch.set(o.ref,o.data);
+  }
+  var LIMITE_DOC_BYTES=1000000;
+  function _semGrandes(next,remoto){
+    var V=window.VersoesCore,retidos=[],flat=next;
+    if(!V||typeof V.bytes!=='function')return {flat:next,retidos:retidos};
+    Object.keys(next).forEach(function(c){
+      Object.keys(next[c]||{}).forEach(function(id){
+        var doc=next[c][id],b=V.bytes(doc);
+        if(b<=LIMITE_DOC_BYTES)return;
+        if(flat===next){flat=Object.assign({},next);}
+        if(flat[c]===next[c])flat[c]=Object.assign({},next[c]);
+        var antigo=remoto&&remoto[c]&&remoto[c][id];
+        if(antigo)flat[c][id]=antigo;else delete flat[c][id];
+        var d=doc||{},cod=(d.data&&d.data.codigo)||d.id||d.key||id;
+        retidos.push({colecao:c,id:id,kb:Math.round(b/1024),
+          nome:(c==='estudos'?'o estudo ':c==='avaliacoes'?'a avaliação ':c+' ')+String(cod).slice(0,40)});
+      });
+    });
+    return {flat:flat,retidos:retidos};
   }
   function _documentoGrandeDemais(flat){
     var V=window.VersoesCore,pior=null;
@@ -1531,9 +1597,13 @@
       merged.rev=Math.max(rev,Number(current.rev)||0);
       var flatMerged=splitState(merged),changed=!sameWritable(flatMerged,flatIncoming);
       if(!local){
-        if(!flatIncoming.media)flatIncoming.media=(FB.remoteFlat&&FB.remoteFlat.media)||{};
+        /* O pacote P2P não traz as fotos antigas (media): um mapa vazio também
+           não pode apagar o que este aparelho já tinha lido da nuvem. */
+        if(!flatIncoming.media||!Object.keys(flatIncoming.media).length)flatIncoming.media=(FB.remoteFlat&&FB.remoteFlat.media)||{};
         FB.remoteFlat=flatIncoming;FB.lastRev=rev;FB.lastSeenWrite=wid;
-        FB.remoteToken=null;FB.completaEm=Date.now();window._cloudRev=rev;
+        /* completaEm NÃO se renova por P2P: a leitura completa de segurança
+           (uma vez por dia) confere a nuvem, e um pacote de colega não é ela. */
+        FB.remoteToken=null;window._cloudRev=rev;
       }
       setUnsavedChanges(false);cloudApply(merged);setUnsavedChanges(changed||FB.pushing||(local&&incomingDiffers));
       checkpointPut(merged).catch(checkpointFalhou);
@@ -2208,6 +2278,6 @@
     flushLocal:function(){return checkpointPut(localState(),true);},
     offlineAccessAllowed:offlineAccessAllowed,trustedDevice:trustedDevice,
     splitState:splitState,buildState:buildState,saveBackup:safetyArchive,listBackups:safetyArchives,
-    p2pSemPapel:_p2pSemPapel
+    p2pSemPapel:_p2pSemPapel,semGrandes:_semGrandes
   };
 })();

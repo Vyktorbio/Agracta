@@ -2,7 +2,7 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v430';
+var CACHE = 'agracta-app-v431';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
   './runtime-status.js?v=4',
@@ -28,7 +28,7 @@ var ASSETS = [
   './cliente.html', './cliente.js?v=4',
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
-  './styles.css?v=54', './theme-2026.css?v=17', './ui-campo.css?v=20', './app.js?v=270',
+  './styles.css?v=55', './theme-2026.css?v=17', './ui-campo.css?v=20', './app.js?v=271',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=5',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './eventos-app.js?v=7', './trilha-formal.js?v=5',
   './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=3',
@@ -37,11 +37,13 @@ var ASSETS = [
   './vendor/Leaflet.ImageOverlay.Rotated.js',
   './vendor/quadras-default.js?v=2', './vendor/biocalc-campo-core.js?v=9', './vendor/aplicacao-core.js?v=2', './vendor/nutricao-core.js', './vendor/concordancia-core.js', './vendor/dose-core.js?v=8', './vendor/consumo-core.js', './vendor/protocolo-core.js?v=2', './vendor/protocolo-vivo-core.js?v=2', './vendor/versoes-core.js?v=3', './vendor/campo-inteligente-core.js?v=2', './campo-inteligente.js?v=3', './vendor/fotos-notas-core.js?v=1', './vendor/arena-core.js?v=3', './vendor/bioensaio-core.js?v=4', './vendor/armazenamento-core.js?v=2', './vendor/agrofit-core.js?v=2', './vendor/ativos-en-core.js?v=1', './vendor/bbch-core.js?v=2', './vendor/janela-core.js?v=1', './vendor/acompanhamento-core.js?v=1', './vendor/historico-core.js?v=1', './data/agrofit.json?v=2', './data/agrofit-culturas.json?v=2', './vendor/biocalc-lab-core.js?v=5', './vendor/xlsx.full.min.js', './vendor/jszip.min.js',
   './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js',
-  './vendor/firebase-firestore-compat.js', './firebase-config.js', './firebase-sync.js?v=39',
-  './acesso-horario.js?v=9', './vendor/papeis-core.js?v=2', './papeis-app.js?v=5', './ui-campo.js?v=32', './alvos-catalogo.js?v=2',
+  './vendor/firebase-firestore-compat.js', './firebase-config.js', './firebase-sync.js?v=40',
+  './acesso-horario.js?v=9', './vendor/papeis-core.js?v=2', './papeis-app.js?v=5', './ui-campo.js?v=32', './voltar.js?v=1', './alvos-catalogo.js?v=2',
   './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=22', './p2p-sync.js?v=5',
   /* Núcleo estatístico auditado + as pranchas de figura do relatório */
   './estatistica.js?v=3', './croqui.html', './prancha.html',
+  './fontes/plex.css?v=1', './fontes/IBMPlexSans.woff2', './fontes/IBMPlexSansCondensed-400.woff2', './fontes/IBMPlexSansCondensed-500.woff2', './fontes/IBMPlexSansCondensed-600.woff2',
+  './fontes/IBMPlexSerif-400.woff2', './fontes/IBMPlexSerif-400i.woff2', './fontes/IBMPlexMono-400.woff2', './fontes/IBMPlexMono-500.woff2',
   /* Análise probit da bancada (botão Probit na ficha do laboratório) */
   './probit.html', './probit.js?v=2', './probit.css?v=5', './vendor/probit-core.js?v=1',
   /* Shell do BioEstat embutido (estatística). Pyodide pesado fica em cache próprio (runtime, 1º uso). */
@@ -90,6 +92,25 @@ self.addEventListener('activate', function(e){
 function documentoValido(resp){
   return resp && resp.ok && !resp.redirected && resp.type === 'basic';
 }
+/* SINAL FRACO. Rede primeiro, mas com prazo: com uma barra de sinal o pedido
+   ficava pendurado (sem falhar) e a tela ficava branca. Passados 3,5 s, se há
+   cópia guardada ela abre; a resposta da rede, quando chegar, atualiza o cache
+   para a próxima abertura. Sem cópia guardada, espera a rede como antes. */
+var PRAZO_REDE_MS = 3500;
+function redeComPrazo(e, rede, reserva){
+  var redeOk = rede.then(function(r){ return r; });
+  if(e.waitUntil) e.waitUntil(redeOk.catch(function(){}));
+  return new Promise(function(resolve, reject){
+    var feito = false;
+    var t = setTimeout(function(){
+      reserva().then(function(r){ if(r && !feito){ feito = true; resolve(r); } });
+    }, PRAZO_REDE_MS);
+    redeOk.then(function(r){ clearTimeout(t); if(!feito){ feito = true; resolve(r); } }, function(err){
+      clearTimeout(t);
+      reserva().then(function(r){ if(feito) return; feito = true; if(r) resolve(r); else reject(err); });
+    });
+  });
+}
 self.addEventListener('fetch', function(e){
   if(e.request.method !== 'GET') return;
   var u = new URL(e.request.url);
@@ -131,17 +152,17 @@ self.addEventListener('fetch', function(e){
      cada uma na sua própria chave. */
   if(/\/(prancha|croqui|cliente|galeria-local|relatorio-local|probit)\.html$/.test(u.pathname)){
     var chave = u.origin + u.pathname;
-    e.respondWith(
+    e.respondWith(redeComPrazo(e,
       fetch(e.request).then(function(resp){
-        if(documentoValido(resp)){ var cp=resp.clone(); caches.open(CACHE).then(function(c){ c.put(chave, cp); }); }
+        if(documentoValido(resp)){ var cp=resp.clone(); return caches.open(CACHE).then(function(c){ return c.put(chave, cp); }).then(function(){ return resp; }, function(){ return resp; }); }
         return resp;
-      }).catch(function(){ return caches.match(chave); })
-    );
+      }),
+      function(){ return caches.match(chave); }));
     return;
   }
   var isHTML = e.request.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('index.html');
   if(isHTML){
-    e.respondWith(
+    e.respondWith(redeComPrazo(e,
       fetch(e.request).then(function(resp){
         /* Só a PRÓPRIA página do app, íntegra, vira o shell offline. Um 404 (endereço
            digitado errado) ou a página de login de um Wi-Fi com portal cativo (resposta
@@ -151,11 +172,11 @@ self.addEventListener('fetch', function(e){
         var ehApp = (u.pathname === raiz || u.pathname === raiz + 'index.html');
         if(ehApp && documentoValido(resp)){
           var copy = resp.clone();
-          caches.open(CACHE).then(function(c){ c.put('./index.html', copy); });
+          return caches.open(CACHE).then(function(c){ return c.put('./index.html', copy); }).then(function(){ return resp; }, function(){ return resp; });
         }
         return resp;
-      }).catch(function(){ return caches.match('./index.html').then(function(r){ return r || caches.match('./'); }); })
-    );
+      }),
+      function(){ return caches.match('./index.html').then(function(r){ return r || caches.match('./'); }); }));
     return;
   }
   e.respondWith(caches.match(e.request).then(function(r){

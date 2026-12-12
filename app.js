@@ -1054,6 +1054,7 @@ function measureRenderPanel(){
   measureBindPanelGuard(p);
 }
 function measureNote(){
+  if(_measure.gpsWatch&&_measure.semSinal) return 'GPS registrando o contorno · sem sinal agora — continue andando, os pontos voltam quando o sinal voltar.';
   if(_measure.gpsWatch) return 'GPS registrando o contorno'+(_measure.lastGps&&_measure.lastGps.accuracy!=null?' · ±'+Math.round(_measure.lastGps.accuracy)+'m'+(_measure.lastGps.accuracy>25?' (impreciso — aguardando melhor sinal)':''):'')+'.';
   if(_measure.mode==='draw') return 'Toque no mapa para adicionar pontos. Arraste as bolinhas para ajustar o contorno.';
   if(_haRef) return 'Referência de 1 ha ligada; arraste o centro ou gire pelo pegador.';
@@ -1201,7 +1202,7 @@ function measureGpsToggle(){
   if(!navigator.geolocation){ alert('GPS não disponível neste navegador.'); return; }
   measureStopDraw(); _measure.mode=null; _measure.lastGps=null;
   _measure.gpsWatch=navigator.geolocation.watchPosition(function(pos){
-    _measure.lastGps=pos.coords;
+    _measure.lastGps=pos.coords; _measure.semSinal=false;
     var a=(pos.coords.accuracy==null?9999:pos.coords.accuracy);
     if(a>25){ measureRenderPanel(); return; } /* leitura imprecisa (±>25m): não cria ponto */
     var ll=[pos.coords.latitude,pos.coords.longitude], last=_measure.pts[_measure.pts.length-1];
@@ -1209,7 +1210,12 @@ function measureGpsToggle(){
       _measure.pts.push(ll); measureDraw();
       if(_measure.pts.length===1) try{ _map.setView(ll, Math.max(_map.getZoom()||16,17)); }catch(e){}
     }
-  }, function(err){ alert('Não consegui acompanhar o GPS.\n'+_gpsErroTexto(err)); measureStopGps(); measureRenderPanel(); },
+  }, function(err){
+    /* Só a permissão negada encerra. Prazo esgotado ou sinal fraco são passageiros
+       (celular no bolso, copa de árvore): o contorno continua e o painel avisa. */
+    if(err&&err.code===1){ alert('Não consegui acompanhar o GPS.\n'+_gpsErroTexto(err)); measureStopGps(); measureRenderPanel(); return; }
+    _measure.semSinal=true; measureRenderPanel();
+  },
   {enableHighAccuracy:true, timeout:15000, maximumAge:0});
   measureRenderPanel();
 }
@@ -1926,7 +1932,7 @@ function fundirLugaresDuplicados(silencioso){
   _localGravaPreferencia(localAtivo);
   if(typeof _touchGeoref==='function') _touchGeoref();
   if(typeof cloudSaveSoon==='function') cloudSaveSoon();
-  try{ renderLocalChip(); }catch(e){}
+  try{ buildLocalChip(); }catch(e){}
   try{ render(); }catch(e){}
   if(!silencioso && typeof _stxToast==='function')
     _stxToast(apagados.length+' '+(apagados.length>1?'locais':'local')+' duplicado'+(apagados.length>1?'s':'')+' fundido'+(apagados.length>1?'s':'')+' · '+movidas+' quadras religadas');
@@ -2979,6 +2985,22 @@ function _mergeRZLib(a,b,del){
 function _markDeleted(o,key,id){ if(!o||!id)return; if(!o[key]||typeof o[key]!=='object')o[key]={}; o[key][id]=_agoraTS(); }
 /* Merge de UMA avaliação: une variáveis/tipos e notas por parcela/tratamento e variável.
    Células com metadado usam a edição mais recente; vazio antigo não apaga valor novo. */
+/* LÁPIDE DE COLUNA. `variaveis` se mescla por união: a coluna removida (ou o
+   nome antigo de uma renomeada) voltava da outra cópia com os valores velhos, e
+   "Severidade" renomeada para "Severidade (%)" ficava duplicada em todas as
+   avaliações. Remover e renomear registram {v, ts} em `_varsDel`; adicionar
+   registra em `_varsAdd`. Lista de pares, não mapa: o nome da variável é texto
+   livre e não pode virar nome de campo no Firestore. */
+function _varsMapa(lista){
+  var o={}; (Array.isArray(lista)?lista:[]).forEach(function(x){
+    if(x&&typeof x.v==='string'){ var t=Number(x.ts)||0; if(!(o[x.v]>=t)) o[x.v]=t; }
+  }); return o;
+}
+function _varsLista(mapa){ return Object.keys(mapa||{}).sort().map(function(v){ return {v:v,ts:mapa[v]}; }); }
+function _varsMarca(av,campo,nome,ts){
+  if(!av||!nome) return;
+  var m=_varsMapa(av[campo]); m[nome]=Math.max(m[nome]||0,ts||_agoraTS()); av[campo]=_varsLista(m);
+}
 function _mergeAval(la,ca){
   /* campos escalares (data/tipo/bbch/obs): a edição mais NOVA vence; empate/sem carimbo: nuvem, sem apagar valor */
   var _lt=la._ts||0, _ct=ca._ts||0;
@@ -3031,6 +3053,20 @@ function _mergeAval(la,ca){
   m.notas=notas;
   m.notasMeta=metas;
   m.bruto=brutos;
+  var vDel=_mergeTombs(_varsMapa(la._varsDel),_varsMapa(ca._varsDel)), vAdd=_mergeTombs(_varsMapa(la._varsAdd),_varsMapa(ca._varsAdd));
+  if(Object.keys(vDel).length){
+    Object.keys(vDel).forEach(function(v){
+      var morte=Number(vDel[v])||0, viva=(Number(vAdd[v])||0)>morte;
+      /* Célula gravada DEPOIS da remoção (aparelho que não soube dela) mantém a coluna. */
+      if(!viva) Object.keys(metas).forEach(function(tr){ if(!viva && metas[tr] && metas[tr][v] && (parseInt(metas[tr][v].ts)||0)>morte) viva=true; });
+      if(viva) return;
+      m.variaveis=m.variaveis.filter(function(x){ return x!==v; });
+      delete m.tipos[v]; delete m.varcfg[v];
+      [notas,metas,brutos].forEach(function(mm){ Object.keys(mm).forEach(function(tr){ if(mm[tr]) delete mm[tr][v]; }); });
+    });
+    m._varsDel=_varsLista(vDel);
+  }
+  if(Object.keys(vAdd).length) m._varsAdd=_varsLista(vAdd);
   /* LEITURA DUPLA: A e B costumam ler em celulares diferentes. `avaliadores`
      vinha inteiro do lado mais novo, e a leitura de um avaliador sumia quando o
      outro gravava depois. Junta avaliador a avaliador, célula a célula (o lado
@@ -5513,62 +5549,56 @@ function findQuadraContaining(lat, lng){
   return found;
 }
 
+/* NOTA DE CAMPO: os mesmos campos, com os mesmos nomes, ao criar, editar e
+   no balão do mapa. Antes criar dizia "Título / tópico", "Recomendação",
+   "Descrição detalhada" e "Talhão", editar dizia "Título", "Ação" e
+   "Descrição", e as opções vinham escritas de dois jeitos. */
+var NOTA_CAMPOS={titulo:'Título',categoria:'Categoria',severidade:'Severidade',recomendacao:'Ação recomendada',descricao:'Descrição',foto:'Foto'};
+var NOTA_CATEGORIAS=[
+  {grupo:'Agronômico',opcoes:[['praga','Praga'],['doenca','Doença'],['daninha','Planta daninha'],['deficiencia','Deficiência nutricional']]},
+  {grupo:'Manutenção / infraestrutura',opcoes:[['irrigacao','Irrigação'],['vazamento','Vazamento'],['buraco','Buraco / erosão'],['manutencao','Manutenção (geral)']]},
+  {grupo:'',opcoes:[['outro','Outro / observação geral']]}];
+var NOTA_SEVERIDADES=[['baixa','Baixa'],['media','Média'],['alta','Alta']];
+var NOTA_ACOES=[['monitorar','Apenas monitorar'],['aplicar','Aplicar tratamento'],['nenhuma','Nenhuma ação']];
+function _notaCategoriasPlanas(){ var o=[]; NOTA_CATEGORIAS.forEach(function(g){ o=o.concat(g.opcoes); }); return o; }
+function _notaRotulo(lista,v){ for(var i=0;i<lista.length;i++){ if(lista[i][0]===v) return lista[i][1]; } return v||''; }
+function _notaSelect(id,lista,grupos){
+  var opt=function(o){ return '<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>'; };
+  var corpo=grupos?grupos.map(function(g){ return g.grupo?'<optgroup label="'+esc(g.grupo)+'">'+g.opcoes.map(opt).join('')+'</optgroup>':g.opcoes.map(opt).join(''); }).join(''):lista.map(opt).join('');
+  return '<select id="'+id+'" class="e-inp" required style="background:var(--gp-s2,#060a06);color:var(--gp-text-2,#ddd);border:1px solid var(--gp-line,#1e2e1e);">'+corpo+'</select>';
+}
 function openNoteModal(lat, lng){
   _tempPhotoBase64=null;
   _currentNoteCoords={lat:lat, lng:lng};
   var qid=findQuadraContaining(lat, lng);
   
   var h='<button class="panel-x-tr" onclick="closeNoteModal()" aria-label="Fechar" title="Fechar">✕</button>'+
-        '<div class="edit-title">Nota de campo</div>'+
-        '<div class="edit-id">Nova observação</div>'+
-        '<div class="edit-subtitle">'+lat.toFixed(6)+', '+lng.toFixed(6)+(qid?' &middot; Talhão: '+quadraNome(qid):'')+'</div>';
+        '<div class="edit-title">Nova nota de campo</div>'+
+        '<div class="edit-subtitle">'+lat.toFixed(6)+', '+lng.toFixed(6)+(qid?' &middot; Quadra: '+esc(quadraNome(qid)):'')+'</div>';
         
   h+='<form id="noteForm" onsubmit="saveNoteForm(event)">'+
-     '<label class="e-lbl">TÍTULO / TÓPICO</label>'+
-     '<input type="text" id="noteTitle" class="e-inp" required placeholder="Ex: Foco de Lagarta, Deficiência de N, etc.">'+
-     
-     '<label class="e-lbl">CATEGORIA</label>'+
-     '<select id="noteCategory" class="e-inp" required style="background:var(--gp-s2,#060a06);color:var(--gp-text-2,#ddd);border:1px solid var(--gp-line,#1e2e1e);">'+
-       '<optgroup label="Agronômico">'+
-         '<option value="praga">Praga</option>'+
-         '<option value="doenca">Doença</option>'+
-         '<option value="daninha">Planta Daninha</option>'+
-         '<option value="deficiencia">Deficiência Nutricional</option>'+
-       '</optgroup>'+
-       '<optgroup label="Manutenção / Infraestrutura">'+
-         '<option value="irrigacao">Irrigação</option>'+
-         '<option value="vazamento">Vazamento</option>'+
-         '<option value="buraco">Buraco / Erosão</option>'+
-         '<option value="manutencao">Manutenção (geral)</option>'+
-       '</optgroup>'+
-       '<option value="outro">Outro / Observação Geral</option>'+
-     '</select>'+
-     
+     '<label class="e-lbl" for="noteTitle">'+NOTA_CAMPOS.titulo+'</label>'+
+     '<input type="text" id="noteTitle" class="e-inp" required placeholder="Ex.: foco de lagarta, deficiência de N">'+
+     '<label class="e-lbl" for="noteCategory">'+NOTA_CAMPOS.categoria+'</label>'+
+     _notaSelect('noteCategory',null,NOTA_CATEGORIAS)+
      '<div class="e-row">'+
-       '<div>'+
-         '<label class="e-lbl">SEVERIDADE</label>'+
-         '<select id="noteSeverity" class="e-inp" required style="background:var(--gp-s2,#060a06);color:var(--gp-text-2,#ddd);border:1px solid var(--gp-line,#1e2e1e);">'+
-           '<option value="baixa">Baixa</option>'+
-           '<option value="media">Média</option>'+
-           '<option value="alta">Alta</option>'+
-         '</select>'+
-       '</div>'+
-       '<div>'+
-         '<label class="e-lbl">RECOMENDAÇÃO</label>'+
-         '<select id="noteRecommendation" class="e-inp" required style="background:var(--gp-s2,#060a06);color:var(--gp-text-2,#ddd);border:1px solid var(--gp-line,#1e2e1e);">'+
-           '<option value="monitorar">Apenas monitorar</option>'+
-           '<option value="aplicar">Aplicar tratamento</option>'+
-           '<option value="nenhuma">Nenhuma ação</option>'+
-         '</select>'+
-       '</div>'+
+       '<div><label class="e-lbl" for="noteSeverity">'+NOTA_CAMPOS.severidade+'</label>'+_notaSelect('noteSeverity',NOTA_SEVERIDADES)+'</div>'+
+       '<div><label class="e-lbl" for="noteRecommendation">'+NOTA_CAMPOS.recomendacao+'</label>'+_notaSelect('noteRecommendation',NOTA_ACOES)+'</div>'+
      '</div>'+
-     
-     '<label class="e-lbl">DESCRIÇÃO DETALHADA</label>'+
-     '<textarea id="noteDescription" class="e-inp" rows="4" placeholder="Descreva os sintomas, nível de severidade ou observações gerais..." style="resize:vertical;font-family:inherit;"></textarea>'+
-     
+     '<label class="e-lbl" for="noteDescription">'+NOTA_CAMPOS.descricao+'</label>'+
+     '<textarea id="noteDescription" class="e-inp" rows="4" placeholder="Sintomas, extensão, o que foi visto…" style="resize:vertical;font-family:inherit;"></textarea>'+
+     /* A foto voltou: o caminho inteiro (redução, guarda no aparelho, balão)
+        existia, mas o formulário tinha perdido o campo. */
+     '<label class="e-lbl" for="notePhoto">'+NOTA_CAMPOS.foto+'</label>'+
+     '<input type="file" id="notePhoto" class="e-inp" accept="image/*" capture="environment" onchange="handleNotePhoto(event)">'+
+     '<div class="e-hint" id="notePhotoStatus" aria-live="polite">Nenhuma foto anexada</div>'+
+     '<div id="notePhotoPreviewContainer" style="display:none;margin-top:6px">'+
+       '<img id="notePhotoPreview" alt="Prévia da foto" style="max-width:100%;max-height:160px;border-radius:8px;display:block">'+
+       '<button type="button" class="e-btn e-cancel" style="margin-top:6px" onclick="removeNotePhoto()">Remover foto</button>'+
+     '</div>'+
      '<div class="e-btns">'+
-       '<button type="submit" class="e-btn e-save">SALVAR NOTA</button>'+
-       '<button type="button" onclick="closeNoteModal()" class="e-btn e-cancel">CANCELAR</button>'+
+       '<button type="submit" class="e-btn e-save">Salvar nota</button>'+
+       '<button type="button" onclick="closeNoteModal()" class="e-btn e-cancel">Cancelar</button>'+
      '</div>'+
      '</form>';
      
@@ -5776,18 +5806,6 @@ function renderNotas(force){
 }
 
 function getNotePopupHtml(n){
-  var catLabels={
-    praga:'Praga',
-    doenca:'Doença',
-    daninha:'Planta Daninha',
-    deficiencia:'Deficiência',
-    irrigacao:'Irrigação',
-    vazamento:'Vazamento',
-    buraco:'Buraco / Erosão',
-    manutencao:'Manutenção',
-    outro:'Geral'
-  };
-  
   var catColors={
     praga:'#ef5350',
     doenca:'#ff9800',
@@ -5800,7 +5818,7 @@ function getNotePopupHtml(n){
     outro:'#26a69a'
   };
   
-  var catName=catLabels[n.categoria] || 'Outro';
+  var catName=_notaRotulo(_notaCategoriasPlanas(),n.categoria) || 'Outro';
   var catColor=catColors[n.categoria] || '#26a69a';
   
   var h='<div class="note-popup" style="font-family:-apple-system,system-ui,sans-serif;color:var(--text, #ddd);padding:2px;">'+
@@ -5814,24 +5832,13 @@ function getNotePopupHtml(n){
     h+='<div style="font-size:11px;color:var(--text-2, #aaa);margin-bottom:8px;">'+(n.quadraId?'<b>Quadra:</b> '+esc(quadraNome(n.quadraId)):'')+(n.autor?(n.quadraId?' · ':'')+'<b>Por:</b> '+esc(n.autor):'')+(n.editadoEm?' · editada em '+esc(isoToBR(String(n.editadoEm).slice(0,10))):'')+'</div>';
   }
   
-  var sevLabels={
-    baixa:'Baixa',
-    media:'Média',
-    alta:'Alta'
-  };
-  var recLabels={
-    monitorar:'Monitorar',
-    aplicar:'Aplicar tratamento',
-    nenhuma:'Nenhuma ação'
-  };
-  
   if(n.severidade || n.recomendacao){
     h+='<div style="font-size:11px;color:var(--text-2, #aaa);margin-bottom:8px;display:flex;gap:12px;flex-wrap:wrap;">';
     if(n.severidade){
-      h+='<span><b>Severidade:</b> '+(sevLabels[n.severidade]||n.severidade)+'</span>';
+      h+='<span><b>'+NOTA_CAMPOS.severidade+':</b> '+esc(_notaRotulo(NOTA_SEVERIDADES,n.severidade))+'</span>';
     }
     if(n.recomendacao){
-      h+='<span><b>Ação:</b> '+(recLabels[n.recomendacao]||n.recomendacao)+'</span>';
+      h+='<span><b>'+NOTA_CAMPOS.recomendacao+':</b> '+esc(_notaRotulo(NOTA_ACOES,n.recomendacao))+'</span>';
     }
     h+='</div>';
   }
@@ -5902,11 +5909,11 @@ function editarNota(noteId){
   var n=NOTAS_CAMPO.find(function(x){ return x&&x.id===noteId; }); if(!n) return;
   try{ _map.closePopup(); }catch(e){}
   _formulario({titulo:'Editar nota de campo', ok:'Salvar',
-    campos:[{id:'titulo', rotulo:'Título', obrigatorio:true, valor:n.titulo},
-            {id:'categoria', rotulo:'Categoria', tipo:'select', obrigatorio:true, valor:n.categoria||'outro', opcoes:[['praga','Praga'],['doenca','Doença'],['daninha','Planta daninha'],['deficiencia','Deficiência nutricional'],['irrigacao','Irrigação'],['vazamento','Vazamento'],['buraco','Buraco / erosão'],['manutencao','Manutenção (geral)'],['outro','Outro / observação geral']]},
-            {id:'severidade', rotulo:'Severidade', tipo:'select', obrigatorio:true, valor:n.severidade||'baixa', opcoes:[['baixa','Baixa'],['media','Média'],['alta','Alta']]},
-            {id:'recomendacao', rotulo:'Ação', tipo:'select', obrigatorio:true, valor:n.recomendacao||'monitorar', opcoes:[['monitorar','Apenas monitorar'],['aplicar','Aplicar tratamento'],['nenhuma','Nenhuma ação']]},
-            {id:'descricao', rotulo:'Descrição', tipo:'textarea', valor:n.descricao||''}]},
+    campos:[{id:'titulo', rotulo:NOTA_CAMPOS.titulo, obrigatorio:true, valor:n.titulo},
+            {id:'categoria', rotulo:NOTA_CAMPOS.categoria, tipo:'select', obrigatorio:true, valor:n.categoria||'outro', opcoes:_notaCategoriasPlanas()},
+            {id:'severidade', rotulo:NOTA_CAMPOS.severidade, tipo:'select', obrigatorio:true, valor:n.severidade||'baixa', opcoes:NOTA_SEVERIDADES},
+            {id:'recomendacao', rotulo:NOTA_CAMPOS.recomendacao, tipo:'select', obrigatorio:true, valor:n.recomendacao||'monitorar', opcoes:NOTA_ACOES},
+            {id:'descricao', rotulo:NOTA_CAMPOS.descricao, tipo:'textarea', valor:n.descricao||''}]},
     function(v){
       n.titulo=v.titulo; n.categoria=v.categoria; n.severidade=v.severidade; n.recomendacao=v.recomendacao; n.descricao=v.descricao;
       n.editadoEm=new Date().toISOString(); n.editadoPor=(typeof _currentUserName==='function'?(_currentUserName()||''):''); n._ts=_agoraTS();
@@ -11153,7 +11160,7 @@ function avConjuntoArena(){
   var itens=(CATALOGO_AVAL['Moluscicida em arena']||[]);
   if(!_avGrid.varcfg) _avGrid.varcfg={};
   itens.forEach(function(it){
-    if(_avGrid.variaveis.indexOf(it.nome)<0) _avGrid.variaveis.push(it.nome);
+    if(_avGrid.variaveis.indexOf(it.nome)<0){ _avGrid.variaveis.push(it.nome); (_avGrid._varsAdd=_avGrid._varsAdd||{})[it.nome]=_agoraTS(); }
     _avGrid.tipos[it.nome]=it.tipo;
     var cfg={};
     if(it.tipo==='razao'&&it.N>0) cfg.N=it.N;
@@ -14555,7 +14562,7 @@ function _openPranchaFrame(src, titulo){
   if(!ov){ ov=document.createElement('div'); ov.id='prOvl'; ov.style.cssText='position:fixed;inset:0;z-index:4000;background:#f2f3f1;display:flex;flex-direction:column'; document.body.appendChild(ov); }
   ov.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--gp-s2,#101613);border-bottom:1px solid var(--gp-line,#26322b);color:var(--gp-text-2,#e8efe9);font:700 13px system-ui;flex:0 0 auto">'+
     '<span>'+esc(titulo)+'</span>'+
-    '<button onclick="closePrancha()" style="background:var(--gp-s2,#222);color:var(--gp-text-2,#ccc);border:none;border-radius:8px;padding:7px 12px;font-weight:800;cursor:pointer">Fechar</button>'+
+    '<button onclick="closePrancha()" style="background:var(--gp-s2,#222);color:var(--gp-text-2,#ccc);border:none;border-radius:8px;padding:7px 12px;min-width:44px;min-height:44px;font-weight:800;cursor:pointer">Fechar</button>'+
   '</div>'+
   '<iframe id="prFrame" title="'+esc(titulo)+'" src="'+src+'?t='+Date.now()+'" style="flex:1 1 auto;width:100%;border:0;background:var(--gp-s2,#f2f3f1)"></iframe>';
   ov.style.display='flex';
@@ -20685,6 +20692,7 @@ function avColConfirm(){
      100 grãos (g)"): nasce como número, não como % com teto de 100. */
   if(t==='pct' && !window._avColTipoEscolhido && typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(name)) t='numero';
   if(_avGrid.variaveis.indexOf(name)<0) _avGrid.variaveis.push(name);
+  (_avGrid._varsAdd=_avGrid._varsAdd||{})[name]=_agoraTS();
   _avGrid.tipos[name]=t;
   if(!_avGrid.varcfg) _avGrid.varcfg={};
   var cfg={};
@@ -20736,8 +20744,11 @@ function avRenameCol(name){
     });
     return mexeu;
   }
-  var n=trocaEm(_avGrid);
-  ((st&&st.avaliacoes)||[]).forEach(function(a){ n+=trocaEm(a); });
+  var n=trocaEm(_avGrid), _tsRen=_agoraTS();
+  (_avGrid._varsDel=_avGrid._varsDel||{})[name]=_tsRen; (_avGrid._varsAdd=_avGrid._varsAdd||{})[novo]=_tsRen;
+  ((st&&st.avaliacoes)||[]).forEach(function(a){
+    if(trocaEm(a)){ n++; _varsMarca(a,'_varsDel',name,_tsRen); _varsMarca(a,'_varsAdd',novo,_tsRen); a._ts=_tsRen; }
+  });
   if(st){
     try{ logStudyAuditInObject(st,'Correção do nome de variável','"'+name+'" -> "'+novo+'" (em todas as avaliações do estudo)'); }catch(e){}
     st._ts=_agoraTS();
@@ -20775,6 +20786,7 @@ function avTipoCol(name){
 }
 function avDelCol(name){
   _avSyncInputs();
+  (_avGrid._varsDel=_avGrid._varsDel||{})[name]=_agoraTS();
   _avGrid.variaveis=_avGrid.variaveis.filter(function(v){return v!==name;});
   if(_avGrid.tipos) delete _avGrid.tipos[name];
   if(_avGrid.varcfg) delete _avGrid.varcfg[name];
@@ -21940,6 +21952,8 @@ function saveAvaliacao(){
      automático continuou aberto com um valor antigo. Regravar esse valor no
      clique de Salvar apagava silenciosamente a primeira parcela da grade. */
   _avSyncInputs(); av.variaveis=_avGrid.variaveis.slice(); av.tipos=_avGrid.tipos; av.notasMeta=_avGrid.meta||{};
+  Object.keys(_avGrid._varsDel||{}).forEach(function(v){ if(av.variaveis.indexOf(v)<0) _varsMarca(av,'_varsDel',v,_avGrid._varsDel[v]); });
+  Object.keys(_avGrid._varsAdd||{}).forEach(function(v){ if(av.variaveis.indexOf(v)>=0) _varsMarca(av,'_varsAdd',v,_avGrid._varsAdd[v]); });
   /* §10 — em leitura dupla o que foi digitado pertence a UM avaliador. Gravar em
      av.notas apagaria a leitura do outro; av.notas passa a ser a consolidação,
      calculada por avConsolidar e marcada como derivada. */

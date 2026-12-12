@@ -63,7 +63,7 @@ ok(!/Conta existente reativada/.test(criar),'não anuncia "conta reativada"');
 
 /* 5. Item 12: "Reabertura" só na trilha, com os dois lados fechados, não reabre. */
 const ctx={};vm.createContext(ctx);
-['_mergeCarimbo','_mescla2','_vivoTomb','_mergeById','_mergeTombs','_mergeTrilha','_mergeAplicacao','_mergeMemorias','_mergeAval','_mergeCondInicial','_estadoFechamentoPelaTrilha','_mergeStudy'].forEach(f=>vm.runInContext(pega(app,f),ctx));
+['_mergeCarimbo','_mescla2','_vivoTomb','_mergeById','_mergeTombs','_mergeTrilha','_mergeAplicacao','_mergeMemorias','_varsMapa','_varsLista','_mergeAval','_mergeCondInicial','_estadoFechamentoPelaTrilha','_mergeStudy'].forEach(f=>vm.runInContext(pega(app,f),ctx));
 ['avDupla','avAvaliadores','avConsolidar','_avNum'].forEach(f=>vm.runInContext(pega(app,f),ctx));
 vm.runInContext("var APL_REGISTROS=[];var AV_AVALIADORES=['A','B'];",ctx);
 const eFin={ts:1000,iso:'x',action:'Finalização do Estudo'},eReab={ts:2000,iso:'y',action:'Reabertura do Estudo'};

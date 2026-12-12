@@ -1,0 +1,58 @@
+/* BOTÃO VOLTAR (Android, PWA instalado). Sem histórico próprio, voltar com uma
+   folha aberta SAÍA do app e levava o que estava sendo digitado (estudo em
+   edição, nota de campo, aplicação ou avaliação em rascunho).
+
+   Como funciona: uma entrada de "guarda" no histórico. Voltar consome a guarda;
+   o popstate fecha a folha de CIMA (a primeira aberta desta lista, que vai da
+   mais alta para a mais baixa) e repõe a guarda. Sem nenhuma folha aberta, o
+   voltar segue o caminho normal e sai. Folha com rascunho pergunta antes. */
+(function(w,d){
+  'use strict';
+  if(!w.history||typeof w.history.pushState!=='function')return;
+  function el(id){return d.getElementById(id);}
+  function visivel(id){var e=el(id);if(!e||e.hidden)return false;var cs=w.getComputedStyle?w.getComputedStyle(e):e.style;return cs.display!=='none'&&cs.visibility!=='hidden';}
+  function aberta(id){var e=el(id);return !!(e&&(e.classList.contains('open')||e.classList.contains('on')));}
+  function existe(id){return !!el(id);}
+  function chama(nome){return function(){if(typeof w[nome]==='function')w[nome]();};}
+  function confirma(texto,fechar){return function(){if(typeof w.confirm!=='function'||w.confirm(texto))fechar();else return false;};}
+  function notaDigitada(){var t=el('noteTitle'),x=el('noteDescription');return !!((t&&t.value.trim())||(x&&x.value.trim())||w._tempPhotoBase64);}
+  var FOLHAS=[
+    ['mainMenu',existe,chama('closeMainMenu')],
+    ['localMenu',existe,chama('closeLocalMenu')],
+    ['avColModal',visivel,function(){el('avColModal').style.display='none';}],
+    ['rzModal',visivel,chama('closeRandomizacaoModal')],
+    ['prOvl',visivel,chama('closePrancha')],
+    ['bioOvl',visivel,chama('closeBioestat')],
+    ['conhecimentoOvl',visivel,function(){el('conhecimentoOvl').hidden=true;}],
+    ['noteOvl',visivel,function(){
+      if(notaDigitada()&&typeof w.confirm==='function'&&!w.confirm('Descartar a nota de campo que está sendo escrita?'))return false;
+      chama('closeNoteModal')();}],
+    ['eeOvl',aberta,chama('closeEventEdit')],
+    ['seOvl',aberta,confirma('Sair da edição do estudo? O que não foi salvo se perde.',chama('closeStudyEditV2'))],
+    ['studyParcelasOvl',visivel,chama('closeStudyParcelas')],
+    ['nemOvl',visivel,chama('closeNemAmostras')],
+    ['calcLabOvl',visivel,chama('closeCalcLab')],
+    ['impOvl',visivel,chama('closeImport')],
+    ['adminDashboardModal',visivel,chama('closeAdminDashboard')],
+    ['agDrawer',aberta,function(){if(typeof w.agToggleDrawer==='function')w.agToggleDrawer(false);}],
+    ['eOvl',aberta,chama('closeEdit')],
+    ['sdOvl',aberta,chama('closeStudyDetail')],
+    ['dOvl',aberta,chama('closeDetail')],
+    ['searchOvl',aberta,chama('closeSearch')],
+    ['todayOvl',aberta,chama('closeToday')],
+    ['measurePanel',existe,chama('closeMeasure')]
+  ];
+  function topo(){for(var i=0;i<FOLHAS.length;i++){try{if(FOLHAS[i][1](FOLHAS[i][0]))return FOLHAS[i];}catch(e){}}return null;}
+  function armar(){try{if(!(w.history.state&&w.history.state.agractaGuarda))w.history.pushState({agractaGuarda:1},'');}catch(e){}}
+  w.addEventListener('popstate',function(){
+    var f=topo();
+    if(!f){try{w.history.back();}catch(e){}return;}   /* nada aberto: sai como antes */
+    try{f[2]();}catch(e){}
+    armar();
+  });
+  /* A guarda só faz sentido depois do primeiro toque (o Chrome ignora entradas
+     de histórico criadas sem interação ao decidir o que o voltar faz). */
+  function primeiraInteracao(){d.removeEventListener('pointerdown',primeiraInteracao,true);armar();}
+  d.addEventListener('pointerdown',primeiraInteracao,true);
+  w.AgractaVoltar={folhaDoTopo:function(){var f=topo();return f?f[0]:null;},armar:armar};
+})(window,document);
