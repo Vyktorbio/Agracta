@@ -14097,6 +14097,9 @@ function _pranchaNomeEN(nome){
     return r.nome||parte.trim();
   }).join(' + ');
 }
+/* Número da aplicação para a prancha: vazio é null (a folha escreve "—"), e
+   vento 0 (calmaria) continua 0 — antes "a.ventoIni||null" apagava o zero. */
+function _pnum(v){ if(v==null||v==='') return null; var n=Number(String(v).replace(',','.')); return isFinite(n)?n:null; }
 function _pranchaPayload(qid, sid, variavel){
   var q=data[qid]||{}, s=(q.estudos||[]).find(function(x){ return x && x.id===sid; });
   if(!s) return { erro:'Estudo não encontrado.' };
@@ -14241,7 +14244,10 @@ function _pranchaPayload(qid, sid, variavel){
          potes; o que sustenta o resultado são os 4 × 10 = 40 ácaros. A figura
          precisa dos dois números para dizer a verdade sobre o tamanho amostral. */
       variavel:{ nome:variavel, tipo:_avTipo(avRef,variavel), sentido:_avSentido(avRef,variavel),
-                 N:(_vc.N||0), sub:(_vc.sub||1) },
+                 N:(_vc.N||0), sub:(_vc.sub||1),
+                 /* altura, produtividade, peso: medida, não dano — a prancha
+                    troca a eficácia de Abbott pela diferença sobre a testemunha */
+                 medida:_avEhMedida(avRef,variavel) },
       /* Identificação: o ESTUDO manda, a QUADRA é o padrão. A quadra já sabe
          cultivar e plantio; o estudo pode discordar (mesma quadra, outro
          ensaio) ou completar o que a quadra não tem. */
@@ -14275,8 +14281,8 @@ function _pranchaPayload(qid, sid, variavel){
     }),
     aplicacoes: (s.aplicacoes||[]).map(function(a,i){
       return { n:i+1, data:{ pt:(isoToBR(a.data)||''), en:(a.data||'') },
-               estadio:(a.bbch||''), vol:(a.volume||null), temp:(a.tempIni||null),
-               ur:(a.urIni||null), vento:(a.ventoIni||null), bico:(a.bico||'') };
+               estadio:(a.bbch||''), vol:_pnum(a.volume), temp:_pnum(a.tempIni),
+               ur:_pnum(a.urIni), vento:_pnum(a.ventoIni), bico:(a.bico||'') };
     }),
     variavel: variavel,
     /* BPL: a folha forense precisa das duas datas de cada registro (quando o

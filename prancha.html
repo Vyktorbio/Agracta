@@ -586,6 +586,15 @@ const UMA  = DAA.length < 2;
    em mortalidade/eficacia e a MENOR. Vinha cravado em "menos e melhor", o que punha
    a letra "a" no tratamento errado e devolvia eficacia negativa em estudo de mortalidade. */
 const SENT = ((ESTUDO.variavel||{}).sentido === 'maior') ? 'maior' : 'menor';
+/* MEDIDA: altura, produtividade, peso, estande. Não é dano nem praga — não há
+   "controle" a calcular. A folha tratava "Altura de plantas (cm)" como
+   severidade: eixo travado em 100%, Abbott negativo (−31%) escrito "Eficácia
+   de controle" e patamar de "80% de controle". Aqui a resposta é a própria
+   leitura, sem teto, e o que a eficácia vira é a diferença sobre a testemunha,
+   com sinal: +12 = 12% acima dela. O app diz (payload); payload antigo, o nome. */
+const MEDIDA = ((ESTUDO.variavel||{}).medida != null)
+  ? !!(ESTUDO.variavel||{}).medida
+  : /altura|produtiv|rendimento|peso|massa|di[âa]metro|comprimento|largura|biomassa|estande|\((?:cm|mm|g|kg|t|sc|kg\/ha|t\/ha|sc\/ha|g\/planta|g\/parcela)\)/i.test(String((ESTUDO.variavel||{}).nome||''));
 /* TETO DO EIXO. Porcentagem não passa de 100 — o eixo chegou a 105% (quando a
    maior média era 100, a conta pulava para o múltiplo de 5 SEGUINTE) e a 110%
    (a curva de severidade somava +10 de folga). Agora: arredonda PARA CIMA até
@@ -593,6 +602,7 @@ const SENT = ((ESTUDO.variavel||{}).sentido === 'maior') ? 'maior' : 'menor';
    eficácia) para em 100. A barra de erro que passasse do teto é cortada na
    borda, não estica o eixo. Contagem e medida (sem limite) seguem livres. */
 const LIM_VAR = (function(){ const tp = (ESTUDO.variavel||{}).tipo;
+  if(MEDIDA) return null;
   return (!tp || tp === 'pct' || tp === 'escala') ? 100 : null; })();
 function tetoEixo(maximo, passo, sempreCem){
   if(estado.fig.eixo === "100") return 100;
@@ -618,9 +628,11 @@ function passoEixo(m){
    "curva de progresso da doença". Na bancada não existe área abaixo da curva,
    o tempo é em horas e a curva é da própria leitura ao longo do tempo. */
 const LAB = (ESTUDO.contexto === 'lab');
-const MENOS_MELHOR = (SENT !== 'maior');
+const MENOS_MELHOR = (SENT !== 'maior') && !MEDIDA;   /* medida: maior primeiro */
 /* mortalidade corrigida de Abbott quando o melhor e o MAIOR valor */
-const _efic1 = (m, mT) => SENT === 'maior'
+const _efic1 = (m, mT) => MEDIDA
+  ? ((mT > 0) ? 100*(m - mT)/mT : null)
+  : SENT === 'maior'
   ? ((mT < 100) ? 100*(m - mT)/(100 - mT) : null)
   : ((mT > 0) ? 100*(mT - m)/mT : null);
 const _iT0 = Math.max(0, TRAT.findIndex(t=>t.testemunha));
@@ -674,6 +686,8 @@ function presetAtual(){
    ensaio inteiro. Com uma avaliação só não existe curva, então é sempre a data. */
 function baseAnalise(){
   if(UMA) return 'data';
+  /* AACPD de altura não é nada que se reporte: a medida é a da data em foco */
+  if(MEDIDA) return 'data';
   /* Na bancada a AACPD não é uma opção que o autor possa escolher errado: ela
      simplesmente não existe. Integrar knockdown por trapézio não produz nada
      que se reporte, e a folha não vai oferecer o que não sabe defender. */
@@ -687,7 +701,9 @@ function baseAnalise(){
    100%, e a AACPD é uma integral — não é. Então em variável de sentido 'maior'
    a eficácia sai SEMPRE da avaliação em foco, mesmo que a ANOVA rode na AACPD
    porque o autor pediu. É a única combinação que não produz número inventado. */
-function baseEficacia(){ return SENT === 'maior' ? 'data' : baseAnalise(); }
+function baseEficacia(){ return (SENT === 'maior' || MEDIDA) ? 'data' : baseAnalise(); }
+/* a diferença sobre a testemunha tem sinal; a eficácia não precisa dele */
+const fmtEf = (v, dec) => (MEDIDA && v > 0 ? "+" : "") + fmt(v, dec);
 function porData(){ return baseAnalise() === 'data'; }
 function analiseNaData(j){
   const Y  = TRAT.map((_,i)=> BLOCOS.map((_,b)=> SEV[i][b][j]));
@@ -833,7 +849,7 @@ const _VEN = {
    "Mortalidade" numa quadra não marcada como laboratório, ou com o sentido mal
    cadastrado, saía como "Severidade". O nome dela já dizia tudo. */
 const _MEDIDAS = /\(n[ºo°]\)|\/(?:pano|planta|ponteiro|folha|armadilha|m\b|m²|m2)|contagem|percevej|pulg[õo]|[áa]caros?\b|tripes|moscas?\b|insetos|indiv[íi]duos|dano|ataque|plantas com|lagartas?\b|ovos|ninfas?|adultos|larvas?|infesta|mortalidad|mortos|morte|sobreviv|efic[áa]cia|controle|incid[êe]ncia|infesta[çc][ãa]o|desfolha|fitotox|seletivid|germina|produtiv|stand|inibi[çc][ãa]o|crescimento|di[âa]metro|esporula|n[ºo°]?\s*de\s|n[úu]mero de|peso|nota|severidad|sever/i;
-const _EH_MEDIDA = _MEDIDAS.test(_VNOME);
+const _EH_MEDIDA = MEDIDA || _MEDIDAS.test(_VNOME);
 /* "Progresso da DOENÇA" só cabe quando a figura é mesmo de doença: quando a
    variável nomeia o patógeno/alvo, ou quando a medida é de doença (severidade,
    incidência, lesão, desfolha). Sobre "Mortalidade" a expressão está errada,
@@ -1046,7 +1062,10 @@ function tituloDaVista(){
                                 : `${_cap1(q)} ranking at ${rotMom(avalIdx())}`;
   }
   if(modoSev())                  return String(d.tituloSev);
-  if(estado.vista === "plantec") return estado.idioma==="pt" ? `Porcentagem de ${MEDl.pt}` : `Percent ${MEDl.en}`;
+  if(estado.vista === "plantec") return PCT_VAR
+    ? (estado.idioma==="pt" ? `Porcentagem de ${MEDl.pt}` : `Percent ${MEDl.en}`)
+    /* contagem ou medida não é porcentagem: "Porcentagem de altura (cm)" */
+    : (estado.idioma==="pt" ? `${MED.pt} por data` : `${MED.en} by date`);
   if(estado.vista === "tabela")  return String(d.tituloTab);
   if(estado.vista === "estatistica") return estado.idioma==="pt" ? "Estatística completa" : "Full statistics";
   if(estado.vista === "bpl")     return estado.idioma==="pt" ? "Trilha BPL e auditoria forense" : "GLP trail and forensic audit";
@@ -1206,13 +1225,26 @@ function secEficacia(x, y, w){
   const x0 = x + rotW, larg = w - rotW - 66;
   const gap = G.gap;
   const hBarra = G.h;
-  const px = v => x0 + (v/100)*larg;
+  /* Escala: eficácia vai de 0 a 100. A diferença sobre a testemunha (MEDIDA)
+     tem sinal e não tem teto — o eixo vai do menor ao maior valor, passando
+     pelo zero, e a barra parte do zero para um lado ou para o outro. */
+  let vMin = 0, vMax = 100, passoE = 20;
+  if(MEDIDA){
+    const vs = dados.map(o=>o.ef).filter(Number.isFinite);
+    const lo = Math.min(0, ...vs), hi = Math.max(0, ...vs);
+    passoE = passoEixo((hi - lo) || 10);
+    vMin = Math.floor(lo / passoE + 1e-9) * passoE;
+    vMax = Math.ceil(hi / passoE - 1e-9) * passoE;
+    if(vMax === vMin) vMax = vMin + passoE;
+  }
+  const px = v => x0 + ((v - vMin)/(vMax - vMin))*larg;
+  const xZero = px(0);
   let s = "", cy = y + 26;
 
   /* eixo */
   s += ruleL(x0, cy-14, larg);
-  for(let v=0; v<=100; v+=20){
-    s += txt(px(v), cy-20, fmt(v,0), {t:11, a:"middle", c:GRAF});
+  for(let v=vMin; v<=vMax+1e-9; v+=passoE){
+    s += txt(px(v), cy-20, (MEDIDA && v > 0 ? "+" : "") + fmt(v,0), {t:11, a:"middle", c:GRAF});
     s += `<line x1="${px(v)}" y1="${cy-14}" x2="${px(v)}" y2="${cy-10}" stroke="${LINHA}" stroke-width="1"/>`;
   }
   s += txt(x0+larg+10, cy-20, "%", {t:11, c:GRAF});
@@ -1220,7 +1252,9 @@ function secEficacia(x, y, w){
   const yFim = cy + dados.length*(hBarra+gap);
 
   /* linha de patamar, atrás das barras */
-  if(estado.patamar > 0){
+  if(MEDIDA && vMin < 0)
+    s += `<line x1="${xZero.toFixed(1)}" y1="${cy-14}" x2="${xZero.toFixed(1)}" y2="${yFim-gap+6}" stroke="${TINTA}" stroke-width="1"/>`;
+  if(estado.patamar > 0 && !MEDIDA){
     s += `<line x1="${px(estado.patamar)}" y1="${cy-14}" x2="${px(estado.patamar)}" y2="${yFim-gap+6}"
             stroke="${TINTA}" stroke-width="1.2" stroke-dasharray="5 4"/>`;
     s += txt(px(estado.patamar)+6, yFim-gap+20, `${fmt(estado.patamar,0)}% — ${d.patamar}`, {t:11, c:GRAF});
@@ -1228,21 +1262,26 @@ function secEficacia(x, y, w){
 
   dados.forEach((o,i)=>{
     const by = cy + i*(hBarra+gap);
-    const bw = Math.max(2, px(o.ef)-x0);
+    /* barra a partir do zero; negativa cresce para a esquerda */
+    const xa = Math.min(xZero, px(o.ef)), bw = Math.max(2, Math.abs(px(o.ef)-xZero));
     const linhaBase = by + hBarra*(G.linhas > 2 ? 0.44 : 0.66);
     s += txt(x, linhaBase, o.tr.id, {t:G.fId, w:600});
     const nm = nome(o.tr);
     const corte = Math.floor((rotW-36)/(G.fNome*0.50));
     s += txt(x+G.fId*1.9, linhaBase, nm.length>corte ? nm.slice(0,corte-1)+"…" : nm, {t:G.fNome, c:GRAF});
     if(G.linhas > 2)
-      s += txt(x+G.fId*1.9, linhaBase+G.fNome*1.3, `${fmt(o.tr.dose,2)} ${o.tr.doseUnid||"L/ha"} · ${o.tr.gia} ${d.gia}`, {t:G.fNome*0.85, c:GRAF});
+      s += txt(x+G.fId*1.9, linhaBase+G.fNome*1.3, [`${fmt(o.tr.dose,2)} ${o.tr.doseUnid||"L/ha"}`, o.tr.gia ? `${o.tr.gia} ${d.gia}` : null].filter(Boolean).join(" · "), {t:G.fNome*0.85, c:GRAF});
     if(!Number.isFinite(o.ef)){
       s += txt(x0+9, by+hBarra*0.72, "—", {t:G.fVal, w:600, c:GRAF});
       return;
     }
-    s += `<rect x="${x0}" y="${by}" width="${bw}" height="${hBarra}" fill="${o.tr.cor}" fill-opacity="0.88" stroke="${TINTA}" stroke-width="1"/>`;
-    s += txt(x0+bw+9, by+hBarra*0.72, fmt(o.ef,1), {t:G.fVal, w:600});
-    s += txt(x0+bw+9+fmt(o.ef,1).length*G.fVal*0.60+7, by+hBarra*0.72, o.letra, {t:G.fVal*0.9, w:600, c:GRAF});
+    s += `<rect x="${xa.toFixed(1)}" y="${by}" width="${bw.toFixed(1)}" height="${hBarra}" fill="${o.tr.cor}" fill-opacity="0.88" stroke="${TINTA}" stroke-width="1"/>`;
+    /* o número fica à direita do zero: na barra negativa, do lado vazio, sem
+       invadir a coluna dos nomes */
+    const vTxt = fmtEf(o.ef,1);
+    const xT = (o.ef < 0 ? xZero : xa + bw) + 9;
+    s += txt(xT, by+hBarra*0.72, vTxt, {t:G.fVal, w:600});
+    s += txt(xT + vTxt.length*G.fVal*0.60 + 7, by+hBarra*0.72, o.letra, {t:G.fVal*0.9, w:600, c:GRAF});
   });
 
   let cy2 = yFim + 6;
@@ -1282,7 +1321,8 @@ function secSeveridade(x, y, w, h){
 
   /* desenha um sistema de eixos com as curvas pedidas */
   function grafico(gx, gy, gw, gh, quais, o={}){
-    const px = daa => gx + ((daa - DAA[0])/(DAA[DAA.length-1] - DAA[0])) * gw;
+    const _span = DAA[DAA.length-1] - DAA[0];
+    const px = daa => _span > 0 ? gx + ((daa - DAA[0])/_span) * gw : gx + gw/2;
     const py = v   => gy + gh - (Math.min(v, yMax)/yMax)*gh;
     let s = "";
 
@@ -1392,12 +1432,12 @@ function secSeveridade(x, y, w, h){
       /* O número embaixo de cada painel é o da resposta ANALISADA. Chamá-lo de
          AACPD quando a análise foi da avaliação em foco — sempre, na bancada —
          era o último lugar onde a sigla sobrevivia numa folha de bioensaio. */
-      const _rotResp = porData() ? `${MED[estado.idioma]} ${fmt(mAACPD[ti],1)}%`
+      const _rotResp = porData() ? `${MED[estado.idioma]} ${fmt(mAACPD[ti],1)}${PCT_VAR?"%":""}`
                                  : `AACPD ${fmt(mAACPD[ti],0)}`;
       /* sem letra (sem teste) a linha não termina num " · " solto */
       const info = tr.testemunha
         ? _rotResp
-        : [_rotResp, Number.isFinite(EFIC[ti]) ? `${fmt(EFIC[ti],1)}%` : "—", LETRAS[ti]].filter(Boolean).join(" · ");
+        : [_rotResp, Number.isFinite(EFIC[ti]) ? `${fmtEf(EFIC[ti],1)}%` : "—", LETRAS[ti]].filter(Boolean).join(" · ");
       s += txt(gx, gy+gh+38, info, {t:11.5, w:600, c:TINTA});
     });
     const fim = y + linhas*(ph+64) + 6;
@@ -1437,7 +1477,7 @@ function secTratamentos(x,y,w){
   const unUnica = _un.length === 1 ? _un[0] : null;
   const cabDose = unUnica ? `${d.doseBase} (${unUnica})` : d.doseBase;
   const cols = [
-    {t:d.trat, w:w*0.06}, {t:d.produto, w:w*0.30},
+    {t:d.trat, w:w*0.10}, {t:d.produto, w:w*0.26},
     {t:cabDose, w:w*0.13, a:"right"}, {t:d.gia, w:w*0.15, a:"right"},
     {t:d.prodP, w:w*0.18, a:"right"}, {t:d.caldaP, w:w*0.18, a:"right"}
   ];
@@ -1446,8 +1486,10 @@ function secTratamentos(x,y,w){
     nome(tr),
     tr.dose ? (unUnica ? fmt(tr.dose,2) : `${fmt(tr.dose,2)} ${tr.doseUnid||"L/ha"}`) : "—",
     tr.gia || "—",
-    tr.dose ? fmt(tr.dose*1000*areaHa,1) : "—",
-    fmt(dl.caldaLha*1000*areaHa, 0)
+    /* sem área de parcela ou sem volume de calda a conta dava 0 — "—" diz que
+       falta o dado. Dose já em mL/ha ou g/ha não se multiplica por 1000. */
+    (tr.dose && areaHa) ? fmt(tr.dose*(/^(m[lL]|g)\b/.test(tr.doseUnid||"L/ha") ? 1 : 1000)*areaHa,1) : "—",
+    (dl.caldaLha && areaHa) ? fmt(dl.caldaLha*1000*areaHa, 0) : "—"
   ]);
   const tb = tabela(x, y, cols, linhas, {zebra:true});
   const nota = estado.idioma==="pt"
@@ -1460,17 +1502,20 @@ function secTratamentos(x,y,w){
   return {svg: tb.svg + txt(x, y+tb.h+17, nota, {t:11, c:GRAF}), h: tb.h+26};
 }
 
+const fmtN = (v, dec) => (v != null && v !== "" && Number.isFinite(Number(v))) ? fmt(Number(v), dec) : "—";
 /* --- tabela de aplicações --- */
 function secAplicacoes(x,y,w){
   const d = t();
   const cols = [
     {t:d.nApl, w:w*0.05}, {t:d.dataL, w:w*0.16}, {t:d.estadio, w:w*0.12},
     {t:d.vol, w:w*0.15, a:"right"}, {t:d.temp, w:w*0.12, a:"right"},
-    {t:d.ur, w:w*0.12, a:"right"}, {t:d.vento, w:w*0.14, a:"right"}, {t:d.bico, w:w*0.14}
+    {t:d.ur, w:w*0.12, a:"right"}, {t:d.vento, w:w*0.14, a:"right"}, {t:d.bico, w:w*0.14, a:"middle"}
   ];
   const linhas = APLICACOES.map(a=>[
     {v:a.n, w:600}, a.data[estado.idioma], a.estadio,
-    fmt(a.vol,0), fmt(a.temp,1), fmt(a.ur,0), fmt(a.vento,1), a.bico
+    /* dado não registrado é "—", não zero: "Volume 0 L/ha, UR 0%" dizia que
+       a aplicação foi feita sem calda num ar sem umidade */
+    fmtN(a.vol,0), fmtN(a.temp,1), fmtN(a.ur,0), fmtN(a.vento,1), a.bico || "—"
   ]);
   const tb = tabela(x,y,cols,linhas);
   return {svg: tb.svg, h: tb.h+8};
@@ -1484,7 +1529,9 @@ function secResultados(x,y,w){
      exatamente a coluna da avaliação em foco — e a AACPD nem foi calculada.
      Ela sai, e a avaliação analisada ganha o marcador ● para o leitor saber a
      que dado as letras de Tukey e a eficácia se referem. */
-  const semAacpd = porData() && DAA.length > 1;
+  /* com uma data só a coluna "AACPD" (renomeada para a própria leitura)
+     repetia a coluna da data — mesma conta, dois cabeçalhos */
+  const semAacpd = porData();
   const jFoco = _jAnalise;
   /* Sem teste não há agrupamento: a coluna "Tukey" sai, em vez de ficar vazia
      — coluna em branco num relatório se lê como dado faltando. */
@@ -1495,7 +1542,7 @@ function secResultados(x,y,w){
     {t:d.trat, w:w*0.11}, {t:d.produto, w:w*(comGrupo ? 0.21 : 0.33)},
     /* rotMom, não "N DAA" cravado: com knockdown a 24 e 48 HAT a coluna saía
        "1 DAA" e "2 DAA", que é outra leitura e no mesmo dia sequer existe. */
-    ...AVALIACOES.map((a,i)=>({t:rotMom(i) + (semAacpd && i===jFoco && comGrupo ? " ●" : ""), w:wAv, a:"right"})),
+    ...AVALIACOES.map((a,i)=>({t:rotMom(i) + (semAacpd && DAA.length > 1 && i===jFoco && comGrupo ? " ●" : ""), w:wAv, a:"right"})),
     ...(semAacpd ? [] : [{t:d.aacpd, w:w*0.13, a:"right"}]),
     {t:d.eficC, w:w*0.13, a:"right"},
     ...(comGrupo ? [{t:d.grupo, w:w*0.12, a:"middle"}] : [])
@@ -1505,7 +1552,7 @@ function secResultados(x,y,w){
     nome(tr),
     ...mSEV[i].map(v=>fmt(v,1)),
     ...(semAacpd ? [] : [fmt(mAACPD[i],1)]),
-    (tr.testemunha || !Number.isFinite(EFIC[i])) ? "—" : fmt(EFIC[i],1),
+    (tr.testemunha || !Number.isFinite(EFIC[i])) ? "—" : fmtEf(EFIC[i],1),
     ...(comGrupo ? [{v:LETRAS[i], w:600}] : [])
   ]);
   const tb = tabela(x,y,cols,linhas,{zebra:true});
@@ -1800,7 +1847,8 @@ function secRanking(x, y, w, alt){
          + `<line x1="${x1.toFixed(1)}" y1="${(cy-asa).toFixed(1)}" x2="${x1.toFixed(1)}" y2="${(cy+asa).toFixed(1)}" stroke="${TINTA}" stroke-width="1"/>`;
     }
     const pontaX = Math.max(px(Math.max(0,o.v)), o.erro ? px(o.v+o.erro) : 0) + 6;
-    let cauda = fmtD(o.v) + "%";
+    /* "%" só em porcentagem: contagem e medida (cm, kg/ha) saíam "200,5%" */
+    let cauda = fmtD(o.v) + ((efic || PCT_VAR) ? "%" : "");
     if(B.letras && o.letra) cauda += "  " + o.letra;
     if(estado.fig.n)        cauda += "  (n=" + NB + ")";
     s += txt(pontaX, yy + h/2 + 4, cauda, {t:Math.min(11, rowH*0.40), c:"#26312b"});
@@ -2098,9 +2146,13 @@ function secEstatistica(x, y, w){
                 : `One plot per treatment · ${AN.k} treatments · N = ${AN.N}`)
           : (pt ? `Blocos ao acaso · ${AN.k} tratamentos · ${AN.r} blocos · N = ${AN.N}`
                 : `Randomised complete blocks · ${AN.k} treatments · ${AN.r} blocks · N = ${AN.N}`));
-  linha(pt ? "Testemunha (referência de Abbott)" : "Untreated check (Abbott reference)", TRAT[iTest] ? TRAT[iTest].id : "—");
-  linha(pt ? "Fórmula da eficácia" : "Efficacy formula",
-        SENT === 'maior'
+  linha(MEDIDA ? (pt ? "Testemunha (referência)" : "Untreated check (reference)")
+               : (pt ? "Testemunha (referência de Abbott)" : "Untreated check (Abbott reference)"), TRAT[iTest] ? TRAT[iTest].id : "—");
+  linha(MEDIDA ? (pt ? "Diferença sobre a testemunha" : "Difference from the check")
+               : (pt ? "Fórmula da eficácia" : "Efficacy formula"),
+        MEDIDA
+          ? (pt ? "(trat − test) / test × 100, com sinal" : "(treat − check) / check × 100, signed")
+          : SENT === 'maior'
           ? (pt ? "Mortalidade corrigida: (trat − test) / (100 − test)" : "Corrected mortality: (treat − check) / (100 − check)")
           : (pt ? "Redução de Abbott: (test − trat) / test" : "Abbott reduction: (check − treat) / check"));
   cy += 8;
@@ -2128,7 +2180,7 @@ function secEstatistica(x, y, w){
       {v:tr.id, w:600, swatch:tr.cor},
       (estado.idioma==="pt" ? tr.pt : tr.en) || tr.id,
       Number.isFinite(mAACPD[i]) ? fmtD(mAACPD[i]) : "—",
-      (tr.testemunha || !Number.isFinite(EFIC[i])) ? "—" : fmtD(EFIC[i])
+      (tr.testemunha || !Number.isFinite(EFIC[i])) ? "—" : (MEDIDA && EFIC[i] > 0 ? "+" : "") + fmtD(EFIC[i])
     ]);
     const tbD = tabela(x, cy, colsD, linhasD, {zebra:true});
     s += tbD.svg; cy += tbD.h + 14;
@@ -2166,7 +2218,7 @@ function secEstatistica(x, y, w){
     (estado.idioma==="pt" ? tr.pt : tr.en) || tr.id,
     fmtD(mAACPD[i]),
     fmt(AN.mT[i], 4),
-    tr.testemunha ? "—" : fmtD(EFIC[i]),
+    (tr.testemunha || !Number.isFinite(EFIC[i])) ? "—" : (MEDIDA && EFIC[i] > 0 ? "+" : "") + fmtD(EFIC[i]),
     {v:LETRAS[i], w:600}
   ]);
   const tb = tabela(x, cy, cols, linhas, {zebra:true});
@@ -2534,22 +2586,88 @@ function rotulaAnalise(){
             : `${SEM_REP?_cap1(MEDl.en):'Mean '+MEDl.en} at ${rotMom(_jAnalise)} and control efficacy by treatment, study ${ESTUDO.codigo}. ${motivoSemTeste()}`)
       : (pt ? `${MED.pt} média a ${rotMom(_jAnalise)}, eficácia de controle e agrupamento de médias por tratamento, estudo ${ESTUDO.codigo}.`
             : `Mean ${MEDl.en} at ${rotMom(_jAnalise)}, control efficacy and mean grouping by treatment, study ${ESTUDO.codigo}.`);
+    if(MEDIDA) rotulaMedida(id);
   });
+}
+/* MEDIDA (altura, produtividade…): nenhuma frase pode falar em controle, Abbott
+   ou patamar comercial. A conta é a diferença sobre a testemunha, com sinal. */
+function rotulaMedida(id){
+  const pt = (id === "pt"), D = L[id];
+  const troca = pt
+    ? [["eficácia de controle", "diferença sobre a testemunha"],
+       ["Eficácia de controle", "Diferença sobre a testemunha"],
+       ["Eficácia", "Diferença sobre a testemunha"], ["eficácia", "diferença sobre a testemunha"]]
+    : [["control efficacy", "difference from the untreated check"],
+       ["Control efficacy", "Difference from the untreated check"],
+       ["Efficacy", "Difference from the untreated check"], ["efficacy", "difference from the untreated check"]];
+  const ap = s => troca.reduce((acc,[de,para]) => acc.split(de).join(para), String(s));
+  Object.keys(D).forEach(k=>{
+    const v = D[k];
+    if(typeof v === "string") D[k] = ap(v);
+    else if(typeof v === "function") D[k] = function(){ return ap(v.apply(null, arguments)); };
+  });
+  const formula = pt
+    ? `A diferença é (tratamento − testemunha) ÷ testemunha × 100: +10% é 10% acima da testemunha, −10% é 10% abaixo.`
+    : `The difference is (treatment − check) ÷ check × 100: +10% is 10% above the untreated check, −10% is 10% below.`;
+  const media = pt ? (SEM_REP ? "" : " média") : "";
+  D.eficC = pt ? "Dif. test. (%)" : "Diff. check (%)";
+  D.colEficA = pt ? "Diferença" : "Difference";
+  D.tituloEfic = pt ? `Diferença sobre a testemunha a ${rotMom(_jAnalise)}`
+                    : `Difference from the untreated check at ${rotMom(_jAnalise)}`;
+  D.tituloSevA = pt ? `${MED.pt} e diferença sobre a testemunha` : `${MED.en} and difference from the untreated check`;
+  D.legSevAbbott = () => pt
+    ? `${MED.pt}${media} e diferença sobre a testemunha por tratamento aos ${rotUlt()} depois ${APLREF.pt}, estudo ${ESTUDO.codigo}. ${formula}${semTeste() ? " " + motivoSemTeste() : ""}`
+    : `${MED.en} and difference from the untreated check by treatment at ${rotUlt()}, study ${ESTUDO.codigo}. ${formula}${semTeste() ? " " + motivoSemTeste() : ""}`;
+  D.legEfic = () => (pt
+    ? `Diferença da ${MEDl.pt}${media} de cada tratamento sobre a testemunha a ${rotMom(_jAnalise)}, estudo ${ESTUDO.codigo}. ${formula} `
+    : `Difference in ${MEDl.en} of each treatment from the untreated check at ${rotMom(_jAnalise)}, study ${ESTUDO.codigo}. ${formula} `)
+    + (semTeste() ? motivoSemTeste()
+       : (pt ? `As letras são do teste de Tukey (α = 0,05) sobre a ${MEDl.pt}.` : `Letters are from Tukey's test (α = 0.05) on ${MEDl.en}.`));
+  D.testemNota = m => pt ? `Testemunha: ${MEDl.pt} ${m} a ${rotMom(_jAnalise)}`
+                         : `Untreated check: ${MEDl.en} ${m} at ${rotMom(_jAnalise)}`;
 }
 if(UMA){
   /* a curva de progresso precisa de dois pontos — sai de cena */
-  document.querySelectorAll('#g-vista input[value="sev-curva"]').forEach(i=>{
+  /* …e os painéis por tratamento também são curvas: com uma data só eles
+     saíam com o eixo do tempo em NaN (curva e área sumiam). */
+  document.querySelectorAll('#g-vista input[value="sev-curva"], #g-vista input[value="sev-paineis"]').forEach(i=>{
     const o = i.closest(".opt"); if(o) o.style.display = "none";
   });
   /* Sem série temporal, a leitura do dia é o resultado bruto — é nela que a
      folha abre. A eficácia continua a um clique, dentro da folha de barras. */
-  if(estado.vista === "sev-curva"){ estado.vista = "barras"; estado.bv.serie = "sev"; }
+  if(estado.vista === "sev-curva" || estado.vista === "sev-paineis"){ estado.vista = "barras"; estado.bv.serie = "sev"; }
   /* e "uma barra por avaliação" não existe com uma avaliação só */
   estado.bv.quando = "ultima";
   document.querySelectorAll('#g-vista input, #g-vista-tab input').forEach(i=>{
     i.checked = (i.value === estado.vista);
     const o = i.closest(".opt"); if(o) o.classList.toggle("ativo", i.checked);
   });
+}
+
+if(MEDIDA){
+  /* Altura, produtividade: a folha não oferece o que não existe. Sem eficácia
+     de Abbott para plotar em barra (a diferença sobre a testemunha está na
+     tabela e na folha completa), sem patamar "de controle" e sem AACPD. */
+  document.querySelectorAll('#g-bv-serie input[value="efic"], #g-bv-serie input[value="ambos"]').forEach(i=>{
+    const o = i.closest(".opt"); if(o) o.style.display = "none";
+  });
+  estado.bv.serie = "sev"; estado.patamar = 0;
+  document.querySelectorAll('#g-bv-serie input').forEach(i=>{
+    i.checked = (i.value === "sev");
+    const o = i.closest(".opt"); if(o) o.classList.toggle("ativo", i.checked);
+  });
+  const gPat = document.getElementById("g-patamar");
+  if(gPat && gPat.closest(".grupo")) gPat.closest(".grupo").style.display = "none";
+  const gBase = document.getElementById("grupo-base");
+  if(gBase) gBase.style.display = "none";
+  const oE = document.querySelector('#g-sel-ordem input[value="efic"]');
+  const oR = document.querySelector('#g-vista input[value="ranking"]');
+  if(oR && oR.closest("label") && oR.closest("label").lastChild.nodeType === 3)
+    oR.closest("label").lastChild.nodeValue = "Ranking — do maior para o menor";
+  if(oE && oE.closest("label") && oE.closest("label").lastChild.nodeType === 3)
+    oE.closest("label").lastChild.nodeValue = "Pela diferença sobre a testemunha — maior primeiro";
+  const dF = document.getElementById("dica-fig");
+  if(dF) dF.textContent = "A barra de erro acompanha a leitura medida. Fixar o eixo em 0–100 só faz sentido em porcentagem; numa medida (cm, kg/ha) o eixo acompanha os valores.";
 }
 
 const folha = document.getElementById("folha");
@@ -2560,7 +2678,7 @@ function legendaTexto(){
   const d = t();
   if(estado.vista==="estatistica"){
     const pt = estado.idioma==="pt";
-    const resp = porData() ? `${MEDl[estado.idioma]} a ${rotMom(_jAnalise)}` : (pt?"AACPD":"AUDPC");
+    const resp = porData() ? `${MEDl[estado.idioma]} ${pt?"a":"at"} ${rotMom(_jAnalise)}` : (pt?"AACPD":"AUDPC");
     if(semTeste()) return {rot:`${pt?"Tabela":"Table"} 1`, txt:(pt
       ? `Folha estatística do estudo ${ESTUDO.codigo}: delineamento, resposta mostrada (${resp}), por que não há teste e os valores por tratamento. ${motivoSemTeste()}`
       : `Statistics sheet for study ${ESTUDO.codigo}: design, response shown (${resp}), why there is no test and the values by treatment. ${motivoSemTeste()}`)};
@@ -2592,11 +2710,11 @@ function legendaTexto(){
     /* Sem teste: nem "média de 1 blocos", nem a frase das letras — o motivo
        ocupa o lugar dela. A ORDEM do ranking continua; ela só não é teste. */
     if(semTeste()) return {rot:`${d.figura} 1`, txt:(estado.idioma==="pt"
-      ? `${q} por tratamento a ${rotMom(avalIdx())}, do melhor para o pior, estudo ${ESTUDO.codigo}. ${SEM_REP ? `Cada barra é ${UNI.pt.barra()}.` : `Cada barra é a média de ${NB} ${LAB?'repetições':'blocos'}.`}${disp} ${motivoSemTeste()}`
-      : `${q} by treatment at ${rotMom(avalIdx())}, ranked best to worst, study ${ESTUDO.codigo}. ${SEM_REP ? `Each bar is ${UNI.en.barra()}.` : `Each bar is the mean of ${NB} ${LAB?'replicates':'blocks'}.`}${disp} ${motivoSemTeste()}`)};
+      ? `${q} por tratamento a ${rotMom(avalIdx())}, ${MEDIDA?'do maior para o menor':'do melhor para o pior'}, estudo ${ESTUDO.codigo}. ${SEM_REP ? `Cada barra é ${UNI.pt.barra()}.` : `Cada barra é a média de ${NB} ${LAB?'repetições':'blocos'}.`}${disp} ${motivoSemTeste()}`
+      : `${q} by treatment at ${rotMom(avalIdx())}, ${MEDIDA?'ranked highest to lowest':'ranked best to worst'}, study ${ESTUDO.codigo}. ${SEM_REP ? `Each bar is ${UNI.en.barra()}.` : `Each bar is the mean of ${NB} ${LAB?'replicates':'blocks'}.`}${disp} ${motivoSemTeste()}`)};
     return {rot:`${d.figura} 1`, txt:(estado.idioma==="pt"
-      ? `${q} por tratamento a ${rotMom(avalIdx())}, do melhor para o pior, estudo ${ESTUDO.codigo}. Cada barra é a média de ${NB} ${LAB?'repetições':'blocos'}.${disp}${estado.bv.letras?' Tratamentos seguidos da mesma letra não diferem pelo teste de Tukey (α = 0,05).':''}`
-      : `${q} by treatment at ${rotMom(avalIdx())}, ranked best to worst, study ${ESTUDO.codigo}. Each bar is the mean of ${NB} ${LAB?'replicates':'blocks'}.${disp}${estado.bv.letras?" Treatments followed by the same letter do not differ by Tukey's test (α = 0.05).":''}`)};
+      ? `${q} por tratamento a ${rotMom(avalIdx())}, ${MEDIDA?'do maior para o menor':'do melhor para o pior'}, estudo ${ESTUDO.codigo}. Cada barra é a média de ${NB} ${LAB?'repetições':'blocos'}.${disp}${estado.bv.letras?' Tratamentos seguidos da mesma letra não diferem pelo teste de Tukey (α = 0,05).':''}`
+      : `${q} by treatment at ${rotMom(avalIdx())}, ${MEDIDA?'ranked highest to lowest':'ranked best to worst'}, study ${ESTUDO.codigo}. Each bar is the mean of ${NB} ${LAB?'replicates':'blocks'}.${disp}${estado.bv.letras?" Treatments followed by the same letter do not differ by Tukey's test (α = 0.05).":''}`)};
   }
   const ms = modoSev();
   if(ms) return {rot:`${d.figura} 1`, txt:
@@ -3041,7 +3159,7 @@ document.getElementById("g-ensaio").addEventListener("change", ev=>{
   estado.ensaio = ev.target.value; sinc(ev.currentTarget,"opt");
   const pr = presetAtual();
   /* o preset SUGERE a série; se o autor já mexeu nela, respeita a escolha dele */
-  if(pr.serie && !estado._serieManual){
+  if(pr.serie && !estado._serieManual && !MEDIDA){
     estado.bv.serie = pr.serie;
     document.querySelectorAll('#g-bv-serie input').forEach(i=>{
       i.checked = (i.value === estado.bv.serie);
@@ -3086,7 +3204,7 @@ function _montaPainelDados(){
       ? `<span class="mover"><button type="button" class="mini" data-sobe="${tr.id}"${pos===0?" disabled":""}>↑</button>`
         + `<button type="button" class="mini" data-desce="${tr.id}"${pos===ordem.length-1?" disabled":""}>↓</button></span>`
       : "";
-    return `<label class="opt${on?" ativo":""}"${fixo?' title="A testemunha é a referência de Abbott — não sai da figura."':""}>`
+    return `<label class="opt${on?" ativo":""}"${fixo?' title="${MEDIDA ? "A testemunha é a referência da diferença" : "A testemunha é a referência de Abbott"} — não sai da figura."':""}>`
          + `<input type="checkbox" data-trat="${tr.id}"${on?" checked":""}${fixo?" disabled":""}>`
          + `<span class="marcador"></span>`
          + `<input type="color" class="cor-trat" data-cor="${tr.id}" value="${tr.cor}" title="Cor de ${tr.id} nesta e nas próximas figuras">`
@@ -3202,6 +3320,8 @@ function _rotulaPainel(){
   troca('#g-vista input[value="sev-paineis"]', `${MED.pt} — um painel por tratamento`);
   /* a folha "por data — barras verticais" é do campo e não se mexe nela */
   troca('#g-bv-serie input[value="sev"]',      MED.pt);
+  /* "Severidade por data" num estudo de altura, de contagem… */
+  if(!LAB) troca('#g-vista input[value="plantec"]', `${MED.pt} por data — barras verticais`);
   document.querySelectorAll(".dica").forEach(p=>{
     p.textContent = p.textContent.split("severidade").join(MEDl.pt);
   });
@@ -3424,7 +3544,7 @@ document.getElementById("btn-legenda").addEventListener("click", async ()=>{
 /* o preset do tipo de ensaio manda na série de abertura, antes do 1º desenho */
 (function(){
   const pr = presetAtual();
-  if(pr.serie) estado.bv.serie = pr.serie;
+  if(pr.serie && !MEDIDA) estado.bv.serie = pr.serie;
   document.querySelectorAll('#g-bv-serie input').forEach(i=>{
     i.checked = (i.value === estado.bv.serie);
     const o = i.closest(".opt"); if(o) o.classList.toggle("ativo", i.checked);
@@ -3455,8 +3575,8 @@ document.getElementById("btn-legenda").addEventListener("click", async ()=>{
     : "Com uma repetição por tratamento não há dispersão a desenhar: sem erro padrão nem intervalo de confiança. Fixar o eixo em 0–100% é o que permite comparar duas figuras lado a lado no relatório.";
   const dD = document.querySelector("#grupo-dados .dica");
   if(dD) dD.textContent = EM_FAIXA
-    ? "Tirar um tratamento muda só a figura. Com uma faixa por tratamento não há ANOVA nem letras para refazer: os valores são as médias dos treços. A testemunha fica sempre, porque é a referência de Abbott."
-    : "Tirar um tratamento muda só a figura. Com uma repetição não há ANOVA nem letras para refazer: os valores são os das parcelas. A testemunha fica sempre, porque é a referência de Abbott.";
+    ? `Tirar um tratamento muda só a figura. Com uma faixa por tratamento não há ANOVA nem letras para refazer: os valores são as médias dos treços. A testemunha fica sempre, porque é a referência ${MEDIDA?'da diferença':'de Abbott'}.`
+    : `Tirar um tratamento muda só a figura. Com uma repetição não há ANOVA nem letras para refazer: os valores são os das parcelas. A testemunha fica sempre, porque é a referência ${MEDIDA?'da diferença':'de Abbott'}.`;
 })();
 _rotulaPainel();
 _montaPainelDados();
