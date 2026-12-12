@@ -24,7 +24,7 @@ Object.assign(w,{
   carregarColunas:(cols,papeis)=>{w.COLUNAS=cols;w.ultimosPapeis=papeis;w.renderPapeis(w.papeisDeExemplo(papeis));}
 });
 w.eval(src.match(/^const PAPEL_OPCOES = .*$/m)[0].replace('const PAPEL_OPCOES','var PAPEL_OPCOES'));
-const names=['pl','normCab','textoValor','valorLinha','linhasMatrizDeAoa','matrizKey','matrizLabel','unicoOrdenado','addOpcao','matrizLinhasFiltradas','atualizarMatrizFiltros','atualizarMatrizPreview','renderMatrizImportador','colunasBioensaioDeMatriz','usarMatrizNoBioensaio','papeisDeExemplo','renderPapeis','popularTestemunha','lerPapeis','_agTipoResp','__agractaHandoff'];
+const names=['pl','normCab','textoValor','valorLinha','linhasMatrizDeAoa','matrizKey','matrizLabel','unicoOrdenado','addOpcao','matrizLinhasFiltradas','atualizarMatrizFiltros','atualizarMatrizPreview','renderMatrizImportador','colunasBioensaioDeMatriz','usarMatrizNoBioensaio','papeisDeExemplo','renderPapeis','popularTestemunha','lerPapeis','_agEscala','_agTipoResp','__agractaHandoff'];
 w.eval(names.map(pega).join('\n'));
 const header=['Local','Quadra','Estudo','Data_avaliacao','Tratamento','Repeticao','Produto','Variavel','Valor'];
 const rows=[];
@@ -32,6 +32,7 @@ for(const data of ['01/09/2026','08/09/2026'])for(const t of ['T1','T2','T3'])fo
 assert.equal(w.__agractaHandoff({aoa:[header,...rows],controle:'T3',tipos:{Severidade:'pct'},sentidos:{Severidade:false}}),true);
 assert.equal(w.COLUNAS[0].valores.length,12,'abertura não reúne datas como repetições');
 assert.equal(w.document.getElementById('opt-testemunha').value,'T3','testemunha marcada não precisa ser T1');
+assert.equal(w.__agractaEscala,100,'variável em % do Agracta vai ao motor com a escala 0–100 declarada (revisão, item 19)');
 assert.equal(w.document.getElementById('opt-modelo').value,'auto');
 assert.equal(w.document.getElementById('opt-tipo').value,'proporcao');
 assert.equal(w.__agractaMaiorMelhor,false);

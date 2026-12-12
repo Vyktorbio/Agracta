@@ -376,17 +376,34 @@ def analisar_tempo(dados, papeis, opcoes=None):
             avisos.append("Sem tempo 0: N inicial uniforme — eficácia calculada por Abbott / Schneider-Orelli.")
     else:
         correcao = "Henderson-Tilton"
+        # T0 da PRÓPRIA parcela (tratamento × repetição). Com a média de T0 do
+        # tratamento, a repetição que começou com mais insetos saía com eficácia
+        # baixa e a de menos, alta (T0 10/30/10/30 e redução real de 50% em
+        # todas davam 75/25/75/25): a média certa, o erro inflado e as letras
+        # sem sentido. A média do tratamento só entra quando falta o T0 da
+        # parcela, e isso é avisado.
+        T0p = df[df["Tempo"] == 0].groupby(["Tratamento", "Repeticao"])["N_vivos"].mean()
         T0 = df[df["Tempo"] == 0].groupby("Tratamento")["N_vivos"].mean()
         Ct = df[df["Tratamento"] == controle].groupby("Tempo")["N_vivos"].mean()
         C0v = df[(df["Tratamento"] == controle) & (df["Tempo"] == 0)]["N_vivos"].mean()
+        sem_t0_parcela = set()
         def efic_ht(r):
             if r["Tratamento"] == controle or r["Tempo"] <= 0:
                 return np.nan
-            t0 = T0.get(r["Tratamento"], np.nan); ct = Ct.get(r["Tempo"], np.nan)
+            t0 = T0p.get((r["Tratamento"], r["Repeticao"]), np.nan)
+            if np.isnan(t0):
+                t0 = T0.get(r["Tratamento"], np.nan)
+                if not np.isnan(t0):
+                    sem_t0_parcela.add((r["Tratamento"], r["Repeticao"]))
+            ct = Ct.get(r["Tempo"], np.nan)
             if np.isnan(t0) or t0 <= 0 or np.isnan(ct) or ct <= 0 or np.isnan(C0v) or C0v <= 0:
                 return np.nan
             return min(max((1 - (r["N_vivos"] / t0) / (ct / C0v)) * 100, 0), 100)
         df["Efic_pct"] = df.apply(efic_ht, axis=1)
+        if sem_t0_parcela:
+            quais = ", ".join(f"{t} rep {rp}" for t, rp in sorted(sem_t0_parcela, key=str)[:6])
+            avisos.append(f"Henderson-Tilton: {len(sem_t0_parcela)} parcela(s) sem contagem inicial própria "
+                          f"({quais}{'…' if len(sem_t0_parcela) > 6 else ''}); usada a média do tratamento no tempo 0.")
         if not tem_t0:
             avisos.append("Sem tempo 0: Henderson-Tilton fica limitado; "
                           "inclua a avaliação inicial para correção completa.")

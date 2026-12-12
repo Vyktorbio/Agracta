@@ -290,7 +290,7 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
 
 <div class="aviso" id="aviso"></div>
 
-<script src="estatistica.js?v=2"></script>
+<script src="estatistica.js?v=3"></script>
 <script>
 /* =====================================================================
    1. DELINEAMENTO E DADOS
@@ -397,6 +397,7 @@ let BLOCOS = FATOR_BLOCO.map((_,i)=> i+1);
    Quando o Agracta abre a prancha, ele deixa o estudo no localStorage. Sem
    handoff a página segue com a demonstração acima — assim ela continua
    abrindo sozinha, para desenhar o layout sem depender do app. */
+let SEM_TESTEMUNHA = false;
 (function(){
   let h = null;
   try{ h = JSON.parse(localStorage.getItem("agracta-prancha-handoff")||"null"); }catch(e){}
@@ -413,6 +414,9 @@ let BLOCOS = FATOR_BLOCO.map((_,i)=> i+1);
   if(Array.isArray(h.aplicacoes) && h.aplicacoes.length) APLICACOES = h.aplicacoes;
   if(Array.isArray(h.avaliacoes) && h.avaliacoes.length) AVALIACOES = h.avaliacoes;
   if(!TRAT.some(t=>t.testemunha) && TRAT.length) TRAT[0].testemunha = true;
+  /* O estudo não marcou testemunha: a referência é o 1º tratamento, e isso
+     precisa ser dito — eficácia sobre uma referência escolhida por omissão. */
+  if(h.semTestemunha) SEM_TESTEMUNHA = true;
   if(h.bpl && typeof h.bpl === "object"){
     BPL = Object.assign({autor:"", finalizado:false, finalizadoEm:null, registros:[], achadosEstudo:[], trilha:[]}, h.bpl);
     if(!Array.isArray(BPL.registros)) BPL.registros = [];
@@ -3465,6 +3469,14 @@ document.getElementById("g-patamar").addEventListener("change", ev=>{
   estado.patamar = Number(ev.target.value); sinc(ev.currentTarget,"opt"); render();
 });
 
+if(SEM_TESTEMUNHA) setTimeout(()=>{
+  const a = document.getElementById("aviso");
+  if(!a) return;
+  a.textContent = estado.idioma==="en"
+    ? "No treatment is marked as the untreated check in this study: efficacy uses " + (TRAT[0].en||TRAT[0].id) + " as the reference. Mark the check in the study."
+    : "Nenhum tratamento está marcado como testemunha neste estudo: a eficácia usa " + (TRAT[0].pt||TRAT[0].id) + " como referência. Marque a testemunha no estudo.";
+  a.classList.add("ver"); setTimeout(()=>a.classList.remove("ver"), 9000);
+}, 300);
 let tA; const avisar = m => {
   const a = document.getElementById("aviso");
   a.textContent = m; a.classList.add("ver");

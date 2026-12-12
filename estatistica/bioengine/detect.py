@@ -78,6 +78,10 @@ def _eh_binario_categorico(serie):
 _NOME_PROPORCAO = ("sever", "incid", "porc", "percent", "%", "mortal", "morte",
                    "infec", "germin", "viab", "efic", "control", "dano",
                    "desfolh", "necros", "esporul", "prop", "taxa")
+# Nome que diz PORCENTAGEM sem ambiguidade: com ele, até inteiros 0–100 são %
+# (severidade lida em notas inteiras — 0, 5, 10, 25 — não é contagem de nada).
+_NOME_PERCENTUAL = ("%", "porc", "percent", "sever", "incid", "desfolh",
+                    "necros", "efic", "control")
 # Palavras típicas de medidas contínuas (têm prioridade sobre proporção)
 _NOME_CONTINUA = ("diam", "diâm", "compr", "larg", "altura", "peso", "massa",
                   "mm", "cm", "area", "área", "tamanho", "volume", "ph",
@@ -156,6 +160,15 @@ def detectar_resposta(serie, n_total=None, nome=None):
     if (0.0 <= minimo and maximo <= 100.0 and maximo > 1.0 and not todos_inteiros
             and nome_proporcao and not nome_continua):
         return {"tipo": "proporcao", "detalhe": "porcentagem (0–100), ex.: % de severidade",
+                "valores": arr, "escala": "0-100", "positivo": None}
+
+    #    - inteiros 0..100 com nome de porcentagem: severidade lida em passos
+    #      inteiros. Antes caía em contagem e ia para Poisson.
+    if (0.0 <= minimo and maximo <= 100.0 and maximo > 1.0 and todos_inteiros
+            and _nome_sugere(nome, _NOME_PERCENTUAL) and not nome_continua):
+        return {"tipo": "proporcao",
+                "detalhe": "porcentagem (0–100) lida em valores inteiros — o nome da coluna indica %; "
+                           "se for contagem, escolha o tipo manualmente",
                 "valores": arr, "escala": "0-100", "positivo": None}
 
     # 5) contagem (inteiros >= 0)

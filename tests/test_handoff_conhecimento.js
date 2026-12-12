@@ -8,7 +8,7 @@ const jobs=c._bioestatJobs('Q',{avaliacoes:[{id:'A',tipo:'Ferrugem',variaveis:['
 assert.equal(jobs[0].tipo,'pct');assert.equal(jobs[1].tipo,'contagem');
 const fields={},elements=id=>fields[id]||(fields[id]={value:'',options:['proporcao','contagem','continua','cont','count','matriz'].map(value=>({value})),disabled:false,click(){c.clicks++;}});
 Object.assign(c,{$:id=>elements(id.slice(1)),document:{getElementById:elements},window:c,clicks:0,results:[],timers:[],setTimeout:f=>c.timers.push(f),avisar:()=>{},linhasMatrizDeAoa:()=>[{}],renderMatrizImportador:()=>{},matrizLinhasFiltradas:()=>[{variavel:'Ferrugem'}],colunasBioensaioDeMatriz:()=>[{nome:'tratamento'},{nome:'bloco'},{nome:'Ferrugem'}],preencherIdentificacaoSeVazia:()=>{},gerarIdAuditoria:()=>'',setModo:()=>{},carregarColunas:(cols,roles)=>c.roles=roles,atualizarPipeline:()=>c.pipeline,_agractaEmitirResultado:r=>c.results.push(r),pipeline:{bloqueia:false}});
-vm.runInContext(fn(engine,'preencherIdentificacaoSeVazia')+'\n'+fn(engine,'_agTipoResp')+'\n'+fn(engine,'__agractaHandoff'),c);
+vm.runInContext(fn(engine,'preencherIdentificacaoSeVazia')+'\n'+fn(engine,'_agEscala')+'\n'+fn(engine,'_agTipoResp')+'\n'+fn(engine,'__agractaHandoff'),c);
 c.__agractaHandoff({aoa:[[1]],modo:'forense',tipo:jobs[0].tipo,forenseTipo:'cont'});c.timers.shift()();
 assert.equal(c.roles.resposta,'Ferrugem');assert.equal(c.roles.tratamento,'tratamento');assert.equal(elements('opt-tipo').value,'proporcao');assert.equal(c.clicks,1);
 /* Forense é por VARIÁVEL: leva a repetição (desconto de bloco, gradiente e ordem) e usa

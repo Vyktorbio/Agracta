@@ -397,7 +397,7 @@
     var v=num(valor);
     if(v==null) return '—';
     var s=v.toFixed(casas==null?(Math.abs(v)<1?3:2):casas);
-    s=s.replace(/\.?0+$/,'');           /* 0,800 -> 0,8 ; 1,00 -> 1 */
+    if(s.indexOf('.')>=0) s=s.replace(/\.?0+$/,'');  /* 0,800 -> 0,8 ; 1,00 -> 1 ; 100 (0 casas) fica 100 */
     return s.replace('.',',')+(u?(' '+u):'');
   }
 

@@ -99,7 +99,15 @@ def sobredispersao_binomial(y, n, mu_prop, n_par):
             "sobredisperso": bool(phi > 1.5)}
 
 
-def candidatos_transformacao(grupos, tipo):
+def _escala_prop(maximo, escala):
+    """Escala da proporção: a declarada (100 = %, 1 = fração) vale; só sem ela
+    se deduz pela maior leitura."""
+    if escala in (1, 1.0, 100, 100.0):
+        return float(escala)
+    return 100.0 if maximo > 1 else 1.0
+
+
+def candidatos_transformacao(grupos, tipo, escala=None):
     """
     Lista de transformações candidatas (nome, funcao, inversa) a tentar quando
     os pressupostos falham. A ANOVA testa todas e adota a que MELHOR atende
@@ -113,8 +121,8 @@ def candidatos_transformacao(grupos, tipo):
     maximo = float(np.max(todos))
     cands = []
 
-    if tipo == "proporcao" and minimo >= 0 and maximo <= 100:
-        escala = 100.0 if maximo > 1 else 1.0
+    if tipo == "proporcao" and minimo >= 0 and maximo <= _escala_prop(maximo, escala):
+        escala = _escala_prop(maximo, escala)
 
         def _asin(x, e=escala):
             x = np.clip(np.asarray(x, float) / e, 0, 1)
@@ -160,7 +168,7 @@ def candidatos_transformacao(grupos, tipo):
     return cands
 
 
-def sugerir_transformacao(grupos, tipo):
+def sugerir_transformacao(grupos, tipo, escala=None):
     """
     Sugere transformação quando a normalidade/homogeneidade falham.
     Devolve (nome, funcao, inversa) ou (None, ...).
@@ -174,9 +182,9 @@ def sugerir_transformacao(grupos, tipo):
 
     if tipo == "proporcao":
         # arco-seno da raiz é clássico para proporções; logit é alternativa
-        if minimo < 0 or maximo > 100:
+        escala = _escala_prop(maximo, escala)
+        if minimo < 0 or maximo > escala:
             return None, None, None
-        escala = 100.0 if maximo > 1 else 1.0
 
         def asin(x):
             x = np.clip(np.asarray(x, float) / escala, 0, 1)
