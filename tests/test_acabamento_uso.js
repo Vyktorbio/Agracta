@@ -42,7 +42,7 @@ ok(c._bioJobRotulo(est, 'outra|x') === 'outra|x', 'chave desconhecida sai como e
 ok(/'ainda não calculada'/.test(app), '"Não calculado no fechamento" vira "ainda não calculada"');
 ok(/Recebido em '\+\s*esc\(isoToBR\(l\.recebidoEm\)/.test(app) && /validade '\+\(isoToBR\(l\.validade\)/.test(app), 'lote: datas em dd/mm/aaaa');
 ok(/APL registrada para a data ' \+ \(isoToBR\(ap\.data\)/.test(app), 'trilha nova da aplicação com data em BR');
-ok(/Ferramentas do mapa \(o botão de camadas\) → Editar quadras/.test(app) && !/toque em ☰ Menu → Editar quadras/.test(app), 'aviso de local criado aponta para Ferramentas do mapa');
+ok(/toque em Mapa \(barra de baixo\) → Editar quadras/.test(app) && !/toque em ☰ Menu → Editar quadras/.test(app), 'aviso de local criado aponta para Mapa (barra de baixo)');
 ok(/Não cria variáveis sozinho/.test(app), 'Tipo de estudo não promete o que não faz');
 
 console.log('\nResultados e dossiê');

@@ -306,7 +306,7 @@ function _unNome(v,tipo){
     /* Laboratório: o cartão dizia "24 parcelas" (são potes), "Cultura não
        informada" e não dizia qual laboratório. Nematologia é fila de amostras. */
     var lab=s.ambiente==='laboratorio', nem=lab&&s.labTipo==='Nematologia';
-    var linhas=[lab?(s.quadra+(s.labTipo?' · '+s.labTipo:'')):'',rotulo(s.local),cli,s.inicio?'Início em '+dataBR(s.inicio):''].filter(Boolean);
+    var linhas=[lab?(s.quadra+(s.labTipo?' · '+s.labTipo:'')):'',rotulo(s.local),cli,(function(){ /* Início real = 1ª aplicação registrada, como no dossiê; sem ela, a data planejada, dita como tal. Uso 6. */ var ds=lista(s.aplicacoes).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort(); return ds.length?'Início em '+dataBR(ds[0]):(s.inicio?'Início previsto em '+dataBR(s.inicio):''); })()].filter(Boolean);
     return '<article class="con-cartao">'+
       '<div class="con-cartao-faixa" style="--tom:'+tomDaCultura(s.cultura)+'">'+
         '<span class="con-cultura">'+e(rotulo(s.cultura)||(lab?('Laboratório'+(s.labTipo?' · '+s.labTipo:'')):'Cultura não informada'))+'</span>'+

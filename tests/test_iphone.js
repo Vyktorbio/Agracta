@@ -240,7 +240,8 @@ const ctx3={}; vm.createContext(ctx3); vm.runInContext('var T='+txt,ctx3);
 ok(/•••/.test(ctx3.T)&&/Compartilhar/.test(ctx3.T),'o Compartilhar do Safari atual fica atrás do •••');
 ok(/Adicionar à Tela de Início/.test(ctx3.T)&&/Abrir como App Web/.test(ctx3.T),'"Adicionar à Tela de Início" com "Abrir como App Web" ligado');
 ok(/7 dias/.test(ctx3.T)&&/separado do Safari/.test(ctx3.T),'e o porquê: a limpeza de 7 dias do Safari, e o app instalado guarda separado');
-ok(/if\(isiOS\(\)\)\{ alert\(INSTALAR_IOS_TXT\); return; \}/.test(pega(app,'installApp')),'installApp mostra esse texto no iPhone');
+/* Uso 6: o texto sai no painel do app (_avisoApp), não num alert() cortado. */
+ok(/if\(isiOS\(\)\)\{ _avisoApp\('Instalar no iPhone',INSTALAR_IOS_TXT/.test(pega(app,'installApp')),'installApp mostra esse texto no iPhone, no painel do app');
 
 /* ------------------------------------------------------------------ 9 --- */
 console.log('\n--- 9. A barra de baixo cresce com a área segura: nada flutua por cima dela ---');

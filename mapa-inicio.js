@@ -201,7 +201,20 @@
   if (typeof d.addEventListener === 'function') d.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     var abertas = folhasAbertas();
-    if (!abertas.length) return;
+    /* Sem folha aberta, o Esc fecha o painel flutuante de "Notas no mapa"
+       (ficava preso por cima das outras ferramentas). Uso 6. */
+    if (!abertas.length) {
+      /* O painel da quadra (#dOvl) é só leitura: Esc fecha, como o ×. Folhas com
+         edição (estudo, cadastro, evento) não fecham pelo Esc — perderiam o que
+         foi digitado. */
+      var dq = d.getElementById('dOvl');
+      if (dq && dq.classList.contains('open') && !d.querySelector('.sd-overlay.open,.se-overlay.open,dialog[open]') && typeof w.closeDetail === 'function') { w.closeDetail(); e.stopPropagation(); return; }
+      var cp = d.getElementById('climaPanel');
+      if (cp && cp.style.display === 'block' && typeof w.toggleClima === 'function') { w.toggleClima(); e.stopPropagation(); return; }
+      var nm = d.getElementById('notasMapaPanel');
+      if (nm && w.AgNotasLocal && typeof w.AgNotasLocal.fechar === 'function') { w.AgNotasLocal.fechar(); e.stopPropagation(); }
+      return;
+    }
     abertas.sort(function (a, b) { return (parseInt(w.getComputedStyle(b).zIndex, 10) || 0) - (parseInt(w.getComputedStyle(a).zIndex, 10) || 0); });
     abertas[0].style.display = 'none';
     e.stopPropagation();
