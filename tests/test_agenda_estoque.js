@@ -43,7 +43,7 @@ ctx.window=ctx; ctx.globalThis=ctx;
 ctx.AvaliacaoCore=require('../vendor/avaliacao-core');
 vm.createContext(ctx);
 vm.runInContext([
-  pega('pD'), pega('fD'), pega('fDIso'), pega('isoToBR'), pega('today0'), pega('addDays'),
+  pega('_nP'), pega('pD'), pega('fD'), pega('fDIso'), pega('isoToBR'), pega('today0'), pega('addDays'),
   pega('daysBetween'), pega('_avTemNota'), pega('_avRowKey'),
   pega('studyEventsV2'), pega('aplicacaoConsumos'),
   pega('_itemNumero'), pega('_loteImpacto'), pega('itemLoteSaldo'),
@@ -110,7 +110,7 @@ ctx.LOTES={l1:lote({eventos:[{tipo:'recebimento',quantidade:0,unidade:'L',impact
 eq(cod(ctx.estudoAvisosEstoque(estudo(),'Q1')), 'lote-sem-saldo', 'saldo zero avisa');
 ctx.LOTES={l1:lote({situacao:'encerrado'})};
 eq(cod(ctx.estudoAvisosEstoque(estudo(),'Q1')), 'lote-sem-saldo', 'encerrado também');
-ck(ctx.estudoAvisosEstoque(estudo(),'Q1')[0].texto.indexOf('aplicação')>=0,
+ck(ctx.estudoAvisosEstoque(estudo(),'Q1')[0].texto.search(/aplicaç(ão|ões)/)>=0,
    'e a frase liga o problema ao que ainda falta fazer');
 
 console.log('\n--- Estudo sem aplicação pendente não reclama ---');

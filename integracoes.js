@@ -1,6 +1,16 @@
 /* Interface de conhecimento. Consome o acervo já autenticado do Agracta.
  * Nenhuma leitura deste arquivo normaliza, salva ou migra um estudo.
  */
+/* Unidade escrita no nome da variável manda: "Percevejos/pano (nº)" é nº, não
+   "contagem" ("2,8 contagem" no dossiê). Escala fica fora: em modo índice o valor
+   guardado é o McKinney em %, e "(0–9)" é a faixa das notas, não a unidade do
+   resultado. Estudo grande, uso 5. */
+function _unNome(v,tipo){
+  if(tipo==='escala') return '';
+  var m=/\(([^()]{1,14})\)\s*$/.exec(String(v||'')); if(!m) return '';
+  var u=m[1].trim();
+  return /^\d/.test(u)?'':u;
+}
 (function(w){
   'use strict';
   var C=w.ConhecimentoCore, view=viewLimpa(), acervo=null, ultimoFoco=null;
@@ -113,7 +123,7 @@
         }
         var m=av.momento,momento=m&&C.numero(m.valor)!==null&&['HAT','DAT'].indexOf(m.unidade)>=0?n(C.numero(m.valor))+' '+m.unidade:'';
         out.resultados.push(Object.assign({},s,{avaliacao:av.id||'av-'+ai,tratamento:t.id,variavel:v,tipo:tipo,
-          unidade:cfg.unidade||(tipo==='escala'&&cfg.escalaModo==='nota'?'nota':(['pct','razao','escala'].indexOf(tipo)>=0?'%':'')),sentido:sentido,controle:ctrl,eficacia:met?met.metodo:'',testemunha:!!(testVar&&t.id===testVar.id),
+          unidade:cfg.unidade||_unNome(v,tipo)||(tipo==='escala'&&cfg.escalaModo==='nota'?'nota':(['pct','razao','escala'].indexOf(tipo)>=0?'%':'')),sentido:sentido,controle:ctrl,eficacia:met?met.metodo:'',testemunha:!!(testVar&&t.id===testVar.id),
           momento:momento,data:av.data||'',hora:av.hora||'',clima:clima(av.carimbo&&av.carimbo.clima),ndvi:av.carimbo&&av.carimbo.ndvi||null}));
       });});
     });

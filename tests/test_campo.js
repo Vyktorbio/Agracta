@@ -88,5 +88,7 @@ ok(/if\(window\._avColTipo==='numero' && !window\._avColSubTocado\) o\.sub=1;/.t
 
 /* Versões */
 const idx=rd('index.html'),sw=rd('sw.js');
-ok(/app\.js\?v=258/.test(idx)&&/app\.js\?v=258/.test(sw)&&/agracta-app-v418/.test(sw)&&/sw\.js\?v=418/.test(rd('pwa-update.js')),'versões');
+/* Versões amarradas entre si, não a um número: o número fixo quebrava a cada publicação. */
+(function(){var va=(idx.match(/app\.js\?v=(\d+)/)||[])[1],vc=(sw.match(/agracta-app-v(\d+)/)||[])[1];
+ok(va&&+va>=258&&sw.indexOf('app.js?v='+va)>=0&&vc&&+vc>=418&&rd('pwa-update.js').indexOf('sw.js?v='+vc)>=0,'versões');})();
 console.log('test_campo: '+n+' ok');

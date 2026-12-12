@@ -18,7 +18,7 @@ ok(/_bioSolicitado\[key\]===sig && !estudoFinalizado\(study\)[\s\S]{0,260}_bioes
 
 /* Avaliação com data futura */
 ok(/function saveAvaliacao[\s\S]{0,6000}\(no futuro\)\.\\n\\nAvaliação salva é leitura feita/.test(app),'salvar avaliação no futuro pergunta');
-ok(/avaliação\(ões\) com leitura lançada e data futura/.test(app),'integridade aponta avaliação lida no futuro');
+ok(/_nP\(_avFut,'avaliação','avaliações'\)\+' com leitura lançada e data futura/.test(app),'integridade aponta avaliação lida no futuro');
 
 /* Excluir estudo segue o papel, como Aprovar e Finalizar */
 const sd=fn(app,'_sdExcluirEstudoHtml');

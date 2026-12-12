@@ -49,7 +49,7 @@ ok(st.avaliacoes.length === 1 && c.editingAvId === 'A1', 'a gravação automáti
 c.saveAvaliacao();
 let e = ultima(st);
 ok(e.action === 'Registro de Avaliação', 'continua "Registro de Avaliação", não "Edição" (era: Edição)');
-ok(/4 valor\(es\) lançado\(s\)/.test(e.details), 'diz quantos valores foram lançados: ' + e.details);
+ok(/4 valores lançados/.test(e.details), 'diz quantos valores foram lançados: ' + e.details);
 ok(!/Nenhuma alteração/.test(e.details), 'não diz "Nenhuma alteração de conteúdo"');
 ok(st.avaliacoes.length === 1, 'salvar não duplica a avaliação');
 ok(c._avBase === null, 'base consumida ao salvar');

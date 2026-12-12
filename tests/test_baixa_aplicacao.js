@@ -61,7 +61,7 @@ vm.runInContext([
   'function ensureItens(){ return ITENS; }',
   'function _touchItem(id){ ITENS_TS[id]=Date.now(); }',
   'function uid(){ return "s"+(Math.random().toString(36).slice(2,10)); }',
-  pega('normStr'), pega('itemPorId'), pega('itemLotes'), pega('itemLotePorId'),
+  pega('_nP'), pega('normStr'), pega('itemPorId'), pega('itemLotes'), pega('itemLotePorId'),
   pega('_itemNumero'), pega('_loteImpacto'), pega('itemLoteSaldo'),
   pega('_loteEventoMontar'), pega('itemLoteEvento'),
   pega('_consumoNucleo'), pega('aplicacaoConsumos'), pega('_consumoLotesDoEstudo'),

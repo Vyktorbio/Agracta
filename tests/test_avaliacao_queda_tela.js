@@ -47,7 +47,7 @@ const rows = [{ key: 'T1R1', tratId: 'T1', rep: 1, label: 'T1A', campo: '1A', re
 w._avStudy = () => w.st; w._avRowsForStudy = () => rows;
 let gravacoes = 0; w._avPersistNow = () => { gravacoes++; }; const avisos = []; w._avAviso = (m) => avisos.push(m); w._stxToast = () => {};
 w.AvaliacaoCore = require('../vendor/avaliacao-core.js');
-['_avDerSuf', '_avNota', '_avCellHtml', '_avFichaHtml', 'renderAvGrid', '_avAutoRows', '_avAutoSteps', '_avStepVal', '_avAutoState', 'renderAvAutoBox',
+['_nP', '_avDerSuf', '_avNota', '_avCellHtml', '_avFichaHtml', 'renderAvGrid', '_avAutoRows', '_avAutoSteps', '_avStepVal', '_avAutoState', 'renderAvAutoBox',
  '_avRefAtual', '_avComoAvaliacao', '_avAcumula', '_avFmtNum', 'avAcumulaCol', '_avMarcarQuedas', 'avTriagemImediata',
  '_avGradeAberta', '_avDuplaAberta', 'avForenseCompletaAgendar', '_avFcResumo', 'avForenseCompletaPintar', 'avForenseCompletaStatus'].forEach((x) => w.eval(fn(x)));
 /* o motor, de mentira: a grade só PEDE e MOSTRA */
@@ -117,7 +117,7 @@ const triagem = () => d.getElementById('avForenseLive').textContent.replace(/\s+
   w._bioAutoCache['Q1|S1'] = { sig: 'sigA', status: 'ready', results: { '__forense__|Severidade': { ok: true, veredito: { flags: 1, watches: 0, cobertura_suficiente: true },
     achados: [{ nome: 'Duplicatas', severidade: 'flag', leitura: '3 pares idênticos' }, { nome: 'Dígito final', severidade: 'na', leitura: 'inconclusivo' }] } } };
   w.avForenseCompletaPintar();
-  ok(/Severidade \(2 avaliações\): 1 sinal\(is\) forte\(s\) — Duplicatas — 3 pares idênticos/.test(triagem()), 'o resultado do motor aparece na grade: ' + triagem().slice(-220));
+  ok(/Severidade \(2 avaliações\): 1 sinal forte — Duplicatas — 3 pares idênticos/.test(triagem()), 'o resultado do motor aparece na grade: ' + triagem().slice(-220));
   ok(!/Dígito final/.test(triagem()), 'teste inconclusivo não entra na lista curta');
   /* dado novo: a assinatura muda; o resultado velho fica, marcado, até o novo chegar */
   sig = 'sigB'; w._bioAutoCache['Q1|S1'] = { sig: 'sigB', status: 'loading', results: {} };
