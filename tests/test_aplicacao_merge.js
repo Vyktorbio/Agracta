@@ -38,6 +38,7 @@ function pegaVar(nome){
 var ctx = { JSON:JSON, Object:Object, Array:Array, String:String, console:console };
 vm.createContext(ctx);
 vm.runInContext([pegaVar('APL_REGISTROS'), pega('_aplChave'),
+                 pega('_mergeCarimbo'), pega('_mescla2'),
                  pega('_mergeMemorias'), pega('_mergeAplicacao')].join('\n'), ctx);
 
 var f = 0, p = 0;
@@ -120,11 +121,16 @@ ctx._mergeAplicacao(A, B);
 eq(JSON.stringify(B), antes, 'o lado vencedor volta intacto');
 eq(JSON.stringify(A), '{"id":"a","_ts":1,"inicio":{"hora":"07:00"}}', 'e o perdedor também');
 
-console.log('\n--- Empate e ausência de carimbo: o local vence, como sempre foi ---');
+console.log('\n--- Empate e ausência de carimbo: a NUVEM vence, igual nos dois aparelhos ---');
+/* Antes o local vencia o empate: cada aparelho ficava com o SEU lado e os dois
+   regravavam um por cima do outro sem fim (consumo de cota). Agora o desempate
+   é o mesmo dos dois lados, e o que só um lado tem não se perde. */
 var e1 = ctx._mergeAplicacao({id:'a', _ts:5, obs:'local'}, {id:'a', _ts:5, obs:'nuvem'});
-eq(e1.obs, 'local', 'empate no carimbo: o local vence (comportamento antigo, preservado)');
+eq(e1.obs, 'nuvem', 'empate no carimbo: a nuvem vence (mesmo resultado nos dois aparelhos)');
 var e2 = ctx._mergeAplicacao({id:'a', obs:'local'}, {id:'a', obs:'nuvem'});
-eq(e2.obs, 'local', 'sem carimbo nenhum, idem');
+eq(e2.obs, 'nuvem', 'sem carimbo nenhum, idem');
+var e4 = ctx._mergeAplicacao({id:'a', _ts:5, obs:'local', hora:'07:00'}, {id:'a', _ts:5, obs:'nuvem'});
+eq(e4.hora, '07:00', 'no empate, o campo que só um lado tem não se perde');
 var e3 = ctx._mergeAplicacao({id:'a', obs:'local'}, {id:'a', _ts:9, obs:'nuvem'});
 eq(e3.obs, 'nuvem', 'com carimbo só de um lado, esse lado vence');
 

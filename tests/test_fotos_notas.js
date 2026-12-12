@@ -65,7 +65,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
     _currentNoteCoords:{lat:-22,lng:-47},_tempPhotoBase64:FOTO,
     NOTAS_CAMPO:[],_delNotas:{}};
   ctx.window=ctx;ctx.ensureNotas=function(){};
-  vm.createContext(ctx);
+  vm.createContext(ctx); require("./_agora_ts.js")(vm, ctx);
   ['_fotosNotasStore','_fotoNota','_nomeFotoNota','_fotoNotaGuardar','_fotosNotasVerificar','saveNoteForm'].forEach(f=>vm.runInContext(pega(f),ctx));
   vm.runInContext("var _FOTO_NOTA={}, _fotosNotasPronto=false, _fotosNotasRodando=false, _fotosNotasBanco=null;",ctx);
 

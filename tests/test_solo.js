@@ -78,7 +78,7 @@ var ctx={
          LAB:{tipo:'lab',ponto:[-22.6,-47.5],estudos:[]} }
 };
 ctx.window=ctx; ctx.globalThis=ctx;
-vm.createContext(ctx);
+vm.createContext(ctx); require("./_agora_ts.js")(vm, ctx);
 
 var fontes=['soloDaQuadra','soloObservado','_soloGeom','_soloChaveCoord','_soloLerCache',
   '_soloGravarCache','_soloGravar','consultarSolo','soloAtualizar','soloRevisar',

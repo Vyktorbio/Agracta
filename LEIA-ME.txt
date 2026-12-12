@@ -1,3 +1,18 @@
+AGRACTA — COTA DO FIREBASE: SINCRONIZACAO QUE PARA DE REGRAVAR (CANDIDATA)     12/12/2026
+REVISAO DE CODIGO (CLAUDE DUET), LOTE 1 DE 4: LEITURAS E ESCRITAS QUE GASTAVAM A COTA
+
+O QUE MUDOU
+- Laco de gravacao entre dois aparelhos: GPS, clima, NDVI e rubrica eram gravados na avaliacao/aplicacao sem atualizar o carimbo de hora (_ts). Com o carimbo empatado, cada aparelho ficava com a SUA copia, regravava, o outro fazia o mesmo — sem fim, consumindo leitura e escrita. Agora o carimbo e atualizado, o GPS/clima/NDVI/rubrica se juntam campo a campo (nada se perde) e, no empate, os dois aparelhos escolhem o mesmo lado (a nuvem), sem apagar campo que so um lado tem. Vale para avaliacao, aplicacao, estudo e nota.
+- Hora da mescla: o carimbo usa a hora do servidor (o desvio que o controle de horario ja mede). Um celular com o relogio adiantado nao vence mais uma correcao feita depois em outro aparelho. Vale tambem para mapa, nomes, locais e exclusoes.
+- Trilha formal: cada abertura da tela de um estudo baixava TODOS os eventos de todos os estudos. Agora le so o que chegou depois da ultima leitura (com 10 min de folga) e a tela pede no maximo uma rodada a cada 2 min. Aparelho novo ou base limpa le tudo uma vez.
+- Biblioteca de randomizacoes: a copia local vencia mesmo sendo mais velha, e uma randomizacao excluida voltava no proximo sync. Agora vence a edicao mais nova e a exclusao vale em todos os aparelhos.
+- Controle de horario: cada login refazia a assinatura do cadastro do membro (releitura) e somava mais um ouvinte de volta ao app. Agora uma assinatura por login e um ouvinte so.
+- Administrador: a lista de tecnicos era conferida contra a colecao inteira de membros a cada sync; agora uma vez por sessao, ou quando a lista muda.
+
+VERIFICADO
+- Simulacao de dois aparelhos e a nuvem: antes 12 regravacoes em 12 sincronizacoes; agora para na primeira e os tres ficam iguais (tests/test_mescla_convergente.js).
+- Leitura incremental dos eventos com 300 eventos antigos: le so o novo e a folga (tests/test_eventos_nuvem.js); um login repetido assina o cadastro uma vez (tests/test_acesso_ouvintes.js).
+
 AGRACTA — ESTATISTICA COMPLETA E CROQUI: COLUNAS CERTAS, SATELITE SEM LACO (CANDIDATA)     12/12/2026
 USO DA ESTATISTICA COMPLETA (GERAL, TEMPO, VALIDACAO, FORENSE) E DO CROQUI DAS QUADRAS
 

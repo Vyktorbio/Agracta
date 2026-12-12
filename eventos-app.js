@@ -369,11 +369,41 @@
       });
     });
   }
+  /* LEITURA INCREMENTAL. Antes cada rodada baixava a coleção INTEIRA (todos
+     os eventos de todos os estudos), e a tela da trilha pedia uma rodada a cada
+     abertura: a cota de leitura ia embora com o tempo de uso. Agora o aparelho
+     guarda até onde já leu (`recebidoEm`, a hora do servidor) e pede só o que
+     chegou depois — com 10 min de folga; o merge descarta o repetido. Sem
+     cursor, ou com a base local vazia (aparelho novo, dados limpos), lê tudo. */
+  var CHAVE_CURSOR = 'agracta-eventos-cursor:', FOLGA_MS = 600000;
+  function cursorLer(n) {
+    var s = ls(); try { var v = s && Number(s.getItem(CHAVE_CURSOR + n.email)); return isFinite(v) && v > 0 ? v : 0; } catch (e) { return 0; }
+  }
+  function cursorGravar(n, ms) {
+    var s = ls(); try { if (s && ms > cursorLer(n)) s.setItem(CHAVE_CURSOR + n.email, String(ms)); } catch (e) {}
+  }
+  function msDe(t) {
+    try { if (t && typeof t.toMillis === 'function') return t.toMillis(); } catch (e) {}
+    if (typeof t === 'number') return t;
+    return (t && typeof t.seconds === 'number') ? t.seconds * 1000 : 0;
+  }
+  function consulta(n) {
+    var cur = cursorLer(n);
+    var col = n.db.collection(COLECAO);
+    if (!cur) return Promise.resolve(col);
+    return enfileirar(lerFichas).then(function (fs) {
+      if (!fs.length) return col;
+      var T = n.fb.firestore.Timestamp;
+      var desde = Math.max(0, cur - FOLGA_MS);
+      return col.where('recebidoEm', '>', T ? T.fromMillis(desde) : new Date(desde)).orderBy('recebidoEm');
+    }, function () { return col; });
+  }
   function receber(n) {
-    return comLimite(n.db.collection(COLECAO).get()).then(function (snap) {
-      var porEstudo = {}, rej = 0;
+    return consulta(n).then(function (q) { return comLimite(q.get()); }).then(function (snap) {
+      var porEstudo = {}, rej = 0, maior = 0;
       snap.forEach(function (d) {
         var dd = d.data(), ev = eventoDaNuvem(d.id, dd);
+        var t = msDe(dd && dd.recebidoEm); if (t > maior) maior = t;
         if (!ev) { rej++; return; }
         (porEstudo[dd.estudo] = porEstudo[dd.estudo] || []).push(ev);
       });
@@ -389,6 +419,7 @@
           });
         }));
       }).then(function (ns) {
+        if (maior) cursorGravar(n, maior);
         _estado.ultimaLeitura = new Date().toISOString();
         return ns.reduce(function (a, b) { return a + b; }, 0);
       });

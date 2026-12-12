@@ -62,7 +62,7 @@ var ctx={
   openStudyDetail:function(){}
 };
 ctx.window=ctx; ctx.globalThis=ctx;
-vm.createContext(ctx);
+vm.createContext(ctx); require("./_agora_ts.js")(vm, ctx);
 vm.runInContext([
   'var _janelaSeq=0, _janelaEstado={};',
   pega('janelaAplicacaoAnterior'), pega('janelaDaAvaliacao'), pega('_janelaChave'),

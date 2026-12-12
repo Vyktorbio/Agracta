@@ -23,7 +23,7 @@ function pega(nome){
   return src.slice(i,j);
 }
 const ctx={};vm.createContext(ctx);
-['_vivoTomb','_mergeById','_mergeTombs','_mergeTrilha','_mergeAplicacao','_mergeMemorias','_mergeAval','_mergeCondInicial','_estadoFechamentoPelaTrilha','_mergeStudy'].forEach(n=>vm.runInContext(pega(n),ctx));
+['_mergeCarimbo','_mescla2','_vivoTomb','_mergeById','_mergeTombs','_mergeTrilha','_mergeAplicacao','_mergeMemorias','_mergeAval','_mergeCondInicial','_estadoFechamentoPelaTrilha','_mergeStudy'].forEach(n=>vm.runInContext(pega(n),ctx));
 ['avDupla','avAvaliadores','avConsolidar','_avNum'].forEach(n=>vm.runInContext(pega(n),ctx));
 vm.runInContext("var APL_REGISTROS=[];var AV_AVALIADORES=['A','B'];",ctx);
 

@@ -66,7 +66,7 @@ var ctx={
   estudoFinalizado:function(st){ return !!st.finalizado; }
 };
 ctx.window=ctx; ctx.globalThis=ctx;
-vm.createContext(ctx);
+vm.createContext(ctx); require("./_agora_ts.js")(vm, ctx);
 
 /* O estudo em teste vive fora do vm e é devolvido por _calcStudy. */
 var ESTUDO={

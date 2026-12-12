@@ -70,7 +70,7 @@ ok(C.reancorar(Object.assign(est(),{avalMomentos:'2, 12, 24'}),'2026-09-05')===n
 /* o gerador do app respeita o deslocamento (senão salvar o estudo recriaria as datas antigas) */
 const src=fs.readFileSync('app.js','utf8');
 function pega(nome){ const i=src.indexOf('function '+nome+'('); let j=src.indexOf('{',i),d=0; for(;j<src.length;j++){ if(src[j]==='{')d++; else if(src[j]==='}'){ d--; if(!d) break; } } return src.slice(i,j+1); }
-const ctx={};vm.createContext(ctx);
+const ctx={};vm.createContext(ctx);require("./_agora_ts.js")(vm,ctx);
 vm.runInContext(pega('_isoShift')+pega('_parseMomentos')+pega('_gerarAvalMomentos')+pega('gerarAvaliacoesAuto'),ctx);
 const e3=est();e3.avaliacoes=[];e3.avalDeslocamento=3;
 ctx.gerarAvaliacoesAuto(e3);
