@@ -633,7 +633,18 @@
       var de=localStorage.getItem(PENDENTE_DE_KEY)||'',eu=String((user&&user.email)||'').toLowerCase();
       if(!de)return;
       if(de===eu){localStorage.removeItem(PENDENTE_DE_KEY);return;}
-      if(typeof _stxToast==='function')_stxToast('Este aparelho tem alterações de '+de+' que não subiram. Elas vão subir agora, registradas em seu nome.');
+      /* As regras só aceitam histórico em nome de quem está logado, então não
+         há como enviar "em nome de" quem saiu. Quem entrou decide: enviar em
+         seu nome, ou deixar de fora (uma cópia de segurança guarda o que era
+         do outro, e o aparelho fica com o que está na nuvem). */
+      var enviar=typeof window.confirm!=='function'||window.confirm(
+        'Este aparelho tem alterações de '+de+' que ainda não subiram para a nuvem.\n\n'+
+        'OK: enviar agora, registradas em SEU nome.\n'+
+        'Cancelar: não enviar. Uma cópia de segurança guarda essas alterações e o aparelho fica com o que está na nuvem.');
+      if(!enviar){
+        FB.descartarAlheio=de;
+        try{if(typeof window.safetyBackup==='function')window.safetyBackup('alterações de '+de+' não enviadas');}catch(_e){}
+      }else if(typeof _stxToast==='function')_stxToast('As alterações de '+de+' vão subir em seu nome.');
       localStorage.removeItem(PENDENTE_DE_KEY);
     }catch(_e){}
   }
@@ -679,6 +690,9 @@
       flat.itens[docId(id)]=clean({id:id,value:st.itens[id],ts:(st.itensts||{})[id]||0});
     });
     Object.keys(st.locais||{}).forEach(function(id){
+      /* "Local principal" que o app criou sozinho e ninguém usou: fica no aparelho. */
+      var Lv=st.locais[id];
+      if(Lv&&Lv._auto&&!((st.locaists||{})[id])&&!Object.keys(st.qlocal||{}).some(function(q){return st.qlocal[q]===id;}))return;
       flat.locais[docId(id)]=clean({id:id,value:st.locais[id],ts:(st.locaists||{})[id]||0});
     });
     Object.keys(st.data||{}).forEach(function(qid){
@@ -1688,7 +1702,9 @@
       window._agractaLeituraOk=Date.now();
       FB.recusaTentada=0;
       var current=stateForCommit();
-      var merged=(typeof cloudMerge==='function')?cloudMerge(current,r.state):r.state;
+      /* Quem entrou recusou enviar a pendência de outra pessoa: vale a nuvem. */
+      var semAlheio=!!FB.descartarAlheio;FB.descartarAlheio=null;
+      var merged=(!semAlheio&&typeof cloudMerge==='function')?cloudMerge(current,r.state):r.state;
       merged.rev=r.meta.rev||0;
       var changed=!sameWritable(splitState(merged),r.flat);
       setUnsavedChanges(false);cloudApply(merged);setUnsavedChanges(changed||FB.pushing);

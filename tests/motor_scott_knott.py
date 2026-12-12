@@ -16,6 +16,13 @@ assert L['A'] == L['B'] and L['F'] == L['G'] == L['H'], L
 assert len({L['A'], L['C'], L['D'], L['E'], L['F']}) == 5, L
 assert L['A'] != L['E'], 'tratamentos 10 e 36 não podem dividir a letra'
 
+# Caso do relatório rodando (Duet): médias 10; 10,5; 16; 16,5; 60; 61, QMRes 2,
+# r 4, DBC com 6 tratamentos (gl 15). O antigo dava 2 grupos e juntava T1 a T4.
+r = scott_knott({'T1': 10, 'T2': 10.5, 'T3': 16, 'T4': 16.5, 'T5': 60, 'T6': 61}, 4, 2., 15)
+assert r['n_grupos'] == 3, r
+L = r['letras']
+assert L['T1'] == L['T2'] != L['T3'] == L['T4'] != L['T5'] == L['T6'], L
+
 # Fixture de tests/test_estatistica_efeito.js: o SK juntava T2 e T3, que o
 # Tukey do mesmo relatório separa com p = 0,007.
 r = scott_knott({'T2': 32.5494, 'T3': 26.0048, 'T4': 39.8176, 'Test': 42.1593}, 4, 4.31967, 9, maior_melhor=False)
