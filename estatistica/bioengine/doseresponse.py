@@ -451,8 +451,9 @@ def analisar_dose_resposta(dose, y, n, controle_mort=None, log_dose=True,
     parciais = sum(1 for t in tabela if not t["testemunha"] and t["prop_obs"] is not None
                    and 0 < t["prop_obs"] < 1)
     if parciais < 2:
-        avisos.append("Só %d dose(s) com resposta parcial (entre 0 e 100%%): a curva se apoia nas doses "
-                      "extremas. Inclua doses que matem entre 10%% e 90%% (Robertson et al., 2007)." % parciais)
+        avisos.append("Só %d %s com resposta parcial (entre 0 e 100%%): a curva se apoia nas doses "
+                      "extremas. Inclua doses que matem entre 10%% e 90%% (Robertson et al., 2007)."
+                      % (parciais, "dose" if parciais == 1 else "doses"))
     faixa = (float(d.min()), float(d.max()))
     cl50 = next((l for l in letais if abs(l["p"] - 0.5) < 1e-9), None)
     if cl50 and not faixa[0] <= cl50["dose"] <= faixa[1]:

@@ -601,6 +601,18 @@ function tetoEixo(maximo, passo, sempreCem){
   if(LIM_VAR != null || sempreCem) t = Math.min(100, t);
   return t;
 }
+/* Passo "redondo" das marcas do eixo: 1, 2, 5, 10, 20, 50… — o menor que cabe
+   em até 10 divisões. Com dez divisões fixas, um teto de 85 dava marcas em
+   8,5 · 17 · 25,5 (uso 7). Agora o teto sobe até o múltiplo do passo (85 → 90)
+   e as marcas saem 0, 10, 20… */
+function passoEixo(m){
+  m = Number(m) || 0; if(m <= 0) return 1;
+  for(let k = -3; k < 9; k++) for(const c of [1, 2, 5]){
+    const p = c * Math.pow(10, k);
+    if(Math.ceil(m / p - 1e-9) <= 10) return p;
+  }
+  return m / 10;
+}
 /* CAMPO ou BANCADA, dito pelo payload. A folha vinha adivinhando o mundo pelo
    sentido da variável — e por isso um bioensaio de mortalidade saía intitulado
    "curva de progresso da doença". Na bancada não existe área abaixo da curva,
@@ -820,7 +832,7 @@ const _VEN = {
    Antes isso dependia do contexto e do sentido, então uma variável chamada
    "Mortalidade" numa quadra não marcada como laboratório, ou com o sentido mal
    cadastrado, saía como "Severidade". O nome dela já dizia tudo. */
-const _MEDIDAS = /dano|ataque|plantas com|lagartas?\b|ovos|ninfas?|adultos|larvas?|infesta|mortalidad|mortos|morte|sobreviv|efic[áa]cia|controle|incid[êe]ncia|infesta[çc][ãa]o|desfolha|fitotox|seletivid|germina|produtiv|stand|inibi[çc][ãa]o|crescimento|di[âa]metro|esporula|n[ºo°]?\s*de\s|n[úu]mero de|peso|nota|severidad|sever/i;
+const _MEDIDAS = /\(n[ºo°]\)|\/(?:pano|planta|ponteiro|folha|armadilha|m\b|m²|m2)|contagem|percevej|pulg[õo]|[áa]caros?\b|tripes|moscas?\b|insetos|indiv[íi]duos|dano|ataque|plantas com|lagartas?\b|ovos|ninfas?|adultos|larvas?|infesta|mortalidad|mortos|morte|sobreviv|efic[áa]cia|controle|incid[êe]ncia|infesta[çc][ãa]o|desfolha|fitotox|seletivid|germina|produtiv|stand|inibi[çc][ãa]o|crescimento|di[âa]metro|esporula|n[ºo°]?\s*de\s|n[úu]mero de|peso|nota|severidad|sever/i;
 const _EH_MEDIDA = _MEDIDAS.test(_VNOME);
 /* "Progresso da DOENÇA" só cabe quando a figura é mesmo de doença: quando a
    variável nomeia o patógeno/alvo, ou quando a medida é de doença (severidade,
@@ -832,6 +844,11 @@ const MED = (_VNOME && (_EH_MEDIDA || LAB || SENT === 'maior'))
   ? { pt:_cap1(_VNOME), en:(_VEN[_VNOME.toLowerCase()] || _cap1(_VNOME)) }
   : { pt:"Severidade", en:"Severity" };
 const MEDl = { pt: MED.pt.toLowerCase(), en: MED.en.toLowerCase() };
+/* "(%)" só quando a variável É percentual (ou índice de escala, 0–100). Uma
+   contagem — "Percevejos/pano (nº)" — saía com o eixo "Severidade (%)" (uso 7):
+   a unidade, quando existe, já vem no nome que o usuário deu. */
+const PCT_VAR = (LIM_VAR != null);
+const USUF = PCT_VAR ? " (%)" : "";
 /* O sufixo " de <alvo>" só entra quando alvo e medida são coisas diferentes —
    "Severidade de Mancha angular". Na bancada eles são o MESMO texto, e o
    sufixo produziria "Mortalidade média de Mortalidade". */
@@ -861,13 +878,13 @@ const APLREF = REFDAA === 'avaliacao' ? { pt:"da 1ª avaliação",     en:"the f
 const L = {
  pt:{efic:"Eficácia de controle (%)", trat:"Tratamento", produto:"Produto comercial",
      dose:"Dose (L ou kg/ha)", doseBase:"Dose", gia:"g i.a./ha", caldaP:"Calda/parcela (mL)", prodP:"Produto/parcela (mL)",
-     apl:"Aplicações", avaliacoes:`Avaliações — ${MEDl.pt} média (%)`,
+     apl:"Aplicações", avaliacoes:`Avaliações — ${MEDl.pt} média${USUF}`,
      nApl:"#", dataL:"Data", estadio:"Estádio", vol:"Volume (L/ha)", temp:"T (°C)", ur:"UR (%)", vento:"Vento (km/h)", bico:"Ponta",
      aacpd:"AACPD", eficC:"Efic. (%)", grupo:"Tukey",
      anova:"Análise de variância — √(AACPD)", fv:"Fonte de variação", gl:"GL", sq:"SQ", qm:"QM", f:"F", p:"p",
      blocos:"Blocos", residuo:"Resíduo", total:"Total",
      rodapeStat:(cv,dms)=>`Tukey (α = 0,05) sobre √(AACPD); médias na escala original. CV = ${cv}% · DMS = ${dms} · ${NB} blocos ao acaso`,
-     patamar:"patamar comercial", testemNota:m=>`Testemunha: AACPD ${m} · ${MEDl.pt} final ${fmt(mSEV[iTest][ULTAV],1)}%`,
+     patamar:"patamar comercial", testemNota:m=>`Testemunha: AACPD ${m} · ${MEDl.pt} final ${fmt(mSEV[iTest][ULTAV],1)}${PCT_VAR?"%":""}`,
      medias:"Médias seguidas da mesma letra não diferem entre si.",
      anovaAusente:"Análise de variância — não calculada", semRep:"uma parcela por tratamento, sem repetição",
      semGrupo:"Sem agrupamento de médias: não há teste estatístico (o motivo está abaixo).",
@@ -876,7 +893,7 @@ const L = {
         mortalidade no tempo". "Progresso da doença" é figura de campo. */
      tituloSev:(_EH_DOENCA ? `Curva de progresso da doença`
                            : `Curva de ${MEDl.pt} no tempo`),
-     eixoSev:`${MED.pt} (%)`, eixoDAA:`Dias depois ${APLREF.pt}`,
+     eixoSev:`${MED.pt}${USUF}`, eixoDAA:`Dias depois ${APLREF.pt}`,
      /* Uma repetição: o ponto É a parcela — "média de 1 blocos ± erro padrão"
         seria erro de revisão, e faria a figura parecer replicada. */
      notaSev:(SEM_REP
@@ -923,19 +940,19 @@ const L = {
      geradoPor:"Gerado por", em:"em", ref:"Delineamento", dbc:"blocos ao acaso", parc:"parcela"},
  en:{efic:"Control efficacy (%)", trat:"Treatment", produto:"Commercial product",
      dose:"Rate (L or kg/ha)", doseBase:"Rate", gia:"g a.i./ha", caldaP:"Spray mix/plot (mL)", prodP:"Product/plot (mL)",
-     apl:"Applications", avaliacoes:`Assessments — mean ${MEDl.en} (%)`,
+     apl:"Applications", avaliacoes:`Assessments — mean ${MEDl.en}${USUF}`,
      nApl:"#", dataL:"Date", estadio:"Growth stage", vol:"Volume (L/ha)", temp:"T (°C)", ur:"RH (%)", vento:"Wind (km/h)", bico:"Nozzle",
      aacpd:"AUDPC", eficC:"Efficacy (%)", grupo:"Tukey",
      anova:"Analysis of variance — √(AUDPC)", fv:"Source of variation", gl:"df", sq:"SS", qm:"MS", f:"F", p:"p",
      blocos:"Blocks", residuo:"Residual", total:"Total",
      rodapeStat:(cv,dms)=>`Tukey (α = 0.05) on √(AUDPC); means on the original scale. CV = ${cv}% · HSD = ${dms} · randomised complete block, ${NB} blocks`,
-     patamar:"commercial threshold", testemNota:m=>`Untreated check: AUDPC ${m} · final ${MEDl.en} ${fmt(mSEV[iTest][ULTAV],1)}%`,
+     patamar:"commercial threshold", testemNota:m=>`Untreated check: AUDPC ${m} · final ${MEDl.en} ${fmt(mSEV[iTest][ULTAV],1)}${PCT_VAR?"%":""}`,
      medias:"Means followed by the same letter do not differ.",
      anovaAusente:"Analysis of variance — not computed", semRep:"one plot per treatment, unreplicated",
      semGrupo:"No mean grouping: there is no statistical test (the reason is below).",
      tituloEfic:`${SENT==='maior'?"Control efficacy (Abbott's corrected mortality)":'Control efficacy based on AUDPC'}`, tituloTab:"Results by treatment",
      tituloSev:(_EH_DOENCA ? `Disease progress curve` : `${_cap1(MEDl.en)} over time`),
-     eixoSev:`${MED.en} (%)`, eixoDAA:`Days after ${APLREF.en}`,
+     eixoSev:`${MED.en}${USUF}`, eixoDAA:`Days after ${APLREF.en}`,
      notaSev:(SEM_REP
        ? (LAB ? `One replicate per treatment: each point is the recorded value, no error bars.`
               : EM_FAIXA ? `One strip per treatment: each point is the mean of ${nTrecos(false)} subsamples, no error bars. The shaded area under each curve is the AUDPC.`
@@ -1765,7 +1782,7 @@ function secRanking(x, y, w, alt){
   for(let i=0;i<=5;i++){
     const v = topoX*i/5, gx = px(v);
     s += `<line x1="${gx.toFixed(1)}" y1="${topo}" x2="${gx.toFixed(1)}" y2="${base}" stroke="${i?'#EEEEEE':'#BBBBBB'}" stroke-width="${i?0.8:1}"/>`;
-    s += txt(gx, base+15, fmtEixo(v)+"%", {t:10, a:"middle", c:"#7a857f"});
+    s += txt(gx, base+15, fmtEixo(v)+((efic||PCT_VAR)?"%":""), {t:10, a:"middle", c:"#7a857f"});
   }
   linhas.forEach((o, k)=>{
     const yy = topo + k*rowH, h = Math.max(6, rowH-9);
@@ -1866,11 +1883,12 @@ function secBarras(x, y, w, alt){
     if(se.medida != null){ const e = meiaBarra(g, se.medida); if(e) vals.push(v + e); }
   }));
   const maximo = vals.length ? Math.max(...vals) : 0;
-  const topoY = tetoEixo(maximo, 5);
+  const topoY = tetoEixo(maximo, passoEixo(maximo));
+  const nDiv = Math.max(1, Math.round(topoY / passoEixo(topoY)));
   const py = v => base - (Math.min(v, topoY)/topoY) * (base - topo0);
 
-  for(let i=0;i<=10;i++){
-    const v = topoY*i/10, yy = py(v);
+  for(let i=0;i<=nDiv;i++){
+    const v = topoY*i/nDiv, yy = py(v);
     if(B.grade) s += `<line x1="${esq}" y1="${yy.toFixed(1)}" x2="${dir}" y2="${yy.toFixed(1)}" stroke="#DDDDDD" stroke-width="0.8"/>`;
     s += txt(esq-8, yy+4, fmtEixo(v), {t:11, a:"end", c:"#555555"});
   }
@@ -1883,8 +1901,8 @@ function secBarras(x, y, w, alt){
     const rot = B.serie === "efic"
       ? (estado.idioma==="pt" ? "Eficácia de controle (%)" : "Control efficacy (%)")
       : B.serie === "ambos"
-      ? (estado.idioma==="pt" ? `${MED.pt} e eficácia (%)` : `${MED.en} and efficacy (%)`)
-      : (t().eixoSev || (estado.idioma==="pt"?`${MED.pt} (%)`:`${MED.en} (%)`));
+      ? (estado.idioma==="pt" ? `${MED.pt}${USUF} e eficácia (%)` : `${MED.en}${USUF} and efficacy (%)`)
+      : (t().eixoSev || (estado.idioma==="pt"?`${MED.pt}${USUF}`:`${MED.en}${USUF}`));
     s += `<g transform="translate(${x+14},${(topo0+base)/2}) rotate(-90)">`
        + txt(0, 0, rot, {t:12, a:"middle", c:"#444444"}) + `</g>`;
   }
@@ -2001,12 +2019,13 @@ function secPlantec(x, y, w, alt){
   /* respeita a escala escolhida no painel, igual às outras folhas — sem isto o
      eixo desta ia a 105 enquanto o das barras ia a 100, e duas figuras do mesmo
      relatório não podiam ser comparadas lado a lado */
-  const topoY = tetoEixo(maximo, 5);
+  const topoY = tetoEixo(maximo, passoEixo(maximo));
+  const nDiv = Math.max(1, Math.round(topoY / passoEixo(topoY)));
   const py = v => base - (Math.min(v, topoY)/topoY) * (base - topo0);
 
   /* grade e eixo Y */
-  for(let i=0;i<=10;i++){
-    const v = topoY*i/10, yy = py(v);
+  for(let i=0;i<=nDiv;i++){
+    const v = topoY*i/nDiv, yy = py(v);
     if(P.grade) s += `<line x1="${esq}" y1="${yy.toFixed(1)}" x2="${dir}" y2="${yy.toFixed(1)}" stroke="#DDDDDD" stroke-width="0.8"/>`;
     s += txt(esq-8, yy+4, fmtEixo(v), {t:11, a:"end", c:"#555555"});
   }
@@ -2014,7 +2033,7 @@ function secPlantec(x, y, w, alt){
   s += `<line x1="${esq}" y1="${base}" x2="${dir}" y2="${base}" stroke="#BBBBBB" stroke-width="1"/>`;
   if(P.eixoY)
     s += `<g transform="translate(${x+14},${(topo0+base)/2}) rotate(-90)">`
-       + txt(0, 0, t().eixoSev || (estado.idioma==="pt"?`${MED.pt} (%)`:`${MED.en} (%)`), {t:12, a:"middle", c:"#444444"})
+       + txt(0, 0, t().eixoSev || (estado.idioma==="pt"?`${MED.pt}${USUF}`:`${MED.en}${USUF}`), {t:12, a:"middle", c:"#444444"})
        + `</g>`;
 
   /* barras: 80% do passo repartidos entre as séries, cada uma com 90% do seu slot */
@@ -2505,8 +2524,8 @@ function rotulaAnalise(){
                      : `Analysis of variance — √(${MEDl.en} + 0.5)`;
     L[id].tituloEfic = pt ? `Eficácia de controle a ${rotMom(_jAnalise)}`
                           : `Control efficacy at ${rotMom(_jAnalise)}`;
-    L[id].testemNota = m => pt ? `Testemunha: ${MEDl.pt} ${m}% a ${rotMom(_jAnalise)}`
-                               : `Untreated check: ${MEDl.en} ${m}% at ${rotMom(_jAnalise)}`;
+    L[id].testemNota = m => pt ? `Testemunha: ${MEDl.pt} ${m}${PCT_VAR?"%":""} a ${rotMom(_jAnalise)}`
+                               : `Untreated check: ${MEDl.en} ${m}${PCT_VAR?"%":""} at ${rotMom(_jAnalise)}`;
     /* A substituição genérica transformava "AACPD" em "mortalidade a 48 HAT" e a
        legenda saía "Mortalidade média, mortalidade a 48 HAT, eficácia…" — a
        mesma coisa dita duas vezes. Aqui a frase é escrita, não remendada. */

@@ -71,7 +71,9 @@ const pr=fs.readFileSync(__dirname+'/../prancha.html','utf8');
 ok(/value="praga"/.test(pr)&&/praga: +\{rot:"Praga — dano ou infestação no campo"/.test(pr),'tipo Praga existe');
 const re=new Function('return '+pr.match(/const _PRAGA_RE = (\/[^\n]+\/i);/)[1])();
 ok(re.test('Plantas com dano (%) Lagarta-do-cartucho')&&!re.test('Ferrugem asiática'),'detecção de praga');
-ok(/const _MEDIDAS = \/dano\|/.test(pr),'"Plantas com dano" não vira "Severidade"');
+const _med=new Function('return '+pr.match(/const _MEDIDAS = (\/[^\n]+\/i);/)[1])();
+ok(_med.test('Plantas com dano (%)'),'"Plantas com dano" não vira "Severidade"');
+ok(_med.test('Percevejos/pano (nº)')&&_med.test('Pulgões/planta')&&!_med.test('Mancha angular'),'contagem de praga não vira "Severidade" (uso 7)');
 
 /* #38–#40 ficha */
 const app=fs.readFileSync(__dirname+'/../app.js','utf8');

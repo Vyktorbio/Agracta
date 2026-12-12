@@ -111,7 +111,7 @@
     if(!r) return '';
     function f(n){return n==null?'—':BioCalculoCampo.formatSmartBR(n,3);}
     var label=r.status==='incompativel'?'Rever configuração':r.status==='conferido'?'Vazão e faixa conferidas':'Conferência do drone pendente';
-    return '<div class="calc-drone-status '+r.status+'"><strong>'+label+'</strong><div class="calc-kv"><span>Vazão requerida</span><b>'+f(r.requiredFlow)+' L/min</b><span>Taxa pela vazão medida</span><b>'+f(r.actualRate)+' L/ha</b><span>Velocidade</span><b>'+f(r.speedKmH)+' km/h · '+f(r.speedMS)+' m/s</b><span>Por parcela</span><b>'+f(r.passesPerPlot)+' passada(s) · '+f(r.secondsPerPass)+' s/passada</b></div>'+
+    return '<div class="calc-drone-status '+r.status+'"><strong>'+label+'</strong><div class="calc-kv"><span>Vazão requerida</span><b>'+f(r.requiredFlow)+' L/min</b><span>Taxa pela vazão medida</span><b>'+f(r.actualRate)+' L/ha</b><span>Velocidade</span><b>'+f(r.speedKmH)+' km/h · '+f(r.speedMS)+' m/s</b><span>Por parcela</span><b>'+f(r.passesPerPlot)+(r.passesPerPlot===1?' passada · ':' passadas · ')+f(r.secondsPerPass)+' s/passada</b></div>'+
       (r.minSpeed!=null&&r.maxSpeed!=null?'<p>Intervalo pela vazão: '+f(r.minSpeed)+'–'+f(r.maxSpeed)+' km/h. Confira também o limite de voo da máquina.</p>':'')+
       r.errors.concat(r.pending,r.warnings).map(function(s){return '<p>'+esc(s)+'</p>';}).join('')+'</div>';
   };

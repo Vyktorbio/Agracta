@@ -3,6 +3,13 @@
   'use strict';
   var C = window.SatelitesCore;
   if(!C) return;
+  /* Erro de rede chegava cru, em inglês ("Failed to fetch"). Uso 7. */
+  function msgErro(e){
+    if(navigator.onLine === false) return 'Sem internet agora: esta camada precisa de conexão.';
+    var m = String((e && e.message) || '');
+    if(!m || /failed to fetch|networkerror|load failed|network request failed/i.test(m)) return 'Não consegui buscar a camada agora (conexão instável ou serviço fora do ar). Toque em Atualizar para tentar de novo.';
+    return m;
+  }
   /* O nome diz o que a camada mostra; a fonte vem depois (como em "Índices de
      vegetação · Sentinel-2"). */
   var titles = {landsat:'Temperatura da superfície · Landsat', smap:'Umidade do solo · SMAP', firms:'Focos de calor · NASA FIRMS'};
@@ -201,7 +208,7 @@
     }catch(e){
       if(s.active && s.seq === seq){
         removeLayer(s); s.error = true;
-        s.status = e.name === 'AbortError' ? 'A consulta demorou demais. Toque em Atualizar para tentar novamente.' : e.message;
+        s.status = e.name === 'AbortError' ? 'A consulta demorou demais. Toque em Atualizar para tentar novamente.' : msgErro(e);
       }
     }finally{
       clearTimeout(timer);
@@ -269,7 +276,7 @@
         '<br>Landsat · térmico 100 m; grade 30 m</div>').openOn(boundMap);
       s.status = 'Consulta do ponto concluída.';
     }catch(error){
-      if(pointSeq === seq && s.active && s.seq === generation){ s.status = error.name === 'AbortError' ? 'Consulta do ponto demorou demais. Tente novamente.' : error.message; s.error = true; }
+      if(pointSeq === seq && s.active && s.seq === generation){ s.status = error.name === 'AbortError' ? 'Consulta do ponto demorou demais. Tente novamente.' : msgErro(error); s.error = true; }
     }finally{
       clearTimeout(timer);
       if(pointSeq === seq){ pointController = null; render(); }

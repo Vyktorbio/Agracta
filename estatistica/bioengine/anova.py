@@ -22,6 +22,11 @@ from . import diagnostics as diag
 from . import efeito
 
 
+def _pl(n, um, varios):
+    """Concordância de número no texto: 1 grupo, 2 grupos — nunca o plural entre parênteses."""
+    return um if n == 1 else varios
+
+
 def _df(resp, fatores, bloco=None):
     dados = {"y": np.asarray(resp, float)}
     if np.any(np.isinf(dados['y'])):
@@ -92,9 +97,9 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
         return {
             "ok": False,
             "erro": ("Sem repetição não há como calcular o resíduo: com "
-                     f"{n_obs} observação(ões) e {n_par} parâmetro(s) no modelo, "
+                     f"{n_obs} {_pl(n_obs, 'observação', 'observações')} e {n_par} {_pl(n_par, 'parâmetro', 'parâmetros')} no modelo, "
                      "sobram 0 graus de liberdade para o erro."
-                     + (f" O tratamento mais repetido aparece {max_rep} vez(es)."
+                     + (f" O tratamento mais repetido aparece {max_rep} {_pl(max_rep, 'vez', 'vezes')}."
                         if max_rep else "")
                      + " Um ensaio precisa de ao menos 2 repetições por tratamento"
                        " para ter ANOVA; com 1, os dados só permitem descrição"

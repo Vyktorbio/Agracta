@@ -1,3 +1,27 @@
+AGRACTA — USO DO QUE AINDA NAO TINHA SIDO USADO (CANDIDATA)     12/12/2026
+DOSSIE NA MESA, VER NO CAMPO 3D, GRAFICOS, CLIMA COMPLETO, DRONE, IMPORTAR PLANILHA, IMPRESSAO, SATELITES E EMBRAPA
+
+O QUE MUDOU
+- Ver no campo (3D): abre na ultima avaliacao COM valor lancado. Antes abria na ultima agendada (12 DAA, ainda vazia) e o campo aparecia sem nenhuma coluna. Trocar a variavel faz o mesmo.
+- DAA igual em todo lugar: o dossie e o 3D contavam do inicio previsto; o grafico, da 1a aplicacao. A mesma avaliacao saia "5 DAA" num e "3 DAA" no outro. Agora todos contam da 1a aplicacao feita (sem aplicacao, do inicio previsto), como o resto do app.
+- Graficos (prancha): contagem de praga ("Percevejos/pano (no)", "Pulgoes/planta") sai com o proprio nome, nao "Severidade", e sem "(%)" no eixo, na nota da testemunha e no ranking. Marcas do eixo redondas (0, 10, 20... em vez de 8,5 / 17 / 25,5); o teto sobe ate o passo (85 -> 90).
+- Impressao do dossie: saia so a 1a pagina (o app trava a altura da tela por causa do mapa). Agora imprime/gera PDF inteiro.
+- Clima completo: abrir a pagina fecha o cartao pequeno (ficava atras e o Esc fechava so ele); Esc fecha a pagina. Sem internet, diz o que precisa de conexao.
+- Calculadora de drone: estudo so de drone nao mostra mais a secao "Costal CO2 e calibracao" com o aviso velho de que "esta tela ainda nao expoe" o drone (a configuracao de voo esta logo acima). Estudo misto continua com a barra. "1 passada(s)" -> "1 passada".
+- Importar protocolo por planilha: o painel existia mas nenhum botao o abria desde a saida da Central de ensaios. Voltou como "PLANILHA" ao lado do "+ ADICIONAR" da quadra, ja com a quadra escolhida. Le planilhas comuns (T1, T2... e produto em "Nome comercial"/"Produto"), a unidade do cabecalho "Dose (L/ha)" entra na dose, "-" vira vazio, CSV em UTF-8 ou Windows-1252 com "," ou ";". Sem nenhum tratamento lido, nao cria estudo vazio: explica o que falta. O aviso final vem no painel do app.
+- Satelites (Landsat, SMAP, FIRMS) e consultas Embrapa (Bioinsumos, ZARC): sem internet, mensagem em portugues; antes aparecia "Failed to fetch".
+- Estatistica (BioEnsaio e motor forense/ANOVA/dose-resposta): fim de "grupo(s)", "teste(s)", "linha(s)", "valor(es)", "observacao(oes)", "sinal(is)" etc. Concordancia de verdade (1 teste, 2 testes). Aviso de leitura menor que a anterior: "menor(es)" -> "menor"/"menores".
+- Quadra: botao de copiar estudo com area de toque de 40 x 36 px (era 38 x 25).
+
+VERSOES
+app.js?v=261, styles.css?v=51, campo-3d.js?v=17, estudo-pagina.js?v=36, estudo-pagina.css?v=17, clima-pagina.js?v=5, mapa-inicio.js?v=8, calculadora-drone.js?v=4, agroapi.js?v=4, satelites.js?v=4, estatistica/app.js?v=bioensaio-auditoria-26, bioensaio-v68-interface, runtime-status VERSION 421, pwa-update.js?v=22, sw.js?v=421, agracta-app-v421.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_uso7.js.
+- Nenhum dado novo; nao altera Firestore nem regras. Analises forenses ja guardadas mantem o texto antigo ate serem refeitas.
+
+----------------------------------------------------------------
+
 AGRACTA — USO FORA DOS ESTUDOS (CANDIDATA)     12/12/2026
 NAVEGACAO, USABILIDADE, TEXTOS E BOTOES EM TODAS AS TELAS
 

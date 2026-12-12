@@ -264,6 +264,14 @@ function updateAnalyses(c){
    extremo pelo SENTIDO declarado da variável — não um teste. Por isso a fila
    diz sempre de QUAL avaliação está falando: sem a data, um número no topo
    vira uma verdade do estudo inteiro, e ele é de um dia só. */
+/* A data-base do DAA é a do app inteiro (_pranchaBase): a 1ª aplicação FEITA;
+   sem aplicação, o início previsto. Contar do início previsto deixava o dossiê
+   dizendo "5 DAA" e o gráfico "3 DAA" para a mesma avaliação (uso 7). */
+function baseDAA(st,s){
+ var b='';
+ (st&&Array.isArray(st.aplicacoes)?st.aplicacoes:[]).forEach(function(x){var d=String(x&&x.data||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!b||d<b))b=d;});
+ return b||(s&&s.inicio)||(st&&st.dataInicio)||'';
+}
 function daa(inicio,quando){
  var a=/^\d{4}-\d{2}-\d{2}$/.test(inicio||'')?Date.parse(inicio+'T00:00:00Z'):NaN;
  var b=/^\d{4}-\d{2}-\d{2}$/.test(quando||'')?Date.parse(quando+'T00:00:00Z'):NaN;
@@ -279,7 +287,7 @@ function destaques(st,s,reps){
  if(ultima){
   var atual=rows.filter(function(r){return r.avaliacao===ultima.avaliacao;});
   var vals=atual.map(function(r){return r.media;}).filter(function(v){return Number.isFinite(v);});
-  var d=daa(s.inicio,ultima.data), quando=date(ultima.data)+(d===null?'':' · '+d+' DAA');
+  var d=daa(baseDAA(st,s),ultima.data), quando=date(ultima.data)+(d===null?'':' · '+d+' DAA');
   if(vals.length){
    var media=vals.reduce(function(a,b){return a+b;},0)/vals.length;
    h+=destaque(num(media)+'<small> '+e(unit(ultima))+'</small>','Média de '+ultima.variavel,quando+' · média dos tratamentos');
@@ -407,7 +415,7 @@ function render(s,parts){
     var css=document.createElement('link');css.rel='stylesheet';css.href='campo-3d.css?v=11';
     css.dataset.ag='campo-3d';document.head.appendChild(css);
    }
-   var js=document.createElement('script');js.src='campo-3d.js?v=16';
+   var js=document.createElement('script');js.src='campo-3d.js?v=17';
    js.onload=function(){w.abrirCampo3D?ok():falha(Error('O módulo carregou sem registrar a vista.'));};
    js.onerror=function(){campoCarregando=null;falha(Error('Não foi possível carregar a vista do campo. Sem conexão, ela só abre depois de ter sido aberta uma vez neste aparelho.'));};
    document.head.appendChild(js);

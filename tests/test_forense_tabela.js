@@ -19,7 +19,7 @@ function pega(nome){
   for(;j<src.length;j++){ if(src[j]==='{'){dep++;viu=true;} else if(src[j]==='}'){dep--; if(viu&&dep===0){j++;break;}} }
   return src.slice(i,j);
 }
-var codigo=[pega('_forTruncar'),pega('_forPad'),pega('_forQuebrar'),pega('forenseTabelaTexto')].join('\n');
+var codigo=[pega('pl'),pega('_forTruncar'),pega('_forPad'),pega('_forQuebrar'),pega('forenseTabelaTexto')].join('\n');
 eval(codigo);
 
 var rel={ ok:true,

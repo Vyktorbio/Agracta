@@ -24,7 +24,7 @@ Object.assign(w,{
   carregarColunas:(cols,papeis)=>{w.COLUNAS=cols;w.ultimosPapeis=papeis;w.renderPapeis(w.papeisDeExemplo(papeis));}
 });
 w.eval(src.match(/^const PAPEL_OPCOES = .*$/m)[0].replace('const PAPEL_OPCOES','var PAPEL_OPCOES'));
-const names=['normCab','textoValor','valorLinha','linhasMatrizDeAoa','matrizKey','matrizLabel','unicoOrdenado','addOpcao','matrizLinhasFiltradas','atualizarMatrizFiltros','atualizarMatrizPreview','renderMatrizImportador','colunasBioensaioDeMatriz','usarMatrizNoBioensaio','papeisDeExemplo','renderPapeis','popularTestemunha','lerPapeis','_agTipoResp','__agractaHandoff'];
+const names=['pl','normCab','textoValor','valorLinha','linhasMatrizDeAoa','matrizKey','matrizLabel','unicoOrdenado','addOpcao','matrizLinhasFiltradas','atualizarMatrizFiltros','atualizarMatrizPreview','renderMatrizImportador','colunasBioensaioDeMatriz','usarMatrizNoBioensaio','papeisDeExemplo','renderPapeis','popularTestemunha','lerPapeis','_agTipoResp','__agractaHandoff'];
 w.eval(names.map(pega).join('\n'));
 const header=['Local','Quadra','Estudo','Data_avaliacao','Tratamento','Repeticao','Produto','Variavel','Valor'];
 const rows=[];

@@ -203,6 +203,9 @@
     var abertas = folhasAbertas();
     /* Sem folha aberta, o Esc fecha o painel flutuante de "Notas no mapa"
        (ficava preso por cima das outras ferramentas). Uso 6. */
+    /* A página do clima (Uso 7) usa [hidden], não display: fica fora da lista. */
+    var cpo = d.getElementById('climaPaginaOvl');
+    if (!abertas.length && cpo && !cpo.hidden && typeof w.fecharClimaPagina === 'function') { w.fecharClimaPagina(); e.stopPropagation(); return; }
     if (!abertas.length) {
       /* O painel da quadra (#dOvl) é só leitura: Esc fecha, como o ×. Folhas com
          edição (estudo, cadastro, evento) não fecham pelo Esc — perderiam o que
