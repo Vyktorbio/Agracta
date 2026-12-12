@@ -562,7 +562,7 @@ html.light .clima-chip .cc-src.sat{color:#2f6098;border-color:rgba(47,96,152,.28
 
 /* NDVI / alinhamento */ .gr-hint,.gr-ctl,.gr-op{color:var(--text-2)} .gr-hint b{color:#16201b}
 .ndvi-ix{border-color:var(--border)} .ndvi-legend,.ndvi-ticks,.ndvi-rank-title{color:var(--text-3)}
-.ndvi-modal-box{background:#fff;border-color:var(--border);color:var(--text)} .ndvi-modal-top{color:var(--text)} .ndvi-svg{border-color:var(--border)}
+.ndvi-modal-box{background:var(--surface,#fff);border-color:var(--border);color:var(--text)} .ndvi-modal-top{color:var(--text)} .ndvi-svg{border-color:var(--border)}
 .q-ndvi{background:rgba(255,255,255,.86)!important;color:#16201b!important;border-color:var(--border)!important}
 .ndvi-pop .leaflet-popup-content-wrapper,.ndvi-pop .leaflet-popup-tip{background:#fff!important;color:var(--text)!important;border-color:var(--border)!important}
 .ndvi-pop-t{color:var(--text-2)} .ndvi-pop-row b{color:var(--accent-d)} .ndvi-pop a.leaflet-popup-close-button{color:var(--text-3)}
@@ -1483,3 +1483,10 @@ html:not(.light) .gr-hint b{color:var(--gp-text,#e9ede9)}
 .av-perda-btn{margin-left:6px;font-size:12px;padding:4px 8px;border-radius:8px;border:1px dashed var(--gp-line,#8a948c);background:transparent;color:inherit;cursor:pointer}
 .av-auto-box .av-perda-btn{margin:6px 0 0;display:inline-block}
 .apl-rec-lavou{color:var(--ag-warn,#d9a13b)!important;font-weight:600}
+/* O painel do "Ir até" ficava por cima do título das folhas (Editar estudo,
+   avaliação): com uma folha aberta ele some; volta ao fechar. */
+body:has(.se-overlay.open) #navHud,body:has(.sd-overlay.open) #navHud,body:has(.overlay.open) #navHud{display:none!important}
+/* No tema claro o "T1…T10" do assistente e a etiqueta de aplicação saíam
+   verde-claro (#afa) sobre o cartão branco — quase invisíveis no estudo grande. */
+html.light .se-trat-id{color:#1d7f4e}
+html.light .evento-tipo.apl{background:#e3f3e8;color:#1d7f4e}

@@ -33,7 +33,7 @@ var dom=new JSDOM('<!doctype html><html><body><div id="seTratList"></div></body>
 var w=dom.window;
 w.eval(fs.readFileSync(__dirname+'/../vendor/biocalc-campo-core.js','utf8'));
 w.eval(fs.readFileSync(__dirname+'/../vendor/dose-core.js','utf8'));
-['esc','_calcNum','_calcDoseUnit','doseUnidades','doseUnidadeDeclarada','doseSemUnidade','doseUnidadePendente','doseUnidadeDe','doseTextoDe',
+['esc','_seTratMisturaNua','_seTratMisturaComUnidade','_calcNum','_calcDoseUnit','doseUnidades','doseUnidadeDeclarada','doseSemUnidade','doseUnidadePendente','doseUnidadeDe','doseTextoDe',
  '_seTratUnidadeAtual','_seTratDoseComUnidade','_seTratUnidadeSelect','seTratUnidade','seTratDoseDigitada','syncTratInputs','tratDoseForaDaBula']
   .forEach(function(n){ w.eval(recorta(n)); });
 ck(!!w.BioCalculoCampo && !!w.DoseCore,'motores de campo e de dose carregados');
@@ -52,7 +52,10 @@ eq(w._seTratDoseComUnidade('500','mg/ha'),'500 mg/ha','escolher mg/ha escreve "5
 eq(w._seTratDoseComUnidade('500 g/ha','mg/ha'),'500 mg/ha','trocar g/ha por mg/ha troca só a unidade');
 eq(w._seTratDoseComUnidade('1.500 g/ha','kg/ha'),'1.500 kg/ha','o número fica como foi escrito');
 eq(w._seTratDoseComUnidade('500 mg/ha',''),'500','"unidade do estudo" volta ao número solto');
-eq(w._seTratDoseComUnidade('1,5 + 2','g/ha'),'1,5 + 2','mistura NUNCA é reescrita (perderia o "+ 2")');
+/* Uso 5 (estudo grande): mistura de números soltos recebe a unidade em CADA parte —
+   nada se perde ("+ 2" continua lá, agora "+ 2 g/ha"); mistura com % fica como está. */
+eq(w._seTratDoseComUnidade('1,5 + 2','g/ha'),'1,5 g/ha + 2 g/ha','mistura de números soltos recebe a unidade em cada parte, sem perder o "+ 2"');
+eq(w._seTratDoseComUnidade('1,5 L/ha + 0,2%','g/ha'),'1,5 L/ha + 0,2%','mistura que já traz unidades não é reescrita');
 eq(w._seTratDoseComUnidade('','g/ha'),'','sem número ainda, não inventa dose');
 
 console.log('\n[2] na tela');

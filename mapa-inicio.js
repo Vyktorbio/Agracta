@@ -188,7 +188,10 @@
      estava aberta ("Abrir o app em", locais, renomear) — antes elas se
      empilhavam. Esc fecha a de cima (formulário, folha de local, calculadora). */
   function folhasAbertas() {
-    return Array.prototype.filter.call(d.querySelectorAll('.loc-modal,.calc-ovl'), function (m) { return m.style.display === 'flex' || m.style.display === 'block'; });
+    /* Também os painéis do menu (Backups, Integridade, Armazenamento,
+       Recuperação, Histórico…): divs fixas com id …Modal/…Ovl. Esc fechava só
+       a folha do mapa e deixava estas presas até achar o ×. */
+    return Array.prototype.filter.call(d.querySelectorAll('.loc-modal,.calc-ovl,body>div[id$="Modal"],body>div[id$="Ovl"]'), function (m) { return m.style.display === 'flex' || m.style.display === 'block'; });
   }
   if (typeof d.addEventListener === 'function') d.addEventListener('click', function (e) {
     var row = e.target && e.target.closest && e.target.closest('#agDrawer .ag-row');

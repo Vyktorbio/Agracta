@@ -6,7 +6,7 @@ const dom=new JSDOM('<!doctype html><html><body><div id="card"></div></body></ht
 w.todayISO=()=>'2026-09-19';w.AvaliacaoCore=C;w.normalizeStudy=s=>s;w._bioAutoCache={};w._bioestatJobs=()=>[];w._studyRandomOk=()=>true;
 w.studyTestemunha=()=> 'T1';w.studyCultura=()=> 'Soja';w.isQuadraLab=()=>false;w.estudoFinalizado=s=>!!(s.finalizacao&&s.finalizacao.em);
 w._currentUserName=()=> 'Teste';w._bioestatSnapshotAvancado=()=>({pendencias:[],indisponiveis:[]});
-const names=['pD','isoToBR','addDays','daysBetween','today0','nextEventV2','_avCroquiEscJs','_avCroquiStatus','studyEventsV2','_studyWorkflow','_studyFinalizationReview','_mascaraContagem','renderTodayCard','quickRegisterAvaliacao','collectTodayEvents','closeAgendaAndOpen'];
+const names=['_nP','pD','isoToBR','addDays','daysBetween','today0','nextEventV2','_avCroquiEscJs','_avCroquiStatus','studyEventsV2','_studyWorkflow','_studyFinalizationReview','_mascaraContagem','renderTodayCard','quickRegisterAvaliacao','collectTodayEvents','closeAgendaAndOpen'];
 for(const n of names){const match=src.match(new RegExp('function '+n+'\\([^]*?\\n}'));assert(match,n);w.eval(match[0]);}
 w._agEstaDispensado=()=>false;w._agEvKey=ev=>ev.id;w.quadraNome=q=>q;w.esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 w._avRowsForStudy=C.linhas;w.estudosAtivos=q=>(w.data[q].estudos||[]).filter(s=>!w.estudoFinalizado(s));

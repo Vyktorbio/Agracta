@@ -46,7 +46,7 @@ ctx.window=ctx; ctx.globalThis=ctx;
 vm.createContext(ctx);
 vm.runInContext([
   'var AV_TIPOS={pct:1,contagem:1,razao:1,escala:1};',
-  pega('_avTipo'), pega('_avCfg'),
+  pega('_nP'), pega('_avTipo'), pega('_avCfg'),
   pega('_forenseAchadosEstudo'), pega('_forenseDominio')
 ].join('\n'), ctx);
 function cods(as){ return as.map(function(a){return a.codigo;}).sort().join(','); }

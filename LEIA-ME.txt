@@ -1,3 +1,26 @@
+AGRACTA — VARREDURA DOS MENUS E ESTUDO GRANDE (CANDIDATA)     12/12/2026
+10 TRATAMENTOS x 6 REPETICOES, MISTURA DE TANQUE, DUAS TESTEMUNHAS, ESCALA 0-9
+
+O QUE MUDOU
+- Planilhas de estudo grande: o painel diz quando o estudo nao cabe no arquivo (Modelo Agracta: ate 7 tratamentos e 4 repeticoes; Sinergista: ate 9 tratamentos) e desliga o que nao vai funcionar. "Baixar" recusa mais de 4 repeticoes em vez de cortar as repeticoes E e F sem aviso. "Copiar modelo" e "So dados" levam todas as repeticoes (a grade cresce de a-d para a-f). O Sinergista nao manda mais "usar o modelo Agracta", que tambem nao cabia.
+- Escala com a faixa no nome ("Mancha-alvo (0-9)", "Fitotox 1 a 9"): sem configuracao, vale a faixa do nome, nao o padrao 0-4 (a ficha recusava nota 5 a 9 e o McKinney dividia por 4). Configuracao explicita continua mandando.
+- Mistura de tanque: "0,5 + 0,4" com L/ha escolhido vira "0,5 L/ha + 0,4 L/ha" (antes a unidade sumia e a calculadora recusava). O seletor de unidade fica ligado em mistura so de numeros, para consertar estudo ja gravado.
+- Agenda: cada lembrete mostra o codigo do estudo (dois estudos na mesma quadra ficavam iguais, "Q12 / Avaliacao 2").
+- Dossie: contagem com unidade no nome ("Percevejos/pano (no)") mostra essa unidade, nao "2,8 contagem"; o seletor de variavel nao mostra mais a chave interna "numero".
+- Menus: Esc fecha Backups, Integridade, Armazenamento, Recuperacao e Historico; "Meu nome e assinatura" usa o formulario do app (nao o prompt do navegador); Armazenamento soma linhas repetidas; Backups mostram o ano quando nao e o corrente; o menu mostra a versao publicada (v419), nao a v392 parada.
+- GPS: erro em portugues e com a causa (sem permissao, sem sinal, localizacao desligada) no lugar de "Timeout expired (precisa de https/app)".
+- Plurais: cerca de 90 frases deixaram o "(oes)/(s)" ("3 avaliacoes", "1 avaliacao").
+- Visual: Planilhas legivel no tema escuro; o painel "Ir ate" nao cobre o titulo das folhas; T1...T10 do assistente e a etiqueta de aplicacao legiveis no tema claro.
+
+VERSOES
+app.js?v=259, styles.css?v=49, mapa-inicio.js?v=6, estudo-pagina.js?v=35, integracoes.js?v=21, runtime-status.js?v=4, pwa-update.js?v=20, sw.js?v=419, agracta-app-v419.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_uso5.js. tests/test_runtime_status.js agora exige que a versao do menu seja a do CACHE do sw.js.
+- Nenhum dado novo; nao altera Firestore nem regras.
+
+----------------------------------------------------------------
+
 AGRACTA — USO EM CAMPO REAL (CANDIDATA)     12/12/2026
 FAZENDA NOVA OFFLINE, SEMANAS DE ENSAIO, PARCELA PERDIDA, CHUVA DO PLUVIOMETRO E COLHEITA
 
