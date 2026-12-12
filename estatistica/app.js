@@ -1145,6 +1145,8 @@ function ehNumerica(valores){
   return tot>0 && ok/tot>0.7;
 }
 function adivinharPapeis(){
+  const _vs = document.getElementById("matriz-variavel");
+  const _alvoResp = (_vs && _vs.value) || window.__agractaResposta || "";
   const papeis = {};
   const usado = {};
   COLUNAS.forEach(col=>{
@@ -1154,20 +1156,32 @@ function adivinharPapeis(){
        resposta: a análise geral do mesmo estudo mudaria de resultado só
        porque alguém passou pela aba Tempo. Estas colunas servem ao modo
        Tempo e a mais nada. */
-    if(/^tempo(_|$)/.test(n)) papel="ignorar";
+    /* A variável que o Agracta mandou analisar é a resposta, diga o nome o que
+       disser. Sem isto, trocar de aba (Geral → Tempo → Geral) readivinhava os
+       papéis: "Desfolha (%)" não casa com nenhum padrão abaixo e a resposta
+       caía na última coluna numérica — o "tempo" (7 dias em toda linha). */
+    if(_alvoResp && col.nome===_alvoResp) papel="resposta";
+    else if(/^tempo(_|$)/.test(n)) papel="ignorar";
     else if(/dose|dosagem|conc|ppm|concentra/.test(n)) papel="dose";
     else if(/^n$|total|testad|n_?test|num_?test|n_?total/.test(n)) papel="n_total";
     else if(/bloco|block|repet|^rep$|^rep\d/.test(n)) papel="bloco";
     else if(/^parcela$|^unidade$|^subject$|^plot$/.test(n)) papel="unidade";
     else if(/^local$|^site$|^ambiente$/.test(n)) papel="local";
+    /* "produto" ao lado de "tratamento" é o NOME do tratamento, não um
+       segundo fator: a testemunha vem sem produto e a análise recusava
+       ("Há resposta observada sem produto"), além de o modelo ficar com dois
+       fatores idênticos. Fica como descrição; quem quiser, troca o papel. */
+    else if(/produto/.test(n) && COLUNAS.some(c=>c!==col && /^trat/.test(c.nome.toLowerCase()))) papel="ignorar";
     else if(/trat|produto|isolad|meio|lote|cultivar|variedad|fungic|inset|herbic|fator|grupo|especie|esp\b/.test(n)) papel="fator";
-    else if(/mort|afet|resp|incid|doente|germin|viv|event|sever|sobreviv|nota|diam|cresc|peso|altura|colon|conta|num/.test(n)) papel="resposta";
+    else if(/mort|afet|resp|incid|doente|germin|viv|event|sever|sobreviv|nota|diam|cresc|peso|altura|colon|conta|num|desfolh|dano|produtiv|rendim|ndvi|%/.test(n)) papel="resposta";
     papeis[col.nome]=papel; usado[papel]=(usado[papel]||0)+1;
   });
   // garante exatamente uma resposta: se nenhuma, usa a última coluna numérica livre
   if(!Object.values(papeis).includes("resposta")){
     for(let i=COLUNAS.length-1;i>=0;i--){
       const c=COLUNAS[i];
+      /* tempo e data identificam a leitura, não são a resposta */
+      if(/^tempo(_|$)|^data/.test(c.nome.toLowerCase())) continue;
       if(["ignorar","fator"].includes(papeis[c.nome]) && ehNumerica(c.valores)){ papeis[c.nome]="resposta"; break; }
     }
   }
@@ -1344,9 +1358,14 @@ function adivinharPapeisTempo(){
 }
 function adivinharPapeisValidacao(){
   const papeis={};
+  const _vs=document.getElementById("matriz-variavel");
+  const _alvoResp=(_vs && _vs.value) || window.__agractaResposta || "";
   COLUNAS.forEach(col=>{
     const n=col.nome.toLowerCase(); let p="ignorar";
-    if(/refer|teor|esperad|fortific|valor[_\s]?real|valor[_\s]?alvo|alvo|nominal/.test(n)) p="referencia";
+    /* a variável que veio do Agracta é a resposta; sem isto a validação
+       caía no "tempo" (7 em toda linha) e dizia "variância zero" */
+    if(_alvoResp && col.nome===_alvoResp) p="resposta";
+    else if(/refer|teor|esperad|fortific|valor[_\s]?real|valor[_\s]?alvo|alvo|nominal/.test(n)) p="referencia";
     else if(/conc|concent|nivel|nível|calib|padrao|padrão|dose|x$/.test(n)) p="concentracao";
     else if(/resposta|resultado|sinal|area|área|absorb|leitura|medid|valor|y$/.test(n)) p="resposta";
     else if(/analista|operador|tecnico|técnico/.test(n)) p="analista";
@@ -1360,6 +1379,7 @@ function adivinharPapeisValidacao(){
   if(!Object.values(papeis).includes("resposta")){
     for(let i=COLUNAS.length-1;i>=0;i--){
       const c=COLUNAS[i];
+      if(/^tempo(_|$)|^data/.test(c.nome.toLowerCase())) continue;
       if(["ignorar","referencia","concentracao"].includes(papeis[c.nome]) && ehNumerica(c.valores)){
         papeis[c.nome]="resposta";
         break;
@@ -3009,8 +3029,12 @@ function renderAnova(out, rel){
 
   const comOmega=a.tabela_anova.some(l=>l.omega2_parcial!=null);
   let h=`<div class="tab-rolavel"><table><thead><tr><th>Fonte</th><th>GL</th><th>SQ</th><th>QM</th><th>F</th><th>p</th>${comOmega?'<th>ω² parcial</th>':''}</tr></thead><tbody>`;
+  /* O motor chama os fatores de F1, F2…; a tabela mostra o nome da coluna
+     ("tratamento"), que é o que o leitor marcou e o que vai para o relatório. */
+  const _fat = ((typeof ULTIMA_EXECUCAO !== "undefined" && ULTIMA_EXECUCAO && ULTIMA_EXECUCAO.papeis) || {}).fatores || [];
+  const _fonte = f => String(f).replace(/\bF(\d+)\b/g, (m, k) => _fat[k-1] ? esc(_fat[k-1]) : m);
   a.tabela_anova.forEach(l=>{
-    h+=`<tr><td>${l.fonte}</td><td>${fmt(l.gl,0)}</td><td>${fmt(l.sq,2)}</td><td>${fmt(l.qm,2)}</td><td>${fmt(l.F,2)}</td><td>${fmtP(l.p)} ${l.p!=null&&l.p<0.05?"significativo":""}</td>${comOmega?`<td>${l.omega2_parcial!=null?fmt(l.omega2_parcial,3):"—"}</td>`:''}</tr>`;
+    h+=`<tr><td>${_fonte(l.fonte)}</td><td>${fmt(l.gl,0)}</td><td>${fmt(l.sq,2)}</td><td>${fmt(l.qm,2)}</td><td>${fmt(l.F,2)}</td><td>${fmtP(l.p)} ${l.p!=null&&l.p<0.05?"significativo":""}</td>${comOmega?`<td>${l.omega2_parcial!=null?fmt(l.omega2_parcial,3):"—"}</td>`:''}</tr>`;
   });
   h+=`</tbody></table></div>`;
   /* O p diz SE; o tamanho diz QUANTO. ω² parcial: fração da variação que o
@@ -4129,6 +4153,7 @@ function __agractaHandoff(payload){
     }
     var lv = matrizLinhasFiltradas();
     var resposta = (lv[0] && lv[0].variavel) || 'valor';
+    window.__agractaResposta = resposta;
     var cols = colunasBioensaioDeMatriz(lv, resposta, false);
     /* Razão n/N numa série de doses: o Agracta manda os mortos (Afetados) e os
        avaliados (N_total) de cada parcela — é o "x de n" binomial que a

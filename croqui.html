@@ -260,6 +260,7 @@ const L = {
     quadrasN:n=>n===1?"quadra":"quadras", semNdvi:"sem cena NDVI carregada · quadras em cinza", semNdviQ:"cinza = sem NDVI",
     pTrat:"com identificação do estudo ou cultura por cor", pQuadra:n=>n===1?"identificada por cor":"com cada quadra identificada por cor",
     pNdvi:"com as quadras coloridas pelo NDVI médio obtido de imagem Sentinel-2",
+    pNdviSem:"sem NDVI: nenhuma cena Sentinel-2 carregada, quadras em cinza",
     pSolo:"com as quadras coloridas pela ordem do solo segundo o SiBCS",
     pVazio:"sem preenchimento"
   },
@@ -273,6 +274,7 @@ const L = {
     quadrasN:n=>n===1?"field block":"field blocks", semNdvi:"no NDVI scene loaded · blocks in grey", semNdviQ:"grey = no NDVI",
     pTrat:"with study or crop identified by colour", pQuadra:n=>n===1?"identified by colour":"with each field block identified by colour",
     pNdvi:"with blocks shaded by mean NDVI derived from Sentinel-2 imagery",
+    pNdviSem:"without NDVI: no Sentinel-2 scene loaded, blocks in grey",
     pSolo:"with blocks coloured by soil order under the Brazilian system (SiBCS)",
     pVazio:"outline only"
   }
@@ -404,6 +406,15 @@ const SAT_URL   = (CAMADA_SAT && CAMADA_SAT.url) ||
 const SAT_ATRIB = (CAMADA_SAT && CAMADA_SAT.atrib) || "Esri, Maxar";
 let SAT_IMG = null;                        /* mosaico pronto: {url dataURL, cantos[4]} */
 let SAT_ERRO = "";
+/* a mensagem de falha sai no idioma da folha */
+function _satMsg(m){
+  if(!m || estado.idioma !== "en") return m;
+  return ({"selecione ao menos uma quadra":"select at least one field block",
+           "não consegui baixar a imagem de satélite":"could not download the satellite imagery",
+           "a imagem de satélite não pôde ser exportada":"the satellite imagery could not be exported",
+           "falha ao montar a imagem de satélite":"failed to build the satellite imagery",
+           "sem internet: a imagem de satélite não pode ser baixada":"offline: satellite imagery cannot be downloaded"})[m] || m;
+}
 
 /* Mosaico de satelite REAL: baixa os tiles de imagem (Esri World Imagery, que responde com
    CORS e por isso pode ir pro canvas) da caixa das quadras e devolve um PNG unico ja
@@ -675,7 +686,7 @@ function desenhar(){
       /* sem foto real: fundo branco mesmo. Inventar textura de "aerea" numa folha de
          relatorio e afirmar o que nao se mediu. */
       s += `<text x="${M}" y="${topoMapa+16}" font-family="${F_COND}" font-size="11" fill="#a33">${
-        esc(SAT_ERRO || "imagem de satélite ainda carregando…")}</text>`;
+        esc(_satMsg(SAT_ERRO) || (estado.idioma === "en" ? "satellite imagery still loading…" : "imagem de satélite ainda carregando…"))}</text>`;
     }
   }
   /* Índice (NDVI/NDRE/GNDVI): imageOverlay com caixa lat/lng — em metro a caixa
@@ -916,10 +927,19 @@ function textoLegenda(){
   const total = num(QUADRAS.reduce((a,q)=>a+areaM2(q.pts),0)/10000);
   const pintura = estado.pintura==="quadra" ? d.pQuadra(QUADRAS.length)
                 : estado.pintura==="tratamento" ? d.pTrat
-                : estado.pintura==="ndvi" ? d.pNdvi
+                /* sem cena carregada a legenda afirmava "NDVI obtido de imagem
+                   Sentinel-2" sobre quadras todas cinza */
+                : estado.pintura==="ndvi" ? (QUADRAS.some(q=>q.ndvi!=null) ? d.pNdvi : d.pNdviSem)
                 : estado.pintura==="solo" ? d.pSolo : d.pVazio;
-  const fundo = estado.fundo==="croqui" ? d.croqui : d.aerea;
-  return `${fundo} ${d.frase(QUADRAS.length, total, pintura)} `
+  /* sem foto de fundo (offline, falha) a figura é um croqui: a legenda não
+     pode dizer "imagem aérea" sobre papel branco */
+  const temFoto = !!((typeof SAT_IMG !== "undefined" && SAT_IMG) || (typeof CAMADA_BASE !== "undefined" && CAMADA_BASE && CAMADA_BASE.url));
+  const fundo = (estado.fundo==="croqui" || !temFoto) ? d.croqui : d.aerea;
+  /* uma quadra só: "da quadra …, com as quadras coloridas" — concorda no singular */
+  const p1 = QUADRAS.length === 1
+    ? (estado.idioma === "en" ? pintura.replace(/\bblocks\b/g, "block") : pintura.replace(/as quadras coloridas/g, "a quadra colorida").replace(/quadras em cinza/g, "quadra em cinza"))
+    : pintura;
+  return `${fundo} ${d.frase(QUADRAS.length, total, p1)} `
        /* o lugar já está no "de <local>" da frase: repetir no fim era redundante */
        + `${E().safra ? E().safra+". " : ""}${d.ref}: ${ESTUDO.datum}.`;
 }
@@ -939,7 +959,7 @@ function carimboHora(){
 const folha = document.getElementById("folha");
 const legendaFig = document.getElementById("legenda-fig");
 
-let _satCarregando = "";
+let _satCarregando = "", _satFalhou = "";
 /* O mosaico segue a seleção: trocou de local ou de quadras, a imagem tem que trocar junto.
    Guardado por chave de bbox para não entrar em laço de render nem rebaixar o que já veio. */
 function garanteSat(){
@@ -948,9 +968,20 @@ function garanteSat(){
   const chave = chaveBBox(bb);
   if(SAT_IMG && SAT_IMG.chave === chave) return;
   if(_satCarregando === chave) return;
+  /* Falhou para esta caixa: não tenta de novo a cada render. Antes o render
+     depois da falha chamava garanteSat, que zerava o erro e baixava outra vez
+     — laço sem fim, a folha presa em "carregando…" e milhares de erros no
+     console. Volta a tentar ao trocar a seleção ou o fundo, ou quando a
+     conexão voltar. */
+  if(_satFalhou === chave) return;
+  if(navigator.onLine === false){
+    SAT_ERRO = "sem internet: a imagem de satélite não pode ser baixada";
+    _satFalhou = chave; return;
+  }
   _satCarregando = chave;
-  montaMosaicoSat().then(()=>{ _satCarregando=""; render(); });
+  montaMosaicoSat().then(img=>{ _satCarregando=""; if(!img) _satFalhou = chave; render(); });
 }
+window.addEventListener("online", ()=>{ _satFalhou = ""; SAT_ERRO = ""; render(); });
 function render(){
   try{ avisaSobrepostas(); }catch(e){}
   try{ garanteSat(); }catch(e){}
