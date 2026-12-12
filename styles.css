@@ -1458,3 +1458,28 @@ html.light .study-focus.retomar span{color:#2f6098}
 
 /* avaliação concluída sem assinatura (uso 2, #29) */
 .av-sem-ass{color:var(--ag-warn,#b07d18);font-weight:700;text-decoration:underline dotted;cursor:pointer}
+
+/* Uso em campo (12/2026): o selo "sessão local · sem sincronização" (fixo a
+   78px do pé, z 1250) ficava em cima dos botões do painel de editar quadras
+   e da medição. Com um desses painéis aberto, o selo sobe para o topo. */
+body:has(#edPanel[style*="display: block"]) #cloudBadge,
+body:has(#measurePanel) #cloudBadge{bottom:auto!important;top:calc(10px + env(safe-area-inset-top,0px))!important}
+/* Fichas e páginas (overlay z 999+) cobriam-se com o selo por cima: o
+   SALVAR da ficha da quadra ficava embaixo dele e o toque ia para o selo.
+   Sessão local é estado da sessão inteira, não alerta: fica abaixo das fichas
+   (no mapa continua visível). O selo de erro segue por cima. */
+#cloudBadge.cb-offline{z-index:950!important}
+/* negrito da dica do editor saía #16201b sobre o painel escuro */
+html:not(.light) .gr-hint b{color:var(--gp-text,#e9ede9)}
+/* feriados na programação e na agenda (uso em campo, 12/2026) */
+.se-feriados:empty{display:none}
+.se-feriados{font-size:11px;line-height:1.4;color:var(--ag-warn,#b07d18);margin:-2px 0 8px;font-weight:600}
+.ag-feriado{color:var(--ag-warn,#c98a10);font-weight:700}
+.agc-dia.feriado .agc-n{color:var(--ag-warn,#c98a10);text-decoration:underline dotted}
+/* Parcela perdida (uso em campo): cinza, riscada, fora das pendências */
+.av-croqui-parcela.perdida{opacity:.55;text-decoration:line-through;border-style:dashed!important}
+.av-row-perdida td.av-tname{text-decoration:line-through;opacity:.6}
+.av-perdida{font-size:11px;font-style:italic;opacity:.75}
+.av-perda-btn{margin-left:6px;font-size:12px;padding:4px 8px;border-radius:8px;border:1px dashed var(--gp-line,#8a948c);background:transparent;color:inherit;cursor:pointer}
+.av-auto-box .av-perda-btn{margin:6px 0 0;display:inline-block}
+.apl-rec-lavou{color:var(--ag-warn,#d9a13b)!important;font-weight:600}

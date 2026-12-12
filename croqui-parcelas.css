@@ -21,3 +21,4 @@
 .pc-bloco-rot small{display:block;font-weight:500;color:#8a5a00}
 .pc-esquema .pc-list button{display:inline-flex;flex-direction:column;align-items:center;min-width:46px;gap:1px}
 .pc-esquema .pc-list button small{font-size:10px;opacity:.75}
+.pc-cell.perdida polygon{fill:#e5e7eb;stroke:#6b7280;stroke-dasharray:4 3}.pc-cell.perdida text{fill:#6b7280;text-decoration:line-through}

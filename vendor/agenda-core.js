@@ -32,7 +32,7 @@
    ============================================================================ */
 (function(raiz){
   'use strict';
-  var VERSION='1.0.0';
+  var VERSION='1.1.0';
 
   var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho',
              'agosto','setembro','outubro','novembro','dezembro'];
@@ -87,6 +87,38 @@
   function rotuloDia(s){
     var p=partes(s); if(!p) return '';
     return DIAS[diaDaSemana(s)]+', '+p.dia+' de '+MESES[p.mes-1];
+  }
+
+  /* Feriado nacional (e Carnaval, que não é lei mas para o campo igual) ou
+     domingo. Uso em campo (12/2026): a programação de 7 em 7 dias marcava
+     avaliação em 25/12 e 01/01 sem dizer nada — quem planeja precisa ver antes.
+     Páscoa pelo algoritmo de Meeus/Jones/Butcher (calendário gregoriano). */
+  var FIXOS={'01-01':'Confraternização universal','04-21':'Tiradentes','05-01':'Dia do Trabalho',
+    '09-07':'Independência','10-12':'Nossa Senhora Aparecida','11-02':'Finados',
+    '11-15':'Proclamação da República','11-20':'Consciência Negra','12-25':'Natal'};
+  function pascoa(ano){
+    var a=ano%19, b=Math.floor(ano/100), c=ano%100, d=Math.floor(b/4), e=b%4,
+        f=Math.floor((b+8)/25), g=Math.floor((b-f+1)/3), h=(19*a+b-d-g+15)%30,
+        i=Math.floor(c/4), k=c%4, l=(32+2*e+2*i-h-k)%7, m=Math.floor((a+11*h+22*l)/451),
+        mes=Math.floor((h+l-7*m+114)/31), dia=((h+l-7*m+114)%31)+1;
+    return iso(ano,mes,dia);
+  }
+  function feriado(s){
+    var p=partes(s); if(!p) return '';
+    var f=FIXOS[dois(p.mes)+'-'+dois(p.dia)];
+    /* Consciência Negra é feriado nacional desde 2024 (Lei 14.759/2023). */
+    if(f && !(p.mes===11 && p.dia===20 && p.ano<2024)) return f;
+    var pa=pascoa(p.ano), dd=diasEntre(pa,s);
+    if(dd===-48 || dd===-47) return 'Carnaval';
+    if(dd===-2) return 'Sexta-feira Santa';
+    if(dd===60) return 'Corpus Christi';
+    return '';
+  }
+  /* '' em dia útil; senão o motivo: "Natal", "domingo". Sábado não entra:
+     muita equipe de campo trabalha sábado. */
+  function diaSemExpediente(s){
+    var f=feriado(s); if(f) return f;
+    return diaDaSemana(s)===0?'domingo':'';
   }
 
   /* A grade do mês: semanas de domingo a sábado, com os dias dos meses vizinhos
@@ -204,6 +236,7 @@
   var API={VERSION:VERSION, valida:valida, partes:partes, somaDias:somaDias,
            diasEntre:diasEntre, diaDaSemana:diaDaSemana, diasNoMes:diasNoMes,
            mesDe:mesDe, mesVizinho:mesVizinho, rotuloMes:rotuloMes, rotuloDia:rotuloDia,
+           pascoa:pascoa, feriado:feriado, diaSemExpediente:diaSemExpediente,
            grade:grade, estado:estado, pontos:pontos, porDia:porDia,
            atrasados:atrasados, resumo:resumo, faixa:faixa,
            INICIAIS:INICIAIS.slice(), SIGLAS:SIGLAS.slice()};

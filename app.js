@@ -2325,7 +2325,27 @@ function finishDrawQuadra(){
   try{ if(typeof consultarSolo==='function') consultarSolo(id); }catch(e){}
   if(typeof openE==='function') openE(id);
 }
-function endDraw(){ drawMode=false; drawPts=[]; if(_map){ _map.off('click', onDrawClick); _map.getContainer().style.cursor=''; } }
+var _drawGpsBusy=false, _drawGpsMsg='';
+function drawDesfazerPonto(){ if(!drawMode||!drawPts.length) return; drawPts.pop(); _drawGpsMsg=''; drawDrawingPreview(); buildEditPanel(); }
+function drawCantoGps(){
+  if(!drawMode||_drawGpsBusy) return;
+  _drawGpsBusy=true; _drawGpsMsg=''; buildEditPanel();
+  gpsBest({target:5, maxWait:9000}, null, function(b,err){
+    _drawGpsBusy=false;
+    if(!drawMode) return;
+    if(!b){ _drawGpsMsg='<span style="color:var(--ag-err,#d84b43)">'+esc(err||'Sem posição do GPS.')+'</span>'; buildEditPanel(); return; }
+    var ll=[b.lat,b.lng], acc=Math.round(b.acc), ult=drawPts[drawPts.length-1];
+    if(ult && measureDistance(ult,ll)<Math.max(2,acc)){
+      _drawGpsMsg='Você está a '+Math.round(measureDistance(ult,ll))+' m do último canto (precisão ±'+acc+' m): ande até o próximo canto.';
+      buildEditPanel(); return;
+    }
+    drawPts.push(ll); drawDrawingPreview();
+    try{ if(drawPts.length===1) _map.setView(ll, Math.max(_map.getZoom()||17,18)); }catch(e){}
+    _drawGpsMsg='Canto '+drawPts.length+' marcado · precisão ±'+acc+' m'+(acc>10?' <b style="color:var(--ag-warn,#c98a10)">— sinal fraco: espere o GPS firmar e marque de novo se puder</b>':'')+'.';
+    buildEditPanel();
+  });
+}
+function endDraw(){ _drawGpsMsg=''; _drawGpsBusy=false; drawMode=false; drawPts=[]; if(_map){ _map.off('click', onDrawClick); _map.getContainer().style.cursor=''; } }
 function cancelDrawQuadra(){ endDraw(); if(_editLayer)_editLayer.clearLayers(); render(); buildEditPanel(); }
 function deleteQuadra(){
   if(!editId) return;
@@ -2360,7 +2380,12 @@ function buildEditPanel(){
     p.innerHTML=html; p.style.display='block'; return;
   }
   if(drawMode){
-    html+='<div class="gr-hint">Clique no mapa para marcar os <b>cantos</b> da nova quadra (m&iacute;nimo 3).</div>'+
+    /* No campo sem internet o mapa fica sem imagem: tocar "no canto" vira
+       chute. Parado em cada canto, o GPS marca o ponto (uso em campo, 12/2026). */
+    html+='<div class="gr-hint">Toque no mapa nos <b>cantos</b> da nova quadra (m&iacute;nimo 3) <b>ou</b> v&aacute; at&eacute; cada canto e toque em <b>Marcar canto pelo GPS</b>.</div>'+
+      (_drawGpsMsg?'<div class="gr-hint" id="drawGpsMsg" style="margin-top:-2px">'+_drawGpsMsg+'</div>':'')+
+      '<div class="gr-btns"><button class="gr-cancel" onclick="drawCantoGps()"'+(_drawGpsBusy?' disabled':'')+'>'+(_drawGpsBusy?'Lendo GPS…':'Marcar canto pelo GPS')+'</button>'+
+      (drawPts.length?'<button class="gr-cancel" onclick="drawDesfazerPonto()">&#8630; Desfazer ponto</button>':'')+'</div>'+
       '<div class="gr-btns"><button class="gr-ok" onclick="finishDrawQuadra()">Concluir ('+drawPts.length+' pts)</button><button class="gr-cancel" onclick="cancelDrawQuadra()">Cancelar</button></div>';
   } else if(editId){
     var _lab=isQuadraLab(editId);
@@ -4391,7 +4416,8 @@ function _agItemHtml(e,cls){
   var gh='<div class="ag-item '+cls+(e.dispensado?' ag-dispensado':'')+'" onclick="closeAgendaAndOpen(\''+_q+'\',\''+_sid+'\',\''+esc(_avCroquiEscJs(e.event.type==='eval'?e.event.id||'':''))+'\')">';
   gh+='<div class="ag-item-top"><span class="ag-item-qid">'+esc(quadraNome(e.qid))+'</span><span class="ag-item-date" style="color:'+color+'">'+dateLabel+'</span>'+_btn+'</div>';
   gh+='<div class="ag-item-name">'+esc(e.study.nome)+'</div>';
-  gh+='<div class="ag-item-type" style="color:'+color+'">'+typeLabel+' • '+fD(e.event.date)+'</div>';
+  var _fer=(window.AgendaCore&&AgendaCore.diaSemExpediente)?AgendaCore.diaSemExpediente((e.event.date instanceof Date)?fDIso(e.event.date):String(e.event.date||'').slice(0,10)):'';
+  gh+='<div class="ag-item-type" style="color:'+color+'">'+typeLabel+' • '+fD(e.event.date)+(_fer?' <span class="ag-feriado">· '+esc(_fer)+'</span>':'')+'</div>';
   gh+='</div>';
   return gh;
 }
@@ -4481,8 +4507,10 @@ function _agMesHtml(){
     sem.forEach(function(c){
       var info=dias[c.iso], pts=info?info.pontos:[], sel=(c.iso===agDiaSel);
       var cls='agc-dia'+(c.doMes?'':' fora')+(c.hoje?' hoje':'')+(c.passado?' passado':'')+(sel?' sel':'');
-      var falar=A.rotuloDia(c.iso)+(c.hoje?' (hoje)':'')+': '+(info?_agDiaConta(info):'nada marcado');
-      h+='<button type="button" role="gridcell" class="'+cls+'" onclick="agDia(\''+c.iso+'\')" aria-label="'+esc(falar)+'"'+
+      var _fer=A.feriado?A.feriado(c.iso):'';
+      if(_fer) cls+=' feriado';
+      var falar=A.rotuloDia(c.iso)+(_fer?' — '+_fer:'')+(c.hoje?' (hoje)':'')+': '+(info?_agDiaConta(info):'nada marcado');
+      h+='<button type="button" role="gridcell" class="'+cls+'"'+(_fer?' title="'+esc(_fer)+'"':'')+' onclick="agDia(\''+c.iso+'\')" aria-label="'+esc(falar)+'"'+
          (sel?' aria-selected="true"':'')+'><span class="agc-n">'+c.dia+'</span><span class="agc-pts">'+
          pts.map(function(p){ return '<i class="agc-pt '+p+'"></i>'; }).join('')+'</span></button>';
     });
@@ -6623,7 +6651,7 @@ function buildStudyModelo(qid, s, opts){
   lbl(0,11,'Dados climáticos relativos à aplicação');
   [[1,'Aplicação'],[2,'Data da aplicação'],[3,'Horário inicial'],[4,'Horário final'],[5,'T °C inicial'],[6,'T °C final'],[7,'UR (%) inicial'],[8,'UR (%) final'],[9,'Vento (km/h) inicial'],[10,'Vento (km/h) final'],[11,'Nebulosidade (%)'],[12,'Estádio fenológico']].forEach(function(p){ lbl(p[0],11,p[1]); });
   (s.aplicacoes||[]).slice().sort(function(a,b){return (a.data||'').localeCompare(b.data||'');}).slice(0,8).forEach(function(a,i){ var c=12+i;
-    var ini=(a.inicio&&a.inicio.clima)||(a.carimbo&&a.carimbo.clima)||{}, fim=(a.fim&&a.fim.clima)||{};
+    var ini=_aplClimaIni(a), fim=(a.fim&&a.fim.clima)||{};
     var hIni=(a.inicio&&a.inicio.hora)||((a.carimbo&&a.carimbo.clima&&a.carimbo.clima.hora)||''), hFim=(a.fim&&a.fim.hora)||'';
     put(1,c,i+1); put(2,c,BR(a.data));
     put(3,c,hIni); put(4,c,hFim);
@@ -7217,7 +7245,7 @@ async function downloadStudyWorkbook(qid,sid){
       [[0,i+1],[1,nm],[2,t.ingredienteAtivo],[3,t.concentracao],[4,t.dose],[5,t.concentracaoAtivo],[6,s.numAplicacoes],[7,s.intervaloDias],[8,t.volume],[9,t.adjuvante]].forEach(function(x){_xlsPut(ws,r,x[0],x[1]);});
     });
     (s.aplicacoes||[]).slice().sort(function(a,b){return (a.data||'').localeCompare(b.data||'');}).slice(0,8).forEach(function(a,i){
-      var c=12+i, ini=(a.inicio&&a.inicio.clima)||(a.carimbo&&a.carimbo.clima)||{}, fim=(a.fim&&a.fim.clima)||{};
+      var c=12+i, ini=_aplClimaIni(a), fim=(a.fim&&a.fim.clima)||{};
       [[2,i+1],[3,isoToBR(a.data)],[4,(a.inicio&&a.inicio.hora)||''],[5,(a.fim&&a.fim.hora)||''],[6,ini.temp],[7,fim.temp],[8,ini.umidade],[9,fim.umidade],[10,ini.vento],[11,fim.vento],[12,ini.nebulosidade],[13,a.bbch]].forEach(function(x){_xlsPut(ws,x[0],c,x[1]);});
     });
     /* O arquivo-base traz fórmulas prontas em 21 blocos. Limpa primeiro todas
@@ -8197,7 +8225,7 @@ var _avBase=null;
 function _avBaseDe(av, nova, qid, sid){
   function cl(x){ return x==null?x:JSON.parse(JSON.stringify(x)); }
   return { avid:av.id, qid:qid, sid:sid, nova:!!nova,
-           data:av.data, tipo:av.tipo, bbch:av.bbch, obs:av.obs,
+           data:av.data, hora:av.hora||'', tipo:av.tipo, bbch:av.bbch, obs:av.obs,
            momento:av.momento?(av.momento.valor+' '+av.momento.unidade):'',
            notas:cl(av.notas||{}), bruto:cl(av.bruto||{}) };
 }
@@ -8229,6 +8257,7 @@ function _avTrilhaResumo(base, av){
   }
   var nm=av.momento?(av.momento.valor+' '+av.momento.unidade):'';
   if(base.data!==av.data) changes.push('Data: '+base.data+' -> '+av.data);
+  if(base.hora!==undefined && (base.hora||'')!==(av.hora||'')) changes.push('Hora: '+(base.hora||'—')+' -> '+(av.hora||'—'));
   if(base.momento!==nm) changes.push('Momento: '+(base.momento||'(pela data)')+' -> '+(nm||'(pela data)'));
   if((base.tipo||'')!==(av.tipo||'')) changes.push('Tipo: '+(base.tipo||'—')+' -> '+(av.tipo||'—'));
   if((base.bbch||'')!==(av.bbch||'')) changes.push('BBCH: '+(base.bbch||'—')+' -> '+(av.bbch||'—'));
@@ -9345,6 +9374,30 @@ function _seDesenhoSync(){
   if(faixas) _seFaixasRender();
 }
 /* Mostra/esconde a unidade quando o estudo é declarado em ppm. */
+/* Uso em campo (12/2026): "de 7 em 7, 6 avaliações" a partir de 27/11 caía
+   em 25/12 e 01/01 sem aviso. A série que o app vai gerar é conferida aqui,
+   ao digitar: feriado nacional e domingo aparecem com nome, antes de salvar. */
+function _seFeriadosTexto(ini,intv,num,tipo){
+  var A=window.AgendaCore; if(!A || !A.diaSemExpediente) return '';
+  ini=String(ini||''); intv=parseInt(intv,10)||0; num=parseInt(num,10)||0;
+  if(!A.valida(ini) || num<1) return '';
+  var out=[];
+  for(var i=0;i<Math.min(num,60);i++){
+    var d=(i===0)?ini:(intv>0?A.somaDias(ini,intv*i):null); if(!d) break;
+    var m=A.diaSemExpediente(d); if(m) out.push(tipo+' '+(i+1)+' em '+isoToBR(d)+' ('+m+')');
+  }
+  return out.length?('&#9888; '+esc(out.join(' · '))+'. Ajuste a data ou o intervalo, ou confirme que haverá equipe.'):'';
+}
+function _seFeriadosAtualizar(){
+  ['seAplFeriados','seAvalFeriados'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    var v=function(k){ var x=document.getElementById(el.getAttribute(k)); return x?x.value:''; };
+    el.innerHTML=_seFeriadosTexto(v('data-ini'),v('data-int'),v('data-num'),el.getAttribute('data-tipo'));
+  });
+}
+document.addEventListener('input',function(e){
+  var t=e.target; if(t && /^(seDataInicio|seIntervalo|seNumAp|seAvalInicio|seAvalInt|seAvalNum)$/.test(t.id||'')) _seFeriadosAtualizar();
+});
 function _seDoseModoSync(){
   var m=document.getElementById('seDoseModo'), w=document.getElementById('seDoseUnidWrap');
   if(w) w.style.display=(m && m.value==='ppm')?'none':'';
@@ -15893,7 +15946,9 @@ function openStudyDetail(qid,sid){
       var _mrot=''; try{ if(a.momento){ var _mm2=avMomento(a,null); if(_mm2&&_mm2.explicito) _mrot=' · '+_mm2.rotulo; } }catch(e){}
       if(!_mrot && a.hora) _mrot=' · '+esc(String(a.hora).slice(0,5));
       var _pvRot=''; try{ if(_avDiaAplicacaoSemHora(study,a)) _pvRot='<span class="av-previa-tag av-previa-q" title="Lida no dia da 1ª aplicação, sem hora. Se foi antes de pulverizar, abra e marque o tipo Prévia." style="margin-left:6px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;border:1px dashed currentColor;color:var(--ag-warn,#b07d18)">prévia?</span>'; else if(_avEhPrevia(study,a)) _pvRot='<span class="av-previa-tag" title="Leitura antes da 1ª aplicação: base da comparação, sem % de controle nem letras" style="margin-left:6px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;border:1px solid currentColor;opacity:.8">Prévia</span>'; }catch(e){}
-      h+='<div class="evento-head"><span class="evento-tipo eval">AV '+(i+1)+'</span><span class="evento-data">'+esc(isoToBR(a.data))+_mrot+'</span>'+_pvRot+((a.carimbo&&a.carimbo.rubrica)?'<span title="Avaliação assinada" style="margin-left:6px;font-size:12px">'+ic('pencil',12)+'</span>':'');
+      /* feriado/domingo só importa no que ainda vai ser feito */
+      var _ferAv=''; try{ if(!AvaliacaoCore.avaliacao(study,a).complete && window.AgendaCore && AgendaCore.diaSemExpediente){ var _fx=AgendaCore.diaSemExpediente(String(a.data||'').slice(0,10)); if(_fx) _ferAv=' <span class="ag-feriado" style="font-size:11px">· '+esc(_fx)+'</span>'; } }catch(e){}
+      h+='<div class="evento-head"><span class="evento-tipo eval">AV '+(i+1)+'</span><span class="evento-data">'+esc(isoToBR(a.data))+_mrot+_ferAv+'</span>'+_pvRot+((a.carimbo&&a.carimbo.rubrica)?'<span title="Avaliação assinada" style="margin-left:6px;font-size:12px">'+ic('pencil',12)+'</span>':'');
       h+='<button class="evento-del" style="color:var(--marca-tinta,#9ac49a)" onclick="openStudyEditAvaliacao(\''+a.id+'\')" title="Editar avaliação" aria-label="Editar avaliação AV '+(i+1)+'">✎</button>';
       h+='<button class="evento-del" onclick="removeAvaliacaoV2(\''+a.id+'\')" title="Excluir avaliação" aria-label="Excluir avaliação AV '+(i+1)+'">×</button></div>';
       /* Fechar a janela da assinatura deixava a avaliação "Concluída" sem que a
@@ -16912,6 +16967,7 @@ function renderStudyEditModal(){
     h+='<div class="se-field"><label>Nº aplicações</label><input type="number" inputmode="numeric" id="seNumAp" value="'+s.numAplicacoes+'" min="1" max="20"></div>';
     h+='<div class="se-field"><label>Intervalo (dias)</label><input type="number" inputmode="numeric" id="seIntervalo" value="'+s.intervaloDias+'" min="0" max="90"></div>';
     h+='</div>';
+    h+='<div class="se-feriados" id="seAplFeriados" data-ini="seDataInicio" data-int="seIntervalo" data-num="seNumAp" data-tipo="Aplicação">'+_seFeriadosTexto(s.dataInicio,s.intervaloDias,s.numAplicacoes,'Aplicação')+'</div>';
     h+=janelaCampoHtml(s);
   }
   h+='</div><div class="se-step'+(studyEditStep===4?' is-active':'')+'" data-step="4">';
@@ -17003,6 +17059,7 @@ function renderStudyEditModal(){
     h+='<div class="se-field"><label>Nº avaliações</label><input type="number" inputmode="numeric" id="seAvalNum" value="'+(s.avalNum||0)+'" min="0" max="40"></div>';
   }
   h+='</div>';
+  if(!_lab) h+='<div class="se-feriados" id="seAvalFeriados" data-ini="seAvalInicio" data-int="seAvalInt" data-num="seAvalNum" data-tipo="Avaliação">'+_seFeriadosTexto(s.avalInicio,s.avalIntervalo||7,s.avalNum||0,'Avaliação')+'</div>';
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">'+(_lab
      ? 'Escreva os momentos separados por vírgula, na unidade escolhida acima — ex.: '+(_emH?'2, 12, 24, 36, 72':'1, 3, 7')+'. O app cria uma avaliação para cada um, já com data, hora e o momento em '+(_emH?'HAT':'DAT')+' preenchidos.<br><b>Precisa misturar?</b> Ponha o sufixo: <b>2h, 1d, 2d, 3d</b> lê o choque a 2 horas e depois um por dia. Meia hora se escreve com ponto (0.5h) — a vírgula aqui separa um momento do outro.<br>Duas leituras no mesmo dia deixam de se engolir, porque a chave é o momento, não a data.'
      : 'Ex.: de 7 em 7, 6 avaliações → o app cria as datas (aparecem na agenda e no estudo). Nº = 0 não gera. Cada data fica editável depois. Se em branco, usa a data da 1ª aplicação.')+'</div>';
@@ -18030,6 +18087,17 @@ function _aplAtual(){
     return (st.aplicacoes||[]).find(function(a){return a.id===editingAplId;})||null;
   }catch(e){ return null; }
 }
+/* Clima inicial para exportar: o da estação/modelo no ▶ Iniciar; sem rede
+   (clima_falhou), o que a pessoa mediu e digitou em "Condições e execução".
+   Antes a planilha saía com T/UR/vento iniciais em branco nesse caso. */
+function _aplClimaIni(a){
+  var tem=function(c){ return c && (c.temp!=null || c.umidade!=null || c.vento!=null); };
+  var ci=a&&a.inicio&&a.inicio.clima; if(tem(ci)) return ci;
+  var cc=a&&a.carimbo&&a.carimbo.clima; if(tem(cc)) return cc;
+  var co=a&&a.condicoes, num=function(x){ var n=parseFloat(String(x==null?'':x).replace(',','.')); return isFinite(n)?n:null; };
+  if(co && (co.temp!=null||co.umidade!=null||co.vento!=null)) return {fonte:'manual', temp:num(co.temp), umidade:num(co.umidade), vento:num(co.vento)};
+  return ci||cc||{};
+}
 function _aplDur(ap){ try{ if(ap&&ap.inicio&&ap.fim&&ap.inicio.ts&&ap.fim.ts){ var ms=ap.fim.ts-ap.inicio.ts; if(ms>=0){ var min=Math.round(ms/60000); return min>=60?(Math.floor(min/60)+'h'+(min%60?(' '+(min%60)+'min'):'')):(min+'min'); } } }catch(e){} return ''; }
 function _aplRenderClimaBox(){
   var box=document.getElementById('aplClimaBox'); if(!box) return; var ap=_aplAtual();
@@ -18038,7 +18106,7 @@ function _aplRenderClimaBox(){
     /* Dia junto quando não é hoje — sem ele, "08:14" de uma aplicação de ontem
        se lê como sendo de hoje, que é exatamente a confusão que se quer evitar. */
     var _d=(o.data&&o.data!==_hoje)?(((typeof isoToBR==='function'&&isoToBR(o.data))||o.data)+' '):'';
-    return '<div><b style="color:var(--accent,#37d684)">'+rot+'</b> '+esc(_d+(o.hora||''))+(cl.temp!=null?' · '+cl.temp+'°C':'')+(cl.umidade!=null?' · '+Math.round(cl.umidade)+'%UR':'')+(cl.vento!=null?' · vento '+cl.vento+'km/h':'')+(cl.clima_falhou?' <span style="color:var(--ag-warn,#fbbf24);font-size:11px">(sem clima — só horário)</span>':'')+'</div>'; }
+    return '<div><b style="color:var(--accent,#37d684)">'+rot+'</b> '+esc(_d+(o.hora||''))+(cl.temp!=null?' · '+String(cl.temp).replace('.',',')+'°C':'')+(cl.umidade!=null?' · '+Math.round(cl.umidade)+'%UR':'')+(cl.vento!=null?' · vento '+String(cl.vento).replace('.',',')+'km/h':'')+(cl.fonte==='manual'?' <span style="font-size:11px;opacity:.7">(medição manual)</span>':'')+(cl.clima_falhou?' <span style="color:var(--ag-warn,#fbbf24);font-size:11px">'+(rot==='Início'?'(sem rede — condições iniciais nos campos abaixo)':'(sem clima — só horário)')+'</span>':'')+'</div>'; }
   var dur=_aplDur(ap);
   box.innerHTML=ln('Início',ap&&ap.inicio)+ln('Fim',ap&&ap.fim)+(dur?('<div style="margin-top:4px;color:var(--accent,#37d684)">⏱ Tempo de aplicação: <b>'+dur+'</b></div>'):'');
 }
@@ -18090,6 +18158,25 @@ function aplMarcarClima(qual){
     /* salva já (o horário/clima é dado de campo no momento — não pode depender de lembrar de Salvar) */
     try{ if(typeof save==='function') save(); if(typeof setUnsavedChanges==='function')setUnsavedChanges(true); if(typeof cloudSaveSoon==='function')cloudSaveSoon(); }catch(e){}
     if(typeof _stxToast==='function')_stxToast((qual==='inicio'?'Início':'Fim')+' registrado · '+hora+(cl&&cl.temp!=null?(' · '+cl.temp+'°C'):''));
+    /* Sem rede no FIM: as condições iniciais têm os campos de "Condições e
+       execução", as finais não tinham onde ir — e a BPL pede as duas. Pergunta
+       o que foi medido agora (termo-higrômetro, anemômetro). Tudo opcional. */
+    if(qual==='fim' && !cl && typeof _formulario==='function'){
+      _formulario({titulo:'Condições no fim ('+hora+')', sub:'Sem rede para buscar o clima. Digite o que mediu agora no campo; em branco fica sem.', ok:'Gravar',
+        campos:[{id:'temp',rotulo:'Temperatura (°C)',placeholder:'ex.: 29'},{id:'umidade',rotulo:'Umidade relativa (%)',placeholder:'ex.: 61'},{id:'vento',rotulo:'Vento (km/h)',placeholder:'ex.: 8'}]},
+        function(v){
+          var n=function(x){ x=String(x||'').replace(',','.').trim(); if(!x) return null; var f=parseFloat(x); return isFinite(f)?f:NaN; };
+          var t=n(v.temp), u=n(v.umidade), ve=n(v.vento);
+          if([t,u,ve].some(function(x){ return x!==null && isNaN(x); })) return 'Use só números (vírgula ou ponto).';
+          if(u!==null && (u<0||u>100)) return 'Umidade vai de 0 a 100%.';
+          if(t===null && u===null && ve===null) return '';
+          var ap2=_aplAtual(); if(!ap2||!ap2.fim) return '';
+          ap2.fim.clima={fonte:'manual', temp:t, umidade:u, vento:ve};
+          _aplRenderClimaBox();
+          try{ if(typeof save==='function') save(); if(typeof setUnsavedChanges==='function')setUnsavedChanges(true); }catch(e){}
+          return '';
+        });
+    }
   }
   try{ _carimboClima(curV, dia, (passado?hora:null), function(cl){ done(cl); }); }catch(e){ done(null); }
 }
@@ -19218,7 +19305,52 @@ function avValidateCell(inp){
    não se apresenta como coordenada GPS da parcela. */
 var _avCroquiOpen=true, _avCroquiKey=null;
 function _avCroquiEscJs(v){ return String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+/* PARCELA PERDIDA — data de referência: a data na tela (vData) da avaliação
+   aberta. Uma parcela perdida em 27/11 continua valendo nas leituras de antes. */
+function _avRefPerda(){
+  var el=document.getElementById('vData'), d=el&&el.value;
+  if(!d){ var st=_avStudy(); var av=st&&(st.avaliacoes||[]).find(function(a){return a&&a.id===editingAvId;}); d=av&&av.data; }
+  return {data:d||todayISO()};
+}
+function _avPerdida(rw){ return (AvaliacaoCore.perdida&&rw)?AvaliacaoCore.perdida(_avStudy(),rw,_avRefPerda()):null; }
+function _avRowTemLeitura(key){
+  var r=_avGrid.notas[key]||{}; for(var v in r){ if(r[v]!=null&&String(r[v]).trim()!=='') return true; }
+  var b=_avGrid.bruto[key]||{}; for(var w in b){ var c=b[w]||{}; if(c.n!=null&&String(c.n).trim()!=='') return true; if((c.sub||[]).some(function(x){return x!=null&&String(x).trim()!=='';})) return true; }
+  return false;
+}
+function avParcelaPerdida(key){
+  var st=_avStudy(); if(!st) return;
+  var _fs=document.getElementById('avFs'); if(_fs&&_fs.disabled){ _stxToast('Avaliação travada. Destrave para editar.'); return; }
+  var row=_avRowsForStudy(st,false).find(function(r){return r.key===key;}); if(!row) return;
+  var ref=_avRefPerda().data;
+  var nome=(row.parcela?('parcela '+row.parcela+' · '):'')+row.tratId+' · rep '+(row.repDisplay||_repDisplay(row.rep));
+  _formulario({titulo:'Parcela perdida', sub:nome+'. A partir da data abaixo ela sai das pendências e entra na análise como dado ausente. As leituras de antes continuam valendo.', ok:'Marcar como perdida',
+    campos:[{id:'motivo',rotulo:'Motivo',obrigatorio:true,placeholder:'ex.: pisoteada pelo trator, alagamento, falha de estande'},
+            {id:'desde',rotulo:'Perdida desde',tipo:'date',obrigatorio:true,valor:ref,dica:'Normalmente a data desta avaliação.'}]},
+    function(v){
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(v.desde)) return 'Informe a data.';
+      if(v.desde<=ref && _avRowTemLeitura(key)) return 'Esta parcela tem leituras nesta avaliação. Apague-as antes ou use uma data posterior a '+isoToBR(ref)+'.';
+      if(!Array.isArray(st.parcelasPerdidas)) st.parcelasPerdidas=[];
+      var quem=(typeof _authUser!=='undefined'&&_authUser&&(_authUser.displayName||_authUser.email))||'';
+      st.parcelasPerdidas.push({key:key,tratId:row.tratId,rep:row.rep,parcela:row.parcela||row.campo||null,desde:v.desde,motivo:v.motivo,por:quem,em:new Date().toISOString()});
+      try{ logStudyAuditInObject(st,'parcela_perdida','Parcela '+(row.parcela||key)+' ('+row.tratId+' rep '+(row.repDisplay||_repDisplay(row.rep))+') perdida desde '+isoToBR(v.desde)+': '+v.motivo); }catch(e){}
+      try{ save(); }catch(e){}
+      if(_avAuto.on){ var stp=_avAutoSteps(); if(_avAuto.pos>=stp.length) _avAuto.pos=Math.max(0,stp.length-1); }
+      renderAvGrid();
+      _stxToast('Parcela marcada como perdida desde '+isoToBR(v.desde)+'.');
+    });
+}
+function avParcelaRecuperar(key){
+  var st=_avStudy(); if(!st) return;
+  var p=AvaliacaoCore.perdida(st,{key:key},_avRefPerda()); if(!p) return;
+  if(!confirm('Desfazer a perda desta parcela ('+p.motivo+')? Ela volta às pendências. O registro fica na trilha.')) return;
+  p.desfeitaEm=new Date().toISOString();
+  try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+(p.parcela||key)+' voltou ao ensaio (perda de '+isoToBR(p.desde)+' desfeita).'); }catch(e){}
+  try{ save(); }catch(e){}
+  renderAvGrid();
+}
 function _avCroquiStatus(row, vars){
+  if(typeof _avPerdida==='function' && _avPerdida(row)) return 'perdida';
   return AvaliacaoCore.parcela(_avGrid,row,vars,true).state;
 }
 function avCroquiHtml(st, rows, vars){
@@ -19255,7 +19387,11 @@ function avCroquiSelect(key){
   var st=_avStudy();
   if(_avAuto.on&&st){
     var steps=_avAutoSteps(), idx=-1;
-    steps.some(function(s,i){ if(s.row&&s.row.key===key){idx=i;return true;} return false; });
+    /* Continuar de onde parou: a primeira sub-amostra VAZIA da parcela, não a
+       amostra 1 de uma parcela que já tem 3 de 5 leituras (uso em campo). */
+    var vazio=-1;
+    steps.forEach(function(s,i){ if(!(s.row&&s.row.key===key))return; if(idx<0)idx=i; if(vazio<0&&String(_avStepVal(s)).trim()==='')vazio=i; });
+    if(vazio>=0) idx=vazio;
     if(idx>=0) _avAuto.pos=idx;
   }
   renderAvGrid();
@@ -19272,6 +19408,7 @@ function avCroquiSelect(key){
 /* Conteúdo de uma célula de lançamento. A tabela e a ficha da parcela usam o
    mesmo HTML, então os dois caminhos gravam pelo mesmo avValidateCell. */
 function _avCellHtml(rw,v){
+  var _pd=(typeof _avPerdida==='function')?_avPerdida(rw):null; if(_pd) return '<span class="av-na av-perdida" title="Parcela perdida desde '+esc(isoToBR(_pd.desde))+' — '+esc(_pd.motivo||'')+'">perdida</span>';
   if(AvaliacaoCore.naoAplicavel(_avGrid,rw,v))return '<span class="av-na" title="Não se aplica — definido no protocolo">—</span>';
   var row=_avGrid.notas[rw.key]||{}, old=(rw.rep===1&&_avGrid.notas[rw.tratId])?_avGrid.notas[rw.tratId]:{};
   var val=(row[v]!=null&&row[v]!=='')?row[v]:((old&&old[v]!=null)?old[v]:'');
@@ -19398,9 +19535,12 @@ function renderAvGrid(){
   });
   html+='<th><button type="button" class="av-addcol" onclick="avAddCol()">+ coluna</button></th></tr></thead><tbody>';
   rows.forEach(function(rw){
-    html+='<tr data-av-row="'+esc(rw.key)+'"><td class="av-tname" title="'+esc((rw.produto||'')+(rw.parcela?' · parcela '+rw.parcela:''))+'">'+esc(rw.label)+'</td>';
+    html+='<tr data-av-row="'+esc(rw.key)+'"'+((typeof _avPerdida==='function'&&_avPerdida(rw))?' class="av-row-perdida"':'')+'><td class="av-tname" title="'+esc((rw.produto||'')+(rw.parcela?' · parcela '+rw.parcela:''))+'">'+esc(rw.label)+'</td>';
     vs.forEach(function(v){ html+='<td>'+_avCellHtml(rw,v)+'</td>'; });
-    html+='<td style="white-space:nowrap"><button type="button" class="av-photo-btn" data-av-photo="'+esc(rw.key)+'">Foto</button><button type="button" class="av-foto-n" data-av-fotos="'+esc(rw.key)+'" hidden></button></td></tr>';
+    var _pdr=(typeof _avPerdida==='function')?_avPerdida(rw):null, _kjs=esc(String(rw.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
+    html+='<td style="white-space:nowrap"><button type="button" class="av-photo-btn" data-av-photo="'+esc(rw.key)+'">Foto</button><button type="button" class="av-foto-n" data-av-fotos="'+esc(rw.key)+'" hidden></button>'+
+      (_pdr?'<button type="button" class="av-perda-btn" title="Desfazer a perda" onclick="avParcelaRecuperar(\''+_kjs+'\')">↶ recuperar</button>'
+           :'<button type="button" class="av-perda-btn" title="Parcela perdida (trator, gado, alagamento…)" onclick="avParcelaPerdida(\''+_kjs+'\')">Perdida…</button>')+'</td></tr>';
   });
   html+='</tbody></table></div>';
   if(!vs.length) html+='<div class="av-gridbtns"><button type="button" class="av-addcol" onclick="avAddCol()">+ coluna (ex.: Puccinia)</button>'+
@@ -19616,6 +19756,8 @@ function avCloseSub(){
 function _avAutoSteps(){
   var rows=_avAutoRows(), vars=_avGrid.variaveis||[], steps=[];
   rows.forEach(function(rw,ri){
+    /* parcela perdida (trator, gado, alagamento): sai do caminho do modo automático */
+    if(AvaliacaoCore.perdida && typeof _avRefPerda==='function' && AvaliacaoCore.perdida(_avStudy(),rw,_avRefPerda()))return;
     vars.forEach(function(v,vi){
       if(AvaliacaoCore.naoAplicavel(_avGrid,rw,v))return;
       var cfg=_avCfg(_avGrid,v);
@@ -19687,11 +19829,19 @@ function _avGravaLocal(){
   informar(false);
   return Promise.resolve(ok);
 }
+/* Espera de no máximo 4 s. O cronômetro recomeçava a cada tecla: quem lança
+   com os atalhos (0, 1, 5, 10…) toca mais rápido que 0,7 s e o aparelho ficava
+   minutos sem gravar — bateria acabando aí perdia tudo desde a última pausa
+   (uso em campo, 12/2026: 65 valores digitados em sequência, nada no disco). */
+var _avGravaDesde=0;
 function _avGravaLocalLogo(){
   _avGravaGeracao++;
   try{if(typeof cloudBadge==='function')cloudBadge('offline','=↻ salvando avaliação neste aparelho…');}catch(e){}
+  var agora=Date.now();
+  if(!_avGravaTimer) _avGravaDesde=agora;
   if(_avGravaTimer) clearTimeout(_avGravaTimer);
-  _avGravaTimer=setTimeout(_avGravaLocal,700);
+  if(agora-_avGravaDesde>=4000){ _avGravaTimer=null; _avGravaDesde=0; return _avGravaLocal(); }
+  _avGravaTimer=setTimeout(function(){ _avGravaDesde=0; _avGravaLocal(); },700);
 }
 /* Grava o que estiver pendente agora — app indo para segundo plano, avaliação
    fechando. Sem pendência, não faz nada (não serializa à toa). */
@@ -19813,6 +19963,7 @@ function renderAvAutoBox(){
     /* leitura abaixo da anterior: dito aqui, embaixo do campo, por _avMarcarQuedas */
     '<div id="avAutoQueda" class="av-queda-msg" role="status" aria-live="polite"></div>'+
     '<button type="button" class="av-photo-btn" data-av-photo-auto="1">Fotografar esta parcela</button>'+
+    '<button type="button" class="av-perda-btn" onclick="avParcelaPerdida(\''+esc(String(a.row.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')">Parcela perdida…</button>'+
     '<div class="av-auto-presets">'+presetHtml+'</div>'+
     '<div class="av-auto-nav"><button type="button" onclick="avAutoStep(-1)">‹ Anterior</button><button type="button" onclick="avAutoStep(1)">Salvar e próximo ›</button></div>'+
   '</div>';
@@ -19919,7 +20070,8 @@ function avAddCol(){
      % num de eficácia). Só que agora ela vem pronta em vez de exigir um toque. */
   var padrao=(cat.itens&&cat.itens[0])||null;
   window._avColTipo=(padrao&&AV_TIPOS[padrao.tipo])?padrao.tipo:'pct';
-  window._avColTipoEscolhido=false;
+  window._avColTipoEscolhido=false; window._avColSubTocado=false; window._avColSentidoTocado=false;
+  window._avColSentidoPadrao=(padrao&&padrao.sentido==='maior')?'maior':'menor';
   window._avColOpts={
     sub:Math.max(1,parseInt(padrao&&padrao.sub)||1),
     N:(padrao&&padrao.N!=null)?padrao.N:20,
@@ -19949,16 +20101,18 @@ function _avColOptsRender(){
   var box=document.getElementById('avColOpts'); if(!box) return;
   var t=window._avColTipo||'pct', o=window._avColOpts||{sub:1,N:20,escalaMax:4,sentido:'menor'}, h='<div class="avcol-opts">';
   if(t==='razao') h+='<div><label class="avcol-lab">N avaliados (padrão)</label><input id="avColN" class="avcol-inp" type="number" inputmode="numeric" min="0" step="1" value="'+o.N+'"></div>';
-  else h+='<div><label class="avcol-lab">Sub-amostras / parcela</label><input id="avColSub" class="avcol-inp" type="number" inputmode="numeric" min="1" step="1" value="'+o.sub+'"></div>';
+  else h+='<div><label class="avcol-lab">Sub-amostras / parcela</label><input id="avColSub" class="avcol-inp" type="number" inputmode="numeric" min="1" step="1" value="'+o.sub+'" oninput="window._avColSubTocado=true"></div>';
   if(t==='escala') h+='<div><label class="avcol-lab">Nota mínima</label><input id="avColEscMin" class="avcol-inp" type="number" inputmode="numeric" min="0" step="1" value="'+(o.escalaMin||0)+'"></div>'+
     '<div><label class="avcol-lab">Nota máxima da escala</label><input id="avColEsc" class="avcol-inp" type="number" inputmode="numeric" min="1" step="1" value="'+o.escalaMax+'"></div>';
   h+='</div>';
   h+='<label class="avcol-lab">No % de controle, o melhor resultado é</label>'+
-     '<select id="avColSentido" class="avcol-inp" onchange="_avColLerOpts();_avColOptsRender();">'+
+     '<select id="avColSentido" class="avcol-inp" onchange="window._avColSentidoTocado=true;_avColLerOpts();_avColOptsRender();">'+
        '<option value="menor"'+(o.sentido!=='maior'?' selected':'')+'>o MENOR valor — dano, severidade, incidência</option>'+
-       '<option value="maior"'+(o.sentido==='maior'?' selected':'')+'>o MAIOR valor — mortalidade, eficácia</option>'+
+       '<option value="maior"'+(o.sentido==='maior'?' selected':'')+'>o MAIOR valor — produtividade, mortalidade, eficácia</option>'+
      '</select>';
-  if(o.sentido==='maior') h+='<div class="avcol-note">A testemunha é a <b>menor</b>: o % de controle sai pela <b>mortalidade corrigida de Abbott</b> — (tratado − testemunha) / (100 − testemunha).</div>';
+  if(o.sentido==='maior') h+=(t==='numero')
+    ?'<div class="avcol-note">A testemunha é a <b>menor</b>: o resultado sai como <b>ganho sobre a testemunha</b> — (tratado − testemunha) / testemunha.</div>'
+    :'<div class="avcol-note">A testemunha é a <b>menor</b>: o % de controle sai pela <b>mortalidade corrigida de Abbott</b> — (tratado − testemunha) / (100 − testemunha).</div>';
   if(t==='razao') h+='<div class="avcol-note">Lança <b>n</b> (mortos/afetados) e <b>N</b> (avaliados) — o % sai sozinho. O N padrão já vem preenchido em toda parcela; só mude onde tiver fugido.</div>';
   else if(t==='escala') h+='<div class="avcol-note">Lança a <b>classe</b> ('+(o.escalaMin||0)+'–'+o.escalaMax+'). O derivado é o <b>índice de McKinney</b> em % (0% = todas na nota mínima), que é o que a estatística analisa.'+(o.escalaNome?(' <br>'+esc(o.escalaNome)):'')+'</div>';
   else h+='<div class="avcol-note">Com 2 ou mais sub-amostras o bruto de cada uma fica guardado e a parcela entra na análise pela <b>média</b> — sub-amostra não é repetição.</div>';
@@ -19967,6 +20121,7 @@ function _avColOptsRender(){
 function avColPreset(i){
   var it=(window._avColItens||[])[i]; if(!it) return;
   var nome=document.getElementById('avColNome'); if(nome) nome.value=it.nome;
+  window._avColSubTocado=true; window._avColSentidoTocado=true; /* sugestão do catálogo escolhida: vale o que ela traz */
   window._avColOpts={sub:Math.max(1,parseInt(it.sub)||1), N:(it.N!=null?it.N:20), escalaMax:(it.escalaMax!=null?it.escalaMax:4),
     escalaMin:(it.escalaMin!=null?it.escalaMin:0), escalaNome:(it.escalaNome||''), sentido:(it.sentido==='maior'?'maior':'menor')};
   _avColType(it.tipo||'pct');
@@ -20016,16 +20171,29 @@ function _alvoEscolher(i){
   if(inp){ inp.value=a.comum; inp.focus(); }
   var box=document.getElementById('avColAlvos'); if(box) box.innerHTML='';
 }
+/* Colheita em campo (12/2026): "Produtividade (kg/ha)" nascia com as 10
+   sub-amostras da ferrugem do catálogo e com "melhor = MENOR valor". Medida
+   livre começa com 1 sub-amostra; produção, peso e estande, com MAIOR melhor.
+   O que a pessoa mexeu à mão não é desfeito. */
+var _AV_MAIOR_MELHOR=/produtiv|rendimento|produ[cç][aã]o|peso|massa|gr[aã]os|vagens|estande|stand|sacas|kg\/ha|t\/ha|sc\/ha|vigor|efic[aá]cia|controle/i;
+function _avColAjustaPadroes(){
+  var o=window._avColOpts; if(!o) return;
+  var i=document.getElementById('avColNome'), nome=i?i.value:'';
+  if(window._avColTipo==='numero' && !window._avColSubTocado) o.sub=1;
+  if(!window._avColSentidoTocado) o.sentido=_AV_MAIOR_MELHOR.test(nome)?'maior':(window._avColSentidoPadrao||'menor');
+}
 function _avColType(t, porClique){ if(document.getElementById('avColOpts')) _avColLerOpts();
   window._avColTipo=AV_TIPOS[t]?t:'pct';
   if(porClique) window._avColTipoEscolhido=true;
+  _avColAjustaPadroes();
   Array.prototype.forEach.call(document.querySelectorAll('#avColModal .avcol-type'), function(b){ b.classList.toggle('on', b.getAttribute('data-t')===window._avColTipo); });
   _avColOptsRender();
 }
 /* Enquanto se digita: nome de MEDIDA com unidade e ninguém tocou num tipo -> o destaque
    vai para Número (e volta, se o nome deixar de ser de medida). Escolha explícita manda. */
 function _avColSugereTipo(){
-  if(window._avColTipoEscolhido) return;
+  if(window._avColTipoEscolhido){ var _s0=(window._avColOpts||{}).sentido; _avColLerOpts(); _avColAjustaPadroes(); if((window._avColOpts||{}).sentido!==_s0) _avColOptsRender(); return; }
+  _avColLerOpts(); var _s1=(window._avColOpts||{}).sentido; _avColAjustaPadroes(); if((window._avColOpts||{}).sentido!==_s1) _avColOptsRender();
   var i=document.getElementById('avColNome'), nome=i?i.value:'';
   var medida=(typeof _avEhMedidaLivre==='function') && _avEhMedidaLivre(nome);
   if(medida && window._avColTipo!=='numero'){ window._avColTipoAntesDaSugestao=window._avColTipo||'pct'; _avColType('numero'); }
@@ -20278,6 +20446,10 @@ function _pctCtrl(ref, val, sentido, tipo){
        e a célula mostra "—". Para ter eficácia de Abbott numa variável de
        mortalidade, a coluna precisa ser do tipo "razão n/N". */
     if(tipo==='contagem') return null;
+    /* Medida livre (produtividade kg/ha, peso, estande): sem teto de 100, o
+       Abbott daria "—". O que se lê é o ganho sobre a testemunha:
+       (tratado − test) / test × 100. Colheita em campo, 12/2026. */
+    if(tipo==='numero'){ if(!(ref>0)) return null; var g=(val-ref)/ref*100; return isFinite(g)?g:null; }
     if(!(ref<100) || ref<0) return null;
     var mc=(val-ref)/(100-ref)*100;
     if(!isFinite(mc) || mc < -100) return null;
@@ -20557,7 +20729,7 @@ function studyChartsHtml(study){
       /* Do melhor para o pior. É a leitura que o bioensaio pede primeiro, e a
          ordem de cadastro não a responde. Sem valor vai para o fim. */
       bars.sort(function(a,b){ return (b.val==null?-1e9:b.val)-(a.val==null?-1e9:a.val); });
-      if(bars.length && _metR.metodo!=='previa' && _metR.metodo!=='nenhum') H+='<div class="res-title">'+esc(v)+' · '+(_metR.metodo==='ht'?'eficácia de Henderson & Tilton':(_mai?'eficácia de Abbott':'% de controle'))+
+      if(bars.length && _metR.metodo!=='previa' && _metR.metodo!=='nenhum') H+='<div class="res-title">'+esc(v)+' · '+(_metR.metodo==='ht'?'eficácia de Henderson & Tilton':(_mai?(_avTipo(lastAv,v)==='numero'?'ganho sobre a testemunha':'eficácia de Abbott'):'% de controle'))+
         ' — ranking em '+esc(_momentoRotulo(lastAv))+'</div>'+_barsSvg(bars);
     }
     var pts=avsR.filter(function(a){return (a.variaveis||[]).indexOf(v)>=0;});
@@ -21199,7 +21371,14 @@ function saveAvaliacao(){
      em 14/12, sem aviso (o mesmo do ▶ Iniciar da aplicação, #30). */
   try{
     var _vdEl=document.getElementById("vData"), _hjAv=(typeof todayISO==='function')?todayISO():'';
-    if(_vdEl && _hjAv && /^\d{4}-\d{2}-\d{2}$/.test(_vdEl.value) && _vdEl.value>_hjAv &&
+    /* Só pergunta se há leitura na grade. Sem nenhum valor, salvar com data
+       futura é REPROGRAMAR (ex.: tirar a AV do Natal) — e o OK do aviso jogava
+       a avaliação para hoje (uso em campo, 12/2026). */
+    var _temLeitura=false;
+    try{ _avSyncInputs(); var _gn=(_avGrid&&_avGrid.notas)||{};
+      _temLeitura=Object.keys(_gn).some(function(r){ var row=_gn[r]||{}; return Object.keys(row).some(function(v){ var x=row[v]; return x!=null && String(x).trim()!==''; }); });
+    }catch(e){ _temLeitura=true; }
+    if(_temLeitura && _vdEl && _hjAv && /^\d{4}-\d{2}-\d{2}$/.test(_vdEl.value) && _vdEl.value>_hjAv &&
        confirm('A data desta avaliação é '+isoToBR(_vdEl.value)+' (no futuro).\n\nAvaliação salva é leitura feita. OK = mudar a data para hoje, '+isoToBR(_hjAv)+' · Cancelar = manter '+isoToBR(_vdEl.value)+'.'))
       _vdEl.value=_hjAv;
   }catch(e){}
@@ -21211,14 +21390,17 @@ function saveAvaliacao(){
   var _mun=_mu?_mu.value:'';
   if(isFinite(_mvn) && (_mun==='HAT'||_mun==='DAT')) av.momento={valor:_mvn, unidade:_mun};
   else delete av.momento;
-  var _hr=document.getElementById("vHora");
+  var _hr=document.getElementById("vHora"), _horaAntes=av.hora, _autoAntes=!!av.horaAuto;
   if(_hr && _hr.value) av.hora=_hr.value; else delete av.hora;
+  /* Hora carimbada sozinha numa avaliação ainda sem leitura não é hora de
+     leitura: reprogramar a data a levava junto ("24/12 · 08:15"). */
+  if(!_temLeitura && _autoAntes && av.hora===_horaAntes){ delete av.hora; delete av.horaAuto; }
   /* Leitura do PRÓPRIO DIA sem hora digitada: carimba este instante. É o dado de
      bancada que mais se perde — ninguém para no meio da contagem para anotar a
      hora, e depois 24 e 26 HAT viram a mesma coisa. Só no mesmo dia: numa
      leitura de outro dia, "agora" seria a hora de quem digita, não a da leitura
      — o mesmo erro que a aplicação já cometia. */
-  if(!av.hora && av.data && typeof todayISO==='function' && av.data===todayISO()){
+  if(_temLeitura && !av.hora && av.data && typeof todayISO==='function' && av.data===todayISO()){
     av.hora=_agNowHHMM();
     av.horaAuto=true;
   } else if(av.hora) delete av.horaAuto;
@@ -21286,7 +21468,8 @@ function saveAvaliacao(){
   openStudyDetail(curV,curSid);
   /* RUBRICA ao fim da avaliação (ADITIVO: o dado JÁ foi salvo acima; só pede assinatura se ainda não houver). */
   try{
-    if(typeof openRubrica==='function' && !(av.carimbo&&av.carimbo.rubrica)) assinarAvaliacao(curV,curSid,av.id);
+    /* Sem leitura não há o que assinar: só reprogramou a data (uso em campo, 12/2026). */
+    if(_temLeitura && typeof openRubrica==='function' && !(av.carimbo&&av.carimbo.rubrica)) assinarAvaliacao(curV,curSid,av.id);
   }catch(e){}
 }
 function assinarAvaliacao(_rqid,_rsid,_raid){
@@ -22377,7 +22560,7 @@ function _hojeGuiaParcela(e){
     var nome=String(P.nomeParcela(pend[0].info)||'').replace(/^parcela /,'');
     var comecou=!!(e.ev.progresso && e.ev.progresso.started), n=pend.length;
     return {parcela:pend[0].key, faltam:n,
-            texto:(comecou?('Faltam '+n+' parcela'+(n>1?'s':'')):(n+' parcela'+(n>1?'s':'')+' para avaliar'))+
+            texto:(comecou?((n>1?'Faltam ':'Falta ')+n+' parcela'+(n>1?'s':'')):(n+' parcela'+(n>1?'s':'')+' para avaliar'))+
                   (nome?((comecou?' — a próxima é a ':' — começa pela ')+nome):'')+'.'};
   }catch(err){ return null; }
 }
@@ -23687,11 +23870,15 @@ function posBlocoHtml(qid, sid, ap){
   var p=posDaAplicacao(ap);
   var chave=_posChave(qid,sid,ap.id), estado=_posEstado[chave];
 
+  /* Fazenda sem estação (o caso comum no campo): o pluviômetro da sede é a
+     fonte. Sem isso, "choveu 20 mm 2 h depois" ficava só no caderno. */
+  var _temEst=(typeof _stationMacForQuadra==='function')&&!!_stationMacForQuadra(qid);
+  var _pluvBtn='<button class="jan-btn'+(_temEst?' mini':'')+'" onclick="posManual(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\')">'+(p?'corrigir pluviômetro':'Anotar chuva (pluviômetro)')+'</button>';
   if(!p){
     if(estado==='buscando') return '<div class="jan-linha">Lendo a chuva depois da aplicação…</div>';
     return '<div class="jan-linha">'+
-      '<button class="jan-btn" onclick="posBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\')">'+
-      'Choveu depois? (48 h)</button>'+
+      (_temEst?('<button class="jan-btn" onclick="posBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\')">'+
+      'Choveu depois? (48 h)</button>'):'')+_pluvBtn+
       (estado==='erro'?'<span class="jan-erro">não consegui na última tentativa</span>':'')+'</div>';
   }
 
@@ -23704,6 +23891,11 @@ function posBlocoHtml(qid, sid, ap){
     'considere a possibilidade de lavagem ao interpretar este ensaio.</div>';
   var res=posRessalvas(p);
   if(res.length) h+='<div class="jan-cob">⚠ '+res.map(esc).join('<br>⚠ ')+'</div>';
+  if(p.fonte==='pluviometro'){
+    h+='<div class="jan-pe">Pluviômetro · anotado'+(p.por?(' por '+esc(p.por)):'')+' em '+esc((function(){ try{ return new Date(p.ts).toLocaleString('pt-BR'); }catch(e){ return p.iso; } })())+
+       (p.obs?(' · '+esc(p.obs)):'')+_pluvBtn+'</div>';
+    return h+'</div>';
+  }
   h+='<div class="jan-pe">Estação · lido em '+
      esc((function(){ try{ return new Date(p.ts).toLocaleString('pt-BR'); }catch(e){ return p.iso; } })())+
      '<button class="jan-btn mini" onclick="posBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\',24,1)">24 h</button>'+
@@ -23713,6 +23905,36 @@ function posBlocoHtml(qid, sid, ap){
   return h+'</div>';
 }
 
+/* Chuva anotada à mão (pluviômetro). Mesmo formato do que vem da estação,
+   para o alerta de lavagem e o relatório lerem igual; fonte diz a origem. */
+function posManual(qid, sid, apid){
+  var study=(data[qid]&&(data[qid].estudos||[]).filter(function(s){return s.id===sid;})[0])||null;
+  var ap=study&&(study.aplicacoes||[]).filter(function(a){return a.id===apid;})[0];
+  if(!ap) return;
+  var p0=(ap.pos&&ap.pos.fonte==='pluviometro')?ap.pos:null;
+  function br(v){ return v==null?'':String(v).replace('.',','); }
+  _formulario({titulo:'Chuva depois da aplicação', sub:'Aplicação de '+isoToBR(ap.data)+(ap.hora?(' às '+ap.hora):'')+'. Leitura do pluviômetro.', ok:'Gravar',
+    campos:[{id:'mm',rotulo:'Chuva (mm)',obrigatorio:true,valor:p0?br(p0.chuvaMm):'',placeholder:'0 se não choveu'},
+            {id:'horas',rotulo:'Janela (horas depois da aplicação)',obrigatorio:true,valor:p0?p0.horas:48},
+            {id:'primeira',rotulo:'Começou a chover quantas horas depois?',valor:p0?br(p0.primeiraChuvaHoras):'',placeholder:'ex.: 2,5',dica:'Até 6 h depois o app avisa possível lavagem.'},
+            {id:'obs',rotulo:'Observação',valor:p0?(p0.obs||''):'',placeholder:'ex.: pancada forte, enxurrada no bloco 2'}]},
+    function(v){
+      var mm=_numBR(v.mm,NaN), hs=parseInt(v.horas,10), pr=(v.primeira===''?null:_numBR(v.primeira,NaN));
+      if(!isFinite(mm)||mm<0||mm>500) return 'Chuva em mm, entre 0 e 500.';
+      if(!(hs>=1&&hs<=240)) return 'Janela entre 1 e 240 horas.';
+      if(pr!=null&&(!isFinite(pr)||pr<0||pr>hs)) return 'A primeira chuva tem de cair dentro da janela (0 a '+hs+' h).';
+      if(mm>0&&pr==null) return 'Choveu: informe quantas horas depois começou.';
+      var quem=(typeof _authUser!=='undefined'&&_authUser&&(_authUser.displayName||_authUser.email))||'';
+      var p={data:ap.data,hora:(ap.hora||null),horas:hs,horaConhecida:!!ap.hora,completa:true,dias:null,diasComLeitura:null,coberturaPct:100,
+             chuvaMm:mm,choveu:mm>0,primeiraChuvaHoras:(mm>0?pr:null),fonte:'pluviometro',manual:true,obs:v.obs||'',por:quem,
+             ts:Date.now(),iso:new Date().toISOString(),app:(typeof APP_VER!=='undefined'?APP_VER:null)};
+      if(ap.pos){ ap.posAnteriores=(ap.posAnteriores||[]); ap.posAnteriores.push(ap.pos); }
+      ap.pos=p; ap._ts=Date.now();
+      try{ logStudyAuditInObject(study,'chuva_pos_aplicacao','Aplicação de '+isoToBR(ap.data)+': '+posResumo(p)+' (pluviômetro)'); }catch(e){}
+      try{ save(); }catch(e){}
+      try{ openStudyDetail(qid,sid); }catch(e){}
+    });
+}
 function posBuscar(qid, sid, apid, horas, forcar){
   var study=(data[qid]&&(data[qid].estudos||[]).filter(function(s){return s.id===sid;})[0])||null;
   var ap=study&&(study.aplicacoes||[]).filter(function(a){return a.id===apid;})[0];
