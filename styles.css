@@ -1508,3 +1508,33 @@ html.light .evento-tipo.apl{background:#e3f3e8;color:#1d7f4e}
 @media(max-width:440px){.se-wizard{grid-template-columns:auto auto auto auto;justify-content:space-between}.se-wizard-step:not(.active) b{display:none}.se-wizard-step.active{padding:8px 10px}}
 /* Uso 8: a cor da fase vem inline (amarelo #fdd835 na floração) e some sobre o painel claro (1,4:1). Escurece só no claro. */
 html.light .panel-sbox .panel-scode,html.light .panel-sbox .panel-slbl{filter:brightness(.55) saturate(1.3)}
+/* ===== Acompanhamento da cultura (BBCH observado na quadra) ===== */
+.acomp-wrap{margin-top:16px;padding-top:12px;border-top:1px solid var(--gp-line,rgba(255,255,255,.09))}
+.acomp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.acomp-t{font-size:11px;font-weight:600;letter-spacing:.6px;color:var(--text-3,#8e8e94)}
+.acomp-sw{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--text,#ededed);min-height:36px;cursor:pointer}
+.acomp-sw input{width:20px;height:20px;accent-color:var(--skin-royal,#37d684);margin:0}
+.acomp-sw input:disabled+*{opacity:.5}
+.acomp-st{display:flex;flex-direction:column;gap:2px;margin:2px 0 6px}
+.acomp-st b{font-size:15px;font-weight:700}
+.acomp-st span{font-size:12px;color:var(--text-2,#a1a1a6)}
+.acomp-nota{font-size:12px;line-height:1.45;color:var(--text-2,#a1a1a6);margin:4px 0 8px}
+.acomp-prox{font-size:12.5px;color:var(--text-2,#a1a1a6);margin:4px 0 10px}
+.acomp-prox b{color:var(--text,#ededed)}
+.acomp-prox.hoje b{color:var(--ag-info,#60a5fa)}
+.acomp-prox.atrasada b{color:var(--ag-err,#f87171)}
+.acomp-reg{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--border,#36363a);background:var(--acao-bg,#ededed);color:var(--acao-ink,#141415);font-size:14px;font-weight:700;cursor:pointer}
+.acomp-form{margin:6px 0 10px;padding:12px;border:1px solid var(--border,#36363a);border-radius:12px;background:var(--surface-2,#232325)}
+.acomp-form select,.acomp-form input[type=text],.acomp-form input[type=date]{width:100%;box-sizing:border-box}
+.acomp-dica{font-size:11.5px;color:var(--text-3,#8e8e94);margin-top:4px;line-height:1.4}
+.acomp-btns{display:flex;gap:8px;margin-top:10px}.acomp-btns button{flex:1;min-height:42px}
+.acomp-hist{margin-top:10px}
+.acomp-hist-t{font-size:11px;color:var(--text-3,#8e8e94);margin-bottom:4px}
+.acomp-li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--gp-line,rgba(255,255,255,.09));font-size:12.5px;color:var(--text,#ededed)}
+.acomp-li small{display:block;font-size:11px;color:var(--text-3,#8e8e94)}
+.acomp-x{flex:none;width:36px;height:36px;border-radius:9px;border:1px solid var(--border,#36363a);background:none;color:var(--text-3,#8e8e94);cursor:pointer}
+.panel-sobs{margin-top:3px;font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text-2,#a1a1a6)}
+.fen-obs{color:var(--ag-ok,#22c55e);font-weight:700}
+.bbch-sug{font-size:11.5px;line-height:1.4;color:var(--ag-ok,#22c55e);margin-top:4px}
+.hj-acomp.atrasada .hj-ok{color:var(--ag-err,#f87171)}
+html.light .acomp-st b{filter:brightness(.55) saturate(1.3)} /* cor da fase (amarelo na floração) legível no claro */

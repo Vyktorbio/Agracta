@@ -40,9 +40,9 @@
             'quinta-feira','sexta-feira','sábado'];
   var SIGLAS=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
   var INICIAIS=['D','S','T','Q','Q','S','S'];
-  var TIPOS={apl:1, av:1};
+  var TIPOS={apl:1, av:1, acomp:1};  /* acomp = visita semanal de BBCH da quadra */
   /* O que pede ação vem primeiro; o que já foi feito fecha a fila. */
-  var ORDEM_PONTOS=['atrasado','apl','av','feito'];
+  var ORDEM_PONTOS=['atrasado','apl','av','acomp','feito'];
 
   function dois(n){ return (n<10?'0':'')+n; }
   function iso(ano,mes,dia){ return ano+'-'+dois(mes)+'-'+dois(dia); }

@@ -244,11 +244,28 @@ function localForensics(st,s){
  out=protectedReport(out,st,s);
  return '<p>Conferências dos registros de campo. A triagem estatística aparece junto de cada análise acima. Os sinais pedem revisão e não comprovam fraude.</p>'+(out.length?out.map(function(x){return '<article class="ep-analysis-card"><h4>'+e(x.title)+'</h4><p>'+e(x.f.texto)+'</p>'+(x.avId?'<button class="con-btn" data-ep-source="'+e(x.avId)+'">Conferir valores desta avaliação</button>':'')+'</article>';}).join(''):empty('Nenhum alerta nas verificações locais disponíveis. Isso não indica que todos os testes forenses foram executados.'));
 }
+/* Visitas de BBCH da QUADRA (acompanhamento da cultura) dentro do período do
+   ensaio: do início (1ª aplicação, ou o início previsto) até o último evento, ou
+   até hoje se o estudo ainda corre. Só quando o estudo é da cultura da quadra —
+   estudo com cultura própria não herda o estádio de outra planta. */
+function acompanhamentoNoPeriodo(st,s,events){
+ var q=(w.data||{})[s.qid]||{},A=w.AcompanhamentoCore;
+ if(!A||!q.acomp)return [];
+ if(String(st.cultura||q.cultura||'')!==String(q.cultura||''))return [];
+ var pIso=typeof w._plantioIsoQ==='function'?w._plantioIsoQ(q.plantio):'';if(!pIso)return [];
+ var ds=events.map(function(x){return String(x.data||'').slice(0,10);}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort();
+ var ini=ds[0]||String(st.dataInicio||'').slice(0,10),fim=s.finalizado?(ds[ds.length-1]||ini):'9999-12-31';
+ if(!ini)return [];
+ return A.doCiclo(q.acomp,q.cultura,pIso).filter(function(r){return r.data>=ini&&r.data<=fim;}).map(function(r){
+  return {data:r.data,tipo:'BBCH da quadra',det:'BBCH '+r.bbch+(r.user?' · '+r.user:'')+(r.nota?' · '+r.nota:'')};
+ });
+}
 function timeline(st,s){
  var events=s.aplicacoes.map(function(a){var c=a.clima||{};return {data:a.data,tipo:'Aplicação',det:[c.temp==null?'':num(c.temp)+' °C',c.ur==null?'':'UR '+num(c.ur)+'%',c.vento==null?'':'Vento '+num(c.vento),c.fonte||''].filter(Boolean).join(' · ')||'Sem clima registrado'};});
  arr(st.avaliacoes).forEach(function(a){events.push({data:a.data,tipo:'Avaliação',det:arr(a.variaveis).join(' · ')});});
+ var nAc=acompanhamentoNoPeriodo(st,s,events);nAc.forEach(function(x){events.push(x);});
  events.sort(function(a,b){return String(a.data||'').localeCompare(String(b.data||''));});
- return '<p>Aplicações previstas: '+e(st.numAplicacoes||'Não informado')+' · registradas: '+s.aplicacoes.length+'. Avaliações cadastradas: '+arr(st.avaliacoes).length+'.</p>'+table(['Data','Evento','Registro'],events.map(function(x){return [e(date(x.data)),e(x.tipo),e(x.det)];}));
+ return '<p>Aplicações previstas: '+e(st.numAplicacoes||'Não informado')+' · registradas: '+s.aplicacoes.length+'. Avaliações cadastradas: '+arr(st.avaliacoes).length+'.'+(nAc.length?' Visitas de BBCH da quadra no período: '+nAc.length+'.':'')+'</p>'+table(['Data','Evento','Registro'],events.map(function(x){return [e(date(x.data)),e(x.tipo),e(x.det)];}));
 }
 function updateAnalyses(c){
  var ov=document.getElementById('conhecimentoOvl'),box=document.getElementById('ep-analysis-body');
