@@ -1542,3 +1542,11 @@ html.light .panel-sbox .panel-scode,html.light .panel-sbox .panel-slbl{filter:br
 .bbch-sug{font-size:11.5px;line-height:1.4;color:var(--ag-ok,#22c55e);margin-top:4px}
 .hj-acomp.atrasada .hj-ok{color:var(--ag-err,#f87171)}
 html.light .acomp-st b{filter:brightness(.55) saturate(1.3)} /* cor da fase (amarelo na floração) legível no claro */
+/* Agenda: o fechar com o mesmo ✕ redondo das outras folhas (Hoje, nota, quadra),
+   e o × de cada lembrete com área de toque de 44 px sem mudar o desenho. */
+.ag-close{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;margin:0!important;border-radius:50%!important;position:relative;
+  background:rgba(255,255,255,.05)!important;border:1px solid var(--gp-line)!important;color:var(--gp-text-3)!important;font-size:16px!important;line-height:1}
+.ag-close::before{content:'';position:absolute;inset:-7px;border-radius:50%}
+html.light .ag-close{background:rgba(15,25,19,.04)!important}
+.ag-x{position:relative}
+.ag-x::before{content:'';position:absolute;inset:-6px}

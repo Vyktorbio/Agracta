@@ -663,3 +663,10 @@ html:not(.light) .top-bar{
 /* O selo do clima tem 14 px de altura e é um botão (abre o painel): o dedo
    errava. A área de toque cresce para fora, sem mudar o desenho. Uso 6. */
 html body .clima-chip::before{content:'';position:absolute;left:-10px;right:-10px;top:-12px;bottom:-12px}
+/* Menu: o mesmo ✕ redondo das folhas (Hoje, Agenda, nota, quadra). O círculo
+   visível tem 32 px; o botão continua com 44 px de toque. */
+.ag-dw-x{position:relative;color:var(--gp-text-3,#9aa49e)}
+.ag-dw-x::after{content:'';position:absolute;width:32px;height:32px;border-radius:50%;border:1px solid var(--gp-line,#26302a);background:rgba(255,255,255,.05);pointer-events:none}
+.ag-dw-x svg{position:relative;z-index:1;width:16px;height:16px}
+.ag-dw-x:hover{background:none}
+html.light .ag-dw-x::after{background:rgba(15,25,19,.04);border-color:rgba(15,25,19,.12)}

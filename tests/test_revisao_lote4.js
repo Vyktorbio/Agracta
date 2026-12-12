@@ -82,7 +82,7 @@ ok(!D.els.seOvl.classList.contains('open')&&D.els.sdOvl.classList.contains('open
 ok(hist.length>=1&&voltou===0,'a guarda é reposta e o app não sai');
 ouv.popstate();ouv.popstate();
 ok(voltou===1,'sem nenhuma folha aberta, voltar sai como antes');
-ok(/<script src="voltar\.js\?v=2"><\/script>/.test(fs.readFileSync('index.html','utf8'))&&/'\.\/voltar\.js\?v=2'/.test(fs.readFileSync('sw.js','utf8')),'carregado e no pré-cache');
+ok(/<script src="voltar\.js\?v=3"><\/script>/.test(fs.readFileSync('index.html','utf8'))&&/'\.\/voltar\.js\?v=3'/.test(fs.readFileSync('sw.js','utf8')),'carregado e no pré-cache');
 
 /* 4. Item 30 e observações: foto de volta, mesmos nomes ao criar, editar e no balão. */
 const criar=pega(app,'openNoteModal'),editar=pega(app,'editarNota'),balao=pega(app,'getNotePopupHtml');
