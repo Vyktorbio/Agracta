@@ -670,3 +670,8 @@ html body .clima-chip::before{content:'';position:absolute;left:-10px;right:-10p
 .ag-dw-x svg{position:relative;z-index:1;width:16px;height:16px}
 .ag-dw-x:hover{background:none}
 html.light .ag-dw-x::after{background:rgba(15,25,19,.04);border-color:rgba(15,25,19,.12)}
+/* Fechar das caixas (calculadora, amostras da nematologia, calc lab…): o mesmo
+   ✕ redondo das folhas; o botão segue com 44 px de toque. */
+.calc-box .calc-x{position:relative;background:none!important;border:none!important;color:var(--gp-text-3,#9aa49e)!important;font-size:1.15rem!important;display:inline-flex;align-items:center;justify-content:center}
+.calc-box .calc-x::after{content:'';position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;border:1px solid var(--gp-line,#26302a);background:rgba(255,255,255,.05);pointer-events:none}
+html.light .calc-box .calc-x::after{background:rgba(15,25,19,.04);border-color:rgba(15,25,19,.12)}

@@ -1,3 +1,15 @@
+AGRACTA — USO NO NAVEGADOR: LABORATORIO E DOSSIE DO ESTUDO (CANDIDATA)     12/12/2026
+
+O QUE MUDOU
+- Laboratorio de nematologia: o cartao do estudo mostrava "tratamentos, aplicacoes e avaliacoes" (sempre zerados, porque o estudo de nematoide e feito por amostras). Agora mostra amostras, quantas estao na fila e quantas foram entregues.
+- Ficha do laboratorio: "Editar laboratorio" / "Editar quadra" em letra normal, como os outros botoes (estava em maiusculas).
+- Janelas de calculo (calculadora de calda, amostras de nematoide, calculos do laboratorio...): o X de fechar era um quadrado com borda. Agora e o mesmo X redondo de Hoje, Agenda, nota e quadra, com area de toque de 44 px.
+- Ficam como estao: no dossie do estudo, as abas e o grafico de barras rolam para o lado no celular (de proposito), e "Fechar" em texto na pagina inteira.
+
+VERIFICADO
+- Usado no navegador (412 px): estudo de nematologia (cartao, ficha, amostras e voltar), calculadora, dossie do estudo e voltar.
+- tests/test_uso_lab.js, suite completa.
+
 AGRACTA — USO NO NAVEGADOR: ABAS DE BAIXO, MENU E O VOLTAR (CANDIDATA)     12/12/2026
 
 O QUE MUDOU

@@ -7825,7 +7825,7 @@ function showD(id){
      (_lab?(quadraLabTipo(id)==='Nematologia'?'':'<button class="p-btn" style="background:var(--gp-s2,#f0f1f3);color:var(--gp-text,#2b3138);border:1px solid var(--gp-line,#d7dbe0)" onclick="abrirProbit(\''+id+'\')" title="Curva dose-resposta, DL50 e comparação de populações, como no PoloPlus">'+ic('curve',14)+' Probit</button>')
          :'<button class="p-btn" style="background:var(--gp-s2,#f0f1f3);color:var(--gp-text,#2b3138);border:1px solid var(--gp-line,#d7dbe0)" onclick="ndviSerie(\''+id+'\')">'+ic('sat',14)+' NDVI</button>')+
      '<button class="p-btn" style="background:var(--gp-s2,#f0f1f3);color:var(--gp-text,#2b3138);border:1px solid var(--gp-line,#d7dbe0)" onclick="navStartQuadra(\''+id+'\')">'+ic('pin',14)+' Ir até</button>'+
-     '<button class="p-btn p-btn-edit" onclick="openE(\''+id+'\')">'+(_lab?'EDITAR LABORAT&Oacute;RIO':'EDITAR QUADRA')+'</button></div>';
+     '<button class="p-btn p-btn-edit" onclick="openE(\''+id+'\')">'+(_lab?'Editar laborat&oacute;rio':'Editar quadra')+'</button></div>';
   document.getElementById("dPnl").innerHTML=h;
   document.getElementById("dOvl").classList.add("open");
 }
@@ -22910,6 +22910,15 @@ renderStudyCard=function(qid,study){
   h+='<div class="study-card-v2-codigo">'+(fim?'<span class="study-lock" aria-hidden="true">'+ic('lock',12)+'</span> ':'')+esc(code)+'</div>';
   if(study.descricao)h+='<div class="study-card-v2-desc">'+esc(study.descricao.slice(0,100))+(study.descricao.length>100?'…':'')+'</div>';
   h+='<div class="study-card-v2-meta">';
+  /* Nematologia é fila de amostras: "0 trat. × 4 rep. · 0 aplicações · 0 de 0
+     aval." não dizia nada. O cartão fala de amostras, como o painel da fila. */
+  var _nem=(typeof quadraLabTipo==='function'&&quadraLabTipo(qid)==='Nematologia'&&typeof nemAmostras==='function');
+  if(_nem){
+    var _am=nemAmostras(study), _rs=nemResumo(study), _tt=_am.length;
+    h+='<span>'+_tt+' '+_nP(_tt,'amostra','amostras')+'</span>';
+    if(_rs.fila) h+='<span>'+_rs.fila+' na fila</span>';
+    h+='<span>'+(_rs.entregue||0)+' '+_nP(_rs.entregue||0,'entregue','entregues')+'</span>';
+  }else{
   h+='<span>'+study.tratamentos.length+' trat. × '+study.numRepeticoes+' rep.</span>';
   /* Início real = 1ª aplicação registrada (como no dossiê); sem ela, a prevista. Uso 6. */
   var _ini=(study.aplicacoes||[]).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort()[0];
@@ -22918,6 +22927,7 @@ renderStudyCard=function(qid,study){
   h+='<span>'+study.aplicacoes.length+' '+_nP(study.aplicacoes.length,'aplicação feita','aplicações feitas')+'</span>';
   var _avFt=AvaliacaoCore.estudo(study).concluidas, _avTt=(study.avaliacoes||[]).length;
   h+='<span>'+_avFt+' de '+_avTt+' aval. concluídas</span>';
+  }
   h+='</div>';
   /* Quando terminou, e por quem. É o que substitui a etiqueta de próximo
      evento: o cartão continua dizendo algo sobre o tempo, só que a verdade. */
