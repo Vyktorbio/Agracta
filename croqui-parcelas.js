@@ -6,6 +6,8 @@ const labels={empty:'Pendente',partial:'Parcial',done:'Concluída',planned:'Sem 
 const colors={empty:'#ff0000',partial:'#ffff00',done:'#00ff00',planned:'#87949f',perdida:'#6b7280'};
 let current=null,dialog=null,focusBefore=null;
 const dates=new WeakMap();
+/* "6x2.5 m" da planilha vira "6 × 2,5 m" na tela (app.js _parcelaDimTexto). Uso 8. */
+function dimTxt(v){try{return typeof w._parcelaDimTexto==='function'?w._parcelaDimTexto(v):String(v||'');}catch(_){return String(v||'');}}
 function study(qid,sid){return ((w.data[qid]||{}).estudos||[]).find(s=>s.id===sid);}
 function allowed(){return !!w._authUser&&!document.documentElement.classList.contains('pre-auth');}
 function dateText(a){
@@ -117,7 +119,7 @@ function figura(st,g){
  let s='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="#fff"/>';
  const hoje=(()=>{const d=w.todayISO();return d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4);})();
  s+=t(M,40,'Croqui das parcelas — '+(st.codigo||st.nome||st.id),{t:22,w:700});
- s+=t(M,66,[w.quadraNome(current.qid),(st.protocolo||{}).tamanhoParcela||'',g.parcelas.length+' parcelas',(st.tratamentos||[]).length+' tratamentos'].filter(Boolean).join(' · '),{t:14,c:GRAF});
+ s+=t(M,66,[w.quadraNome(current.qid),dimTxt((st.protocolo||{}).tamanhoParcela),g.parcelas.length+' parcelas',(st.tratamentos||[]).length+' tratamentos'].filter(Boolean).join(' · '),{t:14,c:GRAF});
  s+='<line x1="'+M+'" y1="84" x2="'+(W-M)+'" y2="84" stroke="'+LINHA+'"/>';
  g.parcelas.forEach((p,i)=>{
   s+='<g>'+aneis[i].map(a=>'<polygon points="'+a.map(pt).join(' ')+'" fill="#f3f5f4" stroke="'+TINTA+'" stroke-width="1.2"/>').join('');
@@ -194,7 +196,7 @@ function render(){
  const st=study(current.qid,current.sid);if(!st||!allowed()){close();return;}
  const old=dialog.querySelector('.pc-viewport'),scroll=old?{top:old.scrollTop,left:old.scrollLeft}:null;
  const g=layout(st),av=chosen(st);
- dialog.innerHTML='<header class="pc-head"><div><p>CROQUI DAS PARCELAS</p><h2>'+e(st.codigo||st.nome||st.id)+'</h2><span>'+e(w.quadraNome(current.qid))+' · '+e((st.protocolo||{}).tamanhoParcela||'Dimensões não informadas')+'</span></div><button type="button" data-pc-action="close" aria-label="Fechar croqui">×</button></header><div class="pc-toolbar"><label>Avaliação<select id="pc-assessment">'+(av?assessments(st).map(a=>'<option value="'+e(a.id)+'"'+(a.id===av.id?' selected':'')+'>'+e(dateText(a))+'</option>').join(''):'<option value="">Nenhuma avaliação cadastrada</option>')+'</select></label><button type="button" data-pc-action="fit">'+(current.fit?'Ampliar croqui':'Enquadrar tudo')+'</button>'+(!w.estudoFinalizado(st)?'<button type="button" data-pc-action="position">'+(g.pos?'Ajustar posição':'Posicionar no mapa')+'</button>':'')+(g.parcelas.length?'<button type="button" data-pc-action="png">Baixar PNG</button><button type="button" data-pc-action="svg">Baixar SVG</button>':'')+'</div><div class="pc-body"><section class="pc-drawing">'+diagram(st,g,av,current.key,'pick')+rowList(st,g)+(g.parcelas.length&&(g.problemas||[]).length?'<p class="pc-notice">'+e(g.problemas.join(' '))+'</p>':'')+'</section><aside class="pc-detail" aria-labelledby="pc-detail-title">'+detail(st)+'</aside></div>';
+ dialog.innerHTML='<header class="pc-head"><div><p>CROQUI DAS PARCELAS</p><h2>'+e(st.codigo||st.nome||st.id)+'</h2><span>'+e(w.quadraNome(current.qid))+' · '+e(dimTxt((st.protocolo||{}).tamanhoParcela)||'Dimensões não informadas')+'</span></div><button type="button" data-pc-action="close" aria-label="Fechar croqui">×</button></header><div class="pc-toolbar"><label>Avaliação<select id="pc-assessment">'+(av?assessments(st).map(a=>'<option value="'+e(a.id)+'"'+(a.id===av.id?' selected':'')+'>'+e(dateText(a))+'</option>').join(''):'<option value="">Nenhuma avaliação cadastrada</option>')+'</select></label><button type="button" data-pc-action="fit">'+(current.fit?'Ampliar croqui':'Enquadrar tudo')+'</button>'+(!w.estudoFinalizado(st)?'<button type="button" data-pc-action="position">'+(g.pos?'Ajustar posição':'Posicionar no mapa')+'</button>':'')+(g.parcelas.length?'<button type="button" data-pc-action="png">Baixar PNG</button><button type="button" data-pc-action="svg">Baixar SVG</button>':'')+'</div><div class="pc-body"><section class="pc-drawing">'+diagram(st,g,av,current.key,'pick')+rowList(st,g)+(g.parcelas.length&&(g.problemas||[]).length?'<p class="pc-notice">'+e(g.problemas.join(' '))+'</p>':'')+'</section><aside class="pc-detail" aria-labelledby="pc-detail-title">'+detail(st)+'</aside></div>';
  const next=dialog.querySelector('.pc-viewport');if(next)next.classList.toggle('pc-fit',!!current.fit);if(scroll&&next){next.scrollTop=scroll.top;next.scrollLeft=scroll.left;}
 }
 function close(){if(dialog&&dialog.open)dialog.close();}

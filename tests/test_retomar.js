@@ -127,7 +127,7 @@ ctx.avMomento=function(av,daa){ return {rotulo:(daa==null?'':daa)+' DAA'}; };
 var est=ensaio();
 var html=ctx._studyWorkflowHtml('Q1','S1',est);
 ck(/CONTINUE DE ONDE PAROU/.test(html),'a tarja do foco passa a ser a da retomada');
-ck(!/PRÓXIMA MELHOR AÇÃO/.test(html),'e a próxima melhor ação sai da frente — uma coisa por vez');
+ck(!/PRÓXIMA AÇÃO/.test(html),'e a próxima melhor ação sai da frente — uma coisa por vez');
 ck(/Você parou na avaliação de 7 DAA/.test(html),'o título diz onde a pessoa parou');
 ck(/a próxima é a 23/.test(html),'o detalhe diz a parcela');
 ck(/>Retomar</.test(html),'e o botão se chama Retomar');
@@ -137,7 +137,7 @@ ck(/study-focus retomar/.test(html),'a faixa ganha a classe própria, para não 
 
 console.log('\n--- 5. Sem retomada, a próxima melhor ação continua como era ---');
 var htmlPronto=ctx._studyWorkflowHtml('Q1','S1',pronto);
-ck(/PRÓXIMA MELHOR AÇÃO/.test(htmlPronto),'estudo em dia volta à linha de sempre');
+ck(/PRÓXIMA AÇÃO/.test(htmlPronto),'estudo em dia volta à linha de sempre');
 ck(!/CONTINUE DE ONDE PAROU/.test(htmlPronto),'sem leitura pela metade não há o que retomar');
 
 console.log('\n--- 6. Estudo finalizado não convida a voltar ---');

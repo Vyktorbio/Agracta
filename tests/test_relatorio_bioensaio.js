@@ -44,7 +44,7 @@ const mdTxt=Buffer.from(await md.blob.arrayBuffer()).toString('utf8');assert(mdT
 ctx.bioensaio.figuras[0].svg=svg('QUEBRA',236);
 d.getElementById('prepare').click();await tick();await tick();
 assert.equal(d.querySelectorAll('figure').length,2,'o gráfico que falhou fica de fora; os outros entram');
-assert.match(d.getElementById('report').textContent,/Gráfico\(s\) do bioensaio que este aparelho não desenhou: Mortalidade \(%\)/);
+assert.match(d.getElementById('report').textContent,/Gráfico do bioensaio que este aparelho não desenhou: Mortalidade \(%\)/);
 assert(!d.getElementById('downloads').hidden,'o relatório fica pronto mesmo assim');
 dom.window.close();
 console.log('Relatório com bioensaio: seções no lugar, gráficos SVG em figuras nítidas, Word e Markdown com as figuras, falha de desenho avisada sem derrubar o relatório OK.');

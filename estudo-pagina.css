@@ -25,7 +25,7 @@
 
 /* Dossiê: leitura confortável dos relatórios em celular e desktop. */
 .ep-analysis-card{margin:1rem 0;padding:1rem;border:1px solid var(--border,#d8e2dd);border-radius:1rem;box-shadow:0 8px 22px #153d2912;overflow-wrap:anywhere}
-.ep-analysis-counts{padding:1rem;border-radius:.75rem;background:#dfeee7;color:#184d37;margin-bottom:1rem;font-weight:600}
+.ep-analysis-counts,.con-shell .ep-analysis-counts[role="status"]{padding:1rem;border-radius:.75rem;background:#dfeee7;color:#184d37;margin-bottom:1rem;font-weight:600}
 .ep-analysis-status{font-weight:600}.ep-analysis-card summary{cursor:pointer;padding:.65rem 0}
 .ep-analysis-card [style*="font-size"]{font-size:.875rem!important}
 .ep-analysis-card .con-btn,#ep-analysis-body>.con-btn{margin:.25rem .5rem .5rem 0}

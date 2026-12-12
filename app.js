@@ -91,6 +91,19 @@ function isoToBR(iso){
   var m=String(iso).match(/(\d{4})-(\d{2})-(\d{2})/);
   return m?m[3]+"/"+m[2]+"/"+m[1]:iso;
 }
+/* Trilha de auditoria: o texto gravado continua íntegro; só a EXIBIÇÃO troca
+   datas ISO (2026-12-09) por dd/mm/aaaa e a seta ASCII "->" por "→". */
+function _trilhaTextoBR(t){
+  if(t==null)return "";
+  return String(t).replace(/\b(\d{4})-(\d{2})-(\d{2})(?![\d:T])/g,function(_,y,m,d){return d+"/"+m+"/"+y;}).replace(/ -> /g," → ");
+}
+/* Corta texto longo sem partir palavra ("…por i…" virava ruído). Uso 8. */
+function _cortaPalavra(t,max){
+  t=String(t==null?'':t).replace(/\s+/g,' ').trim(); if(t.length<=max) return t;
+  var c=t.slice(0,max), sp=c.lastIndexOf(' ');
+  if(sp>max*0.6) c=c.slice(0,sp);
+  return c.replace(/[\s,;:.\-—–(]+$/,'')+'…';
+}
 function brToIso(br){
   if(!br)return "";
   var m=String(br).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
@@ -6311,6 +6324,12 @@ function _parseParcelaDim(str){
   var a=parseFloat(m[1]), b=parseFloat(m[2]); if(!(a>0&&b>0)) return null;
   return { comprimento:Math.max(a,b), largura:Math.min(a,b) };
 }
+/* Exibição: "6x2.5 m" (como veio da planilha) vira "6 × 2,5 m". O valor gravado não muda. Uso 8. */
+function _parcelaDimTexto(str){
+  var p=_parseParcelaDim(str); if(!p) return String(str||'');
+  var f=function(v){ return String(Math.round(v*100)/100).replace('.',','); };
+  return f(p.comprimento)+' × '+f(p.largura)+' m';
+}
 function quadraDims(id){
   ensureQGEO();
   var pts=QGEO&&QGEO[id]; if(!pts||pts.length<3) return null;
@@ -8311,13 +8330,13 @@ function _avTrilhaResumo(base, av){
   if(nova){
     var lanc=0, nt=av.notas||{};
     Object.keys(nt).forEach(function(r){ var row=nt[r]||{}; Object.keys(row).forEach(function(c){ if(row[c]!=null && String(row[c])!=='') lanc++; }); });
-    changes.push('AV registrada para a data '+av.data+(av.tipo?' ('+av.tipo+')':'')+(av.bbch?' [BBCH '+av.bbch+']':''));
+    changes.push('AV registrada para a data '+(isoToBR(av.data)||av.data)+(av.tipo?' ('+av.tipo+')':'')+(av.bbch?' [BBCH '+av.bbch+']':''));
     changes.push(lanc+' '+_nP(lanc,'valor lançado','valores lançados')+'');
     return { acao:'Registro de Avaliação', details:changes.join(' · '), mudancas:null, total:lanc, mudou:true };
   }
   var nm=av.momento?(av.momento.valor+' '+av.momento.unidade):'';
-  if(base.data!==av.data) changes.push('Data: '+base.data+' -> '+av.data);
-  if(base.hora!==undefined && (base.hora||'')!==(av.hora||'')) changes.push('Hora: '+(base.hora||'—')+' -> '+(av.hora||'—'));
+  if(base.data!==av.data) changes.push('Data: '+(isoToBR(base.data)||base.data||'—')+' → '+(isoToBR(av.data)||av.data||'—'));
+  if(base.hora!==undefined && (base.hora||'')!==(av.hora||'')) changes.push('Hora: '+(base.hora||'—')+' → '+(av.hora||'—'));
   if(base.momento!==nm) changes.push('Momento: '+(base.momento||'(pela data)')+' -> '+(nm||'(pela data)'));
   if((base.tipo||'')!==(av.tipo||'')) changes.push('Tipo: '+(base.tipo||'—')+' -> '+(av.tipo||'—'));
   if((base.bbch||'')!==(av.bbch||'')) changes.push('BBCH: '+(base.bbch||'—')+' -> '+(av.bbch||'—'));
@@ -8392,7 +8411,7 @@ function studyAuditHtml(study){
         '<span style="color:var(--accent,#37d684);font-weight:700">' + esc(_trilhaAcaoRotulo(entry.action)) + '</span>' +
         '<span style="color:var(--text-3,#7c8a80);font-size:10px">' + dateStr + '</span>' +
       '</div>' +
-      '<div style="color:var(--text,#e8efe9);word-break:break-word">' + esc(entry.details) + '</div>' +
+      '<div style="color:var(--text,#e8efe9);word-break:break-word">' + esc(_trilhaTextoBR(entry.details)) + '</div>' +
       (entry.motivo ? '<div style="color:var(--gp-text-3,#d8b6e6);font-size:10px;margin-top:2px">Motivo: <b>'+esc(entry.motivo)+'</b></div>' : '') +
       ((Array.isArray(entry.mudancas) && entry.mudancas.length) ? '<div style="margin-top:3px;font-size:10px;color:var(--text-2,#9fb1a5);border-left:2px solid var(--border,#26322b);padding-left:6px">'+entry.mudancas.slice(0,12).map(function(m){if(m.obs)return 'Obs alteradas';var _de=m.campo?_aplValorBR(m.de).replace('(vazio)',''):m.de,_pa=m.campo?_aplValorBR(m.para).replace('(vazio)',''):m.para;return (m.campo?esc(m.campo):(esc(m.parcela)+'·'+esc(m.variavel)))+': <span style="color:var(--ag-err,#ff9a8a)">'+esc(_de||'∅')+'</span> → <span style="color:var(--marca-tinta,#9fe0b6)">'+esc(_pa||'∅')+'</span>';}).join('<br>')+((entry.total_mudancas&&entry.total_mudancas>12)?('<br>… +'+(entry.total_mudancas-12)+' alterações'):'')+'</div>' : '') +
       '<div style="color:var(--text-2,#9fb1a5);font-size:9px;margin-top:2px;font-style:italic">Por: <b>' + esc(ident.nome) + '</b>' + (ident.email?(' · ID '+esc(ident.email)):'') + '</div>' +
@@ -8774,7 +8793,7 @@ function estudoAvisosEstoque(study, qid){
         texto:'O lote '+rot+' tem '+n(saldo)+' '+(r.unidade||lote.unidade||'')+
               ' e as '+faltam+' '+_nP(faltam,'aplicação','aplicações')+' que faltam pedem cerca de '+n(precisa)+' '+
               (r.unidade||lote.unidade||'')+' — média de '+n(porAplicacao)+' por aplicação, '+
-              'medida nas '+nAps+' já registrada(s).'});
+              'medida '+(nAps===1?'na única já registrada.':'nas '+nAps+' já registradas.')});
     }
   });
 
@@ -8926,14 +8945,14 @@ function _studyWorkflowHtml(qid,sid,study){
   else if(w.protocolo.state!=='complete')focus={title:'Complete o protocolo',text:w.protocolo.detail,button:'Editar protocolo',onclick:"openStudyEditV2('"+q+"','"+s+"')"};
   else if(w.planejamento.state!=='complete'&&typeof studyEhBancada==='function'&&studyEhBancada(qid))focus={title:'Complete o planejamento',text:w.planejamento.detail+' para montar a bancada.',button:'Editar planejamento',onclick:"openStudyEditV2('"+q+"','"+s+"')"};
   else if(w.planejamento.state!=='complete')focus={title:'Confira o planejamento',text:'Valide repetições, randomização e posição das parcelas antes de instalar.',button:'Ver croqui',onclick:"openStudyParcelas('"+q+"','"+s+"')"};
-  else if(next&&next.ev.type==='apl')focus={title:'Próxima ação: aplicação '+next.ev.idx+'/'+next.ev.total,text:fD(next.ev.date)+(next.diff<0?' · atrasada '+Math.abs(next.diff)+'d':(next.diff===0?' · hoje':'')),button:'Registrar aplicação',onclick:'quickAddAplicacao()'};
-  else if(next&&next.ev.type==='eval')focus={title:'Próxima ação: '+(next.ev.tipo||'avaliação'),text:fD(next.ev.date)+(next.diff<0?' · atrasada '+Math.abs(next.diff)+'d':(next.diff===0?' · hoje':'')),button:'Abrir avaliação',onclick:"openStudyEditAvaliacao('"+_avCroquiEscJs(next.ev.id)+"')"};
+  else if(next&&next.ev.type==='apl')focus={title:'Aplicação '+next.ev.idx+' de '+next.ev.total,text:fD(next.ev.date)+(next.diff<0?' · atrasada '+Math.abs(next.diff)+'d':(next.diff===0?' · hoje':'')),button:'Registrar aplicação',onclick:'quickAddAplicacao()'};
+  else if(next&&next.ev.type==='eval')focus={title:(function(t){t=String(t||'avaliação');return t.charAt(0).toUpperCase()+t.slice(1);})(next.ev.tipo),text:fD(next.ev.date)+(next.diff<0?' · atrasada '+Math.abs(next.diff)+'d':(next.diff===0?' · hoje':'')),button:'Abrir avaliação',onclick:"openStudyEditAvaliacao('"+_avCroquiEscJs(next.ev.id)+"')"};
   else if(w.avaliacoes.state!=='complete')focus={title:'Complete as avaliações',text:w.avaliacoes.detail,button:'Ver avaliações',onclick:"studyGoStage('study-stage-avaliacoes')"};
   else if(w.analise.state!=='complete')focus={title:'Confira a análise',text:w.analise.detail,button:'Ir para análise',onclick:"studyGoStage('study-stage-analise')"};
   else focus={title:'Monte e revise o dossiê',text:w.dossie.detail,button:'Ir para o dossiê',onclick:"studyGoStage('study-stage-dossie')"};
   var h='<div class="study-workflow" aria-label="Fluxo do estudo"><div class="study-workflow-rail">';
-  w.stages.forEach(function(x,i){h+='<button type="button" class="study-workflow-step '+x.state+'" onclick="studyGoStage(\''+x.anchor+'\')"><span class="study-workflow-n">'+(i+1)+'</span><span class="study-workflow-copy"><b>'+esc(x.label)+'</b><small>'+esc(x.detail)+'</small></span></button>';});
-  h+='</div><div class="study-focus'+(focus.marca?' retomar':'')+'"><div><span>'+esc(focus.marca||'PRÓXIMA MELHOR AÇÃO')+'</span><b>'+esc(focus.title)+'</b><small>'+esc(focus.text||'')+'</small></div><button type="button" onclick="'+focus.onclick+'">'+esc(focus.button)+'</button></div></div>';
+  w.stages.forEach(function(x,i){h+='<button type="button" class="study-workflow-step '+x.state+'" title="'+esc(x.label+' — '+x.detail)+'" onclick="studyGoStage(\''+x.anchor+'\')"><span class="study-workflow-n">'+(i+1)+'</span><span class="study-workflow-copy"><b>'+esc(x.label)+'</b><small>'+esc(x.detail)+'</small></span></button>';});
+  h+='</div><div class="study-focus'+(focus.marca?' retomar':'')+'"><div><span>'+esc(focus.marca||'PRÓXIMA AÇÃO')+'</span><b>'+esc(focus.title)+'</b><small>'+esc(focus.text||'')+'</small></div><button type="button" onclick="'+focus.onclick+'">'+esc(focus.button)+'</button></div></div>';
   return h;
 }
 /* ============ BANCADA: OS POTES DO LABORATÓRIO ============
@@ -9129,7 +9148,7 @@ function openStudyParcelas(qid,sid){
   st=normalizeStudy(st);var rows=_avRowsForStudy(st,true),by={},ord=[];
   rows.forEach(function(r){var n=Number(r.rep)||1;if(!by[n]){by[n]=[];ord.push(n);}by[n].push(r);});
   var ov=document.getElementById('studyParcelasOvl');if(!ov){ov=document.createElement('div');ov.id='studyParcelasOvl';ov.className='study-parcelas-ovl';ov.onclick=function(e){if(e.target===ov)closeStudyParcelas();};document.body.appendChild(ov);}
-  var dim=(st.protocolo||{}).tamanhoParcela||'',h='<div class="study-parcelas-box"><div class="study-parcelas-head"><div><span>PLANEJAMENTO DE CAMPO</span><b>'+esc(st.codigo||st.nome||st.id)+'</b><small>'+esc(quadraNome(qid))+' · '+rows.length+' parcelas'+(dim?' · '+esc(dim):'')+'</small></div><button type="button" onclick="closeStudyParcelas()" aria-label="Fechar croqui" title="Fechar">×</button></div>';
+  var dim=(st.protocolo||{}).tamanhoParcela||'',h='<div class="study-parcelas-box"><div class="study-parcelas-head"><div><span>PLANEJAMENTO DE CAMPO</span><b>'+esc(st.codigo||st.nome||st.id)+'</b><small>'+esc(quadraNome(qid))+' · '+rows.length+' parcelas'+(dim?' · '+esc(_parcelaDimTexto(dim)):'')+'</small></div><button type="button" onclick="closeStudyParcelas()" aria-label="Fechar croqui" title="Fechar">×</button></div>';
   h+='<div class="study-parcelas-note">Croqui operacional por bloco. A sequência segue '+(st.randomizado?'a ordem randomizada salva':'a ordem dos tratamentos; ative a randomização se este não for o plano de campo')+'.</div><div class="study-parcelas-grid">';
   ord.forEach(function(rep){var set=by[rep],cols=Math.min(Math.max(set.length,1),6);h+='<section><h4>Bloco / repetição '+esc(_repDisplay(rep))+'</h4><div class="av-croqui-grid" style="--croqui-cols:'+cols+'">';set.forEach(function(r){h+='<div class="av-croqui-parcela planned" title="'+esc((r.produto||'')+' · '+(r.campo||r.label||r.key))+'"><span class="n">'+esc(r.campo||r.label||r.key)+'</span><span class="p">'+esc(r.tratId)+(r.produto?' · '+esc(r.produto):'')+'</span></div>';});h+='</div></section>';});
   h+='</div><div class="study-parcelas-actions">'+(!estudoFinalizado(st)?'<button type="button" onclick="closeStudyParcelas();openRandomizacaoModal(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Conferir randomização</button>':'')+'<button type="button" class="secondary" onclick="closeStudyParcelas()">Fechar</button></div></div>';
@@ -9480,7 +9499,7 @@ function _calcCss(){
   var s=document.createElement('style'); s.id='calcCss';
   s.textContent='.calc-ovl{position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;padding:20px 12px;overflow:auto;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}'+
   '.calc-box{width:100%;max-width:560px;background:var(--surface,#101613);border:1px solid var(--border,#26322b);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.55);padding:16px;color:var(--text,#e8efe9);font-family:var(--font,system-ui)}'+
-  '.calc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.calc-title{font-size:16px;font-weight:900}.calc-x{background:none;border:none;color:#9fb1a5;font-size:24px;cursor:pointer;line-height:1}'+
+  '.calc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.calc-title{font-size:16px;font-weight:900}.calc-x{background:none;border:none;color:var(--text-2,#9fb1a5);font-size:24px;cursor:pointer;line-height:1}'+
   '.calc-sub{font-size:11px;color:var(--text-2,#9fb1a5);margin:-4px 0 10px}'+
   '.calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.calc-f{display:flex;flex-direction:column;gap:3px}.calc-f.full{grid-column:1 / -1}'+
   '.calc-lab{font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--text-3,#7c8a80);font-weight:800}'+
@@ -9510,7 +9529,7 @@ function _calcCss(){
      na própria receita, navegação entre tratamentos. */
   '.calc-cfg{border:1px solid var(--border,#26322b);border-radius:10px;margin:6px 0 8px;overflow:hidden}'+
   '.calc-cfgh{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;background:var(--surface-3,#111a16)}'+
-  '.calc-cfgr{flex:1;min-width:0;font-size:11.5px;font-weight:700;color:var(--text,#e8efe9);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+  '.calc-cfgr{flex:1;min-width:0;font-size:11.5px;font-weight:700;color:var(--text,#e8efe9);overflow-wrap:anywhere;line-height:1.35}'+
   '.calc-cfgb{flex:0 0 auto;font-size:10.5px;font-weight:800;color:var(--text-2)}'+
   '.calc-cfg .calc-grid{padding:8px 10px}'+
   '.calc-abas{display:flex;gap:5px;overflow-x:auto;padding:1px 0 7px;-webkit-overflow-scrolling:touch}'+
@@ -9527,17 +9546,17 @@ function _calcCss(){
   '.calc-mixr.ed{align-items:center}'+
   '.calc-actions{display:flex;gap:8px;margin-top:10px}.calc-actions button{flex:1;border:none;border-radius:10px;padding:10px;font-weight:800;cursor:pointer}.calc-copy{background:var(--acao-bg);color:var(--acao-ink)}.calc-close{background:#222;color:#bbb}';
     s.textContent+='.calc-mem{margin-top:12px;border-top:1px solid rgba(255,255,255,.10);padding-top:10px}'+
-   '.calc-memh{font-size:10px;letter-spacing:.8px;color:#9fb1a5;font-weight:700;margin-bottom:6px}'+
+   '.calc-memh{font-size:10px;letter-spacing:.8px;color:var(--text-2,#9fb1a5);font-weight:700;margin-bottom:6px}'+
    '.calc-memrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}'+
    '.calc-memrow select{flex:1 1 160px;min-width:0;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.14);color:#e9ede9;border-radius:7px;padding:7px 8px;font-size:12.5px;font-family:inherit}'+
    '.calc-memrow button{flex:none;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:7px;padding:8px 13px;font-size:11.5px;font-weight:700;cursor:pointer}'+
    '.calc-memrow button:hover{background:#246a31}'+
-   '.calc-memmsg{margin-top:6px;font-size:10.5px;color:#7f8e84;line-height:1.5}';
+   '.calc-memmsg{margin-top:6px;font-size:10.5px;color:var(--text-3,#7f8e84);line-height:1.5}';
   /* barra e calibracao */
   s.textContent+='.calc-barra{margin-top:12px;border-top:1px solid rgba(255,255,255,.10);padding-top:10px}'+
-   '.calc-barrah{display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer;font-size:10px;letter-spacing:.8px;color:#9fb1a5;font-weight:700}'+
-   '.calc-barrares{font-size:10px;letter-spacing:0;color:#7f8e84;font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
-   '.calc-barrahint{font-size:10.5px;color:#7f8e84;line-height:1.5;margin:6px 0}'+
+   '.calc-barrah{display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer;font-size:10px;letter-spacing:.8px;color:var(--text-2,#9fb1a5);font-weight:700}'+
+   '.calc-barrares{font-size:10px;letter-spacing:0;color:var(--text-3,#7f8e84);font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+   '.calc-barrahint{font-size:10.5px;color:var(--text-3,#7f8e84);line-height:1.5;margin:6px 0}'+
    '.calc-barrainp{padding:5px 6px;font-size:12px;text-align:right}'+
    '.calc-ok{color:#7ca88a;font-size:10px;margin-top:4px}'+
    '.ap-her{border:1px solid var(--gp-line,rgba(255,255,255,.10));border-radius:9px;overflow:hidden;margin:2px 0 8px}'+
@@ -10267,8 +10286,8 @@ function _calcRenderShell(){
        facilitar. Ele só desceu de lugar: agora vem depois do resultado, não antes. */
     (study?'<div class="calc-actions" style="margin-top:2px"><button class="calc-close" style="font-weight:700" onclick="calcEditarReceita()">✎ Itens, doses e adjuvante (% v/v)</button></div>':'')+
     ((abas.length>1 && aba!=='__todos')?('<div class="calc-nav">'+
-      '<button class="calc-navb" onclick="calcAbaPasso(-1)"'+(calcAbaVizinha(abas,aba,-1)?'':' disabled')+'>‹ anterior</button>'+
-      '<button class="calc-navb" onclick="calcAbaPasso(1)"'+(calcAbaVizinha(abas,aba,1)?'':' disabled')+'>próximo ›</button>'+
+      '<button class="calc-navb" onclick="calcAbaPasso(-1)"'+(calcAbaVizinha(abas,aba,-1)?'':' disabled')+'>‹ Anterior</button>'+
+      '<button class="calc-navb" onclick="calcAbaPasso(1)"'+(calcAbaVizinha(abas,aba,1)?'':' disabled')+'>Próximo ›</button>'+
       '</div>'):'')+
     '<div id="calcBarraBox" class="calc-barra"></div>'+
     '<div id="calcMemBox" class="calc-mem"></div>'+
@@ -12093,7 +12112,7 @@ function calcBarraAvisos(op, b){
      informação. Por isso ele entra na média, na vazão e no CV — e vira erro, não
      "leitura faltando". */
   if((cal.zeroNozzles||[]).length)
-    A.push({k:'erro', t:'Bico(s) '+cal.zeroNozzles.join(', ')+' coletaram 0 mL — sem vazão. Verifique entupimento, filtro e registro antes de aplicar.'});
+    A.push({k:'erro', t:(cal.zeroNozzles.length===1?'O bico '+cal.zeroNozzles[0]+' coletou':'Os bicos '+cal.zeroNozzles.join(', ')+' coletaram')+' 0 mL — sem vazão. Verifique entupimento, filtro e registro antes de aplicar.'});
   if(!cal.valid)
     A.push({k:'aviso', t:'Calibração incompleta: '+(cal.completed||0)+' de '+(cal.requiredInputs||0)+' leituras preenchidas. A taxa real ainda não pode ser confirmada.'});
   else if(!(cal.totalFlow>0))
@@ -12904,7 +12923,7 @@ function calcMemoriaTexto(mem){
   var e=mem.entradas||{};
   var L=['CALCULADORA DE APLICAÇÃO — '+(mem.estudo.codigo||mem.estudo.nome||mem.estudo.id),
     'Parcela '+f(e.parcelaComprimento,1)+'×'+f(e.parcelaLargura,1)+' m · '+e.parcelas+
-      ' parcela(s)/trat · vol. morto '+f(e.volumeMortoMl,0)+' mL'+
+      ' '+_nP(+e.parcelas||0,'parcela','parcelas')+'/trat. · vol. morto '+f(e.volumeMortoMl,0)+' mL'+
       (e.capacidadeFrascoL>0?(' · frasco '+f(e.capacidadeFrascoL,1)+' L'):''),
     'Trat\tComponente\tDose\tPor frasco\tTotal\tCalda total'];
   mem.tratamentos.forEach(function(t){
@@ -13036,7 +13055,7 @@ function calcGravarMemoria(){
   try{
     if(typeof logStudyAuditInObject==='function')
       logStudyAuditInObject(st,'aplicacao.memoriaCalculo',
-        'Cálculo de calda gravado na aplicação '+(ap.data||aid),
+        'Cálculo de calda gravado na aplicação '+((ap.data&&isoToBR(ap.data))||ap.data||aid),
         {aplicacao:aid, motor:mem.motor, motorVersao:mem.motorVersao});
   }catch(e){}
   try{ if(typeof _stxToast==='function') _stxToast('✓ Cálculo gravado na aplicação'); }catch(e){}
@@ -13206,7 +13225,7 @@ function aplicacaoBaixarLotes(study, qid, ap){
     try{
       logStudyAuditInObject(study,'Baixa em lote',
         feitas.length+' '+_nP(feitas.length,'consumo registrado','consumos registrados')+' a partir da memória de cálculo da aplicação '+
-        (ap.data||ap.id),
+        ((ap.data&&isoToBR(ap.data))||ap.data||ap.id),
         {aplicacao:ap.id, origem:'derivada', lotes:feitas.map(function(f){ return f.codigo; }).join(', ')});
     }catch(e){}
   }
@@ -15834,14 +15853,14 @@ function openStudyDetail(qid,sid){
   h+='<button class="sd-back" onclick="backToQuadra()">‹ '+esc(quadraNome(qid))+'</button>';
   h+='<div class="sd-codigo">'+esc(study.codigo||"(sem código)")+'</div>';
   h+='<div class="sd-actions">';
-  h+='<button class="btn-sm" data-ag-conhecimento-qid="'+esc(qid)+'" data-ag-conhecimento-sid="'+esc(sid)+'">Análise de resultados</button>';
+  h+='<button class="btn-sm" data-ag-conhecimento-qid="'+esc(qid)+'" data-ag-conhecimento-sid="'+esc(sid)+'" title="Análise de resultados (dossiê do estudo)" aria-label="Análise de resultados">Resultados</button>';
   h+='<button class="btn-sm" onclick="showStudyWorkbookFormats(\''+qid+'\',\''+sid+'\')" title="Escolher entre o modelo Agracta e o protocolo Sinergista">'+ic('sheet',15)+' Planilha</button>';
   h+='<button class="btn-sm" onclick="studyExport(\''+qid+'\',\''+sid+'\')" title="Copiar dados do ensaio + NDVI do período">'+ic('copy',15)+' Copiar</button>';
   /* Grânulos não têm calda: a quantidade por pote já está na ficha. */
   if(isQuadraLab(qid) && studyMetodo(study,qid)==='granulado'){}
   else h+=isQuadraLab(qid)
     ? '<button class="btn-sm" onclick="openCalcLab(\''+qid+'\',\''+sid+'\')" title="Calculadora de laboratório: a receita de cada tratamento deste estudo, mais o ajuste de i.a.">Calc lab</button>'
-    : '<button class="btn-sm" onclick="openCalcAplicacao(\''+qid+'\',\''+sid+'\')" title="Calculadora de aplicação (calda/dose) com os tratamentos deste estudo">Calc</button>';
+    : '<button class="btn-sm" onclick="openCalcAplicacao(\''+qid+'\',\''+sid+'\')" title="Calculadora de aplicação (calda/dose) com os tratamentos deste estudo">Calculadora</button>';
   h+='<button class="btn-sm" onclick="navStartQuadra(\''+qid+'\')" title="Navegar (GPS) até a quadra deste estudo">'+ic('pin',15)+' Ir até</button>';
   /* Finalizado: some tudo que escreve. Ler, copiar e baixar continuam valendo. */
   if(!_fin){
@@ -16295,7 +16314,7 @@ function removeAplicacao(id){
     safetyBackup('antes de excluir aplicação');
     var q=data[qid],study=(q.estudos||[]).find(function(s){return s.id===sid});
     var ap=study.aplicacoes.find(function(a){return a.id===id});
-    var details = ap ? ('Data: ' + ap.data + (ap.bbch ? ' (BBCH ' + ap.bbch + ')' : '')) : 'ID: ' + id;
+    var details = ap ? ('Data: ' + (isoToBR(ap.data)||ap.data) + (ap.bbch ? ' (BBCH ' + ap.bbch + ')' : '')) : 'ID: ' + id;
     _markDeleted(study,'_deletedAplicacoes',id);
     study.aplicacoes=study.aplicacoes.filter(function(a){return a.id!==id});
     logStudyAuditInObject(study, 'Remoção de Aplicação', details);
@@ -16312,7 +16331,7 @@ function removeAvaliacaoV2(id){
     safetyBackup('antes de excluir avaliação');
     var q=data[qid],study=(q.estudos||[]).find(function(s){return s.id===sid});
     var av=study.avaliacoes.find(function(a){return a.id===id});
-    var details = av ? ('Data: ' + av.data + (av.tipo ? ' (' + av.tipo + ')' : '')) : 'ID: ' + id;
+    var details = av ? ('Data: ' + (isoToBR(av.data)||av.data) + (av.tipo ? ' (' + av.tipo + ')' : '')) : 'ID: ' + id;
     _markDeleted(study,'_deletedAvaliacoes',id);
     study.avaliacoes=study.avaliacoes.filter(function(a){return a.id!==id});
     logStudyAuditInObject(study, 'Remoção de Avaliação', details);
@@ -16388,7 +16407,7 @@ function _seWizardNav(){
   var h='<nav class="se-wizard" aria-label="Etapas do cadastro do estudo">';
   STUDY_EDIT_STEPS.forEach(function(label,i){
     var n=i+1, cls=n===studyEditStep?' active':(n<studyEditStep?' done':'');
-    h+='<button type="button" class="se-wizard-step'+cls+'" onclick="_seStudyGo('+n+')"'+(n>studyEditStep?' disabled':'')+'><span>'+n+'</span><b>'+label+'</b></button>';
+    h+='<button type="button" class="se-wizard-step'+cls+'" onclick="_seStudyGo('+n+')"'+(n>studyEditStep?' disabled':'')+' title="'+n+'. '+label+'" aria-label="Etapa '+n+': '+label+'"><span>'+n+'</span><b>'+label+'</b></button>';
   });
   return h+'</nav>';
 }
@@ -17019,9 +17038,9 @@ function renderStudyEditModal(){
      já veio de uma planilha não se perde. */
   h+='<div class="se-field"'+(_labD?' style="display:none"':'')+'><label>Tamanho da parcela</label>'+
      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
-     '<input type="text" inputmode="decimal" id="seParcelaComp" value="'+(_pDim?_pDim.comprimento:'')+'" placeholder="comprimento" style="width:110px">'+
+     '<input type="text" inputmode="decimal" id="seParcelaComp" value="'+(_pDim?String(_pDim.comprimento).replace('.',','):'')+'" placeholder="comprimento" style="width:110px">'+
      '<span style="color:var(--gp-text-3,#8aa88a)">×</span>'+
-     '<input type="text" inputmode="decimal" id="seParcelaLarg" value="'+(_pDim?_pDim.largura:'')+'" placeholder="largura" style="width:110px">'+
+     '<input type="text" inputmode="decimal" id="seParcelaLarg" value="'+(_pDim?String(_pDim.largura).replace('.',','):'')+'" placeholder="largura" style="width:110px">'+
      '<span style="color:var(--gp-text-3,#8aa88a)">m</span></div>'+
      '<div class="e-hint">Usado pelo croqui no mapa, pela calculadora e pela planilha. O maior valor é tratado como o comprimento — o lado no sentido de quem planta e pulveriza.</div></div>';
   h+='</div><div class="se-step'+(studyEditStep===2?' is-active':'')+'" data-step="2">';
@@ -18082,7 +18101,7 @@ function saveStudyV2(){
     if((old.cultura||'') !== s.cultura) changes.push('Cultura do estudo: "' + (old.cultura||'herdada da quadra') + '" -> "' + (s.cultura||'herdada da quadra') + '"');
     if((old.variedade||'') !== s.variedade) changes.push('Variedade do estudo: "' + (old.variedade||'herdada da quadra') + '" -> "' + (s.variedade||'herdada da quadra') + '"');
     if((old.plantio||'') !== s.plantio) changes.push('Plantio do estudo: "' + (old.plantio||'herdado da quadra') + '" -> "' + (s.plantio||'herdado da quadra') + '"');
-    if(old.dataInicio !== s.dataInicio) changes.push('Início: ' + old.dataInicio + ' -> ' + s.dataInicio);
+    if(old.dataInicio !== s.dataInicio) changes.push('Início: ' + (isoToBR(old.dataInicio)||old.dataInicio||'—') + ' → ' + (isoToBR(s.dataInicio)||s.dataInicio||'—'));
     if(old.numAplicacoes !== s.numAplicacoes) changes.push('Nº Apls: ' + old.numAplicacoes + ' -> ' + s.numAplicacoes);
     if(old.intervaloDias !== s.intervaloDias) changes.push('Intervalo: ' + old.intervaloDias + ' -> ' + s.intervaloDias);
     if(old.numRepeticoes !== s.numRepeticoes) changes.push('Repetições: ' + old.numRepeticoes + ' -> ' + s.numRepeticoes);
@@ -21093,12 +21112,12 @@ function _studyFinalizationReview(qid,s){
     if(progresso.parciais) issues.push(progresso.parciais+' '+_nP(progresso.parciais,'avaliação parcialmente preenchida','avaliações parcialmente preenchidas'));
     if(progresso.semGrade) issues.push(progresso.semGrade+' '+_nP(progresso.semGrade,'avaliação','avaliações')+' sem grade definida');
   }
-  if(progresso.pending) issues.push(progresso.pending+' '+_nP(progresso.pending,'valor','valores')+' de parcela incompleto(s), incluindo subamostras e leituras previstas');
+  if(progresso.pending) issues.push(progresso.pending+' '+_nP(progresso.pending,'valor de parcela incompleto','valores de parcela incompletos')+', incluindo subamostras e leituras previstas');
   var jobs=(typeof _bioestatJobs==='function')?_bioestatJobs(qid,s):[];
   if(feitas && !jobs.length) issues.push('Nenhuma comparação estatística válida');
   var avancado=_bioestatSnapshotAvancado(qid,s);
   avancado.pendencias.forEach(function(p){notes.push(_bioJobRotulo(s,p.jobKey)+': '+(p.estado==='erro'?('erro de cálculo — '+p.motivo):(p.motivo==='Não calculado no fechamento'?'ainda não calculada':p.motivo)));});
-  if(avancado.indisponiveis.length)notes.push(avancado.indisponiveis.length+' '+_nP(avancado.indisponiveis.length,'avaliação','avaliações')+'/variável(is) sem comparação automática; resultados descritivos preservados.');
+  if(avancado.indisponiveis.length)notes.push(avancado.indisponiveis.length+' '+_nP(avancado.indisponiveis.length,'combinação avaliação/variável','combinações avaliação/variável')+' sem comparação automática; resultados descritivos preservados.');
   try{ if(!_currentUserName()) notes.push('O nome do responsável será solicitado na assinatura'); }catch(e){}
   try{
     var _pvi=window.ProtocoloVivoCore?ProtocoloVivoCore.info(s):null;
@@ -22852,7 +22871,7 @@ function renderSearchResults(query){
         h+='<div class="search-item" onclick="jumpToQuadra(\''+esc(r.qid)+'\')">';
         h+='<div class="search-item-head">';
         h+='<span class="search-item-id">'+esc(quadraNome(r.qid))+'</span>';
-        h+='<span class="search-item-tag">'+esc(r.d.cultura||"—")+'</span>';
+        var _tg=r.d.cultura||((typeof isQuadraLab==='function'&&isQuadraLab(r.qid))?'Laboratório':''); if(_tg)h+='<span class="search-item-tag">'+esc(_tg)+'</span>';
         h+='</div>';
         if(r.d.cultivar)h+='<div class="search-item-sub">'+esc(r.d.cultivar)+'</div>';
         var nEst=(r.d.estudos||[]).length;
@@ -22864,7 +22883,7 @@ function renderSearchResults(query){
         h+='<span class="search-item-id">'+esc(r.s.codigo||"(sem código)")+'</span>';
         h+='<span class="search-item-tag">'+esc(quadraNome(r.qid))+'</span>';
         h+='</div>';
-        if(r.s.descricao)h+='<div class="search-item-sub">'+esc(r.s.descricao.slice(0,60))+(r.s.descricao.length>60?'…':'')+'</div>';
+        if(r.s.descricao)h+='<div class="search-item-sub">'+esc(_cortaPalavra(r.s.descricao,70))+'</div>';
         h+='</div>';
       }
     });

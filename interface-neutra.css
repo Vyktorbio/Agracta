@@ -28,6 +28,9 @@ html:not(.light):has(#authGate){
  --skin-glass:#19191b;--skin-card:#232325;--skin-edge:#36363a;--skin-ink:#fff;
  --gp-glass:var(--skin-glass);--gp-glass-strong:var(--skin-glass);--gp-blur:none;--ag-focus:0 0 0 3px #37d68440;
  --skin-royal:#37d684;--skin-selection:#37d684;--skin-selection-ink:#0c1a12;--skin-selection-hover:#5fe0a0;--marca-tinta:#37d684;
+ /* Uso 8: o bloco claro define --accent #202124 / --accent-d #101114 (quase preto) e o escuro não os
+    redefinia — títulos de painel, rótulos da trilha de auditoria e o NDVI saíam preto sobre #19191b (1,0:1). */
+ --accent:#37d684;--accent-d:#ededed;--accent-deep:#0c1a12;--accent-soft:#37d6841a;
  --acao-bg:#ededed;--acao-ink:#141415;--acao-hover:#d4d4d8;
  --depth-canvas:#141415;--depth-surface:#19191b;--depth-edge:#36363a;--depth-highlight:#ffffff08;
 }
@@ -123,7 +126,9 @@ html :is(.study-card,.study-card-v2,.fen-item){background:var(--skin-card)!impor
 html .prog-bar{background:var(--skin-edge)!important}
 html .prog-fill{background:var(--skin-royal)!important}
 html .fen-item[style],html .fen-item.on,html .fen-item.atual{background:var(--skin-royal)!important;border-color:var(--skin-royal)!important}
-html .fen-item[style] :is(.fen-code,.fen-dap){color:#fff!important}
+/* Uso 8: no escuro o fundo é #37d684 e o texto branco ficava em 1,9:1; a tinta de seleção do tema dá o contraste. */
+html .fen-item[style] .fen-code,html .fen-item[style] .fen-dap,html .fen-item.on .fen-code,html .fen-item.on .fen-dap,html .fen-item.atual .fen-code,html .fen-item.atual .fen-dap{color:var(--skin-selection-ink,#fff)!important}
+
 html :is(.btn-save,.btn-cancel,.con-btn,.studies-add,.sd-add,.p-btn-edit){border-radius:13px!important}
 html :is(.panel-qid,.panel-qlbl,.info-l,.prog-t,.fen-title){letter-spacing:normal!important}
 /* Fallback para navegadores sem suporte à propriedade de desfoque. */
