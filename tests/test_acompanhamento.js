@@ -106,4 +106,19 @@ const reg=(id,data,bbch,extra)=>Object.assign({id,data,bbch,cultura:'Soja',plant
   ok(/'\.\/vendor\/acompanhamento-core\.js\?v=1'/.test(sw),'núcleo no pré-cache (abre offline)');
 }
 
+/* 8. Uso em campo (dez/2026): código da tabela fora da lista, editar a quadra e o botão Hoje. */
+{
+  const {createContext}=require('./state-harness.cjs');
+  const c=createContext();
+  const milho=[{code:'09'},{code:'13'},{code:'17'},{code:'19'},{code:'51'}];
+  ok(c._bbchDaLista(milho,'18')==='17','tabela 18, lista sem 18: fica o 17');
+  ok(c._bbchDaLista(milho,'51')==='51','código que existe fica igual');
+  ok(c._bbchDaLista(milho,'05')==='09','abaixo do primeiro: o primeiro da lista');
+  ok(c._bbchDaLista(milho,'')===null,'sem código, sem sugestão');
+  ok(/sug=_bbchDaLista\(lst,st\.s\)/.test(app),'formulário da visita marca o código da lista');
+  ok(/Object\.keys\(prev\)\.forEach\(function\(k\)\{ if\(!\(k in data\[curE\]\)/.test(app),'editar a quadra não apaga as visitas de BBCH');
+  ok(/collectTodayEvents\(0\)\.concat\(_acompVisitasAte\(0\)\)/.test(app),'botão Hoje conta a visita vencida');
+  ok(/onchange="_acompDataMudou\(/.test(app),'data da visita muda o esperado');
+}
+
 console.log('test_acompanhamento: '+n+' verificações ok');

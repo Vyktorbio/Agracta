@@ -1,3 +1,23 @@
+AGRACTA — ACOMPANHAMENTO DA CULTURA EM USO DE CAMPO (CANDIDATA)     30/12/2026
+SEMANAS DE VISITAS SIMULADAS EM SOJA, MILHO, CONSORCIO, REPLANTIO E CAFE; O QUE APARECEU FOI CORRIGIDO
+
+O QUE MUDOU
+- Editar a quadra (cultura, cultivar, plantio, area) APAGAVA o acompanhamento: a tela remontava a quadra do zero e as visitas de BBCH sumiam. Agora tudo o que a tela nao mostra vai junto.
+- Milho e outras culturas: a tabela de fenologia usa codigos que nao estao na lista de BBCH da cultura (milho: tabela 18, lista 17 e 19). O formulario da visita dizia "ja vem marcado o estadio esperado", mas vinha vazio. Agora marca o codigo da lista mais proximo por baixo, e a sugestao projetada nos estudos faz o mesmo.
+- Visita lancada com outra data: o BBCH marcado passa a ser o esperado para aquela data, se ninguem mexeu nele, e a dica diz a data.
+- Botao Hoje: o numero nao contava as visitas de BBCH vencidas, mas a tela Hoje mostrava. Agora conta. Os dois numeros (Hoje e Agenda) se atualizam na hora ao registrar, remover ou ligar/desligar.
+- Quadra em consorcio: o bloco diz qual cultura acompanha ("Acompanha a cultura principal: Milho").
+- Celular estreito: o botao "+ ADICIONAR" dos estudos nao quebra mais em duas linhas.
+
+VERSOES
+app.js?v=264, styles.css?v=54. Cache do app agracta-app-v424.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. tests/test_acompanhamento.js ganhou 8 verificacoes.
+- Cafe e outras perenes: a tabela conta dias desde o "plantio", entao o estadio automatico de uma lavoura antiga fica no ultimo da tabela. Com o acompanhamento ligado, o observado resolve. Nada mudou nisso.
+
+----------------------------------------------------------------
+
 AGRACTA — ACOMPANHAMENTO DA CULTURA NA QUADRA (CANDIDATA)     12/12/2026
 BBCH OBSERVADO NO CAMPO UMA VEZ POR SEMANA, SUBSTITUINDO O ESTADIO DA TABELA, E LIGADO AOS ESTUDOS DA QUADRA
 
