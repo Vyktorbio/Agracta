@@ -2,8 +2,8 @@
 (function(w){
 'use strict';
 const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const labels={empty:'Pendente',partial:'Parcial',done:'Concluída',planned:'Sem avaliação'};
-const colors={empty:'#ff0000',partial:'#ffff00',done:'#00ff00',planned:'#87949f'};
+const labels={empty:'Pendente',partial:'Parcial',done:'Concluída',planned:'Sem avaliação',perdida:'Perdida'};
+const colors={empty:'#ff0000',partial:'#ffff00',done:'#00ff00',planned:'#87949f',perdida:'#6b7280'};
 let current=null,dialog=null,focusBefore=null;
 const dates=new WeakMap();
 function study(qid,sid){return ((w.data[qid]||{}).estudos||[]).find(s=>s.id===sid);}
@@ -31,8 +31,9 @@ function value(map,row,v){
  if((val==null||val==='')&&row.rep===1)val=(map[row.tratId]||{})[v];
  return val==null?'':val;
 }
-function status(row,vars,map,hasAssessment,av,singleReader){
+function status(row,vars,map,hasAssessment,av,singleReader,st,ref){
  if(!hasAssessment)return 'planned';
+ if(st&&w.AvaliacaoCore.perdida&&w.AvaliacaoCore.perdida(st,row,ref||(typeof w._avRefPerda==='function'?w._avRefPerda():{})))return 'perdida';
  return w.AvaliacaoCore.parcela(av||{notas:map},row,vars,singleReader).state;
 }
 function source(st,av,grid){
@@ -59,7 +60,7 @@ function layout(st){
  }
  g.pos=pos;return g;
 }
-function legend(counts){const plural={empty:'pendentes',partial:'parciais',done:'concluídas',planned:'sem avaliação'};return '<div class="pc-legend">'+Object.keys(counts).map(k=>'<span><i style="background:'+colors[k]+'"></i>'+counts[k]+' '+(counts[k]===1?labels[k].toLowerCase():plural[k])+'</span>').join('')+'<span><i style="background:#2263ce"></i>Selecionada</span></div>';}
+function legend(counts){const plural={empty:'pendentes',partial:'parciais',done:'concluídas',planned:'sem avaliação',perdida:'perdidas'};return '<div class="pc-legend">'+Object.keys(counts).map(k=>'<span><i style="background:'+colors[k]+'"></i>'+counts[k]+' '+(counts[k]===1?labels[k].toLowerCase():plural[k])+'</span>').join('')+'<span><i style="background:#2263ce"></i>Selecionada</span></div>';}
 function diagram(st,g,av,selected,mode,grid){
  if(!g.parcelas.length)return '<p class="pc-notice">'+e((g.problemas||[]).join(' '))+'</p>';
  const vars=grid?grid.variaveis:schema(st,av),map=grid?grid.notas:notes(av),counts={empty:0,partial:0,done:0};
@@ -74,7 +75,7 @@ function diagram(st,g,av,selected,mode,grid){
  const point=p=>p.map(n=>Math.round(n*100)/100).join(',');
  let svg='<svg xmlns="http://www.w3.org/2000/svg" class="pc-svg" width="'+width+'" height="'+height+'" viewBox="'+[minX,minY,width,height].join(' ')+'" aria-label="Disposição física das parcelas e percurso">';
  g.parcelas.forEach((p,i)=>{
-  const state=status(p.row,vars,map,!!av||!!grid,source(st,av,grid),!!grid);counts[state]=(counts[state]||0)+1;
+  const state=status(p.row,vars,map,!!av||!!grid,source(st,av,grid),!!grid,st,grid?null:av);counts[state]=(counts[state]||0)+1;
   const name=p.row.campo||p.row.label||p.key,center=xy(p.x+p.w/2,p.y+p.h/2);
   svg+='<g role="button" tabindex="0" data-pc-'+mode+'="'+e(p.key)+'" data-order="'+p.ordem+'" data-col="'+p.col+'" data-line="'+p.lin+'" aria-pressed="'+(selected===p.key)+'" aria-label="'+e(name+' · '+p.ordem+'ª no percurso · '+labels[state])+'" class="pc-cell '+state+(selected===p.key?' selected':'')+'"><title>'+e(name+' · '+p.row.tratId+' · '+p.ordem+'ª no percurso · '+labels[state])+'</title>'+corners[i].map(anel=>'<polygon points="'+anel.map(point).join(' ')+'"/>').join('')+'<text x="'+center[0]+'" y="'+(center[1]-4)+'">'+e(name)+'</text><text class="pc-order" x="'+center[0]+'" y="'+(center[1]+12)+'">'+p.ordem+'º</text></g>';
  });
@@ -169,7 +170,7 @@ function rowList(st,g){
 function rowFor(st,key){return w._avRowsForStudy(JSON.parse(JSON.stringify(st)),false).find(r=>r.key===key);}
 function detail(st){
  const row=rowFor(st,current.key);if(!row)return '<p class="pc-notice">Selecione uma parcela para consultar avaliações e fotos.</p>';
- const av=chosen(st),vars=schema(st,av),map=notes(av),s=status(row,vars,map,!!av,source(st,av));
+ const av=chosen(st),vars=schema(st,av),map=notes(av),s=status(row,vars,map,!!av,source(st,av),false,st,av);
  const projected=w.agConhecimento&&w.agConhecimento.projetar(current.qid,st,w.data[current.qid]);
  const t=projected&&projected.tratamentos.find(t=>t.id===row.tratId);
  let h='<h3 id="pc-detail-title">Parcela '+e(row.campo||row.label)+'</h3><p>'+e(row.tratId)+' · repetição '+e(row.repLabel||row.rep)+(t?'<br>'+e(t.produto)+(t.dose?' · '+e(t.dose):''):'')+'</p><p class="pc-state '+s+'">'+labels[s]+'</p>';
@@ -183,7 +184,7 @@ function detail(st){
  else h+='<p class="pc-hint">Estudo finalizado · avaliações somente para consulta.</p>';
  h+='<button type="button" data-pc-action="photos">Fotos desta parcela</button></div><p class="pc-hint">As fotos ficam neste aparelho e nesta conta.</p><details class="pc-history" open><summary>Histórico de avaliações da parcela</summary>';
  h+=assessments(st).slice().reverse().map(a=>{
-  const vs=schema(st,a),m=notes(a),state=status(row,vs,m,true,source(st,a));
+  const vs=schema(st,a),m=notes(a),state=status(row,vs,m,true,source(st,a),false,st,a);
   return '<article><button type="button" data-pc-assessment="'+e(a.id)+'">'+e(dateText(a))+'</button><span>'+labels[state]+(a.carimbo&&a.carimbo.rubrica?' · Assinada':'')+'</span><p>'+vs.map(v=>e(v)+': '+e(String(value(m,row,v)).trim()===''?'—':value(m,row,v))).join(' · ')+'</p></article>';
  }).join('')||'<p>Nenhuma avaliação cadastrada.</p>';
  return h+'</details>';
@@ -250,7 +251,7 @@ function refreshMap(){if(typeof w.renderCroquis==='function')w.renderCroquis();}
 function mapStyle(st,p){
  const av=chosen(st);if(!av)return null;
  const t=(st.tratamentos||[])[p.tratNum-1],row={tratId:p.tratId||(t&&t.id),rep:p.rep};row.key=w._avRowKey(row.tratId,row.rep);
- const state=status(row,schema(st,av),notes(av),true,source(st,av));
+ const state=status(row,schema(st,av),notes(av),true,source(st,av),false,st,av);
  return {color:colors[state],fillColor:colors[state],fillOpacity:.14,weight:1.5};
 }
 function evaluation(st,rows,vars){

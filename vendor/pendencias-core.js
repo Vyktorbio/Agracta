@@ -78,6 +78,7 @@
     if(!vars.length) return [];
     var out=[];
     AV.linhas(st).forEach(function(row){
+      if(AV.perdida && AV.perdida(st,row,av)) return;
       var p=AV.parcela(src,row,vars);
       if(p.state!=='done') out.push({key:row.key, estado:p.state, falta:p.pending, info:mapa[row.key]||null});
     });
@@ -240,7 +241,7 @@
       faltam:pend.length,
       rotulo:rot,
       texto:'Você parou na avaliação de '+rot,
-      detalhe:'Faltam '+plural(pend.length,'parcela','parcelas')+' — a próxima é a '+nome.replace(/^parcela /,'')+'.',
+      detalhe:(pend.length===1?'Falta ':'Faltam ')+plural(pend.length,'parcela','parcelas')+' — a próxima é a '+nome.replace(/^parcela /,'')+'.',
       alvo:{tela:'avaliacao', id:texto(alvo.av.id)||null, parcela:primeira.key,
             numero:(primeira.info&&primeira.info.numero)||null}
     };
@@ -255,5 +256,5 @@
 
   return { listar:listar, retomada:retomada, resumo:resumo,
            mapaParcelas:mapaParcelas, nomeParcela:nomeParcela,
-           parcelasPendentes:parcelasPendentes, VERSION:'1.0.0' };
+           parcelasPendentes:parcelasPendentes, VERSION:'1.1.0' };
 });

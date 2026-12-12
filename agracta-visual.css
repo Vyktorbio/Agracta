@@ -194,6 +194,16 @@ html body.ag-folha-aberta #edPanel{display:none!important}
    desenhado FORA do fundo branco, por cima do mapa. Quem rola é a camada
    (#eeOvl, overflow auto); o painel só precisa crescer com o conteúdo. */
 @media(max-width:720px){html body #eePnl.se-panel{max-height:none!important}}
+/* …mas o theme-2026 alinha a camada pelo PÉ (align-items:flex-end). Com o
+   painel mais alto que a tela, o que passa por cima fica fora da rolagem: numa
+   avaliação de 24 parcelas, data, tipo, BBCH, modo automático e "+ coluna"
+   (2.100 px) ficavam inalcançáveis no celular (uso em campo, 12/2026). Alinha
+   pelo topo e empurra com margin-top:auto — folha curta continua no pé, folha
+   alta começa no topo e rola até o Salvar. */
+@media(max-width:720px){
+  html body #eeOvl.se-overlay{align-items:flex-start!important}
+  html body #eeOvl.se-overlay>#eePnl.se-panel{margin-top:auto!important}
+}
 /* Cartão de estudo (Resultados): Excluir mora no ⋯, longe do Abrir. */
 html body .con-acoes .con-mais{flex:0 0 auto!important;position:relative!important}
 html body .con-acoes .con-mais>summary{list-style:none!important;cursor:pointer!important;min-height:40px!important;min-width:40px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:1px solid var(--border,#e0e8e2)!important;border-radius:10px!important;font-size:18px!important;line-height:1!important;background:var(--surface,#fff)!important;color:var(--text-2,#486053)!important}

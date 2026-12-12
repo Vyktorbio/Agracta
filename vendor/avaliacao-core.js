@@ -32,6 +32,17 @@ function naoAplicavel(av,row,v){
   var c=(av&&av.varcfg||{})[v]||{};
   return c.naoAvaliar===true||(c.naTratamentos||[]).indexOf(row.tratId)>=0;
 }
+/* PARCELA PERDIDA (uso em campo, 12/2026): trator, gado, falha de estande,
+   alagamento. A partir da data declarada a parcela sai da conta — não fica
+   "pendente" para sempre nem trava a assinatura; na análise ela é dado
+   ausente. Antes da data, as leituras dela continuam valendo. Desfazer grava
+   desfeitaEm (a trilha guarda as duas coisas). */
+function perdida(st,row,av){
+  var L=lista(st&&st.parcelasPerdidas),key=String(row&&row.key!=null?row.key:row),d=String((av&&av.data)||'');
+  for(var i=0;i<L.length;i++){var p=L[i];
+    if(p&&String(p.key)===key&&!p.desfeitaEm&&(!p.desde||!d||String(p.desde)<=d))return p;}
+  return null;
+}
 function celula(av,row,v,somenteLeitor){
   if(naoAplicavel(av,row,v))return {iniciada:false,completa:true,na:true};
   if(av.duplaLeitura&&!somenteLeitor){
@@ -61,8 +72,8 @@ function parcela(av,row,vars,somenteLeitor){
     state:total&&filled===total?'done':started?'partial':'empty'};
 }
 function avaliacao(st,av){
-  var src=esquema(st,av),total=0,filled=0,started=0,counts={done:0,partial:0,empty:0};
-  linhas(st).forEach(function(r){var p=parcela(src,r,src.variaveis);total+=p.total;filled+=p.filled;started+=p.started;counts[p.state]++;});
+  var src=esquema(st,av),total=0,filled=0,started=0,counts={done:0,partial:0,empty:0,perdidas:0};
+  linhas(st).forEach(function(r){if(perdida(st,r,av)){counts.perdidas++;return;}var p=parcela(src,r,src.variaveis);total+=p.total;filled+=p.filled;started+=p.started;counts[p.state]++;});
   var complete=total>0&&filled===total;
   return {total:total,filled:filled,started:started,pending:total-filled,complete:complete,
     pct:total?Math.floor(filled/total*100):0,state:complete?'done':started?'partial':'empty',parcelas:counts};
@@ -140,6 +151,7 @@ function queda(st,ref,av,row,v,agora){
 function quedas(st,av,ref){
   var out=[];av=av||{};ref=ref||{id:av.id,data:av.data};
   linhas(st||{}).forEach(function(row){
+    if(perdida(st,row,ref.data?ref:av))return;
     lista(av.variaveis).forEach(function(v){
       if(naoAplicavel(av,row,v))return;
       var q=queda(st,ref,av,row,v,valor(av.notas,row,v));
@@ -181,12 +193,12 @@ function motivo(av,row,v){
 }
 function pendentes(st,av){
   var src=esquema(st,av||{}),out=[];
-  linhas(st).forEach(function(r){lista(src.variaveis).forEach(function(v){
+  linhas(st).forEach(function(r){if(perdida(st,r,av))return;lista(src.variaveis).forEach(function(v){
     if(!celula(src,r,v).completa)out.push({key:r.key,tratId:r.tratId,rep:r.rep,variavel:v,motivo:motivo(src,r,v)});
   });});
   return out;
 }
-var api={naoAplicavel:naoAplicavel,pendentes:pendentes,numero:numero,valor:valor,linhas:linhas,esquema:esquema,parcela:parcela,avaliacao:avaliacao,estudo:estudo,
+var api={naoAplicavel:naoAplicavel,perdida:perdida,pendentes:pendentes,numero:numero,valor:valor,linhas:linhas,esquema:esquema,parcela:parcela,avaliacao:avaliacao,estudo:estudo,
   acumula:acumula,acumulaPorNome:acumulaPorNome,anterior:anterior,queda:queda,quedas:quedas};
 if(typeof module==='object'&&module.exports)module.exports=api;
 root.AvaliacaoCore=api;

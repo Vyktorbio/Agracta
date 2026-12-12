@@ -1,3 +1,27 @@
+AGRACTA — USO EM CAMPO REAL (CANDIDATA)     12/12/2026
+FAZENDA NOVA OFFLINE, SEMANAS DE ENSAIO, PARCELA PERDIDA, CHUVA DO PLUVIOMETRO E COLHEITA
+
+O QUE MUDOU
+- Parcela perdida (trator, gado, alagamento): na grade e no modo automatico, "Perdida…" pede motivo e data. Dali em diante a parcela sai das pendencias, nao deixa a avaliacao "Parcial" para sempre, o modo automatico a pula e a analise a trata como dado ausente; as leituras de antes continuam valendo. Recusa se a parcela ja tem leitura nesta avaliacao. Fica na trilha; "recuperar" desfaz (tambem na trilha). Croqui (lista e fisico) mostra a parcela riscada.
+- Continuar avaliacao volta na primeira sub-amostra vazia da parcela, nao na amostra 1. "Falta 1 parcela" no singular.
+- Chuva depois da aplicacao: fazenda sem estacao anota o pluviometro (mm, janela, horas ate a 1a chuva). Ate 6 h acende o alerta de lavagem, como o da estacao; a aplicacao recolhida diz "chuva logo depois".
+- Aplicacao offline: sem rede, o "Terminar" pede as condicoes do fim (temperatura, UR, vento). A caixa diz "medicao manual"; a planilha usa os campos manuais quando a estacao falhou.
+- Avaliacao reprogramada sem leitura (mudar 25/12 para 24/12): nao vai para hoje, nao ganha hora automatica e nao pede assinatura. Mudar so a hora entra na trilha.
+- Feriados nacionais (fixos, Carnaval, Sexta-feira Santa, Corpus Christi): o assistente avisa aplicacao ou avaliacao marcada em feriado ou domingo; a agenda e o calendario marcam o dia.
+- Quadra pelo GPS: "Marcar canto pelo GPS" (recusa canto a menos que a precisao do ultimo) e "Desfazer ponto".
+- Celular: a folha alta da avaliacao rola ate a data, BBCH e modo automatico; o selo "offline" nao cobre o SALVAR; texto em negrito legivel no tema escuro.
+- Autosave da avaliacao grava no maximo a cada 4 s durante digitacao rapida (fechar o app no meio perdia tudo).
+- Colheita: coluna de produtividade nasce com 1 sub-amostra e "maior e melhor"; o ranking mostra o ganho sobre a testemunha ((tratado - test) / test), nao Abbott.
+
+VERSOES
+app.js?v=258, styles.css?v=48, agracta-visual.css?v=7, croqui-parcelas.js?v=11, croqui-parcelas.css?v=7, aplicacoes-recolhiveis.js?v=2, vendor/avaliacao-core.js?v=5, vendor/pendencias-core.js?v=2, vendor/agenda-core.js?v=2, pwa-update.js?v=19, sw.js?v=418, agracta-app-v418.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_campo.js.
+- Dado novo: estudo.parcelasPerdidas [{key, desde, motivo, por, em, desfeitaEm?}] e aplicacao.pos com fonte "pluviometro". Nao altera Firestore nem regras.
+
+----------------------------------------------------------------
+
 AGRACTA — SEGUNDO USO COMPLETO (CANDIDATA)     11/12/2026
 OS 72 ACHADOS DO SEGUNDO USO: DADO GRAVADO ERRADO, SESSAO LOCAL, LABORATORIO, RELATORIO E ACABAMENTO
 

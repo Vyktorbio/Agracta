@@ -16,7 +16,10 @@
         if(open[key]) d.open=true;
         var s=document.createElement('summary');
         s.appendChild(head.cloneNode(true));
-        var status=document.createElement('small'); status.textContent='Registrada'; s.appendChild(status);
+        var status=document.createElement('small'); status.textContent='Registrada';
+        /* Recolhida, a aplicação escondia o alerta de lavagem: o resumo avisa. */
+        if(item.querySelector('.pos-lavou')){ status.textContent='Registrada · ⚠ chuva logo depois'; status.className='apl-rec-lavou'; }
+        s.appendChild(status);
         d.appendChild(s);
         Array.prototype.slice.call(item.childNodes).forEach(function(n){ if(n!==head)d.appendChild(n.cloneNode(true)); });
         d.addEventListener('toggle',function(){ open[key]=d.open; });
