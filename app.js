@@ -6813,7 +6813,7 @@ function buildStudyRecord(qid,s){
     var _meansAv=_avsR.map(function(a){ return _avMeans(s,a); });
     var _bv={}; _avsR.forEach(function(a,ai){ if(!a.data)return; (a.variaveis||[]).forEach(function(v){ (_bv[v]=_bv[v]||[]).push({date:a.data,m:_meansAv[ai]}); }); });
     function _audpc(v,tr){ var pts=_bv[v]; if(!pts||pts.length<2)return null; var t0=new Date(pts[0].date), days=pts.map(function(p){return Math.max(0,Math.round((new Date(p.date)-t0)/864e5));}); var ss=0,prev=null,pt=null; for(var i=0;i<pts.length;i++){ var mm=pts[i].m, y=mm&&mm[tr]&&mm[tr][v]; if(y==null)return null; if(prev!=null)ss+=(prev+y)/2*(days[i]-pt); prev=y; pt=days[i]; } return ss; }
-    L.push(''); L.push('RESUMO — média por avaliação · (% controle vs testemunha '+_test+') · AUDPC');
+    L.push(''); L.push('RESUMO — média por avaliação · (% controle vs testemunha '+_test+'; em medida como altura ou produtividade, ± % sobre a testemunha) · AUDPC');
     var _rh='Variável\tTrat'; _avsR.forEach(function(a){ _rh+='\t'+(isoToBR(a.data)||''); }); _rh+='\tAUDPC';
     L.push(_rh);
     _vars.forEach(function(v){
@@ -6822,10 +6822,11 @@ function buildStudyRecord(qid,s){
         _avsR.forEach(function(a,ai){
           var mm=_meansAv[ai], mv=mm[t.id]&&mm[t.id][v], tm=mm[_test]&&mm[_test][v];
           var cell=(mv!=null?String(_r1t(mv)):'');
-          if(!isT){ var _c=_avEficacia(s,a,v,t.id,tm,mv); if(_c!=null) cell+=' ('+_r1t(_c)+'%)'; }
+          if(!isT){ var _c=_avEficacia(s,a,v,t.id,tm,mv); if(_c!=null) cell+=' ('+(_avEhMedida(a,v)&&_c>0?'+':'')+_r1t(_c)+'%)'; }
           line+='\t'+cell;
         });
-        var au=_audpc(v,t.id), tau=_audpc(v,_test), ac=(au!=null?String(Math.round(au)):'');
+        var _med=_avsR.some(function(a){ return (a.variaveis||[]).indexOf(v)>=0 && _avEhMedida(a,v); });
+        var au=_med?null:_audpc(v,t.id), tau=_med?null:_audpc(v,_test), ac=(au!=null?String(Math.round(au)):'');
         if(!isT && tau!=null && tau>0 && au!=null) ac+=' ('+_r1t((tau-au)/tau*100)+'%)';
         line+='\t'+ac;
         L.push(line);
@@ -6942,7 +6943,7 @@ function buildStudyModelo(qid, s, opts){
     var st=(typeof statDBC==='function')?statDBC(s,a,v):null; /* reserva: ANOVA-DBC + Tukey */
     lbl(13,c0,'AVALIAÇÃO — '+v+' · '+BR(a.data));
     var _metP=_avMetodoEficacia(s,a,v);
-    lbl(14,c0,'Trat.'); for(var _ri=0;_ri<_nRp;_ri++) lbl(14,c0+1+_ri,String.fromCharCode(97+_ri)); lbl(14,c0+_nRp+1,'média'); lbl(14,c0+_nRp+2,_metP.metodo==='ht'?'E% (H-T)':(_metP.metodo==='previa'?'prévia':'E%')); lbl(14,c0+_nRp+3,'grupo');
+    lbl(14,c0,'Trat.'); for(var _ri=0;_ri<_nRp;_ri++) lbl(14,c0+1+_ri,String.fromCharCode(97+_ri)); lbl(14,c0+_nRp+1,'média'); lbl(14,c0+_nRp+2,_metP.metodo==='ht'?'E% (H-T)':(_metP.metodo==='previa'?'prévia':(_metP.metodo==='ganho'?'± % test.':'E%'))); lbl(14,c0+_nRp+3,'grupo');
     function med(tid){ var vs=[]; for(var rp=1;rp<=reps;rp++){ var raw=_avNota(a,{key:_avRowKey(tid,rp),tratId:tid,rep:rp},v); if(raw!=null&&raw!==''){ var n=parseFloat(String(raw).replace(',','.')); if(!isNaN(n))vs.push(n);} } return vs.length?vs.reduce(function(x,y){return x+y;},0)/vs.length:null; }
     var tMed=test?med(test):null;
     trats.forEach(function(t,ti){ var r=15+ti; put(r,c0,ti+1);
@@ -7548,7 +7549,7 @@ async function downloadStudyWorkbook(qid,sid){
       _xlsPut(ws,15,c0,'AVALIAÇÃO — '+v+' · '+isoToBR(a.data)); _xlsPut(ws,16,c0+7,'grupo');
       function media(tid){var vals=[];for(var rr=1;rr<=reps;rr++){var rv=_avNota(a,{key:_avRowKey(tid,rr),tratId:tid,rep:rr},v),nn=parseFloat(String(rv==null?'':rv).replace(',','.'));if(isFinite(nn))vals.push(nn);}return vals.length?vals.reduce(function(x,y){return x+y;},0)/vals.length:null;}
       var mediaTest=test?media(test):null, _metX=_avMetodoEficacia(s,a,v);
-      if(_metX.metodo==='ht') _xlsPut(ws,16,c0+6,'E% (H-T)'); else if(_metX.metodo==='previa') _xlsPut(ws,16,c0+6,'prévia');
+      if(_metX.metodo==='ht') _xlsPut(ws,16,c0+6,'E% (H-T)'); else if(_metX.metodo==='previa') _xlsPut(ws,16,c0+6,'prévia'); else if(_metX.metodo==='ganho') _xlsPut(ws,16,c0+6,'± % test.');
       (s.tratamentos||[]).forEach(function(t,ti){var r=17+ti;_xlsPut(ws,r,c0,ti+1);
         for(var rp=1;rp<=Math.min(4,reps);rp++){var raw=_avNota(a,{key:_avRowKey(t.id,rp),tratId:t.id,rep:rp},v);_xlsPut(ws,r,c0+rp,raw);}
         var med=media(t.id);if(med!=null)_xlsPut(ws,r,c0+5,Math.round(med*100)/100);
@@ -19137,6 +19138,17 @@ function _avTipo(src,v){ var t=(src&&src.tipos&&src.tipos[v])||'pct'; return AV_
 function _avEhMedidaLivre(v){
   return /altura|produtiv|rendimento|peso|massa|di[âa]metro|comprimento|largura|biomassa|estande|\bstand\b|\((?:cm|mm|m|g|kg|t|sc|l|ml|m2|m²|cm2|cm²|kg\/ha|t\/ha|sc\/ha|g\/planta|g\/parcela)\)|\b(?:cm|mm|kg\/ha|t\/ha|sc\/ha|g\/planta)\b/i.test(String(v||''));
 }
+/* Dica dentro da célula vazia: "%" só para porcentagem de verdade. Altura (cm),
+   produtividade (kg/ha) e outra medida mostram a unidade do nome — antes, a
+   célula de "Altura (cm)" aparecia com "%" antes de ser preenchida. */
+function _avPlaceholder(cfg, v){
+  var t=(cfg&&cfg.tipo)||'pct';
+  if(t==='pct' && _avTetoPct(v)) return '%';
+  var m=/\(([^()]{1,12})\)\s*$/.exec(String(v||''));
+  if(m && !/[–-]\s*\d|^\d/.test(m[1])) return m[1].trim();
+  var u=/\b(cm|mm|kg\/ha|t\/ha|sc\/ha|g\/planta|g\/parcela)\b/i.exec(String(v||''));
+  return u?u[1]:'valor';
+}
 function _avTetoPct(v){ return !(typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(v)); }
 /* Roteamento da triagem forense: estimativa visual percentual (severidade, incidência…) */
 function _avEhPercentual(v){ return /sev|incid|%|percent|desfolh|efic|cobert|fitotox|dano|infest|propor|queima|mancha/i.test(String(v||'')); }
@@ -19805,7 +19817,7 @@ function _avCellHtml(rw,v){
   } else if(cfg.tipo==='contagem'){
     return '<div class="av-cellwrap"><button type="button" class="av-step" onclick="avBump(this,-1)">−</button><input class="av-cell" data-t="'+k+'" data-v="'+ev+'" value="'+esc(val)+'" inputmode="numeric" onblur="avValidateCell(this)"><button type="button" class="av-step" onclick="avBump(this,1)">+</button></div>';
   } else {
-    return '<input class="av-cell av-cell-num" data-t="'+k+'" data-v="'+ev+'" value="'+esc(val)+'" inputmode="decimal" placeholder="%" onblur="avValidateCell(this)">';
+    return '<input class="av-cell av-cell-num" data-t="'+k+'" data-v="'+ev+'" value="'+esc(val)+'" inputmode="decimal" placeholder="'+esc(_avPlaceholder(cfg,v))+'" onblur="avValidateCell(this)">';
   }
 }
 /* Ficha da parcela: tocar numa parcela do croqui abre, logo abaixo dele, os
@@ -20303,7 +20315,7 @@ function renderAvAutoBox(){
   var conta=(a.tipo==='contagem'||a.tipo==='escala'||a.tipo==='razao');
   var input=conta
     ? '<div class="av-auto-count"><button type="button" onclick="avAutoBump(-1)">−</button><input id="avAutoInput" class="av-auto-input" value="'+esc(val)+'" inputmode="numeric" oninput="avAutoWrite(this.value)" '+enterK+' onblur="avValidateCell(this)"><button type="button" onclick="avAutoBump(1)">+</button></div>'
-    : '<input id="avAutoInput" class="av-auto-input" value="'+esc(val)+'" inputmode="decimal" oninput="avAutoWrite(this.value)" '+enterK+' onblur="avValidateCell(this)" placeholder="%">';
+    : '<input id="avAutoInput" class="av-auto-input" value="'+esc(val)+'" inputmode="decimal" oninput="avAutoWrite(this.value)" '+enterK+' onblur="avValidateCell(this)" placeholder="'+esc(_avPlaceholder(a.cfg,a.v))+'">';
   /* razão: o passo é o "n"; o N fica ao lado, já preenchido com o padrão do estudo */
   if(a.tipo==='razao'){
     var celR=(_avGrid.bruto[a.row.key]||{})[a.v]||{};
@@ -20920,11 +20932,25 @@ function _statPreviaTxt(p){
   if(p==null||!isFinite(p)) return 'prévia: sem teste F';
   return 'prévia: '+(p<0.05?'parcelas partiram diferentes (p<0,05)':'partida homogênea (p≥0,05)');
 }
+function _avEhMedida(av, v){
+  var t=_avTipo(av,v);
+  return t==='numero' || (t==='pct' && typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(v));
+}
+/* Diferença percentual sobre a testemunha, com sinal: +12 = 12% acima. */
+function _avGanho(tm, mv){
+  if(tm==null||mv==null||!(tm>0)) return null;
+  var g=(mv-tm)/tm*100; return isFinite(g)?g:null;
+}
 function _avMetodoEficacia(study, av, v){
   var cfg=(av.varcfg||{})[v]||{};
   if(cfg.calculoControle==='nenhum'||(cfg.escalaModo==='nota'&&_avTipo(av,v)==='escala'))return {metodo:'nenhum',rotulo:'Sem cálculo de controle',curto:'',refs:[]};
   if(_avEhPrevia(study,av)) return {metodo:'previa', rotulo:'prévia (antes da 1ª aplicação)', curto:'prévia', refs:[]};
   var sent=_avSentido(av,v), tipo=_avTipo(av,v);
+  /* MEDIDA (altura em cm, produtividade, peso, estande): não é dano nem praga,
+     então não há "controle" nem "eficácia". O que se lê é quanto o tratado
+     ficou acima (ou abaixo) da testemunha. Antes, a altura caía no Abbott e o
+     ganho de altura saía no gráfico e no relatório como "% de controle". */
+  if(_avEhMedida(av,v)) return {metodo:'ganho', rotulo:'Diferença sobre a testemunha: (tratado − testemunha) ÷ testemunha × 100', curto:'dif. test.', refs:[]};
   if(sent==='maior') return {metodo:'abbott-mort', rotulo:'Abbott (1925) / Schneider-Orelli (1947)', curto:'Abbott', refs:['abbott','schneiderOrelli']};
   if(tipo==='contagem'){
     var p=_avPreviaDe(study,av,v);
@@ -20940,6 +20966,7 @@ function _avEficacia(study, av, v, tratId, tm, mv, met){
   var cfg=(av.varcfg||{})[v]||{}, tr=(study.tratamentos||[]).find(function(t){return t.id===tratId;});
   if(tr&&tr.papelControle==='sem_alvo')return null;
   if(cfg.referencia){var mm=_avMeans(study,av);tm=mm[cfg.referencia]&&mm[cfg.referencia][v];}
+  if(met.metodo==='ganho') return _avGanho(tm,mv);
   if(met.metodo==='ht'){
     var test=((av.varcfg||{})[v]||{}).referencia||studyTestemunha(study), mp=_avMeans(study,met.previa);
     var Tb=mp[tratId]&&mp[tratId][v], Cb=mp[test]&&mp[test][v];
@@ -20968,17 +20995,19 @@ function avResultHtml(study, av){
     /* Em mortalidade o número de Abbott é a EFICÁCIA — chamar de "% controle"
        obriga quem lê o relatório a adivinhar qual das duas fórmulas rodou. */
     var _efic=(_avSentido(av,v)==='maior'), _met=_avMetodoEficacia(study,av,v);
-    var _col=(_met.metodo==='previa')?'prévia':(_met.metodo==='ht'?'% efic (H-T)':(_efic?'% efic':'% ctrl'));
-    var _tit=(_met.metodo==='previa')?'média · leitura antes da 1ª aplicação':(_met.metodo==='ht'?'média &amp; eficácia (Henderson &amp; Tilton)':(_efic?'média &amp; eficácia (Abbott)':'média &amp; % controle'));
+    var _gan=(_met.metodo==='ganho');
+    var _col=(_met.metodo==='previa')?'prévia':(_gan?'± test.':(_met.metodo==='ht'?'% efic (H-T)':(_efic?'% efic':'% ctrl')));
+    var _tit=(_met.metodo==='previa')?'média · leitura antes da 1ª aplicação':(_gan?'média &amp; diferença sobre a testemunha':(_met.metodo==='ht'?'média &amp; eficácia (Henderson &amp; Tilton)':(_efic?'média &amp; eficácia (Abbott)':'média &amp; % controle')));
     h+='<div class="res-title">'+esc(v)+' · '+_tit+'</div><div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>Média</th><th title="'+esc(_met.rotulo)+'">'+_col+'</th></tr></thead><tbody>';
     ts.forEach(function(t){ var mv=means[t.id]&&means[t.id][v], ctrl;
       if(t.id===test) ctrl='<b>ref.</b>';
       else if(t.papelControle==='sem_alvo')ctrl='<span>sem alvo</span>';
       else if(_met.metodo==='previa') ctrl='<span style="color:var(--gp-text-3,#8a948e)">base</span>';
-      else { var _c=_avEficacia(study,av,v,t.id,tm,mv,_met); ctrl=(_c!=null)?(_r1t(_c)+'%'):'—'; }
+      else { var _c=_avEficacia(study,av,v,t.id,tm,mv,_met); ctrl=(_c!=null)?((_gan&&_c>0?'+':'')+_r1t(_c)+'%'):'—'; }
       h+='<tr><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+(mv!=null?_r1t(mv):'—')+'</td><td>'+ctrl+'</td></tr>'; });
     h+='</tbody></table></div>';
     if(_met.metodo==='previa') h+='<div class="e-hint" style="margin:2px 0 6px">Leitura antes da primeira aplicação: é a base da comparação, não resultado — por isso não há eficácia aqui.</div>';
+    else if(_gan) h+='<div class="e-hint" style="margin:2px 0 6px">Medida, não dano: não há eficácia nem % de controle. A coluna diz quanto cada tratamento ficou acima (+) ou abaixo (−) da testemunha: (tratado − testemunha) ÷ testemunha × 100.</div>';
     else if(_met.metodo==='ht') h+='<div class="e-hint" style="margin:2px 0 6px">Eficácia de Henderson &amp; Tilton (1955): (1 − Ta·Cb ÷ Tb·Ca) × 100, com a contagem prévia de '+esc(isoToBR(_met.previa.data)||_met.previa.data||'')+' — desconta a população de partida de cada parcela e a variação da testemunha.</div>';
   });
   return h;
@@ -20997,6 +21026,9 @@ function studyAudpcHtml(study){
     /* Nota de escala é ordinal: sem área sob a curva. O índice de McKinney (%)
        é contínuo e tem AACPD — sumir com ela em toda escala era regressão. */
     if(_ar.calculoControle==='nenhum'||(_avTipo(_ac,v)==='escala'&&_ar.escalaModo==='nota'))return;
+    /* Altura, produtividade e outra medida não têm AACPD nem "% ctrl". */
+    var _avV=_ac||avs.filter(function(a){ return (a.variaveis||[]).indexOf(v)>=0; }).pop();
+    if(_avV&&_avEhMedida(_avV,v)) return;
     test=_ar.referencia||studyTestemunha(study);
     /* Bioensaio não tem AACPD. A área sob a curva de knockdown não é resultado
        de nada — mortalidade a 24 h é a leitura daquela hora, não um acumulado.
@@ -21027,7 +21059,8 @@ function _chartPal(i){ var p=['#1f8a52','#2f85c9','#d69431','#9b59b6','#e0566b',
    plot_rank do pipeline de bioensaio. A ordem de cadastro dos tratamentos não
    responde a primeira pergunta que se faz a um ensaio ("qual funcionou melhor?");
    a ordenada responde. Uma cor por tratamento, para casar com a legenda. */
-function _barsSvg(bars){
+function _barsSvg(bars, livre){
+  if(livre) return _barsSvgLivre(bars);
   var W=360,rowH=26,pad=8,n=bars.length,eixoH=16,Hh=n*rowH+pad*2+eixoH;
   /* A coluna do rótulo era fixa em 76 px, mas o texto é ancorado à DIREITA
      dela: nome de produto comprido crescia para a ESQUERDA, passava do x=0 e
@@ -21058,13 +21091,35 @@ function _barsSvg(bars){
     h+='<text x="'+(barX+barW+4)+'" y="'+(y+rowH/2+4)+'" font-size="11" fill="#26312b">'+(b.val==null?'—':String(Math.round(b.val*10)/10).replace('.',',')+'%')+'</text>'; });
   return h+'</svg>';
 }
+/* Barras com sinal (diferença sobre a testemunha em medida): a escala sai dos
+   valores, com o zero marcado; a barra vai para a direita (+) ou esquerda (−). */
+function _barsSvgLivre(bars){
+  var W=360,rowH=26,pad=8,n=bars.length,eixoH=16,Hh=n*rowH+pad*2+eixoH;
+  var rot=function(b){ var r=(b.nome&&b.nome!==b.label)?(b.label+' · '+b.nome):b.label; return r.length>26?r.slice(0,25)+'…':r; };
+  var lblW=Math.min(190,Math.max(76,Math.round(bars.reduce(function(m,b){return Math.max(m,rot(b).length);},0)*5.6)+6));
+  var barX=lblW+4, barW=Math.max(90,W-barX-52); W=barX+barW+52;
+  var vals=bars.map(function(b){return b.val;}).filter(function(v){return v!=null&&isFinite(v);});
+  var lo=Math.min(0,Math.min.apply(null,vals.concat([0]))), hi=Math.max(0,Math.max.apply(null,vals.concat([0])));
+  var passo=[1,2,5,10,20,25,50,100,200,500].find(function(p){ return (hi-lo)/p<=5; })||1000;
+  lo=Math.floor(lo/passo)*passo; hi=Math.ceil(hi/passo)*passo; if(hi===lo) hi=lo+passo;
+  var X=function(v){ return barX+barW*(v-lo)/(hi-lo); }, f=function(v){ return (v>0?'+':'')+String(Math.round(v*10)/10).replace('.',','); };
+  var h='<svg width="100%" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="xMinYMin meet" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;max-width:420px;margin-top:2px">';
+  for(var t=lo;t<=hi+1e-9;t+=passo){ var gx=X(t);
+    h+='<line x1="'+gx.toFixed(1)+'" y1="'+pad+'" x2="'+gx.toFixed(1)+'" y2="'+(pad+n*rowH)+'" stroke="'+(Math.abs(t)<1e-9?'#9aa8a0':'#eef2ee')+'" stroke-width="1"/>'+
+       '<text x="'+gx.toFixed(1)+'" y="'+(pad+n*rowH+12)+'" font-size="9" text-anchor="middle" fill="#8a948e">'+f(t)+'%</text>'; }
+  bars.forEach(function(b,i){ var y=pad+i*rowH, ok=(b.val!=null&&isFinite(b.val)), x0=X(0), x1=ok?X(b.val):x0;
+    h+='<text x="'+lblW+'" y="'+(y+rowH/2+4)+'" text-anchor="end" font-size="10.5" font-weight="700" fill="#26312b">'+esc(rot(b))+'</text>'+
+       '<rect x="'+Math.min(x0,x1).toFixed(1)+'" y="'+(y+4)+'" width="'+Math.max(0.5,Math.abs(x1-x0)).toFixed(1)+'" height="'+(rowH-11)+'" rx="3" fill="'+(b.cor||'#1f8a52')+'"/>'+
+       '<text x="'+(barX+barW+4)+'" y="'+(y+rowH/2+4)+'" font-size="11" fill="#26312b">'+(ok?f(b.val)+'%':'—')+'</text>'; });
+  return h+'</svg>';
+}
 function _progressSvg(study,v,avs,test,ts){
   var W=520,Hh=200,pad=34, t0=new Date(avs[0].data), days=avs.map(function(a){return Math.max(0,Math.round((new Date(a.data)-t0)/864e5));}), maxD=Math.max(1,days[days.length-1]);
   var means=avs.map(function(a){return _avMeans(study,a);}), allv=[];
   ts.forEach(function(t){ means.forEach(function(m){ var y=m[t.id]&&m[t.id][v]; if(y!=null)allv.push(y); }); });
   var mx=allv.length?Math.max.apply(null,allv):1; if(mx<=0)mx=1;
   /* % e índice de escala param em 100 no eixo — nunca 105. */
-  var _tp=_avTipo(avs[avs.length-1],v); if(_tp==='pct'||_tp==='escala'){ mx=Math.min(100,Math.max(5,Math.ceil(mx/5)*5)); }
+  var _tp=_avTipo(avs[avs.length-1],v); if((_tp==='pct'&&!_avEhMedida(avs[avs.length-1],v))||_tp==='escala'){ mx=Math.min(100,Math.max(5,Math.ceil(mx/5)*5)); }
   function X(d){ return pad+(W-2*pad)*(d/maxD); } function Y(y){ return Hh-pad-(Hh-2*pad)*(Math.min(y,mx)/mx); }
   var h='<svg width="100%" viewBox="0 0 '+W+' '+Hh+'" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;margin-top:2px">';
   h+='<line x1="'+pad+'" y1="'+(Hh-pad)+'" x2="'+(W-pad)+'" y2="'+(Hh-pad)+'" stroke="#cdd6cf"/><line x1="'+pad+'" y1="'+pad+'" x2="'+pad+'" y2="'+(Hh-pad)+'" stroke="#cdd6cf"/>';
@@ -21102,8 +21157,8 @@ function studyChartsHtml(study){
       /* Do melhor para o pior. É a leitura que o bioensaio pede primeiro, e a
          ordem de cadastro não a responde. Sem valor vai para o fim. */
       bars.sort(function(a,b){ return (b.val==null?-1e9:b.val)-(a.val==null?-1e9:a.val); });
-      if(bars.length && _metR.metodo!=='previa' && _metR.metodo!=='nenhum') H+='<div class="res-title">'+esc(v)+' · '+(_metR.metodo==='ht'?'eficácia de Henderson & Tilton':(_mai?(_avTipo(lastAv,v)==='numero'?'ganho sobre a testemunha':'eficácia de Abbott'):'% de controle'))+
-        ' — ranking em '+esc(_momentoRotulo(lastAv))+'</div>'+_barsSvg(bars);
+      if(bars.length && _metR.metodo!=='previa' && _metR.metodo!=='nenhum') H+='<div class="res-title">'+esc(v)+' · '+(_metR.metodo==='ganho'?'diferença sobre a testemunha (%)':_metR.metodo==='ht'?'eficácia de Henderson & Tilton':(_mai?(_avTipo(lastAv,v)==='numero'?'ganho sobre a testemunha':'eficácia de Abbott'):'% de controle'))+
+        ' — ranking em '+esc(_momentoRotulo(lastAv))+'</div>'+_barsSvg(bars,_metR.metodo==='ganho');
     }
     var pts=avsR.filter(function(a){return (a.variaveis||[]).indexOf(v)>=0;});
     /* "severidade × tempo" era cravado: numa mortalidade o título dizia a coisa
@@ -22568,7 +22623,7 @@ function _buildXlsx(soDoLocal){
       (function(){ var _t=studyTestemunha(s), _av=s.avaliacoes.slice().sort(function(a,b){return (a.data||'').localeCompare(b.data||'');}).filter(function(a){return a.variaveis&&a.variaveis.length;});
         _av.forEach(function(a){ var m=_avMeans(s,a); (a.variaveis||[]).forEach(function(v){ var tm=m[_t]&&m[_t][v]; s.tratamentos.forEach(function(t){ var mv=m[t.id]&&m[t.id][v]; var _mE=_avMetodoEficacia(s,a,v), _ce=(t.id===_t)?null:_avEficacia(s,a,v,t.id,tm,mv,_mE); var ctrl=(t.id===_t)?'':(_ce!=null?Math.round(_ce*10)/10:''); efic.push([locNome,qn,s.codigo||'',v,isoToBR(a.data)||'',t.id,prod[t.id]||'',(t.id===_t?'sim':''),(mv!=null?Math.round(mv*100)/100:''),ctrl,_mE.rotulo]); }); }); });
         var bv={}; _av.forEach(function(a){ if(!a.data)return; var m=_avMeans(s,a); (a.variaveis||[]).forEach(function(v){ (bv[v]=bv[v]||[]).push({date:a.data,m:m}); }); });
-        Object.keys(bv).forEach(function(v){ var pts=bv[v]; if(pts.length<2)return; var t0=new Date(pts[0].date), dys=pts.map(function(p){return Math.max(0,Math.round((new Date(p.date)-t0)/864e5));}); function af(tr){ var sm=0,pv=null,pt=null; for(var i=0;i<pts.length;i++){ var y=pts[i].m[tr]&&pts[i].m[tr][v]; if(y==null)return null; if(pv!=null)sm+=(pv+y)/2*(dys[i]-pt); pv=y; pt=dys[i]; } return sm; } var ta=af(_t); s.tratamentos.forEach(function(t){ var a=af(t.id); var _ca=(t.id===_t)?null:_pctCtrl(ta,a); var ctrl=(t.id===_t)?'':(_ca!=null?Math.round(_ca*10)/10:''); aud.push([locNome,qn,s.codigo||'',v,t.id,prod[t.id]||'',(t.id===_t?'sim':''),pts.length,dys[dys.length-1],(a!=null?Math.round(a):''),ctrl]); }); });
+        Object.keys(bv).forEach(function(v){ var pts=bv[v]; if(pts.length<2)return; if(_av.some(function(a){ return (a.variaveis||[]).indexOf(v)>=0 && _avEhMedida(a,v); }))return; var t0=new Date(pts[0].date), dys=pts.map(function(p){return Math.max(0,Math.round((new Date(p.date)-t0)/864e5));}); function af(tr){ var sm=0,pv=null,pt=null; for(var i=0;i<pts.length;i++){ var y=pts[i].m[tr]&&pts[i].m[tr][v]; if(y==null)return null; if(pv!=null)sm+=(pv+y)/2*(dys[i]-pt); pv=y; pt=dys[i]; } return sm; } var ta=af(_t); s.tratamentos.forEach(function(t){ var a=af(t.id); var _ca=(t.id===_t)?null:_pctCtrl(ta,a); var ctrl=(t.id===_t)?'':(_ca!=null?Math.round(_ca*10)/10:''); aud.push([locNome,qn,s.codigo||'',v,t.id,prod[t.id]||'',(t.id===_t?'sim':''),pts.length,dys[dys.length-1],(a!=null?Math.round(a):''),ctrl]); }); });
       })();
     });
   });

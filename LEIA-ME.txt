@@ -1,3 +1,25 @@
+AGRACTA — ALTURA E OUTRAS MEDIDAS NAO SAO EFICACIA (CANDIDATA)     12/12/2026
+CORRECOES PEDIDAS NO USO: "%" NA CELULA DE ALTURA E GANHO DE ALTURA CHAMADO DE EFICACIA DE CONTROLE
+
+O QUE MUDOU
+- Avaliacao: a celula vazia de "Altura (cm)" mostrava "%". Agora mostra a unidade do nome (cm, kg/ha, g/planta) ou "valor"; o "%" fica so para porcentagem de verdade. Vale na grade e no modo automatico.
+- Resultados: altura, produtividade, peso, estande e outra MEDIDA (tipo numero, ou nome com unidade) saiam pelo Abbott como "% de controle" / "eficacia". Medida nao e dano: agora o resultado e a DIFERENCA SOBRE A TESTEMUNHA, (tratado - testemunha) / testemunha x 100, com sinal (+20% = 20% acima; -10% = 10% abaixo).
+  - Tabela da avaliacao: coluna "± test." com nota explicando.
+  - Ranking: titulo "diferenca sobre a testemunha (%)" e barras com sinal, na escala dos valores (antes, fixa de 0 a 100%).
+  - Pagina do estudo: grafico, eixo, legenda e detalhe da barra; trocar a testemunha do grafico recalcula a diferenca, nao o Abbott.
+  - Relatorio completo (Word/PDF/Markdown), exportacao em texto e planilhas (coluna "± % test."), e o portal do cliente.
+  - Medida nao entra mais na AACPD (area sob a curva de altura nao e resultado).
+  - Curva de evolucao: altura acima de 100 cm nao fica mais cortada no topo.
+
+VERSOES
+app.js?v=265, estudo-pagina.js?v=39, cliente.js?v=4, vendor/relatorio-core.js?v=6, vendor/conhecimento-core.js?v=3. Cache do app agracta-app-v425.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Teste novo: tests/test_medida_resultado.js.
+- Estudos ja finalizados com relatorio preservado mostram o texto da epoca; os resultados ao vivo ja saem com o rotulo novo.
+
+----------------------------------------------------------------
+
 AGRACTA — ACOMPANHAMENTO DA CULTURA EM USO DE CAMPO (CANDIDATA)     30/12/2026
 SEMANAS DE VISITAS SIMULADAS EM SOJA, MILHO, CONSORCIO, REPLANTIO E CAFE; O QUE APARECEU FOI CORRIGIDO
 

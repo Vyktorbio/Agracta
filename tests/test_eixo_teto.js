@@ -32,7 +32,7 @@ function pega(nome) { const i = src.indexOf('function ' + nome + '('); let p = 0
   for (; j < src.length; j++) { if (src[j] === '{') { p++; a = true; } else if (src[j] === '}' && --p === 0 && a) { j++; break; } } return src.slice(i, j); }
 const c = { esc: s => String(s), _chartPal: () => '#000', AV_TIPOS: { pct: 1, escala: 1, numero: 1 }, Math, Date };
 vm.createContext(c);
-vm.runInContext(pega('_avTipo') + ';' + pega('_progressSvg') + ';this._progressSvg=_progressSvg;this._avTipo=_avTipo;', c);
+vm.runInContext(pega('_avTipo') + ';' + pega('_avEhMedidaLivre') + ';' + pega('_avEhMedida') + ';' + pega('_progressSvg') + ';this._progressSvg=_progressSvg;this._avTipo=_avTipo;', c);
 c._avMeans = (st, a) => a._m;
 const avs = [{ data: '2026-03-01', tipos: {}, _m: { T1: { Sev: 40 } } }, { data: '2026-03-15', tipos: {}, _m: { T1: { Sev: 100 } } }];
 let svg = c._progressSvg({}, 'Sev', avs, 'T1', [{ id: 'T1' }]);

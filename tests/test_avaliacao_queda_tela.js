@@ -40,7 +40,7 @@ w.st.avaliacoes[1].notas = w._avGrid.notas;   /* como o autosave deixa: a avalia
 w.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 w.isoToBR = (x) => { const p = String(x || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : x; };
 w._avCfg = (g, v) => ({ tipo: (g.tipos || {})[v] === 'contagem' ? 'contagem' : 'pct', sub: 1 });
-w._avTetoPct = () => true; w._avCss = () => {}; w._avLegendaHtml = () => ''; w.avCroquiHtml = () => '';
+w._avTetoPct = () => true; w._avPlaceholder = () => '%'; w._avCss = () => {}; w._avLegendaHtml = () => ''; w.avCroquiHtml = () => '';
 w._avUsaBruto = (c) => c.tipo === 'razao' || c.tipo === 'escala' || c.sub > 1; w._avSubCheias = () => 0;
 w._repDisplay = (r) => 'ABC'[r - 1]; w.ensureStudyRandomizacao = () => {};
 const rows = [{ key: 'T1R1', tratId: 'T1', rep: 1, label: 'T1A', campo: '1A', repDisplay: 'A' }, { key: 'T2R1', tratId: 'T2', rep: 1, label: 'T2A', campo: '2A', repDisplay: 'A' }];
