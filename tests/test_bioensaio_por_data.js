@@ -129,6 +129,7 @@ function cascata(sentido, tipoEstudo, nDatas, ehLab){
   vm.runInContext(
     'var SENT = "' + sentido + '";\n' +
     'var LAB = ' + (!!ehLab) + ';\n' +
+    'var MEDIDA = false;\n' +
     'var UMA = ' + (nDatas < 2) + ';\n' +
     'var ESTUDO = {tipoEstudo:"' + tipoEstudo + '"};\n' +
     'var estado = {ensaio:"auto", base:"auto"};\n' +

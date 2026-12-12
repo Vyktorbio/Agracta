@@ -1,3 +1,18 @@
+AGRACTA — PRANCHA DE GRAFICOS E TABELAS: MEDIDA, DATA UNICA, ZEROS (CANDIDATA)     12/12/2026
+USO DA PRANCHA (A PAGINA QUE EXPORTA): TODOS OS GRAFICOS, TABELAS, MENUS E EXPORTACOES
+
+O QUE MUDOU
+- Medida (altura, produtividade, peso, estande): a prancha tratava "Altura de plantas (cm)" como severidade — eixo travado em 100%, Abbott negativo chamado de "eficacia de controle", patamar "80% de controle", "152,5%" no ranking. Agora a coluna e a folha completa mostram a DIFERENCA SOBRE A TESTEMUNHA, com sinal (+7,9 … +31,5), num eixo que acompanha os valores; o eixo da medida nao tem teto; o menu esconde "Eficacia (Abbott)", "As duas" e o patamar; a estatistica completa traz a formula da diferenca; legendas em portugues e ingles sem Abbott.
+- Ranking de medida: do maior para o menor, na prancha e na pagina do estudo ("maior primeiro" na lista de variaveis).
+- Uma data so (altura com 1 avaliacao, ou estudo com uma leitura valida): os paineis por tratamento saiam com o eixo do tempo em NaN. Saem de cena, como a curva.
+- Tabela de resultados com uma data: a mesma leitura aparecia em duas colunas ("1 DAA" e "Severidade (%)"). Fica uma.
+- Aplicacoes: volume, temperatura, UR e vento nao registrados saiam "0" — agora "—". Vento 0 (calmaria) continua 0. Produto e calda por parcela sem area de parcela saiam 0,0; dose em mL/ha nao e mais multiplicada por 1000.
+- Ranking de contagem/medida nao leva mais "%" no valor; titulo "Porcentagem de ..." so em porcentagem; "Severidade por data" passa a usar o nome da variavel; cabecalho "Tratamento" nao e mais cortado; "g i.a./ha" sem numero nao aparece.
+
+VERIFICADO
+- Varredura da prancha em 7 estudos/variaveis (severidade, desfolha, contagem, escala, dano, altura, bioensaio), todas as vistas e opcoes do menu: sem NaN, undefined ou texto vazando.
+- Exportacoes SVG, PNG e PPTX em barras e folha completa; idioma ingles em todas as vistas.
+
 AGRACTA — ALTURA E OUTRAS MEDIDAS NAO SAO EFICACIA (CANDIDATA)     12/12/2026
 CORRECOES PEDIDAS NO USO: "%" NA CELULA DE ALTURA E GANHO DE ALTURA CHAMADO DE EFICACIA DE CONTROLE
 

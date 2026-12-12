@@ -2,7 +2,7 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v425';
+var CACHE = 'agracta-app-v426';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
   './runtime-status.js?v=4',
@@ -15,7 +15,7 @@ var ASSETS = [
   './croqui-parcelas.js?v=12', './mapa-medir.js?v=5', './notas-local.js?v=6', './croqui-livre.js?v=5', './mapa-inicio.js?v=8', './cores-padrao.css?v=5', './agracta-visual.css?v=7', './croqui-parcelas.css?v=7',
   './profundidade.css?v=5',
   './aplicacoes-recolhiveis.js?v=2', './protocolo-vivo.css?v=1',
-  './estudo-figuras.js?v=2', './estudo-pagina.js?v=39', './estudo-pagina.css?v=18',
+  './estudo-figuras.js?v=2', './estudo-pagina.js?v=40', './estudo-pagina.css?v=18',
   /* Vista do campo em 3D: carregada sob demanda pelo estudo-pagina.js, nunca
      no index.html. Fica no pre-cache para abrir offline sem pesar o arranque.
      Sem aspas neste comentario: o portao le strings entre aspas como se fossem
@@ -28,7 +28,7 @@ var ASSETS = [
   './cliente.html', './cliente.js?v=4',
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
-  './styles.css?v=54', './theme-2026.css?v=17', './ui-campo.css?v=20', './app.js?v=265',
+  './styles.css?v=54', './theme-2026.css?v=17', './ui-campo.css?v=20', './app.js?v=266',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=5',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './eventos-app.js?v=5', './trilha-formal.js?v=4',
   './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=3',

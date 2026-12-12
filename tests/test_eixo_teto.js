@@ -9,7 +9,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const pr = fs.readFileSync('prancha.html', 'utf8');
 const ini = pr.indexOf('const LIM_VAR'), fim = pr.indexOf('\n}', pr.indexOf('function tetoEixo')) + 2;
 function teto(tipo, eixo) {
-  const c = { ESTUDO: { variavel: { tipo } }, estado: { fig: { eixo: eixo || 'auto' } } };
+  const c = { ESTUDO: { variavel: { tipo } }, estado: { fig: { eixo: eixo || 'auto' } }, MEDIDA: tipo === 'medida' };
   vm.createContext(c); vm.runInContext(pr.slice(ini, fim) + ';this.tetoEixo=tetoEixo;', c); return c.tetoEixo;
 }
 let T = teto('pct');
