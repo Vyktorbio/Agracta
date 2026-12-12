@@ -79,3 +79,10 @@
 /* Celular: as 8 abas viravam três linhas de botões e empurravam o conteúdo para
    baixo da dobra. Uma linha que rola para o lado, com a aba atual visível. Uso 6. */
 @media(max-width:600px){.con-shell nav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -12px;padding:0 12px 12px}.con-shell nav::-webkit-scrollbar{display:none}.con-shell nav .con-btn{flex:none;white-space:nowrap}}
+/* Tema escuro (o padrão do app): a faixa da cultura e os selos usavam só as
+   cores do tema claro e saíam como tarjas claras sobre o cartão escuro. */
+html:not(.light) .con-overlay .con-cartao-faixa{background:hsl(var(--tom) 26% 17%);border-bottom-color:var(--gp-line,#26302a)}
+html:not(.light) .con-overlay .con-cultura{color:hsl(var(--tom) 55% 76%)}
+html:not(.light) .con-overlay .con-selo.em-execucao{color:#7fdcab;border-color:rgba(127,220,171,.38);background:rgba(52,209,120,.10)}
+html:not(.light) .con-overlay .con-selo.finalizado{color:#c8d0cb;border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.05)}
+html:not(.light) .con-overlay .con-selo.atrasado{color:#ff9a8a;border-color:rgba(255,138,122,.38);background:rgba(255,138,122,.10)}

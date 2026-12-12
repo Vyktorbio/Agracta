@@ -4813,7 +4813,7 @@ function renderAgenda(){
   /* Sem o motor do calendário (arquivo que não carregou), a agenda volta a ser
      a lista — que sempre funcionou sem ele. Nunca uma tela em branco. */
   var modo=window.AgendaCore?_agModo():'lista';
-  var h='<div class="ag-title">Agenda<button class="ag-close" onclick="toggleAgenda()" aria-label="Fechar a agenda">×</button></div>';
+  var h='<div class="ag-title">Agenda<button class="ag-close" onclick="toggleAgenda()" aria-label="Fechar a agenda" title="Fechar">✕</button></div>';
   if(window.AgendaCore){
     h+='<div class="ag-modo" role="group" aria-label="Como ver a agenda">'+
        '<button type="button" class="'+(modo==='mes'?'on':'')+'" aria-pressed="'+(modo==='mes')+'" onclick="agSetModo(\'mes\')">Calendário</button>'+

@@ -46,7 +46,34 @@
       if(m&&m.gpsWatch&&m.pts&&m.pts.length&&typeof w.confirm==='function'&&!w.confirm('O GPS está registrando o contorno. Parar e fechar a medição?'))return false;
       chama('closeMeasure')();}]
   ];
-  function topo(){for(var i=0;i<FOLHAS.length;i++){try{if(FOLHAS[i][1](FOLHAS[i][0]))return FOLHAS[i];}catch(e){}}return null;}
+  /* Janelas criadas na hora (formulários curtos, calculadora, cópias, rubrica…):
+     ficam por cima de tudo. Fechar = tocar no próprio botão de fechar delas,
+     para que cada uma faça a limpeza de sempre. Antes não estavam na lista e o
+     voltar saía do app com elas abertas (a Agenda também). */
+  var DINAMICAS=['deletePwdModal','rubricaOvl','agFormOvl','avSubModal','photoFullOvl','bkpModal','chModal','avalRecModal',
+    'armModal','integModal','ismsOvl','itensOvl','locModal','qtipoOvl','stxModal','stxWorkbookModal','ndviModal','calcOvl','croquiPanel','grPanel'];
+  function botaoFechar(e){
+    var bs=e.querySelectorAll('button,[role=button]');
+    for(var i=0;i<bs.length;i++){var b=bs[i],t=(b.getAttribute('aria-label')||'')+'|'+(b.textContent||'').trim();
+      if(/(^|\|)(✕|×|Fechar|Cancelar|Voltar)$/i.test(t)||/^Fechar\|/.test(t))return b;}
+    return null;
+  }
+  function fecharDinamica(id){
+    var e=el(id); if(!e)return;
+    var b=botaoFechar(e); if(b){b.click();return;}
+    if(e.parentNode)e.parentNode.removeChild(e);
+  }
+  var EXTRAS=[
+    ['agendaPanel',aberta,chama('toggleAgenda')],
+    ['notasMapaPanel',visivel,function(){if(w.AgNotasLocal&&typeof w.AgNotasLocal.fechar==='function')w.AgNotasLocal.fechar();}],
+    ['climaPanel',function(id){var e=el(id);return !!(e&&e.style.display==='block');},chama('toggleClima')]
+  ];
+  function topo(){
+    for(var j=0;j<DINAMICAS.length;j++){try{if(visivel(DINAMICAS[j]))return [DINAMICAS[j],visivel,function(id){return function(){fecharDinamica(id);};}(DINAMICAS[j])];}catch(e){}}
+    for(var i=0;i<FOLHAS.length;i++){try{if(FOLHAS[i][1](FOLHAS[i][0]))return FOLHAS[i];}catch(e){}}
+    for(var k=0;k<EXTRAS.length;k++){try{if(EXTRAS[k][1](EXTRAS[k][0]))return EXTRAS[k];}catch(e){}}
+    return null;
+  }
   function armar(){try{if(!(w.history.state&&w.history.state.agractaGuarda))w.history.pushState({agractaGuarda:1},'');}catch(e){}}
   w.addEventListener('popstate',function(){
     var f=topo();

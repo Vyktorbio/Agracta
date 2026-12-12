@@ -1,3 +1,15 @@
+AGRACTA — USO NO NAVEGADOR: ABAS DE BAIXO, MENU E O VOLTAR (CANDIDATA)     12/12/2026
+
+O QUE MUDOU
+- Voltar do Android: com a Agenda aberta, ou com uma janela criada na hora (formulario curto, calculadora, copias, historico da nuvem, foto ampliada, integridade, rubrica...), o voltar SAIA do app. Agora fecha essa janela, tocando no proprio botao de fechar dela (X, Fechar ou Cancelar), e o app continua aberto.
+- Mesmo X redondo para fechar na Agenda e no Menu (como Hoje, nota e quadra). O X de cada lembrete da Agenda ganhou area de toque de 44 px.
+- Resultados: no tema escuro, a faixa da cultura e os selos ("Em execucao", "Finalizado") apareciam como tarjas claras. Agora seguem o tema. O portal do cliente (claro) nao muda.
+- Ficam como estao: "Fechar" em texto nas paginas inteiras (Resultados, prancha) e o X quadrado da busca, ao lado do campo.
+
+VERIFICADO
+- Usado no navegador (412 px): Resultados, Hoje, Agenda, Buscar e Menu; voltar em cada um e em 7 janelas criadas na hora.
+- tests/test_uso_abas.js (12 verificacoes), suite completa.
+
 AGRACTA — USO NO NAVEGADOR: NOTA, QUADRA E EDITOR COM O MESMO DESENHO (CANDIDATA)     12/12/2026
 
 O QUE MUDOU
