@@ -238,7 +238,7 @@
   function resumo(achados){
     if(!achados||!achados.length) return '';
     var c=achados.filter(function(a){ return a.severidade==='conferir'; }).length;
-    return achados.length+' ponto(s)'+(c?(' · '+c+' a conferir'):'');
+    return achados.length+' '+(achados.length===1?'ponto':'pontos')+(c?(' · '+c+' a conferir'):'');
   }
 
   var API={VERSION:VERSION, verificar:verificar, resumo:resumo, receitaDe:receitaDe};

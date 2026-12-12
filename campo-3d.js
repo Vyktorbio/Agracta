@@ -709,7 +709,7 @@ function painel(m){
         ? '<i>sem lançamento</i>'
         : mostra(x.valor,m.ordinal?0:1)+(m.escala.definida&&m.escala.max===100?'%':''))+'</li>';
     }).join('')+'</ul>';
-    if(tr.buracos)hh+='<p class="c3-nota">'+tr.buracos+' trecho(s) sem as duas pontas: a torre fica vazada ali, '+
+    if(tr.buracos)hh+='<p class="c3-nota">'+tr.buracos+(tr.buracos===1?' trecho':' trechos')+' sem as duas pontas: a torre fica vazada ali, '+
       'em vez de emendar por cima e esconder a falta.</p>';
     if(m.ordinal)return hh+'<p class="c3-nota">Escala ordinal: o valor segura entre uma avaliação e a seguinte, e a AACPD não se aplica.</p>';
     var qq=aacpd(m,p);

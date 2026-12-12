@@ -378,7 +378,7 @@
         (porEstudo[dd.estudo] = porEstudo[dd.estudo] || []).push(ev);
       });
       _estado.rejeitados = rej;
-      if (rej) aviso(rej + ' evento(s) da nuvem recusado(s): conteúdo não confere com o id');
+      if (rej) aviso(rej + (rej===1?' evento da nuvem recusado:':' eventos da nuvem recusados:')+' conteúdo não confere com o id');
       return enfileirar(function () {
         return Promise.all(Object.keys(porEstudo).map(function (k) {
           return lerFicha(k).then(function (f) {

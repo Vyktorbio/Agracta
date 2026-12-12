@@ -193,7 +193,7 @@ function _unNome(v,tipo){
   function cartaoEstudo(s){
     var rodape=s.finalizado
       ? 'Finalizado em '+dataHoraBR(s.finalizadoEm)+(s.finalizadoPor?' por '+e(s.finalizadoPor):'')
-      : e(s.local)+' · '+(s.ambiente==='laboratorio'?'Laboratório':'Campo')+' · '+s.resultados.length+' resultados';
+      : e(s.local)+' · '+(s.ambiente==='laboratorio'?'Laboratório':'Campo')+' · '+s.resultados.length+(s.resultados.length===1?' resultado':' resultados');
     return bot('estudo','<b>'+e(s.codigo)+'</b><span>'+e(s.cultura||'Cultura não informada')+' · '+e(s.alvo||'Alvo não informado')+'</span>'+selo(s)+
       '<small>'+rodape+'</small>','data-key="'+e(s.key)+'"','card');
   }
@@ -478,7 +478,7 @@ function _unNome(v,tipo){
     if(!ev.length)h+=vazio('Sem aplicações ou avaliações com resultados.');
     h+='<ol class="con-tempo">'+ev.map(function(a){
       var pos=a.pos,pg='';if(pos){pg='<div class="con-note">Chuva '+n(pos.chuvaMm)+' mm / '+n(pos.horas)+' h'+(pos.primeiraChuvaHoras!=null?' · primeira chuva em '+n(pos.primeiraChuvaHoras)+' h':'')+'. '+(!pos.horaConhecida?'Inclui o dia inteiro; hora da aplicação ausente. ':'')+(!pos.completa?'Janela parcial. ':'')+(pos.coberturaPct<100?'Cobertura '+n(pos.coberturaPct)+'%. ':'')+'</div>';}
-      return '<li><b>'+dataBR(a.data)+' '+e(a.hora||'')+' · '+e(a.tipo)+(a.momento?' · '+e(a.momento):'')+'</b><div>'+climaHtml(a.clima)+'</div>'+(a.execucao?'<small>'+e(a.execucao)+'</small>':'')+pg+(a.ndvi&&a.ndvi.ndvi!=null?'<small>NDVI '+n(a.ndvi.ndvi)+' · imagem de '+dataBR(a.ndvi.data)+'. Leitura da área, respeitando a resolução do satélite.</small>':'')+'</li>';
+      return '<li><b>'+dataBR(a.data)+(a.hora?' '+e(a.hora):'')+' · '+e(a.tipo)+(a.momento?' · '+e(a.momento):'')+'</b><div>'+climaHtml(a.clima)+'</div>'+(a.execucao?'<small>'+e(a.execucao)+'</small>':'')+pg+(a.ndvi&&a.ndvi.ndvi!=null?'<small>NDVI '+n(a.ndvi.ndvi)+' · imagem de '+dataBR(a.ndvi.data)+'. Leitura da área, respeitando a resolução do satélite.</small>':'')+'</li>';
     }).join('')+'</ol>';
     if(s.ambiente==='campo'){
       var solo=s.solo||{},a=C.soloNoInicio(solo.analises,s.inicio),cart=solo.cartografico||{},r=a&&a.resultados||{};

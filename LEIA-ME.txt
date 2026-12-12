@@ -1,3 +1,28 @@
+AGRACTA — DETALHES MENORES (CANDIDATA)     12/12/2026
+DATAS, PLURAIS, CONTRASTE NOS DOIS TEMAS, TEXTOS CORTADOS E ROTULOS
+
+O QUE MUDOU
+- Historico do estudo (trilha): datas em dd/mm/aaaa e seta "→". Antes saia "AV registrada para a data 2026-12-09", "Data: 2026-12-02 -> 2026-12-09", "Inicio: ... -> ...". Os registros ja gravados nao mudam; so a exibicao converte.
+- Plurais: "3 ponto(s)" (verificacao do protocolo), "bico(s)", "parcela(s)/trat", "nota(s) com local", "trecho(s)", "linha(s)" (satelites), "evento(s) recusado(s)", "grafico(s)", "valor de parcela incompleto(s)", "variavel(is)", "1 calculados", "1 resultados".
+- Tema escuro: o tema neutro nao redefinia --accent/--accent-d e os rotulos da trilha de auditoria, o titulo "Gerenciar locais" e o titulo do painel de Clima saiam preto sobre fundo escuro (1:1). Seletor "Fonte" do Clima deixou de ser branco.
+- Dossie: a linha "2 calculados · 6 pendentes..." saia ambar sobre verde-claro (1,8:1); volta ao verde-escuro. Linha do tempo sem espaco duplo quando a avaliacao nao tem hora.
+- Quadra: chip BBCH selecionado com texto escuro no tema escuro (era branco sobre verde-claro, 1,9:1); selo da fase ("61 Floracao") legivel no tema claro (amarelo sobre branco, 1,4:1).
+- Tema claro: verde e ambar de estado nos tons 700 (eram ~3,2:1 em texto de 11 px); cinzas da Calculadora seguem o tema.
+- Busca: etiquetas legiveis no escuro; quadra de laboratorio mostra "Laboratorio" em vez de "—"; descricao corta na palavra, nao no meio dela.
+- Ficha do estudo: "Calc" virou "Calculadora", "Analise de resultados" virou "Resultados" (o nome completo fica no title); o cartao diz "PROXIMA ACAO · Avaliacao" sem repetir "Proxima acao:"; subtitulos das etapas quebram em 2 linhas no celular em vez de "Croqui random...".
+- Editar estudo: no celular as etapas mostram so o numero, exceto a atual ("Delineam...", "Programa..." cortavam). Tamanho da parcela aparece com virgula (2,5).
+- Croqui: "6x2.5 m" passa a "6 × 2,5 m" no cabecalho e no SVG.
+- Calculadora: "‹ Anterior" / "Proximo ›" com maiuscula; resumo da parcela quebra linha em vez de cortar em "morto 300 m...".
+
+VERSOES
+app.js?v=262, styles.css?v=52, interface-neutra.css?v=12, cores-padrao.css?v=5, estudo-pagina.js?v=37, estudo-pagina.css?v=18, integracoes.js?v=23, croqui-parcelas.js?v=12, notas-local.js?v=6, campo-3d.js?v=18, satelites.js?v=5, eventos-app.js?v=5, relatorio-local.js?v=4, vendor/protocolo-core.js?v=2. Cache do app agracta-app-v422.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_uso8.js.
+- Nenhum dado novo; nao altera Firestore nem regras. A trilha gravada continua igual; so a tela converte datas e setas.
+
+----------------------------------------------------------------
+
 AGRACTA — USO DO QUE AINDA NAO TINHA SIDO USADO (CANDIDATA)     12/12/2026
 DOSSIE NA MESA, VER NO CAMPO 3D, GRAFICOS, CLIMA COMPLETO, DRONE, IMPORTAR PLANILHA, IMPRESSAO, SATELITES E EMBRAPA
 

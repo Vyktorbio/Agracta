@@ -199,7 +199,7 @@
     });
     var r = resumo(lista), info = cam.painel.querySelector('.croqui-info');
     info.className = 'croqui-info' + (r.longe ? ' falta' : '');
-    info.innerHTML = r.total ? ('<b>' + r.total + ' nota(s) com local</b><br>' +
+    info.innerHTML = r.total ? ('<b>' + r.total + (r.total===1?' nota com local':' notas com local') + '</b><br>' +
       '<span style="color:var(--marca-tinta,#00ff00)">● ' + r.dentro + ' dentro</span> · <span style="color:var(--ag-warn,#ffff00)">● ' + r.perto + ' perto</span> · ' +
       '<span style="color:var(--ag-err,#ff0000)">● ' + r.longe + ' longe</span>' + (r.semCroqui ? ' · <span style="color:var(--ag-info,#60a5fa)">● ' + r.semCroqui + ' sem croqui</span>' : ''))
       : 'Nenhuma nota com local ainda. O local passa a ser gravado nas notas lançadas a partir de agora, com o GPS ligado.';

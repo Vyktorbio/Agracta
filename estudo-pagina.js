@@ -212,7 +212,7 @@ function analyses(st,s){
  a=protectedReport(a,st,s);
  html+='<p class="con-note">'+(s.finalizado?'Relatórios preservados no fechamento de '+date(a.geradoEm.slice(0,10))+'.':'Resultados atualizados conforme cada análise termina.')+' Uma repetição mantém o resultado e Abbott quando aplicável; comparações estatísticas dependem do delineamento e dos dados.</p>';
  var count={calculado:0,pendente:0,erro:0};arr(a.jobs).forEach(function(j){var r=a.results[j.jobKey];count[!r?'pendente':r.ok===true?'calculado':'erro']++;});
- html+='<div class="ep-analysis-counts" role="status">'+count.calculado+' calculados · '+count.pendente+' pendentes · '+count.erro+' com erro · '+arr(a.indisponiveis).length+' sem comparação</div>';
+ html+='<div class="ep-analysis-counts" role="status">'+count.calculado+(count.calculado===1?' calculado':' calculados')+' · '+count.pendente+(count.pendente===1?' pendente':' pendentes')+' · '+count.erro+' com erro · '+arr(a.indisponiveis).length+' sem comparação</div>';
  if(!s.finalizado&&count.erro&&!count.pendente)html+='<button class="con-btn" data-ep-action="retry">Tentar os cálculos novamente</button>';
  html+='<button class="con-btn" data-ep-action="download">Baixar dossiê de análises</button>';
  arr(a.jobs).forEach(function(j){
@@ -415,7 +415,7 @@ function render(s,parts){
     var css=document.createElement('link');css.rel='stylesheet';css.href='campo-3d.css?v=11';
     css.dataset.ag='campo-3d';document.head.appendChild(css);
    }
-   var js=document.createElement('script');js.src='campo-3d.js?v=17';
+   var js=document.createElement('script');js.src='campo-3d.js?v=18';
    js.onload=function(){w.abrirCampo3D?ok():falha(Error('O módulo carregou sem registrar a vista.'));};
    js.onerror=function(){campoCarregando=null;falha(Error('Não foi possível carregar a vista do campo. Sem conexão, ela só abre depois de ter sido aberta uma vez neste aparelho.'));};
    document.head.appendChild(js);

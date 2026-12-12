@@ -323,7 +323,7 @@ html.light .clima-chip .cc-src.sat{color:#2f6098;border-color:rgba(47,96,152,.28
 .search-close{cursor:pointer;font-size:18px}
 #searchResults{flex:1;min-height:0;overflow-y:auto;padding-bottom:18px}
 .search-list{display:flex;flex-direction:column;gap:6px;padding-bottom:18px}
-.search-count{font-size:11px;color:#789;margin:0 0 8px 2px}
+.search-count{font-size:11px;color:var(--text-3,#5d6b63);margin:0 0 8px 2px}
 .search-item{padding:10px 12px;cursor:pointer;transition:background 0.15s}
 .search-item.estudo{border-left:3px solid #afa}
 .search-item-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -584,7 +584,7 @@ html.light .clima-chip .cc-src.sat{color:#2f6098;border-color:rgba(47,96,152,.28
 
 /* Busca */
 .search-box input,.search-close{border-color:var(--border)}
-.search-item{border-color:var(--border)} .search-item-tag{background:#eef1ef;color:var(--text-2)} .search-item-meta,.search-empty{color:var(--text-3)}
+.search-item{border-color:var(--border)} .search-item-tag{background:var(--surface-3,#eef1ef);color:var(--text,#28312c)} .search-item-meta,.search-empty{color:var(--text-3)}
 
 /* Login (CSS injetado por JS -> precisa de !important) */
 .auth-i::placeholder{color:#9aa49e}
@@ -696,10 +696,10 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 /* Telas cheias */
 /* Botões do cabeçalho do estudo: contraste no header claro */
 /* Menus NDVI e Clima (mesma classe .ndvi-panel): contraste no painel claro */
-.ndvi-panel .gr-title{color:#15171a!important}
-.ndvi-panel .gr-ctl select{background:#fff!important;color:#16201b!important;border:1px solid var(--vm-line-dark)!important}
+.ndvi-panel .gr-title{color:var(--gp-text,#15171a)!important} /* Uso 8: #15171a fixo sumia no tema escuro */
+.ndvi-panel .gr-ctl select{background:var(--surface,#fff)!important;color:var(--text,#16201b)!important;border:1px solid var(--vm-line-dark)!important}
 .ndvi-rank-row{border:1px solid transparent}
-.ndvi-panel .gr-cancel{background:#fff!important;color:#26312b!important;border:1px solid var(--vm-line-dark)!important}
+.ndvi-panel .gr-cancel{background:var(--surface,#fff)!important;color:var(--text,#26312b)!important;border:1px solid var(--vm-line-dark)!important}
 .res-title{font-size:11px;font-weight:600;margin:9px 0 3px;letter-spacing:.2px}
 .sd-descricao,.sd-empty,.se-empty{border-color:var(--vm-line-dark)!important}
 
@@ -1502,3 +1502,9 @@ html.light .evento-tipo.apl{background:#e3f3e8;color:#1d7f4e}
 .studies-adds{display:inline-flex;gap:6px;align-items:center}
 .studies-adds .studies-add{min-height:32px}
 .studies-adds .studies-add:first-child{background:transparent!important;color:inherit!important;border:1px solid var(--gp-border,rgba(127,140,133,.45))!important;box-shadow:none!important}
+/* Uso 8: no celular o subtítulo da etapa ("Croqui randomizado", "2 de 3 registradas") cortava em reticências; quebra em até 2 linhas. */
+@media(max-width:760px){.study-workflow-copy small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}}
+/* Uso 8: no celular as 4 etapas cortavam ("Delineam…", "Programa…"). Só a etapa atual mostra o nome; as outras, o número (nome no title). */
+@media(max-width:440px){.se-wizard{grid-template-columns:auto auto auto auto;justify-content:space-between}.se-wizard-step:not(.active) b{display:none}.se-wizard-step.active{padding:8px 10px}}
+/* Uso 8: a cor da fase vem inline (amarelo #fdd835 na floração) e some sobre o painel claro (1,4:1). Escurece só no claro. */
+html.light .panel-sbox .panel-scode,html.light .panel-sbox .panel-slbl{filter:brightness(.55) saturate(1.3)}

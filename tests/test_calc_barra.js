@@ -185,7 +185,7 @@ perto(oz.measuredFlow,3,1e-9,'vazão medida cai para 3 L/min');
 perto(oz.actualRate,180,1e-9,'taxa real cai para 180 L/ha');
 perto(oz.deviationPct,-25,1e-9,'desvio de −25%');
 var az=ctx.calcBarraAvisos(oz,bz);
-ck(az.some(function(a){ return a.k==='erro' && /Bico\(s\) 2/.test(a.t); }),'bico zerado vira erro nominal');
+ck(az.some(function(a){ return a.k==='erro' && /O bico 2 coletou 0 mL/.test(a.t); }),'bico zerado vira erro nominal');
 ck(az.some(function(a){ return a.k==='erro' && /recalibrar/.test(a.t); }),'desvio acima do dobro da tolerância não libera aplicação');
 
 console.log('\n--- Leitura negativa bloqueia a calibração ---');

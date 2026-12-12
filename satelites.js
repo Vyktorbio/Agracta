@@ -347,7 +347,7 @@
         (m.sources || []).forEach(function(x){
           if(x && x.ok === false) meta += '<br>Sem dados do '+C.escape(x.satellite)+' nesta consulta: '+C.escape(x.error || 'arquivo indisponível')+' Os outros satélites foram usados.';
         });
-        if(m.invalidRows) meta += '<br>'+C.escape(m.invalidRows)+' linha(s) com defeito nos arquivos da NASA ficaram de fora.';
+        if(m.invalidRows) meta += '<br>'+C.escape(m.invalidRows)+(+m.invalidRows===1?' linha com defeito nos arquivos da NASA ficou de fora.':' linhas com defeito nos arquivos da NASA ficaram de fora.');
         if(m.truncated) meta += '<br>Exibindo os 2.000 focos mais recentes de '+C.escape(Number(m.count).toLocaleString('pt-BR'))+'. Aproxime o mapa para refinar.';
       }
     }

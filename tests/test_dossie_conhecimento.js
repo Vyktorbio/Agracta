@@ -36,7 +36,7 @@ const {JSDOM}=require('jsdom');
  d.querySelector('[data-ep-action="retry"]').click();assert.equal(retries,1);
  d.querySelector('[data-ep-source="A"]').click();assert.equal(d.querySelectorAll('#ep-raw-body tbody tr').length,2);
  d.querySelector('[data-ep-source=""]').click();assert.equal(d.querySelectorAll('#ep-raw-body tbody tr').length,4);
- report.results['A|Sev']={ok:true,decisao:'Rota verificada'};w.AgEstudoPagina.atualizarAnalises({qid:'Q',sid:'S'});assert.match(d.querySelector('#ep-analysis-body').textContent,/1 calculados/);
+ report.results['A|Sev']={ok:true,decisao:'Rota verificada'};w.AgEstudoPagina.atualizarAnalises({qid:'Q',sid:'S'});assert.match(d.querySelector('#ep-analysis-body').textContent,/1 calculado ·/);
  assert.equal(JSON.stringify(s),before,'leitura não altera estudo');
  // Relatório de fechamento vem do estudo, mesmo em aparelho sem cache.
  s.finalizacao={em:'2026-09-11'};s.estatisticaFinal={avancado:JSON.parse(JSON.stringify(report))};s.estatisticaFinal.avancado.results['A|Sev'].decisao='Fechamento original';
