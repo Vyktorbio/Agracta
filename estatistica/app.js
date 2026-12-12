@@ -166,6 +166,9 @@ let AUDIT_ATUAL = null;
 let PRONTIDAO_SISTEMA = null;
 
 const $ = (s) => document.querySelector(s);
+/* Concordância de número: "1 linha", "2 linhas" — nunca "linha(s)". Aceita o
+   número já formatado ("1" ou "1,0"). */
+function pl(n, um, varios){ return Number(String(n).replace(",", ".")) === 1 ? um : varios; }
 const el = (t, c, txt) => { const e=document.createElement(t); if(c)e.className=c; if(txt!=null)e.textContent=txt; return e; };
 let toastTimer = null;
 
@@ -756,7 +759,7 @@ function carregarAvaliacaoModeloSePossivel(matriz, fonte){
   const info = linhasAvaliacaoModelo(matriz);
   if(!info) return false;
   const resumo = resumoAvaliacaoModelo(info);
-  const detalhe = `${resumo.avaliacoes} avaliação(ões), ${resumo.tratamentos} tratamento(s), ${resumo.reps} repetição(ões), ${resumo.linhas} valor(es)`;
+  const detalhe = `${resumo.avaliacoes} ${pl(resumo.avaliacoes,'avaliação','avaliações')}, ${resumo.tratamentos} ${pl(resumo.tratamentos,'tratamento','tratamentos')}, ${resumo.reps} ${pl(resumo.reps,'repetição','repetições')}, ${resumo.linhas} ${pl(resumo.linhas,'valor','valores')}`;
   carregarColunas(colunasAvaliacaoModelo(info), papeisAvaliacaoModelo(info), Object.assign({}, fonte, {
     formato_detectado: info.semCabecalho ? "avaliacao-modelo-sem-cabecalho" : "avaliacao-modelo",
     detalhe: `Bloco de avaliação do modelo detectado: ${detalhe}`,
@@ -940,7 +943,7 @@ function atualizarMatrizPreview(){
   const trats=unicoOrdenado(linhas.map(r=>r.tratamento));
   const reps=unicoOrdenado(linhas.map(r=>r.repeticao));
   out.innerHTML="";
-  out.appendChild(el("p","dica",`${linhas.length} valores prontos - ${trats.length} tratamento(s) x ${reps.length} repetição(ões).`));
+  out.appendChild(el("p","dica",`${linhas.length} valores prontos - ${trats.length} ${pl(trats.length,'tratamento','tratamentos')} x ${reps.length} ${pl(reps.length,'repetição','repetições')}.`));
   if(linhas.length){
     const tab=el("table");
     const thead=el("thead"), htr=el("tr");
@@ -1631,7 +1634,7 @@ function checarDuplicatasGerais(checks){
     if(vistos.has(key)) duplicatas++;
     else vistos.add(key);
   });
-  if(duplicatas) pushCheck(checks,"aviso","Linhas duplicadas",`${duplicatas} linha(s) idêntica(s) no arquivo. Confira se não é lançamento repetido.`);
+  if(duplicatas) pushCheck(checks,"aviso","Linhas duplicadas",`${duplicatas} ${pl(duplicatas,'linha idêntica','linhas idênticas')} no arquivo. Confira se não é lançamento repetido.`);
   else pushCheck(checks,"ok","Duplicatas exatas","Nenhuma linha idêntica encontrada.");
 }
 function avaliarPipelineGeral(){
@@ -1639,7 +1642,7 @@ function avaliarPipelineGeral(){
   const sel=papelSelecoesAtuais();
   const papeis=lerPapeis();
   const nLin=COLUNAS[0]?.valores.length || 0;
-  pushCheck(checks,"ok","Dados carregados",`${nLin} linha(s) e ${COLUNAS.length} coluna(s).`);
+  pushCheck(checks,"ok","Dados carregados",`${nLin} ${pl(nLin,'linha','linhas')} e ${COLUNAS.length} ${pl(COLUNAS.length,'coluna','colunas')}.`);
 
   ["resposta","dose","bloco","n_total","local","unidade","tempo"].forEach(p=>{
     if((sel.porPapel[p]||[]).length>1) pushCheck(checks,"critico","Papéis conflitantes",`Mais de uma coluna marcada como ${p}: ${sel.porPapel[p].join(", ")}.`, true);
@@ -1665,7 +1668,7 @@ function avaliarPipelineGeral(){
   if(papeis.resposta){
     const resp=valoresColuna(papeis.resposta);
     const faltantes=resp.filter(v=>textoValor(v)==="").length;
-    if(faltantes) pushCheck(checks,"aviso","Resposta com vazios",`${faltantes} linha(s) sem valor de resposta.`);
+    if(faltantes) pushCheck(checks,"aviso","Resposta com vazios",`${faltantes} ${pl(faltantes,'linha','linhas')} sem valor de resposta.`);
     const taxa=taxaNumerica(resp);
     if(!["binario"].includes(tipo) && taxa.total && taxa.ok<taxa.total){
       pushCheck(checks,"critico","Resposta não-numérica",`Apenas ${taxa.ok}/${taxa.total} valores da resposta são numéricos.`, true);
@@ -1681,8 +1684,8 @@ function avaliarPipelineGeral(){
       if(!Number.isFinite(nn) || nn<=0 || !Number.isFinite(y[i])) invalidos++;
       else if(y[i]<0 || y[i]>nn) impossiveis++;
     });
-    if(invalidos) pushCheck(checks,"critico","Binomial incompleto",`${invalidos} linha(s) com resposta ou n total inválidos.`, true);
-    if(impossiveis) pushCheck(checks,"critico","Eventos impossíveis",`${impossiveis} linha(s) com eventos < 0 ou eventos > n total.`, true);
+    if(invalidos) pushCheck(checks,"critico","Binomial incompleto",`${invalidos} ${pl(invalidos,'linha','linhas')} com resposta ou n total inválidos.`, true);
+    if(impossiveis) pushCheck(checks,"critico","Eventos impossíveis",`${impossiveis} ${pl(impossiveis,'linha','linhas')} com eventos < 0 ou eventos > n total.`, true);
     if(!invalidos && !impossiveis) pushCheck(checks,"ok","x de n válido","Eventos e totais passam na checagem básica.");
   }
 
@@ -1690,8 +1693,8 @@ function avaliarPipelineGeral(){
     const dose=numsColuna(papeis.dose);
     const invalidas=dose.filter(v=>!Number.isFinite(v)).length;
     const positivas=[...new Set(dose.filter(v=>Number.isFinite(v) && v>0).map(v=>String(v)))];
-    if(invalidas) pushCheck(checks,"critico","Dose não-numérica",`${invalidas} linha(s) com dose inválida.`, true);
-    else pushCheck(checks,"ok","Dose numérica",`${positivas.length} nível(is) positivo(s) de dose.`);
+    if(invalidas) pushCheck(checks,"critico","Dose não-numérica",`${invalidas} ${pl(invalidas,'linha','linhas')} com dose inválida.`, true);
+    else pushCheck(checks,"ok","Dose numérica",`${positivas.length} ${pl(positivas.length,'nível positivo','níveis positivos')} de dose.`);
     if(["binario","binomial"].includes(tipo) && positivas.length<3){
       pushCheck(checks,"critico","Poucos níveis de dose","Dose-resposta precisa de pelo menos 3 doses positivas para estimar curva com segurança.", true);
     }
@@ -1707,17 +1710,17 @@ function avaliarPipelineGeral(){
       grupos.set(g,(grupos.get(g)||0)+1);
     }
     if(grupos.size<2 && !papeis.dose) pushCheck(checks,"critico","Poucos tratamentos","É preciso ao menos 2 tratamentos/grupos para comparação.", true);
-    else pushCheck(checks,"ok","Tratamentos detectados",`${grupos.size} tratamento(s)/grupo(s).`);
+    else pushCheck(checks,"ok","Tratamentos detectados",`${grupos.size} ${pl(grupos.size,'tratamento/grupo','tratamentos/grupos')}.`);
     const poucos=[...grupos.entries()].filter(([,n])=>n<2).map(([g])=>g);
-    if(poucos.length) pushCheck(checks,"aviso","Repetição baixa",`${poucos.slice(0,4).join(", ")}${poucos.length>4?"...":""} com menos de 2 repetição(ões).`);
+    if(poucos.length) pushCheck(checks,"aviso","Repetição baixa",`${poucos.slice(0,4).join(", ")}${poucos.length>4?"...":""} com menos de 2 repetições.`);
   } else if(!papeis.dose){
     pushCheck(checks,"aviso","Sem fator/tratamento","A rota ficará limitada a descritiva se nenhum fator for marcado.");
   }
 
   if(papeis.bloco){
     const vazios=valoresColuna(papeis.bloco).filter(v=>textoValor(v)==="").length;
-    if(vazios) pushCheck(checks,"aviso","Bloco incompleto",`${vazios} linha(s) sem bloco/repetição.`);
-    else pushCheck(checks,"ok","Blocos preenchidos",`${nUnicos(valoresColuna(papeis.bloco))} bloco(s)/repetição(ões).`);
+    if(vazios) pushCheck(checks,"aviso","Bloco incompleto",`${vazios} ${pl(vazios,'linha','linhas')} sem bloco/repetição.`);
+    else pushCheck(checks,"ok","Blocos preenchidos",`${nUnicos(valoresColuna(papeis.bloco))} ${pl(nUnicos(valoresColuna(papeis.bloco)),'bloco/repetição','blocos/repetições')}.`);
   }
 
   if(papeis.n_total && papeis.resposta){
@@ -1745,7 +1748,7 @@ function avaliarPipelineTempo(){
   const papeis=lerPapeisTempo();
   const nLin=COLUNAS[0]?.valores.length || 0;
   const obrig=["tratamento","tempo","n_total","n_vivos"];
-  pushCheck(checks,"ok","Dados carregados",`${nLin} linha(s) e ${COLUNAS.length} coluna(s).`);
+  pushCheck(checks,"ok","Dados carregados",`${nLin} ${pl(nLin,'linha','linhas')} e ${COLUNAS.length} ${pl(COLUNAS.length,'coluna','colunas')}.`);
   obrig.forEach(k=>{ if(!papeis[k]) pushCheck(checks,"critico","Papel obrigatório ausente",`Marque a coluna de ${k}.`, true); });
   const rota={titulo:"Mortalidade no tempo", descricao:"Checar sobrevivência por avaliação, correção do controle, letras por tempo, LT50/LT90 e modelos de tempo.", chips:["QA/QC","Kaplan-Meier","GLM tempo"]};
 
@@ -1756,16 +1759,16 @@ function avaliarPipelineTempo(){
       if(!Number.isFinite(tempo[i]) || !Number.isFinite(nt[i]) || !Number.isFinite(nv[i]) || nt[i]<=0) invalidos++;
       else if(nv[i]<0 || nv[i]>nt[i]) impossiveis++;
     }
-    if(invalidos) pushCheck(checks,"critico","Valores inválidos",`${invalidos} linha(s) com tempo, n total ou n vivos inválidos.`, true);
-    if(impossiveis) pushCheck(checks,"critico","Vivos impossíveis",`${impossiveis} linha(s) com n vivos < 0 ou maior que n total.`, true);
+    if(invalidos) pushCheck(checks,"critico","Valores inválidos",`${invalidos} ${pl(invalidos,'linha','linhas')} com tempo, n total ou n vivos inválidos.`, true);
+    if(impossiveis) pushCheck(checks,"critico","Vivos impossíveis",`${impossiveis} ${pl(impossiveis,'linha','linhas')} com n vivos < 0 ou maior que n total.`, true);
     if(!invalidos && !impossiveis) pushCheck(checks,"ok","Contagens válidas","n vivos e n total passam na checagem básica.");
 
     const tratamentos=valoresColuna(papeis.tratamento);
     const temposUnicos=[...new Set(tempo.filter(Number.isFinite).map(v=>String(v)))];
     if(nUnicos(tratamentos)<2) pushCheck(checks,"critico","Poucos tratamentos","É preciso ao menos 2 tratamentos para mortalidade no tempo.", true);
-    else pushCheck(checks,"ok","Tratamentos detectados",`${nUnicos(tratamentos)} tratamento(s).`);
+    else pushCheck(checks,"ok","Tratamentos detectados",`${nUnicos(tratamentos)} ${pl(nUnicos(tratamentos),'tratamento','tratamentos')}.`);
     if(temposUnicos.length<2) pushCheck(checks,"critico","Poucos tempos","É preciso ao menos 2 tempos de avaliação.", true);
-    else pushCheck(checks,"ok","Tempos detectados",`${temposUnicos.length} tempo(s) de avaliação.`);
+    else pushCheck(checks,"ok","Tempos detectados",`${temposUnicos.length} ${pl(temposUnicos.length,'tempo','tempos')} de avaliação.`);
 
     const rep= papeis.repeticao ? valoresColuna(papeis.repeticao) : Array.from({length:nLin},()=> "1");
     const vistos=new Set(); let duplicatas=0;
@@ -1777,7 +1780,7 @@ function avaliarPipelineTempo(){
       if(!series.has(skey)) series.set(skey,[]);
       series.get(skey).push({tempo:tempo[i], vivos:nv[i]});
     }
-    if(duplicatas) pushCheck(checks,"critico","Avaliações duplicadas",`${duplicatas} combinação(ões) tratamento/repetição/tempo repetidas.`, true);
+    if(duplicatas) pushCheck(checks,"critico","Avaliações duplicadas",`${duplicatas} ${pl(duplicatas,'combinação','combinações')} tratamento/repetição/tempo repetidas.`, true);
     else pushCheck(checks,"ok","Sem duplicatas por tempo","Tratamento + repetição + tempo está único.");
 
     let aumentos=0;
@@ -1785,7 +1788,7 @@ function avaliarPipelineTempo(){
       lista.filter(x=>Number.isFinite(x.tempo)&&Number.isFinite(x.vivos)).sort((a,b)=>a.tempo-b.tempo)
         .forEach((x,i,arr)=>{ if(i && x.vivos>arr[i-1].vivos) aumentos++; });
     });
-    if(aumentos) pushCheck(checks,"aviso","N vivos aumentou no tempo",`${aumentos} aumento(s) detectado(s). Pode ser erro de lançamento ou reposição de indivíduos.`);
+    if(aumentos) pushCheck(checks,"aviso","N vivos aumentou no tempo",`${aumentos} ${pl(aumentos,'aumento detectado','aumentos detectados')}. Pode ser erro de lançamento ou reposição de indivíduos.`);
     else pushCheck(checks,"ok","Monotonicidade","n vivos não aumenta ao longo do tempo nas séries.");
 
     const controle=$("#opt-controle-neg")?.value || textoValor([...new Set(tratamentos.map(textoValor).filter(Boolean))][0]||"");
@@ -1816,7 +1819,7 @@ function avaliarPipelineValidacao(){
     descricao:"Calcular seletividade, linearidade, LD/LQ, recuperação, precisão, robustez, Grubbs, homocedasticidade, comparações e Horwitz.",
     chips:["INMETRO/analítico","Grubbs","Cochran/Levene","Horwitz"]
   };
-  pushCheck(checks,"ok","Dados carregados",`${nLin} linha(s) e ${COLUNAS.length} coluna(s).`);
+  pushCheck(checks,"ok","Dados carregados",`${nLin} ${pl(nLin,'linha','linhas')} e ${COLUNAS.length} ${pl(COLUNAS.length,'coluna','colunas')}.`);
   ["resposta","concentracao","referencia","grupo","analista","dia","matriz","replicata","branco"].forEach(p=>{
     if((sel.porPapel[p]||[]).length>1) pushCheck(checks,"critico","Papéis conflitantes",`Mais de uma coluna marcada como ${p}: ${sel.porPapel[p].join(", ")}.`, true);
   });
@@ -1824,7 +1827,7 @@ function avaliarPipelineValidacao(){
   if(papeis.resposta){
     const taxa=taxaNumerica(valoresColuna(papeis.resposta));
     if(!taxa.total || taxa.taxa<.9) pushCheck(checks,"critico","Resposta não-numérica",`Apenas ${taxa.ok}/${taxa.total} valores da resposta são numéricos.`, true);
-    else pushCheck(checks,"ok","Resposta numérica",`${taxa.ok} valor(es) numéricos para análise.`);
+    else pushCheck(checks,"ok","Resposta numérica",`${taxa.ok} ${pl(taxa.ok,'valor','valores')} numéricos para análise.`);
   }
   const colConcentracao = papeis.concentracao || papeis.referencia;
   if(colConcentracao){
@@ -1832,7 +1835,7 @@ function avaliarPipelineValidacao(){
     const niveis=nUnicos(valoresColuna(colConcentracao));
     if(taxa.taxa<.9) pushCheck(checks,"critico","Concentração não-numérica",`Apenas ${taxa.ok}/${taxa.total} níveis numéricos.`, true);
     else if(niveis<3) pushCheck(checks,"aviso","Poucos níveis","Linearidade e LD/LQ ficam mais fracos com menos de 3 níveis.");
-    else pushCheck(checks,"ok","Faixa de trabalho",`${niveis} nível(is) de concentração/referência detectado(s).`);
+    else pushCheck(checks,"ok","Faixa de trabalho",`${niveis} ${pl(niveis,'nível','níveis')} de concentração/referência ${pl(niveis,'detectado','detectados')}.`);
   } else {
     pushCheck(checks,"aviso","Sem concentração","Linearidade, sensibilidade e LD/LQ por curva precisam de concentração/nível.");
   }
@@ -1853,7 +1856,7 @@ function avaliarPipelineValidacao(){
     const vals=valoresColuna(base).map(textoValor);
     const cont={}; vals.forEach(v=>{ if(v) cont[v]=(cont[v]||0)+1; });
     const gruposRep=Object.values(cont).filter(n=>n>=2).length;
-    if(gruposRep>=2) pushCheck(checks,"ok","Repetições para variância",`${gruposRep} grupo(s)/nível(is) com repetição para Cochran/Levene/Brown-Forsythe.`);
+    if(gruposRep>=2) pushCheck(checks,"ok","Repetições para variância",`${gruposRep} ${pl(gruposRep,'grupo/nível','grupos/níveis')} com repetição para Cochran/Levene/Brown-Forsythe.`);
     else pushCheck(checks,"aviso","Poucas repetições","Homocedasticidade e repetibilidade precisam de pelo menos 2 grupos com repetição.");
   }
   if($("#opt-horwitz-c") && ($("#opt-horwitz-c").value||"").trim()) pushCheck(checks,"ok","Horwitz habilitado","C informado para calcular PRSDR e HorRat.");
@@ -1871,7 +1874,7 @@ function avaliarPipelineForense(){
     descricao:"Rastrear padrões atípicos (subdispersão de Poisson, homogeneidade de variância, dígito final, arredondamento, duplicatas, extremos, gradiente de campo, ordem das repetições, acoplamento) que merecem verificação humana. Cada teste tem p-valor calibrado por reamostragem e severidade corrigida por Benjamini-Hochberg.",
     chips:["triagem","não é prova","verificar fonte","p calibrado"]
   };
-  pushCheck(checks,"ok","Dados carregados",`${nLin} linha(s) e ${COLUNAS.length} coluna(s).`);
+  pushCheck(checks,"ok","Dados carregados",`${nLin} ${pl(nLin,'linha','linhas')} e ${COLUNAS.length} ${pl(COLUNAS.length,'coluna','colunas')}.`);
   ["resposta","tratamento","resposta2","repeticao"].forEach(p=>{
     if((sel.porPapel[p]||[]).length>1) pushCheck(checks,"critico","Papéis conflitantes",`Mais de uma coluna marcada como ${p}: ${sel.porPapel[p].join(", ")}.`, true);
   });
@@ -1879,7 +1882,7 @@ function avaliarPipelineForense(){
   else {
     const taxa=taxaNumerica(valoresColuna(papeis.resposta));
     if(!taxa.total || taxa.taxa<.9) pushCheck(checks,"critico","Resposta não-numérica",`Apenas ${taxa.ok}/${taxa.total} valores da resposta são numéricos.`, true);
-    else pushCheck(checks,"ok","Resposta numérica",`${taxa.ok} valor(es) numéricos para a triagem.`);
+    else pushCheck(checks,"ok","Resposta numérica",`${taxa.ok} ${pl(taxa.ok,'valor','valores')} numéricos para a triagem.`);
   }
   if(!papeis.tratamento) pushCheck(checks,"critico","Tratamento ausente","Marque a coluna de tratamento/grupo (define as repetições).", true);
   else {
@@ -1889,7 +1892,7 @@ function avaliarPipelineForense(){
       const vals=valoresColuna(papeis.tratamento).map(textoValor);
       const cont={}; vals.forEach(v=>{ if(v) cont[v]=(cont[v]||0)+1; });
       const com3=Object.values(cont).filter(n=>n>=3).length;
-      pushCheck(checks,"ok","Grupos detectados",`${niveis} grupo(s); ${com3} com ≥3 repetições (índice de dispersão exige ≥3).`);
+      pushCheck(checks,"ok","Grupos detectados",`${niveis} ${pl(niveis,'grupo','grupos')}; ${com3} com ≥3 repetições (índice de dispersão exige ≥3).`);
       if(com3<2) pushCheck(checks,"aviso","Poucas repetições por grupo","Vários testes (dispersão, último dígito, heaping) ficam fracos ou inativos com poucas repetições.");
     }
   }
@@ -1930,9 +1933,9 @@ function avaliarPipelineAtual(){
 function pipelineHtml(info, compacto=false){
   if(!info) return "";
   const chips=(info.rota.chips||[]).map(c=>chip(esc(c),"chip-info")).join("");
-  const status=info.criticos ? chip(`${info.criticos} crítico(s)`,"chip-alerta") : chip("sem críticos","chip-ok");
+  const status=info.criticos ? chip(`${info.criticos} ${pl(info.criticos,'crítico','críticos')}`,"chip-alerta") : chip("sem críticos","chip-ok");
   const resumo=`<div class="pipeline-resumo">`+
-    `<span>${status}</span><span>${chip(info.avisos+" aviso(s)", info.avisos?"chip-alerta":"chip-ok")}</span><span>${chip(info.oks+" OK","chip-ok")}</span>`+
+    `<span>${status}</span><span>${chip(info.avisos+" "+pl(info.avisos,"aviso","avisos"), info.avisos?"chip-alerta":"chip-ok")}</span><span>${chip(info.oks+" OK","chip-ok")}</span>`+
     `</div>`;
   const checks=info.checks.map(c=>
     `<li class="qa-item qa-${c.severidade}"><b>${esc(c.titulo)}</b><span>${esc(c.detalhe||"")}</span></li>`
@@ -2140,7 +2143,7 @@ function avaliarCriteriosValidacao(rel, criterios){
       const tOk = !x.teste_t || !!x.teste_t.sem_diferenca;
       return anovaOk && tOk;
     });
-    ok(semelhantes, "Condições variadas", "sem diferença estatística relevante", `${comps.length} comparação(ões)`, "Grupos/condições sem diferença estatística nos testes aplicáveis.", "Diferença entre grupos/condições detectada.");
+    ok(semelhantes, "Condições variadas", "sem diferença estatística relevante", `${comps.length} ${pl(comps.length,'comparação','comparações')}`, "Grupos/condições sem diferença estatística nos testes aplicáveis.", "Diferença entre grupos/condições detectada.");
   } else {
     na("Condições variadas", "sem diferença estatística relevante", "Sem grupos, analistas, dias ou matrizes suficientes.");
   }
@@ -2152,7 +2155,7 @@ function avaliarCriteriosValidacao(rel, criterios){
   const robust = rel.robustez || {};
   if(robust.aplicavel){
     const robustOk = (robust.comparacoes || []).every(x => !x.aplicavel || ((!x.anova || x.anova.sem_diferenca) && (!x.teste_t || x.teste_t.sem_diferenca)));
-    ok(robustOk, "Robustez", "sem diferença entre variações deliberadas", `${(robust.comparacoes || []).length} comparação(ões)`, "Robustez compatível com as condições avaliadas.", "Diferença estatística em condição de robustez.");
+    ok(robustOk, "Robustez", "sem diferença entre variações deliberadas", `${(robust.comparacoes || []).length} ${pl((robust.comparacoes || []).length,'comparação','comparações')}`, "Robustez compatível com as condições avaliadas.", "Diferença estatística em condição de robustez.");
   } else {
     na("Robustez", "opcional quando houver condição variada", robust.nota || "Não avaliada.");
   }
@@ -2187,7 +2190,7 @@ function blocoParecerValidacao(parecer){
   const cls = parecer.conclusao === "revisar" ? "chip-alerta" : (parecer.conclusao === "aprovado" ? "chip-ok" : "chip-info");
   let h = `<div class="criteria-summary">${chip(esc(parecer.resumo), cls)} `+
     `${chip(`${parecer.oks || 0} OK`, "chip-ok")} ${chip(`${parecer.falhas || 0} revisar`, parecer.falhas ? "chip-alerta" : "chip-ok")} `+
-    `${chip(`${parecer.nao_avaliados || 0} não avaliado(s)`, parecer.nao_avaliados ? "chip-info" : "chip-ok")}</div>`;
+    `${chip(`${parecer.nao_avaliados || 0} ${pl(parecer.nao_avaliados || 0,'não avaliado','não avaliados')}`, parecer.nao_avaliados ? "chip-info" : "chip-ok")}</div>`;
   h += `<div class="tab-rolavel"><table><thead><tr><th>Parâmetro</th><th>Critério</th><th>Valor</th><th>Status</th><th>Detalhe</th></tr></thead><tbody>`;
   (parecer.itens || []).forEach(i=>{
     h += `<tr><td>${esc(i.item)}</td><td>${esc(i.criterio)}</td><td>${esc(i.valor)}</td><td>${statusCriterioChip(i.status)}</td><td>${esc(i.detalhe)}</td></tr>`;
@@ -2331,8 +2334,8 @@ function blocoVerificacaoAuditoria(ver){
   const cls = ver.ok ? "chip-ok" : "chip-alerta";
   let h = `<div class="criteria-summary">${chip(ver.ok ? "integridade interna OK" : "integridade com falha", cls)} `+
     `${chip(`${ver.checks.filter(c=>c.status==="ok").length} OK`, "chip-ok")} `+
-    `${chip(`${ver.checks.filter(c=>c.status==="falha").length} falha(s)`, ver.checks.some(c=>c.status==="falha") ? "chip-alerta" : "chip-ok")} `+
-    `${chip(`${ver.checks.filter(c=>c.status==="aviso").length} aviso(s)`, "chip-info")}</div>`;
+    `${chip(`${ver.checks.filter(c=>c.status==="falha").length} ${pl(ver.checks.filter(c=>c.status==="falha").length,'falha','falhas')}`, ver.checks.some(c=>c.status==="falha") ? "chip-alerta" : "chip-ok")} `+
+    `${chip(`${ver.checks.filter(c=>c.status==="aviso").length} ${pl(ver.checks.filter(c=>c.status==="aviso").length,'aviso','avisos')}`, "chip-info")}</div>`;
   h += `<div class="kv"><dt>Registro</dt><dd>${esc(ver.metadata?.record_id || "não informado")}</dd>`+
     `<dt>App</dt><dd>${esc(ver.metadata?.app_version || "não informado")}</dd>`+
     `<dt>Pacote calculado</dt><dd class="hash">${esc(ver.pacote_sha256_calculado || "")}</dd></div>`;
@@ -2376,7 +2379,7 @@ function blocoAutoteste(res){
   const oks = res.checks.filter(c=>c.status === "ok").length;
   const status = falhas ? "Autoteste com falha" : "Autoteste OK";
   let h = `<div class="criteria-summary">${chip(status, falhas ? "chip-alerta" : "chip-ok")} `+
-    `${chip(`${oks} OK`, "chip-ok")} ${chip(`${falhas} falha(s)`, falhas ? "chip-alerta" : "chip-ok")} ${chip(`${avisos} aviso(s)`, "chip-info")}</div>`;
+    `${chip(`${oks} OK`, "chip-ok")} ${chip(`${falhas} ${pl(falhas,'falha','falhas')}`, falhas ? "chip-alerta" : "chip-ok")} ${chip(`${avisos} ${pl(avisos,'aviso','avisos')}`, "chip-info")}</div>`;
   h += `<div class="kv">`+
     `<dt>App</dt><dd>${esc(res.app_version)}</dd>`+
     `<dt>Motor</dt><dd>${esc(res.engine_version)}</dd>`+
@@ -2623,7 +2626,7 @@ function blocoAuditoria(meta){
       `<div><span>SHA-256 do pacote</span><b class="hash">${esc(hs.pacote_sha256 || "em geração")}</b></div>`+
       `<div><span>Parecer de aceitação</span><b>${esc(parecer.resumo || "não aplicável")}</b></div>`+
       ((typeof window!=='undefined' && window.__agractaEmbed) ? '' : `<div><span>Autoteste da versão</span><b>${prontidao.ok ? `aprovado · ${esc(prontidao.checks_ok || 0)} OK · ${esc(String(prontidao.pacote_sha256 || "").slice(0,12))}…` : "não aprovado"}</b></div>`)+
-      `<div><span>Conferência</span><b>${fmt(pipe.criticos||0,0)} crítico(s), ${fmt(pipe.avisos||0,0)} aviso(s), ${fmt(pipe.oks||0,0)} OK</b></div>`+
+      `<div><span>Conferência</span><b>${fmt(pipe.criticos||0,0)} ${pl(fmt(pipe.criticos||0,0),'crítico','críticos')}, ${fmt(pipe.avisos||0,0)} ${pl(fmt(pipe.avisos||0,0),'aviso','avisos')}, ${fmt(pipe.oks||0,0)} OK</b></div>`+
       `<div><span>Rastreabilidade</span><b>${rastreavel ? "completa" : "incompleta"}</b></div>`+
       `<div><span>PWA</span><b>${esc(meta.pwa_display_mode)}</b></div>`+
     `</div>`+
@@ -2823,7 +2826,7 @@ function renderRelatorio(rel){
   const det=rel.deteccao;
   out.appendChild(secao("Detecção",
     `<div>${chip(det.tipo_resposta,"chip-ok")} ${det.desenho.tem_dose?chip("dose-resposta","chip-info"):""} `+
-    `${det.desenho.n_fatores?chip(det.desenho.n_fatores+" fator(es)","chip-info"):""} `+
+    `${det.desenho.n_fatores?chip(det.desenho.n_fatores+" "+pl(det.desenho.n_fatores,"fator","fatores"),"chip-info"):""} `+
     `${det.desenho.tem_bloco?chip("com bloco","chip-info"):""}</div>`+
     `<p class="dica">${det.detalhe_resposta||""}</p>`));
 
@@ -3524,7 +3527,7 @@ function forenseTabelaTexto(rel){
   linhas.push("TRIAGEM FORENSE — TABELA DE AUDITORIA");
   linhas.push("");
   linhas.push("Veredito : " + (v.nivel || "—") + "   (regua: " + (v.modo || "—") + ")");
-  linhas.push("Sinais   : " + (v.flags || 0) + " forte(s), " + (v.watches || 0) + " atencao");
+  linhas.push("Sinais   : " + (v.flags || 0) + " " + pl(v.flags || 0, "forte", "fortes") + ", " + (v.watches || 0) + " atencao");
   linhas.push("Cobertura: " + (v.testes_executados || 0) + "/" + (v.testes_previstos || 0) +
               " testes executados" + (v.cobertura_suficiente ? "" : "  [INSUFICIENTE]"));
   linhas.push("Dados    : " + (par.tipo_dado || "—") + ", " +
@@ -3606,7 +3609,7 @@ function renderRelatorioForense(rel){
   out.appendChild(secao("Veredito da triagem",
     `<div class="${blocoCls}"><b>${esc(v.nivel||"—")}</b> `+
     `${chip("régua: "+(v.modo||"—"), "chip-info")} `+
-    `${chip(`${v.flags||0} sinal(is) forte(s)`, v.flags?"chip-alerta":"chip-ok")} `+
+    `${chip(`${v.flags||0} ${pl(v.flags||0,'sinal forte','sinais fortes')}`, v.flags?"chip-alerta":"chip-ok")} `+
     `${chip(`${v.watches||0} atenção`, v.watches?"chip-alerta":"chip-ok")} `+
     `${chip(`${v.testes_executados||0}/${v.testes_previstos||0} testes executados`, v.cobertura_suficiente?"chip-ok":"chip-alerta")}</div>`+
     `<p class="dica">${esc(v.resumo||"")}</p>`));

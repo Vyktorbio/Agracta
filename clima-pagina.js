@@ -318,6 +318,9 @@ function abrir(op){
     d.body.appendChild(ov);
   }
   ov.hidden=false;
+  /* O cartão pequeno do clima ficava aberto ATRÁS da página e o Esc fechava só
+     ele (uso 7). A página substitui o cartão. */
+  try{ var cp=d.getElementById('climaPanel'); if(cp&&cp.style.display==='block'&&typeof w.toggleClima==='function')w.toggleClima(); }catch(err){}
   var ll=op.ll||coord();
   var nome='';
   try{ nome=(w.LOCAIS&&w.localAtivo&&w.LOCAIS[w.localAtivo]&&w.LOCAIS[w.localAtivo].nome)||''; }catch(err){}
@@ -333,7 +336,7 @@ function abrir(op){
     try{ estado.estacao=(typeof w._climaStationForCoord==='function'&&estado.estacoes.length)?w._climaStationForCoord(ll):null; }catch(err){}
     if(!estado.agora)estado.erro='Sem conexão para o clima agora. A previsão e o histórico precisam de internet.';
     pintar();
-  }).catch(function(){ if(estado){estado.erro='Sem conexão para o clima agora.';pintar();} });
+  }).catch(function(){ if(estado){estado.erro='Sem conexão para o clima agora. A previsão e o histórico precisam de internet; a janela de aplicação volta quando houver sinal.';pintar();} });
 }
 function fechar(){ var ov=d.getElementById('climaPaginaOvl'); if(ov)ov.hidden=true; estado=null; }
 

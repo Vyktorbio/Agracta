@@ -8,7 +8,8 @@
  *
  * ONDE ESTA TELA PODERIA MENTIR, E COMO NÃO MENTE
  * -----------------------------------------------
- * 1. O eixo do tempo é DAA real (data da avaliação − dataInicio). Avaliações aos
+ * 1. O eixo do tempo é DAA real (data da avaliação − 1ª aplicação feita, ou o
+ *    início previsto enquanto não houver aplicação). Avaliações aos
  *    0, 7, 14 e 31 dias têm degraus desiguais; degraus iguais falsificariam a
  *    inclinação da curva e a AACPD.
  * 2. Ausência não é zero. Sem lançamento, a coluna SOME naquele instante em vez
@@ -59,6 +60,17 @@ function leValor(av,tratId,rep,variavel){
                                          :((av&&av.notas||{})[linha.key]||{})[variavel];
   return numero(bruto);
 }
+/* Data-base do DAA, a mesma do resto do app (_pranchaBase no app.js): a 1ª
+   aplicação feita; sem aplicação, o início previsto. Com o início previsto
+   sempre, a vista dizia 5 DAA onde o gráfico do estudo dizia 3 (uso 7). */
+function baseDAA(st){
+  var b='';
+  (st&&Array.isArray(st.aplicacoes)?st.aplicacoes:[]).forEach(function(x){
+    var d=String(x&&x.data||'').slice(0,10);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!b||d<b))b=d;
+  });
+  return b||(st&&st.dataInicio)||'';
+}
 function diasEntre(iso1,iso2){
   var a=Date.parse(String(iso1)+'T00:00:00Z'), b=Date.parse(String(iso2)+'T00:00:00Z');
   if(!isFinite(a)||!isFinite(b))return null;
@@ -80,7 +92,7 @@ function modelo(st,variavel,op){
 
   var avs=(st&&Array.isArray(st.avaliacoes)?st.avaliacoes:[])
     .filter(function(a){return a&&typeof a==='object'&&(a.variaveis||[]).indexOf(variavel)>=0;})
-    .map(function(a){return {av:a,id:a.id,data:a.data,daa:diasEntre(st.dataInicio,a.data)};})
+    .map(function(a){return {av:a,id:a.id,data:a.data,daa:diasEntre(baseDAA(st),a.data)};})
     /* Sem data não há DAA, e sem DAA não há eixo do tempo: a avaliação fica de
        fora da vista e o aviso diz isso, em vez de virar um degrau inventado. */
     .filter(function(x){return x.daa!==null;})
@@ -111,8 +123,21 @@ function modelo(st,variavel,op){
     daaMax:avs.length?avs[avs.length-1].daa:0,
     ordinal:cfg.tipo==='escala',
     semData:(st&&st.avaliacoes||[]).filter(function(a){
-      return a&&(a.variaveis||[]).indexOf(variavel)>=0&&diasEntre(st.dataInicio,a.data)===null;}).length
+      return a&&(a.variaveis||[]).indexOf(variavel)>=0&&diasEntre(baseDAA(st),a.data)===null;}).length
   };
+}
+
+/* Onde a vista abre: na ÚLTIMA avaliação que tem algum valor lançado. Abrir na
+   última CADASTRADA deixava o campo vazio sempre que a próxima avaliação já
+   estava agendada e ainda não feita (uso 7: 12 DAA vazio com 5 DAA preenchido).
+   Sem nenhum valor, fica na última, como antes. */
+function instanteInicial(m){
+  if(!m||!m.avs.length)return 0;
+  for(var i=m.avs.length-1;i>=0;i--){
+    var x=m.avs[i];
+    if(m.grade.some(function(p){return leValor(x.av,p.tratId,p.rep,m.variavel)!==null;}))return x.daa;
+  }
+  return m.avs[m.avs.length-1].daa;
 }
 
 /* Valor da parcela no instante t (em DAA).
@@ -546,7 +571,7 @@ function abrir(s,st,op){
   if(op.avaliacao){
     var achou=m.avs.find(function(x){return x.id===op.avaliacao;});
     if(achou)estado.t=achou.daa;
-  }else if(m.avs.length)estado.t=m.avs[m.avs.length-1].daa;
+  }else estado.t=instanteInicial(m);
   pintar();
   /* Levar o foco para o botão é certo numa janela que acabou de cobrir a tela.
      Embutida, isso roubaria o foco de quem está lendo o dossiê. */
@@ -1610,7 +1635,8 @@ d.addEventListener('input',function(ev){
 });
 d.addEventListener('change',function(ev){
   if(!estado||!ev.target.dataset||ev.target.dataset.c3!=='variavel')return;
-  estado.variavel=ev.target.value;estado.sel=null;estado.t=0;pintar();
+  estado.variavel=ev.target.value;estado.sel=null;
+  estado.t=instanteInicial(modelo(estado.st,estado.variavel,{altura:estado.altura}));pintar();
 });
 d.addEventListener('click',function(ev){
   if(!estado)return;

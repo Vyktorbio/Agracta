@@ -1,7 +1,7 @@
 /* Versão e diagnóstico local: não altera dados, login nem recarrega a página. */
 (function(w,d){
   'use strict';
-  var VERSION='420', KEY='agracta-runtime-session', LOG='agracta-runtime-errors';
+  var VERSION='421', KEY='agracta-runtime-session', LOG='agracta-runtime-errors';
   var records=[],notice=null,details=null,rendering=false;
   function read(key){try{return JSON.parse(w.sessionStorage.getItem(key)||'null');}catch(e){return null;}}
   function write(key,value){try{w.sessionStorage.setItem(key,JSON.stringify(value));}catch(e){}}

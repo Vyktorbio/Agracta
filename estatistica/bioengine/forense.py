@@ -68,6 +68,11 @@ _REGUA = {
 # ----------------------------------------------------------------------
 # helpers
 # ----------------------------------------------------------------------
+def _pl(n, um, varios):
+    """Concordância de número no texto: 1 grupo, 2 grupos — nunca o plural entre parênteses."""
+    return um if n == 1 else varios
+
+
 def _num(v):
     if v is None:
         return np.nan
@@ -401,7 +406,7 @@ def teste_subdispersao(estratos, tipo):
             "Subdispersão das contagens (índice de Poisson)",
             f"gl={gl} — insuficiente",
             "O teste exige pelo menos 6 graus de liberdade em grupos com média ≥ 3 "
-            f"({usados} grupo(s) elegível(is), {fora} fora do critério). Não foi "
+            f"({usados} {_pl(usados, 'grupo elegível', 'grupos elegíveis')}, {fora} fora do critério). Não foi "
             "executado e não conta como resultado limpo.",
             chave="subdispersao")
     phi = D / gl
@@ -409,7 +414,7 @@ def teste_subdispersao(estratos, tipo):
     p_sobre = float(stats.chi2.sf(D, gl))
     extra = ""
     if zero_var:
-        extra = (f" Há {len(zero_var)} grupo(s) com repetições idênticas "
+        extra = (f" Há {len(zero_var)} {_pl(len(zero_var), 'grupo', 'grupos')} com repetições idênticas "
                  f"(variância zero): {', '.join(zero_var[:4])}"
                  + ("…" if len(zero_var) > 4 else "") + ".")
     if p_sub < 0.05:
@@ -842,13 +847,13 @@ def teste_duplicatas(estratos, nulo, valores, rng):
     leitura = ("Nenhum grupo repete exatamente o conjunto de valores de outro "
                "no mesmo estrato."
                if not obs else
-               f"{obs} par(es) de grupos com o mesmo conjunto de repetições: "
+               f"{obs} {_pl(obs, 'par', 'pares')} de grupos com o mesmo conjunto de repetições: "
                + "; ".join(rotulos[:4]) + ("…" if len(rotulos) > 4 else "")
-               + f". Sob reamostragem honesta esperava-se {esp:.2f} par(es) "
+               + f". Sob reamostragem honesta esperava-se {esp:.2f} pares "
                  f"(p={_fmt_p(p)}).")
     return _achado(
         "Blocos de repetições duplicados", "clear",
-        f"{obs} par(es) (nulo {esp:.2f}) · p={_fmt_p(p)}",
+        f"{obs} {_pl(obs, 'par', 'pares')} (nulo {esp:.2f}) · p={_fmt_p(p)}",
         leitura,
         "Com contagens pequenas e poucas repetições, coincidência é comum — por "
         "isso a comparação é contra o nulo, não contra zero. Conjuntos longos e "
@@ -910,7 +915,7 @@ def teste_gradiente_campo(estratos):
     p = _combinar_fisher(ps)
     return _achado(
         "Ausência de gradiente de campo (efeito de bloco)", "clear",
-        f"{len(ps)} estrato(s) · p={_fmt_p(p)}"
+        f"{len(ps)} {_pl(len(ps), 'estrato', 'estratos')} · p={_fmt_p(p)}"
         + (" · " + "; ".join(detalhes[:3]) if detalhes else ""),
         ("F do bloco na cauda inferior (p={}) — a variação ENTRE blocos é menor "
          "que a variação dentro deles. Em campo o bloco costuma captar o "
@@ -1013,7 +1018,7 @@ def confer_gradiente_numeracao(estratos, tipo):
     rho = float(np.mean(rs))
     return _achado(
         "Gradiente entre repetições (contexto)", "clear",
-        f"ρ médio {rho:+.2f} · {len(rs)} estrato(s)",
+        f"ρ médio {rho:+.2f} · {len(rs)} {_pl(len(rs), 'estrato', 'estratos')}",
         (f"As médias por repetição {'sobem' if rho > 0 else 'descem'} de forma "
          f"monotônica com o número da repetição (ρ = {rho:+.2f})."
          if abs(rho) > 0.6 else
@@ -1150,7 +1155,7 @@ def confer_limites(valores, escala):
     if fora:
         return _achado(
             "Valores fora da escala 0–100%", "flag", f"{fora} de {n} valores",
-            f"{fora} valor(es) fora do intervalo 0–100% em variável percentual. "
+            f"{fora} {_pl(fora, 'valor', 'valores')} fora do intervalo 0–100% em variável percentual. "
             "Isto é erro material de anotação, digitação ou unidade — corrija ou "
             "documente antes de qualquer análise.",
             "Coluna que na verdade não é percentual (contagem, nota, índice) "
@@ -1158,8 +1163,8 @@ def confer_limites(valores, escala):
             chave="limites")
     return _achado(
         "Valores fora da escala 0–100%", "clear", f"0 de {n} valores",
-        f"Todos os valores caem em 0–100%. Nos limites: {piso} zero(s) e {teto} "
-        "valor(es) 100% — legítimo (ausência total ou tomada completa), apenas "
+        f"Todos os valores caem em 0–100%. Nos limites: {piso} {_pl(piso, 'zero', 'zeros')} e {teto} "
+        f"{_pl(teto, 'valor', 'valores')} 100% — legítimo (ausência total ou tomada completa), apenas "
         "registrado para leitura das médias.",
         chave="limites")
 
@@ -1181,7 +1186,7 @@ def confer_estrutura(estratos):
     grave = frac > 0.15 or min(tamanhos) < 2
     return _achado(
         "Estrutura dos dados", "watch" if grave else "clear",
-        f"{faltam} parcela(s) faltando de {esperado} ({frac*100:.0f}%)",
+        f"{faltam} {_pl(faltam, 'parcela faltando', 'parcelas faltando')} de {esperado} ({frac*100:.0f}%)",
         (f"Faltam {faltam} de {esperado} valores esperados ({frac*100:.0f}%)"
          + (" — mais do que perdas usuais de campo; confirme se a importação "
             "não cortou valores." if grave else
@@ -1267,7 +1272,7 @@ def _pontuar(achados, testes, modo):
     if flags:
         nivel, classe = "INVESTIGAR", "flag"
         resumo = (
-            f"{flags} teste(s) sinalizando após correção de multiplicidade "
+            f"{flags} {_pl(flags, 'teste sinalizando', 'testes sinalizando')} após correção de multiplicidade "
             f"(Benjamini-Hochberg, q ≤ {reg['flag']:.2f} em {executados} testes "
             "executados). Isso significa que o padrão não se explica por acaso "
             "nem pelo número de testes feitos. Verifique os cadernos brutos e a "
@@ -1286,7 +1291,7 @@ def _pontuar(achados, testes, modo):
     elif watches:
         nivel, classe = "OBSERVAR", "watch"
         resumo = (
-            f"{watches} sinal(is) de atenção (q ≤ {reg['watch']:.2f}), nenhum "
+            f"{watches} {_pl(watches, 'sinal', 'sinais')} de atenção (q ≤ {reg['watch']:.2f}), nenhum "
             f"forte, em {executados} testes executados. Um indício isolado nesta "
             "faixa tem explicações legítimas frequentes — confira a origem dos "
             "dados apontados, sem tratar como caso."

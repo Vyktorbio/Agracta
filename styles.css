@@ -1498,3 +1498,7 @@ html.light .evento-tipo.apl{background:#e3f3e8;color:#1d7f4e}
 /* Mesmo conserto de alvo de toque nos painéis do mapa: Clima, Índices,
    Medição (gr-x e measure-x tinham 18–21 px). Uso 6. */
 .gr-x,.measure-x{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;margin:-10px -10px -10px 0}
+/* Uso 7: "PLANILHA" ao lado do "+ ADICIONAR" (importar protocolo) */
+.studies-adds{display:inline-flex;gap:6px;align-items:center}
+.studies-adds .studies-add{min-height:32px}
+.studies-adds .studies-add:first-child{background:transparent!important;color:inherit!important;border:1px solid var(--gp-border,rgba(127,140,133,.45))!important;box-shadow:none!important}

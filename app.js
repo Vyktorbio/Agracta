@@ -7432,7 +7432,7 @@ function showD(id){
   var _fim=_todos.filter(function(x){ return typeof estudoFinalizado==='function'&&estudoFinalizado(x); });
   var _vivos=_todos.filter(function(x){ return _fim.indexOf(x)<0; });
 
-  h+='<div class="studies-wrap"><div class="studies-head"><div class="studies-title">ESTUDOS ('+_vivos.length+')</div><button class="studies-add" onclick="openStudyEdit(\''+id+'\',null)">+ ADICIONAR</button></div>';
+  h+='<div class="studies-wrap"><div class="studies-head"><div class="studies-title">ESTUDOS ('+_vivos.length+')</div><span class="studies-adds"><button class="studies-add" onclick="openImportProtocolo(\''+id+'\')" title="Criar o estudo a partir das células copiadas de uma planilha de protocolo">PLANILHA</button><button class="studies-add" onclick="openStudyEdit(\''+id+'\',null)">+ ADICIONAR</button></span></div>';
 
   if(!_todos.length){
     h+='<div class="q-noest" style="font-size:10px;text-align:center;padding:14px;font-style:italic;border-radius:6px">Nenhum estudo cadastrado '+(isQuadraLab(id)?'neste laboratório':'nesta quadra')+'</div>';
@@ -12195,6 +12195,15 @@ function calcBarraSaidaHtml(){
 }
 
 function calcBarraHtml(){
+  /* Estudo SÓ de drone: a seção de barra/costal não tem o que calibrar, e o aviso
+     dela ("esta tela ainda não expõe") ficou velho — o drone tem a própria
+     configuração de voo, com vazão medida, logo acima (uso 7). Estudo misto
+     (T1–T2 drone, T3 trator) continua com a barra para quem usa barra. */
+  try{
+    var _stB=(typeof _calcStudy==='function')?_calcStudy():null, _qB=(typeof _calcSel!=='undefined'&&_calcSel)?_calcSel.qid:null;
+    var _trB=(_stB&&_stB.tratamentos)||[];
+    if(_trB.length && typeof calcDroneHtml==='function' && _trB.every(function(t){ return tratMetodo(_stB,_qB,t)==='drone'; })) return '';
+  }catch(e){}
   var b=_calcBarraEstado();
   var op=calcBarraOperacao(b);
   var AC=window.AplicacaoCore;
@@ -13698,7 +13707,7 @@ function _forenseAchadosEstudo(study, qid){
     ordemV.forEach(function(v){
       var o=porVar[v], ex=o.ex, nf=function(x){ return String(Math.round(x*100)/100).replace('.',','); };
       out.push({codigo:'leitura-menor-que-a-anterior', severidade:'conferir',
-        texto:o.n+' '+_nP(o.n,'leitura','leituras')+' de "'+v+'" menor(es) que a da avaliação anterior na mesma parcela, numa variável que não diminui'+
+        texto:o.n+' '+_nP(o.n,'leitura','leituras')+' de "'+v+'" '+_nP(o.n,'menor','menores')+' que a da avaliação anterior na mesma parcela, numa variável que não diminui'+
           ' (ex.: '+ex.row+', '+nf(ex.antes)+' em '+br(ex.data)+' e '+nf(ex.agora)+' em '+br(ex.dataAgora)+').'});
     });
   }
@@ -15538,17 +15547,31 @@ function _impTratamentos(aoa){
         else if(t.indexOf('adjuvante')===0) cols.adj=c;
         else if(t.indexOf('aplica')>=0) cols.numApl=c;
         else if(t==='n'||t==='no'||t==='n°'||t==='nº'||t==='n o') cols.num=c;
+        else if(/^(produto|nome comercial|produto comercial)/.test(t)) cols.nome=c;
       });
       break;
     }
   }
   if(hr<0) return {rows:[], header:false};
   var numCol=(cols.num!=null?cols.num:0), out=[];
+  /* Planilha comum (uso 7): a coluna "Tratamentos" traz T1, T2… e o produto vem
+     noutra, "Nome comercial"/"Produto". Antes só o modelo da casa era lido (nº
+     puro na 1ª coluna) e o estudo nascia com 0 tratamentos. */
+  var idNaColTrat=false;
+  var doseUn=(cols.dose!=null)?((String((aoa[hr]||[])[cols.dose]||'').match(/\(([^)]+)\)/)||[])[1]||'').trim():'';
+  if(cols.num==null && cols.produto!=null){
+    for(var r1=hr+1;r1<aoa.length;r1++){ var v1=String((aoa[r1]||[])[cols.produto]||'').trim(); if(!v1) continue;
+      if(/^t\s*\d+$/i.test(v1)){ numCol=cols.produto; idNaColTrat=true; } break; }
+  }
   for(var r2=hr+1;r2<aoa.length;r2++){ var row2=aoa[r2]||[];
     var ns=String(row2[numCol]==null?'':row2[numCol]).trim();
-    if(!/^\d+$/.test(ns)){ if(out.length) break; else continue; }
-    function g(c){ return c!=null?String(row2[c]==null?'':row2[c]).trim():''; }
-    var prod=g(cols.produto), dose=g(cols.dose), vol=g(cols.volume);
+    var mNum=ns.match(/^t?\s*(\d+)$/i);
+    if(!mNum){ if(out.length) break; else continue; }
+    ns=mNum[1];
+    function g(c){ var v=c!=null?String(row2[c]==null?'':row2[c]).trim():''; return /^[-–—]$/.test(v)?'':v; }
+    var prod=idNaColTrat?g(cols.nome):(g(cols.produto)||g(cols.nome)), dose=g(cols.dose), vol=g(cols.volume);
+    /* "Dose (L/ha)" no cabeçalho e só "0,5" na célula: a unidade vai junto. */
+    if(doseUn && /^\d+(?:[.,]\d+)?$/.test(dose)) dose=dose+' '+doseUn;
     out.push({ id:'T'+ns, produto:prod, dose:dose, volume:vol,
       ia:g(cols.ia), conc:g(cols.conc), concIa:g(cols.concIa), adj:g(cols.adj),
       _numApl:g(cols.numApl), _intervalo:g(cols.intervalo) });
@@ -15603,8 +15626,12 @@ function _importParse(aoa){
   if(!f.codigo) warnings.push('Não achei o "Número de Estudo".');
   return { fields:f, tratamentos:trats, warnings:warnings };
 }
-var _impParsed=null;
-function openImportProtocolo(){
+var _impParsed=null, _impQid='';
+/* A porta deste painel ficava na Central de ensaios, que saiu na limpeza 2/3;
+   desde então ele não abria por nenhum botão (uso 7). Voltou como "PLANILHA",
+   ao lado do "+ ADICIONAR" da quadra, já com a quadra escolhida. */
+function openImportProtocolo(qid){
+  _impQid=(typeof qid==='string'&&data&&data[qid])?qid:'';
   if(typeof closeMainMenu==='function') closeMainMenu();
   _impParsed=null; _calcCss();
   var ov=document.getElementById('impOvl');
@@ -15629,7 +15656,16 @@ function _impLerArquivo(file){
   var fr=new FileReader();
   fr.onload=function(e){
     try{
-      var wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      /* CSV: o texto é decodificado aqui. Lido como bytes, um CSV em UTF-8 perdia
+         os acentos ("NÃºmero de Estudo") e os campos com acento não eram achados
+         (uso 7). Excel no Brasil salva CSV em Windows-1252: é o recuo. */
+      var u8=new Uint8Array(e.target.result), wb;
+      if(/\.csv$/i.test(file.name||'') && typeof TextDecoder==='function'){
+        var txt; try{ txt=new TextDecoder('utf-8',{fatal:true}).decode(u8); }catch(_e){ txt=new TextDecoder('windows-1252').decode(u8); }
+        txt=txt.replace(/^\uFEFF/,'');
+        var _l1=(txt.split('\n')[0]||''), _sep=(_l1.split(';').length>_l1.split(',').length)?';':',';
+        wb=XLSX.read(txt,{type:'string',FS:_sep});
+      } else wb=XLSX.read(u8,{type:'array'});
       var ws=wb.Sheets[wb.SheetNames[0]];
       var aoa=XLSX.utils.sheet_to_json(ws,{header:1,blankrows:false,defval:''});
       _impRun(aoa);
@@ -15662,10 +15698,13 @@ function _impRun(aoa){
   h+='<div class="calc-actions"><button class="calc-copy" onclick="_impCriar()">✓ Criar estudo</button><button class="calc-close" onclick="closeImport()">Cancelar</button></div>';
   h+='</div>';
   box.innerHTML=h;
+  if(_impQid){ var _sq=document.getElementById('impQuadra'); if(_sq) _sq.value=_impQid; }
 }
 function _impCriar(){
   if(!_impParsed){ alert('Analise a planilha primeiro.'); return; }
   var f=_impParsed.fields, tr=_impParsed.tratamentos;
+  /* Sem tratamento lido, o estudo nascia vazio e o aviso só vinha depois (uso 7). */
+  if(!tr.length){ alert('Não li nenhum tratamento da planilha, então o estudo não foi criado. Confira se há uma linha de cabeçalho com "Tratamentos" e "Dose" e, abaixo dela, uma linha por tratamento (T1, T2… ou 1, 2…).'); return; }
   var qsel=(document.getElementById('impQuadra')||{}).value||'';
   var novo=((document.getElementById('impNovaQuadra')||{}).value||'').trim();
   var qid;
@@ -15731,7 +15770,7 @@ function _impCriar(){
   try{ render&&render(); renderLeg&&renderLeg(); updateAgendaBadge&&updateAgendaBadge(); }catch(e){}
   closeImport();
   if(typeof openStudyDetail==='function') openStudyDetail(qid, s.id);
-  setTimeout(function(){ alert('Estudo "'+(s.codigo||s.id)+'" criado com '+s.tratamentos.length+' '+_nP(s.tratamentos.length,'tratamento','tratamentos')+'. Ajuste o que faltar (geometria da quadra, datas de avaliação) por aqui.'); }, 120);
+  setTimeout(function(){ var _m='Estudo "'+(s.codigo||s.id)+'" criado com '+s.tratamentos.length+' '+_nP(s.tratamentos.length,'tratamento','tratamentos')+'. Ajuste o que faltar (geometria da quadra, datas de avaliação) por aqui.'; if(typeof _avisoApp==='function') _avisoApp('Protocolo importado',_m); else alert(_m); }, 120);
 }
 
 function _nemEstudoDetalhe(qid,sid,study){
@@ -22400,7 +22439,7 @@ renderStudyCard=function(qid,study){
   }
   var code=study.codigo||study.nome||'(sem código)';
   var h='<div class="study-card-v2'+(fim?' finalizada':'')+'" onclick="openStudyDetail(\''+qid+'\',\''+study.id+'\')">';
-  h+='<button onclick="event.stopPropagation();studyExport(\''+qid+'\',\''+study.id+'\')" title="Copiar dados do estudo + NDVI p/ planilha" aria-label="Copiar estudo '+esc(code)+'" style="float:right;background:rgba(31,36,42,.05);border:1px solid var(--gp-line,#d7dbe0);color:var(--gp-text,#3a4149);border-radius:7px;padding:3px 9px;font-size:14px;cursor:pointer;margin:-2px -2px 0 6px">'+ic('copy',14)+'</button>';
+  h+='<button onclick="event.stopPropagation();studyExport(\''+qid+'\',\''+study.id+'\')" title="Copiar dados do estudo + NDVI p/ planilha" aria-label="Copiar estudo '+esc(code)+'" style="float:right;background:rgba(31,36,42,.05);border:1px solid var(--gp-line,#d7dbe0);color:var(--gp-text,#3a4149);border-radius:9px;padding:0;min-width:40px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;margin:-6px -4px 0 6px">'+ic('copy',14)+'</button>';
   h+='<div class="study-card-v2-codigo">'+(fim?'<span class="study-lock" aria-hidden="true">'+ic('lock',12)+'</span> ':'')+esc(code)+'</div>';
   if(study.descricao)h+='<div class="study-card-v2-desc">'+esc(study.descricao.slice(0,100))+(study.descricao.length>100?'…':'')+'</div>';
   h+='<div class="study-card-v2-meta">';

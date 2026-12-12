@@ -25,7 +25,11 @@ async function request(path,params){
  var base=w.NDVI_PROXY||w.CLIMA_PROXY;
  if(!base)throw Error('O serviço de consultas ainda não está disponível.');
  var qs=new URLSearchParams(params||{}).toString();
- var r=await w.proxyFetch(base+path+(qs?'?'+qs:''),{cache:'no-store'});
+ /* Sem rede, a mensagem era a do navegador, em inglês ("Failed to fetch"). Uso 7. */
+ if(w.navigator&&w.navigator.onLine===false)throw Error('Sem internet agora: as consultas da Embrapa precisam de conexão. Tente de novo quando houver sinal.');
+ var r;
+ try{r=await w.proxyFetch(base+path+(qs?'?'+qs:''),{cache:'no-store'});}
+ catch(err){throw Error('Não consegui falar com a Embrapa agora (conexão instável ou serviço fora do ar). Tente de novo em instantes.');}
  var j;
  try{j=await r.json();}catch(err){throw Error('Não foi possível ler a resposta da Embrapa.');}
  if(r.ok===false||j.error)throw Error(j.error||'A consulta da Embrapa está indisponível.');
