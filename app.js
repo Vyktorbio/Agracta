@@ -222,6 +222,8 @@ function _acompSet(qid, fn){
   fn(a);
   data[qid].acomp=a; data[qid]._ts=Date.now();
   try{ save(); }catch(e){}
+  try{ updateAgendaBadge(); }catch(e){}
+  try{ updateTodayBadge(); }catch(e){}
 }
 function acompLigar(qid, ligado){
   _acompSet(qid,function(a){ a.ativo=!!ligado; a.freqDias=a.freqDias||7; a.cfgTs=Date.now(); });
@@ -280,6 +282,17 @@ function _acompDesvioTexto(dv){
 /* FASE 3 — o BBCH do estudo vem da quadra. Só sugere o que veio do CAMPO
    (observado ou projetado de uma visita); a tabela pura continua não sugerindo
    nada, como antes. Estudo com cultura própria, diferente da quadra, fica fora. */
+/* A tabela de fenologia usa códigos que nem sempre estão na lista de BBCH da
+   cultura (milho: tabela 18, lista 17 e 19). Fica o código da lista mais
+   próximo por baixo, ou o primeiro, se nenhum estiver abaixo. */
+function _bbchDaLista(lista, cod){
+  var n=parseInt(cod,10); if(!isFinite(n)) return null;
+  var best=null, primeiro=null;
+  (lista||[]).forEach(function(b){ var c=parseInt(b.code,10); if(!isFinite(c)) return;
+    if(primeiro==null||c<parseInt(primeiro,10)) primeiro=String(b.code);
+    if(c<=n&&(best==null||c>parseInt(best,10))) best=String(b.code); });
+  return best!=null?best:primeiro;
+}
 function bbchSugeridoQuadra(qid, study, isoD, lista){
   var d=(typeof data!=='undefined'&&data[qid])||{};
   if(!d.acomp||!isoD) return null;
@@ -287,7 +300,7 @@ function bbchSugeridoQuadra(qid, study, isoD, lista){
   var st=estadioQuadra(qid, String(isoD).slice(0,10));
   if(!st||!st.fonte||st.fonte==='tabela'||!st.s) return null;
   var cod=String(st.s), ok=(lista||[]).some(function(b){ return String(b.code)===cod; });
-  if(!ok) return null;
+  if(!ok){ if(st.fonte==='observado') return null; cod=_bbchDaLista(lista,cod); if(!cod) return null; }
   return {code:cod, texto:(st.fonte==='observado'?'Sugerido pelo acompanhamento da quadra: BBCH '+cod+' observado neste dia':
     'Sugerido pelo acompanhamento da quadra: BBCH '+cod+' ('+_acompFonteTexto(st)+')')+'. Confira no campo.'};
 }
@@ -302,6 +315,17 @@ function _bbchSugAtualiza(selId, dataId, dicaId){
   sel.value=sg?sg.code:''; sel.dataset.sugerido=sel.value;
   if(dica){ dica.textContent=sg?sg.texto:''; dica.style.display=sg?'':'none'; }
 }
+/* Visita lançada com outra data: se ninguém mexeu no BBCH, ele passa a ser o
+   esperado para aquela data. */
+function _acompDataMudou(qid){
+  var sel=document.getElementById('acompBBCH'), dt=document.getElementById('acompData'), d=data[qid];
+  if(!sel||!dt||!d||sel.value!==(sel.dataset.sugerido||'')||!/^\d{4}-\d{2}-\d{2}$/.test(dt.value)) return;
+  if((dt.min&&dt.value<dt.min)||(dt.max&&dt.value>dt.max)) return;
+  var st=estadioQuadra(qid, dt.value), v=_bbchDaLista(getBBCHList(d.cultura)||[], st&&st.s)||'';
+  sel.value=v; sel.dataset.sugerido=v;
+  var dica=sel.parentNode&&sel.parentNode.querySelector('.acomp-dica');
+  if(dica) dica.textContent=dt.value===todayISO()?'Já vem marcado o estádio esperado para hoje. Confirme ou troque pelo que você viu.':'Já vem marcado o estádio esperado para '+isoToBR(dt.value)+'. Confirme ou troque pelo que você viu.';
+}
 function acompHtml(qid){
   var d=data[qid]||{}, A=_acompCore();
   if(!A||(typeof isQuadraLab==='function'&&isQuadraLab(qid))) return '';
@@ -315,14 +339,15 @@ function acompHtml(qid){
   var st=estadioQuadra(qid), prox=acompProximaVisita(qid), hoje=todayISO();
   h+='<div class="acomp-st"><b style="color:'+esc(st.c||'inherit')+'">BBCH '+esc(st.s||'—')+(st.l?' · '+esc(st.l):'')+'</b><span>'+esc(_acompFonteTexto(st))+'</span></div>';
   var dvt=_acompDesvioTexto(st.desvio); if(dvt) h+='<div class="acomp-nota">'+esc(dvt)+'</div>';
+  if(getCulturas(d).length>1) h+='<div class="acomp-nota">Acompanha a cultura principal: '+esc(d.cultura||'')+'.</div>';
   if(prox){
     var n=A.dias(hoje,prox);
     h+='<div class="acomp-prox'+(n<0?' atrasada':(n===0?' hoje':''))+'">Próxima visita: <b>'+(n<0?('atrasada há '+(-n)+' '+_nP(-n,'dia','dias')):(n===0?'hoje':(isoToBR(prox)+' ('+(n===1?'amanhã':'em '+n+' dias')+')')))+'</b></div>';
   }
   if(_acompForm===qid){
-    var lst=getBBCHList(d.cultura)||[], sug=st.s;
-    h+='<div class="acomp-form"><div class="se-row"><div class="se-field"><label for="acompData">Data da visita</label><input type="date" id="acompData" value="'+hoje+'" max="'+hoje+'" min="'+esc(pIso)+'"></div></div>'+
-       '<div class="se-field"><label for="acompBBCH">BBCH visto no campo</label><select id="acompBBCH"><option value="">—</option>'+
+    var lst=getBBCHList(d.cultura)||[], sug=_bbchDaLista(lst,st.s);
+    h+='<div class="acomp-form"><div class="se-row"><div class="se-field"><label for="acompData">Data da visita</label><input type="date" id="acompData" value="'+hoje+'" max="'+hoje+'" min="'+esc(pIso)+'" onchange="_acompDataMudou(\''+esc(_avCroquiEscJs(qid))+'\')"></div></div>'+
+       '<div class="se-field"><label for="acompBBCH">BBCH visto no campo</label><select id="acompBBCH" data-sugerido="'+esc(sug||'')+'"><option value="">—</option>'+
        lst.map(function(b){ return '<option value="'+esc(b.code)+'"'+(String(b.code)===String(sug)?' selected':'')+'>'+esc(b.label)+(b.equiv?' ('+esc(b.equiv)+')':'')+'</option>'; }).join('')+
        '</select><div class="acomp-dica">Já vem marcado o estádio esperado para hoje. Confirme ou troque pelo que você viu.</div></div>'+
        '<div class="se-field"><label for="acompNota">Observação (opcional)</label><input type="text" id="acompNota" maxlength="200" placeholder="ex.: falha de estande na cabeceira"></div>'+
@@ -4850,7 +4875,7 @@ function updateAgendaBadge(){
   var events=allUpcomingEvents(7);
   var urgent=events.filter(function(e){return e.diff<=2}).length;
   /* visita semanal de BBCH das quadras acompanhadas, na mesma regra (até 2 dias) */
-  try{ var _AC=_acompCore(); if(_AC) Object.keys(data).forEach(function(qid){ if(qid==='__config') return; var px=acompProximaVisita(qid); if(px && _AC.dias(todayISO(),px)<=2) urgent++; }); }catch(e){}
+  urgent+=_acompVisitasAte(2).length;
   var badge=document.getElementById("agendaBadge");
   if(!badge) return;
   badge.textContent = urgent>0 ? String(urgent) : '';
@@ -7847,6 +7872,9 @@ function saveE(){
      polígono, não da tela de edição, então nada aqui saberia recriá-lo. Sem esta
      linha, abrir e salvar a quadra apagaria a classificação — e em silêncio. */
   if(prev.solo) data[curE].solo=prev.solo;
+  /* E o resto que a tela não mostra (acompanhamento da cultura e o que mais
+     vier) vai junto: antes, editar a cultura apagava as visitas de BBCH. */
+  Object.keys(prev).forEach(function(k){ if(!(k in data[curE]) && prev[k]!==undefined) data[curE][k]=prev[k]; });
   if(ehLab){
     data[curE].tipo='lab';
     data[curE].ponto=prev.ponto;
@@ -23237,10 +23265,17 @@ function injectTopbarButtons(){
   }
 }
 
+/* Visitas semanais de BBCH com data até daqui a `ate` dias: [{qid, diff}]. */
+function _acompVisitasAte(ate){
+  var out=[];
+  try{ var _AC=_acompCore(); if(_AC) Object.keys(data).forEach(function(qid){ if(qid==='__config') return; var px=acompProximaVisita(qid); if(!px) return; var df=_AC.dias(todayISO(),px); if(df<=ate) out.push({qid:qid,diff:df}); }); }catch(e){}
+  return out;
+}
 function updateTodayBadge(){
   var el=document.getElementById("todayBadge");
   if(!el)return;
-  var events=collectTodayEvents(0); /* só hoje + atrasados */
+  /* só hoje + atrasados; a visita de BBCH da quadra também está na tela Hoje */
+  var events=collectTodayEvents(0).concat(_acompVisitasAte(0));
   el.textContent=events.length;
   el.style.setProperty('display', events.length>0?'inline-flex':'none', 'important'); /* sem "HOJE 0" */
   var btn=el.parentElement;
