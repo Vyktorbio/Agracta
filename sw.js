@@ -2,7 +2,7 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v426';
+var CACHE = 'agracta-app-v427';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
   './runtime-status.js?v=4',
@@ -28,7 +28,7 @@ var ASSETS = [
   './cliente.html', './cliente.js?v=4',
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
-  './styles.css?v=54', './theme-2026.css?v=17', './ui-campo.css?v=20', './app.js?v=266',
+  './styles.css?v=54', './theme-2026.css?v=17', './ui-campo.css?v=20', './app.js?v=267',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=5',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './eventos-app.js?v=5', './trilha-formal.js?v=4',
   './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=3',
@@ -45,7 +45,7 @@ var ASSETS = [
   /* Análise probit da bancada (botão Probit na ficha do laboratório) */
   './probit.html', './probit.js?v=2', './probit.css?v=5', './vendor/probit-core.js?v=1',
   /* Shell do BioEstat embutido (estatística). Pyodide pesado fica em cache próprio (runtime, 1º uso). */
-  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-26', './estatistica/styles.css?v=bioensaio-auditoria-24',
+  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-27', './estatistica/styles.css?v=bioensaio-auditoria-24',
   './estatistica/exemplos.js?v=bioensaio-auditoria-24', './estatistica/motor-worker.js?v=bioensaio-auditoria-24',
   './estatistica/manifest.webmanifest?v=bioensaio-auditoria-24', './estatistica/lib/xlsx.full.min.js',
   './estatistica/pyodide/pyodide.js',

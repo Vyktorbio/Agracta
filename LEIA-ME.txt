@@ -1,3 +1,18 @@
+AGRACTA — ESTATISTICA COMPLETA E CROQUI: COLUNAS CERTAS, SATELITE SEM LACO (CANDIDATA)     12/12/2026
+USO DA ESTATISTICA COMPLETA (GERAL, TEMPO, VALIDACAO, FORENSE) E DO CROQUI DAS QUADRAS
+
+O QUE MUDOU
+- Estatistica a partir de um estudo de campo: a coluna "produto" virava um segundo fator ao lado de "tratamento"; a testemunha vem sem produto e a analise geral recusava ("Ha resposta observada sem produto"). Agora "produto" fica como descricao quando ha coluna de tratamento.
+- Trocar de aba (Geral, Tempo, Validacao) readivinhava os papeis e a resposta caia no "tempo" (7 em toda linha): medias 7, DP 0, "variancia zero". Agora a variavel enviada pelo Agracta (ou a escolhida no seletor) e sempre a resposta; tempo e data nunca sao escolhidos como resposta; "desfolha", "dano", "produtividade", "NDVI" e "%" sao reconhecidos.
+- Tabela da ANOVA: o fator aparece pelo nome ("tratamento"), nao "F1".
+- Croqui com fundo satelite e sem internet (ou com falha no download): cada desenho recomecava o download, num laco sem fim — a folha ficava em "imagem de satelite ainda carregando…" e o console enchia de erros. Agora tenta uma vez por selecao, avisa "sem internet: a imagem de satelite nao pode ser baixada" e tenta de novo quando a conexao volta. Mensagens tambem em ingles.
+- Legenda do croqui: sem foto de fundo diz "Croqui", nao "Imagem aerea"; NDVI sem cena carregada nao afirma mais "NDVI obtido de imagem Sentinel-2"; com uma quadra, "a quadra colorida" no singular.
+
+VERIFICADO
+- Estatistica aberta de um estudo real: Geral (ANOVA com medias de desfolha corretas, fator "tratamento"), Validacao, Forense; Tempo bloqueia explicando que faltam as colunas de vivos/total (e para mortalidade no tempo).
+- Croqui: todas as pinturas, fundos, elementos, selecao de quadras e lugares, ingles, SVG e PNG.
+- Teste novo tests/test_estatistica_papeis_agracta.js.
+
 AGRACTA — PRANCHA DE GRAFICOS E TABELAS: MEDIDA, DATA UNICA, ZEROS (CANDIDATA)     12/12/2026
 USO DA PRANCHA (A PAGINA QUE EXPORTA): TODOS OS GRAFICOS, TABELAS, MENUS E EXPORTACOES
 
