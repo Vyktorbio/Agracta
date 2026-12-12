@@ -16,7 +16,7 @@ const mi=rd('mapa-inicio.js');
 ok(/closest\('#agDrawer \.ag-row'\)/.test(mi)&&/e\.key !== 'Escape'/.test(mi),'folhas não empilham; Esc fecha a de cima');
 
 /* #6 #7 #8 nota de campo */
-ok(!/NÚCLEO REGISTRADOR/.test(app)&&/<div class="edit-title">Nova nota de campo<\/div>/.test(app),'título da nota sem jargão');
+ok(!/NÚCLEO REGISTRADOR/.test(app)&&/'Editar nota de campo':'Nova nota de campo'/.test(app),'título da nota sem jargão');
 ok(/criadoHora:/.test(app)&&/autor:\(typeof _currentUserName/.test(app),'nota grava hora e autor');
 ok(/isoToBR\(n\.criadoEm\)\|\|n\.criadoEm\|\|''\)\+\(n\.criadoHora/.test(app),'popup com data dd/mm/aaaa');
 ok(/^function editarNota\(noteId\)/m.test(app)&&/onclick="editarNota\(/.test(app),'nota tem Editar');

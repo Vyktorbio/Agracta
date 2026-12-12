@@ -560,7 +560,9 @@ html.light .clima-chip .cc-src.sat{color:#2f6098;border-color:rgba(47,96,152,.28
 .info-l,.prog-t,.prog-p,.fen-title,.studies-title,.sd-section-title,.sd-meta-lbl,.se-field label,.ag-group-title,.edit-subtitle,.e-hint{color:var(--text-3)}
 .studies-wrap{border-top-color:var(--border)}
 .e-inp::placeholder,.search-box input::placeholder,.auth-i::placeholder,.loc-box input::placeholder{color:#9aa49e}
-.e-cult-row{background:#f6f8f7}
+/* era o fundo do tema claro valendo nos dois: cartão branco no tema escuro */
+.e-cult-row{background:var(--gp-s2,rgba(255,255,255,.03))}
+html.light .e-cult-row{background:#f6f8f7}
 
 /* NDVI / alinhamento */ .gr-hint,.gr-ctl,.gr-op{color:var(--text-2)} .gr-hint b{color:#16201b}
 .ndvi-ix{border-color:var(--border)} .ndvi-legend,.ndvi-ticks,.ndvi-rank-title{color:var(--text-3)}

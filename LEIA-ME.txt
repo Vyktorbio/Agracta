@@ -1,3 +1,17 @@
+AGRACTA — USO NO NAVEGADOR: NOTA, QUADRA E EDITOR COM O MESMO DESENHO (CANDIDATA)     12/12/2026
+
+O QUE MUDOU
+- Nota de campo: editar abre o MESMO formulario de criar (antes abria um cartao no meio da tela, com outro desenho e sem a foto). Na edicao a foto atual aparece e pode ser trocada ou removida.
+- Modo observacao: o aviso "Toque no mapa onde esta a observacao" ficava por cima do formulario e cobria o campo da foto. Agora some enquanto o formulario esta aberto.
+- Voltar do Android: com a nota aberta sem mudancas, fecha sem perguntar. Medindo area com o GPS registrando o contorno, pergunta antes de parar (um voltar sem querer encerrava a caminhada).
+- Editar quadra com o desenho da nota: X no canto, rotulos e botoes em letra normal (estavam em maiusculas). O cartao da cultura aparecia branco no tema escuro (regra do tema claro valendo nos dois).
+- Ficha da quadra: "Planilha" e "+ Adicionar" em letra normal, como os outros botoes da ficha.
+- Editor de aplicacao/avaliacao: o tracinho antes do titulo da secao caia na linha de base e parecia um "_". A hora da leitura com o botao "agora" passava da borda da tela no celular.
+
+VERIFICADO
+- Usado no navegador (412 px): criar nota com foto, voltar com texto digitado (pergunta), editar com a foto, remover e por de novo; GPS sem sinal e voltando na medicao; telas de quadra, ficha, aplicacao e avaliacao lado a lado.
+- tests/test_uso_nota_quadra.js (14 verificacoes), suite completa.
+
 AGRACTA — RECHECAGEM DO CLAUDE DUET COM O APP RODANDO (CANDIDATA)     12/12/2026
 REVISAO DE CODIGO (CLAUDE DUET), DEPOIS DOS 4 LOTES
 

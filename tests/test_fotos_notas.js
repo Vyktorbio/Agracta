@@ -67,7 +67,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
   ctx.window=ctx;ctx.ensureNotas=function(){};
   vm.createContext(ctx); require("./_agora_ts.js")(vm, ctx);
   ['_fotosNotasStore','_fotoNota','_nomeFotoNota','_fotoNotaGuardar','_fotosNotasVerificar','saveNoteForm'].forEach(f=>vm.runInContext(pega(f),ctx));
-  vm.runInContext("var _FOTO_NOTA={}, _fotosNotasPronto=false, _fotosNotasRodando=false, _fotosNotasBanco=null;",ctx);
+  vm.runInContext("var _editNoteId=null, _FOTO_NOTA={}, _fotosNotasPronto=false, _fotosNotasRodando=false, _fotosNotasBanco=null;",ctx);
 
   ctx.saveNoteForm();await espera();
   const nova=ctx.NOTAS_CAMPO[0];

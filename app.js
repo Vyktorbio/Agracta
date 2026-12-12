@@ -5579,13 +5579,31 @@ function _notaSelect(id,lista,grupos){
   var corpo=grupos?grupos.map(function(g){ return g.grupo?'<optgroup label="'+esc(g.grupo)+'">'+g.opcoes.map(opt).join('')+'</optgroup>':g.opcoes.map(opt).join(''); }).join(''):lista.map(opt).join('');
   return '<select id="'+id+'" class="e-inp" required style="background:var(--gp-s2,#060a06);color:var(--gp-text-2,#ddd);border:1px solid var(--gp-line,#1e2e1e);">'+corpo+'</select>';
 }
-function openNoteModal(lat, lng){
-  _tempPhotoBase64=null;
+/* Criar e editar usam ESTE formulário (antes a edição abria outro, num
+   cartão no meio da tela, com outro desenho e sem a foto). Com noteId, abre
+   preenchido com a nota; a foto atual aparece e pode ser trocada ou removida. */
+var _editNoteId=null, _notaFotoRemovida=false, _notaOriginal='';
+function _notaValores(){
+  function v(id){ var e=document.getElementById(id); return e?String(e.value||''):''; }
+  return JSON.stringify([v('noteTitle'),v('noteCategory'),v('noteSeverity'),v('noteRecommendation'),v('noteDescription'),!!_tempPhotoBase64,_notaFotoRemovida]);
+}
+/* Há algo para perder se fechar agora? (o voltar do Android pergunta) */
+function notaMudou(){
+  var ovl=document.getElementById('noteOvl'); if(!ovl||ovl.style.display==='none') return false;
+  return _notaValores()!==_notaOriginal;
+}
+function openNoteModal(lat, lng, noteId){
+  _tempPhotoBase64=null; _notaFotoRemovida=false;
+  var nEd=null;
+  if(noteId){ ensureNotas(); nEd=NOTAS_CAMPO.find(function(x){ return x&&x.id===noteId; })||null; if(!nEd) return; lat=nEd.lat; lng=nEd.lng; }
+  _editNoteId=nEd?nEd.id:null;
   _currentNoteCoords={lat:lat, lng:lng};
-  var qid=findQuadraContaining(lat, lng);
+  var qid=nEd?(nEd.quadraId||null):findQuadraContaining(lat, lng);
+  /* O aviso "Toque no mapa…" ficava por cima do formulário, cobrindo a foto. */
+  try{ var _sb=document.getElementById('scoutingBanner'); if(_sb) _sb.style.display='none'; }catch(e){}
   
   var h='<button class="panel-x-tr" onclick="closeNoteModal()" aria-label="Fechar" title="Fechar">✕</button>'+
-        '<div class="edit-title">Nova nota de campo</div>'+
+        '<div class="edit-title">'+(nEd?'Editar nota de campo':'Nova nota de campo')+'</div>'+
         '<div class="edit-subtitle">'+lat.toFixed(6)+', '+lng.toFixed(6)+(qid?' &middot; Quadra: '+esc(quadraNome(qid)):'')+'</div>';
         
   h+='<form id="noteForm" onsubmit="saveNoteForm(event)">'+
@@ -5615,13 +5633,27 @@ function openNoteModal(lat, lng){
      '</form>';
      
   var _np=document.getElementById("notePnl"); _np.style.position="relative"; _np.innerHTML=h;
+  if(nEd){
+    var _put=function(id,v){ var e=document.getElementById(id); if(e) e.value=v; };
+    _put('noteTitle',nEd.titulo||''); _put('noteCategory',nEd.categoria||'outro'); _put('noteSeverity',nEd.severidade||'baixa');
+    _put('noteRecommendation',nEd.recomendacao||'monitorar'); _put('noteDescription',nEd.descricao||'');
+    var _f=_fotoNota(nEd);
+    if(_f){
+      var _pc=document.getElementById('notePhotoPreviewContainer'), _pi=document.getElementById('notePhotoPreview'), _st=document.getElementById('notePhotoStatus');
+      if(_pi) _pi.src=_f; if(_pc) _pc.style.display='block'; if(_st) _st.textContent='Foto atual · escolha outra para trocar';
+    }else if(nEd.fotoLocal){
+      var _st2=document.getElementById('notePhotoStatus'); if(_st2) _st2.textContent='A foto desta nota está em outro aparelho · escolha uma para pôr aqui';
+    }
+  }
+  _notaOriginal=_notaValores();
   document.getElementById("noteOvl").style.display="flex";
 }
 
 function closeNoteModal(){
   document.getElementById("noteOvl").style.display="none";
   _currentNoteCoords=null;
-  _tempPhotoBase64=null;
+  _tempPhotoBase64=null; _notaFotoRemovida=false; _editNoteId=null;
+  try{ var _sb=document.getElementById('scoutingBanner'); if(_sb && typeof scoutingModeActive!=='undefined' && scoutingModeActive) _sb.style.display=''; }catch(e){}
 }
 
 function handleNotePhoto(event){
@@ -5650,7 +5682,7 @@ function handleNotePhoto(event){
 }
 
 function removeNotePhoto(){
-  _tempPhotoBase64=null;
+  _tempPhotoBase64=null; _notaFotoRemovida=true;
   var statusSpan=document.getElementById('notePhotoStatus');
   if(statusSpan) statusSpan.textContent='Nenhuma foto anexada';
   
@@ -5708,6 +5740,7 @@ function saveNoteForm(event){
   }
   
   ensureNotas();
+  if(_editNoteId){ _salvarNotaEditada(title,category,severity,recommendation,description); return; }
   var qid=findQuadraContaining(_currentNoteCoords.lat, _currentNoteCoords.lng);
   
   var foto=_tempPhotoBase64;
@@ -5920,20 +5953,29 @@ function editarNota(noteId){
   ensureNotas();
   var n=NOTAS_CAMPO.find(function(x){ return x&&x.id===noteId; }); if(!n) return;
   try{ _map.closePopup(); }catch(e){}
-  _formulario({titulo:'Editar nota de campo', ok:'Salvar',
-    campos:[{id:'titulo', rotulo:NOTA_CAMPOS.titulo, obrigatorio:true, valor:n.titulo},
-            {id:'categoria', rotulo:NOTA_CAMPOS.categoria, tipo:'select', obrigatorio:true, valor:n.categoria||'outro', opcoes:_notaCategoriasPlanas()},
-            {id:'severidade', rotulo:NOTA_CAMPOS.severidade, tipo:'select', obrigatorio:true, valor:n.severidade||'baixa', opcoes:NOTA_SEVERIDADES},
-            {id:'recomendacao', rotulo:NOTA_CAMPOS.recomendacao, tipo:'select', obrigatorio:true, valor:n.recomendacao||'monitorar', opcoes:NOTA_ACOES},
-            {id:'descricao', rotulo:NOTA_CAMPOS.descricao, tipo:'textarea', valor:n.descricao||''}]},
-    function(v){
-      n.titulo=v.titulo; n.categoria=v.categoria; n.severidade=v.severidade; n.recomendacao=v.recomendacao; n.descricao=v.descricao;
-      n.editadoEm=new Date().toISOString(); n.editadoPor=(typeof _currentUserName==='function'?(_currentUserName()||''):''); n._ts=_agoraTS();
-      saveNotas(); renderNotas(true);
-      try{ var _to=document.getElementById('todayOvl'); if(_to&&_to.classList.contains('open')) renderToday(); }catch(e){}
-      _stxToast('✓ Nota atualizada');
-      return '';
-    });
+  openNoteModal(n.lat, n.lng, n.id);
+}
+function _salvarNotaEditada(title,category,severity,recommendation,description){
+  var n=NOTAS_CAMPO.find(function(x){ return x&&x.id===_editNoteId; });
+  if(!n){ closeNoteModal(); return; }
+  var foto=_tempPhotoBase64, tirar=_notaFotoRemovida&&!foto;
+  function concluir(){
+    n.titulo=title; n.categoria=category; n.severidade=severity; n.recomendacao=recommendation; n.descricao=description;
+    n.editadoEm=new Date().toISOString(); n.editadoPor=(typeof _currentUserName==='function'?(_currentUserName()||''):''); n._ts=_agoraTS();
+    if(tirar){
+      delete n.fotoLocal; delete n.foto; delete _FOTO_NOTA[n.id];
+      try{ var st=_fotosNotasStore(); if(st) st.apagar(n.id).catch(function(){}); }catch(e){}
+    }
+    saveNotas(); closeNoteModal(); renderNotas(true);
+    try{ var _to=document.getElementById('todayOvl'); if(_to&&_to.classList.contains('open')) renderToday(); }catch(e){}
+    _stxToast(tirar?'✓ Nota atualizada · foto removida':(foto?'✓ Nota atualizada · foto guardada neste aparelho':'✓ Nota atualizada'));
+  }
+  if(!foto){ concluir(); return; }
+  _fotoNotaGuardar(n, foto).then(function(meta){ n.fotoLocal=meta; delete n.foto; concluir(); }, function(err){
+    var cheio=err && err.name==='QuotaExceededError';
+    alert('A foto não pôde ser guardada neste aparelho'+(cheio?' — não há espaço livre':' ('+((err&&err.message)||'erro desconhecido')+')')+
+      '.\n\nA nota ainda não foi atualizada. Libere espaço ou remova a foto e salve de novo.');
+  });
 }
 /* Notas que pedem "Aplicar tratamento" e ainda estão abertas são trabalho:
    entram no Hoje. Antes só existiam no mapa. */
@@ -7753,7 +7795,7 @@ function showD(id){
   var _fim=_todos.filter(function(x){ return typeof estudoFinalizado==='function'&&estudoFinalizado(x); });
   var _vivos=_todos.filter(function(x){ return _fim.indexOf(x)<0; });
 
-  h+='<div class="studies-wrap"><div class="studies-head"><div class="studies-title">ESTUDOS ('+_vivos.length+')</div><span class="studies-adds"><button class="studies-add" onclick="openImportProtocolo(\''+id+'\')" title="Criar o estudo a partir das células copiadas de uma planilha de protocolo">PLANILHA</button><button class="studies-add" onclick="openStudyEdit(\''+id+'\',null)">+ ADICIONAR</button></span></div>';
+  h+='<div class="studies-wrap"><div class="studies-head"><div class="studies-title">ESTUDOS ('+_vivos.length+')</div><span class="studies-adds"><button class="studies-add" onclick="openImportProtocolo(\''+id+'\')" title="Criar o estudo a partir das células copiadas de uma planilha de protocolo">Planilha</button><button class="studies-add" onclick="openStudyEdit(\''+id+'\',null)">+ Adicionar</button></span></div>';
 
   if(!_todos.length){
     h+='<div class="q-noest" style="font-size:10px;text-align:center;padding:14px;font-style:italic;border-radius:6px">Nenhum estudo cadastrado '+(isQuadraLab(id)?'neste laboratório':'nesta quadra')+'</div>';
@@ -7895,19 +7937,22 @@ function openE(id){
      n\u00e3o existem aqui \u2014 pedir isso \u00e9 o que fazia a tela parecer de outro app. */
   var _lab=isQuadraLab(id);
   document.getElementById("ePnl").innerHTML=
-    '<div class="edit-title">'+(_lab?'EDITAR LABORAT\u00d3RIO':'EDITAR QUADRA')+'</div>'+dl+
-    '<label class="e-lbl">'+(_lab?'NOME DO LABORAT\u00d3RIO':'NOME DA QUADRA')+'</label><input id="eqnome" class="e-inp" value="'+esc(quadraNome(id))+'" placeholder="'+(_lab?'Ex.: Lab. Entomologia':'Ex.: A1')+'" autocomplete="off">'+
-    '<label class="e-lbl">LOCAL</label><select id="eqloc" class="e-inp">'+locOpts+'</select>'+
+    /* Mesmo desenho da nota de campo: ✕ no canto, rótulos e botões em letra normal. */
+    '<button class="panel-x-tr" onclick="closeEdit()" aria-label="Fechar" title="Fechar">\u2715</button>'+
+    '<div class="edit-title">'+(_lab?'Editar laborat\u00f3rio':'Editar quadra')+'</div>'+dl+
+    '<label class="e-lbl">'+(_lab?'Nome do laborat\u00f3rio':'Nome da quadra')+'</label><input id="eqnome" class="e-inp" value="'+esc(quadraNome(id))+'" placeholder="'+(_lab?'Ex.: Lab. Entomologia':'Ex.: A1')+'" autocomplete="off">'+
+    '<label class="e-lbl">Local</label><select id="eqloc" class="e-inp">'+locOpts+'</select>'+
     (_lab
-      ? '<label class="e-lbl">ESPECIALIDADE</label><select id="eqlabtipo" class="e-inp">'+
+      ? '<label class="e-lbl">Especialidade</label><select id="eqlabtipo" class="e-inp">'+
           LAB_TIPOS.map(function(t){ return '<option value="'+t+'"'+(quadraLabTipo(id)===t?' selected':'')+'>'+t+'</option>'; }).join('')+
         '</select>'
-      : '<label class="e-lbl">CULTURAS</label><div id="ecRows"></div>'+
+      : '<label class="e-lbl">Culturas</label><div id="ecRows"></div>'+
         '<button type="button" class="e-add-cult" onclick="ecAddRow()">+ Adicionar cultura</button>'+
-        '<label class="e-lbl">\u00c1REA (HA)'+(_medHa!=null?' <span style="color:var(--gp-text-3,#8aa88a);font-weight:400">\u00b7 medida do mapa: '+_medHa.toFixed(2).replace('.',',')+'</span>':'')+'</label><input id="ea" class="e-inp" value="'+(_medHa!=null?_medHa.toFixed(2).replace('.',','):(d.area!=null?String(d.area).replace('.',','):""))+'" placeholder="'+(_medHa!=null?_medHa.toFixed(2).replace('.',','):"1,0")+'" type="text" inputmode="decimal">'
+        '<label class="e-lbl">\u00c1rea (ha)'+(_medHa!=null?' <span style="color:var(--gp-text-3,#8aa88a);font-weight:400">\u00b7 medida do mapa: '+_medHa.toFixed(2).replace('.',',')+'</span>':'')+'</label><input id="ea" class="e-inp" value="'+(_medHa!=null?_medHa.toFixed(2).replace('.',','):(d.area!=null?String(d.area).replace('.',','):""))+'" placeholder="'+(_medHa!=null?_medHa.toFixed(2).replace('.',','):"1,0")+'" type="text" inputmode="decimal">'
     )+
-    '<div class="e-btns"><button class="e-btn e-save" onclick="saveE()">SALVAR</button><button class="e-btn e-cancel" onclick="closeEdit()">CANCELAR</button></div>'+
-    '<button type="button" class="e-btn-del" onclick="deleteQuadraFromEdit()">'+(_lab?'EXCLUIR LABORAT\u00d3RIO':'EXCLUIR QUADRA')+'</button>';
+    '<div class="e-btns"><button class="e-btn e-save" onclick="saveE()">Salvar</button><button class="e-btn e-cancel" onclick="closeEdit()">Cancelar</button></div>'+
+    '<button type="button" class="e-btn-del" onclick="deleteQuadraFromEdit()">'+(_lab?'Excluir laborat\u00f3rio':'Excluir quadra')+'</button>';
+  document.getElementById("ePnl").style.position="relative";
   if(!_lab) renderEcRows();
   document.getElementById("eOvl").classList.add("open");
 }
@@ -21381,8 +21426,9 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   /* A hora da LEITURA é dado de bancada: 24 e 26 HAT são leituras diferentes, e
      o carimbo do clima também sai por ela. O botão evita digitar no meio do
      ensaio; salvar uma leitura de hoje sem hora preenche sozinho (ver saveAvaliacao). */
-  h+='<div class="se-field"><label>Hora <span style="opacity:.6">da leitura</span></label>'+
-     '<div style="display:flex;gap:6px"><input type="time" id="vHora" value="'+esc(av.hora||'')+'" style="flex:1">'+
+  /* min-width: no celular a hora + "agora" não cabiam no terço da linha e o botão saía da tela */
+  h+='<div class="se-field" style="min-width:170px"><label>Hora <span style="opacity:.6">da leitura</span></label>'+
+     '<div style="display:flex;gap:6px"><input type="time" id="vHora" value="'+esc(av.hora||'')+'" style="flex:1;min-width:0">'+
      '<button type="button" class="btn-sm" onclick="_avHoraAgora()" title="Carimbar a hora deste momento">agora</button></div></div>';
   h+='</div>';
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Deixe em branco e o momento sai da data, como sempre. Preencha quando houver mais de uma leitura no MESMO dia (ex.: knockdown a 1, 2, 4 e 24 HAT) — sem isto o app guarda só a primeira.</div>';
