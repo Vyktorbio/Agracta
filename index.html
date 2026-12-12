@@ -15,7 +15,7 @@
 <script>(function(){try{var n=navigator,ios=/iP(hone|od|ad)/.test(n.userAgent||'')||(n.platform==='MacIntel'&&n.maxTouchPoints>1);if(!ios)return;document.documentElement.classList.add('ios');var m=document.querySelector('meta[name="viewport"]');if(m&&!/maximum-scale/.test(m.content))m.content+=', maximum-scale=1';}catch(e){}})();</script>
 <title>Agracta</title>
 <script src="runtime-status.js?v=4"></script>
-<link rel="stylesheet" href="styles.css?v=54">
+<link rel="stylesheet" href="styles.css?v=55">
 <link rel="stylesheet" href="integracoes.css?v=7">
 <link rel="stylesheet" href="estudo-pagina.css?v=18">
 <link rel="stylesheet" href="croqui-parcelas.css?v=7">
@@ -91,8 +91,8 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 
 <div id="scoutingBanner" style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:1000;background:var(--surface, rgba(20,30,20,0.96));border:1px solid var(--accent, #37d684);border-radius:999px;padding:7px 8px 7px 16px;box-shadow:var(--shadow, 0 6px 20px rgba(0,0,0,0.5));display:none;align-items:center;gap:10px;font:600 12px system-ui,sans-serif;color:var(--text, #fff);max-width:94vw;white-space:nowrap;">
   <span style="overflow:hidden;text-overflow:ellipsis;">Toque no mapa onde está a observação</span>
-  <button onclick="scoutingUseGPS()" style="background:var(--accent-soft, #1e3a1e);color:var(--accent, #8c8);border:1px solid var(--accent, #3a5a3a);padding:5px 11px;border-radius:999px;cursor:pointer;font-weight:700;">GPS</button>
-  <button onclick="toggleScoutingMode(false)" aria-label="Sair do modo observação" title="Sair" style="background:rgba(215,90,78,.14);color:var(--danger, #f88);border:1px solid var(--danger, #5a3a3a);width:28px;height:28px;border-radius:50%;cursor:pointer;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;flex:0 0 auto;">✕</button>
+  <button onclick="scoutingUseGPS()" style="background:var(--accent-soft, #1e3a1e);color:var(--accent, #8c8);border:1px solid var(--accent, #3a5a3a);padding:5px 14px;min-width:44px;min-height:44px;border-radius:999px;cursor:pointer;font-weight:700;">GPS</button>
+  <button onclick="toggleScoutingMode(false)" aria-label="Sair do modo observação" title="Sair" style="background:rgba(215,90,78,.14);color:var(--danger, #f88);border:1px solid var(--danger, #5a3a3a);width:44px;height:44px;border-radius:50%;cursor:pointer;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;flex:0 0 auto;">✕</button>
 </div>
 
 <!-- NOVOS PAINÉIS v2 -->
@@ -176,7 +176,7 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 <script src="vendor/biocalc-lab-core.js?v=5"></script>
 <script>window.LF=window.L;/* Leaflet alias: o app reusa 'L' para rótulos */</script>
 <script src="alvos-catalogo.js?v=2"></script>
-<script src="app.js?v=270"></script>
+<script src="app.js?v=271"></script>
 <script src="aplicacoes-recolhiveis.js?v=2"></script>
 <link rel="stylesheet" href="protocolo-vivo.css?v=1">
 <link rel="stylesheet" href="protocolo-avaliacoes.css?v=2">
@@ -197,13 +197,14 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="firebase-sync.js?v=39"></script>
+<script src="firebase-sync.js?v=40"></script>
 <script src="p2p-sync.js?v=5"></script>
 <!-- Camadas de 2027: controle de horário de acesso e a nova casca de uso
      (gaveta única + faixa de datas). Carregam por último e sobrepõem o legado. -->
 <script src="acesso-horario.js?v=9"></script>
 <script src="papeis-app.js?v=5"></script>
 <script src="ui-campo.js?v=32"></script>
+<script src="voltar.js?v=1"></script>
 <script src="vendor/satelites-core.js?v=2"></script>
 <script src="satelites.js?v=5"></script>
 <script src="integracoes.js?v=23"></script>

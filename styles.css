@@ -357,6 +357,8 @@ html.light .clima-chip .cc-src.sat{color:#2f6098;border-color:rgba(47,96,152,.28
 .gr-x:hover{color:var(--danger,#e0566b)}
 /* ✕ padrão no canto superior direito de qualquer painel/modal */
 .panel-x-tr{position:absolute;top:10px;right:10px;z-index:6;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;padding:0;transition:color .15s,border-color .15s,background .15s}
+/* Alvo de toque de 44 px (luva, sol, celular numa mão) sem crescer o desenho do ✕. */
+.panel-x-tr::before{content:'';position:absolute;inset:-7px;border-radius:50%}
 .gr-hint{font-size:11px;line-height:1.45;margin-bottom:9px}
 .gr-hint b{font-weight:600}
 .gr-op{display:flex;align-items:center;gap:8px;font-size:11px;margin-bottom:10px}

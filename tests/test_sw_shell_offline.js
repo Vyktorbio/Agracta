@@ -24,15 +24,16 @@ function carregarSW(addAll=()=>Promise.resolve()){
     keys:()=>Promise.resolve([]), delete:()=>Promise.resolve(true)
   };
   let proxima=null;
-  const ctx={URL,Promise,console,caches,
+  const ctx={URL,Promise,console,caches,setTimeout,clearTimeout,
     Request:class extends Request{constructor(url,options){super(new URL(url,"https://agracta.test/"),options);}},
-    fetch:()=>proxima?Promise.resolve(proxima):Promise.reject(new Error('sem rede')),
+    fetch:()=>proxima==='pendurada'?new Promise(()=>{}):proxima?Promise.resolve(proxima):Promise.reject(new Error('sem rede')),
     self:{addEventListener:(k,f)=>{ouvintes[k]=f;},skipWaiting:()=>Promise.resolve(),
           clients:{claim:()=>Promise.resolve()},registration:{scope:'https://agracta.test/'}}};
   ctx.self.caches=caches; ctx.globalThis=ctx;
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync('sw.js','utf8'),ctx);
   return {
+    ctx,
     guardado,
     instalar(){ let pronto; ouvintes.install({waitUntil:p=>{pronto=p;}}); return pronto; },
     rede(resp){ proxima=resp; },
@@ -85,6 +86,15 @@ function resposta(corpo,o){ o=o||{};
   });
   await assert.rejects(atualizar.instalar(),/redirecionamento durante o download/);
   await carregarSW().instalar();
+
+  /* Sinal fraco: a rede não responde nem falha. Com shell guardado, ele abre
+     no prazo, em vez de a tela ficar branca. */
+  const lento=carregarSW();
+  lento.rede(resposta('APP')); await lento.navegar('/');
+  lento.ctx.PRAZO_REDE_MS=30;
+  lento.rede('pendurada');
+  const t0=Date.now(), r=await lento.navegar('/');
+  ck(r&&r.corpo==='APP'&&Date.now()-t0<2000,'rede pendurada: o shell guardado abre no prazo');
 
   if(f){ console.log('\n'+f+' falha(s).'); process.exitCode=1; }
   else console.log('Shell offline: só o app entra; 404, portal cativo e outras páginas ficam de fora.');
