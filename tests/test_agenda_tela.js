@@ -74,7 +74,7 @@ function montar(opts){
    'toggleAgenda','_agModo','agSetModo','agCalItens','_agCalRotulo','_agRelativo','_agAcoesHtml','_agItemHtml','_agFeitoHtml',
    '_agCalItemHtml','renderAgenda','_agListaHtml','_agMesHtml','_agDiaConta','_agDetalheHtml','agMes','agMesHoje','agDia',
    'abrirAgendaNoDia','closeAgendaAndOpen','openToday','closeToday','renderToday','hojeAbrirDia','_hojeClimaHtml',
-   '_hojeGuiaParcela','renderTodayCard','goToStudy','quickRegisterAvaliacao','quickRegisterAplicacao','updateTodayBadge'
+   '_hojeGuiaParcela','renderTodayCard','_acompCore','_agAcompHtml','agAbrirAcomp','goToStudy','quickRegisterAvaliacao','quickRegisterAplicacao','updateTodayBadge'
   ].forEach(n=>w.eval(pega(n)));
   w.AGRACTA_TIME_ZONE='America/Sao_Paulo';
   w.curV=null; w.curSid=null;

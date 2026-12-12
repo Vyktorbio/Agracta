@@ -552,6 +552,7 @@ html:not(.light) .top-bar{
 .agc-pt{display:inline-block;flex:none;width:6px;height:6px;border-radius:50%;background:var(--gp-text-3,#666a73)}
 .agc-pt.apl{background:var(--ag-warn,#d97706)}
 .agc-pt.av{background:var(--ag-info,#2563eb)}
+.agc-pt.acomp{background:var(--ag-ok,#15803d)} /* visita semanal de BBCH da quadra */
 .agc-pt.atrasado{background:var(--ag-err,#dc2626)}
 
 .agc-leg{

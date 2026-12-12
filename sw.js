@@ -2,7 +2,7 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v422';
+var CACHE = 'agracta-app-v423';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
   './runtime-status.js?v=4',
@@ -15,7 +15,7 @@ var ASSETS = [
   './croqui-parcelas.js?v=12', './mapa-medir.js?v=5', './notas-local.js?v=6', './croqui-livre.js?v=5', './mapa-inicio.js?v=8', './cores-padrao.css?v=5', './agracta-visual.css?v=7', './croqui-parcelas.css?v=7',
   './profundidade.css?v=5',
   './aplicacoes-recolhiveis.js?v=2', './protocolo-vivo.css?v=1',
-  './estudo-figuras.js?v=2', './estudo-pagina.js?v=37', './estudo-pagina.css?v=18',
+  './estudo-figuras.js?v=2', './estudo-pagina.js?v=38', './estudo-pagina.css?v=18',
   /* Vista do campo em 3D: carregada sob demanda pelo estudo-pagina.js, nunca
      no index.html. Fica no pre-cache para abrir offline sem pesar o arranque.
      Sem aspas neste comentario: o portao le strings entre aspas como se fossem
@@ -24,18 +24,18 @@ var ASSETS = [
   './vendor/drone-core.js?v=2', './calculadora-drone.js?v=4',
   './', './index.html',
   './integracoes.css?v=7', './integracoes.js?v=23', './integracoes-fontes.js?v=5', './integracoes-clientes.js?v=3',
-  './vendor/avaliacao-core.js?v=5', './vendor/pendencias-core.js?v=2', './vendor/agenda-core.js?v=2', './vendor/conhecimento-core.js?v=2', './vendor/mascara-core.js?v=5', './vendor/croqui-campo-core.js?v=4', './vendor/fontes-core.js?v=1', './vendor/portal-core.js?v=1',
+  './vendor/avaliacao-core.js?v=5', './vendor/pendencias-core.js?v=2', './vendor/agenda-core.js?v=3', './vendor/conhecimento-core.js?v=2', './vendor/mascara-core.js?v=5', './vendor/croqui-campo-core.js?v=4', './vendor/fontes-core.js?v=1', './vendor/portal-core.js?v=1',
   './cliente.html', './cliente.js?v=3',
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
-  './styles.css?v=52', './theme-2026.css?v=17', './ui-campo.css?v=19', './app.js?v=262',
+  './styles.css?v=53', './theme-2026.css?v=17', './ui-campo.css?v=20', './app.js?v=263',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=5',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './eventos-app.js?v=5', './trilha-formal.js?v=4',
   './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=3',
   './vendor/leaflet.js', './vendor/leaflet.css',
   './vendor/leaflet-rotate.js',
   './vendor/Leaflet.ImageOverlay.Rotated.js',
-  './vendor/quadras-default.js?v=2', './vendor/biocalc-campo-core.js?v=9', './vendor/aplicacao-core.js?v=2', './vendor/nutricao-core.js', './vendor/concordancia-core.js', './vendor/dose-core.js?v=7', './vendor/consumo-core.js', './vendor/protocolo-core.js?v=2', './vendor/protocolo-vivo-core.js?v=2', './vendor/versoes-core.js?v=3', './vendor/campo-inteligente-core.js?v=2', './campo-inteligente.js?v=3', './vendor/fotos-notas-core.js?v=1', './vendor/arena-core.js?v=3', './vendor/bioensaio-core.js?v=4', './vendor/armazenamento-core.js?v=2', './vendor/agrofit-core.js?v=2', './vendor/ativos-en-core.js?v=1', './vendor/bbch-core.js?v=2', './vendor/janela-core.js?v=1', './vendor/historico-core.js?v=1', './data/agrofit.json?v=2', './data/agrofit-culturas.json?v=2', './vendor/biocalc-lab-core.js?v=5', './vendor/xlsx.full.min.js', './vendor/jszip.min.js',
+  './vendor/quadras-default.js?v=2', './vendor/biocalc-campo-core.js?v=9', './vendor/aplicacao-core.js?v=2', './vendor/nutricao-core.js', './vendor/concordancia-core.js', './vendor/dose-core.js?v=7', './vendor/consumo-core.js', './vendor/protocolo-core.js?v=2', './vendor/protocolo-vivo-core.js?v=2', './vendor/versoes-core.js?v=3', './vendor/campo-inteligente-core.js?v=2', './campo-inteligente.js?v=3', './vendor/fotos-notas-core.js?v=1', './vendor/arena-core.js?v=3', './vendor/bioensaio-core.js?v=4', './vendor/armazenamento-core.js?v=2', './vendor/agrofit-core.js?v=2', './vendor/ativos-en-core.js?v=1', './vendor/bbch-core.js?v=2', './vendor/janela-core.js?v=1', './vendor/acompanhamento-core.js?v=1', './vendor/historico-core.js?v=1', './data/agrofit.json?v=2', './data/agrofit-culturas.json?v=2', './vendor/biocalc-lab-core.js?v=5', './vendor/xlsx.full.min.js', './vendor/jszip.min.js',
   './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js',
   './vendor/firebase-firestore-compat.js', './firebase-config.js', './firebase-sync.js?v=37',
   './acesso-horario.js?v=8', './vendor/papeis-core.js?v=1', './papeis-app.js?v=5', './ui-campo.js?v=32', './alvos-catalogo.js?v=2',

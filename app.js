@@ -186,6 +186,162 @@ function gS(c,dap){
   return t[t.length-1];
 }
 function gC(c){return CC[c]||CC._}
+/* ===== ACOMPANHAMENTO DA CULTURA (BBCH observado na quadra) ==================
+   O estádio da quadra era só gS(cultura, DAP): a tabela. Com o acompanhamento
+   ligado, alguém da equipe anota o BBCH uma vez por semana e o OBSERVADO passa a
+   valer no mapa, no selo, na faixa de fenologia e no BBCH sugerido dos estudos.
+   A conta (observado → projetado) mora em vendor/acompanhamento-core.js. */
+function _acompCore(){ return (typeof window!=='undefined'&&window.AcompanhamentoCore)||(typeof globalThis!=='undefined'&&globalThis.AcompanhamentoCore)||null; }
+function _plantioIsoQ(p){ var d=pD(p); return d&&!isNaN(d)?fDIso(d):''; }
+function estadioQuadra(qid, isoD, cultura, plantio){
+  var d=(typeof data!=='undefined'&&data[qid])||{};
+  if(cultura==null) cultura=d.cultura; if(plantio==null) plantio=d.plantio;
+  var pIso=_plantioIsoQ(plantio), dIso=isoD||todayISO();
+  var dap=pIso?daysBetween(pD(pIso),pD(dIso)):null;
+  var base=gS(cultura,dap); base=Object.assign({fonte:'tabela',dap:dap},base);
+  var A=_acompCore();
+  if(!A||!d.acomp||!pIso||dap==null||dap<0) return base;
+  var e=A.estadoEm(FEN[cultura]||FEN._, d.acomp, cultura, pIso, dIso);
+  if(!e||e.fonte==='tabela'||e.cod==null) return base;
+  return {s:e.s, l:e.l||base.l, c:e.c||base.c, m:base.m, fonte:e.fonte, reg:e.reg, desvio:e.desvio, dap:dap};
+}
+function acompDaQuadra(qid){ var d=(typeof data!=='undefined'&&data[qid])||{}; return d.acomp||null; }
+function acompAtivo(qid){
+  var a=acompDaQuadra(qid);
+  return !!(a&&a.ativo) && !(typeof isQuadraLab==='function'&&isQuadraLab(qid));
+}
+function acompProximaVisita(qid){
+  var d=data[qid]||{}, A=_acompCore();
+  if(!A||!acompAtivo(qid)) return null;
+  return A.proximaVisita(d.acomp, d.cultura, _plantioIsoQ(d.plantio), todayISO());
+}
+function _acompSet(qid, fn){
+  if(!data[qid]) return;
+  var a=data[qid].acomp||{ativo:false, freqDias:7, registros:[]};
+  if(!a.registros) a.registros=[];
+  fn(a);
+  data[qid].acomp=a; data[qid]._ts=Date.now();
+  try{ save(); }catch(e){}
+}
+function acompLigar(qid, ligado){
+  _acompSet(qid,function(a){ a.ativo=!!ligado; a.freqDias=a.freqDias||7; a.cfgTs=Date.now(); });
+  try{ if(typeof _stxToast==='function') _stxToast(ligado?'Acompanhamento ligado: visita a cada 7 dias':'Acompanhamento desligado (os registros ficam guardados)'); }catch(e){}
+  try{ if(typeof updateAgendaBadge==='function') updateAgendaBadge(); }catch(e){}
+  if(curV===qid) showD(qid);
+}
+var _acompForm=null; /* qid com o formulário aberto */
+function acompAbrirRegistro(qid){ _acompForm=qid; if(curV!==qid){ curV=qid; } showD(qid);
+  setTimeout(function(){ var el=document.getElementById('acompBBCH'); if(el){ try{ el.scrollIntoView({block:'center'}); }catch(e){} el.focus(); } },60); }
+function acompCancelar(){ var q=_acompForm; _acompForm=null; if(q&&curV===q) showD(q); }
+function acompSalvar(qid){
+  var d=data[qid]; if(!d) return;
+  var dt=(document.getElementById('acompData')||{}).value||todayISO();
+  var bb=(document.getElementById('acompBBCH')||{}).value||'';
+  var nota=String((document.getElementById('acompNota')||{}).value||'').trim();
+  if(!bb){ alert('Escolha o estádio BBCH que você viu na quadra.'); return; }
+  if(dt>todayISO()){ alert('A data da visita não pode ser depois de hoje.'); return; }
+  var pIso=_plantioIsoQ(d.plantio);
+  if(pIso && dt<pIso){ alert('A data da visita é antes do plantio ('+isoToBR(pIso)+').'); return; }
+  var agora=Date.now();
+  var reg={ id:'acp'+agora.toString(36)+Math.random().toString(36).slice(2,6), data:dt, bbch:bb, nota:nota,
+    cultura:d.cultura||'', plantio:pIso,
+    user:(typeof _currentUserName==='function'?(_currentUserName()||'Não identificado'):'Não identificado'),
+    ts:agora, _ts:agora, iso:new Date(agora).toISOString(), app:(typeof APP_VER!=='undefined'?APP_VER:null) };
+  _acompSet(qid,function(a){ a.registros.push(reg); });
+  _acompForm=null;
+  try{ if(typeof _stxToast==='function') _stxToast('BBCH '+bb+' registrado em '+quadraNome(qid)); }catch(e){}
+  try{ if(typeof updateAgendaBadge==='function') updateAgendaBadge(); }catch(e){}
+  try{ if(typeof render==='function') render(); }catch(e){}
+  showD(qid);
+}
+function acompRemover(qid, rid){
+  var a=acompDaQuadra(qid); if(!a) return;
+  var r=(a.registros||[]).find(function(x){ return x.id===rid; }); if(!r) return;
+  if(!confirm('Remover o registro de BBCH '+r.bbch+' de '+isoToBR(r.data)+'?\nEle sai da conta do estádio, mas fica guardado como removido.')) return;
+  _acompSet(qid,function(){ var agora=Date.now();
+    r.removido={em:new Date(agora).toISOString(), por:(typeof _currentUserName==='function'?(_currentUserName()||'Não identificado'):'Não identificado')};
+    r._ts=agora; });
+  try{ if(typeof updateAgendaBadge==='function') updateAgendaBadge(); }catch(e){}
+  showD(qid);
+}
+/* Rótulo do estádio para o painel: "observado em 10/12", "projetado do campo
+   (visto 61 em 10/12)" ou "pela tabela (dias desde o plantio)". */
+function _acompFonteTexto(st){
+  if(!st||!st.fonte||st.fonte==='tabela') return 'pela tabela (dias desde o plantio)';
+  var r=st.reg||{};
+  if(st.fonte==='observado') return 'observado em '+isoToBR(r.data)+(r.user?(' por '+r.user):'');
+  return (String(r.bbch)===String(st.s)?'visto em ':'projetado do campo · visto '+r.bbch+' em ')+isoToBR(r.data);
+}
+function _acompDesvioTexto(dv){
+  if(dv==null||dv===0) return '';
+  var n=Math.abs(dv);
+  return 'Na última visita a cultura estava ~'+n+' '+(n===1?'dia':'dias')+(dv>0?' adiantada':' atrasada')+' em relação à tabela.';
+}
+/* FASE 3 — o BBCH do estudo vem da quadra. Só sugere o que veio do CAMPO
+   (observado ou projetado de uma visita); a tabela pura continua não sugerindo
+   nada, como antes. Estudo com cultura própria, diferente da quadra, fica fora. */
+function bbchSugeridoQuadra(qid, study, isoD, lista){
+  var d=(typeof data!=='undefined'&&data[qid])||{};
+  if(!d.acomp||!isoD) return null;
+  if(String(studyCultura(study,d)||'')!==String(d.cultura||'')) return null;
+  var st=estadioQuadra(qid, String(isoD).slice(0,10));
+  if(!st||!st.fonte||st.fonte==='tabela'||!st.s) return null;
+  var cod=String(st.s), ok=(lista||[]).some(function(b){ return String(b.code)===cod; });
+  if(!ok) return null;
+  return {code:cod, texto:(st.fonte==='observado'?'Sugerido pelo acompanhamento da quadra: BBCH '+cod+' observado neste dia':
+    'Sugerido pelo acompanhamento da quadra: BBCH '+cod+' ('+_acompFonteTexto(st)+')')+'. Confira no campo.'};
+}
+/* A data do formulário mudou: se o BBCH ainda é o sugerido (ninguém mexeu),
+   acompanha a nova data. */
+function _bbchSugAtualiza(selId, dataId, dicaId){
+  var sel=document.getElementById(selId), dt=document.getElementById(dataId), dica=document.getElementById(dicaId);
+  if(!sel||!dt||sel.dataset.sugerido==null||sel.value!==sel.dataset.sugerido) return;
+  var q=data[curV], study=q&&(q.estudos||[]).find(function(x){ return x.id===curSid; });
+  var lista=[].slice.call(sel.options).map(function(o){ return {code:o.value}; });
+  var sg=study?bbchSugeridoQuadra(curV, study, dt.value, lista):null;
+  sel.value=sg?sg.code:''; sel.dataset.sugerido=sel.value;
+  if(dica){ dica.textContent=sg?sg.texto:''; dica.style.display=sg?'':'none'; }
+}
+function acompHtml(qid){
+  var d=data[qid]||{}, A=_acompCore();
+  if(!A||(typeof isQuadraLab==='function'&&isQuadraLab(qid))) return '';
+  var pIso=_plantioIsoQ(d.plantio), a=d.acomp||{}, ativo=!!a.ativo;
+  var h='<div class="acomp-wrap" id="acompBloco"><div class="acomp-head"><span class="acomp-t">ACOMPANHAMENTO DA CULTURA</span>'+
+    '<label class="acomp-sw"><input type="checkbox" '+(ativo?'checked ':'')+(pIso?'':'disabled ')+'onchange="acompLigar(\''+esc(_avCroquiEscJs(qid))+'\',this.checked)"> Semanal</label></div>';
+  if(!pIso){ return h+'<div class="acomp-nota">Informe a data de plantio da quadra para acompanhar a cultura.</div></div>'; }
+  if(!ativo && !A.doCiclo(a,d.cultura,pIso).length){
+    return h+'<div class="acomp-nota">Ligue para registrar o BBCH visto no campo uma vez por semana. O observado substitui o estádio calculado pela tabela, aqui e nos estudos desta quadra.</div></div>';
+  }
+  var st=estadioQuadra(qid), prox=acompProximaVisita(qid), hoje=todayISO();
+  h+='<div class="acomp-st"><b style="color:'+esc(st.c||'inherit')+'">BBCH '+esc(st.s||'—')+(st.l?' · '+esc(st.l):'')+'</b><span>'+esc(_acompFonteTexto(st))+'</span></div>';
+  var dvt=_acompDesvioTexto(st.desvio); if(dvt) h+='<div class="acomp-nota">'+esc(dvt)+'</div>';
+  if(prox){
+    var n=A.dias(hoje,prox);
+    h+='<div class="acomp-prox'+(n<0?' atrasada':(n===0?' hoje':''))+'">Próxima visita: <b>'+(n<0?('atrasada há '+(-n)+' '+_nP(-n,'dia','dias')):(n===0?'hoje':(isoToBR(prox)+' ('+(n===1?'amanhã':'em '+n+' dias')+')')))+'</b></div>';
+  }
+  if(_acompForm===qid){
+    var lst=getBBCHList(d.cultura)||[], sug=st.s;
+    h+='<div class="acomp-form"><div class="se-row"><div class="se-field"><label for="acompData">Data da visita</label><input type="date" id="acompData" value="'+hoje+'" max="'+hoje+'" min="'+esc(pIso)+'"></div></div>'+
+       '<div class="se-field"><label for="acompBBCH">BBCH visto no campo</label><select id="acompBBCH"><option value="">—</option>'+
+       lst.map(function(b){ return '<option value="'+esc(b.code)+'"'+(String(b.code)===String(sug)?' selected':'')+'>'+esc(b.label)+(b.equiv?' ('+esc(b.equiv)+')':'')+'</option>'; }).join('')+
+       '</select><div class="acomp-dica">Já vem marcado o estádio esperado para hoje. Confirme ou troque pelo que você viu.</div></div>'+
+       '<div class="se-field"><label for="acompNota">Observação (opcional)</label><input type="text" id="acompNota" maxlength="200" placeholder="ex.: falha de estande na cabeceira"></div>'+
+       '<div class="acomp-btns"><button type="button" class="btn-cancel" onclick="acompCancelar()">Cancelar</button><button type="button" class="btn-save" onclick="acompSalvar(\''+esc(_avCroquiEscJs(qid))+'\')">Salvar BBCH</button></div></div>';
+  }else if(ativo){
+    h+='<button type="button" class="acomp-reg" onclick="acompAbrirRegistro(\''+esc(_avCroquiEscJs(qid))+'\')">Registrar BBCH</button>';
+  }
+  var regs=A.doCiclo(a,d.cultura,pIso).slice().reverse();
+  if(regs.length){
+    h+='<div class="acomp-hist"><div class="acomp-hist-t">Visitas deste ciclo ('+regs.length+')</div>';
+    regs.slice(0,6).forEach(function(r){
+      h+='<div class="acomp-li"><span><b>'+esc(isoToBR(r.data))+'</b> · BBCH '+esc(r.bbch)+(r.nota?' · '+esc(r.nota):'')+'<small>'+esc(r.user||'')+'</small></span>'+
+         '<button type="button" class="acomp-x" aria-label="Remover o registro de '+esc(isoToBR(r.data))+'" title="Remover" onclick="acompRemover(\''+esc(_avCroquiEscJs(qid))+'\',\''+esc(_avCroquiEscJs(r.id))+'\')">✕</button></div>';
+    });
+    if(regs.length>6) h+='<div class="acomp-nota">… e mais '+(regs.length-6)+' '+_nP(regs.length-6,'visita','visitas')+' antes.</div>';
+    h+='</div>';
+  }
+  return h+'</div>';
+}
 /* "3 avaliações", "1 avaliação" — no lugar de "avaliação(ões)". */
 /* Erro do GPS em português e com a causa certa: "Timeout expired (precisa de
    https/app)" misturava sinal fraco com permissão. */
@@ -3048,6 +3204,10 @@ function cloudMerge(local,cloud){
     if(lts2||cts2) m._ts=Math.max(lts2,cts2);
     var delS=_mergeTombs(lq._deletedStudies,cq._deletedStudies); m._deletedStudies=delS;
     m.estudos=_mergeById(lq.estudos,cq.estudos,_mergeStudy,delS);
+    /* Acompanhamento da cultura: todos da equipe registram, às vezes sem sinal.
+       "A edição mais nova vence" (acima) levaria o objeto inteiro de um aparelho
+       e apagaria as visitas do outro; aqui os registros se UNEM por id. */
+    if((lq.acomp||cq.acomp) && _acompCore()) m.acomp=_acompCore().juntar(lq.acomp,cq.acomp);
     out.data[qid]=m;
   });
   return out;
@@ -4277,7 +4437,7 @@ function render(){
   _editPoly=null;
   var ids=quadrasAtivas();
   for(var k=0;k<ids.length;k++){
-    var id=ids[k], latlngs=QGEO[id], d=data[id]||{}, dap=cDAP(d.plantio), st=gS(d.cultura,dap), ac=gC(d.cultura);
+    var id=ids[k], latlngs=QGEO[id], d=data[id]||{}, dap=cDAP(d.plantio), st=estadioQuadra(id), ac=gC(d.cultura);
     if(isQuadraLab(id)){ renderQuadraLab(id); continue; } /* lab: marcador, não polígono */
     if(!latlngs || latlngs.length<3) continue;
     var dapStr=dap!==null?(dap>=0?dap+"d":"\u2013"+Math.abs(dap)+"d"):"";
@@ -4405,13 +4565,26 @@ function agCalItens(incluirDispensados){
       });
     });
   });
+  /* Acompanhamento da cultura: a próxima visita (pendente) e as feitas do ciclo. */
+  var _AC=_acompCore();
+  /* Todas as quadras, como os eventos dos estudos acima — não só o local aberto no mapa. */
+  if(_AC) Object.keys(data).forEach(function(qid){
+    if(qid==='__config') return;
+    var d=data[qid]||{}; if(!d.acomp||(typeof isQuadraLab==='function'&&isQuadraLab(qid))) return;
+    var pIso=_plantioIsoQ(d.plantio); if(!pIso) return;
+    _AC.doCiclo(d.acomp,d.cultura,pIso).forEach(function(r){ out.push({iso:r.data, tipo:'acomp', feito:true, qid:qid, reg:r}); });
+    var px=acompProximaVisita(qid);
+    if(px) out.push({iso:px, tipo:'acomp', feito:false, qid:qid, diff:_AC.dias(todayISO(),px)});
+  });
   return out;
 }
 /* Como um item se diz numa linha: "Aplicação 2/3", "Avaliação 1 — Severidade",
    "Aplicação 1 registrada às 08:10". */
 function _agCalRotulo(it, comQuadra){
   var t;
-  if(it.tipo==='apl'){
+  if(it.tipo==='acomp'){
+    t=it.feito?('BBCH '+((it.reg&&it.reg.bbch)||'')+' registrado'):'Acompanhamento da cultura (BBCH)';
+  }else if(it.tipo==='apl'){
     t=it.feito?('Aplicação '+(it.idx||'')+' registrada'+((it.ap&&it.ap.hora)?(' às '+it.ap.hora):''))
               :('Aplicação '+it.ev.idx+'/'+it.ev.total);
   }else{
@@ -4469,7 +4642,23 @@ function _agItemHtml(e,cls){
 }
 /* O que já foi feito: sem prazo e sem ×, porque não há lembrete a dispensar.
    Toque abre o estudo — é lá que o registro mora. */
+function _agAcompHtml(it){
+  var _q=esc(_avCroquiEscJs(it.qid)), d=data[it.qid]||{};
+  var cls=it.feito?' ag-feito':(it.diff<0?' overdue':(it.diff===0?' today':(it.diff<=3?' soon':'')));
+  var quando=it.feito?'<span class="ag-item-date ag-feito-sel">✓ feito</span>':
+    '<span class="ag-item-date">'+(it.diff<0?('atrasada '+(-it.diff)+'d'):(it.diff===0?'hoje':(it.diff===1?'amanhã':('em '+it.diff+'d'))))+'</span>';
+  return '<div class="ag-item ag-acomp'+cls+'" onclick="'+(it.feito?'closeAgendaAndOpen(\''+_q+'\',\'\',\'\')':'agAbrirAcomp(\''+_q+'\')')+'">'+
+    '<div class="ag-item-top"><span class="ag-item-qid">'+esc(quadraNome(it.qid))+'</span>'+quando+'</div>'+
+    '<div class="ag-item-name">'+esc([d.cultura,d.cultivar].filter(Boolean).join(' · ')||'Cultura da quadra')+'</div>'+
+    '<div class="ag-item-type">'+esc(_agCalRotulo(it))+(it.feito&&it.reg&&it.reg.user?' · '+esc(it.reg.user):'')+'</div></div>';
+}
+function agAbrirAcomp(qid){
+  agO=false; var p=document.getElementById("agendaPanel"); if(p) p.classList.remove("open");
+  try{ closeToday(); }catch(e){}
+  acompAbrirRegistro(qid);
+}
 function _agFeitoHtml(it){
+  if(it.tipo==='acomp') return _agAcompHtml(it);
   var _q=esc(_avCroquiEscJs(it.qid)), _sid=esc(_avCroquiEscJs(it.study.id));
   return '<div class="ag-item ag-feito" onclick="closeAgendaAndOpen(\''+_q+'\',\''+_sid+'\',\'\')">'+
     '<div class="ag-item-top"><span class="ag-item-qid">'+esc(quadraNome(it.qid))+'</span><span class="ag-item-date ag-feito-sel">✓ feito</span></div>'+
@@ -4477,6 +4666,7 @@ function _agFeitoHtml(it){
     '<div class="ag-item-type">'+esc(_agCalRotulo(it))+'</div></div>';
 }
 function _agCalItemHtml(it){
+  if(it.tipo==='acomp') return _agAcompHtml(it);
   if(it.feito) return _agFeitoHtml(it);
   var cls=it.diff<0?'overdue':(it.diff===0?'today':(it.diff<=3?'soon':''));
   return _agItemHtml({qid:it.qid, study:it.study, event:it.ev, diff:it.diff, dispensado:it.dispensado}, cls);
@@ -4563,7 +4753,7 @@ function _agMesHtml(){
     h+='</div>';
   });
   h+='</div>';
-  h+='<div class="agc-leg" aria-hidden="true"><span><i class="agc-pt apl"></i>aplicação</span><span><i class="agc-pt av"></i>avaliação</span>'+
+  h+='<div class="agc-leg" aria-hidden="true"><span><i class="agc-pt apl"></i>aplicação</span><span><i class="agc-pt av"></i>avaliação</span>'+(itens.some(function(x){return x.tipo==='acomp';})?'<span><i class="agc-pt acomp"></i>BBCH da quadra</span>':'')+
      '<span><i class="agc-pt atrasado"></i>atrasado</span><span><i class="agc-pt feito"></i>feito</span></div>';
   h+=_agDetalheHtml(itens,dias,atr,hoje);
   h+='</div>';
@@ -4659,6 +4849,8 @@ function closeAgendaAndOpen(qid,sid,avid){
 function updateAgendaBadge(){
   var events=allUpcomingEvents(7);
   var urgent=events.filter(function(e){return e.diff<=2}).length;
+  /* visita semanal de BBCH das quadras acompanhadas, na mesma regra (até 2 dias) */
+  try{ var _AC=_acompCore(); if(_AC) Object.keys(data).forEach(function(qid){ if(qid==='__config') return; var px=acompProximaVisita(qid); if(px && _AC.dias(todayISO(),px)<=2) urgent++; }); }catch(e){}
   var badge=document.getElementById("agendaBadge");
   if(!badge) return;
   badge.textContent = urgent>0 ? String(urgent) : '';
@@ -7386,7 +7578,7 @@ function showStudyExportModal(qid,s,from,to){
 function showD(id){
   if(id!==_qFinQuadra){ _qFinQuadra=id; _qFinAberto=false; }
   curV=id;
-  var d=data[id]||{},dap=cDAP(d.plantio),st=gS(d.cultura,dap),ac=gC(d.cultura),pd=pD(d.plantio);
+  var d=data[id]||{},dap=cDAP(d.plantio),st=estadioQuadra(id),ac=gC(d.cultura),pd=pD(d.plantio);
   var aHa=quadraAreaHa(id), ctr=quadraCenter(id), dim=quadraDims(id);
   var t=FEN[d.cultura]||FEN._,prog=0;
   if(dap!==null&&dap>=0){var tot=(t.length>=2)?t[t.length-2].m:120;prog=Math.min(100,(dap/tot)*100)}
@@ -7413,7 +7605,7 @@ function showD(id){
       '<span title="Onde o laborat\u00f3rio est\u00e1 marcado no mapa">'+ic('pin',12)+' <b style="color:var(--gp-text,#e9ede9)">'+_lp[0].toFixed(5)+', '+_lp[1].toFixed(5)+'</b></span></div>';
     if(_labT==='Nematologia') h+=nemPainel(id);
   }else{
-  h='<div class="panel-header" style="position:relative;border-bottom:1px solid '+ac+'22"><button class="panel-x-tr" onclick="closeDetail()" aria-label="Fechar" title="Fechar">✕</button><div><div class="panel-qlbl" style="color:'+ac+'">QUADRA</div><div class="panel-qid">'+esc(quadraNome(id))+'</div></div><div class="panel-sbox" style="background:'+st.c+'15;border:1px solid '+st.c+'55;margin-right:36px"><div class="panel-scode" style="color:'+st.c+'">'+esc(st.s)+'</div><div class="panel-slbl" style="color:'+st.c+'">'+esc(st.l)+'</div></div></div>';
+  h='<div class="panel-header" style="position:relative;border-bottom:1px solid '+ac+'22"><button class="panel-x-tr" onclick="closeDetail()" aria-label="Fechar" title="Fechar">✕</button><div><div class="panel-qlbl" style="color:'+ac+'">QUADRA</div><div class="panel-qid">'+esc(quadraNome(id))+'</div></div><div class="panel-sbox" title="Estádio BBCH '+esc(_acompFonteTexto(st))+'" style="background:'+st.c+'15;border:1px solid '+st.c+'55;margin-right:36px"><div class="panel-scode" style="color:'+st.c+'">'+esc(st.s)+'</div><div class="panel-slbl" style="color:'+st.c+'">'+esc(st.l)+'</div>'+(st.fonte&&st.fonte!=='tabela'?'<div class="panel-sobs">campo</div>':'')+'</div></div>';
 
   h+='<div class="panel-body"><div class="info-grid"><div><div class="info-l">CULTURA</div><div class="info-v" style="color:'+ac+'">'+esc(d.cultura||"\u2014")+'</div></div><div><div class="info-l">CULTIVAR</div><div class="info-v">'+esc(d.cultivar||"\u2014")+'</div></div><div><div class="info-l">PLANTIO</div><div class="info-v">'+(pd?pd.toLocaleDateString("pt-BR"):"\u2014")+'</div></div><div><div class="info-l">DAP</div><div class="info-v" style="color:'+st.c+'">'+(dap!==null?(dap>=0?dap+" dias":"em "+Math.abs(dap)+"d"):"\u2014")+'</div></div><div><div class="info-l">\u00c1REA</div><div class="info-v">'+(aHa!=null?aHa.toFixed(2).replace('.',',')+" ha":d.area?String(d.area).replace('.',',')+" ha":"\u2014")+'</div></div><div><div class="info-l">EST\u00c1GIO</div><div class="info-v" style="color:'+st.c+'">'+esc(st.l)+'</div></div></div>';
 
@@ -7427,7 +7619,7 @@ function showD(id){
   if(_cs.length>=2){
     h+='<div class="cult-list"><div class="cult-list-t">CULTURAS ('+_cs.length+')</div>';
     _cs.forEach(function(c){
-      var cdap=cDAP(c.plantio), cst=gS(c.cultura,cdap), cc=gC(c.cultura);
+      var cdap=cDAP(c.plantio), cst=estadioQuadra(id,null,c.cultura,c.plantio), cc=gC(c.cultura);
       h+='<div class="cult-item"><span class="cult-dot" style="background:'+cc+'"></span>'+
          '<span class="cult-name" style="color:'+cc+'">'+esc(c.cultura)+'</span>'+
          (c.cultivar?'<span class="cult-cv">'+esc(c.cultivar)+'</span>':'')+
@@ -7437,9 +7629,13 @@ function showD(id){
   }
   if(dap!==null&&dap>=0)h+='<div class="prog-wrap"><div class="prog-top"><span class="prog-t">PROGRESSO</span><span class="prog-p">'+Math.round(prog)+'%</span></div><div class="prog-bar"><div class="prog-fill" style="width:'+prog+'%;background:linear-gradient(90deg,'+ac+','+st.c+')"></div></div></div>';
 
-  h+='<div class="fen-wrap"><div class="fen-title">FENOLOGIA · ESCALA BBCH</div><div class="fen-row">';
-  for(var i=0;i<t.length;i++){if(t[i].m>=9999)continue;var a=st.s===t[i].s;h+='<div class="fen-item"'+(a?' style="background:'+t[i].c+'22;border-color:'+t[i].c+'"':'')+'><div class="fen-code"'+(a?' style="color:'+t[i].c+'"':'')+'>'+esc(t[i].s)+'</div><div class="fen-dap"'+(a?' style="color:'+t[i].c+'"':'')+'>\u2264'+t[i].m+'d</div></div>'}
+  /* Observado fora dos códigos da tabela (ex.: 65): acende a faixa que o contém. */
+  var _fenAt=-1, _stN=parseInt(st.s,10);
+  for(var _fi=0;_fi<t.length;_fi++){ if(t[_fi].m>=9999)continue; var _fn=parseInt(t[_fi].s,10); if(t[_fi].s===st.s || (isFinite(_stN)&&isFinite(_fn)&&_fn<=_stN)) _fenAt=_fi; }
+  h+='<div class="fen-wrap"><div class="fen-title">FENOLOGIA · ESCALA BBCH'+(st.fonte&&st.fonte!=='tabela'?' · <span class="fen-obs">CAMPO</span>':'')+'</div><div class="fen-row">';
+  for(var i=0;i<t.length;i++){if(t[i].m>=9999)continue;var a=(i===_fenAt);h+='<div class="fen-item"'+(a?' style="background:'+t[i].c+'22;border-color:'+t[i].c+'"':'')+'><div class="fen-code"'+(a?' style="color:'+t[i].c+'"':'')+'>'+esc(t[i].s)+'</div><div class="fen-dap"'+(a?' style="color:'+t[i].c+'"':'')+'>\u2264'+t[i].m+'d</div></div>'}
   h+='</div></div>';
+  try{ h+=acompHtml(id); }catch(e){ console.warn('acompanhamento:',e); }
   }
 
   /* ESTUDOS: EM ANDAMENTO PRIMEIRO, FINALIZADOS ATRÁS DE UM BOTÃO.
@@ -18515,7 +18711,7 @@ function openStudyEditAplicacao(aid){
      aplicou. Com a hora, o carimbo busca a leitura daquele instante na estação. */
   if(_cor) h+='<div style="margin:0 0 10px;padding:8px 10px;border-radius:9px;border:1px solid var(--ag-warn,#b7791f);font-size:12px;line-height:1.45">Correção de aplicação registrada. <b>Motivo:</b> '+esc(_aplReopen.motivo)+'<br><span style="opacity:.8">Ao salvar, a trilha guarda o que mudou (de → para) com este motivo.</span></div>';
   h+='<div class="se-row">';
-  h+='<div class="se-field"><label>Data</label><input type="date" id="aeData" value="'+esc(ap.data)+'"></div>';
+  h+='<div class="se-field"><label>Data</label><input type="date" id="aeData" value="'+esc(ap.data)+'" onchange="_bbchSugAtualiza(\'aeBBCH\',\'aeData\',\'aeBBCHSug\')"></div>';
   /* Uma hora só: a de INÍCIO. O ▶ Iniciar usa a que estiver aqui e, vazio o
      campo, preenche-o com a que marcar. */
   h+='<div class="se-field"><label>Hora de início</label><input type="time" id="aeHora" value="'+esc(ap.hora||(ap.inicio&&ap.inicio.hora)||'')+'"></div>';
@@ -18523,11 +18719,12 @@ function openStudyEditAplicacao(aid){
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">É a hora em que a pulverização começou. Em aplicação de outro dia, o clima carimbado é o da estação NAQUELE horário, não a média do dia.</div>';
   if(bbchList){
     h+=bbchAvisoHtml(studyCultura(study,q));
-    h+='<div class="se-field"><label>Estádio BBCH no momento</label><select id="aeBBCH" onchange="_janelaAoMudar()"><option value="">—</option>';
+    var _sgA=(aid==="__new__"&&!ap.bbch)?bbchSugeridoQuadra(curV,study,ap.data||todayISO(),bbchList):null;
+    h+='<div class="se-field"><label>Estádio BBCH no momento</label><select id="aeBBCH" onchange="_janelaAoMudar()"'+(_sgA?' data-sugerido="'+esc(_sgA.code)+'"':'')+'><option value="">—</option>';
     bbchList.forEach(function(b){
-      h+='<option value="'+esc(b.code)+'"'+(b.code===ap.bbch?' selected':'')+'>'+esc(b.label)+(b.equiv?' ('+esc(b.equiv)+')':'')+'</option>';
+      h+='<option value="'+esc(b.code)+'"'+(b.code===(ap.bbch||(_sgA&&_sgA.code))?' selected':'')+'>'+esc(b.label)+(b.equiv?' ('+esc(b.equiv)+')':'')+'</option>';
     });
-    h+='</select></div>';
+    h+='</select><div id="aeBBCHSug" class="bbch-sug"'+(_sgA?'':' style="display:none"')+'>'+(_sgA?esc(_sgA.texto):'')+'</div></div>';
   }
   /* §7.4 — o que a aplicação já sabe do estudo, sem ninguém redigitar. */
   try{ h+=aplicacaoHerancaHtml(study, curV, ap); }catch(e){}
@@ -20968,7 +21165,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
       esc(_bioSem.variaveis.join(', '))+(_bioSem.metodo==='placa'?' — dois eixos em cruz por placa; a média sai sozinha.':(_bioN?(' — N = '+_bioN+' por arena, do protocolo.'):' — declare o nº de organismos por arena no estudo e o N vem pronto.'))+'</div>';
   }
   h+='<fieldset id="avFs"'+(locked?' disabled':'')+' style="border:0;padding:0;margin:0;min-width:0">';
-  h+='<div class="se-field"><label>Data</label><input type="date" id="vData" value="'+esc(av.data)+'"></div>';
+  h+='<div class="se-field"><label>Data</label><input type="date" id="vData" value="'+esc(av.data)+'" onchange="_bbchSugAtualiza(\'vBBCH\',\'vData\',\'vBBCHSug\')"></div>';
   /* Momento explícito — OPCIONAL. Em branco, o app segue derivando o DAA da data,
      como sempre fez. Preenchido, é ele que identifica a avaliação: é o que permite
      1, 2, 4 e 24 HAT no mesmo dia sem uma engolir a outra. */
@@ -21003,11 +21200,14 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   }catch(e){}
   if(bbchList){
     h+=bbchAvisoHtml(studyCultura(study,q));
-    h+='<div class="se-field"><label>Estádio BBCH no momento</label><select id="vBBCH"><option value="">—</option>';
+    /* Nova, ou agendada pela agenda e ainda sem nenhum valor lançado. */
+    var _avVazia=(aid==="__new__") || (av.auto && !Object.keys(av.notas||{}).some(function(r){ return Object.keys((av.notas||{})[r]||{}).length; }));
+    var _sgV=(_avVazia&&!av.bbch)?bbchSugeridoQuadra(curV,study,av.data||todayISO(),bbchList):null;
+    h+='<div class="se-field"><label>Estádio BBCH no momento</label><select id="vBBCH"'+(_sgV?' data-sugerido="'+esc(_sgV.code)+'"':'')+'><option value="">—</option>';
     bbchList.forEach(function(b){
-      h+='<option value="'+esc(b.code)+'"'+(b.code===av.bbch?' selected':'')+'>'+esc(b.label)+(b.equiv?' ('+esc(b.equiv)+')':'')+'</option>';
+      h+='<option value="'+esc(b.code)+'"'+(b.code===(av.bbch||(_sgV&&_sgV.code))?' selected':'')+'>'+esc(b.label)+(b.equiv?' ('+esc(b.equiv)+')':'')+'</option>';
     });
-    h+='</select></div>';
+    h+='</select><div id="vBBCHSug" class="bbch-sug"'+(_sgV?'':' style="display:none"')+'>'+(_sgV?esc(_sgV.texto):'')+'</div></div>';
   }
   /* Ensaio em faixas: avisa AQUI, que é quando a informação serve — na hora de
      digitar. Dizer depois, na folha, é tarde: o campo já foi embora. */
@@ -22592,6 +22792,8 @@ function renderToday(){
   var R=A?A.resumo(itens,hoje):null;
   var atrasados=paraHoje.filter(function(e){ return e.diff<0; }).length;
   var deHoje=paraHoje.length-atrasados;
+  /* A visita semanal de BBCH conta junto: é trabalho de campo do dia como os outros. */
+  itens.forEach(function(it){ if(it.tipo!=='acomp'||it.feito) return; if(it.iso<hoje) atrasados++; else if(it.iso===hoje) deHoje++; });
 
   var h='<div class="today-head" style="position:relative">';
   h+='<button class="panel-x-tr" onclick="closeToday()" aria-label="Fechar" title="Fechar">✕</button>';
@@ -22627,7 +22829,8 @@ function renderToday(){
   var _nD=_agTotalDispensados(), _escondidos=(_nD && !agVerDispensados);
   h+='<div class="today-section-title">Para fazer hoje'+(paraHoje.length?(' ('+paraHoje.length+')'):'')+'</div>';
   if(!paraHoje.length){
-    h+='<div class="hj-livre"><div class="hj-livre-t">✓ '+(_escondidos?'Nenhum lembrete ativo para hoje.':'Nada pendente para hoje.')+'</div>';
+    var _temAcV=itens.some(function(it){ return it.tipo==='acomp' && !it.feito && it.iso<=hoje; });
+    h+='<div class="hj-livre"><div class="hj-livre-t">✓ '+(_escondidos?'Nenhum lembrete ativo para hoje.':(_temAcV?'Nada pendente nos estudos hoje.':'Nada pendente para hoje.'))+'</div>';
     if(R && R.proximo){
       h+='<button type="button" class="hj-prox" onclick="hojeAbrirDia(\''+R.proximo.iso+'\')">Próximo: '+
          esc(_agCalRotulo(R.proximo,true))+' · '+esc(A.rotuloDia(R.proximo.iso))+' ›</button>';
@@ -22638,6 +22841,20 @@ function renderToday(){
     h+='</div>';
   }else{
     h+='<div class="today-list">'+paraHoje.map(function(e){ return renderTodayCard(e); }).join('')+'</div>';
+  }
+
+  /* Visita semanal de BBCH das quadras acompanhadas: o que venceu e o de hoje. */
+  var _acV=itens.filter(function(it){ return it.tipo==='acomp' && !it.feito && it.iso<=hoje; })
+                .sort(function(x,y){ return x.iso<y.iso?-1:(x.iso>y.iso?1:0); });
+  if(_acV.length){
+    h+='<div class="today-section-title">BBCH das quadras ('+_acV.length+')</div><div class="hj-feitos">';
+    _acV.forEach(function(it){
+      var d=data[it.qid]||{}, st=estadioQuadra(it.qid);
+      h+='<button type="button" class="hj-feito hj-acomp'+(it.iso<hoje?' atrasada':'')+'" onclick="agAbrirAcomp(\''+esc(_avCroquiEscJs(it.qid))+'\')">'+
+         '<span class="hj-ok" aria-hidden="true">'+(it.iso<hoje?'!':'○')+'</span><span class="hj-feito-t"><b>'+esc(quadraNome(it.qid))+' · registrar BBCH</b>'+
+         '<small>'+esc([d.cultura, st&&st.s?('esperado '+st.s+(st.l?' '+st.l:'')):'', it.iso<hoje?('atrasada '+(-it.diff)+' '+_nP(-it.diff,'dia','dias')):'hoje'].filter(Boolean).join(' · '))+'</small></span></button>';
+    });
+    h+='</div>';
   }
 
   var _nAc=(typeof _notasPedindoAcao==='function')?_notasPedindoAcao():[];
@@ -22663,6 +22880,12 @@ function renderToday(){
   if(feitos.length){
     h+='<div class="today-section-title">Feito hoje ('+feitos.length+')</div><div class="hj-feitos">';
     feitos.forEach(function(it){
+      if(it.tipo==='acomp'){
+        h+='<button type="button" class="hj-feito" onclick="closeToday();showD(\''+esc(_avCroquiEscJs(it.qid))+'\')">'+
+           '<span class="hj-ok" aria-hidden="true">✓</span><span class="hj-feito-t"><b>'+esc(_agCalRotulo(it))+'</b>'+
+           '<small>'+esc(quadraNome(it.qid))+(it.reg&&it.reg.user?' · '+esc(it.reg.user):'')+'</small></span></button>';
+        return;
+      }
       h+='<button type="button" class="hj-feito" onclick="goToStudy(\''+esc(_avCroquiEscJs(it.qid))+'\',\''+esc(_avCroquiEscJs(it.study.id))+'\')">'+
          '<span class="hj-ok" aria-hidden="true">✓</span><span class="hj-feito-t"><b>'+esc(_agCalRotulo(it))+'</b>'+
          '<small>'+esc(quadraNome(it.qid))+' · '+esc(it.study.codigo||it.study.nome||'')+'</small></span></button>';

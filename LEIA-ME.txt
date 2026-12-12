@@ -1,3 +1,26 @@
+AGRACTA — ACOMPANHAMENTO DA CULTURA NA QUADRA (CANDIDATA)     12/12/2026
+BBCH OBSERVADO NO CAMPO UMA VEZ POR SEMANA, SUBSTITUINDO O ESTADIO DA TABELA, E LIGADO AOS ESTUDOS DA QUADRA
+
+O QUE MUDOU
+- Quadra: bloco novo "Acompanhamento da cultura", com a chave "Semanal". Ligado, qualquer pessoa da equipe registra o BBCH visto no campo (data, estadio e uma observacao). O formulario ja vem com o estadio esperado para o dia: e so confirmar ou trocar.
+- O observado SUBSTITUI o estadio da tabela (dias desde o plantio) no mapa, no selo da quadra e na faixa de fenologia, que mostra "CAMPO". Entre uma visita e outra, o estadio anda a partir do que se viu, no ritmo da tabela, sem nunca voltar para tras.
+- Desvio: quando a visita cai fora da faixa da tabela, a quadra diz "a cultura estava ~5 dias atrasada (ou adiantada) em relacao a tabela". Dentro da faixa, nao diz nada.
+- Visita a cada 7 dias: a proxima aparece no painel, na Agenda (bolinha verde "BBCH da quadra"), no Hoje ("BBCH das quadras", com o atraso) e no numero da Agenda. Tocar abre o registro.
+- Ciclo: o acompanhamento e da cultura e do plantio da quadra. Num novo plantio, comeca do zero e o historico anterior fica guardado. Remover um registro tira-o da conta, mas ele fica guardado como removido (quem e quando).
+- Estudos da quadra: aplicacao e avaliacao novas ja vem com o BBCH da quadra para a data, observado ou projetado de uma visita, com o aviso "Sugerido pelo acompanhamento da quadra. Confira no campo". Trocar a data atualiza a sugestao. Sem visita, nada e sugerido, como antes. Estudo com cultura propria, diferente da quadra, nao herda.
+- Dossie: a linha do tempo do estudo mostra as visitas de BBCH da quadra dentro do periodo do ensaio.
+- Sincronizacao: as visitas de aparelhos diferentes se UNEM (antes, a edicao mais nova da quadra levaria o objeto inteiro e apagaria as visitas do outro aparelho).
+
+VERSOES
+app.js?v=263, styles.css?v=53, ui-campo.css?v=20, estudo-pagina.js?v=38, vendor/agenda-core.js?v=3, vendor/acompanhamento-core.js?v=1 (novo). Cache do app agracta-app-v423.
+
+CONFERIR ANTES DE PUBLICAR
+- Rodar bash conferir.sh. Novo teste: tests/test_acompanhamento.js.
+- Campo novo na quadra: acomp {ativo, freqDias, cfgTs, registros[]}. Vai no documento da quadra que ja existe; as regras do Firestore nao limitam os campos da quadra, entao nao ha regra para publicar.
+- Altura e estande (Fase 2) ficaram para depois.
+
+----------------------------------------------------------------
+
 AGRACTA — DETALHES MENORES (CANDIDATA)     12/12/2026
 DATAS, PLURAIS, CONTRASTE NOS DOIS TEMAS, TEXTOS CORTADOS E ROTULOS
 
