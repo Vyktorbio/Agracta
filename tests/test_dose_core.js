@@ -125,6 +125,8 @@ eq(D.escada(1,'L/ha',[]).degraus.length,4,'sem múltiplos, usa o padrão 0,25 ·
 console.log('\n--- O texto da dose se lê como se escreve aqui ---');
 eq(D.formatar(0.8,'L/ha'),'0,8 L/ha','vírgula, não ponto');
 eq(D.formatar(1,'L/ha'),'1 L/ha','sem zeros à toa');
+eq(D.formatar(100,'g/ha',0),'100 g/ha','0 casas: o zero do inteiro fica (antes virava 1)');
+eq(D.formatar(1.5,'L/ha',0),'2 L/ha','0 casas arredonda');
 eq(D.formatar(0.033,'% v/v'),'0,033 % v/v','e casas quando o número é pequeno');
 eq(D.formatar(null,'L/ha'),'—','sem valor, um travessão — não "0"');
 eq(typeof D.VERSION,'string','o motor declara versão');

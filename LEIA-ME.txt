@@ -1,3 +1,20 @@
+AGRACTA — RESULTADOS: SCOTT-KNOTT, PARCELA PERDIDA, TESTEMUNHA, VIRGULA (CANDIDATA)     12/12/2026
+REVISAO DE CODIGO (CLAUDE DUET), LOTE 2 DE 4: NUMEROS QUE SAIAM ERRADOS NOS RESULTADOS
+
+O QUE MUDOU
+- Scott-Knott: a variancia de referencia (sigma0) era calculada uma vez com todas as medias; os subgrupos quase nao se dividiam e tratamentos diferentes saiam com a mesma letra (medias 10, 11, 30, 33, 36, 60, 61, 62 davam 2 grupos e juntavam 10 com 36). Agora e recalculada em cada subgrupo, como no SISVAR e no ExpDes.pt: 5 grupos. Resultados ja calculados sao recalculados (versao do calculo 23).
+- Tamanho de parcela com virgula nos dois numeros: "6,5 x 2,5 m" era lido 6,5 x 2 (13 m2 em vez de 16,25), e a calda por parcela e a memoria de calculo saiam menores. Estudo salvo pelo editor com o valor truncado precisa ser conferido a mao.
+- Parcela perdida: as leituras de datas depois do "perdida desde" continuavam nas medias, na AACPD, no Abbott, na prancha e na estatistica. Agora saem como dado ausente em todas as montagens. O formulario recusa marcar perdida desde uma data se houver leitura em avaliacao posterior.
+- Prancha: usava a 1a testemunha marcada (podia ser o padrao positivo) e T1 sem aviso quando nenhuma estava marcada. Agora usa a mesma testemunha da tela de resultados e avisa quando o estudo nao marcou nenhuma.
+- Prancha com testemunha sem doenca (AACPD zero): a figura inteira nao abria. Agora a eficacia sai "—" e o resto aparece.
+- Henderson-Tilton (estatistica no tempo): usava a media de T0 do tratamento; repeticoes com T0 10/30/10/30 e reducao real de 50% saiam 75/25/75/25. Agora usa o T0 da propria parcela (e avisa quando falta).
+- Serie de doses na estatistica completa: padrao positivo e testemunha sem alvo entravam sem dose e o motor recusava tudo. Ficam de fora, como no calculo automatico.
+- Variavel em % com todas as leituras <= 1 (0,2; 0,5; 1,0%): era tratada como fracao 0–1 e o arcsen considerava 1% como 100%. O Agracta agora informa a escala; na importacao direta, o motor avisa. Severidade em % lida em inteiros (0, 5, 10, 25) nao vira mais contagem.
+- Niveis de DL "50; 90; 99,9" viravam 0,5; 0,9; 0,99; 0,09. Dose com 0 casas: 100 nao vira mais 1.
+
+VERIFICADO
+- Scott-Knott comparado em 300 cenarios aleatorios com o algoritmo escrito direto da definicao (tests/motor_scott_knott.py); Henderson-Tilton, escala % e testes de parcela perdida, testemunha e AACPD zero (tests/test_revisao_lote2.js, motor_henderson_tilton.py, motor_escala_percentual.py).
+
 AGRACTA — COTA DO FIREBASE: SINCRONIZACAO QUE PARA DE REGRAVAR (CANDIDATA)     12/12/2026
 REVISAO DE CODIGO (CLAUDE DUET), LOTE 1 DE 4: LEITURAS E ESCRITAS QUE GASTAVAM A COTA
 

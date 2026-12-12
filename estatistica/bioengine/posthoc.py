@@ -234,9 +234,12 @@ def scott_knott(medias, reps, mse, df_erro, alfa=0.05, maior_melhor=True):
     vals = np.array([v for _, v in itens], float)
     k = len(vals)
 
-    # sigma0^2 = [ Σ(ȳ_i - ȳ..)^2 + ν·(QME/r) ] / (k + ν)
+    # sigma0^2 = [ Σ(ȳ_i - ȳ)^2 + ν·(QME/r) ] / (k + ν), recalculado em CADA
+    # subgrupo, com as médias e o k do subgrupo (Scott & Knott 1974; SISVAR,
+    # ExpDes.pt, pacote ScottKnott). Calculado uma vez só, com todas as médias,
+    # ficava inflado pela distância entre os grupos de cima: os subgrupos quase
+    # não se dividiam e tratamentos diferentes saíam com a mesma letra.
     var_media = mse / r
-    sigma0 = (np.sum((vals - vals.mean()) ** 2) + df_erro * var_media) / (k + df_erro)
     fator = np.pi / (2 * (np.pi - 2))
 
     grupos = []  # lista de listas de índices (em 'nomes')
@@ -246,6 +249,7 @@ def scott_knott(medias, reps, mse, df_erro, alfa=0.05, maior_melhor=True):
         if len(sub) == 1:
             grupos.append(idxs); return
         b0, i = _b0_max(sub)
+        sigma0 = (np.sum((sub - sub.mean()) ** 2) + df_erro * var_media) / (len(sub) + df_erro)
         lam = fator * (b0 / sigma0) if sigma0 > 0 else 0.0
         gl = len(sub) / (np.pi - 2)
         crit = stats.chi2.ppf(1 - alfa, gl)

@@ -319,10 +319,15 @@ function analisar(cfg) {
   const dms = anova.semResiduo ? null : dmsTukey(anova.QMerro, anova.r, anova.k, anova.glErro);
   const letras = anova.semResiduo ? tratamentos.map(()=>"") : letrasTukey(anova.mediasTrat, dms, menosEhMelhor);
 
-  const eficacia = mAACPD.map((m, i) => i === iTest ? null : abbott(m, mAACPD[iTest]));
+  /* Testemunha com AACPD zero (doença que não apareceu, fitotoxicidade):
+     não há eficácia a calcular. Antes o abbott lançava e derrubava a prancha
+     inteira; agora a eficácia fica nula e o motivo vai junto, como no descrever. */
+  const semEficacia = !(mAACPD[iTest] > 0);
+  const eficacia = mAACPD.map((m, i) => (i === iTest || semEficacia) ? null : abbott(m, mAACPD[iTest]));
 
   return {
     tratamentos, blocos, tempos, testemunha,
+    semEficacia: semEficacia ? "testemunha sem doença (AACPD zero): eficácia de Abbott não se calcula" : null,
     aacpdParcela: AACPD, mediaAACPD: mAACPD, mediaSeveridade: mSeveridade,
     eficacia, anova, dms, letras,
     q: qTukey(anova.k, anova.glErro),

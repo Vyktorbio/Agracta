@@ -69,7 +69,7 @@ def _ajustar(df, nomes_fatores, tem_bloco, com_interacao=True):
 
 
 def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
-          tipo_resposta="continua"):
+          tipo_resposta="continua", escala_proporcao=None):
     try:
         df, nomes_fatores = _df(resp, fatores, bloco)
     except ValueError as e:
@@ -138,7 +138,7 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
                     float(nrm.get("p") or 0.0))
         base = _score(norm, homog)
         melhor = None  # (score, nome, modelo, aov, formula, norm, homog, df, inv)
-        for nome_t, ft, inv in diag.candidatos_transformacao(grupos, tipo_resposta):
+        for nome_t, ft, inv in diag.candidatos_transformacao(grupos, tipo_resposta, escala_proporcao):
             try:
                 df2 = df.copy()
                 df2["y"] = ft(df2["y"].values)

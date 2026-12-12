@@ -157,6 +157,16 @@ def _analisar(dados, papeis, opcoes=None):
     }
 
     tipo = rinfo["tipo"]
+    # Variável em % com todas as leituras <= 1 (severidades baixas: 0,2; 0,5;
+    # 1,0%): sem a escala declarada o motor a trata como fração 0–1 e aplica
+    # arcsen/logit como se 1 fosse 100%. Quem vem do Agracta declara a escala;
+    # na importação direta, avisa.
+    if tipo == 'proporcao' and not opcoes.get('escala_proporcao'):
+        _v = [v for v in rinfo['valores'] if np.isfinite(v)]
+        if _v and max(_v) <= 1 and detect._nome_sugere(resp_col, detect._NOME_PERCENTUAL):
+            avisos.append("Todos os valores são ≤ 1 e o nome da variável indica porcentagem: "
+                          "foram tratados como proporção 0–1. Se estão em % (0–100), "
+                          "as transformações arcsen/logit ficam erradas — confira a escala.")
     if tipo=='proporcao' and any(np.isfinite(v) and (v<0 or v>100) for v in rinfo['valores']):
         raise ValueError('Uma proporção/porcentagem deve estar entre 0 e 1 ou entre 0 e 100. Confira a escala e os valores.')
     relatorio["deteccao"]["tipo_resposta"] = tipo
@@ -382,7 +392,8 @@ def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
 
     res_anova = anova_mod.anova(
         valores, fatores_vals, bloco=bloco, alfa=alfa, tipo_resposta=tipo,
-        transformar_auto=bool(opcoes.get('transformar_auto', True)))
+        transformar_auto=bool(opcoes.get('transformar_auto', True)),
+        escala_proporcao=opcoes.get('escala_proporcao'))
 
     # A ANOVA pode recusar antes de calcular — ensaio sem repetição, por exemplo,
     # onde não sobra grau de liberdade para o erro. Sem esta guarda o código

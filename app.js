@@ -6589,7 +6589,8 @@ function quadraCenter(id){
    mede ao longo dos eixos da própria quadra, então serve pra planejar parcelas. */
 /* "5x4 m" / "5 x 4" / "5,5x4" -> {comprimento, largura} em m (fallback p/ parcela quando a quadra não tem geometria) */
 function _parseParcelaDim(str){
-  var m=String(str||'').replace(',','.').match(/(\d+(?:\.\d+)?)\s*[xX×]\s*(\d+(?:\.\d+)?)/);
+  /* todas as vírgulas: "6,5 x 2,5" virava 6,5 × 2 (só a primeira era trocada) */
+  var m=String(str||'').replace(/,/g,'.').match(/(\d+(?:\.\d+)?)\s*[xX×]\s*(\d+(?:\.\d+)?)/);
   if(!m) return null;
   var a=parseFloat(m[1]), b=parseFloat(m[2]); if(!(a>0&&b>0)) return null;
   return { comprimento:Math.max(a,b), largura:Math.min(a,b) };
@@ -6684,7 +6685,7 @@ function estudoTemReplicacao(s, av, v){
   trats.forEach(function(t){
     var n=0;
     for(var r=1;r<=reps;r++){
-      var raw=av?_avNota(av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v):null;
+      var raw=av?_avNota(av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v,s):null;
       if(raw!=null && raw!=='' && !isNaN(parseFloat(String(raw).replace(',','.')))) n++;
     }
     if(n<minCheios) minCheios=n;
@@ -6709,7 +6710,7 @@ function statDBC(s, av, v){
     if(!_rep.ok) return null;
   }
   var Y={}, all=[], ok=true;
-  ts.forEach(function(tid){ Y[tid]=[]; for(var rep=1;rep<=r;rep++){ var raw=_avNota(av,{key:_avRowKey(tid,rep),tratId:tid,rep:rep},v); var x=parseFloat(String(raw==null?'':raw).replace(',','.')); if(isNaN(x)) ok=false; Y[tid].push(x); all.push(x); } });
+  ts.forEach(function(tid){ Y[tid]=[]; for(var rep=1;rep<=r;rep++){ var raw=_avNota(av,{key:_avRowKey(tid,rep),tratId:tid,rep:rep},v,s); var x=parseFloat(String(raw==null?'':raw).replace(',','.')); if(isNaN(x)) ok=false; Y[tid].push(x); all.push(x); } });
   if(!ok) return null; /* precisa estar tudo preenchido (balanceado) */
   var N=t*r, grand=all.reduce(function(a,b){return a+b;},0)/N;
   var tM={}; ts.forEach(function(tid){ tM[tid]=Y[tid].reduce(function(a,b){return a+b;},0)/r; });
@@ -6794,7 +6795,7 @@ function statPendencia(s, av, v){
   trats.forEach(function(t){
     var blocos=[];
     for(var r=1;r<=reps;r++){
-      var raw=av?_avNota(av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v):null;
+      var raw=av?_avNota(av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v,s):null;
       var n=parseFloat(String(raw==null?'':raw).replace(',','.'));
       if(raw==null||raw===''||isNaN(n)) blocos.push(r);
     }
@@ -6853,7 +6854,7 @@ function buildStudyRecord(qid,s){
         L.push(_hdr);
         (s.tratamentos||[]).forEach(function(t){
           var line=t.id+_papelMarca(s,t.id);
-          for(var r=1;r<=_reps;r++){ var val=_avNota(a,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v); line+='\t'+(val==null?'':val); }
+          for(var r=1;r<=_reps;r++){ var val=_avNota(a,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v,s); line+='\t'+(val==null?'':val); }
           L.push(line);
         });
       });
@@ -6997,10 +6998,10 @@ function buildStudyModelo(qid, s, opts){
     lbl(13,c0,'AVALIAÇÃO — '+v+' · '+BR(a.data));
     var _metP=_avMetodoEficacia(s,a,v);
     lbl(14,c0,'Trat.'); for(var _ri=0;_ri<_nRp;_ri++) lbl(14,c0+1+_ri,String.fromCharCode(97+_ri)); lbl(14,c0+_nRp+1,'média'); lbl(14,c0+_nRp+2,_metP.metodo==='ht'?'E% (H-T)':(_metP.metodo==='previa'?'prévia':(_metP.metodo==='ganho'?'± % test.':'E%'))); lbl(14,c0+_nRp+3,'grupo');
-    function med(tid){ var vs=[]; for(var rp=1;rp<=reps;rp++){ var raw=_avNota(a,{key:_avRowKey(tid,rp),tratId:tid,rep:rp},v); if(raw!=null&&raw!==''){ var n=parseFloat(String(raw).replace(',','.')); if(!isNaN(n))vs.push(n);} } return vs.length?vs.reduce(function(x,y){return x+y;},0)/vs.length:null; }
+    function med(tid){ var vs=[]; for(var rp=1;rp<=reps;rp++){ var raw=_avNota(a,{key:_avRowKey(tid,rp),tratId:tid,rep:rp},v,s); if(raw!=null&&raw!==''){ var n=parseFloat(String(raw).replace(',','.')); if(!isNaN(n))vs.push(n);} } return vs.length?vs.reduce(function(x,y){return x+y;},0)/vs.length:null; }
     var tMed=test?med(test):null;
     trats.forEach(function(t,ti){ var r=15+ti; put(r,c0,ti+1);
-      for(var rp=1;rp<=_nRp;rp++){ var raw=(rp<=reps)?_avNota(a,{key:_avRowKey(t.id,rp),tratId:t.id,rep:rp},v):null; put(r,c0+rp, raw==null?'':raw); }
+      for(var rp=1;rp<=_nRp;rp++){ var raw=(rp<=reps)?_avNota(a,{key:_avRowKey(t.id,rp),tratId:t.id,rep:rp},v,s):null; put(r,c0+rp, raw==null?'':raw); }
       var m=med(t.id); put(r,c0+_nRp+1, m!=null?(Math.round(m*100)/100):'');
       if(test && t.id!==test){ var _ec=_avEficacia(s,a,v,t.id,tMed,m,_metP); if(_ec!=null) put(r,c0+_nRp+2, Math.round(_ec*10)/10); }
       var letra=_avEhPrevia(s,a)?'':((be&&be.letras&&be.letras[t.id]!=null)?be.letras[t.id]:((st&&st.letras)?(st.letras[t.id]||''):''));
@@ -7437,7 +7438,7 @@ function _bioestatStatSheet(qid,s){
       {fonte:'Total',gl:st.N-1,sq:st.SStot}
     ].forEach(function(l){add(job,'CONCLUIDO_RAPIDO','ANOVA',l.fonte,{fonte:l.fonte,gl:l.gl,sq:l.sq,qm:l.qm,F:l.F,p:l.p,tipoAnalise:'ANOVA-DBC'},l);});
     (st.order||[]).forEach(function(tid){
-      var vals=[];for(var rp=1;rp<=st.r;rp++){var raw=_avNota(av,{key:_avRowKey(tid,rp),tratId:tid,rep:rp},job.variavel),n=parseFloat(String(raw==null?'':raw).replace(',','.'));if(isFinite(n))vals.push(n);}
+      var vals=[];for(var rp=1;rp<=st.r;rp++){var raw=_avNota(av,{key:_avRowKey(tid,rp),tratId:tid,rep:rp},job.variavel,s),n=parseFloat(String(raw==null?'':raw).replace(',','.'));if(isFinite(n))vals.push(n);}
       var mean=st.tMean[tid],ss=0;vals.forEach(function(n){ss+=Math.pow(n-mean,2);});var dp=vals.length>1?Math.sqrt(ss/(vals.length-1)):0;
       add(job,'CONCLUIDO_RAPIDO','Descritiva','Tratamento '+tid,{tratamento:tid,n:vals.length,media:mean,dp:dp,ep:vals.length?dp/Math.sqrt(vals.length):'',min:vals.length?Math.min.apply(null,vals):'',max:vals.length?Math.max.apply(null,vals):'',cv:mean?dp/Math.abs(mean)*100:''},{valores:vals});
       add(job,'CONCLUIDO_RAPIDO','Comparacao','Grupo de médias',{tratamento:tid,media:mean,grupo:(st.letras||{})[tid]||'',metodo:'Tukey 5%',alfa:.05},st);
@@ -7600,11 +7601,11 @@ async function downloadStudyWorkbook(qid,sid){
       if(!Object.keys(letras).length&&rapido&&rapido.letras)letras=rapido.letras;
       try{ if(_avEhPrevia(s,a)) letras={}; }catch(e){} /* prévia: sem letras, nada foi aplicado ainda */
       _xlsPut(ws,15,c0,'AVALIAÇÃO — '+v+' · '+isoToBR(a.data)); _xlsPut(ws,16,c0+7,'grupo');
-      function media(tid){var vals=[];for(var rr=1;rr<=reps;rr++){var rv=_avNota(a,{key:_avRowKey(tid,rr),tratId:tid,rep:rr},v),nn=parseFloat(String(rv==null?'':rv).replace(',','.'));if(isFinite(nn))vals.push(nn);}return vals.length?vals.reduce(function(x,y){return x+y;},0)/vals.length:null;}
+      function media(tid){var vals=[];for(var rr=1;rr<=reps;rr++){var rv=_avNota(a,{key:_avRowKey(tid,rr),tratId:tid,rep:rr},v,s),nn=parseFloat(String(rv==null?'':rv).replace(',','.'));if(isFinite(nn))vals.push(nn);}return vals.length?vals.reduce(function(x,y){return x+y;},0)/vals.length:null;}
       var mediaTest=test?media(test):null, _metX=_avMetodoEficacia(s,a,v);
       if(_metX.metodo==='ht') _xlsPut(ws,16,c0+6,'E% (H-T)'); else if(_metX.metodo==='previa') _xlsPut(ws,16,c0+6,'prévia'); else if(_metX.metodo==='ganho') _xlsPut(ws,16,c0+6,'± % test.');
       (s.tratamentos||[]).forEach(function(t,ti){var r=17+ti;_xlsPut(ws,r,c0,ti+1);
-        for(var rp=1;rp<=Math.min(4,reps);rp++){var raw=_avNota(a,{key:_avRowKey(t.id,rp),tratId:t.id,rep:rp},v);_xlsPut(ws,r,c0+rp,raw);}
+        for(var rp=1;rp<=Math.min(4,reps);rp++){var raw=_avNota(a,{key:_avRowKey(t.id,rp),tratId:t.id,rep:rp},v,s);_xlsPut(ws,r,c0+rp,raw);}
         var med=media(t.id);if(med!=null)_xlsPut(ws,r,c0+5,Math.round(med*100)/100);
         if(test&&t.id!==test){var ef=_avEficacia(s,a,v,t.id,mediaTest,med,_metX);if(ef!=null)_xlsPut(ws,r,c0+6,Math.round(ef*10)/10);}
         if(letras[t.id])_xlsPut(ws,r,c0+7,letras[t.id]);
@@ -8906,8 +8907,13 @@ function _avRowsForStudy(st,randomOrder){
   });
   return out;
 }
-function _avNota(a,row,v){
+/* `st` (opcional): quem monta dado para ANÁLISE passa o estudo, e a parcela
+   perdida a partir da data desta avaliação sai como dado ausente — antes só a
+   grade a escondia, e a leitura de uma data intermediária continuava nas
+   médias, na AACPD, no Abbott e na prancha (revisão, item 8). */
+function _avNota(a,row,v,st){
   if(typeof AvaliacaoCore!=='undefined'&&AvaliacaoCore.naoAplicavel(a,row,v))return '';
+  if(st&&typeof AvaliacaoCore!=='undefined'&&AvaliacaoCore.perdida&&AvaliacaoCore.perdida(st,row,a))return '';
   var notas=(a&&a.notas)||{}, rr=notas[row.key]||{}, val=rr[v];
   if((val===''||val==null) && row.rep===1 && notas[row.tratId]) val=notas[row.tratId][v]; /* compat. notas antigas por tratamento */
   return val==null?'':val;
@@ -11522,7 +11528,7 @@ function bioensaioDados(study, qid){
     if(!av||(av.variaveis||[]).indexOf(nomeVar)<0) return;
     var tipo=_avTipo(av,nomeVar), parcelas=[];
     rows.forEach(function(rw){
-      var cel=_avCel(av,rw.key,nomeVar,false), nota=_avNota(av,rw,nomeVar);
+      var cel=_avCel(av,rw.key,nomeVar,false), nota=_avNota(av,rw,nomeVar,study);
       if(m==='potter'){
         if(tipo!=='razao'||!cel) return;
         if(cel.n==null||String(cel.n).trim()==='') return;
@@ -13633,9 +13639,13 @@ function _bioestatAoa(qid, study){
   (study.avaliacoes||[]).forEach(function(a){
     (a.variaveis||[]).forEach(function(v){
       trats.forEach(function(t){
+        /* Série de doses: padrão positivo e testemunha sem alvo não têm dose, e
+           o motor recusava a tabela inteira ("resposta observada sem dose"). O
+           job automático (_bioestatJobAoa) já os deixava de fora. */
+        if(serie&&(t.papelControle==='sem_alvo'||t.papelControle==='positivo')) return;
         for(var r=1;r<=reps;r++){
           var key=_avRowKey(t.id,r);
-          var val=_avNota(a,{key:key,tratId:t.id,rep:r},v);
+          var val=_avNota(a,{key:key,tratId:t.id,rep:r},v,study);
           if(val==null||String(val).trim()==='') continue;
           var linha=[locNome, qn, studyCultura(study,q), (study.codigo||study.nome||study.id), (isoToBR(a.data)||a.data||''), (a.tipo||''), (a.bbch||''), t.id, r, (t.produto||''), v, val];
           if(serie) linha.push(serie.doses[t.id]!=null?serie.doses[t.id]:'');
@@ -13752,7 +13762,7 @@ function _pranchaDatas(s, variavel, trats, reps, base){
     trats.forEach(function(t){
       var lidos=0;
       for(var r=1;r<=reps;r++){
-        var raw=_avNota(x.av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},variavel);
+        var raw=_avNota(x.av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},variavel,s);
         if(isNaN(parseFloat(String(raw==null?'':raw).replace(',','.')))){ if(!faixa) faltam++; }
         else lidos++;
       }
@@ -13766,7 +13776,7 @@ function _pranchaDatas(s, variavel, trats, reps, base){
      as barras saem sem escala — a folha abria EM BRANCO. Melhor não oferecer e dizer por quê. */
   var vals=[];
   completas.forEach(function(x){ trats.forEach(function(t){ for(var r=1;r<=reps;r++){
-    var vv=parseFloat(String(_avNota(x.av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},variavel)||'').replace(',','.'));
+    var vv=parseFloat(String(_avNota(x.av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},variavel,s)||'').replace(',','.'));
     if(isFinite(vv)) vals.push(vv);
   } }); });
   var mx=vals.length?Math.max.apply(null,vals):0, mn=vals.length?Math.min.apply(null,vals):0;
@@ -14224,7 +14234,7 @@ function _pranchaPayload(qid, sid, variavel){
       avs.forEach(function(x){
         var soma=0, n=0;
         for(var r=1;r<=reps;r++){
-          var raw=_avNota(x.av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},variavel);
+          var raw=_avNota(x.av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},variavel,s);
           var v=parseFloat(String(raw==null?'':raw).replace(',','.'));
           if(isFinite(v)){ soma+=v; n++; }
         }
@@ -14238,7 +14248,7 @@ function _pranchaPayload(qid, sid, variavel){
     for(var r=1;r<=reps;r++){
       var serie=[];
       avs.forEach(function(x){
-        var raw=_avNota(x.av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},variavel);
+        var raw=_avNota(x.av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},variavel,s);
         serie.push(parseFloat(String(raw==null?'':raw).replace(',','.')));
       });
       porBloco.push(serie);
@@ -14246,7 +14256,12 @@ function _pranchaPayload(qid, sid, variavel){
     sev.push(porBloco);
   });
 
-  var iTest=trats.findIndex(function(t){ return !!t.testemunha; });
+  /* A MESMA testemunha da tela de resultados (studyTestemunha): antes era a 1ª
+     marcada, que podia ser o padrão positivo ou a sem alvo, e a prancha
+     mostrava outra eficácia. Sem nenhuma marcada, a prancha avisa. */
+  var _semTest=!trats.some(function(t){ return !!t.testemunha; });
+  var _idTest=studyTestemunha(s);
+  var iTest=trats.findIndex(function(t){ return t.id===_idTest; });
   if(iTest<0) iTest=0;
 
   var loc=(typeof LOCAIS!=='undefined' && LOCAIS && typeof QLOCAL!=='undefined' && QLOCAL && LOCAIS[QLOCAL[qid]])||{};
@@ -14310,6 +14325,7 @@ function _pranchaPayload(qid, sid, variavel){
       pt:{ titulo:titulo, local:(loc.nome||''), cultura:_cultura, safra:'', escala:escalaTxt },
       en:{ titulo:titulo, local:(loc.nome||''), cultura:_cultura, safra:'', escala:escalaTxt }
     },
+    semTestemunha: _semTest,
     tratamentos: trats.map(function(t,i){
       /* O campo `en` sempre existiu no contrato da prancha e sempre recebeu o
          nome em português — então o botão EN produzia uma figura em inglês com
@@ -14661,7 +14677,7 @@ function _bioestatJobAoa(qid,study,av,v){
   var reps=Math.max(1,parseInt(study.numRepeticoes)||1);
   (study.tratamentos||[]).forEach(function(t){ if(serie&&(t.papelControle==='sem_alvo'||t.papelControle==='positivo'))return;for(var r=1;r<=reps;r++){
     var key=_avRowKey(t.id,r);
-    var raw=_avNota(av,{key:key,tratId:t.id,rep:r},v);
+    var raw=_avNota(av,{key:key,tratId:t.id,rep:r},v,study);
     if(raw==null||String(raw).trim()===''||isNaN(parseFloat(String(raw).replace(',','.'))))continue;
     var linha=[loc.nome||'',quadraNome(qid),studyCultura(study,q),study.codigo||study.id,isoToBR(av.data)||av.data||'',av.tipo||v,av.bbch||'',t.id,r,t.produto||'',v,raw];
     if(serie) linha.push(serie.doses[t.id]!=null?serie.doses[t.id]:'');
@@ -14680,7 +14696,7 @@ function _bioestatJobAoa(qid,study,av,v){
 }
 /* Versão da casca do motor estatístico. Subir aqui força o navegador a buscar
    o estatistica/index.html novo — e com ele o app.js e os .py novos. */
-var MOTOR_VERSAO='agracta-21';
+var MOTOR_VERSAO='agracta-22';
 /* MOTOR_VERSAO fazia DUAS coisas, e elas não andam juntas:
    (1) trocar a URL da engrenagem, para o navegador buscar a casca nova;
    (2) entrar na assinatura do cache, invalidando o que está guardado.
@@ -14707,7 +14723,7 @@ var MOTOR_VERSAO='agracta-21';
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-22'; /* 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo */
+var MOTOR_CALCULO='agracta-23'; /* 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
@@ -19777,6 +19793,14 @@ function avParcelaPerdida(key){
     function(v){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(v.desde)) return 'Informe a data.';
       if(v.desde<=ref && _avRowTemLeitura(key)) return 'Esta parcela tem leituras nesta avaliação. Apague-as antes ou use uma data posterior a '+isoToBR(ref)+'.';
+      /* E nas OUTRAS avaliações desde a data: uma leitura no meio do caminho
+         ficaria gravada numa parcela que a análise declara perdida. */
+      var _comLeitura=(st.avaliacoes||[]).filter(function(a){
+        if(!a||!a.data||a.data<v.desde||a.data===ref) return false;
+        var n=(a.notas||{})[key]; if(!n) return false;
+        return Object.keys(n).some(function(k){ return n[k]!=null&&String(n[k]).trim()!==''; });
+      }).map(function(a){ return isoToBR(a.data); });
+      if(_comLeitura.length) return 'Esta parcela tem leituras em '+_comLeitura.join(', ')+', depois de '+isoToBR(v.desde)+'. Apague-as antes ou use uma data posterior.';
       if(!Array.isArray(st.parcelasPerdidas)) st.parcelasPerdidas=[];
       var quem=(typeof _authUser!=='undefined'&&_authUser&&(_authUser.displayName||_authUser.email))||'';
       st.parcelasPerdidas.push({key:key,tratId:row.tratId,rep:row.rep,parcela:row.parcela||row.campo||null,desde:v.desde,motivo:v.motivo,por:quem,em:new Date().toISOString()});
@@ -20857,7 +20881,7 @@ function _papelMarca(s,id){
 }
 function _avMeans(study, av){
   var rows=_avRowsForStudy(study,false), vars=(av.variaveis||[]), sum={}, cnt={};
-  rows.forEach(function(rw){ vars.forEach(function(v){ var n=parseFloat(String(_avNota(av,rw,v)).replace(',','.')); if(!isNaN(n)){ var k=rw.tratId; (sum[k]=sum[k]||{}); (cnt[k]=cnt[k]||{}); sum[k][v]=(sum[k][v]||0)+n; cnt[k][v]=(cnt[k][v]||0)+1; } }); });
+  rows.forEach(function(rw){ vars.forEach(function(v){ var n=parseFloat(String(_avNota(av,rw,v,study)).replace(',','.')); if(!isNaN(n)){ var k=rw.tratId; (sum[k]=sum[k]||{}); (cnt[k]=cnt[k]||{}); sum[k][v]=(sum[k][v]||0)+n; cnt[k][v]=(cnt[k][v]||0)+1; } }); });
   var m={}; Object.keys(sum).forEach(function(k){ m[k]={}; vars.forEach(function(v){ if(cnt[k]&&cnt[k][v]) m[k][v]=sum[k][v]/cnt[k][v]; }); }); return m;
 }
 function _r1(x){ return Math.round(x*10)/10; }
@@ -22676,7 +22700,7 @@ function _buildXlsx(soDoLocal){
               /* BPL: o derivado vai em Valor e o BRUTO sai junto — sub-amostras e n/N */
               var _subs=(_cf.tipo!=='razao'&&_cel&&_cel.sub)?_cel.sub.filter(function(x){return x!=null&&String(x).trim()!=='';}).join('; '):'';
               var _n=(_cf.tipo==='razao'&&_cel)?toNum(_cel.n):'', _N=(_cf.tipo==='razao'&&_cel)?toNum(_cel.N):'';
-              tidy.push([locNome,qn,sCrop,sVar,plantBR,s.codigo||'',s.descricao||'',isoToBR(a.data)||'',dapv,a.tipo||'',a.bbch||'',rw.campo||'',rw.tratId,rw.repDisplay||_repDisplay(rw.rep),prod[rw.tratId]||'',dose[rw.tratId]||'',vol[rw.tratId]||'',v,(_tv==='pct'?'numero/%':_tv),toNum(_avNota(a,rw,v)),_subs,_n,_N,a.obs||'',c.data||'',cl.fonte||'',toNum(cl.temp),toNum(cl.umidade),toNum(cl.vpd),toNum(cl.vento),toNum(cl.chuva),toNum(ndvi),toNum(ndre),lat,lng]); });
+              tidy.push([locNome,qn,sCrop,sVar,plantBR,s.codigo||'',s.descricao||'',isoToBR(a.data)||'',dapv,a.tipo||'',a.bbch||'',rw.campo||'',rw.tratId,rw.repDisplay||_repDisplay(rw.rep),prod[rw.tratId]||'',dose[rw.tratId]||'',vol[rw.tratId]||'',v,(_tv==='pct'?'numero/%':_tv),toNum(_avNota(a,rw,v,s)),_subs,_n,_N,a.obs||'',c.data||'',cl.fonte||'',toNum(cl.temp),toNum(cl.umidade),toNum(cl.vpd),toNum(cl.vento),toNum(cl.chuva),toNum(ndvi),toNum(ndre),lat,lng]); });
           });
         } else {
           tidy.push([locNome,qn,sCrop,sVar,plantBR,s.codigo||'',s.descricao||'',isoToBR(a.data)||'',dapv,a.tipo||'',a.bbch||'','','','','','','','','','','','','',a.obs||'',c.data||'',cl.fonte||'',toNum(cl.temp),toNum(cl.umidade),toNum(cl.vpd),toNum(cl.vento),toNum(cl.chuva),toNum(ndvi),toNum(ndre),lat,lng]);

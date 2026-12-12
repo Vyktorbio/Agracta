@@ -1040,6 +1040,7 @@ function usarMatrizNoBioensaio(){
   $('#opt-modelo').value=repetidas?'repetidas':'auto';
   $('#opt-tipo').value=_agTipoResp((MATRIZ_IMPORT.tipos||{})[resposta])||_agTipoResp(resposta);
   window.__agractaMaiorMelhor=(MATRIZ_IMPORT.sentidos||{})[resposta]??null;
+  window.__agractaEscala=_agEscala((MATRIZ_IMPORT.tipos||{})[resposta]);
   popularTestemunha();
   atualizarPipeline();
 }
@@ -2751,10 +2752,15 @@ async function executarAnalise(){
      quanto mais melhor. Vem do Agracta junto com os dados; sem informação,
      mantém o padrão histórico (maior média = 'a'). */
   if(window.__agractaMaiorMelhor != null) opcoes.maior_melhor = !!window.__agractaMaiorMelhor;
+  if(window.__agractaEscala) opcoes.escala_proporcao = window.__agractaEscala;
   const uni = ($("#opt-unidade").value||"").trim(); if(uni) opcoes.unidade_dose = uni;
   const niveisStr = ($("#opt-niveis").value||"").trim();
   if(niveisStr){
-    const probs = niveisStr.split(/[;,]/).map(s=>parseFloat(s.replace(",","."))/100)
+    /* "50; 90; 99,9": a vírgula é decimal. Separa por ";" (ou por espaço,
+       quando não houver ";") e só depois troca vírgula por ponto — antes a
+       vírgula também separava e 99,9 virava 99 e 9. */
+    const partes = niveisStr.indexOf(";")>=0 ? niveisStr.split(";") : niveisStr.split(/\s+/);
+    const probs = partes.map(s=>parseFloat(s.trim().replace(",","."))/100)
                            .filter(p=>p>0 && p<1);
     if(probs.length) opcoes.probs = probs;
   }
@@ -4113,6 +4119,10 @@ function _agractaEmitirResultado(rel){
     }
   }
 }
+/* Variável em % no Agracta (tipo 'pct') está SEMPRE na escala 0–100. Sem
+   isso o motor deduzia pela maior leitura, e severidades baixas (0,2; 0,5;
+   1,0%) viravam proporção 0–1: arcsen/logit como se 1 fosse 100%. */
+function _agEscala(t){ return String(t||'').toLowerCase()==='pct' ? 100 : null; }
 function _agTipoResp(t){
   t=String(t||'').toLowerCase();
   if(t==='pct'||t==='proporcao')return 'proporcao';
@@ -4218,6 +4228,7 @@ function __agractaHandoff(payload){
         if(tipoEl) tipoEl.value='';
         _setSel('opt-tipo', _binom ? 'binomial' : (_agTipoResp((payload.tipos||{})[resposta]||payload.tipo)||_agTipoResp(resposta)));
         if((payload.sentidos||{})[resposta]!=null)window.__agractaMaiorMelhor=!!payload.sentidos[resposta];
+        window.__agractaEscala=_agEscala((payload.tipos||{})[resposta]||payload.tipo);
         _set('opt-unidade', payload.doseUnit);
         if(modo==='forense' && payload.forenseTipo) _setSel('opt-forense-tipo', payload.forenseTipo);
         if(typeof atualizarPipeline==='function') atualizarPipeline();
