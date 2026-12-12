@@ -1,3 +1,23 @@
+AGRACTA — RECHECAGEM DO CLAUDE DUET COM O APP RODANDO (CANDIDATA)     12/12/2026
+REVISAO DE CODIGO (CLAUDE DUET), DEPOIS DOS 4 LOTES
+
+O relatorio novo do Duet rodou o app na versao 01280c1 (PR #242), antes dos lotes 1 a 4. Os exemplos exatos dele foram refeitos no codigo de hoje.
+
+O QUE MUDOU
+- Achado novo: no primeiro login de um tecnico, o "Local principal" que o app cria sozinho (para nao abrir sem lugar) subia para o workspace. Agora ele fica so no aparelho enquanto ninguem o editar nem puser quadra nele, e sai quando a nuvem traz os lugares de verdade. Locais antigos, sem a marca, continuam como estao.
+- Item 22 (pendencia de quem saiu): o aviso virou pergunta. Quem entra escolhe entre enviar em seu nome ou nao enviar; nesse caso uma copia de seguranca guarda as alteracoes de quem saiu e o aparelho fica com o que esta na nuvem. (As regras so aceitam historico em nome de quem esta logado, entao nao ha como enviar "em nome de" outra pessoa.)
+
+JA RESOLVIDOS NOS LOTES 1 A 4 (conferidos com os exemplos do relatorio)
+- 3: medias 10; 10,5; 16; 16,5; 60; 61 (QMRes 2, r 4) dao 3 grupos — caso posto em tests/motor_scott_knott.py.
+- 4: "2,5 x 6,5 m" e "6,5x2,5" dao 6,5 x 2,5. 32: "50;90;99,9" da 50, 90 e 99,9. 33: 100 L/ha com 0 casas da "100 L/ha".
+- 1, 5, 6, 7, 9, 10-12, 14, 15, 16, 24, 27, 30, 35: corrigidos nos lotes, com teste em tests/test_revisao_lote*.js e tests/revisao-rules.cjs.
+
+FICA PARA DEPOIS
+- Item 2 (e-mail nao verificado), por decisao do dono. O relatorio novo acrescenta: uma conta nao verificada criada com o e-mail do administrador, antes de existir a conta dele, vira administradora. Com a conta do administrador ja existindo em producao, isso so aconteceria se ela fosse apagada.
+
+VERIFICADO
+- tests/test_rechecagem_duet.js (17 verificacoes), tests/motor_scott_knott.py, suite completa.
+
 AGRACTA — CAMPO E TELAS: VOLTAR DO ANDROID, SINAL FRACO, FOTO NA NOTA (CANDIDATA)     12/12/2026
 REVISAO DE CODIGO (CLAUDE DUET), LOTE 4 DE 4: CAMPO E TELAS
 

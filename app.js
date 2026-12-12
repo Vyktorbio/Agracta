@@ -1484,7 +1484,7 @@ function ensureCfgTS(){
 function saveCfgTS(){ try{ localStorage.setItem(QNOMETS_KEY,JSON.stringify(QNOME_TS||{})); localStorage.setItem(QLOCALTS_KEY,JSON.stringify(QLOCAL_TS||{})); localStorage.setItem(LOCAISTS_KEY,JSON.stringify(LOCAIS_TS||{})); }catch(e){} }
 function _touchQNome(id){ ensureCfgTS(); QNOME_TS[id]=_agoraTS(); saveCfgTS(); }
 function _touchQLocal(id){ ensureCfgTS(); QLOCAL_TS[id]=_agoraTS(); saveCfgTS(); }
-function _touchLocal(id){ ensureCfgTS(); LOCAIS_TS[id]=_agoraTS(); saveCfgTS(); }
+function _touchLocal(id){ ensureCfgTS(); LOCAIS_TS[id]=_agoraTS(); saveCfgTS(); if(LOCAIS&&LOCAIS[id]) delete LOCAIS[id]._auto; }
 function loadLocais(){ try{ var s=localStorage.getItem(LOCAIS_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
 function saveLocais(){ try{ localStorage.setItem(LOCAIS_KEY, JSON.stringify(LOCAIS)); }catch(e){} if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }
 function loadQLocal(){ try{ var s=localStorage.getItem(QLOCAL_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
@@ -1557,12 +1557,24 @@ function setQuadraTipo(id,tipo){
   _touchQGEO(id); saveQGEO(); save();
   return true;
 }
+function _localAutoSemUso(id,locais,qlocal,ts){
+  var L=locais&&locais[id]; if(!L||!L._auto||(ts&&ts[id])) return false;
+  return !Object.keys(qlocal||{}).some(function(q){ return qlocal[q]===id; });
+}
+function _localAutoSobrando(locais,qlocal,ts){
+  return Object.keys(locais||{}).length>1 && _localAutoSemUso(HOME_LOCAL,locais,qlocal,ts);
+}
 function ensureLocais(){
   if(!LOCAIS) LOCAIS=loadLocais()||{};
   if(!QLOCAL) QLOCAL=loadQLocal()||{};
   if(!QNOME) QNOME=loadQNome()||{};
   /* só cria o local padrão se NÃO existir NENHUM (assim dá pra excluir o de Iracemápolis) */
-  if(Object.keys(LOCAIS).length===0) LOCAIS[HOME_LOCAL]={nome:"Local principal", centro:_homeCentro(), zoom:ESTACAO_ZOOM};
+  if(Object.keys(LOCAIS).length===0) LOCAIS[HOME_LOCAL]={nome:"Local principal", centro:_homeCentro(), zoom:ESTACAO_ZOOM, _auto:true};
+  /* O "Local principal" criado aqui é só para o app não abrir sem lugar. Ele
+     não sobe para a nuvem (splitState) enquanto ninguém o editar nem puser
+     quadra nele, e sai daqui quando a nuvem traz os lugares de verdade. Antes,
+     o primeiro login de um técnico gravava esse padrão no workspace. */
+  if(_localAutoSobrando(LOCAIS,QLOCAL,LOCAIS_TS)){ delete LOCAIS[HOME_LOCAL]; try{ localStorage.setItem(LOCAIS_KEY, JSON.stringify(LOCAIS)); }catch(e){} }
   var fallback = LOCAIS[HOME_LOCAL] ? HOME_LOCAL : Object.keys(LOCAIS)[0];
   var changed=false;
   if(QGEO && fallback){ Object.keys(QGEO).forEach(function(id){ if(!QLOCAL[id] || !LOCAIS[QLOCAL[id]]){ QLOCAL[id]=fallback; changed=true; } }); }
