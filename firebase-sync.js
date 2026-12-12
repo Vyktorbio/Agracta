@@ -317,6 +317,7 @@
       if(st.itens)localStorage.setItem('agracta-itens-v1',JSON.stringify(st.itens));
       if(st.itensts)localStorage.setItem('agracta-itens-ts-v1',JSON.stringify(st.itensts));
       if(st._deletedItens)localStorage.setItem('agracta-itens-del-v1',JSON.stringify(st._deletedItens));
+      if(st._deletedRandomizacoes)localStorage.setItem('iracema-randomizacoes-del-v1',JSON.stringify(st._deletedRandomizacoes));
       /* Devolve o lugar em que a pessoa estava. So quando ele ainda existe entre
          os lugares restaurados: apontar para um lugar apagado faria o app cair no
          mesmo palpite que esta restauracao existe para evitar. */
@@ -630,7 +631,10 @@
       deletedQuadras:st._deletedQuadras||{},
       deletedLocais:st._deletedLocais||{},
       deletedNotas:st._deletedNotas||{},
-      deletedItens:st._deletedItens||{}
+      deletedItens:st._deletedItens||{},
+      /* Remoções da biblioteca de randomizações: sem isto a lápide ficava só no
+         aparelho que excluiu, e outro aparelho devolvia a randomização à nuvem. */
+      deletedRandomizacoes:st._deletedRandomizacoes||{}
     });
     /* O banco de itens e global para a organizacao. Cada item ocupa um documento:
        alterar uma dose ou um lote nao regrava o catalogo inteiro, e dois aparelhos
@@ -736,7 +740,7 @@
     return {data:{},qgeo:{},qgeots:{},georef:null,georefts:0,locais:{},qlocal:{},qnome:{},
       qnomets:{},qlocalts:{},locaists:{},randomizacoes:[],notas_campo:[],
       itens:{},itensts:{},_deletedItens:{},
-      _deletedQuadras:{},_deletedLocais:{},_deletedNotas:{},rev:0};
+      _deletedQuadras:{},_deletedLocais:{},_deletedNotas:{},_deletedRandomizacoes:{},rev:0};
   }
   function buildState(flat,meta){
     var decoded={};
@@ -753,6 +757,7 @@
     st._deletedLocais=clone(cfg.deletedLocais||{});
     st._deletedNotas=clone(cfg.deletedNotas||{});
     st._deletedItens=clone(cfg.deletedItens||{});
+    st._deletedRandomizacoes=clone(cfg.deletedRandomizacoes||{});
     Object.keys(flat.itens).forEach(function(k){
       var r=flat.itens[k]; if(!r||!r.id)return;
       st.itens[r.id]=clone(r.value||{});st.itensts[r.id]=r.ts||0;
@@ -1496,6 +1501,12 @@
         sender:String(sender||''),seq:Number(seq)||0});
     },
     receiveRemoteP2PBundle:function(bundle){
+      /* Retrato da nuvem com o aparelho online: o pacote é só um aviso. Lê do
+         Firestore, que é a cópia conferida pelas regras. */
+      if(bundle&&!bundle.local&&FB.user&&(typeof navigator==='undefined'||navigator.onLine!==false)&&typeof window.cloudPull==='function'){
+        try{window.cloudPull();}catch(_e){}
+        return Promise.resolve(false);
+      }
       if(!FB.user||!bundle||bundle.projectId!==String(CFG.projectId||'')||
          !bundle.flat||typeof bundle.flat!=='object')return Promise.resolve(false);
       var rev=Number(bundle.rev),wid=String(bundle.writeId||''),local=!!bundle.local;
@@ -1513,6 +1524,7 @@
       try{remote=buildState(bundle.flat,{rev:rev,writeId:wid});}
       catch(e){return Promise.resolve(false);}
       var current=stateForCommit()||localState();
+      _p2pSemPapel(remote,current);
       var flatBefore=splitState(current),flatIncoming=clone(bundle.flat);
       var incomingDiffers=!sameWritable(flatBefore,flatIncoming);
       var merged=typeof cloudMerge==='function'?cloudMerge(current,remote):remote;
@@ -1531,6 +1543,37 @@
       cloudBadge('saved');return Promise.resolve(true);
     }
   };
+  /* O pacote P2P chega de qualquer membro conectado e o que ele trouxer sobe
+     depois com a credencial de QUEM RECEBE. Ações que pedem papel (finalizar,
+     aprovar, excluir, restaurar) ficam como estão neste aparelho: chegam pela
+     nuvem, gravadas por quem as fez. Lançamentos, avaliações e edições comuns
+     — que qualquer membro já grava — continuam viajando offline. Também evita
+     que o aparelho do técnico trave tentando subir a finalização do diretor. */
+  var _P2P_CAMPOS_ESTUDO=['finalizacao','protocoloVivo','_deletedAvaliacoes','_deletedAplicacoes','estatisticaFinal'];
+  function _p2pSemPapel(remote,current){
+    if(!remote||!remote.data)return remote;
+    var cd=(current&&current.data)||{},porId={};
+    Object.keys(cd).forEach(function(qid){
+      if(qid==='__config')return;
+      ((cd[qid]&&cd[qid].estudos)||[]).forEach(function(s){if(s&&s.id)porId[s.id]=s;});
+    });
+    var cfgR=remote.data.__config||(remote.data.__config={}),cfgC=cd.__config||{};
+    if(cfgC.restoreGeneration!=null)cfgR.restoreGeneration=cfgC.restoreGeneration;else delete cfgR.restoreGeneration;
+    Object.keys(remote.data).forEach(function(qid){
+      if(qid==='__config')return;
+      var q=remote.data[qid];if(!q||typeof q!=='object')return;
+      var qc=cd[qid];
+      if(qc&&qc._deletedStudies)q._deletedStudies=clone(qc._deletedStudies);else delete q._deletedStudies;
+      (q.estudos||[]).forEach(function(s){
+        if(!s||!s.id)return;
+        var c=porId[s.id]||{};
+        _P2P_CAMPOS_ESTUDO.forEach(function(k){
+          if(c[k]!=null)s[k]=clone(c[k]);else delete s[k];
+        });
+      });
+    });
+    return remote;
+  }
   function _agractaAcessoBanner(email){
     try{
       if(document.getElementById('acessoBanner')) return;
@@ -1815,21 +1858,19 @@
     FB.db.doc(ROOT).collection('members').get().then(function(snap){
       var existing = {};
       snap.forEach(function(d){ existing[d.id.toLowerCase()] = true; });
+      /* NÃO cria cadastro. A lista allowedUsers mora em config/main, que qualquer
+         membro grava; criar members/<e-mail> a partir dela fazia o aparelho do
+         administrador liberar, com a credencial dele, o e-mail que um técnico
+         pusesse na lista. O cadastro nasce só do gesto explícito do administrador
+         (Adicionar técnico). Aqui só se aponta o que está na lista sem cadastro. */
+      var pendentes = [];
       users.forEach(function(u){
         if(!u || !u.email) return;
-        var email = u.email.trim().toLowerCase();
-        if(!existing[email]){
-          console.log('[Agracta Firebase] Sincronizando técnico legado para o Firestore:', email);
-          FB.db.doc(ROOT).collection('members').doc(email).set({
-            email: email,
-            nome: u.nome || '',
-            active: true,
-            updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
-          }, {merge: true}).catch(function(e){
-            console.error('[Agracta Firebase] Falha ao sincronizar técnico legado:', email, e);
-          });
-        }
+        var email = String(u.email).trim().toLowerCase();
+        if(email && !existing[email]) pendentes.push(email);
       });
+      window.__agractaMembrosPendentes = pendentes;
+      if(pendentes.length) console.warn('[Agracta Firebase] E-mails na lista sem cadastro (não liberados automaticamente):', pendentes.join(', '));
     }).catch(function(err){
       _membrosSincronizados = null; /* tenta de novo na próxima leitura */
       console.error('[Agracta Firebase] Erro ao listar membros para sincronização:', err);
@@ -1893,11 +1934,11 @@
         } catch(e){}
         window._ultimoAcessoCriado = {
           email: email,
-          senha: created ? pass : '(conta já existente — use “redefinir senha”)',
+          senha: created ? pass : '(login já existente — use “redefinir senha”)',
           criado: created
         };
         if(typeof _adminMsg === 'function'){
-          _adminMsg(created ? 'Conta criada com sucesso no Firebase.' : 'Conta existente reativada no Agracta.', false);
+          _adminMsg(created ? 'Conta criada com sucesso no Firebase.' : 'Acesso liberado para um login que já existia.', false);
         }
         if(typeof renderAdminDashboard === 'function') renderAdminDashboard();
       });
@@ -1915,7 +1956,23 @@
     }).catch(function(err){
       closeSecondary();
       if(err && err.code === 'auth/email-already-in-use'){
-        return finishAccount(false);
+        /* Login já existente NÃO é sucesso: quem criou essa conta antes (pelo
+           portal do cliente, por exemplo) entraria no workspace com a senha dele.
+           Reativa sem perguntar só quem já tem cadastro aqui (técnico que saiu e
+           volta). Para um e-mail novo, o administrador confirma sabendo disso. */
+        return FB.db.doc(ROOT).collection('members').doc(email).get().then(function(m){
+          if(m && m.exists) return finishAccount(false);
+          var ok = typeof window.confirm === 'function' && window.confirm(
+            'Já existe um login com ' + email + ', que não foi criado por este painel.\n\n' +
+            'Quem criou esse login entra no workspace com a senha que escolheu. ' +
+            'Confirme só se você sabe que o login é da própria pessoa.\n\nLiberar mesmo assim?');
+          if(!ok){
+            var recusa = new Error('Acesso não liberado: o e-mail já tinha login fora do painel.');
+            recusa.code = 'agracta/login-existente-recusado';
+            throw recusa;
+          }
+          return finishAccount(false);
+        });
       }
       throw err;
     }).catch(function(err){
@@ -1923,7 +1980,7 @@
         btn.disabled = false;
         btn.textContent = 'Criar acesso do técnico';
       }
-      if(typeof _adminMsg === 'function') _adminMsg('Erro ao criar acesso: ' + (err.message || err), true);
+      if(typeof _adminMsg === 'function') _adminMsg(err && err.code === 'agracta/login-existente-recusado' ? err.message : 'Erro ao criar acesso: ' + (err.message || err), true);
     });
   };
 
@@ -2150,6 +2207,7 @@
     pull:cloudPull,push:cloudSave,checkpoint:checkpointGet,
     flushLocal:function(){return checkpointPut(localState(),true);},
     offlineAccessAllowed:offlineAccessAllowed,trustedDevice:trustedDevice,
-    splitState:splitState,buildState:buildState,saveBackup:safetyArchive,listBackups:safetyArchives
+    splitState:splitState,buildState:buildState,saveBackup:safetyArchive,listBackups:safetyArchives,
+    p2pSemPapel:_p2pSemPapel
   };
 })();

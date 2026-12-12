@@ -1,3 +1,32 @@
+AGRACTA — ACESSO E PAPEIS: QUEM PODE O QUE, CONFERIDO PELO BANCO (CANDIDATA)     12/12/2026
+REVISAO DE CODIGO (CLAUDE DUET), LOTE 3 DE 4: ACESSO, PAPEIS E TRILHA
+
+ATENCAO: este lote muda o firestore.rules. As regras so valem depois de publicadas (firebase deploy --only firestore:rules).
+
+O QUE MUDOU
+- Lista de acesso: o aparelho do administrador criava cadastro ativo para todo e-mail posto na lista de config/main, que qualquer membro grava. Agora so aponta os e-mails sem cadastro; o cadastro nasce so do "Adicionar tecnico" do administrador.
+- Adicionar tecnico com e-mail que ja tem login (criado fora do painel, ex.: portal do cliente): era tratado como "conta reativada" e quem criou o login entrava. Agora so reativa sem perguntar quem ja teve cadastro aqui; para e-mail novo, o administrador confirma sabendo disso. (Exigir e-mail verificado ficou para depois, como combinado.)
+- Estudo finalizado: o banco considerava fechado qualquer "finalizacao" nao nula, o app exigia a data. Apagar so a data reabria sem papel. Agora os dois usam a data; e trocar quem assinou, com o estudo fechado, pede papel de finalizar ou reabrir.
+- Exclusao feita por lapide (avaliacao, aplicacao, estudo da quadra): lapide nova pede o papel excluir no banco. Antes o tecnico gravava a lapide e o aparelho do supervisor apagava o registro com a credencial dele.
+- "Reabertura" que aparece so na trilha, com os dois lados ainda finalizados, nao reabre mais o estudo na mescla.
+- Restauracao: mudar o restoreGeneration pede o papel restaurar no banco (antes qualquer membro forcava uma restauracao em todos). Ao aceitar uma restauracao de outro aparelho, guarda antes uma copia local.
+- Pacote P2P: chegava de qualquer membro e subia com a credencial de quem recebe. Agora, online, e so um aviso para ler do Firestore; offline, as edicoes comuns continuam viajando, mas finalizar, aprovar, excluir e restaurar ficam como estao neste aparelho (chegam pela nuvem). Isso tambem evita que o tecnico trave tentando subir a finalizacao do diretor.
+- Conexao P2P revalidada a cada 2 minutos: membro desativado ou fora do horario e desconectado.
+- Evento formal: autor declarado diferente de quem enviou nao entra; o aparelho nao envia evento de outra pessoa com a sessao atual.
+- Historico: o registro tem de ter a revisao da propria gravacao.
+- Arquivo de finalizacoes (estudos_arquivo): so se cria; apagar ou reescrever pede excluir.
+- Relatorio do patrocinador: membro grava so em consulta com atualizacao automatica; apagar, so o administrador.
+- Proxy NDVI/clima: agora confere a janela de horario do cadastro, como o banco.
+- Lapides da biblioteca de randomizacoes nao iam para a nuvem (achado ao revisar o lote 1); agora vao.
+
+FICOU DE FORA (E POR QUE)
+- Historico obrigatorio por documento (existsAfter por registro): estoura o limite de leituras das regras numa gravacao grande. Ficou so a ligacao com a revisao.
+- Apagar quadra e notas soltas (lancamentos) sem papel: o tecnico apaga quadra vazia, e o proprio app apaga notas soltas ao editar; a regra nao distingue.
+
+VERIFICADO
+- Regras no emulador do Firestore: tests/revisao-rules.cjs e as 9 suites anteriores (npm run test:regras).
+- App: tests/test_revisao_lote3.js, test_eventos_nuvem.js (autor x remetente), test_proxy_login.py (janela).
+
 AGRACTA — RESULTADOS: SCOTT-KNOTT, PARCELA PERDIDA, TESTEMUNHA, VIRGULA (CANDIDATA)     12/12/2026
 REVISAO DE CODIGO (CLAUDE DUET), LOTE 2 DE 4: NUMEROS QUE SAIAM ERRADOS NOS RESULTADOS
 

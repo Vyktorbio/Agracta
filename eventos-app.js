@@ -326,6 +326,16 @@
     var ev; try { ev = JSON.parse(d.json); } catch (e) { return null; }
     ev.id = id;
     if (E.idDe(ev) !== id || E.validar(ev).erros.length) return null;
+    /* O autor está DENTRO do json, escrito pelo aparelho; quem enviou é o que o
+       servidor conferiu (enviadoPor == e-mail da sessão). Um evento novo cujo
+       autor não é quem o enviou — técnico registrando finalização em nome do
+       diretor — não entra. Os eventos `legado` vêm da conversão da trilha
+       antiga, de autores diversos, e já não contam papel. */
+    if (!ev.legado) {
+      var autor = String((ev.autor && ev.autor.email) || '').trim().toLowerCase();
+      var envio = String(d.enviadoPor || '').trim().toLowerCase();
+      if (!autor || autor !== envio) return null;
+    }
     return ev;
   }
   function enviarUm(n, ev, estudo) {
@@ -346,6 +356,10 @@
         var ja = {}; f.enviados.forEach(function (id) { ja[id] = 1; });
         f.eventos.forEach(function (ev) {
           if (ja[ev.id] || ev.legado) return;
+          /* Evento de outra pessoa (aparelho compartilhado) espera a sessão dela:
+             enviado por esta, os outros aparelhos o recusariam. */
+          var dono = String((ev.autor && ev.autor.email) || '').trim().toLowerCase();
+          if (dono && n.email && dono !== String(n.email).trim().toLowerCase()) return;
           pend++;
           seq = seq.then(function () {
             return enviarUm(n, ev, f.estudo).then(function () {
@@ -408,7 +422,7 @@
         (porEstudo[dd.estudo] = porEstudo[dd.estudo] || []).push(ev);
       });
       _estado.rejeitados = rej;
-      if (rej) aviso(rej + (rej===1?' evento da nuvem recusado:':' eventos da nuvem recusados:')+' conteúdo não confere com o id');
+      if (rej) aviso(rej + (rej===1?' evento da nuvem recusado:':' eventos da nuvem recusados:')+' conteúdo não confere com o id, ou autor diferente de quem enviou');
       return enfileirar(function () {
         return Promise.all(Object.keys(porEstudo).map(function (k) {
           return lerFicha(k).then(function (f) {

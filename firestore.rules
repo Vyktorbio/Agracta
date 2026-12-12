@@ -121,7 +121,7 @@ service cloud.firestore {
       return {'tecnico': 1, 'supervisor': 2, 'diretor': 3}.get(papel, 3);
     }
     function papelPadrao(acao) {
-      return {'reabrir': 'supervisor', 'excluir': 'supervisor', 'aprovar': 'diretor', 'emendar': 'diretor', 'finalizar': 'diretor'}.get(acao, 'diretor');
+      return {'reabrir': 'supervisor', 'excluir': 'supervisor', 'restaurar': 'supervisor', 'aprovar': 'diretor', 'emendar': 'diretor', 'finalizar': 'diretor'}.get(acao, 'diretor');
     }
     function papelMinimo(acao) {
       return exists(politicaPath())
@@ -140,8 +140,13 @@ service cloud.firestore {
     function estudoDepois() {
       return request.resource.data.get('data', {});
     }
+    /* O MESMO critério do app (estudoFinalizado: finalizacao.em). Antes bastava
+       o campo não ser nulo: apagar só finalizacao.em deixava o estudo fechado
+       para o banco e aberto para o app — reabertura sem papel nem trilha. */
     function finalizado(s) {
-      return s.get('finalizacao', null) != null;
+      return s.get('finalizacao', null) is map
+        && s.get('finalizacao', {}).get('em', null) is string
+        && s.get('finalizacao', {}).get('em', '') != '';
     }
     function protocoloAprovado(s) {
       return s.get('protocoloVivo', null) != null
@@ -157,11 +162,36 @@ service cloud.firestore {
       let depois = estudoDepois();
       return (finalizado(antes) == finalizado(depois)
                || (finalizado(depois) ? pode('finalizar') : pode('reabrir')))
+        /* Fechado antes e depois: a assinatura não muda sem papel (trocar quem
+           assinou, ou a hora, é refazer a finalização). */
+        && (!finalizado(antes) || !finalizado(depois)
+               || antes.get('finalizacao', {}) == depois.get('finalizacao', {})
+               || pode('finalizar') || pode('reabrir'))
         && (protocoloAprovado(antes) == protocoloAprovado(depois)
                || pode('aprovar'))
         && (!protocoloAprovado(antes) || !protocoloAprovado(depois)
                || versaoProtocolo(antes) == versaoProtocolo(depois)
                || pode('emendar'));
+    }
+    /* Lápide nova é exclusão. Ela mora no documento do pai (estudo ou quadra),
+       que qualquer membro grava; sem isto o técnico punha a lápide e o aparelho
+       do supervisor, ao mesclar, apagava o registro com a credencial dele.
+       Só na ATUALIZAÇÃO: o documento novo não tem filhos a apagar. */
+    function semLapideNova(chave) {
+      return resource == null
+        || request.resource.data.get('data', {}).get(chave, {})
+             .diff(resource.data.get('data', {}).get(chave, {})).addedKeys().size() == 0
+        || pode('excluir');
+    }
+    /* Restauração: quem tem o maior restoreGeneration vence a mescla inteira,
+       em todos os aparelhos. Mexer nele é restaurar. */
+    function geracaoDeRestauracao(d) {
+      return d.get('data', {}).get('restoreGeneration', 0);
+    }
+    function restauracaoPermitida() {
+      return geracaoDeRestauracao(request.resource.data)
+               == (resource == null ? 0 : geracaoDeRestauracao(resource.data))
+        || pode('restaurar');
     }
     function papelDoCadastroValido() {
       return !('papel' in request.resource.data)
@@ -238,6 +268,9 @@ service cloud.firestore {
         allow create: if canUseAgracta()
           && request.resource.data.keys().hasOnly(['rev','colecao','docId','acao','anterior','grande','em','por','porNome'])
           && request.resource.data.rev is int
+          /* O registro pertence à gravação em que nasce: mesma revisão da raiz
+             depois da transação. Não dá para fabricar registro de outra revisão. */
+          && request.resource.data.rev == getAfter(workspacePath()).data.get('rev', -1)
           && request.resource.data.colecao is string
           && request.resource.data.docId is string
           && request.resource.data.acao in ['criar','alterar','apagar']
@@ -273,9 +306,14 @@ service cloud.firestore {
       match /{collection}/{document} {
         allow read: if collection != 'members' && canUseAgracta();
         allow create, update: if gravavelPelaRegraGenerica(collection) && canUseAgracta() && atomicWorkspaceCommit()
-          && (collection != 'estudos' || transicaoDoEstudoPermitida());
+          && (collection != 'estudos' || (transicaoDoEstudoPermitida()
+                && semLapideNova('_deletedAvaliacoes') && semLapideNova('_deletedAplicacoes')))
+          && (collection != 'quadras' || semLapideNova('_deletedStudies'))
+          && (collection != 'config' || restauracaoPermitida())
+          /* O arquivo de finalizações é registro: cria-se, não se reescreve. */
+          && (collection != 'estudos_arquivo' || resource == null || pode('excluir'));
         allow delete: if gravavelPelaRegraGenerica(collection) && canUseAgracta() && atomicWorkspaceCommit()
-          && (!(collection in ['estudos', 'aplicacoes', 'avaliacoes']) || pode('excluir'));
+          && (!(collection in ['estudos', 'aplicacoes', 'avaliacoes', 'estudos_arquivo']) || pode('excluir'));
       }
     }
 
@@ -326,10 +364,13 @@ service cloud.firestore {
       match /reports/{report} {
         allow get: if canUseAgracta() || (isPortalClient(portal) && selectedReport(portal, report));
         allow list: if canUseAgracta();
+        /* O que o patrocinador vê: o administrador publica; o membro só pela
+           atualização automática, e só se o portal a tiver ligada. */
         allow create, update: if canUseAgracta() && reportShape()
           && getAfter(portalPath(portal)).data.active == true
-          && report in getAfter(portalPath(portal)).data.studies;
-        allow delete: if canUseAgracta();
+          && report in getAfter(portalPath(portal)).data.studies
+          && (isAdmin() || getAfter(portalPath(portal)).data.get('auto', false) == true);
+        allow delete: if isAdmin();
       }
     }
 

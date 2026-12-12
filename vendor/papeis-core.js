@@ -45,7 +45,7 @@
     { id: 'corrigir',  padrao: 'supervisor', servidor: false, rotulo: 'Corrigir avaliação assinada por outra pessoa' },
     { id: 'reabrir',   padrao: 'supervisor', servidor: true,  rotulo: 'Reabrir estudo finalizado' },
     { id: 'excluir',   padrao: 'supervisor', servidor: true,  rotulo: 'Excluir estudo, aplicação ou avaliação' },
-    { id: 'restaurar', padrao: 'supervisor', servidor: false, rotulo: 'Voltar o banco a uma versão anterior' },
+    { id: 'restaurar', padrao: 'supervisor', servidor: true,  rotulo: 'Voltar o banco a uma versão anterior' },
     { id: 'aprovar',   padrao: 'diretor',    servidor: true,  rotulo: 'Aprovar protocolo' },
     { id: 'emendar',   padrao: 'diretor',    servidor: true,  rotulo: 'Emendar protocolo aprovado' },
     { id: 'finalizar', padrao: 'diretor',    servidor: true,  rotulo: 'Finalizar estudo' }

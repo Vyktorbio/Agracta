@@ -2819,6 +2819,9 @@ function cloudApply(st){
     setTimeout(cloudSaveSoon, 50);
   }
   var restored=_restoreGeneration(st)>_restoreGeneration(cloudState());
+  /* Uma restauração vinda de outro aparelho substitui tudo daqui, inclusive o
+     que ainda não subiu. Guarda uma cópia antes, como na restauração local. */
+  if(restored){ try{ safetyBackup('antes de aceitar uma restauração de outro aparelho'); }catch(e){} }
   _cloudApplying=true;
   try{
     if(restored){
@@ -3180,7 +3183,11 @@ function _mergeStudy(ls,cs){
   m.aplicacoes=_mergeById(ls.aplicacoes,cs.aplicacoes,_mergeAplicacao,delAp);
   m.avaliacoes=_mergeById(ls.avaliacoes,cs.avaliacoes,_mergeAval,delAv);
   if(Array.isArray(ls.audit)||Array.isArray(cs.audit)) m.audit=_mergeTrilha(ls.audit,cs.audit);
-  if(_estadoFechamentoPelaTrilha(m.audit)==='aberto'){ delete m.finalizacao; delete m.estatisticaFinal; }
+  /* A trilha só desfaz a finalização quando a reabertura de fato aconteceu num
+     dos lados — o aparelho que reabre apaga `finalizacao`. Com os dois lados
+     ainda fechados, uma "Reabertura" que apareceu só na trilha (gravada por quem
+     não tem o papel) não reabre nada aqui, nem sobe com a credencial deste aparelho. */
+  if(_estadoFechamentoPelaTrilha(m.audit)==='aberto' && !(ls.finalizacao&&ls.finalizacao.em&&cs.finalizacao&&cs.finalizacao.em)){ delete m.finalizacao; delete m.estatisticaFinal; }
   if(ls.condicaoInicial||cs.condicaoInicial) m.condicaoInicial=_mergeCondInicial(ls.condicaoInicial,cs.condicaoInicial,ct>=lt);
   if(typeof ConhecimentoCore!=="undefined" && (ls.integracoes||cs.integracoes)) m.integracoes=ConhecimentoCore.merge(ls.integracoes,cs.integracoes);
   if(!(ls.tratamentos&&ls.tratamentos.length)&&(cs.tratamentos&&cs.tratamentos.length)) m.tratamentos=cs.tratamentos;

@@ -1694,18 +1694,67 @@ def membro_ativo(email, token, agora=None, ler=None):
     with _trava_login:
         c = _membros.get(email)
     if c and agora < c[1]:
-        return c[0]
+        return c[0] and dentro_da_janela(c[2] if len(c) > 2 else None, agora)
     try:
         doc = (ler or _ler_membro)(email, token)
     except Exception as e:
         if c and c[0] and agora < c[1] + 24 * 3600:
-            return True      # Google fora do ar: vale o sim das últimas 24 h
+            # Google fora do ar: vale o sim das últimas 24 h — e a janela de horário dele
+            return dentro_da_janela(c[2] if len(c) > 2 else None, agora)
         raise LoginRecusado("indisponivel", "cadastro: %r" % (e,))
     campos = (doc or {}).get("fields") or {}
     ativo = (campos.get("active") or {}).get("booleanValue") is True
+    janela = _janela_do_cadastro(campos)
     with _trava_login:
-        _membros[email] = (ativo, agora + (600 if ativo else 60))
-    return ativo
+        _membros[email] = (ativo, agora + (600 if ativo else 60), janela)
+    return ativo and dentro_da_janela(janela, agora)
+
+def _valor_rest(v):
+    """Valor do Firestore REST ({'integerValue': '480'}, ...) para Python."""
+    if not isinstance(v, dict):
+        return None
+    if "booleanValue" in v:
+        return v["booleanValue"] is True
+    if "integerValue" in v:
+        try:
+            return int(v["integerValue"])
+        except (TypeError, ValueError):
+            return None
+    if "doubleValue" in v:
+        try:
+            return float(v["doubleValue"])
+        except (TypeError, ValueError):
+            return None
+    if "arrayValue" in v:
+        return [_valor_rest(x) for x in (v["arrayValue"].get("values") or [])]
+    return None
+
+def _janela_do_cadastro(campos):
+    j = (campos.get("janela") or {}).get("mapValue")
+    if not isinstance(j, dict):
+        return None
+    f = j.get("fields") or {}
+    return {k: _valor_rest(f[k]) for k in ("on", "dias", "iniMin", "fimMin") if k in f}
+
+def dentro_da_janela(janela, agora=None):
+    """O MESMO teste de withinWindow() em firestore.rules: horário de Brasília
+    (UTC-3 fixo), dia da semana 0 = domingo, [iniMin, fimMin). Sem janela, ou
+    desligada, vale sempre. Antes o proxy só olhava `active`: fora do horário o
+    app travava, mas o proxy seguia respondendo."""
+    if not janela or janela.get("on") is not True:
+        return True
+    agora = time.time() if agora is None else agora
+    local = time.gmtime(agora - 3 * 3600)
+    dia = (local.tm_wday + 1) % 7
+    minutos = local.tm_hour * 60 + local.tm_min
+    dias = janela.get("dias")
+    if not isinstance(dias, list):
+        dias = [0, 1, 2, 3, 4, 5, 6]
+    ini = janela.get("iniMin")
+    fim = janela.get("fimMin")
+    ini = 0 if ini is None else ini
+    fim = 1440 if fim is None else fim
+    return dia in dias and ini <= minutos < fim
 
 def autorizar(cabecalho, rota, agora=None):
     """None quando o pedido pode seguir; senão (código HTTP, motivo). Na transição o

@@ -81,6 +81,8 @@ function aparelho(srv, email, idb, ls) {
   ctx.window = ctx; ctx.self = ctx;
   vm.createContext(ctx);
   vm.runInContext(APP, ctx);
+  /* Como no app: com sessão, o autor do evento é o usuário da sessão. */
+  if (email) ctx._authUser = { email: email };
   for (const f of ['vendor/observacao-core.js', 'vendor/eventos-core.js', 'eventos-app.js']) vm.runInContext(fs.readFileSync(f, 'utf8'), ctx);
   return ctx;
 }
@@ -180,6 +182,27 @@ const registro = async c => { await c.AgractaEventos.ocioso(); return c.AgractaE
   const G2 = aparelho(srv7, 'ana@x.com', null, ls7);   /* mesmo login, base local limpa */
   await G2.AgractaEventos.sincronizar();
   ok(srv7.consultas[srv7.consultas.length - 1] === 'tudo', 'base local vazia: lê tudo de novo, mesmo com cursor');
+
+  /* 8. AUTOR × REMETENTE (revisão, item 26): o autor está dentro do json, quem
+        enviou o servidor conferiu. Evento novo cujo autor não é quem o enviou não
+        entra; e o aparelho não envia evento de outra pessoa com a sessão atual. */
+  const srv8 = servidor();
+  const I = aparelho(srv8, 'tec@x.com');
+  vm.runInContext("_authUser={email:'dir@x.com'}", I);   /* finalização "em nome" da diretora */
+  logar(I, 'Finalização do Estudo'); await I.AgractaEventos.ocioso();
+  let r8 = await I.AgractaEventos.sincronizar();
+  ok(r8.enviados === 0 && srv8.docs.size === 0, 'evento de outra pessoa não sai com esta sessão');
+  const ev8 = (await registro(I))[0];
+  srv8.docs.set(ev8.id, { schema: 1, estudo: I.ObservacaoCore.chaveEstudo('Q19', 'S1'), tipo: ev8.tipo,
+    json: I.EventosCore.serializar(ev8), enviadoPor: 'tec@x.com', recebidoEm: SERVER_TS });
+  const J = aparelho(srv8, 'sup@x.com');
+  r8 = await J.AgractaEventos.sincronizar();
+  ok(r8.recebidos === 0 && (await registro(J)).length === 0, 'autor diferente do remetente: recusado na leitura');
+  const K = aparelho(srv8, 'dir@x.com');
+  logar(K, 'Reabertura do Estudo'); await K.AgractaEventos.ocioso();
+  await K.AgractaEventos.sincronizar({ soEnviar: true });
+  r8 = await J.AgractaEventos.sincronizar();
+  ok(r8.recebidos === 1, 'autor igual ao remetente: entra');
 
   console.log('eventos na nuvem: ' + n + ' verificações OK.');
   process.exit(0);
