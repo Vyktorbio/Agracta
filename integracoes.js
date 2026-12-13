@@ -130,7 +130,7 @@ function _unNome(v,tipo){
         }
         var m=av.momento,momento=m&&C.numero(m.valor)!==null&&['HAT','DAT'].indexOf(m.unidade)>=0?n(C.numero(m.valor))+' '+m.unidade:'';
         out.resultados.push(Object.assign({},s,{avaliacao:av.id||'av-'+ai,tratamento:t.id,variavel:v,tipo:tipo,
-          unidade:cfg.unidade||_unNome(v,tipo)||(tipo==='escala'&&cfg.escalaModo==='nota'?'nota':(['pct','razao','escala'].indexOf(tipo)>=0?'%':'')),sentido:sentido,controle:ctrl,eficacia:met?met.metodo:'',testemunha:!!(testVar&&t.id===testVar.id),
+          unidade:cfg.unidade||_unNome(v,tipo)||(tipo==='escala'&&cfg.escalaModo==='nota'?'nota':(['pct','razao','escala'].indexOf(tipo)>=0?'%':'')),sentido:sentido,controle:ctrl,eficacia:met?met.metodo:'',discoMm:(met&&met.metodo==='inibicao')?(function(){try{return Number(w.BioensaioCore.protocolo(st,'placa').discoMm)||0;}catch(e){return 0;}})():undefined,testemunha:!!(testVar&&t.id===testVar.id),
           momento:momento,data:av.data||'',hora:av.hora||'',clima:clima(av.carimbo&&av.carimbo.clima),ndvi:av.carimbo&&av.carimbo.ndvi||null}));
       });});
     });

@@ -1,3 +1,22 @@
+AGRACTA — PLACA, BANCADA E GRAFICOS SO COM DADOS (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Resultados e dossie da placa in vitro: o diametro da colonia saia como "Controle -12,6%" (diferenca sobre a testemunha), enquanto o painel da bancada dava "Inibicao 15%" para a mesma placa. Agora os dois mostram a inibicao do crescimento micelial, com o disco descontado (Vincent, 1947). Vale tambem para a tabela da avaliacao e a planilha.
+- Doses digitadas com ponto ("0.1 ppm") saem com virgula ("0,1 ppm") na ficha, nos Resultados, no dossie e no painel da placa.
+- Dossie da placa: "Placas" e "Volume de meio" no lugar de "Parcelas" e "Volume do pote"; "As mesmas placas na posicao da bancada".
+- Calculadora do laboratorio: "Volume de meio (mL)" na placa; estudos de Nematologia nao aparecem mais na lista.
+- Trilha de auditoria: o detalhe da nota dizia "30.5"; agora "30,5", como no resumo.
+- Laboratorio de Nematologia: o painel mostrava os mesmos estudos duas vezes ("Fila de amostras" e "Estudos"). Agora uma lista so, com a barra de entregas no cartao de cada estudo.
+- Agenda: cartao de avaliacao com o numero ("Avaliacao 2"). Duas avaliacoes do mesmo estudo, uma atrasada e outra de hoje, apareciam como dois cartoes "Avaliacao" iguais.
+- Ficha do estudo: "Analise estatistica" tinha dois paragrafos soltos em letra grande ("Depois de mudar os dados, calcule de novo" antes de qualquer calculo) e uma secao "Triagem forense" vazia. Agora uma linha diz o que o botao faz; a triagem aparece quando tem resultado.
+- Placa: "Graficos" repetia a curva do diametro (com eixo 0d/4d) logo abaixo da curva de crescimento do painel. Saiu.
+- Graficos da ficha (campo e laboratorio): o ranking de % de controle ia para a ultima avaliacao cadastrada, mesmo ainda vazia ("ranking em 10 DAT" com todas as barras em "—"), e a curva no tempo e a tabela AUDPC contavam datas sem valor ("3 datas, 7 dias", tudo "—"). Agora so entram leituras com valor lancado.
+- Avaliacao ainda sem variavel: nao mostra mais "Triagem imediata: sem alerta" nem "Triagem completa em dia" (nada foi conferido).
+- Bancada: "Condicao inicial dos potes/das placas", exemplos de desvio do laboratorio (sala fora da temperatura, pote perdido) e leitura dupla "os mesmos potes".
+
+VERIFICADO
+- No navegador (celular): FIT-MX-2026 (placa, 5 tratamentos, 20 placas) na ficha, na calculadora, em Resultados e no dossie; a inibicao bate com a bancada (15%; 45,4%; 81,2%; 96,1%). FIT-FD-2026 (avaliacao sem variavel), FIT-2026-1301 (placa com 3 leituras), FIT-2026-1303 (in vivo com 1 de 3 avaliacoes: ranking em 3 DAT), Lab. Nema QA e Agenda. Suite completa.
+
 AGRACTA — BUSCA E RELATORIO DO LABORATORIO (CANDIDATA)     13/12/2026
 
 O QUE MUDOU

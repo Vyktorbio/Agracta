@@ -57,14 +57,14 @@ function lineChart(rows){
    testemunha, não eficácia. Antes o gráfico chamava o ganho de altura de
    "Eficácia (%)" e de "Abbott". */
 function ehGanho(rows){return rows.some(function(r){return r.eficacia==='ganho';})&&rows.every(function(r){return r.eficacia==='ganho'||r.eficacia==='previa'||!r.eficacia||r.eficacia==='nenhum';});}
-function rotuloControle(rows){return ehGanho(rows)?'Diferença sobre a testemunha (%)':'Eficácia (%)';}
+function rotuloControle(rows){return ehGanho(rows)?'Diferença sobre a testemunha (%)':rows.some(function(r){return r.eficacia==='inibicao';})?'Inibição do crescimento (%)':'Eficácia (%)';}
 /* Barras agrupadas: cada avaliação conserva seu próprio valor e testemunha. */
 function groupedChart(s,rows,metric){
  if(!rows.length)return empty('Ainda não há resultados para este gráfico.');
  var control=metric==='controle', ganho=ehGanho(rows), evs=evaluations(rows), ts=s.tratamentos.filter(function(t){return rows.some(function(r){return r.tratamento===t.id;});});
  if(control&&state&&state.s.key===s.key&&state.reference&&s.tratamentos.some(function(t){return t.id===state.reference;})){
   var reference=state.reference;
-  rows=rows.map(function(r){var ref=rows.find(function(x){return x.avaliacao===r.avaliacao&&x.tratamento===reference;});return Object.assign({},r,{testemunha:r.tratamento===reference,controle:r.tratamento===reference||!ref||r.eficacia==='previa'||r.eficacia==='nenhum'?null:r.eficacia==='ganho'?(ref.media>0?(r.media-ref.media)/ref.media*100:null):typeof w._pctCtrl!=='function'?null:w._pctCtrl(ref.media,r.media,r.sentido,r.tipo)});});
+  rows=rows.map(function(r){var ref=rows.find(function(x){return x.avaliacao===r.avaliacao&&x.tratamento===reference;});return Object.assign({},r,{testemunha:r.tratamento===reference,controle:r.tratamento===reference||!ref||r.eficacia==='previa'||r.eficacia==='nenhum'?null:r.eficacia==='ganho'?(ref.media>0?(r.media-ref.media)/ref.media*100:null):r.eficacia==='inibicao'?(ref.media-(r.discoMm||0)>0?(ref.media-r.media)/(ref.media-(r.discoMm||0))*100:null):typeof w._pctCtrl!=='function'?null:w._pctCtrl(ref.media,r.media,r.sentido,r.tipo)});});
   ts=ts.map(function(t){return Object.assign({},t,{testemunha:t.id===reference});});
  }
  var value=function(r){return r?(control?r.controle:r.media):null;};
@@ -134,7 +134,7 @@ function ranking(rows){
  rs.sort(function(a,b){return dir*(a.media-b.media)||String(a.tratamento).localeCompare(String(b.tratamento));});
  if(!rs.length)return empty('Nenhum valor nesta avaliação.');
  var max=Math.max(1,...rs.map(function(r){return Math.abs(r.media);})),last=null,rank=0,inval=leituraInvalida(state.s,state.assessment,rs[0].variavel);
- return (inval?'<p class="con-note">Leitura inválida: a testemunha passou do limite do protocolo. A eficácia não vale; repita o teste.</p>':'')+'<ol class="ep-ranking">'+rs.map(function(r,i){if(last!==r.media)rank=i+1;last=r.media;var t=tr(state.s,r.tratamento);return '<li><span class="ep-rank">'+rank+'</span><div class="ep-rank-main"><div><b>'+e(t.id)+' · '+e(t.produto)+'</b><strong>'+num(r.media,2)+' '+e(unit(r))+'</strong></div><div class="ep-track"><span style="width:'+Math.max(0,Math.abs(r.media)/max*100)+'%;background:'+color(state.s,r.tratamento)+'"></span></div><small>'+e(t.dose||(r.testemunha?'Sem aplicação':'Dose não informada'))+' · n = '+r.n+' · DP '+num(r.dp,2)+(r.testemunha?' · Testemunha':(r.controle==null||inval)?'':' · Controle '+num(r.controle,1)+'%')+'</small></div></li>';}).join('')+'</ol><p class="con-note">Médias com o '+(dir===1?'menor':'maior')+' valor primeiro. A ordem não indica diferença estatística.'+(/^Faixas/i.test(state.s.desenho||'')?' Uma faixa por tratamento: n indica subamostras; DP descreve a variação entre os trechos.':'')+'</p>';
+ return (inval?'<p class="con-note">Leitura inválida: a testemunha passou do limite do protocolo. A eficácia não vale; repita o teste.</p>':'')+'<ol class="ep-ranking">'+rs.map(function(r,i){if(last!==r.media)rank=i+1;last=r.media;var t=tr(state.s,r.tratamento);return '<li><span class="ep-rank">'+rank+'</span><div class="ep-rank-main"><div><b>'+e(t.id)+' · '+e(t.produto)+'</b><strong>'+num(r.media,2)+' '+e(unit(r))+'</strong></div><div class="ep-track"><span style="width:'+Math.max(0,Math.abs(r.media)/max*100)+'%;background:'+color(state.s,r.tratamento)+'"></span></div><small>'+e(t.dose||(r.testemunha?'Sem aplicação':'Dose não informada'))+' · n = '+r.n+' · DP '+num(r.dp,2)+(r.testemunha?' · Testemunha':(r.controle==null||inval)?'':(r.eficacia==='inibicao'?' · Inibição ':' · Controle ')+num(r.controle,1)+'%')+'</small></div></li>';}).join('')+'</ol><p class="con-note">Médias com o '+(dir===1?'menor':'maior')+' valor primeiro. A ordem não indica diferença estatística.'+(/^Faixas/i.test(state.s.desenho||'')?' Uma faixa por tratamento: n indica subamostras; DP descreve a variação entre os trechos.':'')+'</p>';
 }
 function referenceControl(){
  if(state.barMetric!=='controle')return '';
@@ -162,7 +162,7 @@ function campoBotao(rows){
  if(telaLarga())return '';
  return '<p class="ep-campo-acao"><button type="button" class="con-btn" data-ep-action="campo"'+
    ' data-ep-variavel="'+e(rows[0].variavel)+'" data-ep-avaliacao="'+e(state.assessment||'')+'">'+(state.s.ambiente==='laboratorio'?'Ver na bancada':'Ver no campo')+'</button>'+
-   '<span class="ep-campo-dica">'+(state.s.ambiente==='laboratorio'?'Os mesmos potes na posição da bancada.':'As mesmas parcelas na posição da grade, com o tempo em dias após a aplicação.')+'</span></p>';
+   '<span class="ep-campo-dica">'+(state.s.ambiente==='laboratorio'?(state.s.tipoEstudo==='Fungo in vitro'?'As mesmas placas na posição da bancada.':'Os mesmos potes na posição da bancada.'):'As mesmas parcelas na posição da grade, com o tempo em dias após a aplicação.')+'</span></p>';
 }
 function figureActions(kind){
  return '<div class="ep-figure-actions"><button type="button" class="con-btn" data-ep-action="figure" data-ep-kind="'+kind+'" data-ep-format="png">Baixar PNG</button><button type="button" class="con-btn" data-ep-action="figure" data-ep-kind="'+kind+'" data-ep-format="svg">Baixar SVG</button><span role="status" aria-live="polite"></span></div>';
@@ -348,7 +348,7 @@ function destaques(st,s,reps){
  var avs=arr(st.avaliacoes);
  var concluidas=w.AvaliacaoCore.estudo(st).concluidas;
  h+=destaque(concluidas+'<small> de '+avs.length+'</small>','Avaliações concluídas','todos os valores previstos lançados');
- h+=destaque(num(s.tratamentos.length*reps),'Parcelas',s.tratamentos.length+' tratamentos × '+reps+' repetições');
+ h+=destaque(num(s.tratamentos.length*reps),s.ambiente==='laboratorio'?(s.tipoEstudo==='Fungo in vitro'?'Placas':'Potes'):'Parcelas',s.tratamentos.length+' tratamentos × '+reps+' repetições');
  return h?'<div class="ep-kpis">'+h+'</div>':'';
 }
 
@@ -399,7 +399,7 @@ function render(s,parts){
  /* Bancada não tem série de aplicações, calda nem parcela de campo: lá o
     protocolo é o dia do tratamento, o pote e a arena. */
  var lab=s.ambiente==='laboratorio', opc=function(l,v){return v==null||v===''?'':fact(l,v);};
- var facts=lab?fact('Dia do tratamento',st.avalInicio?date(st.avalInicio)+(st.avalHora0?' · '+st.avalHora0:''):'')+fact('Delineamento',s.desenho)+fact('Método de aplicação',s.metodo)+opc('Unidade experimental',typeof w.arenaResumoTexto==='function'?w.arenaResumoTexto(st):'')+opc('Volume do pote',st.labVolumeMl?st.labVolumeMl+' mL':'')+opc('Cultivar',st.variedade||st.cultivar||p.cultivar)+opc('Protocolo de origem',st.protocoloOrigem&&st.protocoloOrigem.nome):fact('Início',inicioTexto(st,s))+fact('Delineamento',s.desenho)+fact('Método de aplicação',s.metodo)+fact('Cultivar',st.variedade||st.cultivar||p.cultivar)+fact('Aplicações previstas',st.numAplicacoes)+fact('Intervalo entre aplicações (dias)',st.intervaloDias)+fact('Parcela',medida(p.tamanhoParcela))+fact('Volume de calda',p.volumeCalda||p.volumeCaldaLHa&&p.volumeCaldaLHa+' L/ha'||(typeof w.volumeCaldaDoEstudo==='function'?w.volumeCaldaDoEstudo(st):''))+fact('Protocolo de origem',st.protocoloOrigem&&st.protocoloOrigem.nome);
+ var facts=lab?fact('Dia do tratamento',st.avalInicio?date(st.avalInicio)+(st.avalHora0?' · '+st.avalHora0:''):'')+fact('Delineamento',s.desenho)+fact('Método de aplicação',s.metodo)+opc('Unidade experimental',typeof w.arenaResumoTexto==='function'?w.arenaResumoTexto(st):'')+opc(st.tipoEstudo==='Fungo in vitro'?'Volume de meio':'Volume do pote',st.labVolumeMl?st.labVolumeMl+' mL':'')+opc('Cultivar',st.variedade||st.cultivar||p.cultivar)+opc('Protocolo de origem',st.protocoloOrigem&&st.protocoloOrigem.nome):fact('Início',inicioTexto(st,s))+fact('Delineamento',s.desenho)+fact('Método de aplicação',s.metodo)+fact('Cultivar',st.variedade||st.cultivar||p.cultivar)+fact('Aplicações previstas',st.numAplicacoes)+fact('Intervalo entre aplicações (dias)',st.intervaloDias)+fact('Parcela',medida(p.tamanhoParcela))+fact('Volume de calda',p.volumeCalda||p.volumeCaldaLHa&&p.volumeCaldaLHa+' L/ha'||(typeof w.volumeCaldaDoEstudo==='function'?w.volumeCaldaDoEstudo(st):''))+fact('Protocolo de origem',st.protocoloOrigem&&st.protocoloOrigem.nome);
  h+=section('protocolo','Protocolo e tratamentos',(st.descricao?'<p class="ep-description">'+e(st.descricao)+'</p>':'')+'<dl class="ep-facts">'+facts+'</dl>'+table(['Tratamento','Produto','Dose','Método','Referência'],s.tratamentos.map(function(t){var o=arr(st.tratamentos).filter(function(x){return x&&x.id===t.id;})[0];var ref=o&&typeof w.papelControleRotulo==='function'?w.papelControleRotulo(o):'';return [e(t.id),e(t.produto),e(t.dose||(t.testemunha?'—':'Não informada')),e(t.metodo),ref?e(ref):t.testemunha?'Testemunha':'—'];})));
  h+=section('resultados','Todos os resultados',parts.tabela+storedStats(st,s));
  h+=section('analises','Análise bioestatística e forense','<div id="ep-analysis-body">'+analyses(st,s)+'</div>');

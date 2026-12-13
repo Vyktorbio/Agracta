@@ -108,4 +108,36 @@ ok(/var _labHit=false; try\{ _labHit=!!\(q&&isQuadraLab\(qid\)&&normStr\(quadraL
 const RC = fs.readFileSync('vendor/relatorio-core.js', 'utf8');
 ok(/lab\?\['Área do laboratório',s\.labTipo\]:\['Cultura',s\.cultura\]/.test(RC) && /\[lab\?'Laboratório':'Quadra',s\.quadra\]/.test(RC), 'relatório de laboratório sem "Cultura" e "Quadra"');
 ok(/if\(bm==='placa'\) return 'Meio envenenado';/.test(ig), 'método do tratamento na bancada: meio envenenado, Potter, grânulos');
+console.log('\nPlaca: dose brasileira e inibição igual à da bancada');
+ok(c.doseTextoDe({}, '0.1') === '0,1', 'sem unidade: número com vírgula');
+ok(/function _doseVirgula\(s\)/.test(A) && /doseTexto:\(typeof _doseVirgula==='function'\?_doseVirgula\(t\.dose\|\|''\)/.test(A), 'painel da placa recebe a dose com vírgula');
+if (c.BioensaioCore || (c.window && c.window.BioensaioCore)) {
+  const stP = { tipoEstudo: 'Fungo in vitro', tratamentos: [{ id: 'T1' }, { id: 'T2' }], avaliacoes: [] };
+  const avP = { id: 'a', variaveis: ['Diâmetro da colônia (mm)'], tipos: { 'Diâmetro da colônia (mm)': 'numero' }, varcfg: {} };
+  const met = c._avMetodoEficacia(stP, avP, 'Diâmetro da colônia (mm)');
+  ok(met.metodo === 'inibicao', 'diâmetro da colônia: inibição, não "diferença sobre a testemunha"');
+  ok(Math.abs(c._avEficacia(stP, avP, 'Diâmetro da colônia (mm)', 'T2', 30.875, 27, met) - 15) < 0.1, 'inibição sobre o crescimento (Ø − disco): 15%, igual ao painel');
+} else ok(/metodo:'inibicao'/.test(A), 'diâmetro da colônia: inibição');
+const EP = fs.readFileSync('estudo-pagina.js', 'utf8');
+ok(/r\.eficacia==='inibicao'\?\(ref\.media-\(r\.discoMm\|\|0\)>0/.test(EP) && /' · Inibição '/.test(EP), 'dossiê: inibição com o disco descontado');
+ok(/'As mesmas placas na posição da bancada\.'/.test(EP) && /'Placas':'Potes'/.test(EP) && /'Volume de meio':'Volume do pote'/.test(EP), 'dossiê fala de placas e meio');
+ok(/quadraLabTipo\(qid\)==='Nematologia'\) return;/.test(A) && /'Volume de meio \(mL\)':'Volume do pote \(mL\)';/.test(A), 'calc lab: sem nematologia, volume de meio na placa');
+ok(/Condição inicial '\+\(_ueNome\(study,qid\)==='parcela'/.test(A) && /sala fora da temperatura/.test(A) && /'os mesmos potes'/.test(A), 'bancada: D0, desvio e leitura dupla falam de potes e placas');
+ok(/box\.style\.display=_semVar\?'none':'';/.test(A), 'avaliação sem variável não mostra triagem "em dia"');
+ok(/if\(_labT==='Nematologia' && !\(\(d\.estudos\|\|\[\]\)\.length\)\) h\+=nemPainel\(id\);/.test(A) && /if\(_nem && _tt\)\{ var _pc=/.test(A), 'nematologia: uma lista de estudos, barra no cartão');
+ok(/\('Avaliação'\+\(e\.ev\.idx\?' '\+e\.ev\.idx:''\)/.test(A), 'agenda: cartão de avaliação com o número');
+ok(/if\(pts\.length>=2 && !\(_placaVar && v===_placaVar\)\)/.test(A), 'placa: sem segunda curva do diâmetro em Gráficos');
+ok(/Calcula a análise e a triagem forense com os dados lançados até agora\./.test(A) && !/<p>Roda junto com os cálculos estatísticos\.<\/p>/.test(A), 'análise: uma linha de dica, sem seção de triagem vazia');
+console.log('\nGráficos só com leitura lançada');
+{
+  const stG = { id: 'G', tipoEstudo: 'Fungo in vivo', tratamentos: [{ id: 'T1', produto: 'Testemunha' }, { id: 'T2', produto: 'A' }], testemunha: 'T1',
+    avaliacoes: [{ id: 'a1', data: '2026-12-08', variaveis: ['Severidade'] }, { id: 'a2', data: '2026-12-15', variaveis: ['Severidade'] }] };
+  const means = { a1: { T1: { Severidade: 20 }, T2: { Severidade: 6 } }, a2: {} };
+  const old = c._avMeans; c._avMeans = (s, a) => means[a.id] || {};
+  try {
+    const H = c.studyChartsHtml(stG, null);
+    ok(/ranking em 08\/12\/2026/.test(H) && !/15\/12\/2026/.test(H), 'ranking na última leitura com valor, não na avaliação vazia');
+    ok(c.studyAudpcHtml(stG) === '', 'AUDPC some com uma data só de valor');
+  } finally { c._avMeans = old; }
+}
 console.log('\n' + n + ' verificações ok');
