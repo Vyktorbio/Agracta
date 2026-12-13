@@ -369,6 +369,9 @@
       try {
         const pp = prepare(p, opts), r = analyzePrep(pp, opts);
         if (!r.converged) throw new Error(`"${p.name}": o ajuste não convergiu.`);
+        // Mortalidade que CAI com a dose não tem dose letal: DL10 sairia acima da DL90.
+        // Quase sempre é coluna trocada (vivos no lugar de mortos, ou n e r invertidos).
+        if (!(r.beta > 0)) throw new Error(`"${p.name}": a mortalidade cai quando a dose sobe (inclinação negativa) — não existe dose letal. Confira se cada linha está na ordem dose, testados, mortos (e não vivos).`);
         P.push(pp); indiv.push(r);
       } catch (e) { failed.push({ name: p.name, error: e.message.replace(/^Matriz singular.*/, `"${p.name}": o modelo não pôde ser ajustado (dados degenerados).`) }); }
     }

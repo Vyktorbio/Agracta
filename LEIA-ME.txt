@@ -1,3 +1,19 @@
+AGRACTA — PROBIT E LOGIT CONFERIDOS (CANDIDATA)     13/12/2026
+
+O QUE FOI CONFERIDO
+- Tela probit do laboratorio: probit e logit refeitos por um calculo independente (maxima verossimilhanca no scipy) em 60 conjuntos de dados (os 3 do livro de Robertson et al. e 12 simulados, com e sem mortalidade na testemunha): inclinacao, intercepto, resposta natural, erros padrao, qui-quadrado, DL10/50/90 e limites de 95% batem (diferenca menor que 0,2%). O autoteste contra o PoloPlus continua aprovado (109 verificacoes).
+
+O QUE MUDOU
+- Tela probit: com a mortalidade CAINDO quando a dose sobe, a tela calculava doses letais sem sentido (DL10 maior que a DL90). Agora recusa e explica: quase sempre e coluna trocada (vivos no lugar de mortos). Com varias preparacoes, as outras continuam analisadas.
+- Analise do estudo (motor de estatistica): no probit sem mortalidade na testemunha, o erro padrao saia um pouco maior que o do PoloPlus (0,281 em vez de 0,273 no exemplo do livro), e os limites mudavam junto. Agora usa o mesmo calculo do PoloPlus e da tela do laboratorio. O logit nao muda. Resultados guardados sao refeitos (motor agracta-24).
+
+FICA PARA DECIDIR
+- Quando alargar os limites pela heterogeneidade: a tela do laboratorio alarga sempre que qui-quadrado/GL passa de 1 (como o PoloPlus); a analise do estudo so quando o qui-quadrado e significativo (p < 0,05, Finney). Com os mesmos dados os limites podem sair diferentes nas duas telas.
+
+VERIFICADO
+- Tela probit usada no navegador (412 px): dados do estudo, probit, logit, graficos, saida completa, validacao, dados ruins e duas preparacoes.
+- tests/test_probit_logit.js (14 verificacoes), tests/motor_probit_ep.py (6), suite completa.
+
 AGRACTA — USO NO NAVEGADOR: LABORATORIO E DOSSIE DO ESTUDO (CANDIDATA)     12/12/2026
 
 O QUE MUDOU
