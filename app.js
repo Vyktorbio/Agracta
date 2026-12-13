@@ -8632,7 +8632,8 @@ function _definirMeuNomeAplicar(novo, email){
 /* Ações gravadas com chave técnica ("aplicacao.memoriaCalculo") aparecem com
    nome de gente. O que fica gravado não muda: a trilha é o registro. */
 var TRILHA_ACAO_ROTULO={'aplicacao.memoriaCalculo':'Memória de cálculo'};
-function _trilhaAcaoRotulo(a){ return TRILHA_ACAO_ROTULO[a]||a||''; }
+/* As ações gravadas antigas vêm em caixa de título ("Edição de Avaliação"); na tela, minúscula depois da primeira palavra, como o resto do app. O registro gravado não muda. */
+function _trilhaAcaoRotulo(a){ var r=TRILHA_ACAO_ROTULO[a]||a||''; return String(r).replace(/ (de|da|do) (Avaliação|Aplicação|Plantio|Colheita|Estudo|Quadra|Parcela)\b/g,function(m,p,w){return ' '+p+' '+w.toLowerCase();}); }
 function logStudyAuditInObject(study, action, details, extra) {
   if(!study) return;
   if(!Array.isArray(study.audit)) study.audit = [];
@@ -12934,7 +12935,7 @@ function aplicacaoHerancaHtml(study, qid, ap){
     h+='<div class="calc-ok">✓ Esta aplicação já tem memória de cálculo'+
        ((ap.memoriaCalculo.origem==='conferida')?' conferida na calculadora':' derivada do estudo')+'.</div>';
   }else{
-    h+='<div class="e-hint" style="margin:2px 0 0">Ao salvar, a memória de cálculo é gravada automaticamente a partir destes dados. Abrir a calculadora e gravar por lá substitui por uma <b>conferida</b>.</div>';
+    h+='<div class="e-hint" style="margin:2px 0 0">A memória de cálculo é gravada ao salvar. Para uma conferida, grave pela calculadora.</div>';
   }
   return h;
 }
@@ -15702,7 +15703,7 @@ function _bioestatRapidoCard(job,study){
        com 11,8 no olho e conclui o que quiser. */
     _meta+
     '<div class="av-scroll" style="margin-top:7px"><table class="av-table"><thead><tr><th>Trat.</th><th>Média</th>'+(_pv?'':'<th>Grupo</th>')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '<small>Resultado local disponível agora. Pressupostos, rota alternativa e triagem forense seguem em segundo plano.</small></div>';
+    '</div>';
 }
 /* O cartão que ocupa o lugar do silêncio. Ele não inventa análise nenhuma: diz o
    que falta, com nome e bloco, para a pessoa fechar a grade e a análise nascer
@@ -18627,12 +18628,14 @@ function _aplDur(ap){ try{ if(ap&&ap.inicio&&ap.fim&&ap.inicio.ts&&ap.fim.ts){ v
 function _aplRenderClimaBox(){
   var box=document.getElementById('aplClimaBox'); if(!box) return; var ap=_aplAtual();
   var _hoje=(typeof todayISO==='function')?todayISO():'';
-  function ln(rot,o){ if(!o) return '<div style="color:var(--text-3,#8aa88a)">'+rot+': — <span style="font-size:11px">(toque no botão na hora)</span></div>'; var cl=o.clima||{};
+  function ln(rot,o){ if(!o) return '<div style="color:var(--text-3,#8aa88a)">'+rot+': —</div>'; var cl=o.clima||{};
     /* Dia junto quando não é hoje — sem ele, "08:14" de uma aplicação de ontem
        se lê como sendo de hoje, que é exatamente a confusão que se quer evitar. */
     var _d=(o.data&&o.data!==_hoje)?(((typeof isoToBR==='function'&&isoToBR(o.data))||o.data)+' '):'';
     return '<div><b style="color:var(--accent,#37d684)">'+rot+'</b> '+esc(_d+(o.hora||''))+(cl.temp!=null?' · '+String(cl.temp).replace('.',',')+'°C':'')+(cl.umidade!=null?' · '+Math.round(cl.umidade)+'%UR':'')+(cl.vento!=null?' · vento '+String(cl.vento).replace('.',',')+'km/h':'')+(cl.fonte==='manual'?' <span style="font-size:11px;opacity:.7">(medição manual)</span>':'')+(cl.clima_falhou?' <span style="color:var(--ag-warn,#fbbf24);font-size:11px">'+(rot==='Início'?'(sem rede — condições iniciais nos campos abaixo)':'(sem clima — só horário)')+'</span>':'')+'</div>'; }
   var dur=_aplDur(ap);
+  /* Nada marcado ainda: uma linha só diz o que os botões fazem. */
+  if(!(ap&&(ap.inicio||ap.fim))){ box.innerHTML='<div style="color:var(--text-3,#8aa88a)">Toque em Iniciar e Terminar na hora: a hora e o clima de cada momento ficam gravados.</div>'; return; }
   box.innerHTML=ln('Início',ap&&ap.inicio)+ln('Fim',ap&&ap.fim)+(dur?('<div style="margin-top:4px;color:var(--accent,#37d684)">⏱ Tempo de aplicação: <b>'+dur+'</b></div>'):'');
 }
 function aplMarcarClima(qual){
@@ -18765,7 +18768,7 @@ function _aplCondHtml(study, ap){
     return '<div class="se-field"><label>'+esc(f[1])+_aplCondTag(k,fo[k])+'</label>'+inp+'</div>';
   }
   var h='<div class="se-field"><label>Condições e execução</label>'+
-    '<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:0 0 6px">Sem rede, digite o que mediu; fica marcado como medição manual.</div>';
+    '<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:0 0 6px">O que for digitado fica marcado como medição manual.</div>';
   /* Bancada não tem vento, céu nem bico: perguntar isso no laboratório era
      ruído (uso 2, #53). Fica sala, quem aplicou, o equipamento, a pressão e o
      depósito pesado. */
@@ -18926,7 +18929,7 @@ function openStudyEditAplicacao(aid){
     '</div>';
   h+=weatherHtml;
   /* Janela da aplicação: clima INICIAL e FINAL (BPL / preenche o modelo) + tempo de aplicação */
-  h+='<div class="se-field"><label>Janela da aplicação — clima INICIAL e FINAL</label>'+
+  h+='<div class="se-field"><label>Início e fim da aplicação</label>'+
     '<div style="display:flex;gap:8px;margin-bottom:7px"><button type="button" id="aplIniBtn" class="btn-sm" style="flex:1" onclick="aplMarcarClima(\'inicio\')">▶ Iniciar</button><button type="button" id="aplFimBtn" class="btn-sm" style="flex:1" onclick="aplMarcarClima(\'fim\')">⏹ Terminar</button></div>'+
     '<div id="aplClimaBox" style="font-size:12px;line-height:1.7;background:var(--surface-2,#0c1210);border:1px solid var(--border,#26322b);border-radius:9px;padding:8px 10px"></div></div>';
   try{ h+=_aplCondHtml(study, ap); }catch(e){}
@@ -18948,7 +18951,7 @@ function openStudyEditAplicacao(aid){
     var el = document.getElementById('aeWeatherAlert');
     if(!el) return;
     if(!cl){
-      el.innerHTML = '<span class="bpl-warn">Não foi possível obter o clima atual para avaliar a janela de pulverização.</span>';
+      el.innerHTML = '<span class="bpl-warn">Sem clima agora: preencha as condições abaixo.</span>';
       return;
     }
     var temp = cl.temp;
@@ -19691,7 +19694,7 @@ function _avCss(){ if(document.getElementById('avCss'))return; var s=document.cr
   /* a caixa de triagem tem duas partes: a imediata (a cada tecla) e a do motor */
   '.av-tri-imed b,.av-tri-comp b{font-weight:800}.av-tri-comp{margin-top:7px;padding-top:7px;border-top:1px dashed rgba(101,77,23,.35)}.av-tri-comp:empty{display:none}'+
   '.av-tri-comp ul{margin:4px 0 0;padding-left:18px}.av-tri-comp li{margin:2px 0}.av-tri-comp small{display:block;opacity:.8;margin-top:3px}'+
-  '.av-tri-q{color:#a33;font-weight:700}.av-tri-comp button{margin-top:6px;padding:5px 10px;border:1px solid #c9a95a;background:#fff;color:#654d17;border-radius:7px;font:700 11px system-ui,sans-serif;cursor:pointer}';
+  '.av-tri-q{color:#a33;font-weight:700}.av-tri-qd{font-weight:500;margin-top:4px}.av-tri-qd summary{cursor:pointer;font-weight:700}.av-tri-qd ul{margin:4px 0 0;padding-left:18px;max-height:160px;overflow:auto}.av-tri-comp button{margin-top:6px;padding:5px 10px;border:1px solid #c9a95a;background:#fff;color:#654d17;border-radius:7px;font:700 11px system-ui,sans-serif;cursor:pointer}';
   document.head.appendChild(s);
 }
 function _avTrats(){ var q=data[curV]||{}, st=(q.estudos||[]).find(function(s){return s.id===curSid;}); return (st&&st.tratamentos)||[]; }
@@ -20524,7 +20527,7 @@ function renderAvAutoBox(){
     '<button type="button" class="av-photo-btn" data-av-photo-auto="1">Fotografar esta parcela</button>'+
     '<button type="button" class="av-perda-btn" onclick="avParcelaPerdida(\''+esc(String(a.row.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')">Parcela perdida…</button>'+
     '<div class="av-auto-presets">'+presetHtml+'</div>'+
-    '<div class="av-auto-nav"><button type="button" onclick="avAutoStep(-1)">‹ Anterior</button><button type="button" onclick="avAutoStep(1)">Salvar e próximo ›</button></div>'+
+    '<div class="av-auto-nav"><button type="button" onclick="avAutoStep(-1)">‹ Anterior</button><button type="button" onclick="avAutoStep(1)">'+(_avAuto.pos>=a.total-1?'Concluir ✓':'Salvar e próximo ›')+'</button></div>'+
   '</div>';
 }
 function avAutoToggle(){
@@ -20589,6 +20592,8 @@ function avAutoStep(delta){
   var cur=document.getElementById('avAutoInput'); if(cur) avAutoWrite(cur.value);
   var a=_avAutoState(); if(!a)return;
   if(delta>0 && !_avAutoConfereSaida(a)) return;
+  /* último passo: em vez de ficar parado, leva ao botão de salvar */
+  if(delta>0 && _avAuto.pos>=a.total-1){ renderAvGrid(); var sv=document.querySelector('.se-actions .btn-save'); if(sv){ sv.scrollIntoView({block:'center',behavior:'smooth'}); sv.focus(); } return; }
   _avAuto.pos+=delta;
   if(_avAuto.pos<0)_avAuto.pos=0;
   if(_avAuto.pos>=a.total)_avAuto.pos=a.total-1;
@@ -27754,8 +27759,10 @@ function avTriagemImediata(inp){
  if(!imed){box.innerHTML='<div class="av-tri-imed" data-tri="imediata"></div><div class="av-tri-comp" data-tri="completa"></div>';imed=box.querySelector('[data-tri="imediata"]');}
  var qh='';
  if(qs.length){
-  var ex=qs.slice(0,6).map(function(x){return esc(x.v)+' · '+esc(x.row.label||x.row.key)+': '+_avFmtNum(x.q.agora)+' ('+_avFmtNum(x.q.antes)+' em '+esc(isoToBR(x.q.data)||x.q.data)+')';});
-  qh='<div class="av-tri-q">Menor que na avaliação anterior ('+qs.length+'): '+ex.join('; ')+(qs.length>6?'; e mais '+(qs.length-6):'')+'. Variável que não diminui (↗ na coluna): confira a parcela — o valor fica gravado.</div>';
+  /* Uma linha curta; a lista das parcelas só aparece se pedir (com 40 quedas virava um parágrafo vermelho). */
+  var ex=qs.map(function(x){return '<li>'+esc(x.v)+' · '+esc(x.row.label||x.row.key)+': '+_avFmtNum(x.q.agora)+' ('+_avFmtNum(x.q.antes)+' em '+esc(isoToBR(x.q.data)||x.q.data)+')</li>';});
+  qh='<div class="av-tri-q">Menor que na avaliação anterior ('+qs.length+') — confira as parcelas marcadas com ↗. O valor fica gravado.'+
+     '<details class="av-tri-qd"'+(qs.length<=3?' open':'')+'><summary>'+(qs.length===1?'Ver a parcela':'Ver as '+qs.length+' parcelas')+'</summary><ul>'+ex.join('')+'</ul></details></div>';
  }
  imed.innerHTML=qh+esc(alerts.length?'Triagem imediata: '+alerts.join(' '):'Triagem imediata: sem alerta de dispersão.');
 }

@@ -92,6 +92,8 @@ html:not(.light) .con-overlay .con-selo.atrasado{color:#ff9a8a;border-color:rgba
    barra de baixo continua à vista no celular, como no Hoje. */
 .con-overlay{z-index:1100;padding:16px calc(16px + env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
 @media(max-width:720px){.con-overlay{bottom:calc(64px + env(safe-area-inset-bottom,0px))}}
+/* Aberto de dentro de um estudo, a barra de baixo some: sem isto a faixa onde ela ficaria mostrava a página do estudo por trás */
+@media(max-width:720px){body:has(.sd-overlay.open) .con-overlay,body:has(.se-overlay.open) .con-overlay,body:has(.overlay.open) .con-overlay{bottom:0}}
 .con-head{margin:0 0 14px}
 .con-head h1{font:500 28px/1.15 var(--fonte-app,Inter,system-ui,sans-serif);letter-spacing:0;margin:0;color:var(--gp-text,inherit)}
 .con-shell nav.con-seg{display:flex;flex-wrap:nowrap;gap:4px;padding:3px;margin:0 0 10px;border:0;border-radius:14px;

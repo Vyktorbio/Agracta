@@ -34,7 +34,7 @@ ok(/esc\(doseTextoDe\(study,t\.dose\)\|\|"—"\)/.test(app) && /esc\(_volumeCald
 ok((app.match(/rotuloDelineamento\(study\.delineamento\|\|study\.desenho\)/g) || []).length === 2, 'campo e bancada mostram o delineamento por extenso');
 
 console.log('\nTrilha, fechamento, lote');
-ok(c._trilhaAcaoRotulo('aplicacao.memoriaCalculo') === 'Memória de cálculo' && c._trilhaAcaoRotulo('Edição de Avaliação') === 'Edição de Avaliação', 'ação técnica aparece com nome de gente');
+ok(c._trilhaAcaoRotulo('aplicacao.memoriaCalculo') === 'Memória de cálculo' && c._trilhaAcaoRotulo('Edição de Avaliação') === 'Edição de avaliação', 'ação técnica aparece com nome de gente');
 ok(/esc\(_trilhaAcaoRotulo\(entry\.action\)\)/.test(app), 'a trilha usa o rótulo (o gravado não muda)');
 const est = { avaliacoes: [{ id: 'auto_2026-12-02', data: '2026-12-02' }, { id: 'auto_2026-11-25', data: '2026-11-25' }] };
 ok(c._bioJobRotulo(est, 'auto_2026-11-25|Severidade de ferrugem (%)') === 'AV 1 (25/11) · Severidade de ferrugem (%)', 'pendência do fechamento: "AV 1 (25/11) · Severidade…"');

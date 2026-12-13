@@ -1,3 +1,20 @@
+AGRACTA — USO DE VERDADE: AVALIAR, APLICAR, VER RESULTADO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Lancamento automatico da avaliacao: o nome da variavel fica em cima e o campo de valor embaixo, na largura toda. No celular o nome era quebrado palavra por palavra numa coluna estreita.
+- Na ultima parcela o botao vira "Concluir ✓" e leva ao "Salvar avaliacao". Antes ficava "Salvar e proximo" e nao fazia nada.
+- Aviso de queda ("Menor que na avaliacao anterior"): uma linha so; a lista das parcelas abre ao tocar. Com 40 quedas virava um paragrafo vermelho.
+- Aplicacao: textos mais curtos. "Inicio e fim da aplicacao" no lugar de "clima INICIAL e FINAL"; uma linha so explica os botoes Iniciar e Terminar; sem clima, "Sem clima agora: preencha as condicoes abaixo".
+- Resultado imediato da estatistica: o titulo do cartao (variavel e data) sumia no tema escuro; saiu a frase repetida no pe de cada cartao.
+- Resultados aberto de dentro de um estudo cobria a tela so ate onde fica a barra de baixo, e a tabela do estudo aparecia na faixa que sobrava.
+- Ver no campo (3D): botoes selecionados (Estado no dia, Rodar, Cenario) estavam com texto branco em fundo branco no tema escuro; fechar virou o X redondo no canto, como nas outras telas.
+- Unidade repetida: "Severidade de ferrugem (%) · %" e "(%) %" na legenda do 3D. "Testemunha (testemunha)" na legenda do grafico.
+- Dados por repeticao: saiu o codigo interno da avaliacao (auto_2026-11-25) embaixo da data.
+- Historico do estudo: "Registro de avaliacao", "Edicao de aplicacao" (so na tela; o registro gravado nao muda).
+
+VERIFICADO
+- No navegador (celular): avaliacao com 96 valores lancados pelo modo automatico ate o fim e salva com assinatura, aplicacao, calculos estatisticos, Resultados, pagina do estudo com todas as abas e Ver no campo; suite completa.
+
 AGRACTA — UMA VOZ SO NAS TELAS (CANDIDATA)     13/12/2026
 
 O QUE MUDOU
