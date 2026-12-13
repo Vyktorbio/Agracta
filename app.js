@@ -11346,7 +11346,7 @@ function condicaoInicialHtml(qid,sid,study){
   var ci=study.condicaoInicial||{}, vars=ci.variaveis||[], fin=estudoFinalizado(study);
   var arena=(study.tipoEstudo==='Moluscicida em arena');
   if(!vars.length && !arena && !(study.arena&&Object.keys(study.arena).length)) return '';
-  var h='<div class="sd-section" id="study-condicao-inicial"><div class="sd-section-title">Condição inicial das parcelas (D0)</div>';
+  var h='<div class="sd-section" id="study-condicao-inicial"><div class="sd-section-title">Condição inicial '+(_ueNome(study,qid)==='parcela'?'das parcelas':_ueNome(study,qid)==='placa'?'das placas':'dos potes')+' (D0)</div>';
   if(!vars.length){
     h+='<div class="e-hint" style="margin:2px 0 8px">Medidas antes do tratamento, para conferir se os tratamentos começaram iguais.</div>';
     if(!fin){
@@ -22115,7 +22115,7 @@ function protocoloVivoHtml(qid,sid,study){
     }).join('')+'</div>';
   }
   if(!fin) h+='<button class="btn-sm pv-btn-desvio" onclick="registrarDesvio(\''+qid+'\',\''+sid+'\')">Registrar desvio</button>'+
-    '<div class="pv-ajuda">O que fugiu do protocolo na execução: aplicação fora do dia, chuva, parcela perdida.</div>';
+    '<div class="pv-ajuda">O que fugiu do protocolo na execução: '+(_ueNome(study,qid)==='parcela'?'aplicação fora do dia, chuva, parcela perdida.':'aplicação fora do dia, sala fora da temperatura, '+_ueNome(study,qid)+' perdid'+(_ueNome(study,qid)==='placa'?'a':'o')+'.')+'</div>';
   return h+'</div>';
 }
 function aprovarProtocolo(qid,sid){
@@ -27156,7 +27156,7 @@ function avDuplaHtml(study, av){
   if(!avDupla(av)){
     return h+'<div class="se-field"><label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;color:var(--gp-text-2,#c8d8c8);font-size:13px">'+
       '<input type="checkbox" onchange="avToggleDupla()" style="width:auto"> Leitura dupla (dois avaliadores)</label>'+
-      '<div class="e-hint">Dois avaliadores leem as mesmas parcelas sem ver a leitura do outro; vale a média.</div></div>';
+      '<div class="e-hint">Dois avaliadores leem '+((typeof _ueNome==='function'&&_ueNome(study,curV)==='pote')?'os mesmos potes':'as mesmas '+(typeof _ueNome==='function'?_ueNome(study,curV,true):'parcelas'))+' sem ver a leitura do outro; vale a média.</div></div>';
   }
   var ad=avAvaliadores(av), q=avQuemAtivo()||'A';
   h+='<div class="se-field"><label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;color:var(--gp-text-2,#c8d8c8);font-size:13px">'+
@@ -28152,6 +28152,11 @@ function _avMarcarQuedas(){
 /* Triagem local imediata: alertas para revisão, nunca correção automática. */
 function avTriagemImediata(inp){
  var box=document.getElementById('avForenseLive');if(!box)return;
+ /* Sem variável na grade não há o que triar: "sem alerta" e "em dia" numa
+    avaliação vazia diziam que algo tinha sido conferido. */
+ var _semVar=!((_avGrid&&_avGrid.variaveis)||[]).length;
+ box.style.display=_semVar?'none':'';
+ if(_semVar)return;
  var alerts=[],rows=_avRowsForStudy(_avStudy(),false);
  if(inp&&inp.dataset){var v=inp.dataset.v, cfg=v?_avCfg(_avGrid,v):null,n=AvaliacaoCore.numero(inp.value);
   if(cfg&&n!==null){

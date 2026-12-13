@@ -6,6 +6,8 @@ O QUE MUDOU
 - Dossie da placa: "Placas" e "Volume de meio" no lugar de "Parcelas" e "Volume do pote"; "As mesmas placas na posicao da bancada".
 - Calculadora do laboratorio: "Volume de meio (mL)" na placa; estudos de Nematologia nao aparecem mais na lista.
 - Trilha de auditoria: o detalhe da nota dizia "30.5"; agora "30,5", como no resumo.
+- Avaliacao ainda sem variavel: nao mostra mais "Triagem imediata: sem alerta" nem "Triagem completa em dia" (nada foi conferido).
+- Bancada: "Condicao inicial dos potes/das placas", exemplos de desvio do laboratorio (sala fora da temperatura, pote perdido) e leitura dupla "os mesmos potes".
 
 VERIFICADO
 - No navegador (celular): FIT-MX-2026 (placa, 5 tratamentos, 20 placas) na ficha, na calculadora, em Resultados e no dossie; a inibicao bate com a bancada (15%; 45,4%; 81,2%; 96,1%). Suite completa.

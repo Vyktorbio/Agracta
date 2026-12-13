@@ -122,4 +122,6 @@ const EP = fs.readFileSync('estudo-pagina.js', 'utf8');
 ok(/r\.eficacia==='inibicao'\?\(ref\.media-\(r\.discoMm\|\|0\)>0/.test(EP) && /' · Inibição '/.test(EP), 'dossiê: inibição com o disco descontado');
 ok(/'As mesmas placas na posição da bancada\.'/.test(EP) && /'Placas':'Potes'/.test(EP) && /'Volume de meio':'Volume do pote'/.test(EP), 'dossiê fala de placas e meio');
 ok(/quadraLabTipo\(qid\)==='Nematologia'\) return;/.test(A) && /'Volume de meio \(mL\)':'Volume do pote \(mL\)';/.test(A), 'calc lab: sem nematologia, volume de meio na placa');
+ok(/Condição inicial '\+\(_ueNome\(study,qid\)==='parcela'/.test(A) && /sala fora da temperatura/.test(A) && /'os mesmos potes'/.test(A), 'bancada: D0, desvio e leitura dupla falam de potes e placas');
+ok(/box\.style\.display=_semVar\?'none':'';/.test(A), 'avaliação sem variável não mostra triagem "em dia"');
 console.log('\n' + n + ' verificações ok');
