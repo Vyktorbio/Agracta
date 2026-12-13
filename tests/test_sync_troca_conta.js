@@ -38,7 +38,13 @@ async function testar(caso){
 (async()=>{
   let falhas=0;
   for(const caso of ['perfil','nome','offline','leitura','envio']){
-    try{await testar(caso);}catch(e){console.error(caso,e.message);falhas++;}
+    let timer;
+    const limite=new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(Error('A resposta simulada não chegou')),5000);
+    });
+    try{await Promise.race([testar(caso),limite]);}
+    catch(e){console.error(caso,e.message);falhas++;}
+    finally{clearTimeout(timer);}
   }
   assert.equal(falhas,0);
 })().catch(e=>{console.error(e);process.exitCode=1;});

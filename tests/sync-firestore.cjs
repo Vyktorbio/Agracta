@@ -32,6 +32,18 @@ function adapt(db){return {doc:p=>db.doc(p),runTransaction:fn=>db.runTransaction
   await Promise.all([a.c.cloudSave(),b.c.cloudSave()]);
   await a.c.cloudPull();await b.c.cloudPull();
   assert.equal(av(a.state).notas.T1R1.v,7);assert.equal(av(b.state).notas.T1R2.v,8);
+  // Mesmo milissegundo, mesma célula, duas contas. O segundo envio
+  // não pode trocar só a autoria nem reescrever a revisão indefinidamente.
+  edit(a,'T1R1',11,200);edit(b,'T1R1',22,200);
+  for(const ap of [a,b])av(ap.state).notasMeta.T1R1.v.por=ap.c.__testFB.user.email;
+  await a.c.cloudSave();
+  const primeira=(await adminDb.doc(ROOT).get()).data().rev;
+  await b.c.cloudSave();await a.c.cloudPull();await b.c.cloudPull();
+  for(const ap of [a,b]){
+    assert.equal(av(ap.state).notas.T1R1.v,11);
+    assert.equal(av(ap.state).notasMeta.T1R1.v.por,a.c.__testFB.user.email);
+  }
+  assert.equal((await adminDb.doc(ROOT).get()).data().rev,primeira,'empate não gera outro envio');
   const rev=(await adminDb.doc(ROOT).get()).data().rev;
   await assertFails(staffDb.doc(ROOT+'/quadras/legado').set({id:'legado'}));
   await assertFails(staffDb.doc(ROOT).set({rev:rev+1,updatedBy:'legado'},{merge:true}));
