@@ -21,6 +21,20 @@
   function banner(i){
     return '<span class="ec-image" aria-hidden="true" style="--x:'+i%3*50+'%;--y:'+Math.floor(i/3)*50+'%"></span>';
   }
+  // A mesma identificação acompanha o estudo nas telas de coleta.
+  w.contextoDeCampo=function(qid,s,ficha){
+    const lab=isQuadraLab(qid);
+    const crop=studyCultura(s,data[qid]||{});
+    const details=[s.codigo,crop,quadraNome(qid)].filter(Boolean);
+    const tag=lab?'<span class="fc-lab">'+ic('frasco',25)+'</span>':banner(photo(crop));
+    let extra='';
+    if(ficha && s.avaliacoes?.length){
+      const a=AvaliacaoCore.estudo(s);
+      extra='<span class="fc-count">'+a.concluidas+' de '+a.avaliacoes+' avaliações concluídas</span>';
+    }
+    return '<div class="fc-context'+(ficha?' fc-banner':'')+'"><span class="fc-photo">'+tag+
+      '</span><div><strong>'+details.map(html).join(' · ')+'</strong>'+extra+'</div></div>';
+  };
   function record(qid,s){
     const q=data[qid], crop=studyCultura(s,q)|| (isQuadraLab(qid)?'Laboratório':'Sem cultura');
     const year=String(s.dataInicio||'').match(/\b(?:19|20)\d{2}\b/)?.[0]||'Sem data';

@@ -16264,6 +16264,7 @@ function openStudyDetail(qid,sid,origem){
   h+='</div>';
   h+='</div>';
 
+  if(typeof contextoDeCampo==='function') h+=contextoDeCampo(qid,study,true);
   if(!_fin)h+='<button class="btn-sm" onclick="openProtocoloAvaliacoes('+esc(JSON.stringify(qid))+','+esc(JSON.stringify(sid))+')">Protocolo: avaliações e controles</button>';
   /* Meta info */
   h+='<div class="sd-meta">';
@@ -17374,6 +17375,7 @@ function renderStudyEditModal(){
   var q=data[curV]||{};
 
   var h='<div class="se-head"><h3>'+((data[curV].estudos||[]).find(function(x){return x.id===s.id})?'Editar protocolo e execução':'Novo protocolo')+'</h3><button class="se-x" onclick="closeStudyEditV2()" aria-label="Fechar formulário do estudo" title="Fechar">×</button></div>';
+  if(typeof contextoDeCampo==='function') h+=contextoDeCampo(curV,s);
 
   /* NEMATOLOGIA: o registro é só o NÚMERO DO ESTUDO. Matriz (solo/raiz) e o dia
      em DAA são da AMOSTRA, e moram na fila — não aqui. Tratamento, aplicação,
@@ -18908,6 +18910,7 @@ function openStudyEditAplicacao(aid){
   var bbchList=bbchListDaQuadra(curV, studyCultura(study,q));
 
   var h='<div class="se-head"><h3>Aplicação'+(aid==="__new__"?' (nova)':(_cor?' — correção':''))+'</h3><button class="se-x" onclick="closeEventEdit()" aria-label="Fechar aplicação" title="Fechar">×</button></div>';
+  if(typeof contextoDeCampo==='function') h+=contextoDeCampo(curV,study);
   /* Data E hora. Sem a hora, uma aplicação de ontem só podia receber a MÉDIA do
      dia — que mistura a madrugada com a tarde e não é a condição em que se
      aplicou. Com a hora, o carimbo busca a leitura daquele instante na estação. */
@@ -21426,6 +21429,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   if(av.carimbo){ assinPor=_identidadeBPL(av.carimbo.rubricaNome,av.carimbo.rubricaPor).nome; }
 
   var h='<div class="se-head"><h3>Avaliação'+(aid==="__new__"?' (nova)':'')+'</h3><button class="se-x" onclick="closeEventEdit()" aria-label="Fechar avaliação" title="Fechar">×</button></div>';
+  if(typeof contextoDeCampo==='function') h+=contextoDeCampo(curV,study);
   if(signed){ h+='<div style="margin:0 0 10px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.45;'+(locked?'background:#102218;border:1px solid var(--ag-ok-line,#245a36);color:var(--marca-tinta,#9fe0b6)':'background:#2a210c;border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)')+'">'+(locked?ic('lock',12)+' ':ic('pencil',12)+' ')+'<b>Assinada</b>'+(assinEm?(' em '+esc(assinEm)):'')+(assinPor?(' por '+esc(assinPor)):'')+'.'+(locked?' Somente leitura — toque em “Reabrir para editar”.':' Reaberta — a alteração será registrada na trilha e exigirá nova assinatura.')+
     ((locked&&av.carimbo.assinatura&&window.AssinaturaCore)?_seloAssinatura(av.carimbo.assinatura,AssinaturaCore.conteudoAvaliacao(av)):'')+'</div>'; }
   if(reopened){ h+='<div style="margin:0 0 10px;padding:7px 10px;border-radius:9px;background:var(--gp-s2,#241a2a);border:1px solid var(--gp-line,#5a3a6b);color:var(--gp-text-3,#d8b6e6);font-size:11px">Motivo desta edição: <b>'+esc(_avReopen.motivo)+'</b></div>'; }

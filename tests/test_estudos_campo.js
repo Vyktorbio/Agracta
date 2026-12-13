@@ -19,6 +19,17 @@ Object.assign(w,{
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
 w.HTMLDialogElement.prototype.close=function(){this.open=false;};
 w.eval(fs.readFileSync('estudos-campo.js','utf8'));
+const context=d.createElement('div');
+w.AvaliacaoCore.estudo=s=>({concluidas:s.avaliacoes.filter(a=>a.ok).length,avaliacoes:s.avaliacoes.length});
+context.innerHTML=w.contextoDeCampo('Q',{...study,codigo:'<img src=x>'},true);
+assert.equal(context.querySelector('img'),null);
+assert.equal(context.querySelector('strong').textContent,'<img src=x> · Soja · Q');
+assert.equal(context.querySelector('.fc-count').textContent,'1 de 2 avaliações concluídas');
+assert.ok(context.querySelector('.fc-banner .ec-image'));
+w.isQuadraLab=q=>q==='Lab';
+context.innerHTML=w.contextoDeCampo('Lab',study);
+assert.ok(context.querySelector('.fc-lab'));
+assert.equal(context.querySelector('.fc-count,.ec-image'),null);
 const open=()=>w.abrirEstudosCampo();
 const input=(selector,value)=>{const e=$(selector);e.value=value;e.dispatchEvent(new w.Event('input',{bubbles:true}));};
 open();open();
