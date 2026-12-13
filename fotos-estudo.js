@@ -111,7 +111,7 @@ function salvar(files, alvo, extra){
       });
     });
   },Promise.resolve()).then(function(){ return salvas; },function(err){
-    alert((salvas?salvas+' foto(s) salvas. ':'')+'Não foi possível salvar: '+(err&&err.name==='QuotaExceededError'?'sem espaço no aparelho.':err.message));
+    alert((salvas?salvas+(salvas===1?' foto salva. ':' fotos salvas. '):'')+'Não foi possível salvar: '+(err&&err.name==='QuotaExceededError'?'sem espaço no aparelho.':err.message));
     return salvas;
   });
 }
@@ -189,7 +189,7 @@ w.avFotografarParcela=function(key){
       _cont.chave=null;
       atualizarContagens().then(function(){
         var tot=_cont.mapa[FC.chaveParcela(alvo.tratamento,alvo.rep)]||n;
-        toast('Foto salva · '+alvo.parcela+' ('+tot+' nesta leitura)');
+        toast('Foto salva na parcela '+alvo.parcela+' · '+tot+' nesta leitura');
       });
     });
   });
@@ -207,7 +207,7 @@ function atualizarContagens(){
     Array.prototype.forEach.call(d.querySelectorAll('[data-av-fotos]'),function(b){
       var k=porKey[b.getAttribute('data-av-fotos')], n=(mapa||{})[k]||0, t=(_cont.todas||{})[k]||0;
       b.hidden=!(t>0); b.textContent=n?(n+(n>1?' fotos':' foto')):(t+' ant.');
-      b.title=n?(n+' foto(s) desta parcela nesta leitura — ver'):(t+' foto(s) desta parcela em outras leituras — ver');
+      b.title=n?(n+(n===1?' foto':' fotos')+' desta parcela nesta leitura — ver'):(t+(t===1?' foto':' fotos')+' desta parcela em outras leituras — ver');
     });
   }).catch(function(){});
 }
@@ -324,7 +324,7 @@ w.abrirPainelFotos=function(qid, sid){
     var M=FC.matriz(fotos, ctx.parcelas, ctx.avaliacoes);
     var comFoto=M.linhas.filter(function(l){ return l.celulas.some(function(c){ return c.fotos.length; }); }).length;
     var h='<div class="fe-head"><strong>Fotos · '+esc(ctx.codigo)+'</strong><button type="button" class="fe-x" aria-label="Fechar">×</button></div>';
-    h+='<div class="fe-resumo">'+M.total+' foto(s) neste aparelho · '+comFoto+' de '+M.linhas.length+' parcelas · '+M.colunasComFoto+' leitura(s) com foto</div>';
+    h+='<div class="fe-resumo">'+M.total+(M.total===1?' foto':' fotos')+' neste aparelho · '+comFoto+' de '+M.linhas.length+' parcelas · '+M.colunasComFoto+(M.colunasComFoto===1?' leitura':' leituras')+' com foto</div>';
     /* Slides e sequência são os da galeria de sempre: fotos por slide (1 a 8),
        prévia, seleção e ordem. O PPTX próprio deste painel saía com 4 fotos
        fixas por slide e a legenda inteira numa linha só — "saiu tudo errado". */

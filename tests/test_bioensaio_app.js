@@ -110,7 +110,7 @@ ck(/Torre de Potter/.test(html) && /resultado automático/.test(html),'painel da
 ck(/24 HAT: testemunha 5%/.test(html),'24 HAT: testemunha 2/40 = 5% ✓');
 ck(/72 HAT: testemunha 25% ✗ repetir/.test(html),'72 HAT: testemunha 25% → leitura inválida (WHO, 2016)');
 ck(/<s>/.test(html),'a eficácia da leitura inválida sai riscada');
-ck(/IOBC/.test(html) && /moderadamente nocivo|levemente nocivo|nocivo/.test(html),'inimigo natural: classe IOBC');
+ck(/IOBC/.test(html) && />repetir<\/span>/.test(html) && !/moderadamente nocivo|levemente nocivo|\d · nocivo/.test(html),'inimigo natural: leitura final inválida (testemunha 25%) não dá classe IOBC');
 ck(/Depósito 1,8 mg\/cm²/.test(html),'depósito calculado pela pesagem (12,7 mg em Ø 3 cm ≈ 1,8 mg/cm²)');
 ck(/ainda não calculado — toque em “Iniciar cálculos estatísticos”/.test(html),'CL50: sem pedido ao motor, diz que ainda não foi calculado e como pedir (não "calculando" para sempre)');
 ck(/ABBOTT, W\. S\./.test(html) && /WORLD HEALTH ORGANIZATION/.test(html) && /STERK, G\./.test(html),'referências em ABNT no painel');

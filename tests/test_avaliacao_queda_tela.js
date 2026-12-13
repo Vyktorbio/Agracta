@@ -49,7 +49,7 @@ let gravacoes = 0; w._avPersistNow = () => { gravacoes++; }; const avisos = []; 
 w.AvaliacaoCore = require('../vendor/avaliacao-core.js');
 ['_nP', '_avDerSuf', '_avNota', '_avCellHtml', '_avFichaHtml', 'renderAvGrid', '_avAutoRows', '_avAutoSteps', '_avStepVal', '_avAutoState', 'renderAvAutoBox',
  '_avRefAtual', '_avComoAvaliacao', '_avAcumula', '_avFmtNum', 'avAcumulaCol', '_avMarcarQuedas', 'avTriagemImediata',
- '_avGradeAberta', '_avDuplaAberta', 'avForenseCompletaAgendar', '_avFcResumo', 'avForenseCompletaPintar', 'avForenseCompletaStatus'].forEach((x) => w.eval(fn(x)));
+ '_avGradeAberta', '_avDuplaAberta', 'avForenseCompletaAgendar', '_avFcResumo', 'avForenseCompletaPintar', 'avForenseCompletaStatus', '_ueNome'].forEach((x) => w.eval(fn(x)));
 /* o motor, de mentira: a grade só PEDE e MOSTRA */
 let sig = 'sigA'; const pedidos = [];
 w._bioestatSignature = () => sig;

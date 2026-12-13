@@ -3927,7 +3927,10 @@ function croquiDesenhar(camada,st,pos,emEdicao,qid){
       var estilo=window.AgractaParcelas.mapStyle(st,p);
       if(estilo)poly.setStyle(estilo);
       poly.options.bubblingMouseEvents=false;
-      poly.on('click',function(){
+      poly.on('click',function(ev){
+        /* Marcando onde fica o laboratório: o toque é do marcador, não abre a
+           parcela que estiver embaixo do dedo. */
+        if(typeof _labPick!=='undefined'&&_labPick&&ev&&ev.latlng){ labCliqueMapa(ev); return; }
         var t=(st.tratamentos||[])[p.tratNum-1],tid=p.tratId||(t&&t.id);
         window.AgractaParcelas.open(qid,st.id,_avRowKey(tid,p.rep));
       });
@@ -4595,7 +4598,7 @@ function render(){
     if(!_zona) _mascaraPolys.push(poly);
     (function(qid,zona){
       if(!drawMode){
-        poly.on('click',function(){ if(scoutingModeActive) return; /* modo observação: o toque é da NOTA, não abre a quadra */ if(_measure&&_measure.mode==='draw') return; /* marcando parcelas livres / medindo: o toque é do desenho */ if(window._agDesenhoLivre) return; if(editMode) selectQuadra(qid); else showD(qid); });
+        poly.on('click',function(ev){ if(typeof _labPick!=='undefined'&&_labPick&&ev&&ev.latlng){ labCliqueMapa(ev); return; } if(scoutingModeActive) return; /* modo observação: o toque é da NOTA, não abre a quadra */ if(_measure&&_measure.mode==='draw') return; /* marcando parcelas livres / medindo: o toque é do desenho */ if(window._agDesenhoLivre) return; if(editMode) selectQuadra(qid); else showD(qid); });
         /* O realce do ponteiro soma ao que já está pintado. Fixo em 0.38 ele
            CLAREAVA uma máscara de estado (0.50) em vez de destacá-la. */
         if(!editMode){ poly.on('mouseover',function(){this.setStyle({fillOpacity:zona?0.8:Math.min(0.82,_mascaraFill(this)+0.22),weight:3});}); poly.on('mouseout',function(){this.setStyle({fillOpacity:_mascaraFill(this),weight:2});}); }
@@ -10083,10 +10086,11 @@ function _nemRender(){
      '<div class="nem-gerar-row">'+
        NEM_MATRIZES.map(function(m){ return '<label class="nem-chk"><input type="checkbox" id="nemM'+m+'" checked> '+m+'</label>'; }).join('')+
        '<input id="nemDAA" class="calc-inp" style="flex:1;min-width:140px" placeholder="Momentos em DAA: 15; 30; 45">'+
+       '<input id="nemOrig" class="calc-inp" style="width:130px" placeholder="Origem: T1 · 101">'+
        '<input id="nemData" type="date" class="calc-inp" style="width:150px" value="'+esc(new Date().toISOString().slice(0,10))+'">'+
        '<button class="nem-add" onclick="nemGerar()">+ Adicionar</button>'+
      '</div>'+
-     '<div class="calclab-src">Cruza as matrizes marcadas com os momentos: Solo+Raiz e “15; 30” geram 4 amostras, todas com a data de entrada acima.</div>'+
+     '<div class="calclab-src">Cruza as matrizes marcadas com os momentos: Solo+Raiz e “15; 30” geram 4 amostras. Para outra parcela no mesmo DAA, mude a origem.</div>'+
      '</div>';
 
   if(!am.length){
@@ -10111,6 +10115,10 @@ function _nemRender(){
   h+='<div class="calc-actions"><button class="calc-copy" onclick="nemCopiar()">Copiar lista</button><button class="calc-close" onclick="closeNemAmostras()">Fechar</button></div></div>';
   ov.innerHTML=h;
 }
+/* Chamado de dentro de um onchange (que dispara no blur): trocar o innerHTML
+   ali mesmo derruba o nó que ainda está saindo de foco. Redesenha no próximo
+   ciclo. */
+function _nemRenderDepois(){ setTimeout(_nemRender,0); }
 function nemGerar(){
   var est=_nemEstudo(); if(!est) return;
   var matrizes=NEM_MATRIZES.filter(function(m){ var c=document.getElementById('nemM'+m); return c&&c.checked; });
@@ -10118,21 +10126,23 @@ function nemGerar(){
   var bruto=String((document.getElementById('nemDAA')||{}).value||'').trim();
   var momentos=bruto?bruto.split(/[;,]/).map(function(x){ return x.trim(); }).filter(function(x){ return x!==''; }):[''];
   var dataEntrada=(document.getElementById('nemData')||{}).value||'';
+  var origem=String((document.getElementById('nemOrig')||{}).value||'').trim();
   var _pe=nemValidaData({},'entrada',dataEntrada);
   if(_pe){ alert(_pe); return; }
   var am=nemAmostras(est), criadas=0, repetidas=0;
   matrizes.forEach(function(m){
     momentos.forEach(function(d){
-      /* não duplica: mesma matriz + mesmo momento já existente é ignorada */
-      var ja=am.some(function(a){ return a.matriz===m && String(a.daa||'')===String(d); });
+      /* não duplica: mesma matriz + mesmo momento + mesma origem já existente é
+         ignorada. A origem entra na conta: o mesmo DAA vem de várias parcelas. */
+      var ja=am.some(function(a){ return a.matriz===m && String(a.daa||'')===String(d) && String(a.origem||'').trim()===origem; });
       if(ja){ repetidas++; return; }
       am.push({id:'am_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-               matriz:m, daa:d, entrada:dataEntrada, extracao:'', leitura:'', entrega:''});
+               matriz:m, daa:d, origem:origem, entrada:dataEntrada, extracao:'', leitura:'', entrega:''});
       criadas++;
     });
   });
   _nemSalvar(); _nemRender();
-  if(repetidas) alert(criadas+' '+_nP(criadas,'amostra adicionada','amostras adicionadas')+'. '+repetidas+' já existia(m) e ficaram como estavam.');
+  if(repetidas) alert(criadas+' '+_nP(criadas,'amostra adicionada','amostras adicionadas')+'. '+repetidas+' já '+_nP(repetidas,'existia','existiam')+' com a mesma matriz, DAA e origem'+(origem?'':' (origem em branco)')+' e '+_nP(repetidas,'ficou','ficaram')+' como estava'+(repetidas===1?'':'m')+'. Para outra parcela, use outra origem.');
 }
 /* Marcos na ordem: nenhum antes do anterior nem depois do seguinte, nenhum no
    futuro, e não se pula etapa (entregar sem ler é exatamente o erro de planilha
@@ -10167,12 +10177,12 @@ function nemSetData(i,etapa,valor){
   if(!valor){
     var ix=NEM_ETAPAS.map(function(e){return e.k;}).indexOf(etapa);
     var depois=NEM_ETAPAS.slice(ix+1).filter(function(e){ return a[e.k]; });
-    if(depois.length){ alert('Apague antes a data de '+depois.map(function(e){return e.rot.toLowerCase();}).join(' e ')+'.'); _nemRender(); return; }
+    if(depois.length){ alert('Apague antes a data de '+depois.map(function(e){return e.rot.toLowerCase();}).join(' e ')+'.'); _nemRenderDepois(); return; }
   }
   var prob=nemValidaData(a,etapa,valor);
-  if(prob){ alert(prob+'\n\nNada foi alterado.'); _nemRender(); return; }
+  if(prob){ alert(prob+'\n\nNada foi alterado.'); _nemRenderDepois(); return; }
   a[etapa]=valor||'';
-  _nemSalvar(); _nemRender();
+  _nemSalvar(); _nemRenderDepois();
 }
 function nemSetCampo(i,campo,valor){
   var est=_nemEstudo(); if(!est) return;
@@ -10180,15 +10190,15 @@ function nemSetCampo(i,campo,valor){
   valor=String(valor||'').trim();
   if(campo==='resultado'){
     if(valor===''){
-      if(a.entrega){ alert('A amostra já foi entregue com resultado. Para corrigir, digite o novo valor.'); _nemRender(); return; }
-      a.resultado=''; _nemSalvar(); _nemRender(); return;
+      if(a.entrega){ alert('A amostra já foi entregue com resultado. Para corrigir, digite o novo valor.'); _nemRenderDepois(); return; }
+      a.resultado=''; _nemSalvar(); _nemRenderDepois(); return;
     }
     var n=parseFloat(valor.replace(/\./g,'').replace(',','.'));
-    if(!isFinite(n) || n<0){ alert('Resultado: digite a contagem (número, ex.: 120 ou 85,5).'); _nemRender(); return; }
-    if(!a.leitura){ alert('Preencha antes a data da leitura: o resultado sai dela.'); _nemRender(); return; }
+    if(!isFinite(n) || n<0){ alert('Resultado: digite a contagem (número, ex.: 120 ou 85,5).'); _nemRenderDepois(); return; }
+    if(!a.leitura){ alert('Preencha antes a data da leitura: o resultado sai dela.'); _nemRenderDepois(); return; }
     a.resultado=n;
   } else a[campo]=valor;
-  _nemSalvar(); _nemRender();
+  _nemSalvar(); _nemRenderDepois();
 }
 function nemRemover(i){
   var est=_nemEstudo(); if(!est) return;
@@ -11233,7 +11243,7 @@ function arenaDoseHtml(study, qid, onde){
   tb.linhas.forEach(function(l){
     var nome=_arenaTratCelula(l.id,l.produto,false);
     if(l.mg==null){
-      h+='<tr>'+nome+'<td>'+esc(l.dose||'—')+'</td><td colspan="3" style="opacity:.75">'+esc(l.motivo||'—')+'</td></tr>';
+      h+='<tr>'+nome+'<td>'+esc(l.dose||'—')+'</td><td colspan="3" style="opacity:.75">'+esc((l.testemunha&&!l.dose)?'sem aplicação':(l.motivo||'—'))+'</td></tr>';
       return;
     }
     h+='<tr>'+nome+'<td>'+esc(l.dose)+(l.unidade&&!/[a-zA-Z]/.test(l.dose)?' '+esc(l.unidade):'')+'</td>'+
@@ -11453,7 +11463,13 @@ function bioensaioMetodo(study, qid){
   var lab=false, met=null;
   try{ lab=(typeof isQuadraLab==='function')&&!!isQuadraLab(qid); }catch(e){}
   try{ met=lab?studyMetodo(study,qid):null; }catch(e){}
-  return BioensaioCore.metodoDoEstudo(study, lab, met);
+  var m=BioensaioCore.metodoDoEstudo(study, lab, met);
+  /* Torre de Potter é bioensaio de inseto (mortos/N). Na Fitopatologia a folha
+     destacada e o fungo in vivo medem doença (severidade, lesões): herdar o
+     protocolo de mortalidade pedia "critério de morte" e "organismos por arena"
+     para um fungo. Lá só a placa in vitro tem protocolo próprio. */
+  try{ if(m==='potter' && lab && quadraLabTipo(qid)==='Fitopatologia') m=''; }catch(e){}
+  return m;
 }
 function bioensaioProt(study, qid){
   var m=bioensaioMetodo(study,qid); return m?BioensaioCore.protocolo(study,m):null;
@@ -11843,7 +11859,10 @@ function _bioPainelPotter(qid, sid, study, ds, R, refs){
     });
     if(R.prot.categoria==='inimigo'){
       var lf=R.final?R.final.linhas.filter(function(x){ return x.tratId===t.id; })[0]:null;
-      H+='<td>'+((lf&&lf.iobc)?(lf.iobc.classe+' · '+esc(lf.iobc.rotulo)):'—')+'</td>';
+      /* Leitura inválida não classifica: a classe IOBC sairia da mesma
+         eficácia que a tabela risca. */
+      var _fInv=!!(R.final&&R.final.validade&&R.final.validade.estado==='invalido');
+      H+='<td>'+(_fInv&&t.id!==test?'<span style="color:var(--gp-text-3,#8a948e)">repetir</span>':((lf&&lf.iobc)?(lf.iobc.classe+' · '+esc(lf.iobc.rotulo)):'—'))+'</td>';
     }
     H+='</tr>';
   });
@@ -11939,7 +11958,23 @@ function _bioPainelPlaca(qid, sid, study, ds, R, refs){
       H+='<div class="e-hint" style="margin:6px 0 0">'+(rel&&rel.ok===false?('CE50: '+esc(rel.erro||'a curva não fechou')):('CE50: '+_bioPendTxt(qid,sid)))+'</div>';
     }
   }else if(trats.length>2){
-    H+='<div class="e-hint" style="margin:6px 0 0">CE50 aparece quando os tratamentos formam uma série de concentrações do mesmo produto (4 ou mais níveis positivos, mesma unidade).</div>';
+    /* Dizer POR QUE não saiu: o caso comum é a escada de um produto com um
+       padrão ao lado, e a frase genérica fazia parecer que faltava dose. */
+    var _prods={}, _ordP=[];
+    (study.tratamentos||[]).forEach(function(t){
+      if(!t||t.testemunha) return;
+      var v=(typeof _calcNum==='function')?_calcNum(t.dose):parseFloat(String(t.dose||'').replace(',','.'));
+      if(!(v>0)) return;
+      var nm=String(t.produto||'').trim()||t.id, k=nm.toLowerCase();
+      if(!_prods[k]){ _prods[k]={nome:nm, niv:{}}; _ordP.push(k); }
+      _prods[k].niv[v]=1;
+    });
+    var _msg='CE50 aparece quando os tratamentos formam uma série de concentrações do mesmo produto (4 ou mais níveis positivos, mesma unidade).';
+    if(_ordP.length>1){
+      var _desc=_ordP.map(function(k){ var n=Object.keys(_prods[k].niv).length; return _prods[k].nome+' ('+n+' '+(n===1?'concentração':'concentrações')+')'; });
+      _msg='Sem CE50: a curva pede um produto só, e este estudo tem '+_desc.join(', ')+'. A comparação entre os tratamentos continua valendo.';
+    }
+    H+='<div class="e-hint" style="margin:6px 0 0">'+esc(_msg)+'</div>';
   }
   return H;
 }
@@ -12040,7 +12075,7 @@ function bioensaioRelatorio(qid, study, analise, finalizado){
         var l=L.linhas.filter(function(x){ return x.tratId===t.id; })[0]||{};
         var ef=(t.id===test)?'—':(l.abbott==null?'—':n(l.abbott,1)+(inval?' (leitura inválida)':''));
         linhas.push([L.rotulo, nomeT(t.id), t.doseTexto||'—', l.mortos!=null?(l.mortos+' / '+l.avaliados):'—', l.arenas||'—', l.mortalidade==null?'—':n(l.mortalidade,1), ef]
-          .concat(inimigo?[(l.iobc&&t.id!==test)?(l.iobc.classe+' · '+l.iobc.rotulo):'—']:[]));
+          .concat(inimigo?[(l.iobc&&t.id!==test&&!inval)?(l.iobc.classe+' · '+l.iobc.rotulo):'—']:[]));
       });
     });
     secoes.push({title:tit+' · mortalidade e eficácia', text:'Mortalidade = mortos ÷ avaliados, somados nas arenas. Eficácia = Abbott (1925) / Schneider-Orelli (1947): (tratado − testemunha) ÷ (100 − testemunha). '+
@@ -15999,7 +16034,8 @@ function _impTratamentos(aoa){
   var doseUn=(cols.dose!=null)?((String((aoa[hr]||[])[cols.dose]||'').match(/\(([^)]+)\)/)||[])[1]||'').trim():'';
   if(cols.num==null && cols.produto!=null){
     for(var r1=hr+1;r1<aoa.length;r1++){ var v1=String((aoa[r1]||[])[cols.produto]||'').trim(); if(!v1) continue;
-      if(/^t\s*\d+$/i.test(v1)){ numCol=cols.produto; idNaColTrat=true; } break; }
+      /* "1, 2, 3" na coluna Tratamentos com o produto noutra coluna também é id. */
+      if(/^t\s*\d+$/i.test(v1) || (cols.nome!=null && cols.nome!==cols.produto && /^\d+$/.test(v1))){ numCol=cols.produto; idNaColTrat=true; } break; }
   }
   for(var r2=hr+1;r2<aoa.length;r2++){ var row2=aoa[r2]||[];
     var ns=String(row2[numCol]==null?'':row2[numCol]).trim();
@@ -16170,7 +16206,12 @@ function _impCriar(){
   s.plantio=_impDateISO(f.plantio)||s.plantio||'';
   var nr=parseInt(f.numRepeticoes); if(nr>0) s.numRepeticoes=nr;
   s.delineamento=f.delineamento||'DBC';
-  if(f.alvo) s.alvo=f.alvo;
+  if(f.alvo){
+    /* "Percevejo-marrom (Euschistus heros)": o nome científico tem campo próprio
+       (sai em itálico nas figuras). */
+    var _mA=String(f.alvo).match(/^(.+?)\s*\(\s*([A-Z][a-z]+(?:\s+[a-z][a-z.-]+){1,2})\s*\)\s*$/);
+    if(_mA){ s.alvo=_mA[1].trim(); if(!s.alvoSci) s.alvoSci=_mA[2]; } else s.alvo=f.alvo;
+  }
   s.tratamentos=tr.map(function(t,i){ return { id:'T'+(i+1), produto:t.produto||'', dose:t.dose||'', volume:t.volume||f.volume||'',
     ingredienteAtivo:t.ia||'', concentracao:t.conc||'', concentracaoAtivo:t.concIa||'', adjuvante:t.adj||'',
     obs:'', testemunha:/test/i.test(t.produto||'') }; });
@@ -16304,7 +16345,7 @@ function openStudyDetail(qid,sid){
   if(_apl1||study.dataInicio){
     h+='<div class="sd-meta-item"><span class="sd-meta-lbl">1ª aplicação</span><span>'+esc(isoToBR(_apl1||study.dataInicio))+(_apl1?'':' <small>(prevista)</small>')+'</span></div>';
   }
-  h+='<div class="sd-meta-item"><span class="sd-meta-lbl">Delineamento</span><span>'+study.tratamentos.length+' trat. × '+study.numRepeticoes+' rep. = '+(study.tratamentos.length*study.numRepeticoes)+(isQuadraLab(qid)?' potes':' parcelas')+(study.randomizado?' · randomizado':'')+'</span></div>';
+  h+='<div class="sd-meta-item"><span class="sd-meta-lbl">Delineamento</span><span>'+study.tratamentos.length+' trat. × '+study.numRepeticoes+' rep. = '+(study.tratamentos.length*study.numRepeticoes)+' '+_ueNome(study,qid,true)+(study.randomizado?' · randomizado':'')+'</span></div>';
   if(study.numAplicacoes>1){
     h+='<div class="sd-meta-item"><span class="sd-meta-lbl">Aplicações</span><span>'+study.numAplicacoes+' (intervalo '+study.intervaloDias+'d)</span></div>';
   }
@@ -16382,14 +16423,14 @@ function openStudyDetail(qid,sid){
        muda a cada rodízio. */
     var _bq=_avCroquiEscJs(qid), _bs=_avCroquiEscJs(sid), _bb=bancadaPotes(study,null);
     h+='<div id="study-stage-planejamento" class="study-stage-anchor" aria-hidden="true"></div>'+
-       '<div class="sd-section study-plan-card"><div class="sd-section-title">Planejamento &amp; potes</div><div class="study-plan-grid">'+
-       '<div><span>Delineamento</span><b>'+esc(rotuloDelineamento(study.delineamento||study.desenho))+'</b></div><div><span>Potes</span><b>'+esc(String(_bb.potes.length))+'</b></div><div><span>Na bancada</span><b>'+esc(_bancadaRotuloRotacao(_bb))+'</b></div></div><div class="study-plan-actions">'+
+       '<div class="sd-section study-plan-card"><div class="sd-section-title">Planejamento</div><div class="study-plan-grid">'+
+       '<div><span>Delineamento</span><b>'+esc(rotuloDelineamento(study.delineamento||study.desenho))+'</b></div><div><span>'+(_ueNome(study,qid,true)==='placas'?'Placas':'Potes')+'</span><b>'+esc(String(_bb.potes.length))+'</b></div><div><span>Na bancada</span><b>'+esc(_bancadaRotuloRotacao(_bb))+'</b></div></div><div class="study-plan-actions">'+
        '<button type="button" onclick="openBancada(\''+_bq+'\',\''+_bs+'\')">Ver bancada</button>'+
        (!_fin?'<button type="button" class="secondary" onclick="bancadaNovaRotacao(\''+_bq+'\',\''+_bs+'\')">Nova rotação</button>':'')+
        (!_fin?'<button type="button" class="secondary" onclick="openStudyEditV2(\''+_bq+'\',\''+_bs+'\')">Editar planejamento</button>':'')+'</div></div>';
   }else{
     h+='<div id="study-stage-planejamento" class="study-stage-anchor" aria-hidden="true"></div>'+
-       '<div class="sd-section study-plan-card"><div class="sd-section-title">Planejamento &amp; parcelas</div><div class="study-plan-grid">'+
+       '<div class="sd-section study-plan-card"><div class="sd-section-title">Planejamento</div><div class="study-plan-grid">'+
        '<div><span>Delineamento</span><b>'+esc(rotuloDelineamento(study.delineamento||study.desenho))+'</b></div><div><span>Parcelas</span><b>'+esc(String(study.tratamentos.length*study.numRepeticoes))+'</b></div><div><span>Ordem de campo</span><b>'+(_studyRandomOk(study)?'Randomizada':(study.randomizado?'A conferir':'Sequencial'))+'</b></div></div><div class="study-plan-actions">'+
        '<button type="button" onclick="openStudyParcelas(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Ver croqui das parcelas</button>'+
        /* O croqui de papel diz a ORDEM; o croqui no mapa diz o LUGAR. Os dois
@@ -16522,7 +16563,7 @@ function openStudyDetail(qid,sid){
      responde o ensaio; a AACPD e a comparação de médias vêm depois. */
   if(isQuadraLab(qid)){ try{ h+=bioensaioPainelHtml(qid,sid,study); }catch(e){ console.error('[bioensaio painel]',e); } }
   h+=studyAudpcHtml(study);
-  h+=studyChartsHtml(study);
+  h+=studyChartsHtml(study,qid);
   h+=_bioestatIntegratedHtml(qid,sid,study);
   /* O bloco "Dossiê & entregáveis" saiu daqui. Ele repetia, em botões grandes e
      verdes, quatro ações que já existem mais perto de onde fazem sentido:
@@ -16849,10 +16890,17 @@ function _seWizardActions(){
   h+=last?'<button class="btn-save" onclick="saveStudyV2()">Salvar estudo</button>':'<button type="button" class="btn-save" onclick="_seStudyGo('+(studyEditStep+1)+')">Continuar</button>';
   return h+'</div>';
 }
+/* O nome da unidade experimental: no campo é a parcela, na bancada o pote e,
+   no fungo in vitro, a placa. Um nome só por estudo, em todas as telas. */
+function _ueNome(st, qid, plural){
+  var lab=false; try{ lab=isQuadraLab(qid); }catch(e){}
+  var n=!lab?'parcela':((st&&st.tipoEstudo)==='Fungo in vitro'?'placa':'pote');
+  return plural?n+'s':n;
+}
 function _seWizardSummary(s){
   var n=(s.tratamentos||[]).length, reps=s.numRepeticoes||0, av=s.avalNum||0;
   var parcelas=(s.desenho==='faixas')?n*Math.max(1,reps):n*Math.max(1,reps);
-  return '<div class="se-wizard-summary"><b>Resumo do estudo</b><span>'+esc(s.codigo||'Sem código')+' · '+n+' tratamento'+(n===1?'':'s')+' · '+reps+' repetiç'+(reps===1?'ão':'ões')+' · '+parcelas+' parcela'+(parcelas===1?'':'s')+(av?' · '+av+' '+(av===1?'avaliação':'avaliações'):'')+'</span></div>';
+  return '<div class="se-wizard-summary"><b>Resumo do estudo</b><span>'+esc(s.codigo||'Sem código')+' · '+n+' tratamento'+(n===1?'':'s')+' · '+reps+' repetiç'+(reps===1?'ão':'ões')+' · '+parcelas+' '+_ueNome(s,curV,parcelas!==1)+(av?' · '+av+' '+(av===1?'avaliação':'avaliações'):'')+'</span></div>';
 }
 
 function openStudyEditV2(qid,sid){
@@ -17476,12 +17524,12 @@ function renderStudyEditModal(){
   var _q0 = data[curV] || {};
   h+='<div class="se-section-title">Identificação (vai no rodapé das figuras)</div>';
   h+='<div class="se-row">';
-  var _labI=false; try{ _labI=isQuadraLab(curV); }catch(e){}
+  var _labI=false, _labT=''; try{ _labI=isQuadraLab(curV); _labT=quadraLabTipo(curV)||''; }catch(e){}
   /* O catálogo de alvos (alvos-catalogo.js) já sabe o binômio: o campo sugere
      pelo nome usado no campo e escolher um preenche o nome científico. */
   var _alvDl=''; try{ if(typeof window.alvosBuscar==='function'){ var _cAl=s.cultura||_q0.cultura||''; var _ch=window.alvosCultura&&window.alvosCultura(_cAl); var _base=_ch?window.ALVOS_POR_CULTURA[_ch]:window.ALVOS_TODOS; _alvDl='<datalist id="seAlvoDl">'+(_base||[]).slice(0,300).map(function(a){ return '<option value="'+esc(a.comum)+'">'+esc(a.cientifico)+'</option>'; }).join('')+'</datalist>'; } }catch(e){}
-  h+='<div class="se-field"><label>Alvo</label><input type="text" id="seAlvo" list="seAlvoDl" oninput="seAlvoCatalogo()" onchange="seAlvoCatalogo()" value="'+esc(s.alvo||'')+'" placeholder="'+(_labI?'Lagarta-do-cartucho':'Ferrugem asiática')+'">'+_alvDl+'</div>';
-  h+='<div class="se-field"><label>Nome científico <span style="opacity:.6">itálico na figura</span></label><input type="text" id="seAlvoSci" value="'+esc(s.alvoSci||'')+'" placeholder="'+(_labI?'Spodoptera frugiperda':'Phakopsora pachyrhizi')+'"></div>';
+  h+='<div class="se-field"><label>Alvo</label><input type="text" id="seAlvo" list="seAlvoDl" oninput="seAlvoCatalogo()" onchange="seAlvoCatalogo()" value="'+esc(s.alvo||'')+'" placeholder="'+(_labI?(_labT==='Fitopatologia'?'Mofo-branco':(_labT==='Nematologia'?'Nematoide-das-galhas':'Lagarta-do-cartucho')):'Ferrugem asiática')+'">'+_alvDl+'</div>';
+  h+='<div class="se-field"><label>Nome científico <span style="opacity:.6">itálico na figura</span></label><input type="text" id="seAlvoSci" value="'+esc(s.alvoSci||'')+'" placeholder="'+(_labI?(_labT==='Fitopatologia'?'Sclerotinia sclerotiorum':(_labT==='Nematologia'?'Meloidogyne javanica':'Spodoptera frugiperda')):'Phakopsora pachyrhizi')+'"></div>';
   h+='</div>';
   h+='<div class="se-row">';
   h+='<div class="se-field"><label>Cultura</label><input type="text" id="seCultura" value="'+esc(s.cultura||'')+'" placeholder="'+esc(_q0.cultura||'Soja')+'"></div>';
@@ -17515,9 +17563,13 @@ function renderStudyEditModal(){
      campo nada muda. */
   if(isQuadraLab(curV)){
     var _fo=s.labFonteTipo||'gL';
+    /* Grânulo não se dilui: pesa-se por pote (mg e nº de pellets saem da arena,
+       logo abaixo). Volume, fonte e solução-mãe ali eram perguntas sem uso. */
+    var _gran=(s.metodoAplicacao==='granulado');
+    if(!_gran){
     h+='<div class="se-section-title">Preparo no laboratório</div>';
     h+='<div class="se-row">';
-    h+='<div class="se-field"><label>Volume do pote (mL)</label><input type="text" inputmode="decimal" id="seLabVol" value="'+(s.labVolumeMl||50)+'"></div>';
+    h+='<div class="se-field"><label>'+(s.tipoEstudo==='Fungo in vitro'?'Volume de meio (mL)':'Volume do pote (mL)')+'</label><input type="text" inputmode="decimal" id="seLabVol" value="'+(s.labVolumeMl||50)+'"></div>';
     h+='<div class="se-field"><label>Fonte do produto</label><select id="seLabFonte">'+
       ['gL','gkg','mae','puro'].map(function(k){
         var rot={gL:'Rótulo (g/L)',gkg:'Rótulo (g/kg)',mae:'Solução-mãe (ppm)',puro:'Reagente puro (100%)'}[k];
@@ -17529,7 +17581,8 @@ function renderStudyEditModal(){
     h+='<div class="se-field"><label>Pureza (%) <span style="opacity:.6">opcional</span></label><input type="text" id="seLabPureza" value="'+esc(s.labPureza==null?'':String(s.labPureza))+'" placeholder="100" inputmode="decimal"></div>';
     h+='<div class="se-field"><label>Densidade (g/mL) <span style="opacity:.6">opcional</span></label><input type="text" id="seLabDens" value="'+esc(s.labDensidade==null?'':String(s.labDensidade))+'" placeholder="1,00" inputmode="decimal"></div>';
     h+='</div>';
-    h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Já vêm prontos na calculadora de laboratório deste estudo. O volume do pote costuma ser o do falcon (50 mL). Densidade é obrigatória quando a fonte é g/kg.</div>';
+    h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Já vêm prontos na calculadora de laboratório deste estudo. '+(s.tipoEstudo==='Fungo in vitro'?'Volume de meio que recebe o produto antes de verter nas placas.':'O volume do pote costuma ser o do falcon (50 mL).')+' Densidade é obrigatória quando a fonte é g/kg.</div>';
+    }
     /* Bioensaio de bancada: o protocolo (Torre de Potter ou placa) é escrito aqui,
        uma vez. A placa não tem arena de pote — a unidade é a própria placa. */
     var _bioM='';
@@ -17662,7 +17715,7 @@ function renderStudyEditModal(){
     /* Bancada: todo estudo nascia DBC. Com potes que rodam na bancada sob
        condição controlada, o DIC costuma ser o delineamento do protocolo (uso 2, #51). */
     h+='<div class="se-section-title">Delineamento</div>';
-    h+='<div class="se-field"><label>Como os potes são casualizados</label><select id="seDesenho" onchange="_seDesenhoSync()">'+
+    h+='<div class="se-field"><label>Como '+((typeof quadraLabTipo==='function'&&quadraLabTipo(curV)==='Fitopatologia')?(s.tipoEstudo==='Fungo in vitro'?'as placas são casualizadas':'as unidades são casualizadas'):'os potes são casualizados')+'</label><select id="seDesenho" onchange="_seDesenhoSync()">'+
        '<option value="dbc"'+(_des!=='dic'?' selected':'')+'>Blocos ao acaso (DBC) — cada repetição é um bloco</option>'+
        '<option value="dic"'+(_des==='dic'?' selected':'')+'>Inteiramente casualizado (DIC) — sem blocos</option>'+
        '</select><div class="e-hint">A análise segue o que estiver aqui: no DIC o motor não desconta efeito de bloco.</div></div>';
@@ -17681,9 +17734,15 @@ function renderStudyEditModal(){
      Na bancada não há escolha nenhuma — Torre de Potter é o único método, então
      vira frase e não campo. */
   var _mets=aplicMetodosDe(curV), _metStudy=studyMetodo(s, curV);
+  /* Fitopatologia não usa grânulo em arena; e no fungo in vitro o produto vai
+     no meio de cultura — Torre de Potter ali era opção sem sentido. */
+  var _fito=(typeof quadraLabTipo==='function'&&quadraLabTipo(curV)==='Fitopatologia');
+  if(_fito) _mets=_mets.filter(function(k){ return k!=='granulado'; });
   h+='<div class="se-section-title">Método de aplicação</div>';
-  if(_mets.length===1){
-    h+='<div class="e-hint" style="margin:2px 0 9px">Bancada: <b>'+esc(APLIC_METODOS[_mets[0]])+'</b>. É o único método do laboratório — sider e drone são de campo e não aparecem aqui.</div>';
+  if(_fito && s.tipoEstudo==='Fungo in vitro'){
+    h+='<div class="e-hint" style="margin:2px 0 9px">Placa: o produto vai misturado no meio de cultura (meio envenenado).</div>';
+  }else if(_mets.length===1){
+    h+='<div class="e-hint" style="margin:2px 0 9px">Bancada: <b>'+esc(APLIC_METODOS[_mets[0]])+'</b>.</div>';
   }else{
     h+='<div class="se-field"><label>Como o estudo é aplicado</label><select id="seMetodo" onchange="_seMetodoSync()">'+
        _mets.map(function(k){ return '<option value="'+esc(k)+'"'+(k===_metStudy?' selected':'')+'>'+esc(APLIC_METODOS[k])+'</option>'; }).join('')+
@@ -17997,7 +18056,9 @@ function syncStudyInputs(){
     else if(/^dic$/i.test(String(workingStudy.delineamento||'').trim())) workingStudy.delineamento='DBC'; }
   /* §7-bis. Estudo de bancada que tenha herdado 'faixas' de uma edição antiga é
      corrigido aqui: o campo sumiu da tela, mas o dado errado não some sozinho. */
-  if(isQuadraLab(curV)){ workingStudy.desenho='dbc'; workingStudy.faixas=[]; }
+  /* Só o 'faixas' herdado vira DBC: forçar DBC sempre apagava o DIC que a
+     pessoa acabou de escolher na bancada (bastava adicionar um tratamento). */
+  if(isQuadraLab(curV)){ if(workingStudy.desenho!=='dic') workingStudy.desenho='dbc'; workingStudy.faixas=[]; }
   _seFaixasLer();
   x=el("seDoseModo"); if(x) workingStudy.doseModo=(x.value==='ppm')?'ppm':'campo';
   /* '' entra: é "não declarada", escolha legítima e não ausência de leitura. */
@@ -19913,10 +19974,11 @@ function avParcelaPerdida(key){
   var ref=_avRefPerda().data;
   /* Na bancada a unidade é o pote, e trator e estande não têm o que fazer lá. */
   var _lab=false; try{ _lab=isQuadraLab(curV); }catch(e){}
-  var nome=(row.parcela?((_lab?'pote ':'parcela ')+row.parcela+' · '):'')+row.tratId+' · rep '+(row.repDisplay||_repDisplay(row.rep));
-  _formulario({titulo:_lab?'Pote perdido':'Parcela perdida', sub:nome+'. A partir da data abaixo '+(_lab?'ele':'ela')+' sai das pendências e entra na análise como dado ausente. As leituras de antes continuam valendo.', ok:_lab?'Marcar como perdido':'Marcar como perdida',
-    campos:[{id:'motivo',rotulo:'Motivo',obrigatorio:true,placeholder:_lab?'ex.: pote tombado, fuga dos insetos, contaminação':'ex.: pisoteada pelo trator, alagamento, falha de estande'},
-            {id:'desde',rotulo:_lab?'Perdido desde':'Perdida desde',tipo:'date',obrigatorio:true,valor:ref,dica:'Normalmente a data desta avaliação.'}]},
+  var _un=_ueNome(st,(typeof curV!=='undefined'?curV:'')), _fem=(_un!=='pote'), _Un=_un.charAt(0).toUpperCase()+_un.slice(1);
+  var nome=(row.parcela?(_un+' '+row.parcela+' · '):'')+row.tratId+' · rep '+(row.repDisplay||_repDisplay(row.rep));
+  _formulario({titulo:_Un+(_fem?' perdida':' perdido'), sub:nome+'. A partir da data abaixo '+(_fem?'ela':'ele')+' sai das pendências e entra na análise como dado ausente. As leituras de antes continuam valendo.', ok:_fem?'Marcar como perdida':'Marcar como perdido',
+    campos:[{id:'motivo',rotulo:'Motivo',obrigatorio:true,placeholder:_lab?(_un==='placa'?'ex.: placa contaminada, trincada':'ex.: pote tombado, fuga dos insetos, contaminação'):'ex.: pisoteada pelo trator, alagamento, falha de estande'},
+            {id:'desde',rotulo:_fem?'Perdida desde':'Perdido desde',tipo:'date',obrigatorio:true,valor:ref,dica:'Normalmente a data desta avaliação.'}]},
     function(v){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(v.desde)) return 'Informe a data.';
       if(v.desde<=ref && _avRowTemLeitura(key)) return 'Esta parcela tem leituras nesta avaliação. Apague-as antes ou use uma data posterior a '+isoToBR(ref)+'.';
@@ -19935,7 +19997,7 @@ function avParcelaPerdida(key){
       try{ save(); }catch(e){}
       if(_avAuto.on){ var stp=_avAutoSteps(); if(_avAuto.pos>=stp.length) _avAuto.pos=Math.max(0,stp.length-1); }
       renderAvGrid();
-      _stxToast((_lab?'Pote marcado como perdido':'Parcela marcada como perdida')+' desde '+isoToBR(v.desde)+'.');
+      _stxToast(_Un+(_fem?' marcada como perdida':' marcado como perdido')+' desde '+isoToBR(v.desde)+'.');
     });
 }
 function avParcelaRecuperar(key){
@@ -20522,7 +20584,7 @@ function renderAvAutoBox(){
   var a=_avAutoState(); if(!a)return '<p>Não há campos aplicáveis para preencher nesta avaliação.</p>';
   var val=_avStepVal(a);
   var prod=a.row.produto?(' · '+a.row.produto):'';
-  var locLabel=(a.row.parcela?('Parcela '+a.row.parcela):(a.row.campo||a.row.label||a.row.tratId+_repDisplay(a.row.rep)));
+  var _unA=_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:'')), locLabel=(a.row.parcela?(_unA.charAt(0).toUpperCase()+_unA.slice(1)+' '+a.row.parcela):(a.row.campo||a.row.label||a.row.tratId+_repDisplay(a.row.rep)));
   var rowInfo=a.row.tratId+' · rep '+(a.row.repDisplay||_repDisplay(a.row.rep));
   var enterK='onkeydown="if(event.key===\'Enter\'){event.preventDefault();avAutoStep(1);}"';
   /* O campo leva a célula DELE. Sem isto, o blur que chega depois de "Salvar e
@@ -20546,6 +20608,8 @@ function renderAvAutoBox(){
   var presets;
   if(a.tipo==='escala'){ presets=[]; for(var pi=(a.cfg.escalaMin||0);pi<=a.cfg.escalaMax&&presets.length<10;pi++) presets.push(String(pi)); }
   else if(a.tipo==='razao'||a.tipo==='contagem') presets=['0','1','2','5','10'];
+  /* medida livre (kg/ha, cm, g): atalho de % só atrapalha */
+  else if(a.tipo==='numero') presets=[];
   else presets=['0','1','5','10','20','40','60','80','100'];
   var presetHtml=presets.map(function(pv){ return '<button type="button" class="av-auto-preset'+(String(val)===pv?' on':'')+'" onclick="avAutoPreset(\''+pv+'\')">'+pv+'</button>'; }).join('');
   /* rótulo do passo: mostra a sub-amostra e o derivado parcial da parcela */
@@ -20558,14 +20622,14 @@ function renderAvAutoBox(){
     if(d!=='') der='<div class="av-auto-sub">'+rot+': <b style="color:var(--marca-tinta,#9fe0b6)">'+esc(d)+suf+'</b></div>';
   }
   return '<div class="av-auto-box">'+
-    '<div class="av-auto-top"><span>'+esc(locLabel)+'</span><span>parc '+(a.ri+1)+'/'+rows.length+' · var '+(a.vi+1)+'/'+vars.length+'</span></div>'+
+    '<div class="av-auto-top"><span>'+esc(locLabel)+'</span><span>'+(_unA==='parcela'?'parc':_unA)+' '+(a.ri+1)+'/'+rows.length+' · var '+(a.vi+1)+'/'+vars.length+'</span></div>'+
     '<div class="av-auto-prog"><div class="av-auto-prog-fill" style="width:'+pctDone+'%"></div></div>'+
     '<div class="av-auto-progtxt">'+filled+' de '+a.total+' preenchidas'+(filled>=a.total?' ✓':'')+'</div>'+
     '<div class="av-auto-card"><div><div class="av-auto-main">'+passo+'</div><div class="av-auto-sub">'+esc((st&&st.codigo?st.codigo+' · ':'')+rowInfo+prod)+'</div>'+_avLegendaHtml(_avGrid,a.v)+der+'</div>'+input+'</div>'+
     /* leitura abaixo da anterior: dito aqui, embaixo do campo, por _avMarcarQuedas */
     '<div id="avAutoQueda" class="av-queda-msg" role="status" aria-live="polite"></div>'+
     '<button type="button" class="av-photo-btn" data-av-photo-auto="1">Fotografar esta parcela</button>'+
-    '<button type="button" class="av-perda-btn" onclick="avParcelaPerdida(\''+esc(String(a.row.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')">'+((function(){ try{ return isQuadraLab(curV); }catch(e){ return false; } })()?'Pote perdido…':'Parcela perdida…')+'</button>'+
+    '<button type="button" class="av-perda-btn" onclick="avParcelaPerdida(\''+esc(String(a.row.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')">'+(function(){ var u=_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:'')); return u.charAt(0).toUpperCase()+u.slice(1)+(u==='pote'?' perdido…':' perdida…'); })()+'</button>'+
     '<div class="av-auto-presets">'+presetHtml+'</div>'+
     '<div class="av-auto-nav"><button type="button" onclick="avAutoStep(-1)">‹ Anterior</button><button type="button" onclick="avAutoStep(1)">'+(_avAuto.pos>=a.total-1?'Concluir ✓':'Salvar e próximo ›')+'</button></div>'+
   '</div>';
@@ -20741,7 +20805,12 @@ function avColPreset(i){
   window._avColSubTocado=true; window._avColSentidoTocado=true; /* sugestão do catálogo escolhida: vale o que ela traz */
   window._avColOpts={sub:Math.max(1,parseInt(it.sub)||1), N:(it.N!=null?it.N:20), escalaMax:(it.escalaMax!=null?it.escalaMax:4),
     escalaMin:(it.escalaMin!=null?it.escalaMin:0), escalaNome:(it.escalaNome||''), sentido:(it.sentido==='maior'?'maior':'menor')};
+  var _quer=JSON.parse(JSON.stringify(window._avColOpts)); /* cópia: _avColLerOpts muda o objeto no lugar */
+  window._avColSentidoPadrao=_quer.sentido;
   _avColType(it.tipo||'pct');
+  /* _avColType relê a tela, onde o seletor ainda mostra o sentido do item
+     anterior: o do catálogo tem de valer. */
+  window._avColOpts=_quer; _avColOptsRender();
 }
 /* ===== Busca de alvo biológico (doença, praga, daninha) =====
    A cultura da quadra filtra a lista; sem cultura declarada, procura em todas.
@@ -20812,6 +20881,16 @@ function _avColSugereTipo(){
   if(window._avColTipoEscolhido){ var _s0=(window._avColOpts||{}).sentido; _avColLerOpts(); _avColAjustaPadroes(); if((window._avColOpts||{}).sentido!==_s0) _avColOptsRender(); return; }
   _avColLerOpts(); var _s1=(window._avColOpts||{}).sentido; _avColAjustaPadroes(); if((window._avColOpts||{}).sentido!==_s1) _avColOptsRender();
   var i=document.getElementById('avColNome'), nome=i?i.value:'';
+  /* O tipo padrão é o do 1º item do catálogo do estudo. Na folha destacada isso
+     é Mortalidade (n/N, maior = melhor): digitar "Severidade na folha" criava a
+     coluna como razão com Abbott. Nome igual a um item do catálogo traz o que o
+     item diz; nome de doença/dano fora dele volta para % com menor = melhor. */
+  var _k=String(nome||'').trim().toLowerCase(), _its=window._avColItens||[], _ix=-1;
+  for(var _j=0;_j<_its.length;_j++){ if(String(_its[_j].nome||'').toLowerCase()===_k){ _ix=_j; break; } }
+  if(_ix>=0){ var _it=_its[_ix]; if(window._avColTipo!==(_it.tipo||'pct') || (window._avColOpts||{}).sentido!==(_it.sentido==='maior'?'maior':'menor')){ avColPreset(_ix); if(i) i.value=nome; } return; }
+  if(/severidade|les[aã]o|les[oõ]es|dano|desfolha|doen[cç]a|mancha|ferrugem|o[ií]dio|antracnose/i.test(_k) && window._avColTipo==='razao' && (window._avColOpts||{}).sentido==='maior' && !window._avColSentidoTocado){
+    window._avColOpts.sentido='menor'; _avColType('pct'); return;
+  }
   var medida=(typeof _avEhMedidaLivre==='function') && _avEhMedidaLivre(nome);
   if(medida && window._avColTipo!=='numero'){ window._avColTipoAntesDaSugestao=window._avColTipo||'pct'; _avColType('numero'); }
   else if(!medida && window._avColTipo==='numero' && window._avColTipoAntesDaSugestao){ _avColType(window._avColTipoAntesDaSugestao); window._avColTipoAntesDaSugestao=null; }
@@ -20915,6 +20994,38 @@ function avTipoCol(name){
   try{ save(); }catch(e){}
   renderAvGrid();
   if(typeof _stxToast==='function') _stxToast('"'+name+'" agora é '+(AV_TIPO_LABEL[novo]||novo));
+}
+/* Colheita: a leitura nova herda as colunas da anterior (doença, desfolha…).
+   Marcar "Produção" numa grade ainda vazia oferece trocar tudo pela coluna de
+   produtividade — senão a pessoa apaga coluna por coluna. Com valor lançado não
+   mexe em nada. */
+function _avTipoLeitura(tipo){
+  if(tipo!=='Produção' || !_avGrid || !(_avGrid.variaveis||[]).length) return;
+  _avSyncInputs();
+  var temValor=Object.keys(_avGrid.notas||{}).some(function(t){ var o=_avGrid.notas[t]||{};
+    return Object.keys(o).some(function(v){ var x=o[v]; return x!=null && x!=='' && !(Array.isArray(x)&&!x.filter(function(y){return y!=null&&y!=='';}).length); }); });
+  if(temValor) return;
+  var fora=_avGrid.variaveis.filter(function(v){ return !/produtiv|rendimento|peso|massa|gr[aã]os|sacas|kg\/ha|t\/ha|sc\/ha|umidade/i.test(v); });
+  if(!fora.length) return;
+  var st=_avStudy(), nome='';
+  ((st&&st.avaliacoes)||[]).forEach(function(a){ (a.variaveis||[]).forEach(function(v){ if(!nome && /produtiv|rendimento/i.test(v)) nome=v; }); });
+  nome=nome||'Produtividade (kg/ha)';
+  if(!confirm('Leitura de colheita.\n\nTrocar as colunas herdadas ('+fora.join(', ')+') por "'+nome+'"?')) return;
+  fora.forEach(function(v){
+    (_avGrid._varsDel=_avGrid._varsDel||{})[v]=_agoraTS();
+    _avGrid.variaveis=_avGrid.variaveis.filter(function(x){ return x!==v; });
+    ['tipos','varcfg'].forEach(function(k){ if(_avGrid[k]) delete _avGrid[k][v]; });
+    ['notas','meta','bruto'].forEach(function(k){ Object.keys(_avGrid[k]||{}).forEach(function(t){ if(_avGrid[k][t]) delete _avGrid[k][t][v]; }); });
+  });
+  if(_avGrid.variaveis.indexOf(nome)<0){
+    _avGrid.variaveis.push(nome);
+    (_avGrid._varsAdd=_avGrid._varsAdd||{})[nome]=_agoraTS();
+    _avGrid.tipos[nome]='numero';
+    if(!_avGrid.varcfg) _avGrid.varcfg={};
+    _avGrid.varcfg[nome]={sentido:'maior'};
+  }
+  if(_avAuto) _avAuto.pos=0;
+  renderAvGrid();
 }
 function avDelCol(name){
   _avSyncInputs();
@@ -21379,7 +21490,12 @@ function _momentoRotulo(av){
   try{ if(av && av.momento){ var m=avMomento(av,null); if(m && m.explicito) return m.rotulo; } }catch(e){}
   return (typeof isoToBR==='function' && isoToBR(av&&av.data)) || (av&&av.data) || '';
 }
-function studyChartsHtml(study){
+function studyChartsHtml(study,qid){
+  /* Bancada (Potter): leitura com a testemunha acima do limite não ranqueia —
+     a tabela do bioensaio já risca essa eficácia. */
+  var _invAv={};
+  if(qid){ try{ if(isQuadraLab(qid)){ var _ds=bioensaioDados(study,qid);
+    if(_ds&&_ds.metodo==='potter'&&!_ds.vazio) BioensaioCore.resumo(_ds).leituras.forEach(function(L){ if(L.validade&&L.validade.estado==='invalido') _invAv[L.avId+'|'+_ds.variavel]=1; }); } }catch(e){} }
   var avsR=study.avaliacoes.slice().filter(function(a){return a.data&&a.variaveis&&a.variaveis.length;}).sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
   if(!avsR.length) return '';
   var vars={}; avsR.forEach(function(a){ (a.variaveis||[]).forEach(function(v){ vars[v]=1; }); });
@@ -21396,7 +21512,8 @@ function studyChartsHtml(study){
       /* Do melhor para o pior. É a leitura que o bioensaio pede primeiro, e a
          ordem de cadastro não a responde. Sem valor vai para o fim. */
       bars.sort(function(a,b){ return (b.val==null?-1e9:b.val)-(a.val==null?-1e9:a.val); });
-      if(bars.length && _metR.metodo!=='previa' && _metR.metodo!=='nenhum') H+='<div class="res-title">'+esc(v)+' · '+(_metR.metodo==='ganho'?'diferença sobre a testemunha (%)':_metR.metodo==='ht'?'eficácia de Henderson & Tilton':(_mai?(_avTipo(lastAv,v)==='numero'?'ganho sobre a testemunha':'eficácia de Abbott'):'% de controle'))+
+      if(bars.length && _invAv[lastAv.id+'|'+v]) H+='<div class="res-title">'+esc(v)+' — ranking em '+esc(_momentoRotulo(lastAv))+'</div><div class="e-hint" style="margin:0 0 6px">Sem ranking: a testemunha passou do limite e a leitura precisa ser repetida.</div>';
+      else if(bars.length && _metR.metodo!=='previa' && _metR.metodo!=='nenhum') H+='<div class="res-title">'+esc(v)+' · '+(_metR.metodo==='ganho'?'diferença sobre a testemunha (%)':_metR.metodo==='ht'?'eficácia de Henderson & Tilton':(_mai?(_avTipo(lastAv,v)==='numero'?'ganho sobre a testemunha':'eficácia de Abbott'):'% de controle'))+
         ' — ranking em '+esc(_momentoRotulo(lastAv))+'</div>'+_barsSvg(bars,_metR.metodo==='ganho');
     }
     var pts=avsR.filter(function(a){return (a.variaveis||[]).indexOf(v)>=0;});
@@ -21517,7 +21634,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   /* §10 — leitura dupla: a escolha de quem está com a prancheta vem ANTES da grade,
      porque é ela que decide qual leitura a grade carrega. */
   try{ h+=avDuplaHtml(study, av); }catch(e){}
-  h+='<div class="se-field"><label>Tipo de avaliação</label><select id="vTipo"><option value="">—</option>';
+  h+='<div class="se-field"><label>Tipo de avaliação</label><select id="vTipo" onchange="_avTipoLeitura(this.value)"><option value="">—</option>';
   /* Bancada não tem stand, altura nem produção: no lab a lista fica só com o
      que uma leitura de bancada mede (o tipo já gravado continua visível). */
   var _tiposAv=TIPOS_AVALIACAO;
