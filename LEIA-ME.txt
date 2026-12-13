@@ -1,4 +1,4 @@
-AGRACTA — PLACA: INIBICAO E DOSE NOS RESULTADOS (CANDIDATA)     13/12/2026
+AGRACTA — PLACA, BANCADA E GRAFICOS SO COM DADOS (CANDIDATA)     13/12/2026
 
 O QUE MUDOU
 - Resultados e dossie da placa in vitro: o diametro da colonia saia como "Controle -12,6%" (diferenca sobre a testemunha), enquanto o painel da bancada dava "Inibicao 15%" para a mesma placa. Agora os dois mostram a inibicao do crescimento micelial, com o disco descontado (Vincent, 1947). Vale tambem para a tabela da avaliacao e a planilha.
@@ -15,7 +15,7 @@ O QUE MUDOU
 - Bancada: "Condicao inicial dos potes/das placas", exemplos de desvio do laboratorio (sala fora da temperatura, pote perdido) e leitura dupla "os mesmos potes".
 
 VERIFICADO
-- No navegador (celular): FIT-MX-2026 (placa, 5 tratamentos, 20 placas) na ficha, na calculadora, em Resultados e no dossie; a inibicao bate com a bancada (15%; 45,4%; 81,2%; 96,1%). Suite completa.
+- No navegador (celular): FIT-MX-2026 (placa, 5 tratamentos, 20 placas) na ficha, na calculadora, em Resultados e no dossie; a inibicao bate com a bancada (15%; 45,4%; 81,2%; 96,1%). FIT-FD-2026 (avaliacao sem variavel), FIT-2026-1301 (placa com 3 leituras), FIT-2026-1303 (in vivo com 1 de 3 avaliacoes: ranking em 3 DAT), Lab. Nema QA e Agenda. Suite completa.
 
 AGRACTA — BUSCA E RELATORIO DO LABORATORIO (CANDIDATA)     13/12/2026
 
