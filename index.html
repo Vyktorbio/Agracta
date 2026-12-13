@@ -34,7 +34,7 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 <script>document.documentElement.classList.add('pre-auth');try{if(localStorage.getItem('agracta-theme')!=='dark'){document.documentElement.classList.add('light');}else{document.addEventListener('DOMContentLoaded',function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content='#151619';});}}catch(e){document.documentElement.classList.add('light');}</script>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="theme-2026.css?v=18">
-<link rel="stylesheet" href="ui-campo.css?v=22">
+<link rel="stylesheet" href="ui-campo.css?v=23">
 <link rel="stylesheet" href="satelites.css?v=4">
 <link rel="stylesheet" href="agroapi.css?v=3">
 <link rel="stylesheet" href="profundidade.css?v=5">
@@ -67,13 +67,13 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 <!-- A versão e o diagnóstico moram no Menu › Preferências. O selo "v3xx" ficava
      nesta barra, que no celular vira a navegação de baixo, e caía entre Mapa e
      Resultados com outro formato. -->
-<button class="btn-sm" id="btnAgenda" onclick="toggleAgenda()">
-  <svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-  <span class="tb-nav-label">Agenda</span><span id="agendaBadge"></span>
+<!-- Hoje e Agenda são um botão só: abre no Hoje, e Calendário e Lista são abas da mesma tela. -->
+<button class="btn-sm btn-today" id="btnAgenda" onclick="toggleAgenda()" aria-label="Agenda">
+  <svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+  <span class="tb-nav-label">Agenda</span><span id="todayBadge" class="today-badge">0</span>
 </button>
 </div>
 </div>
-<div class="agenda-panel" id="agendaPanel"></div>
 <div class="map-container">
 <div id="map"></div>
 <div class="map-inner" id="mapInner" style="display:none">
@@ -126,7 +126,7 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 </div>
 
 <!-- Painel Hoje -->
-<div class="today-overlay" id="todayOvl"><div id="todayPnl"></div></div>
+<div class="today-overlay" id="todayOvl"><div id="todayPnl"></div><div class="agenda-panel" id="agendaPanel"></div></div>
 
 <!-- Busca -->
 <div class="search-overlay" id="searchOvl" onclick="if(event.target.id==='searchOvl')closeSearch()">
@@ -175,7 +175,7 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 <script src="vendor/biocalc-lab-core.js?v=5"></script>
 <script>window.LF=window.L;/* Leaflet alias: o app reusa 'L' para rótulos */</script>
 <script src="alvos-catalogo.js?v=2"></script>
-<script src="app.js?v=280"></script>
+<script src="app.js?v=281"></script>
 <script src="aplicacoes-recolhiveis.js?v=2"></script>
 <link rel="stylesheet" href="protocolo-vivo.css?v=1">
 <link rel="stylesheet" href="protocolo-avaliacoes.css?v=2">

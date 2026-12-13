@@ -47,8 +47,7 @@ function montar(opts){
   opts=opts||{};
   const dom=new JSDOM('<!doctype html><html><body>'+
     '<button class="btn-today"><span id="todayBadge"></span></button>'+
-    '<div class="agenda-panel" id="agendaPanel"></div>'+
-    '<div class="today-overlay" id="todayOvl"><div id="todayPnl"></div></div>'+
+    '<div class="today-overlay" id="todayOvl"><div id="todayPnl"></div><div class="agenda-panel" id="agendaPanel"></div></div>'+
     '</body></html>',{url:'https://agracta.test/',runScripts:'dangerously'});
   const w=dom.window, d=w.document;
   const chamadas=[];
@@ -71,7 +70,7 @@ function montar(opts){
   ['pD','fD','fDIso','isoToBR','addDays','daysBetween','today0','esc','_avCroquiEscJs','_agFormatador','_agDateParts','_agFormatDateTime',
    'studyEventsV2','estudoFinalizado','estudosAtivos','_agEvKey','_agDisp','_agEstaDispensado','_agAcharEstudo',
    '_agTotalDispensados','_agSalvar','agDispensar','agRestaurar','agToggleDispensados','allUpcomingEvents','collectTodayEvents',
-   'toggleAgenda','_agModo','agSetModo','agCalItens','_agCalRotulo','_agRelativo','_agAcoesHtml','_agItemHtml','_agFeitoHtml',
+   'toggleAgenda','_agAbrirQuadro','_agCabecaHtml','_agModo','agSetModo','agCalItens','_agCalRotulo','_agRelativo','_agAcoesHtml','_agItemHtml','_agFeitoHtml',
    '_agCalItemHtml','renderAgenda','_agListaHtml','_agMesHtml','_agDiaConta','_agDetalheHtml','agMes','agMesHoje','agDia',
    'abrirAgendaNoDia','closeAgendaAndOpen','openToday','closeToday','renderToday','hojeAbrirDia','_hojeClimaHtml',
    '_hojeGuiaParcela','renderTodayCard','_acompCore','_acompVisitasAte','_agAcompHtml','agAbrirAcomp','goToStudy','quickRegisterAvaliacao','quickRegisterAplicacao','updateTodayBadge'
@@ -113,12 +112,19 @@ const textoDe=(d,sel)=>(d.querySelector(sel)||{textContent:''}).textContent.repl
    comparação estrita recusaria dois [1,2] iguais por causa do protótipo. */
 let n=0; const ok=(c,m)=>{ assert.ok(c,m); n++; }, eq=(a,b,m)=>{ assert.deepEqual(JSON.parse(JSON.stringify(a)),b,m); n++; };
 
-/* -------------------------------------------- 1. abre no calendário ----- */
+/* ------------------- 1. o botão abre no Hoje; a aba Calendário ----- */
 {
   const {w,d}=montar(); w.data=dados();
   w.toggleAgenda();
-  ok(d.getElementById('agendaPanel').classList.contains('open'),'o botão abre a agenda');
-  ok(d.querySelector('#agendaPanel .agc-grade'),'e ela abre no CALENDÁRIO');
+  ok(d.getElementById('todayOvl').classList.contains('open') && !d.getElementById('agendaPanel').classList.contains('open'),
+    'o botão Agenda abre a tela no Hoje');
+  eq([...d.querySelectorAll('#todayPnl .ag-modo button')].map(b=>b.textContent),['Hoje','Calendário','Lista'],'com as abas Hoje, Calendário e Lista');
+  ok(d.querySelector('#todayPnl .ag-modo button.on').textContent==='Hoje','Hoje marcada');
+  [...d.querySelectorAll('#todayPnl .ag-modo button')].find(b=>b.textContent==='Calendário').click();
+  ok(d.getElementById('todayOvl').classList.contains('open') && d.getElementById('todayOvl').classList.contains('ag-quadro') &&
+     d.getElementById('agendaPanel').classList.contains('open'),'a aba Calendário troca o quadro na mesma tela');
+  ok(d.querySelector('#agendaPanel .agc-grade'),'e mostra o CALENDÁRIO');
+  ok(d.querySelector('#agendaPanel .ag-modo button.on').textContent==='Calendário','com a aba marcada');
   eq(textoDe(d,'.agc-mes'),'outubro de 2026','no mês de hoje');
   eq(d.querySelectorAll('#agendaPanel .agc-sem:not(.agc-cab)').length,5,'outubro de 2026 em cinco semanas');
   ok(d.querySelector('.agc-dia.hoje.sel'),'com hoje marcado e escolhido');
@@ -131,18 +137,18 @@ let n=0; const ok=(c,m)=>{ assert.ok(c,m); n++; }, eq=(a,b,m)=>{ assert.deepEqua
   ok(/1 atrasado/.test(textoDe(d,'.agc-atr')),'o atrasado tem atalho próprio no alto');
   const det=textoDe(d,'.agc-det');
   ok(/Segunda-feira, 5 de outubro · hoje/i.test(det),'embaixo, o dia escolhido: '+det.slice(0,60));
-  ok(/APLICAÇÃO 2\/3/.test(det) && /Aplicação 2 registrada às 08:10/.test(det),'com o que falta e o que já foi feito nele');
-  ok(det.indexOf('APLICAÇÃO 2/3')<det.indexOf('registrada'),'pendente antes de feito');
+  ok(/Aplicação 2\/3/.test(det) && /Aplicação 2 registrada às 08:10/.test(det),'com o que falta e o que já foi feito nele');
+  ok(det.indexOf('Aplicação 2/3')<det.indexOf('registrada'),'pendente antes de feito');
 }
 
 /* ----------------------------------------- 2. tocar, trocar de mês ----- */
 {
   const {w,d,chamadas}=montar(); w.data=dados();
-  w.toggleAgenda();
+  w.toggleAgenda(); w.agSetModo('mes');
   const dia=iso=>[...d.querySelectorAll('.agc-dia')].find(x=>x.getAttribute('onclick').indexOf("'"+iso+"'")>=0);
   dia('2026-10-06').click();
   ok(/Terça-feira, 6 de outubro · amanhã/i.test(textoDe(d,'.agc-det-t')),'tocar no dia 6 mostra o dia 6');
-  ok(/Talhão Sul/.test(textoDe(d,'.agc-det')) && /AVALIAÇÃO 1/.test(textoDe(d,'.agc-det')),'com a avaliação do Talhão Sul');
+  ok(/Talhão Sul/.test(textoDe(d,'.agc-det')) && /Avaliação 1/.test(textoDe(d,'.agc-det')),'com a avaliação do Talhão Sul');
   dia('2026-10-06').click();
   ok(/Neste mês/.test(textoDe(d,'.agc-det-t')),'tocar de novo devolve o mês inteiro');
   ok(d.querySelectorAll('.agc-det .agc-det-dia').length>=5,'dia a dia');
@@ -158,7 +164,7 @@ let n=0; const ok=(c,m)=>{ assert.ok(c,m); n++; }, eq=(a,b,m)=>{ assert.deepEqua
   ok(/Neste mês · 1 compromisso/.test(textoDe(d,'.agc-det-t')),'e embaixo, o mês novo inteiro');
   ok(/1 atrasado/.test(textoDe(d,'.agc-atr')),'o atrasado de outubro continua a um toque em novembro');
   d.querySelector('.agc-atr').click();
-  ok(/Atrasados/.test(textoDe(d,'.agc-det-t')) && /AVALIAÇÃO 2/.test(textoDe(d,'.agc-det')),'e lista o atrasado de outro mês');
+  ok(/Atrasados/.test(textoDe(d,'.agc-det-t')) && /Avaliação 2/.test(textoDe(d,'.agc-det')),'e lista o atrasado de outro mês');
   d.querySelector('.agc-hoje').click();
   ok(d.querySelector('.agc-dia.hoje.sel') && textoDe(d,'.agc-mes')==='outubro de 2026','"Hoje" volta para hoje');
   ok(!d.querySelector('.agc-hoje'),'e o botão "Hoje" some quando já se está nele');
@@ -167,33 +173,38 @@ let n=0; const ok=(c,m)=>{ assert.ok(c,m); n++; }, eq=(a,b,m)=>{ assert.deepEqua
   ok(/Quarta-feira, 30 de setembro/i.test(textoDe(d,'.agc-det-t')),'já com ele escolhido');
   /* Abrir o item leva ao registro, como na lista. */
   w.agMesHoje();
-  const itemAv=[...d.querySelectorAll('.agc-det .ag-item')].find(x=>/APLICAÇÃO 2\/3/.test(x.textContent));
+  const itemAv=[...d.querySelectorAll('.agc-det .ag-item')].find(x=>/Aplicação 2\/3/.test(x.textContent));
   itemAv.click();
   eq(chamadas.pop(),['estudo','Q1','S1'],'tocar no compromisso abre o estudo');
-  ok(!d.getElementById('agendaPanel').classList.contains('open'),'e fecha a agenda');
+  ok(!d.getElementById('agendaPanel').classList.contains('open') && !d.getElementById('todayOvl').classList.contains('open'),'e fecha a agenda');
   /* Reabrir pelo botão volta para hoje. */
-  w.agDia('2026-11-03'); w.toggleAgenda(); w.toggleAgenda();
-  ok(d.querySelector('.agc-dia.hoje.sel') && textoDe(d,'.agc-mes')==='outubro de 2026','abrir de novo pelo botão é abrir no hoje');
+  w.agDia('2026-11-03'); w.toggleAgenda();
+  ok(d.getElementById('todayOvl').classList.contains('open') && !d.getElementById('agendaPanel').classList.contains('open'),'abrir de novo pelo botão é abrir no Hoje');
+  w.agSetModo('mes');
+  ok(d.querySelector('.agc-dia.hoje.sel') && textoDe(d,'.agc-mes')==='outubro de 2026','e a aba Calendário abre no mês de hoje');
+  w.toggleAgenda();
+  ok(!d.getElementById('todayOvl').classList.contains('open') && !d.getElementById('agendaPanel').classList.contains('open'),'o botão com a tela aberta fecha');
 }
 
 /* ---------------------- 3. lista a um toque, escolha guardada, sem motor ----- */
 {
   const {w,d}=montar(); w.data=dados();
   w.toggleAgenda();
-  [...d.querySelectorAll('.ag-modo button')].find(b=>/Lista/.test(b.textContent)).click();
-  ok(!d.querySelector('#agendaPanel .agc-grade') && /ATRASADOS/.test(textoDe(d,'#agendaPanel')),'"Lista" mostra a lista de sempre');
+  [...d.querySelectorAll('#todayPnl .ag-modo button')].find(b=>/Lista/.test(b.textContent)).click();
+  const lista=textoDe(d,'#agendaPanel');
+  ok(!d.querySelector('#agendaPanel .agc-grade') && /Atrasados \(/.test(lista),'"Lista" mostra a lista de sempre');
+  ok(!/ATRASADOS|APLICAÇÃO|AVALIAÇÃO/.test(lista),'sem rótulos em maiúsculas, como o resto do app');
+  ok(/Limpar lembretes dos próximos 30 dias/.test(lista),'a faxina da lista diz que vale para 30 dias');
   eq(w.localStorage.getItem('agracta-agenda-modo'),'lista','e a escolha fica guardada no aparelho');
-  const outra=montar(); outra.w.data=dados();
-  outra.w.localStorage.setItem('agracta-agenda-modo','lista');
-  outra.w.eval('agModo=null'); outra.w.toggleAgenda();
-  ok(!outra.d.querySelector('#agendaPanel .agc-grade'),'quem escolheu lista abre na lista');
+  [...d.querySelectorAll('#agendaPanel .ag-modo button')].find(b=>b.textContent==='Hoje').click();
+  ok(!d.getElementById('agendaPanel').classList.contains('open') && !d.getElementById('todayOvl').classList.contains('ag-quadro'),'a aba Hoje volta para o Hoje');
   const vazio=montar(); vazio.w.data={};
   vazio.w.renderAgenda();
   eq(vazio.d.getElementById('agendaPanel').innerHTML,'','agenda fechada não se desenha à toa (cada gravação pede renderAgenda)');
-  vazio.w.toggleAgenda();
+  vazio.w.toggleAgenda(); vazio.w.agSetModo('mes');
   ok(/Nenhum compromisso nos estudos ativos/.test(textoDe(vazio.d,'.agc-det')),'sem estudo nenhum, o calendário diz de onde vêm os compromissos');
-  const sem=montar({semMotor:true}); sem.w.data=dados(); sem.w.toggleAgenda();
-  ok(/ATRASADOS/.test(textoDe(sem.d,'#agendaPanel')) && !sem.d.querySelector('.ag-modo'),
+  const sem=montar({semMotor:true}); sem.w.data=dados(); sem.w.toggleAgenda(); sem.w.agSetModo('lista');
+  ok(/Atrasados/.test(textoDe(sem.d,'#agendaPanel')) && ![...sem.d.querySelectorAll('.ag-modo button')].some(b=>/Calendário/.test(b.textContent)),
     'sem o motor do calendário a agenda é a lista — nunca uma tela em branco');
 }
 
@@ -237,8 +248,8 @@ let n=0; const ok=(c,m)=>{ assert.ok(c,m); n++; }, eq=(a,b,m)=>{ assert.deepEqua
   eq(faixa.map(b=>b.querySelector('.hj-sigla').textContent),['SEG','TER','QUA','QUI','SEX','SÁB','DOM'],'a faixa vai de hoje a domingo');
   eq([...faixa[0].querySelectorAll('.agc-pt')].map(i=>i.className.replace('agc-pt ','')),['apl','feito'],'com as mesmas bolinhas da agenda');
   faixa[1].click();
-  ok(!d.getElementById('todayOvl').classList.contains('open') && d.getElementById('agendaPanel').classList.contains('open'),
-    'tocar num dia da faixa fecha o HOJE e abre a agenda');
+  ok(d.getElementById('todayOvl').classList.contains('ag-quadro') && d.getElementById('agendaPanel').classList.contains('open'),
+    'tocar num dia da faixa abre o calendário na mesma tela');
   ok(/Terça-feira, 6 de outubro/i.test(textoDe(d,'.agc-det-t')),'já no dia tocado');
 }
 
@@ -253,7 +264,8 @@ let n=0; const ok=(c,m)=>{ assert.ok(c,m); n++; }, eq=(a,b,m)=>{ assert.deepEqua
   [...d.querySelectorAll('.hj-rodape .ag-acao')].find(b=>/dispensados/.test(b.textContent)).click();
   ok(/Amanhã \(1\)/i.test(textoDe(d,'#todayPnl')),'"Ver dispensados" redesenha o HOJE — antes só redesenhava a agenda fechada');
   ok(d.querySelector('#todayPnl .today-card.ag-dispensado'),'e o dispensado aparece esmaecido');
-  w.closeToday(); w.eval('agVerDispensados=false'); w.toggleAgenda();
+  ok(/Limpar lembretes dos próximos 3 dias/.test(textoDe(d,'.hj-rodape')),'a faxina do Hoje diz que vale para 3 dias');
+  w.closeToday(); w.eval('agVerDispensados=false'); w.toggleAgenda(); w.agSetModo('mes');
   eq(pontosDe(d,'2026-10-06'),[],'na agenda, o dia do lembrete dispensado fica sem bolinha');
 }
 
@@ -266,5 +278,5 @@ let n=0; const ok=(c,m)=>{ assert.ok(c,m); n++; }, eq=(a,b,m)=>{ assert.deepEqua
   ok(html.indexOf(pedido)<html.indexOf('app.js?v='),'antes do app.js');
 }
 
-console.log('Agenda em calendário e painel do dia na tela: abre no calendário com a bolinha certa, toque no dia e troca de mês, '+
+console.log('Agenda numa tela só (Hoje · Calendário · Lista): abre no Hoje, calendário com a bolinha certa, toque no dia e troca de mês, '+
   'lista a um toque, HOJE só com hoje e atrasado, parcela do "continuar", estoque, feito hoje, clima com fonte e faixa da semana OK ('+n+' verificações).');

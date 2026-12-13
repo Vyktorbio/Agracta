@@ -39,7 +39,7 @@ ok(m.topo()==='agFormOvl','a janela criada na hora fica por cima das folhas');
 m=mundo({});m.voltar();
 ok(m.saiu()===1,'nada aberto: voltar sai como antes');
 
-ok(/class="ag-close" onclick="toggleAgenda\(\)" aria-label="Fechar a agenda" title="Fechar">✕</.test(app),'Agenda fecha com o ✕');
+ok(/class="panel-x-tr" onclick="closeToday\(\)" aria-label="Fechar a agenda" title="Fechar">✕</.test(app),'Agenda fecha com o ✕');
 ok(/\.ag-close\{width:30px!important;height:30px!important[^}]*border-radius:50%/.test(css)&&/\.ag-close::before\{content:'';position:absolute;inset:-7px/.test(css),'✕ redondo da Agenda, com toque de 44 px');
 ok(/\.ag-x::before\{content:'';position:absolute;inset:-6px\}/.test(css),'× dos lembretes com toque maior');
 ok(/\.ag-dw-x::after\{[^}]*border-radius:50%/.test(ui),'Menu com o mesmo ✕ redondo');

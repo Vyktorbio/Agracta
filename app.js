@@ -4641,12 +4641,41 @@ function renderLeg(){
 }
 
 /* ============ AGENDA ============ */
+/* HOJE E AGENDA, UMA TELA SÓ.
+   Eram dois botões na barra para a mesma pergunta ("o que tenho para fazer"):
+   o Hoje mostrava a semana e o dia, e a Agenda o mês e a lista. Agora o botão
+   Agenda abre no Hoje, e Calendário e Lista são abas da mesma tela. Por baixo
+   continuam dois quadros (#todayPnl e #agendaPanel) dentro do #todayOvl; só um
+   aparece por vez, com o mesmo cabeçalho. Tocar no botão com a tela aberta fecha. */
 function toggleAgenda(){
-  agO=!agO;
-  document.getElementById("agendaPanel").classList.toggle("open",agO);
-  /* Abrir pelo botão é abrir no hoje: o mês e o dia que ficaram escolhidos da
-     última vez eram a pergunta de antes. */
-  if(agO){ agMesVisto=null; agDiaSel=null; renderAgenda(); }
+  var o=document.getElementById("todayOvl");
+  if(o && o.classList.contains("open")){ closeToday(); return; }
+  openToday();
+}
+/* Calendário ou Lista, dentro da tela da Agenda. */
+function _agAbrirQuadro(){
+  agO=true;
+  var o=document.getElementById("todayOvl"), p=document.getElementById("agendaPanel");
+  if(o){ o.classList.add("open"); o.classList.add("ag-quadro"); }
+  if(p) p.classList.add("open");
+  renderAgenda();
+  try{ if(o) o.scrollTop=0; }catch(e){}
+}
+/* O cabeçalho das três abas: título, data, fechar e as abas. */
+function _agCabecaHtml(tela){
+  var h='<div class="today-head ag-cabeca" style="position:relative">';
+  h+='<button class="panel-x-tr" onclick="closeToday()" aria-label="Fechar a agenda" title="Fechar">✕</button>';
+  h+='<div class="today-title">Agenda</div>';
+  h+='<div class="today-date">'+_agFormatDateTime(Date.now(),{weekday:'long',day:'numeric',month:'long'})+'</div>';
+  if(tela==='hoje') h+=_hojeClimaHtml();
+  var abas=[['hoje','Hoje','openToday()']];
+  if(window.AgendaCore) abas.push(['mes','Calendário',"agSetModo('mes')"]);
+  abas.push(['lista','Lista',"agSetModo('lista')"]);
+  h+='<div class="ag-modo" role="group" aria-label="Como ver a agenda">'+abas.map(function(a){
+    var on=(a[0]===tela);
+    return '<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="'+a[2]+'">'+a[1]+'</button>';
+  }).join('')+'</div>';
+  return h+'</div>';
 }
 /* A AGENDA EM CALENDÁRIO.
    Pedido de uso: "seria legal a agenda mostrar um calendário e uma bolinha nos
@@ -4669,7 +4698,10 @@ function _agModo(){
 function agSetModo(m){
   agModo=(m==='lista')?'lista':'mes';
   try{ localStorage.setItem('agracta-agenda-modo',agModo); }catch(e){}
-  renderAgenda();
+  /* Abrir o calendário pela aba é abrir no mês de hoje: o dia escolhido da
+     última vez era a pergunta de antes. */
+  if(agModo==='mes'){ agMesVisto=null; agDiaSel=null; }
+  _agAbrirQuadro();
 }
 /* O QUE ENTRA NO CALENDÁRIO.
    O que falta vem do collectTodayEvents, sem limite de janela — a mesma fonte do
@@ -4741,16 +4773,16 @@ function _agAcoesHtml(){
   var _pend30=allUpcomingEvents(30).length;
   if(!_pend30 && !_nDisp) return '';
   var h='<div class="ag-acoes">';
-  if(_pend30) h+='<button class="ag-acao" onclick="agLimparTudo()">Limpar lembretes ('+_pend30+')</button>';
+  if(_pend30) h+='<button class="ag-acao" onclick="agLimparTudo()">Limpar lembretes dos próximos 30 dias ('+_pend30+')</button>';
   if(_nDisp) h+='<button class="ag-acao ag-acao-alt" onclick="agToggleDispensados()">'+(agVerDispensados?'Ocultar':'Ver')+' dispensados ('+_nDisp+')</button>';
   return h+'</div>';
 }
 /* Um compromisso pendente, do jeito que a agenda sempre mostrou: quadra, prazo,
    estudo, tipo — e o × de dispensar o lembrete. */
 function _agItemHtml(e,cls){
-  var typeLabel = e.event.type==='apl' ? ('APLICAÇÃO '+e.event.idx+'/'+e.event.total) : ('AVALIAÇÃO '+e.event.idx);
+  var typeLabel = e.event.type==='apl' ? ('Aplicação '+e.event.idx+'/'+e.event.total) : ('Avaliação '+e.event.idx);
   var dateLabel = fD(e.event.date);
-  if(e.diff===0)dateLabel='HOJE';
+  if(e.diff===0)dateLabel='Hoje';
   else if(e.diff===1)dateLabel='Amanhã';
   else if(e.diff===-1)dateLabel='Ontem';
   else if(e.diff<0)dateLabel='há '+Math.abs(e.diff)+'d';
@@ -4768,7 +4800,7 @@ function _agItemHtml(e,cls){
   var _agNm=[e.study.codigo,e.study.nome].filter(function(x){return String(x||'').trim();}).join(' · ');
   gh+='<div class="ag-item-name">'+esc(_agNm||'(estudo sem código)')+'</div>';
   var _fer=(window.AgendaCore&&AgendaCore.diaSemExpediente)?AgendaCore.diaSemExpediente((e.event.date instanceof Date)?fDIso(e.event.date):String(e.event.date||'').slice(0,10)):'';
-  gh+='<div class="ag-item-type" style="color:'+color+'">'+typeLabel+' • '+fD(e.event.date)+(_fer?' <span class="ag-feriado">· '+esc(_fer)+'</span>':'')+'</div>';
+  gh+='<div class="ag-item-type">'+typeLabel+' · '+fD(e.event.date)+(_fer?' <span class="ag-feriado">· '+esc(_fer)+'</span>':'')+'</div>';
   gh+='</div>';
   return gh;
 }
@@ -4812,12 +4844,7 @@ function renderAgenda(){
   /* Sem o motor do calendário (arquivo que não carregou), a agenda volta a ser
      a lista — que sempre funcionou sem ele. Nunca uma tela em branco. */
   var modo=window.AgendaCore?_agModo():'lista';
-  var h='<div class="ag-title">Agenda<button class="ag-close" onclick="toggleAgenda()" aria-label="Fechar a agenda" title="Fechar">✕</button></div>';
-  if(window.AgendaCore){
-    h+='<div class="ag-modo" role="group" aria-label="Como ver a agenda">'+
-       '<button type="button" class="'+(modo==='mes'?'on':'')+'" aria-pressed="'+(modo==='mes')+'" onclick="agSetModo(\'mes\')">Calendário</button>'+
-       '<button type="button" class="'+(modo==='lista'?'on':'')+'" aria-pressed="'+(modo==='lista')+'" onclick="agSetModo(\'lista\')">Lista</button></div>';
-  }
+  var h=_agCabecaHtml(modo);
   h+=(modo==='mes')?_agMesHtml():_agListaHtml();
   pnl.innerHTML=h;
 }
@@ -4836,15 +4863,15 @@ function _agListaHtml(){
   var h=_agAcoesHtml();
   function renderGroup(title,arr,cls){
     if(!arr.length)return "";
-    var gh='<div class="ag-group"><div class="ag-group-title">'+title+' ('+arr.length+')</div>';
+    var gh='<div class="ag-group"><div class="today-section-title">'+title+' ('+arr.length+')</div>';
     arr.forEach(function(e){ gh+=_agItemHtml(e,cls); });
     return gh+'</div>';
   }
-  h+=renderGroup('ATRASADOS',groups.overdue,'overdue');
-  h+=renderGroup('HOJE',groups.today,'today');
-  h+=renderGroup('PRÓXIMOS 3 DIAS',groups.soon,'soon');
-  h+=renderGroup('ESTA SEMANA',groups.week,'');
-  h+=renderGroup('PRÓXIMOS 30 DIAS',groups.month,'');
+  h+=renderGroup('Atrasados',groups.overdue,'overdue');
+  h+=renderGroup('Hoje',groups.today,'today');
+  h+=renderGroup('Próximos 3 dias',groups.soon,'soon');
+  h+=renderGroup('Esta semana',groups.week,'');
+  h+=renderGroup('Próximos 30 dias',groups.month,'');
   if(!events.length)h+='<div class="ag-empty">'+(_nDisp&&!agVerDispensados?'Nenhum lembrete ativo.<br>Há '+_nDisp+' dispensado'+(_nDisp>1?'s':'')+' — use o botão acima para ver.':'Nenhum evento programado.<br>Adicione estudos nas quadras para visualizar aqui.')+'</div>';
   return h;
 }
@@ -4966,14 +4993,12 @@ function agDia(iso){
 function abrirAgendaNoDia(iso){
   var A=window.AgendaCore;
   if(A && A.valida(iso)){ agMesVisto=A.mesDe(iso); agDiaSel=iso; agModo='mes'; }
-  agO=true;
-  var p=document.getElementById("agendaPanel");
-  if(p) p.classList.add("open");
-  renderAgenda();
+  _agAbrirQuadro();
 }
 function closeAgendaAndOpen(qid,sid,avid){
   agO=false;
-  document.getElementById("agendaPanel").classList.remove("open");
+  var _p=document.getElementById("agendaPanel"); if(_p) _p.classList.remove("open");
+  closeToday();
   if(avid)quickRegisterAvaliacao(qid,sid,'',avid);
   else if(sid)openStudyDetail(qid,sid);
   else showD(qid);
@@ -22978,12 +23003,20 @@ quadraHasAlert=function(qid){
 function openToday(){
   /* um popup de nota aberto no mapa ficava por cima do painel */
   try{ if(typeof _map!=='undefined'&&_map) _map.closePopup(); }catch(e){}
+  agO=false;
+  var p=document.getElementById("agendaPanel"); if(p) p.classList.remove("open");
+  var o=document.getElementById("todayOvl");
+  o.classList.remove("ag-quadro");
   renderToday();
-  document.getElementById("todayOvl").classList.add("open");
+  o.classList.add("open");
+  try{ o.scrollTop=0; }catch(e){}
 }
 
 function closeToday(){
-  document.getElementById("todayOvl").classList.remove("open");
+  var o=document.getElementById("todayOvl");
+  if(o){ o.classList.remove("open"); o.classList.remove("ag-quadro"); }
+  agO=false;
+  var p=document.getElementById("agendaPanel"); if(p) p.classList.remove("open");
 }
 
 function collectTodayEvents(windowDays, incluirDispensados){
@@ -23045,12 +23078,7 @@ function renderToday(){
   /* A visita semanal de BBCH conta junto: é trabalho de campo do dia como os outros. */
   itens.forEach(function(it){ if(it.tipo!=='acomp'||it.feito) return; if(it.iso<hoje) atrasados++; else if(it.iso===hoje) deHoje++; });
 
-  var h='<div class="today-head" style="position:relative">';
-  h+='<button class="panel-x-tr" onclick="closeToday()" aria-label="Fechar" title="Fechar">✕</button>';
-  h+='<div class="today-title">Hoje</div>';
-  h+='<div class="today-date">'+_agFormatDateTime(Date.now(),{weekday:'long',day:'numeric',month:'long'})+'</div>';
-  h+=_hojeClimaHtml();
-  h+='</div>';
+  var h=_agCabecaHtml('hoje');
 
   /* A semana em faixa, com as MESMAS bolinhas da agenda. Tocar num dia abre a
      agenda naquele dia. */
@@ -23143,13 +23171,14 @@ function renderToday(){
     h+='</div>';
   }
 
-  /* Rodapé: o mês inteiro e a faxina dos lembretes — a ação mais rara, por último. */
+  /* Rodapé: a faxina dos lembretes — a ação mais rara, por último. O mês
+     inteiro está na aba Calendário, logo acima. */
   h+='<div class="hj-rodape">';
-  if(A) h+='<button type="button" class="hj-agenda" onclick="hojeAbrirDia(\''+hoje+'\')">Ver o mês na agenda ›</button>';
   var _pend3=collectTodayEvents(3).length;
   if(_pend3 || _nD){
     h+='<div class="ag-acoes">';
-    if(_pend3) h+='<button class="ag-acao" onclick="agLimparHoje()">Limpar lembretes ('+_pend3+')</button>';
+    /* O mesmo rótulo limpava 3 dias aqui e 30 na lista, com números diferentes. */
+    if(_pend3) h+='<button class="ag-acao" onclick="agLimparHoje()">Limpar lembretes dos próximos 3 dias ('+_pend3+')</button>';
     if(_nD) h+='<button class="ag-acao ag-acao-alt" onclick="agToggleDispensados()">'+(agVerDispensados?'Ocultar':'Ver')+' dispensados ('+_nD+')</button>';
     h+='</div>';
   }
@@ -23159,7 +23188,6 @@ function renderToday(){
 }
 /* Da faixa da semana (ou do "próximo") para a agenda, já no dia tocado. */
 function hojeAbrirDia(iso){
-  closeToday();
   abrirAgendaNoDia(iso);
 }
 /* O tempo de agora: a mesma leitura do mostrador do mapa, que o HOJE, em tela
@@ -23444,12 +23472,9 @@ function _studyPanelLocal(qid){
 /* Injeta os botões dentro da top-bar-right existente */
 function injectTopbarButtons(){
   var tbr=document.querySelector(".top-bar-right");
-  if(!tbr||tbr.querySelector(".btn-today"))return;
-  var btnHoje=document.createElement("button");
-  btnHoje.className="btn-sm btn-today";
-  btnHoje.innerHTML=ic('calendar',18)+'<span class="tb-nav-label">Hoje</span><span id="todayBadge" class="today-badge">0</span>';
-  btnHoje.onclick=openToday;
-  /* Qualquer outro botão da barra fecha o HOJE: a Agenda abria por trás dele. */
+  if(!tbr||tbr.querySelector(".btn-search"))return;
+  /* O botão Hoje saiu: o Agenda (index.html) abre no Hoje e leva o selo do dia.
+     Qualquer outro botão da barra fecha a tela da Agenda. */
   if(!tbr.__fechaHoje){ tbr.__fechaHoje=true; tbr.addEventListener('click',function(ev){
     var b=ev.target&&ev.target.closest&&ev.target.closest('button'); if(!b||b.classList.contains('btn-today')) return;
     try{ closeToday(); }catch(e){}
@@ -23479,11 +23504,10 @@ function injectTopbarButtons(){
   var btnAgenda=document.getElementById("btnAgenda");
   if(btnAgenda){
     tbr.insertBefore(btnConhec,btnAgenda);
-    tbr.insertBefore(btnHoje,btnAgenda);
-    tbr.insertBefore(btnBusca,btnHoje);
+    tbr.insertBefore(btnBusca,btnAgenda.nextSibling);
   }else{
+    tbr.appendChild(btnConhec);
     tbr.appendChild(btnBusca);
-    tbr.appendChild(btnHoje);
   }
 }
 
