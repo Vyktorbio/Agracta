@@ -19974,7 +19974,7 @@ function avParcelaPerdida(key){
   var ref=_avRefPerda().data;
   /* Na bancada a unidade é o pote, e trator e estande não têm o que fazer lá. */
   var _lab=false; try{ _lab=isQuadraLab(curV); }catch(e){}
-  var _un=_ueNome(st,curV), _fem=(_un!=='pote'), _Un=_un.charAt(0).toUpperCase()+_un.slice(1);
+  var _un=_ueNome(st,(typeof curV!=='undefined'?curV:'')), _fem=(_un!=='pote'), _Un=_un.charAt(0).toUpperCase()+_un.slice(1);
   var nome=(row.parcela?(_un+' '+row.parcela+' · '):'')+row.tratId+' · rep '+(row.repDisplay||_repDisplay(row.rep));
   _formulario({titulo:_Un+(_fem?' perdida':' perdido'), sub:nome+'. A partir da data abaixo '+(_fem?'ela':'ele')+' sai das pendências e entra na análise como dado ausente. As leituras de antes continuam valendo.', ok:_fem?'Marcar como perdida':'Marcar como perdido',
     campos:[{id:'motivo',rotulo:'Motivo',obrigatorio:true,placeholder:_lab?(_un==='placa'?'ex.: placa contaminada, trincada':'ex.: pote tombado, fuga dos insetos, contaminação'):'ex.: pisoteada pelo trator, alagamento, falha de estande'},
@@ -20584,7 +20584,7 @@ function renderAvAutoBox(){
   var a=_avAutoState(); if(!a)return '<p>Não há campos aplicáveis para preencher nesta avaliação.</p>';
   var val=_avStepVal(a);
   var prod=a.row.produto?(' · '+a.row.produto):'';
-  var _unA=_ueNome(_avStudy(),curV), locLabel=(a.row.parcela?(_unA.charAt(0).toUpperCase()+_unA.slice(1)+' '+a.row.parcela):(a.row.campo||a.row.label||a.row.tratId+_repDisplay(a.row.rep)));
+  var _unA=_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:'')), locLabel=(a.row.parcela?(_unA.charAt(0).toUpperCase()+_unA.slice(1)+' '+a.row.parcela):(a.row.campo||a.row.label||a.row.tratId+_repDisplay(a.row.rep)));
   var rowInfo=a.row.tratId+' · rep '+(a.row.repDisplay||_repDisplay(a.row.rep));
   var enterK='onkeydown="if(event.key===\'Enter\'){event.preventDefault();avAutoStep(1);}"';
   /* O campo leva a célula DELE. Sem isto, o blur que chega depois de "Salvar e
@@ -20629,7 +20629,7 @@ function renderAvAutoBox(){
     /* leitura abaixo da anterior: dito aqui, embaixo do campo, por _avMarcarQuedas */
     '<div id="avAutoQueda" class="av-queda-msg" role="status" aria-live="polite"></div>'+
     '<button type="button" class="av-photo-btn" data-av-photo-auto="1">Fotografar esta parcela</button>'+
-    '<button type="button" class="av-perda-btn" onclick="avParcelaPerdida(\''+esc(String(a.row.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')">'+(function(){ var u=_ueNome(_avStudy(),curV); return u.charAt(0).toUpperCase()+u.slice(1)+(u==='pote'?' perdido…':' perdida…'); })()+'</button>'+
+    '<button type="button" class="av-perda-btn" onclick="avParcelaPerdida(\''+esc(String(a.row.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')">'+(function(){ var u=_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:'')); return u.charAt(0).toUpperCase()+u.slice(1)+(u==='pote'?' perdido…':' perdida…'); })()+'</button>'+
     '<div class="av-auto-presets">'+presetHtml+'</div>'+
     '<div class="av-auto-nav"><button type="button" onclick="avAutoStep(-1)">‹ Anterior</button><button type="button" onclick="avAutoStep(1)">'+(_avAuto.pos>=a.total-1?'Concluir ✓':'Salvar e próximo ›')+'</button></div>'+
   '</div>';
