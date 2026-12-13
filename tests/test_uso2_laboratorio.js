@@ -124,4 +124,5 @@ ok(/'As mesmas placas na posição da bancada\.'/.test(EP) && /'Placas':'Potes'/
 ok(/quadraLabTipo\(qid\)==='Nematologia'\) return;/.test(A) && /'Volume de meio \(mL\)':'Volume do pote \(mL\)';/.test(A), 'calc lab: sem nematologia, volume de meio na placa');
 ok(/Condição inicial '\+\(_ueNome\(study,qid\)==='parcela'/.test(A) && /sala fora da temperatura/.test(A) && /'os mesmos potes'/.test(A), 'bancada: D0, desvio e leitura dupla falam de potes e placas');
 ok(/box\.style\.display=_semVar\?'none':'';/.test(A), 'avaliação sem variável não mostra triagem "em dia"');
+ok(/if\(_labT==='Nematologia' && !\(\(d\.estudos\|\|\[\]\)\.length\)\) h\+=nemPainel\(id\);/.test(A) && /if\(_nem && _tt\)\{ var _pc=/.test(A), 'nematologia: uma lista de estudos, barra no cartão');
 console.log('\n' + n + ' verificações ok');

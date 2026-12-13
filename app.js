@@ -7827,7 +7827,10 @@ function showD(id){
     var _lp=quadraPonto(id)||ctr;
     if(_lp) h+='<div style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--gp-text-3,#727c75);border-top:1px solid var(--gp-line,rgba(255,255,255,.09));padding-top:10px">'+
       '<span title="Onde o laborat\u00f3rio est\u00e1 marcado no mapa">'+ic('pin',12)+' <b style="color:var(--gp-text,#e9ede9)">'+_lp[0].toFixed(5)+', '+_lp[1].toFixed(5)+'</b></span></div>';
-    if(_labT==='Nematologia') h+=nemPainel(id);
+    /* A fila por estudo repetia, logo acima, os mesmos cartões da lista de
+       estudos. A barra de progresso foi para o cartão; o painel só fica para o
+       laboratório ainda sem estudo, onde diz o que fazer. */
+    if(_labT==='Nematologia' && !((d.estudos||[]).length)) h+=nemPainel(id);
   }else{
   h='<div class="panel-header" style="position:relative;border-bottom:1px solid '+ac+'22"><button class="panel-x-tr" onclick="closeDetail()" aria-label="Fechar" title="Fechar">✕</button><div><div class="panel-qlbl" style="color:'+ac+'">Quadra</div><div class="panel-qid">'+esc(quadraNome(id))+'</div></div><div class="panel-sbox" title="Estádio BBCH '+esc(_acompFonteTexto(st))+'" style="background:'+st.c+'15;border:1px solid '+st.c+'55;margin-right:36px"><div class="panel-scode" style="color:'+st.c+'">'+esc(st.s)+'</div><div class="panel-slbl" style="color:'+st.c+'">'+esc(st.l)+'</div>'+(st.fonte&&st.fonte!=='tabela'?'<div class="panel-sobs">campo</div>':'')+'</div></div>';
 
@@ -23315,6 +23318,7 @@ renderStudyCard=function(qid,study){
   h+='<span>'+_avFt+' de '+_avTt+' aval. concluídas</span>';
   }
   h+='</div>';
+  if(_nem && _tt){ var _pc=Math.round(100*(_rs.entregue||0)/_tt); h+='<div class="nem-bar" style="margin-top:6px" title="'+_pc+'% entregue"><div class="nem-bar-fill" style="width:'+_pc+'%"></div></div>'; }
   /* Quando terminou, e por quem. É o que substitui a etiqueta de próximo
      evento: o cartão continua dizendo algo sobre o tempo, só que a verdade. */
   if(fim){
