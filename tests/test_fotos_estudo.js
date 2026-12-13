@@ -68,7 +68,7 @@ function entregar(files){ var inp=w.__cliques[w.__cliques.length-1]; Object.defi
   ck(f.date==='2026-09-08' && f.momento==='7 DAA' && f.autor==='Ana' && /^\d{2}:\d{2}$/.test(f.hora),'e com a data da avaliação, o momento, quem fotografou e a hora');
   ck(f.blob && f.thumb && f.thumb.size>0 && f.blob.size===1000,'guarda o original intacto e uma miniatura à parte');
   for(i=0;i<100&&!w.__toasts.length;i++) await espera();
-  ck(/Foto salva · 2A \(1 nesta leitura\)/.test(w.__toasts[0]||''),'confirma na hora: "Foto salva · 2A (1 nesta leitura)"');
+  ck(/Foto salva na parcela 2A · 1 nesta leitura/.test(w.__toasts[0]||''),'confirma na hora: "Foto salva na parcela 2A · 1 nesta leitura"');
   var chip=w.document.querySelector('[data-av-fotos="T2R1"]');
   ck(!chip.hidden && chip.textContent==='1 foto','a grade mostra o contador na parcela');
   ck(w.document.querySelector('[data-av-fotos="T1R1"]').hidden,'parcela sem foto continua sem contador');
@@ -95,7 +95,7 @@ function entregar(files){ var inp=w.__cliques[w.__cliques.length-1]; Object.defi
   ck(cab.join('|')==='Parcela|7 DAA|14 DAA','colunas: as leituras do estudo, no tempo');
   var linha2A=Array.prototype.filter.call(pn.querySelectorAll('.fe-matriz tbody tr'),function(tr){ return /2A/.test(tr.querySelector('th').textContent); })[0];
   ck(linha2A && linha2A.querySelectorAll('.fe-cel').length===2,'2A tem foto nas duas leituras — lado a lado para comparar');
-  ck(/2 foto\(s\) neste aparelho · 1 de 4 parcelas · 2 leitura\(s\) com foto/.test(pn.textContent),'resumo do que existe');
+  ck(/2 fotos neste aparelho · 1 de 4 parcelas · 2 leituras com foto/.test(pn.textContent),'resumo do que existe');
   linha2A.querySelector('.fe-cel').click();
   for(i=0;i<100&&!w.document.querySelector('#fotoFolha[open]');i++) await espera();
   var fo=w.document.querySelector('#fotoFolha[open]');
@@ -187,7 +187,7 @@ function entregar(files){ var inp=w.__cliques[w.__cliques.length-1]; Object.defi
   ck(bancoMem['["u1","Q1","S1"]'].length===1,'a foto sai do aparelho');
   ck(w.document.querySelectorAll('#fotoFolha[open] .fe-mini').length===1,'a folha da parcela se redesenha sem ela (não fecha na cara de quem estava vendo)');
   for(i=0;i<100&&!/1 foto\(s\) neste aparelho/.test((w.document.querySelector('#fotoPainel[open]')||{}).textContent||'');i++) await espera();
-  ck(/1 foto\(s\) neste aparelho/.test(pn6.textContent),'e o painel embaixo também');
+  ck(/1 foto neste aparelho/.test(pn6.textContent),'e o painel embaixo também');
   w.document.querySelector('#fotoFolha[open]').close(); pn6.close(); await espera(60);
 
   console.log('\n'+passes+' ok, '+falhas+' falha(s)');

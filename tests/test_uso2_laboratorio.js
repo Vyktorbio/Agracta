@@ -31,6 +31,7 @@ ok(c.normalizeStudy({ id: 'S2', desenho: 'qualquer' }).desenho === 'dbc', 'valor
 const est = fs.readFileSync('estatistica/app.js', 'utf8');
 ok(/payload\.delineamento === 'dic'\) delete papeis\.bloco/.test(est), 'motor tira o bloco no DIC');
 ok(/delineamento:\(study\.desenho==='dic'\?'dic':'dbc'\)/.test(fs.readFileSync('app.js', 'utf8')), 'app manda o delineamento ao motor');
+ok(/if\(isQuadraLab\(curV\)\)\{ if\(workingStudy\.desenho!=='dic'\) workingStudy\.desenho='dbc';/.test(fs.readFileSync('app.js', 'utf8')), 'na bancada o DIC escolhido não volta a DBC ao adicionar tratamento');
 
 console.log('\n#53 via de exposição');
 const BC = require('../vendor/bioensaio-core.js');
@@ -56,4 +57,13 @@ console.log('\n#62 cartão de laboratório');
 const ig = fs.readFileSync('integracoes.js', 'utf8');
 ok(/lab\?'potes':'parcelas'/.test(ig) && /Fila de amostras/.test(ig), 'potes e fila de amostras');
 
+console.log('\nUso 12: fim de estudo, IOBC, nematologia, importação');
+const A = fs.readFileSync('app.js', 'utf8');
+ok(/_fInv&&t\.id!==test\?'<span[^>]*>repetir<\/span>'/.test(A), 'IOBC não classifica leitura com testemunha acima do limite');
+ok(/Sem ranking: a testemunha passou do limite/.test(A) && /studyChartsHtml\(study,qid\)/.test(A), 'ranking não usa leitura inválida');
+ok(/String\(a\.origem\|\|''\)\.trim\(\)===origem/.test(A), 'fila de nematologia: mesmo DAA em outra origem não é duplicata');
+ok(/function _nemRenderDepois\(\)\{ setTimeout\(_nemRender,0\); \}/.test(A), 'fila redesenha fora do blur');
+ok(/function _avTipoLeitura\(tipo\)/.test(A) && /onchange="_avTipoLeitura\(this\.value\)"/.test(A), 'leitura de colheita troca as colunas herdadas');
+ok(/else if\(a\.tipo==='numero'\) presets=\[\];/.test(A), 'medida livre sem atalhos de %');
+ok(/cols\.nome!=null && cols\.nome!==cols\.produto && \/\^\\d\+\$\/\.test\(v1\)/.test(A), 'importação: nº puro na coluna Tratamentos com produto noutra coluna');
 console.log('\n' + n + ' verificações ok');

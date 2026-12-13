@@ -1,3 +1,19 @@
+AGRACTA — USAR O QUE AINDA NAO TINHA SIDO USADO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Fitopatologia: tocar numa parcela do mapa ao posicionar um laboratorio abria a ficha da parcela em vez de marcar o lugar. Folha destacada e in vivo nao recebem mais o protocolo de inseto (Potter/mortalidade). Placa in vitro: o metodo e o meio envenenado, sem lista de aplicacao; "Volume de meio (mL)".
+- Bancada: DIC escolhido voltava a DBC ao adicionar tratamento. Placa/pote/parcela no nome certo (resumo, contador, "Pote perdido", "Placa perdida"). Granulado sem o bloco de preparo de calda. Testemunha "sem aplicacao" na dose do pote.
+- Coluna da avaliacao: nome do catalogo traz o tipo e o sentido do catalogo; doenca/dano (severidade, mancha, desfolha...) vira % com melhor = menor.
+- Sem CE50 quando a placa mistura produtos: a mensagem diz por que.
+- Inimigo natural (IOBC): com a testemunha acima do limite, a classe IOBC nao e dada ("repetir") e o ranking da mortalidade nao aparece; antes a eficacia saia riscada na tabela mas a classe e o grafico usavam o mesmo numero.
+- Nematologia: a fila nao aceitava o mesmo DAA de outra parcela ("ja existia"). Agora ha o campo Origem na chegada e a duplicata e matriz + DAA + origem. Erro de tela ao corrigir data/resultado (redesenho durante o blur).
+- Colheita: avaliacao nova herda as colunas da anterior; marcar "Producao" numa leitura vazia oferece trocar todas por "Produtividade (kg/ha)". Medida livre (kg/ha, cm) sem os atalhos 0-100 de %.
+- Importar protocolo: numero puro (1, 2, 3) na coluna Tratamentos com o produto noutra coluna virava o nome do produto. Alvo "Nome (Genero especie)" separa o nome cientifico.
+- Fotos: a galeria mostrava o codigo interno da avaliacao; agora "AV 7 · 23 DAA (13/12/2026)". "foto(s)" e "slide(s)" com plural certo; "Foto salva na parcela 1 · 1 nesta leitura". Fora de https a foto nao salvava (crypto.randomUUID).
+
+VERIFICADO
+- No navegador (celular): fitopatologia in vitro, folha destacada e in vivo; moluscicida granulado; inimigo natural com testemunha a 30% (limite 20%); fila de nematologia com duas origens no mesmo DAA e datas fora de ordem; leitura de colheita com 48 parcelas; relatorio completo (Word/PDF/Markdown) e exportacao para R (48 linhas de produtividade); fotos em sequencia, galeria, previa e PowerPoint; importacao .xlsx e colagem. Finalizar estudo nao foi ate o fim: pede senha conferida na nuvem e a rede de teste nao alcanca o Firebase. Suite completa.
+
 AGRACTA — ESTUDO DE 12 TRATAMENTOS NO CAMPO E NO LABORATORIO (CANDIDATA)     13/12/2026
 
 O QUE MUDOU
