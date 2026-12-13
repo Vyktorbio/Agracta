@@ -1,7 +1,7 @@
 /* Versão e diagnóstico local: não altera dados, login nem recarrega a página. */
 (function(w,d){
   'use strict';
-  var VERSION='441', KEY='agracta-runtime-session', LOG='agracta-runtime-errors';
+  var VERSION='446', KEY='agracta-runtime-session', LOG='agracta-runtime-errors';
   var records=[],notice=null,details=null,rendering=false;
   function read(key){try{return JSON.parse(w.sessionStorage.getItem(key)||'null');}catch(e){return null;}}
   function write(key,value){try{w.sessionStorage.setItem(key,JSON.stringify(value));}catch(e){}}
@@ -12,7 +12,7 @@
     if(!d.body)return;
     if(details)details.remove();
     details=d.createElement('section');details.id='agracta-runtime-details';details.setAttribute('role','dialog');details.setAttribute('aria-label','Versão e diagnóstico do Agracta');
-    details.style.cssText='position:fixed;inset:calc(12px + env(safe-area-inset-top,0px)) 12px calc(90px + env(safe-area-inset-bottom,0px));z-index:2147483647;background:var(--gp-s1,var(--surface,#fff));color:var(--gp-text,var(--text,#171717));border:1px solid var(--gp-line,#d9dde1);border-radius:16px;padding:18px;overflow:auto;font:14px/1.45 var(--ag-font,system-ui,-apple-system,sans-serif);box-shadow:0 18px 50px rgba(0,0,0,.25);max-width:560px;margin:0 auto';
+    details.style.cssText='position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;max-width:520px;margin:0 auto;max-height:calc(100dvh - 102px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));box-sizing:border-box;z-index:2147483647;background:var(--gp-s1,var(--surface,#fff));color:var(--gp-text,var(--text,#171717));border:1px solid var(--gp-line,#d9dde1);border-radius:16px;padding:18px;overflow:auto;font:14px/1.45 var(--ag-font,system-ui,-apple-system,sans-serif);box-shadow:0 18px 50px rgba(0,0,0,.25);max-width:560px;margin:0 auto';
     var h=d.createElement('h2');h.textContent='Agracta v'+VERSION;h.style.cssText='margin:0 0 6px;font-size:18px';details.appendChild(h);
     var p=d.createElement('p');p.textContent='Falhas registradas nesta aba. Depois de uma falha, confira o último registro antes de continuar.';p.style.cssText='margin:0 0 12px;color:var(--gp-text-2,#525252)';details.appendChild(p);
     var area=d.createElement('textarea');area.readOnly=true;area.value=summary();area.setAttribute('aria-label','Detalhes para copiar');area.style.cssText='display:block;width:100%;box-sizing:border-box;min-height:180px;font:12px/1.4 ui-monospace,monospace;padding:10px;border-radius:10px;border:1px solid var(--gp-line,#d9dde1);background:var(--gp-s2,#f4f4f5);color:inherit;margin-bottom:12px';details.appendChild(area);

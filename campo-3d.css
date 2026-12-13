@@ -6,13 +6,14 @@
   font-variant-numeric:tabular-nums}
 .c3-shell{max-width:820px;margin:auto;padding-bottom:48px}
 .c3-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
-.c3-eyebrow{margin:0;font-size:.75rem;font-weight:600;letter-spacing:.16em;color:var(--text-2,#4a4f55)}
+.c3-eyebrow{margin:0;font-size:.75rem;font-weight:600;color:var(--text-2,#4a4f55)}
+.c3-x{flex:0 0 auto}
 .c3-head h2{font-size:1.4rem;margin:4px 0 2px}
 .c3-sub{margin:0;font-size:.9375rem;color:var(--text-2,#4a4f55)}
 .c3-btn{background:var(--surface,#fff);border:1px solid var(--border,#b9bdc1);color:inherit;
   border-radius:8px;padding:9px 14px;font:inherit;font-size:.9375rem;font-weight:600;
   cursor:pointer;min-height:44px}
-.c3-btn.acao{background:var(--text,#1a1c1e);border-color:var(--text,#1a1c1e);color:#fff}
+.c3-btn.acao{background:var(--text,#1a1c1e);border-color:var(--text,#1a1c1e);color:var(--surface,#fff)}
 .c3-btn:focus-visible,.c3-overlay select:focus-visible,.c3-overlay input:focus-visible{
   outline:3px solid #479eda;outline-offset:3px}
 .c3-controles label{display:block;max-width:360px;font-size:.8125rem;color:var(--text-2,#4a4f55)}
@@ -22,8 +23,8 @@
   text-align:left;padding:9px 12px;min-height:52px}
 .c3-modos .c3-btn b{font-size:.9375rem}
 .c3-modos .c3-btn span{font-weight:400;font-size:.75rem;color:var(--text-2,#4a4f55)}
-.c3-btn.ativo{background:var(--text,#1a1c1e);border-color:var(--text,#1a1c1e);color:#fff}
-.c3-btn.ativo span{color:#d4d7da}
+.c3-btn.ativo{background:var(--text,#1a1c1e);border-color:var(--text,#1a1c1e);color:var(--surface,#fff)}
+.c3-btn.ativo span{color:inherit;opacity:.75}
 /* Aviso de "não há o que mostrar": ocupa o lugar da cena, com o mesmo peso de
    texto do resto — some quem some é a cena, não a explicação. */
 .c3-aviso{margin:18px 0 0;padding:16px 18px;border:1px solid var(--border,#dfe1e3);border-radius:12px;
@@ -63,7 +64,7 @@
   .c3-controles{grid-template-columns:1fr}
   .c3-modos .c3-btn{flex:1 1 100%}
   .c3-overlay{padding:16px calc(12px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
-  .c3-head{flex-direction:column}
+  .c3-head{gap:10px}
   #c3cv{height:300px}
   .c3-daa{min-width:64px}
 }

@@ -2,7 +2,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {JSDOM}=require('jsdom');
-const w=new JSDOM('<body><button id="ec-launch"></button><button id="agResultados"></button></body>',{runScripts:'outside-only'}).window;
+const w=new JSDOM('<body><div class="top-bar-right"><button id="btnAgenda" class="btn-today"></button></div><div id="todayOvl"></div></body>',{runScripts:'outside-only'}).window;
 const d=w.document, $=s=>d.querySelector(s);
 const study={id:'a',codigo:'S1',dataInicio:'2026-06-01',alvo:'Ferrugem <img src=x>',avaliacoes:[{ok:true},{ok:false}]};
 let opened;
@@ -17,8 +17,23 @@ Object.assign(w,{
   openStudyEdit:(...ids)=>opened=ids,isQuadraLab:()=>false,_stxToast:()=>{}
 });
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
-w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event("close"));};
 w.eval(fs.readFileSync('estudos-campo.js','utf8'));
+w.openSearch=()=>{};
+w.openToday=()=>$('#todayOvl').classList.add('open');
+w.closeToday=()=>$('#todayOvl').classList.remove('open');
+const inject=fs.readFileSync('app.js','utf8').match(/function injectTopbarButtons\(\)\{[\s\S]*?^\}/m)[0];
+w.eval(inject+';injectTopbarButtons();injectTopbarButtons();');
+for(const selector of ['.top-bar-right #btnAgenda','.top-bar-right #ec-launch','.top-bar-right #agResultados','#ec-tools .btn-search']){
+  assert.equal(d.querySelectorAll(selector).length,1,selector);
+}
+$('#ec-launch').click();
+$('[data-nav="1"]').click();
+assert.ok($('#todayOvl.open'));
+assert.ok(!$('#estudosCampo'));
+$('#ec-launch').click();
+assert.ok(!$('#todayOvl.open'));
+assert.ok($('#estudosCampo'));
 const context=d.createElement('div');
 w.AvaliacaoCore.estudo=s=>({concluidas:s.avaliacoes.filter(a=>a.ok).length,avaliacoes:s.avaliacoes.length});
 context.innerHTML=w.contextoDeCampo('Q',{...study,codigo:'<img src=x>'},true);
@@ -49,5 +64,14 @@ $('.ec-card').click();assert.deepEqual(opened.slice(0,2),['Q','a']);
 assert.equal(opened[2].filters[0],'Soja');
 assert.ok(!$('#estudosCampo'));
 open();$('[data-action=new]').click();$('[data-field]').click();assert.deepEqual(opened,['Q',null]);
-open();w.data.Q.estudos=[];$('.ec-card').click();assert.ok($('.ec-empty'));
+open();
+input('#ec-search','Soja');
+$('[data-action=new]').click();
+study.codigo='S1 atualizado';
+w.dispatchEvent(new w.Event('agracta:cloud-ready'));
+assert.ok($('#ec-picker').open);
+$('[data-action=cancel]').click();
+assert.equal($('#ec-search').value,'Soja');
+assert.match($('.ec-card').textContent,/S1 atualizado/);
+w.data.Q.estudos=[];$('.ec-card').click();assert.ok($('.ec-empty'));
 w.fecharEstudosCampo();w.close();

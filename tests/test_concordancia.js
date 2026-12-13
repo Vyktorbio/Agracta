@@ -222,7 +222,7 @@ ck(/avNotasVisiveis\(av\)[\s\S]{0,240}notas:JSON\.parse\(JSON\.stringify\(_notas
    'a grade carrega a leitura do avaliador ativo, não av.notas');
 /* E o save tem de devolver para o avaliador certo. Gravar em av.notas apagaria a
    leitura do outro — seria perder dado de campo em silêncio. */
-ck(/avAvaliadores\(av\)\[_quem\]\.notas=_avGrid\.notas;\s*\n\s*avConsolidar\(av\)/.test(src),
+ck(/avAvaliadores\(av\)\[_quem\]\.notas=_avGrid\.notas;(\s*\n\s*avAvaliadores\(av\)\[_quem\]\.bruto=[^\n]*)?\s*\n\s*avConsolidar\(av\)/.test(src),
    'salvar devolve para o avaliador ativo e consolida');
 ck(/avTrocarQuem[\s\S]{0,400}_avSyncInputs/.test(src),
    'e trocar de prancheta salva o que estava na tela ANTES de trocar');

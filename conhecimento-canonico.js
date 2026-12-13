@@ -166,7 +166,7 @@
     var el = w.document.getElementById('conEntreBusca'); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} }
   });
   if (!O) return;
-  w.agConhecimentoAbas = lista(w.agConhecimentoAbas).concat([{ id: 'entre', rotulo: 'Entre estudos', html: html, acao: acao }]);
+  w.agConhecimentoAbas = lista(w.agConhecimentoAbas).concat([{ id: 'entre', rotulo: 'Comparar', html: html, acao: acao }]);
   w.agConhecimentoCanonico = { comparacoes: comparacoes, resumosDe: resumosDe, primeiraAplicacao: primeiraAplicacao,
     recarregar: function () { eppo = null; carregando = false; } };
 })(window);

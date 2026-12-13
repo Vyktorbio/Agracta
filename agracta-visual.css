@@ -113,6 +113,12 @@
 html body :is(.ag-item-type,.sd-meta-lbl,.jan-t,.av-conc-t,.today-sum-l,.today-section-title,.nem-est-sit,.bio-fast-top>span,.agc-det-dia,.cp-tab thead th,.info-l,.se-field label,.fen-title,.ag-group-title,.ag-title,.today-card-badge){
   text-transform:none!important;letter-spacing:0!important}
 html body :is(.today-sum-l,.agc-det-dia,.sd-meta-lbl,.ag-item-type,.alvo-cab,.alvo-g,.nem-est-sit,.nem-tab th,.study-plan-grid span,.cp-tab thead th)::first-letter{text-transform:uppercase}
+/* Os mesmos rótulos nas janelas que o app.js estiliza por conta própria
+   (formulários, medição, banco de itens, croqui, ficha da avaliação). */
+html body :is(.auth-l,.av-ficha-k,.av-sub-f label,.calc-lab,.calc-met,.calc-mixh,.calc-t th,.croqui-eu-pe,.croqui-nums label,.croqui-title,
+  .delpwd-lab,.it-agf-selh b,.it-f label,.it-tag,.measure-kpi span,.measure-title,.panel-sobs){text-transform:none!important;letter-spacing:0!important}
+html body :is(.auth-l,.av-ficha-k,.av-sub-f label,.calc-lab,.calc-met,.calc-mixh,.calc-t th,.croqui-eu-pe,.croqui-nums label,.croqui-title,
+  .delpwd-lab,.it-agf-selh b,.it-f label,.it-tag,.measure-title,.panel-sobs)::first-letter{text-transform:uppercase}
 /* Siglas dos dias (SEG, TER) seguem em maiúsculas, mas sem espaçamento. */
 html body .hj-sigla{letter-spacing:0!important}
 
@@ -368,17 +374,6 @@ html body .con-acoes .con-mais[open]>.con-btn{position:absolute!important;right:
   }
   html body .top-bar #climaChip:hover{opacity:1!important;background:#00563b!important}
   @media(max-width:720px){
-    html body #agendaPanel{
-      bottom:calc(78px + env(safe-area-inset-bottom,0px))!important;
-      max-height:calc(100dvh - 155px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
-    }
-    html body:has(#agendaPanel.open) #cloudBadge.cloud-badge{
-      bottom:calc(78px + env(safe-area-inset-bottom))!important;
-    }
-    html body:has(#cloudBadge[style*="display: block"]) #agendaPanel.open{
-      bottom:calc(120px + env(safe-area-inset-bottom))!important;
-      padding-bottom:20px!important;
-    }
     html body #todayOvl{bottom:calc(78px + env(safe-area-inset-bottom))!important}
   }
 
@@ -438,7 +433,7 @@ html body .con-acoes .con-mais[open]>.con-btn{position:absolute!important;right:
 }
 
 /* Estudos e navegação de campo */
-html body .top-bar-right .btn-today{order:1!important}
+html body .top-bar-right #btnAgenda{order:1!important}
 html body .top-bar-right #ec-launch{order:2!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 html body .top-bar-right #agResultados{order:3!important}
 html body .top-bar-right #agMenuBtn{order:4!important}
@@ -656,7 +651,6 @@ html body #agDrawer .ag-dw-head button{color:white!important;background:#08241f8
 #agDrawer .ag-ic{background:var(--campo-suave)!important;color:var(--campo-icone)!important;border-radius:10px!important}
 #agDrawer .ag-steps button{min-height:42px;border-radius:10px!important}
 html body #ec-tools button.btn-sm{min-width:42px!important;order:0!important}
-html body #ec-tools #btnAgenda{order:1!important}
 @media(min-width:941px) and (min-height:620px){
   html body .top-bar .top-bar-right{
     left:16px!important;right:auto!important;top:50%!important;bottom:auto!important;
@@ -694,3 +688,40 @@ html:not(.light) #eePnl .pc-evaluation :is(.av-croqui-title,.av-croqui-toggle,.p
   #sdPnl .sd-actions{scroll-snap-type:x proximity;scroll-padding:4px}
   #sdPnl .sd-actions .btn-sm{scroll-snap-align:start;min-height:44px!important}
 }
+/* Seções recolhíveis: o triângulo do navegador (▶/▼) virava um enfeite de outro
+   sistema no menu e nos filtros. Uma seta discreta, à direita, igual em todas. */
+html body :is(.ag-menu-details,.con-filtro-caixa,.con-shell details:not(.con-mais))>summary{
+  list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+html body :is(.ag-menu-details,.con-filtro-caixa,.con-shell details:not(.con-mais))>summary::-webkit-details-marker{display:none}
+html body :is(.ag-menu-details,.con-filtro-caixa,.con-shell details:not(.con-mais))>summary::after{
+  content:'';flex:none;width:7px;height:7px;margin:0 6px 3px 0;border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:rotate(45deg);opacity:.5;transition:transform .15s}
+html body :is(.ag-menu-details,.con-filtro-caixa,.con-shell details:not(.con-mais))[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}
+html body .con-filtro-caixa>summary b{margin-right:auto}
+
+/* Botão de escolher arquivo: o do navegador ("Escolher arquivo") vinha cinza,
+   de outro sistema, no meio dos campos do app. */
+html body input[type=file]::file-selector-button{border:1px solid var(--gp-line,#d6d8dc);border-radius:10px;background:var(--gp-s3,#eeeef0);
+  color:var(--gp-text,inherit);font:600 13px var(--ag-font,system-ui);padding:8px 12px;margin-right:10px;cursor:pointer}
+/* Título das janelas de formulário (nota de campo e afins): era um rótulo
+   cinza de 11 px no lugar do título. */
+html body .edit-panel>.edit-title,html body .edit-panel .edit-head .edit-title{font:600 17px/1.25 var(--fonte-app,var(--ag-font,system-ui))!important;color:var(--gp-text)!important;letter-spacing:0!important;text-transform:none!important}
+
+/* Lançamento automático: nome da variável em cima, campo de valor embaixo (no celular a coluna estreita quebrava o nome palavra por palavra) */
+.av-auto-card{grid-template-columns:1fr!important}
+.av-auto-main{font-size:20px!important;line-height:1.2!important;font-weight:800!important}
+.av-auto-card>.av-auto-input{width:100%!important}
+.av-auto-count{width:100%}
+.av-auto-count .av-auto-input{flex:1;width:auto!important;min-width:0}
+
+/* Cartão de resultado imediato: o título usava verde-escuro fixo e sumia no tema escuro */
+.bio-fast-top{color:var(--text)!important}
+
+/* Gráficos do estudo (ranking e curva) no tema escuro: o SVG tinha texto e grade em cores fixas de tema claro */
+html:not(.light) svg.ag-chart text[fill="#26312b"]{fill:#e6ebe8}
+html:not(.light) svg.ag-chart text[fill="#8a948e"]{fill:#9aa59f}
+html:not(.light) svg.ag-chart line[stroke="#eef2ee"]{stroke:rgba(255,255,255,.08)}
+html:not(.light) svg.ag-chart line[stroke="#c9d4cc"],html:not(.light) svg.ag-chart line[stroke="#cdd6cf"],html:not(.light) svg.ag-chart line[stroke="#9aa8a0"]{stroke:rgba(255,255,255,.3)}
+html:not(.light) svg.ag-chart path[stroke="#222"]{stroke:#e6ebe8}
+html:not(.light) svg.ag-chart circle[fill="#222"]{fill:#e6ebe8}
+html:not(.light) .ag-chart-test{background:#e6ebe8!important}

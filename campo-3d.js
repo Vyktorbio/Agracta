@@ -543,9 +543,9 @@ function semVista(s,op,motivo){
   estado={s:s,st:null,vars:[],embutido:embutido,vivo:false,sel:null,alvos:[],
           foco:d.activeElement,semVista:true};
   ov.innerHTML='<section class="c3-shell"><header class="c3-head">'+
-    '<div><p class="c3-eyebrow">VER NO CAMPO</p>'+
+    '<div><p class="c3-eyebrow">Ver no campo</p>'+
     (embutido?'':'<h2>'+esc(s&&s.codigo||'')+'</h2>')+'</div>'+
-    (embutido?'':'<button type="button" class="c3-btn" data-c3="fechar">Fechar ×</button>')+
+    (embutido?'':'<button type="button" class="ag-close c3-x" data-c3="fechar" aria-label="Fechar a vista do campo">✕</button>')+
     '</header><p class="c3-aviso">'+esc(motivo)+'</p></section>';
   if(!embutido){var b=ov.querySelector('[data-c3="fechar"]');if(b)b.focus();}
 }
@@ -590,10 +590,10 @@ function pintar(){
   if(m.ordinal)avisos.push('Escala ordinal: o tempo avança em degraus, sem interpolar, e a AACPD não se aplica. O valor segue a escala declarada: '+esc(m.escala.porque)+'.');
 
   ov.innerHTML='<section class="c3-shell"><header class="c3-head">'+
-    '<div><p class="c3-eyebrow">VER NO CAMPO</p><h2>'+esc(s.codigo)+'</h2>'+
+    '<div><p class="c3-eyebrow">Ver no campo</p><h2>'+esc(s.codigo)+'</h2>'+
     '<p class="c3-sub">'+esc(s.cultura||'Sem cultura')+' · '+esc(s.alvo||'Sem alvo')+' · '+
     m.trats.length+' tratamentos × '+m.reps+' repetições</p></div>'+
-    (estado.embutido?'':'<button type="button" class="c3-btn" data-c3="fechar">Fechar ×</button>')+'</header>'+
+    (estado.embutido?'':'<button type="button" class="ag-close c3-x" data-c3="fechar" aria-label="Fechar a vista do campo">✕</button>')+'</header>'+
     '<div class="c3-controles"><label>Variável<select data-c3="variavel">'+
       estado.vars.map(function(v){return '<option value="'+esc(v)+'"'+(v===estado.variavel?' selected':'')+'>'+esc(v)+'</option>';}).join('')+
     '</select></label>'+
@@ -654,6 +654,7 @@ function legenda(m){
             html:'<span class="c3-chip"><i style="background:'+f.cor+'"></i>'+esc(rotuloFaixa(m,f,i,casas))+'</span>'};
   }).sort(function(a,b){return b.ruim-a.ruim;});
   var unid=m.tipo==='pct'?' %':(m.tipo==='escala'?' (índice)':'');
+  if(unid&&String(m.variavel).indexOf('('+unid.trim().replace(/[()]/g,'')+')')>=0) unid='';
   return '<div class="c3-legenda">'+
     '<span class="c3-chip c3-chip-t">'+esc(m.variavel+unid)+'</span>'+
     itens.map(function(x){return x.html;}).join('')+

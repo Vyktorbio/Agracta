@@ -387,7 +387,7 @@ eq(ctx.data.Q1.solo.observado.ts,tsOriginal,'editar NÃO reescreve o carimbo ori
 ck(ctx.data.Q1.solo.observado.revisadoEm>0,'edição marca revisadoEm');
 
 var ho=ctx.soloBlocoHtml('Q1');
-ck(ho.indexOf('OBSERVADO EM CAMPO')>0,'ficha tem a seção do observado');
+ck(ho.indexOf('Observado em campo')>0,'ficha tem a seção do observado');
 ck(ho.indexOf('Daria')>0,'mostra quem observou');
 ck(ho.indexOf('12/08/2026')>0,'data sai em pt-BR');
 

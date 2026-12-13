@@ -17,7 +17,7 @@ function _unNome(v,tipo){
   /* A aba Estudos tem filtro proprio de situacao: ele sobrevive a troca de
      aba e a ida-e-volta para a ficha, senao quem abre um estudo finalizado
      volta para a lista e nao o encontra mais. */
-  function viewLimpa(){return {aba:'produtos',busca:'',filtro:{},selecionado:'',estudo:'',estadoEstudo:'todos',fEstudo:{ordem:'recente'}};}
+  function viewLimpa(){return {aba:'estudos',busca:'',filtro:{},selecionado:'',estudo:'',estadoEstudo:'todos',fEstudo:{ordem:'recente'}};}
   function e(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   /* casas: 3 por padrão; médias e DP com 2, porcentagens de controle com 1 (a exportação leva o valor inteiro) */
   function n(x,d){return x==null?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:(d==null?3:d)});}
@@ -165,6 +165,7 @@ function _unNome(v,tipo){
     else if(op){view.busca=op.busca||'';if(op.qid&&op.sid)view.estudo=C.chave(op.qid,op.sid);if(op.aba)view.aba=op.aba;}
     var ov=document.getElementById('conhecimentoOvl');
     if(!ov){ov=document.createElement('div');ov.id='conhecimentoOvl';ov.className='con-overlay';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Análise de resultados');document.body.appendChild(ov);}
+    try{if(typeof w.closeToday==='function')w.closeToday();}catch(_){}
     ov.hidden=false;pintar();var b=ov.querySelector('[data-con="fechar"]');if(b)b.focus();
   }
   function fechar(){var ov=document.getElementById('conhecimentoOvl');if(ov)ov.hidden=true;if(ultimoFoco&&ultimoFoco.isConnected)ultimoFoco.focus();}
@@ -526,12 +527,21 @@ function _unNome(v,tipo){
   function pintar(){
     var ov=document.getElementById('conhecimentoOvl');if(!ov||ov.hidden)return;
     ov.setAttribute('aria-label','Análise de resultados');
-    var abas=[['produtos','Produtos e ativos'],['alvos','Alvos'],['projetos','Projetos'],['estudos','Estudos'],['fontes','Fontes']];
     /* Abas de outros módulos (ex.: conhecimento-canonico.js) entram aqui sem que
-       este arquivo precise conhecê-las: {id, rotulo, html(acervo), acao(a,b)}. */
-    var extras=lista(w.agConhecimentoAbas);extras.forEach(function(x){if(x&&x.id)abas.push([x.id,x.rotulo]);});
+       este arquivo precise conhecê-las: {id, rotulo, html(acervo), acao(a,b)}.
+       "Entre estudos" vira a aba Comparar; as demais são consultas a fontes de
+       fora e ficam juntas em Consultas, com o próprio seletor. */
+    var extras=lista(w.agConhecimentoAbas);
     var extra=extras.find(function(x){return x&&x.id===view.aba;});
-    ov.innerHTML='<section class="con-shell"><header class="con-head"><div><p>AGRACTA</p><h1>Análise de resultados</h1></div>'+bot('fechar','Fechar ×')+'</header><nav aria-label="Análise de resultados">'+abas.map(function(a){return bot('aba',a[1],'data-aba="'+a[0]+'" aria-current="'+(view.aba===a[0]?'page':'false')+'"',view.aba===a[0]?'ativo':'');}).join('')+'</nav><p id="conhecimentoAviso" role="status" aria-live="polite"></p><main>'+
+    var consultas=[['fontes','Fontes oficiais']];
+    var abas=[['estudos','Estudos'],['produtos','Produtos'],['alvos','Alvos'],['projetos','Projetos']];
+    extras.forEach(function(x){if(!x||!x.id)return;if(x.id==='entre')abas.push([x.id,x.rotulo]);else consultas.push([x.id,x.rotulo]);});
+    var emConsulta=consultas.some(function(c){return c[0]===view.aba;});
+    abas.push([emConsulta?view.aba:(view.ultimaConsulta||'fontes'),'Consultas','consultas']);
+    function seg(lista_,rotulo,cls){return '<nav class="con-seg'+(cls?' '+cls:'')+'" aria-label="'+rotulo+'">'+lista_.map(function(a){var on=a[2]==='consultas'?emConsulta:view.aba===a[0];
+      return '<button type="button" data-con="aba" data-aba="'+a[0]+'" aria-current="'+(on?'page':'false')+'"'+(on?' class="on"':'')+'>'+e(a[1])+'</button>';}).join('')+'</nav>';}
+    ov.innerHTML='<section class="con-shell"><header class="con-head"><h1>Resultados</h1><button type="button" class="ag-close con-x" data-con="fechar" aria-label="Fechar Resultados" title="Fechar">✕</button></header>'+
+      seg(abas,'Análise de resultados')+(emConsulta?seg(consultas,'Consultas','con-seg-sub'):'')+'<p id="conhecimentoAviso" role="status" aria-live="polite"></p><main>'+
       (view.estudo?ficha():extra?extra.html(acervo):view.aba==='estudos'?abaEstudos():view.aba==='fontes'?(w.agFontesHtml?w.agFontesHtml():vazio('Fontes indisponíveis.')):selecao())+'</main></section>';
   }
   function adicionar(key,eventos){
@@ -549,7 +559,7 @@ function _unNome(v,tipo){
   async function acao(b){
     var a=b.dataset.con,key=b.dataset.key;
     if(a==='fechar')return fechar();
-    if(a==='aba'){view.aba=b.dataset.aba;view.estudo='';view.selecionado='';view.filtro={};view.busca='';pintar();return;}
+    if(a==='aba'){view.aba=b.dataset.aba;if(b.closest('.con-seg-sub'))view.ultimaConsulta=view.aba;view.estudo='';view.selecionado='';view.filtro={};view.busca='';pintar();return;}
     if(a==='voltar'){if(view.estudo)view.estudo='';else view.selecionado='';pintar();return;}
     if(a==='selecionar'){view.selecionado=key;view.filtro={};pintar();return;}
     if(a==='avaliacao'){
@@ -596,6 +606,13 @@ function _unNome(v,tipo){
     }
     var b=ev.target.closest&&ev.target.closest('#conhecimentoOvl [data-con]');if(b)Promise.resolve().then(function(){return acao(b);}).catch(function(err){msg(err.message||'Não foi possível concluir.');});
   });
+  /* A barra de baixo fica à vista com Resultados aberto: tocar em outra aba dela
+     fecha Resultados antes, senão a tela pedida abriria por baixo. */
+  document.addEventListener('click',function(ev){
+    var nb=ev.target.closest&&ev.target.closest('.top-bar-right button');
+    if(!nb||nb.classList.contains('btn-studies'))return;
+    var ov=document.getElementById('conhecimentoOvl');if(ov&&!ov.hidden)fechar();
+  },true);
   document.addEventListener('input',function(ev){if(ev.target.id!=='conBusca')return;view.busca=ev.target.value;
     var old=document.getElementById('conLista'),tmp=document.createElement('div');tmp.innerHTML=selecao();var next=tmp.querySelector('#conLista');if(old&&next)old.innerHTML=next.innerHTML;
   });

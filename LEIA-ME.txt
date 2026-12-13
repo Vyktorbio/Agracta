@@ -1,3 +1,76 @@
+AGRACTA — ESTUDO DE 12 TRATAMENTOS NO CAMPO E NO LABORATORIO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Modo automatico da avaliacao: o valor digitado ia para a parcela seguinte quando o campo perdia o foco depois do avanco. Saia "Incidencia: n (12) maior que N (10)" sem ninguem ter digitado 12. Agora cada campo leva a propria parcela.
+- Valor recusado (n maior que N, nota fora da escala) segura a tela na mesma parcela. Antes o aviso aparecia e a tela ja estava na proxima, com a parcela em branco.
+- Leitura dupla: a data, a hora e as observacoes digitadas nao se perdem ao ligar a leitura dupla ou ao trocar de avaliador; a leitura bruta (subamostras) de cada avaliador fica separada; ao reabrir, a avaliacao volta no avaliador que ainda nao terminou.
+- Proxima acao do estudo: aplicacao atrasada vem antes da avaliacao; "atrasada 3d" e "hoje" em minusculas.
+- Probit do laboratorio: uma curva por produto. Num estudo com a escada do AGX e, ao lado, o padrao a 50 ppm e dois experimentais a 100 ppm, esses tres entravam como pontos da curva do AGX e a CL50 saia errada.
+- Pagina do estudo de laboratorio: o protocolo mostra dia do tratamento, unidade experimental e volume do pote, no lugar de intervalo entre aplicacoes, calda e parcela; duas leituras no mesmo dia (72 e 96 HAT) tem rotulos diferentes; testemunha sem "Dose nao informada"; "Ver na bancada".
+- Laboratorio: "Pote perdido" (com exemplos de bancada) no lugar de "Parcela perdida... pisoteada pelo trator"; o tipo da avaliacao nao oferece Stand, Altura nem Producao; a dica da testemunha nao fala em AUDPC.
+- Graficos legiveis no tema escuro (texto, eixos, legenda da testemunha); rotulo "T10 · ..." nao e mais cortado.
+- Stand (contagem de plantas) e Altura saem como diferenca sobre a testemunha, nao como controle de Abbott; contagem media de subamostras nao acusa "contagem fracionada".
+- Textos mais curtos: triagem agrupada por variavel; triagem forense conta o que aguarda em vez de listar; historico do produto no tratamento em uma linha; programacao de momentos do laboratorio; motivo para reabrir avaliacao assinada.
+
+VERIFICADO
+- No navegador (celular): estudo de campo com 12 tratamentos x 4 repeticoes e 6 variaveis (1056 lancamentos por avaliacao), 4 avaliacoes completas e assinadas, uma reaberta e editada, leitura dupla com dois avaliadores; estudo de laboratorio com 12 tratamentos (escada de 7 doses, padrao e experimentais), 5 leituras de 2 a 96 HAT, pote perdido, n acima de N, calculadora, Resultados e Probit; suite completa.
+
+AGRACTA — USO DE VERDADE: AVALIAR, APLICAR, VER RESULTADO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Lancamento automatico da avaliacao: o nome da variavel fica em cima e o campo de valor embaixo, na largura toda. No celular o nome era quebrado palavra por palavra numa coluna estreita.
+- Na ultima parcela o botao vira "Concluir ✓" e leva ao "Salvar avaliacao". Antes ficava "Salvar e proximo" e nao fazia nada.
+- Aviso de queda ("Menor que na avaliacao anterior"): uma linha so; a lista das parcelas abre ao tocar. Com 40 quedas virava um paragrafo vermelho.
+- Aplicacao: textos mais curtos. "Inicio e fim da aplicacao" no lugar de "clima INICIAL e FINAL"; uma linha so explica os botoes Iniciar e Terminar; sem clima, "Sem clima agora: preencha as condicoes abaixo".
+- Resultado imediato da estatistica: o titulo do cartao (variavel e data) sumia no tema escuro; saiu a frase repetida no pe de cada cartao.
+- Resultados aberto de dentro de um estudo cobria a tela so ate onde fica a barra de baixo, e a tabela do estudo aparecia na faixa que sobrava.
+- Ver no campo (3D): botoes selecionados (Estado no dia, Rodar, Cenario) estavam com texto branco em fundo branco no tema escuro; fechar virou o X redondo no canto, como nas outras telas.
+- Unidade repetida: "Severidade de ferrugem (%) · %" e "(%) %" na legenda do 3D. "Testemunha (testemunha)" na legenda do grafico.
+- Dados por repeticao: saiu o codigo interno da avaliacao (auto_2026-11-25) embaixo da data.
+- Historico do estudo: "Registro de avaliacao", "Edicao de aplicacao" (so na tela; o registro gravado nao muda).
+
+VERIFICADO
+- No navegador (celular): avaliacao com 96 valores lancados pelo modo automatico ate o fim e salva com assinatura, aplicacao, calculos estatisticos, Resultados, pagina do estudo com todas as abas e Ver no campo; suite completa.
+
+AGRACTA — UMA VOZ SO NAS TELAS (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Rotulos sem maiusculas gritadas: ficha da quadra (Cultura, Plantio, Area, Solo, Observado em campo, Analise de solo, Recomendacao, Fenologia · escala BBCH, Estudos), pagina do estudo (Proxima acao, Continue de onde parou, Agenda do campo), laboratorio (Bancada do laboratorio, Fila de amostras), calculadora (Por parcela, Memoria de calculo), medicao, banco de itens (Registrado, Experimental, RET), verificacao de integridade (Atencao, Critico) e formularios.
+- Croqui das parcelas no tema escuro: era a unica janela branca no app escuro.
+- Clima com o mesmo topo de Agenda e Resultados: titulo, botao de fechar redondo e abas segmentadas; rotulos "Medido · estacao", "Previsto · modelo".
+- Secoes recolhiveis (Menu: Copias e recuperacao, Preferencias; Resultados: Filtrar e ordenar) com uma seta discreta a direita no lugar do triangulo do navegador.
+- Copias de seguranca por extenso: "5 aplicacoes · 11 avaliacoes" no lugar de "5 aplic · 11 aval".
+- Versao e diagnostico: a janela tem a altura do conteudo, nao a da tela inteira vazia.
+- Nota de campo: titulo de janela no lugar de um rotulo cinza pequeno; botao de escolher arquivo no estilo do app.
+
+VERIFICADO
+- Mais de 30 telas abertas no navegador, no tema escuro e no claro: menu, locais, banco de itens, copias, historico da nuvem, recuperacao de avaliacoes, armazenamento, integridade, assinatura, versao, indices, zonas, Landsat, solo, monitoramento, medicao, clima, croqui das quadras, quadra, editar quadra, estudo de campo, editar protocolo, estudo de laboratorio, nematologia, amostras, calculadora de laboratorio, aplicacao, avaliacao, croqui das parcelas, nota de campo, busca, Agenda e Resultados; suite completa.
+
+AGRACTA — HOJE E AGENDA NUMA TELA SO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- A barra de baixo tem um botao a menos: Mapa, Resultados, Agenda, Buscar, Menu. O botao Agenda abre no Hoje e leva o selo do dia.
+- A tela Agenda tem as abas Hoje, Calendario e Lista, com o mesmo titulo, data e botao de fechar. Tocar num dia da semana (ou no "Proximo") abre o Calendario nesse dia. Tocar de novo no botao Agenda fecha a tela.
+- Calendario e Lista agora ocupam a tela inteira, como Hoje e Resultados: acabou a janela que subia de baixo com o mapa e o "Clima indisponivel" aparecendo por tras.
+- Lista sem maiusculas: "Proximos 3 dias", "Avaliacao 4 · 16/12/2026"; a cor fica so no prazo.
+- "Limpar lembretes" dizia o mesmo nome com numeros diferentes (1 no Hoje, 7 na Agenda) porque um limpa 3 dias e o outro 30. Agora o botao diz quantos dias: "dos proximos 3 dias" e "dos proximos 30 dias".
+- Saiu o botao "Ver o mes na agenda", que virou a aba Calendario.
+
+VERIFICADO
+- No navegador (celular): barra com 5 botoes, as tres abas, Resultados fecha a Agenda e vice-versa; tests/test_agenda_tela.js (agora com as abas) e suite completa.
+
+AGRACTA — RESULTADOS NO VISUAL NOVO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Resultados: titulo e botao de fechar iguais aos de Hoje e Agenda; abas em controle segmentado (Estudos, Produtos, Alvos, Projetos, Comparar, Consultas). Abre em Estudos.
+- Consultas reune Fontes oficiais, Bioinsumos e ZARC / Agritec numa segunda linha de abas.
+- "Entre estudos" virou "Comparar".
+- No celular a barra de baixo continua visivel com Resultados aberto; tocar em Hoje, Agenda, Buscar ou Mapa fecha Resultados, e abrir Resultados fecha Hoje.
+- Cartoes de fontes sem espaco sobrando em cima, links na cor do texto e botao de arquivo no estilo do app.
+
+VERIFICADO
+- Todas as abas abertas no navegador (celular); navegacao entre Resultados, Hoje e Agenda; suite completa.
+
 AGRACTA — PRANCHA E RELATORIO COM TEXTOS CURTOS (CANDIDATA)     13/12/2026
 
 O QUE MUDOU

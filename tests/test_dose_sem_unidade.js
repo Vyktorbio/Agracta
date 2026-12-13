@@ -196,7 +196,7 @@ ctx.document.getElementById=function(id){
 var pendente=estudoSemUnidade();
 ctx._calcStudy=function(){ return pendente; };
 ctx._calcCompute();
-ck(/DECLARE A UNIDADE DA DOSE/.test(tela.innerHTML), 'a calculadora abre pedindo a unidade');
+ck(/Declare a unidade da dose/.test(tela.innerHTML), 'a calculadora abre pedindo a unidade');
 ck(/20\.SC 054 10 = 10/.test(tela.innerHTML), 'e mostra qual dose está sem unidade');
 ck(!/Produto\/parcela|calc-eqline|Calda total/i.test(tela.innerHTML),
    'nenhuma receita é mostrada enquanto a pergunta estiver aberta');
@@ -215,7 +215,7 @@ ck(/não declarada/.test(auditoria[0].det||''), 'a auditoria diz de onde veio');
 /* O portão precisa ABRIR: um portão que nunca deixa passar não é portão. */
 tela.innerHTML='';
 try{ ctx._calcCompute(); }catch(e){ tela.innerHTML='<erro>'+e.message; }
-ck(!/DECLARE A UNIDADE DA DOSE/.test(tela.innerHTML),
+ck(!/Declare a unidade da dose/.test(tela.innerHTML),
    'respondida a pergunta, a calculadora para de perguntar');
 ctx.calcConfirmarUnidadeDose('L/ha');
 eq(pendente.doseUnidade, 'L/ha', 'trocar depois continua possível');

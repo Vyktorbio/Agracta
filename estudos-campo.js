@@ -7,7 +7,7 @@
   const html=x=>esc(String(x??''));
   const fotos=['soja','milho','algodao','cafe','trigo','cana','', 'arroz'];
   const links=[
-    ['map','Mapa',()=>{}],['calendar','Hoje',()=>openToday()],
+    ['map','Mapa',()=>{}],['calendar','Agenda',()=>openToday()],
     ['leaf','Estudos',null],['curve','Resultados',()=>byId('agResultados').click()],
     ['weather','Clima',()=>{if(byId('climaPanel')?.style.display!=='block')toggleClima();}],
     ['gear','Menu',()=>byId('agMenuBtn').click()]
@@ -92,7 +92,9 @@
   }
   function close(){
     if(!root)return;
-    if(byId('ec-picker').open)byId('ec-picker').close();
+    const picker=byId('ec-picker');
+    picker.onclose=null;
+    if(picker.open)picker.close();
     root.remove();root=null;rows=[];filtered=[];quadras=[];
     byId('ec-launch')?.focus({preventScroll:true});
   }
@@ -124,7 +126,7 @@
   }
   function open(previous){
     if(root)return;
-    if(byId('agendaPanel')?.classList.contains('open'))toggleAgenda();
+    if(byId('todayOvl')?.classList.contains('open'))closeToday();
     local=localAtivo;
     quadras=quadrasAtivas();
     rows=quadras.flatMap(q=>(data[q]?.estudos||[]).filter(Boolean).map(s=>record(q,s)));
@@ -159,12 +161,18 @@
     root.querySelector('[aria-current]').focus({preventScroll:true});
   }
   // Releia ao receber dados de outro aparelho sem interromper a escolha de quadra.
-  w.addEventListener('agracta:cloud-ready',()=>{
-    if(!root||byId('ec-picker').open)return;
+  function refresh(){
+    if(!root)return;
+    const picker=byId('ec-picker');
+    if(picker.open){
+      picker.onclose=()=>{picker.onclose=null;refresh();};
+      return;
+    }
     const prev=remember(),focused=document.activeElement===byId('ec-search');
     close();open(prev);
     if(focused)byId('ec-search').focus({preventScroll:true});
-  });
+  }
+  w.addEventListener('agracta:cloud-ready',refresh);
   w.abrirEstudosCampo=open;
   w.fecharEstudosCampo=close;
 })(window);

@@ -330,7 +330,7 @@ function acompHtml(qid){
   var d=data[qid]||{}, A=_acompCore();
   if(!A||(typeof isQuadraLab==='function'&&isQuadraLab(qid))) return '';
   var pIso=_plantioIsoQ(d.plantio), a=d.acomp||{}, ativo=!!a.ativo;
-  var h='<div class="acomp-wrap" id="acompBloco"><div class="acomp-head"><span class="acomp-t">ACOMPANHAMENTO DA CULTURA</span>'+
+  var h='<div class="acomp-wrap" id="acompBloco"><div class="acomp-head"><span class="acomp-t">Acompanhamento da cultura</span>'+
     '<label class="acomp-sw"><input type="checkbox" '+(ativo?'checked ':'')+(pIso?'':'disabled ')+'onchange="acompLigar(\''+esc(_avCroquiEscJs(qid))+'\',this.checked)"> Semanal</label></div>';
   if(!pIso){ return h+'<div class="acomp-nota">Informe a data de plantio da quadra para acompanhar a cultura.</div></div>'; }
   if(!ativo && !A.doCiclo(a,d.cultura,pIso).length){
@@ -1029,14 +1029,14 @@ function measureRenderPanel(){
   var pts=_measure.pts, st=measureStats(pts), gpsOn=!!_measure.gpsWatch, drawing=_measure.mode==='draw', shownPts=pts.length;
   p.className='measure-panel'+(drawing?' drawing':'');
   var readHtml=drawing
-    ? '<div class="measure-kpi main"><b>'+esc(fmtHa(st.area))+'</b><span>área</span></div>'+
-      '<div class="measure-kpi"><b>'+esc(fmtDist(st.perim))+'</b><span>perímetro</span></div>'+
-      '<div class="measure-kpi"><b>'+shownPts+'</b><span>pontos</span></div>'
-    : '<div class="measure-kpi main"><b>'+esc(fmtHa(st.area))+'</b><span>área</span></div>'+
+    ? '<div class="measure-kpi main"><b>'+esc(fmtHa(st.area))+'</b><span>Área</span></div>'+
+      '<div class="measure-kpi"><b>'+esc(fmtDist(st.perim))+'</b><span>Perímetro</span></div>'+
+      '<div class="measure-kpi"><b>'+shownPts+'</b><span>Pontos</span></div>'
+    : '<div class="measure-kpi main"><b>'+esc(fmtHa(st.area))+'</b><span>Área</span></div>'+
       '<div class="measure-kpi"><b>'+esc(fmtM2(st.area))+'</b><span>m²</span></div>'+
-      '<div class="measure-kpi"><b>'+esc(fmtDist(st.perim))+'</b><span>perímetro</span></div>'+
-      '<div class="measure-kpi"><b>'+shownPts+'</b><span>pontos</span></div>'+
-      '<div class="measure-kpi"><b>'+esc(gpsOn?'gps':'pausado')+'</b><span>modo</span></div>';
+      '<div class="measure-kpi"><b>'+esc(fmtDist(st.perim))+'</b><span>Perímetro</span></div>'+
+      '<div class="measure-kpi"><b>'+shownPts+'</b><span>Pontos</span></div>'+
+      '<div class="measure-kpi"><b>'+esc(gpsOn?'gps':'pausado')+'</b><span>Modo</span></div>';
   var actions=drawing
     ? '<button class="on" onclick="measureSetMode(null)">Concluir</button>'+
       '<button onclick="measureUndo()">Desfazer</button>'+
@@ -1384,7 +1384,7 @@ function buildGrPanel(){
   if(!p){ p=document.createElement('div'); p.id='grPanel'; p.className='gr-panel'; document.body.appendChild(p); }
   var rot=_gr?(_gr.ang*180/Math.PI).toFixed(1):0, w=_gr?Math.round(_gr.hw):320, h=_gr?Math.round(_gr.hh):220;
   p.innerHTML=
-    '<div class="gr-title">ALINHAR MAPA</div>'+
+    '<div class="gr-title">Alinhar mapa</div>'+
     '<div class="gr-hint">Arraste o <b>+</b> azul para <b>mover</b>. Use os controles para <b>girar</b> e ajustar <b>largura/altura</b> at&eacute; encaixar nos talh&otilde;es. A imagem nunca entorta &mdash; se bagun&ccedil;ar, clique <b>Resetar</b>.</div>'+
     '<label class="gr-ctl"><span>Girar</span><input type="range" min="-180" max="180" step="0.5" value="'+rot+'" oninput="setGrRot(this.value)"></label>'+
     '<label class="gr-ctl"><span>Largura</span><input type="range" min="50" max="1500" step="5" value="'+w+'" oninput="setGrW(this.value)"></label>'+
@@ -1397,7 +1397,7 @@ function showGrPanel(){
   var p=document.getElementById('grPanel');
   if(!p){
     p=document.createElement('div'); p.id='grPanel'; p.className='gr-panel';
-    p.innerHTML='<div class="gr-title">ALINHAR MAPA</div>'+
+    p.innerHTML='<div class="gr-title">Alinhar mapa</div>'+
       '<div class="gr-hint">Posicione o mapa sobre a fazenda (Plantec, SP-147). Arraste <b>NO</b>, <b>NE</b> e <b>SO</b> para girar e dimensionar, e o <b>&#10010;</b> central para mover tudo, at\u00e9 encaixar no sat\u00e9lite. Use a opacidade para conferir.</div>'+
       '<label class="gr-op">Opacidade <input type="range" min="0.15" max="1" step="0.05" value="0.6" oninput="setGrOpacity(this.value)"></label>'+
       '<div class="gr-btns"><button class="gr-ok" onclick="lockGeoref()">Travar e gerar quadras</button><button class="gr-cancel" onclick="cancelGeoref()">Cancelar</button></div>';
@@ -2619,7 +2619,7 @@ function buildEditPanel(){
   try{ if(document.getElementById('notasMapaPanel') && window.AgNotasLocal) AgNotasLocal.fechar(); }catch(e){}
   var p=document.getElementById('edPanel');
   if(!p){ p=document.createElement('div'); p.id='edPanel'; p.className='gr-panel'; document.body.appendChild(p); }
-  var html='<div class="gr-title">EDITAR QUADRAS</div>';
+  var html='<div class="gr-title">Editar quadras</div>';
   if(_labPick){
     html+='<div class="gr-hint">Toque no <b>mapa</b>, em cima do pr&eacute;dio do laborat&oacute;rio'+
       (_labPend?' <b>'+esc(_labPend.nome)+'</b>':'')+'. D&aacute; para arrastar o marcador depois.</div>'+
@@ -4637,7 +4637,7 @@ function toggleLegend(){ var p=document.getElementById("legendPanel"); if(p){ le
 function renderLeg(){
   if(!document.getElementById("legendPanel")) return;
   var cs={};var vals=Object.values(data);for(var i=0;i<vals.length;i++){var d=vals[i];if(d.cultura)cs[d.cultura]=(cs[d.cultura]||0)+1}
-  var h='<div class="lg-title">CULTURAS</div><div class="lg-crops">';
+  var h='<div class="lg-title">Culturas</div><div class="lg-crops">';
   var entries=Object.entries(cs).sort(function(a,b){return b[1]-a[1]});
   for(var i=0;i<entries.length;i++){
     var crop=entries[i][0],n=entries[i][1],c=gC(crop);
@@ -4646,18 +4646,47 @@ function renderLeg(){
   h+='</div><div class="lg-title" style="margin-top:10px">MARCADOR = EST\u00c1GIO</div><div class="lg-stages">';
   var stages=[{c:"#66bb6a",l:"Emerg\u00eancia"},{c:"#2e7d32",l:"Vegetativo"},{c:"#fdd835",l:"Flora\u00e7\u00e3o"},{c:"#ffb300",l:"Forma\u00e7\u00e3o"},{c:"#f57c00",l:"Enchimento"},{c:"#d84315",l:"Matura\u00e7\u00e3o"},{c:"#8d6e63",l:"Colheita"},{c:"#42a5f5",l:"Planejado"}];
   for(var i=0;i<stages.length;i++){h+='<span class="lg-stage"><span class="lg-bar" style="background:'+stages[i].c+'"></span>'+stages[i].l+'</span>'}
-  h+='</div><div style="margin-top:10px;font-size:8px;color:var(--gp-text-2,#555);letter-spacing:1.5px;font-weight:700">ESTUDOS</div>';
+  h+='</div><div style="margin-top:10px;font-size:8px;color:var(--gp-text-2,#555);letter-spacing:1.5px;font-weight:700">Estudos</div>';
   h+='<div style="font-size:8px;color:var(--gp-text-2,#888);margin-top:4px;line-height:1.5">• Badge verde: nº de estudos ativos<br>• Badge vermelho + anel pulsante: evento em 0–2 dias<br>• Clique na quadra para ver detalhes</div>';
   document.getElementById("legendPanel").innerHTML=h;
 }
 
 /* ============ AGENDA ============ */
+/* HOJE E AGENDA, UMA TELA SÓ.
+   Eram dois botões na barra para a mesma pergunta ("o que tenho para fazer"):
+   o Hoje mostrava a semana e o dia, e a Agenda o mês e a lista. Agora o botão
+   Agenda abre no Hoje, e Calendário e Lista são abas da mesma tela. Por baixo
+   continuam dois quadros (#todayPnl e #agendaPanel) dentro do #todayOvl; só um
+   aparece por vez, com o mesmo cabeçalho. Tocar no botão com a tela aberta fecha. */
 function toggleAgenda(){
-  agO=!agO;
-  document.getElementById("agendaPanel").classList.toggle("open",agO);
-  /* Abrir pelo botão é abrir no hoje: o mês e o dia que ficaram escolhidos da
-     última vez eram a pergunta de antes. */
-  if(agO){ agMesVisto=null; agDiaSel=null; renderAgenda(); }
+  var o=document.getElementById("todayOvl");
+  if(o && o.classList.contains("open")){ closeToday(); return; }
+  openToday();
+}
+/* Calendário ou Lista, dentro da tela da Agenda. */
+function _agAbrirQuadro(){
+  agO=true;
+  var o=document.getElementById("todayOvl"), p=document.getElementById("agendaPanel");
+  if(o){ o.classList.add("open"); o.classList.add("ag-quadro"); }
+  if(p) p.classList.add("open");
+  renderAgenda();
+  try{ if(o) o.scrollTop=0; }catch(e){}
+}
+/* O cabeçalho das três abas: título, data, fechar e as abas. */
+function _agCabecaHtml(tela){
+  var h='<div class="today-head ag-cabeca" style="position:relative">';
+  h+='<button class="panel-x-tr" onclick="closeToday()" aria-label="Fechar a agenda" title="Fechar">✕</button>';
+  h+='<div class="today-title">Agenda</div>';
+  h+='<div class="today-date">'+_agFormatDateTime(Date.now(),{weekday:'long',day:'numeric',month:'long'})+'</div>';
+  if(tela==='hoje') h+=_hojeClimaHtml();
+  var abas=[['hoje','Hoje','openToday()']];
+  if(window.AgendaCore) abas.push(['mes','Calendário',"agSetModo('mes')"]);
+  abas.push(['lista','Lista',"agSetModo('lista')"]);
+  h+='<div class="ag-modo" role="group" aria-label="Como ver a agenda">'+abas.map(function(a){
+    var on=(a[0]===tela);
+    return '<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="'+a[2]+'">'+a[1]+'</button>';
+  }).join('')+'</div>';
+  return h+'</div>';
 }
 /* A AGENDA EM CALENDÁRIO.
    Pedido de uso: "seria legal a agenda mostrar um calendário e uma bolinha nos
@@ -4680,7 +4709,10 @@ function _agModo(){
 function agSetModo(m){
   agModo=(m==='lista')?'lista':'mes';
   try{ localStorage.setItem('agracta-agenda-modo',agModo); }catch(e){}
-  renderAgenda();
+  /* Abrir o calendário pela aba é abrir no mês de hoje: o dia escolhido da
+     última vez era a pergunta de antes. */
+  if(agModo==='mes'){ agMesVisto=null; agDiaSel=null; }
+  _agAbrirQuadro();
 }
 /* O QUE ENTRA NO CALENDÁRIO.
    O que falta vem do collectTodayEvents, sem limite de janela — a mesma fonte do
@@ -4752,16 +4784,16 @@ function _agAcoesHtml(){
   var _pend30=allUpcomingEvents(30).length;
   if(!_pend30 && !_nDisp) return '';
   var h='<div class="ag-acoes">';
-  if(_pend30) h+='<button class="ag-acao" onclick="agLimparTudo()">Limpar lembretes ('+_pend30+')</button>';
+  if(_pend30) h+='<button class="ag-acao" onclick="agLimparTudo()">Limpar lembretes dos próximos 30 dias ('+_pend30+')</button>';
   if(_nDisp) h+='<button class="ag-acao ag-acao-alt" onclick="agToggleDispensados()">'+(agVerDispensados?'Ocultar':'Ver')+' dispensados ('+_nDisp+')</button>';
   return h+'</div>';
 }
 /* Um compromisso pendente, do jeito que a agenda sempre mostrou: quadra, prazo,
    estudo, tipo — e o × de dispensar o lembrete. */
 function _agItemHtml(e,cls){
-  var typeLabel = e.event.type==='apl' ? ('APLICAÇÃO '+e.event.idx+'/'+e.event.total) : ('AVALIAÇÃO '+e.event.idx);
+  var typeLabel = e.event.type==='apl' ? ('Aplicação '+e.event.idx+'/'+e.event.total) : ('Avaliação '+e.event.idx);
   var dateLabel = fD(e.event.date);
-  if(e.diff===0)dateLabel='HOJE';
+  if(e.diff===0)dateLabel='Hoje';
   else if(e.diff===1)dateLabel='Amanhã';
   else if(e.diff===-1)dateLabel='Ontem';
   else if(e.diff<0)dateLabel='há '+Math.abs(e.diff)+'d';
@@ -4779,7 +4811,7 @@ function _agItemHtml(e,cls){
   var _agNm=[e.study.codigo,e.study.nome].filter(function(x){return String(x||'').trim();}).join(' · ');
   gh+='<div class="ag-item-name">'+esc(_agNm||'(estudo sem código)')+'</div>';
   var _fer=(window.AgendaCore&&AgendaCore.diaSemExpediente)?AgendaCore.diaSemExpediente((e.event.date instanceof Date)?fDIso(e.event.date):String(e.event.date||'').slice(0,10)):'';
-  gh+='<div class="ag-item-type" style="color:'+color+'">'+typeLabel+' • '+fD(e.event.date)+(_fer?' <span class="ag-feriado">· '+esc(_fer)+'</span>':'')+'</div>';
+  gh+='<div class="ag-item-type">'+typeLabel+' · '+fD(e.event.date)+(_fer?' <span class="ag-feriado">· '+esc(_fer)+'</span>':'')+'</div>';
   gh+='</div>';
   return gh;
 }
@@ -4823,12 +4855,7 @@ function renderAgenda(){
   /* Sem o motor do calendário (arquivo que não carregou), a agenda volta a ser
      a lista — que sempre funcionou sem ele. Nunca uma tela em branco. */
   var modo=window.AgendaCore?_agModo():'lista';
-  var h='<div class="ag-title">Agenda<button class="ag-close" onclick="toggleAgenda()" aria-label="Fechar a agenda" title="Fechar">✕</button></div>';
-  if(window.AgendaCore){
-    h+='<div class="ag-modo" role="group" aria-label="Como ver a agenda">'+
-       '<button type="button" class="'+(modo==='mes'?'on':'')+'" aria-pressed="'+(modo==='mes')+'" onclick="agSetModo(\'mes\')">Calendário</button>'+
-       '<button type="button" class="'+(modo==='lista'?'on':'')+'" aria-pressed="'+(modo==='lista')+'" onclick="agSetModo(\'lista\')">Lista</button></div>';
-  }
+  var h=_agCabecaHtml(modo);
   h+=(modo==='mes')?_agMesHtml():_agListaHtml();
   pnl.innerHTML=h;
 }
@@ -4847,15 +4874,15 @@ function _agListaHtml(){
   var h=_agAcoesHtml();
   function renderGroup(title,arr,cls){
     if(!arr.length)return "";
-    var gh='<div class="ag-group"><div class="ag-group-title">'+title+' ('+arr.length+')</div>';
+    var gh='<div class="ag-group"><div class="today-section-title">'+title+' ('+arr.length+')</div>';
     arr.forEach(function(e){ gh+=_agItemHtml(e,cls); });
     return gh+'</div>';
   }
-  h+=renderGroup('ATRASADOS',groups.overdue,'overdue');
-  h+=renderGroup('HOJE',groups.today,'today');
-  h+=renderGroup('PRÓXIMOS 3 DIAS',groups.soon,'soon');
-  h+=renderGroup('ESTA SEMANA',groups.week,'');
-  h+=renderGroup('PRÓXIMOS 30 DIAS',groups.month,'');
+  h+=renderGroup('Atrasados',groups.overdue,'overdue');
+  h+=renderGroup('Hoje',groups.today,'today');
+  h+=renderGroup('Próximos 3 dias',groups.soon,'soon');
+  h+=renderGroup('Esta semana',groups.week,'');
+  h+=renderGroup('Próximos 30 dias',groups.month,'');
   if(!events.length)h+='<div class="ag-empty">'+(_nDisp&&!agVerDispensados?'Nenhum lembrete ativo.<br>Há '+_nDisp+' dispensado'+(_nDisp>1?'s':'')+' — use o botão acima para ver.':'Nenhum evento programado.<br>Adicione estudos nas quadras para visualizar aqui.')+'</div>';
   return h;
 }
@@ -4977,14 +5004,12 @@ function agDia(iso){
 function abrirAgendaNoDia(iso){
   var A=window.AgendaCore;
   if(A && A.valida(iso)){ agMesVisto=A.mesDe(iso); agDiaSel=iso; agModo='mes'; }
-  agO=true;
-  var p=document.getElementById("agendaPanel");
-  if(p) p.classList.add("open");
-  renderAgenda();
+  _agAbrirQuadro();
 }
 function closeAgendaAndOpen(qid,sid,avid){
   agO=false;
-  document.getElementById("agendaPanel").classList.remove("open");
+  var _p=document.getElementById("agendaPanel"); if(_p) _p.classList.remove("open");
+  closeToday();
   if(avid)quickRegisterAvaliacao(qid,sid,'',avid);
   else if(sid)openStudyDetail(qid,sid);
   else showD(qid);
@@ -6242,7 +6267,7 @@ function climaLocalRender(j, ll, fromGps){
   h+='<div class="clima-grid" style="margin-top:0">'+card(''+ic('sunrise',13)+'Nascer', hm(du.sunrise&&du.sunrise[0]),'')+card(''+ic('sunset',13)+'Pôr', hm(du.sunset&&du.sunset[0]),'')+
      (dlh!=null?'<div class="clima-card" style="grid-column:1/3"><div class="lab">'+ic('sun',13)+'Horas de luz</div><div class="val">'+dlh+'h'+(dlm?(' '+dlm+'min'):'')+'</div></div>':'')+'</div>';
   if(du.time&&du.time.length>1){
-    h+='<div class="clima-card" style="margin-top:7px"><div class="lab">PREVISÃO</div>'+
+    h+='<div class="clima-card" style="margin-top:7px"><div class="lab">Previsão</div>'+
        '<div style="display:grid;grid-template-columns:auto auto 1fr auto;gap:3px 10px;font-size:12px;margin-top:5px;align-items:center">';
     for(var i=1;i<Math.min(du.time.length,6);i++){
       var dt=new Date(du.time[i]+'T12:00:00');
@@ -7433,8 +7458,8 @@ function showStudyWorkbookFormats(qid,sid){
   var qa="'"+qid+"','"+sid+"'";
   m.innerHTML='<div class="ndvi-modal-box" style="max-width:620px">'+
    '<div class="ndvi-modal-top"><b>Planilhas — '+esc(s.codigo||'(sem código)')+'</b><button onclick="document.getElementById(\'stxWorkbookModal\').style.display=\'none\'">✕</button></div>'+
-   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:8px"><b>Modelo Agracta <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">ATUAL</span></b><div class="ndvi-status">Planilha completa com protocolo, clima, avaliações, Estatística e Forense. Até 7 tratamentos e 4 repetições.</div>'+(_agrNaoCabe?_aviso('Este estudo tem '+_nT+' '+_nP(_nT,'tratamento','tratamentos')+' e '+_nR+' '+_nP(_nR,'repetição','repetições')+': não cabe no arquivo. “Copiar modelo” e “Só dados” levam tudo.'):'')+botoes('downloadStudyWorkbook('+qa+')','copyStudyModelo('+qa+')','copyStudyDados('+qa+')',_agrNaoCabe,false)+'</div>'+
-   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:10px"><b>Protocolo Sinergista <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">NOVO</span></b><div class="ndvi-status">Layout em inglês do arquivo enviado, com a formatação e a logo originais. Até 9 tratamentos e 10 avaliações.</div>'+(_sinNaoCabe?_aviso('Este estudo tem '+_nT+' tratamentos: não cabe no protocolo Sinergista. Use o Modelo Agracta (“Copiar modelo”).'):'')+botoes('downloadStudySinergista('+qa+')','copyStudySinergistaModelo('+qa+')','copyStudySinergistaDados('+qa+')',false,_sinNaoCabe)+'</div>'+
+   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:8px"><b>Modelo Agracta <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">Atual</span></b><div class="ndvi-status">Planilha completa com protocolo, clima, avaliações, Estatística e Forense. Até 7 tratamentos e 4 repetições.</div>'+(_agrNaoCabe?_aviso('Este estudo tem '+_nT+' '+_nP(_nT,'tratamento','tratamentos')+' e '+_nR+' '+_nP(_nR,'repetição','repetições')+': não cabe no arquivo. “Copiar modelo” e “Só dados” levam tudo.'):'')+botoes('downloadStudyWorkbook('+qa+')','copyStudyModelo('+qa+')','copyStudyDados('+qa+')',_agrNaoCabe,false)+'</div>'+
+   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:10px"><b>Protocolo Sinergista <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">Novo</span></b><div class="ndvi-status">Layout em inglês do arquivo enviado, com a formatação e a logo originais. Até 9 tratamentos e 10 avaliações.</div>'+(_sinNaoCabe?_aviso('Este estudo tem '+_nT+' tratamentos: não cabe no protocolo Sinergista. Use o Modelo Agracta (“Copiar modelo”).'):'')+botoes('downloadStudySinergista('+qa+')','copyStudySinergistaModelo('+qa+')','copyStudySinergistaDados('+qa+')',false,_sinNaoCabe)+'</div>'+
    '<div class="gr-btns" style="margin-top:10px"><button class="gr-cancel" style="flex:1" onclick="document.getElementById(\'stxWorkbookModal\').style.display=\'none\'">Fechar</button></div></div>';
   m.style.display='flex';
 }
@@ -7755,21 +7780,21 @@ function showD(id){
       '<div><div class="panel-qlbl" style="color:'+_labC+'">LABORAT\u00d3RIO</div><div class="panel-qid">'+esc(quadraNome(id))+'</div></div>'+
       '<div class="panel-sbox" style="background:'+_labC+'15;border:1px solid '+_labC+'55;margin-right:36px"><div class="panel-scode" style="color:'+_labC+'">'+ic(labTipoIcone(_labT),20)+'</div><div class="panel-slbl" style="color:'+_labC+'">'+esc(_labT||'\u2014')+'</div></div></div>';
     h+='<div class="panel-body"><div class="info-grid">'+
-      '<div><div class="info-l">ESPECIALIDADE</div><div class="info-v" style="color:'+_labC+'">'+esc(_labT||'\u2014')+'</div></div>'+
-      '<div><div class="info-l">\u00c1REA</div><div class="info-v">Biologia</div></div>'+
+      '<div><div class="info-l">Especialidade</div><div class="info-v" style="color:'+_labC+'">'+esc(_labT||'\u2014')+'</div></div>'+
+      '<div><div class="info-l">\u00c1rea</div><div class="info-v">Biologia</div></div>'+
       /* Mesma conta do pino no mapa: em andamento. Somar os finalizados aqui
          punha o painel em contradição com a lista logo abaixo dele, que já
          conta só os vivos ("ESTUDOS (0)" embaixo de um "ESTUDOS 6"). */
-      '<div><div class="info-l">ESTUDOS</div><div class="info-v">'+((typeof estudosAtivos==='function')?estudosAtivos(id).length:(d.estudos||[]).length)+'</div></div>'+
+      '<div><div class="info-l">Estudos</div><div class="info-v">'+((typeof estudosAtivos==='function')?estudosAtivos(id).length:(d.estudos||[]).length)+'</div></div>'+
       '</div>';
     var _lp=quadraPonto(id)||ctr;
     if(_lp) h+='<div style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--gp-text-3,#727c75);border-top:1px solid var(--gp-line,rgba(255,255,255,.09));padding-top:10px">'+
       '<span title="Onde o laborat\u00f3rio est\u00e1 marcado no mapa">'+ic('pin',12)+' <b style="color:var(--gp-text,#e9ede9)">'+_lp[0].toFixed(5)+', '+_lp[1].toFixed(5)+'</b></span></div>';
     if(_labT==='Nematologia') h+=nemPainel(id);
   }else{
-  h='<div class="panel-header" style="position:relative;border-bottom:1px solid '+ac+'22"><button class="panel-x-tr" onclick="closeDetail()" aria-label="Fechar" title="Fechar">✕</button><div><div class="panel-qlbl" style="color:'+ac+'">QUADRA</div><div class="panel-qid">'+esc(quadraNome(id))+'</div></div><div class="panel-sbox" title="Estádio BBCH '+esc(_acompFonteTexto(st))+'" style="background:'+st.c+'15;border:1px solid '+st.c+'55;margin-right:36px"><div class="panel-scode" style="color:'+st.c+'">'+esc(st.s)+'</div><div class="panel-slbl" style="color:'+st.c+'">'+esc(st.l)+'</div>'+(st.fonte&&st.fonte!=='tabela'?'<div class="panel-sobs">campo</div>':'')+'</div></div>';
+  h='<div class="panel-header" style="position:relative;border-bottom:1px solid '+ac+'22"><button class="panel-x-tr" onclick="closeDetail()" aria-label="Fechar" title="Fechar">✕</button><div><div class="panel-qlbl" style="color:'+ac+'">Quadra</div><div class="panel-qid">'+esc(quadraNome(id))+'</div></div><div class="panel-sbox" title="Estádio BBCH '+esc(_acompFonteTexto(st))+'" style="background:'+st.c+'15;border:1px solid '+st.c+'55;margin-right:36px"><div class="panel-scode" style="color:'+st.c+'">'+esc(st.s)+'</div><div class="panel-slbl" style="color:'+st.c+'">'+esc(st.l)+'</div>'+(st.fonte&&st.fonte!=='tabela'?'<div class="panel-sobs">campo</div>':'')+'</div></div>';
 
-  h+='<div class="panel-body"><div class="info-grid"><div><div class="info-l">CULTURA</div><div class="info-v" style="color:'+ac+'">'+esc(d.cultura||"\u2014")+'</div></div><div><div class="info-l">CULTIVAR</div><div class="info-v">'+esc(d.cultivar||"\u2014")+'</div></div><div><div class="info-l">PLANTIO</div><div class="info-v">'+(pd?pd.toLocaleDateString("pt-BR"):"\u2014")+'</div></div><div><div class="info-l">DAP</div><div class="info-v" style="color:'+st.c+'">'+(dap!==null?(dap>=0?dap+" dias":"em "+Math.abs(dap)+"d"):"\u2014")+'</div></div><div><div class="info-l">\u00c1REA</div><div class="info-v">'+(aHa!=null?aHa.toFixed(2).replace('.',',')+" ha":d.area?String(d.area).replace('.',',')+" ha":"\u2014")+'</div></div><div><div class="info-l">EST\u00c1GIO</div><div class="info-v" style="color:'+st.c+'">'+esc(st.l)+'</div></div></div>';
+  h+='<div class="panel-body"><div class="info-grid"><div><div class="info-l">Cultura</div><div class="info-v" style="color:'+ac+'">'+esc(d.cultura||"\u2014")+'</div></div><div><div class="info-l">Cultivar</div><div class="info-v">'+esc(d.cultivar||"\u2014")+'</div></div><div><div class="info-l">Plantio</div><div class="info-v">'+(pd?pd.toLocaleDateString("pt-BR"):"\u2014")+'</div></div><div><div class="info-l">DAP</div><div class="info-v" style="color:'+st.c+'">'+(dap!==null?(dap>=0?dap+" dias":"em "+Math.abs(dap)+"d"):"\u2014")+'</div></div><div><div class="info-l">\u00c1rea</div><div class="info-v">'+(aHa!=null?aHa.toFixed(2).replace('.',',')+" ha":d.area?String(d.area).replace('.',',')+" ha":"\u2014")+'</div></div><div><div class="info-l">Est\u00e1gio</div><div class="info-v" style="color:'+st.c+'">'+esc(st.l)+'</div></div></div>';
 
   h+='<div style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--gp-text-3,#727c75);border-top:1px solid var(--gp-line,rgba(255,255,255,.09));padding-top:10px">'+
      '<span title="Área calculada do polígono">'+ic('ruler',12)+' <b style="color:var(--gp-text,#e9ede9)">'+(aHa!=null?aHa.toFixed(2).replace('.',',')+' ha':'—')+'</b> <span style="color:var(--gp-text-3,#727c75)">medida</span></span>'+
@@ -7779,7 +7804,7 @@ function showD(id){
   try{ h+=soloBlocoHtml(id); }catch(e){}
   var _cs=getCulturas(d);
   if(_cs.length>=2){
-    h+='<div class="cult-list"><div class="cult-list-t">CULTURAS ('+_cs.length+')</div>';
+    h+='<div class="cult-list"><div class="cult-list-t">Culturas ('+_cs.length+')</div>';
     _cs.forEach(function(c){
       var cdap=cDAP(c.plantio), cst=estadioQuadra(id,null,c.cultura,c.plantio), cc=gC(c.cultura);
       h+='<div class="cult-item"><span class="cult-dot" style="background:'+cc+'"></span>'+
@@ -7789,12 +7814,12 @@ function showD(id){
     });
     h+='</div>';
   }
-  if(dap!==null&&dap>=0)h+='<div class="prog-wrap"><div class="prog-top"><span class="prog-t">PROGRESSO</span><span class="prog-p">'+Math.round(prog)+'%</span></div><div class="prog-bar"><div class="prog-fill" style="width:'+prog+'%;background:linear-gradient(90deg,'+ac+','+st.c+')"></div></div></div>';
+  if(dap!==null&&dap>=0)h+='<div class="prog-wrap"><div class="prog-top"><span class="prog-t">Progresso</span><span class="prog-p">'+Math.round(prog)+'%</span></div><div class="prog-bar"><div class="prog-fill" style="width:'+prog+'%;background:linear-gradient(90deg,'+ac+','+st.c+')"></div></div></div>';
 
   /* Observado fora dos códigos da tabela (ex.: 65): acende a faixa que o contém. */
   var _fenAt=-1, _stN=parseInt(st.s,10);
   for(var _fi=0;_fi<t.length;_fi++){ if(t[_fi].m>=9999)continue; var _fn=parseInt(t[_fi].s,10); if(t[_fi].s===st.s || (isFinite(_stN)&&isFinite(_fn)&&_fn<=_stN)) _fenAt=_fi; }
-  h+='<div class="fen-wrap"><div class="fen-title">FENOLOGIA · ESCALA BBCH'+(st.fonte&&st.fonte!=='tabela'?' · <span class="fen-obs">CAMPO</span>':'')+'</div><div class="fen-row">';
+  h+='<div class="fen-wrap"><div class="fen-title">Fenologia · escala BBCH'+(st.fonte&&st.fonte!=='tabela'?' · <span class="fen-obs">campo</span>':'')+'</div><div class="fen-row">';
   for(var i=0;i<t.length;i++){if(t[i].m>=9999)continue;var a=(i===_fenAt);h+='<div class="fen-item"'+(a?' style="background:'+t[i].c+'22;border-color:'+t[i].c+'"':'')+'><div class="fen-code"'+(a?' style="color:'+t[i].c+'"':'')+'>'+esc(t[i].s)+'</div><div class="fen-dap"'+(a?' style="color:'+t[i].c+'"':'')+'>\u2264'+t[i].m+'d</div></div>'}
   h+='</div></div>';
   try{ h+=acompHtml(id); }catch(e){ console.warn('acompanhamento:',e); }
@@ -7809,7 +7834,7 @@ function showD(id){
   var _fim=_todos.filter(function(x){ return typeof estudoFinalizado==='function'&&estudoFinalizado(x); });
   var _vivos=_todos.filter(function(x){ return _fim.indexOf(x)<0; });
 
-  h+='<div class="studies-wrap"><div class="studies-head"><div class="studies-title">ESTUDOS ('+_vivos.length+')</div><span class="studies-adds"><button class="studies-add" onclick="openImportProtocolo(\''+id+'\')" title="Criar o estudo a partir das células copiadas de uma planilha de protocolo">Planilha</button><button class="studies-add" onclick="openStudyEdit(\''+id+'\',null)">+ Adicionar</button></span></div>';
+  h+='<div class="studies-wrap"><div class="studies-head"><div class="studies-title">Estudos ('+_vivos.length+')</div><span class="studies-adds"><button class="studies-add" onclick="openImportProtocolo(\''+id+'\')" title="Criar o estudo a partir das células copiadas de uma planilha de protocolo">Planilha</button><button class="studies-add" onclick="openStudyEdit(\''+id+'\',null)">+ Adicionar</button></span></div>';
 
   if(!_todos.length){
     h+='<div class="q-noest" style="font-size:10px;text-align:center;padding:14px;font-style:italic;border-radius:6px">Nenhum estudo cadastrado '+(isQuadraLab(id)?'neste laboratório':'nesta quadra')+'</div>';
@@ -8628,7 +8653,8 @@ function _definirMeuNomeAplicar(novo, email){
 /* Ações gravadas com chave técnica ("aplicacao.memoriaCalculo") aparecem com
    nome de gente. O que fica gravado não muda: a trilha é o registro. */
 var TRILHA_ACAO_ROTULO={'aplicacao.memoriaCalculo':'Memória de cálculo'};
-function _trilhaAcaoRotulo(a){ return TRILHA_ACAO_ROTULO[a]||a||''; }
+/* As ações gravadas antigas vêm em caixa de título ("Edição de Avaliação"); na tela, minúscula depois da primeira palavra, como o resto do app. O registro gravado não muda. */
+function _trilhaAcaoRotulo(a){ var r=TRILHA_ACAO_ROTULO[a]||a||''; return String(r).replace(/ (de|da|do) (Avaliação|Aplicação|Plantio|Colheita|Estudo|Quadra|Parcela)\b/g,function(m,p,w){return ' '+p+' '+w.toLowerCase();}); }
 function logStudyAuditInObject(study, action, details, extra) {
   if(!study) return;
   if(!Array.isArray(study.audit)) study.audit = [];
@@ -8753,7 +8779,7 @@ function reabrirAvaliacao(aid){
   var _eu=String((typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'').trim().toLowerCase();
   var _proprio=!!(_ass&&_eu&&_ass===_eu);
   if(!_papelPermite('corrigir',{proprio:_proprio})) return;
-  var motivo=(window.prompt('Esta avaliação está ASSINADA.\nPara editar (exigência BPL), descreva o MOTIVO da alteração:')||'').trim();
+  var motivo=(window.prompt('Esta avaliação está assinada.\nPara editar, escreva o motivo da alteração (fica na trilha BPL):')||'').trim();
   if(!motivo){ if(typeof _stxToast==='function')_stxToast('Reabertura cancelada — o motivo é obrigatório.'); return; }
   _avReopen={ avid:aid, motivo:motivo, by:((typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||''), byNome:_currentUserName(), ts:Date.now(), assinante:_ass, proprio:_proprio };
   openStudyEditAvaliacao(aid, null, true);
@@ -9231,6 +9257,23 @@ function nextEventV2(study){
   return null;
 }
 
+/* A próxima AÇÃO do estudo: aplicação atrasada vem antes de qualquer data
+   futura. nextEventV2 pula o que venceu há mais de um dia, e o estudo com as
+   três aplicações vencidas e não registradas mandava "Abrir avaliação" de uma
+   data que só chega daqui a dias. Avaliação vencida não entra aqui: uma data
+   pulada não trava o resto do estudo, a aplicação sim. */
+function nextAcaoV2(study){
+  try{
+    var evs=studyEventsV2(study), now=today0();
+    for(var i=0;i<evs.length;i++){
+      var e=evs[i]; if(e.type!=='apl'||e.realizada) continue;
+      var d=daysBetween(now,e.date); if(d<-1) return {ev:e,diff:d};
+      break;
+    }
+  }catch(err){}
+  return nextEventV2(study);
+}
+
 /* ============ RENDER DO PAINEL DE ESTUDO (tela cheia) ============ */
 
 /* UMA resposta para "o croqui está pronto?", usada pela etapa Planejamento e
@@ -9307,7 +9350,7 @@ function studyGoStage(id){
   try{el.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){el.scrollIntoView();}
 }
 function _studyWorkflowHtml(qid,sid,study){
-  var w=_studyWorkflow(qid,study), q=_avCroquiEscJs(qid), s=_avCroquiEscJs(sid), next=nextEventV2(study), focus={};
+  var w=_studyWorkflow(qid,study), q=_avCroquiEscJs(qid), s=_avCroquiEscJs(sid), next=(typeof nextAcaoV2==='function'?nextAcaoV2:nextEventV2)(study), focus={};
   /* CONTINUAR DE ONDE PAROU vem antes de tudo, e só existe quando há leitura
      COMEÇADA e não terminada. Quem largou a prancheta no meio da parcela 23 não
      quer saber da próxima melhor ação: quer voltar para a parcela 23. Estudo que
@@ -9316,7 +9359,7 @@ function _studyWorkflowHtml(qid,sid,study){
   var _ret=estudoFinalizado(study)?null:pendRetomada(qid,study);
   if(_ret) focus={title:_ret.texto, text:_ret.detalhe, button:'Retomar',
                   onclick:"pendIr('"+q+"','"+s+"','avaliacao','"+_avCroquiEscJs(_ret.avId||'')+"','"+_avCroquiEscJs(_ret.parcela||'')+"')",
-                  marca:'CONTINUE DE ONDE PAROU'};
+                  marca:'Continue de onde parou'};
   else if(w.protocolo.state!=='complete')focus={title:'Complete o protocolo',text:w.protocolo.detail,button:'Editar protocolo',onclick:"openStudyEditV2('"+q+"','"+s+"')"};
   else if(w.planejamento.state!=='complete'&&typeof studyEhBancada==='function'&&studyEhBancada(qid))focus={title:'Complete o planejamento',text:w.planejamento.detail+' para montar a bancada.',button:'Editar planejamento',onclick:"openStudyEditV2('"+q+"','"+s+"')"};
   else if(w.planejamento.state!=='complete')focus={title:'Confira o planejamento',text:'Valide repetições, randomização e posição das parcelas antes de instalar.',button:'Ver croqui',onclick:"openStudyParcelas('"+q+"','"+s+"')"};
@@ -9327,7 +9370,7 @@ function _studyWorkflowHtml(qid,sid,study){
   else focus={title:'Monte e revise o dossiê',text:w.dossie.detail,button:'Ir para o dossiê',onclick:"studyGoStage('study-stage-dossie')"};
   var h='<div class="study-workflow" aria-label="Fluxo do estudo"><div class="study-workflow-rail">';
   w.stages.forEach(function(x,i){h+='<button type="button" class="study-workflow-step '+x.state+'" title="'+esc(x.label+' — '+x.detail)+'" onclick="studyGoStage(\''+x.anchor+'\')"><span class="study-workflow-n">'+(i+1)+'</span><span class="study-workflow-copy"><b>'+esc(x.label)+'</b><small>'+esc(x.detail)+'</small></span></button>';});
-  h+='</div><div class="study-focus'+(focus.marca?' retomar':'')+'"><div><span>'+esc(focus.marca||'PRÓXIMA AÇÃO')+'</span><b>'+esc(focus.title)+'</b><small>'+esc(focus.text||'')+'</small></div><button type="button" onclick="'+focus.onclick+'">'+esc(focus.button)+'</button></div></div>';
+  h+='</div><div class="study-focus'+(focus.marca?' retomar':'')+'"><div><span>'+esc(focus.marca||'Próxima ação')+'</span><b>'+esc(focus.title)+'</b><small>'+esc(focus.text||'')+'</small></div><button type="button" onclick="'+focus.onclick+'">'+esc(focus.button)+'</button></div></div>';
   return h;
 }
 /* ============ BANCADA: OS POTES DO LABORATÓRIO ============
@@ -9448,7 +9491,7 @@ function openBancada(qid,sid,ver){
   var av=_bancadaAvaliacaoDaVez(st), q=_avCroquiEscJs(qid), s=_avCroquiEscJs(sid);
   var ov=document.getElementById('studyParcelasOvl');
   if(!ov){ ov=document.createElement('div'); ov.id='studyParcelasOvl'; ov.className='study-parcelas-ovl'; ov.onclick=function(e){ if(e.target===ov) closeStudyParcelas(); }; document.body.appendChild(ov); }
-  var h='<div class="study-parcelas-box bancada-box"><div class="study-parcelas-head"><div><span>BANCADA DO LABORATÓRIO</span><b>'+esc(st.codigo||st.nome||st.id)+'</b><small>'+esc(quadraNome(qid))+' · '+b.potes.length+' potes · '+esc(_bancadaRotuloRotacao(b))+'</small></div><button type="button" onclick="closeStudyParcelas()" aria-label="Fechar bancada" title="Fechar">×</button></div>';
+  var h='<div class="study-parcelas-box bancada-box"><div class="study-parcelas-head"><div><span>Bancada do laboratório</span><b>'+esc(st.codigo||st.nome||st.id)+'</b><small>'+esc(quadraNome(qid))+' · '+b.potes.length+' potes · '+esc(_bancadaRotuloRotacao(b))+'</small></div><button type="button" onclick="closeStudyParcelas()" aria-label="Fechar bancada" title="Fechar">×</button></div>';
   h+='<div class="bancada-bar">';
   if(rs.length){
     h+='<label>Ver<select onchange="openBancada(\''+q+'\',\''+s+'\',this.value===\'\'?null:+this.value)"><option value="">Atual</option>'+
@@ -9523,7 +9566,7 @@ function openStudyParcelas(qid,sid){
   st=normalizeStudy(st);var rows=_avRowsForStudy(st,true),by={},ord=[];
   rows.forEach(function(r){var n=Number(r.rep)||1;if(!by[n]){by[n]=[];ord.push(n);}by[n].push(r);});
   var ov=document.getElementById('studyParcelasOvl');if(!ov){ov=document.createElement('div');ov.id='studyParcelasOvl';ov.className='study-parcelas-ovl';ov.onclick=function(e){if(e.target===ov)closeStudyParcelas();};document.body.appendChild(ov);}
-  var dim=(st.protocolo||{}).tamanhoParcela||'',h='<div class="study-parcelas-box"><div class="study-parcelas-head"><div><span>PLANEJAMENTO DE CAMPO</span><b>'+esc(st.codigo||st.nome||st.id)+'</b><small>'+esc(quadraNome(qid))+' · '+rows.length+' parcelas'+(dim?' · '+esc(_parcelaDimTexto(dim)):'')+'</small></div><button type="button" onclick="closeStudyParcelas()" aria-label="Fechar croqui" title="Fechar">×</button></div>';
+  var dim=(st.protocolo||{}).tamanhoParcela||'',h='<div class="study-parcelas-box"><div class="study-parcelas-head"><div><span>Planejamento de campo</span><b>'+esc(st.codigo||st.nome||st.id)+'</b><small>'+esc(quadraNome(qid))+' · '+rows.length+' parcelas'+(dim?' · '+esc(_parcelaDimTexto(dim)):'')+'</small></div><button type="button" onclick="closeStudyParcelas()" aria-label="Fechar croqui" title="Fechar">×</button></div>';
   h+='<div class="study-parcelas-note">Croqui operacional por bloco. A sequência segue '+(st.randomizado?'a ordem randomizada salva':'a ordem dos tratamentos; ative a randomização se este não for o plano de campo')+'.</div><div class="study-parcelas-grid">';
   ord.forEach(function(rep){var set=by[rep],cols=Math.min(Math.max(set.length,1),6);h+='<section><h4>Bloco / repetição '+esc(_repDisplay(rep))+'</h4><div class="av-croqui-grid" style="--croqui-cols:'+cols+'">';set.forEach(function(r){h+='<div class="av-croqui-parcela planned" title="'+esc((r.produto||'')+' · '+(r.campo||r.label||r.key))+'"><span class="n">'+esc(r.campo||r.label||r.key)+'</span><span class="p">'+esc(r.tratId)+(r.produto?' · '+esc(r.produto):'')+'</span></div>';});h+='</div></section>';});
   h+='</div><div class="study-parcelas-actions">'+(!estudoFinalizado(st)?'<button type="button" onclick="closeStudyParcelas();openRandomizacaoModal(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Conferir randomização</button>':'')+'<button type="button" class="secondary" onclick="closeStudyParcelas()">Fechar</button></div></div>';
@@ -9994,7 +10037,7 @@ function nemResumo(est){
    das amostras. É a resposta para "qual estudo já foi, qual está em andamento". */
 function nemPainel(qid){
   var ests=(data[qid]&&data[qid].estudos)||[];
-  var h='<div class="nem-wrap"><div class="nem-head"><span class="nem-title">FILA DE AMOSTRAS</span></div>';
+  var h='<div class="nem-wrap"><div class="nem-head"><span class="nem-title">Fila de amostras</span></div>';
   if(!ests.length){
     return h+'<div class="nem-vazio">Nenhum estudo ainda. Crie um estudo abaixo e registre as amostras que chegaram.</div></div>';
   }
@@ -10369,7 +10412,7 @@ function _labCompute(){
       if(mem.erro)throw new Error(mem.erro);
       box.innerHTML=mem.tratamentos.map(function(t){
         var head='<div class="calc-cardh"><span class="calc-tname">'+esc(t.id)+(t.produto?' · '+esc(t.produto):'')+
-          (t.testemunha?' ('+esc(papelControleCurto(t))+')':'')+'</span><span>'+esc(t.dose==null?'':t.dose)+((ppm && !/[a-zA-Zµ%]/.test(String(t.dose==null?'':t.dose)))?' mg/L':'')+'</span></div>';
+          (t.testemunha?' ('+esc(papelControleCurto(t))+')':'')+'</span><span>'+esc(t.dose==null?'':t.dose)+((ppm && String(t.dose==null?'':t.dose).trim() && !/[a-zA-Zµ%]/.test(String(t.dose)))?' mg/L':'')+'</span></div>';
         var body='';
         if(t.semPreparo)body='<div class="calc-kv"><span>Testemunha sem aplicação</span><b>não preparar</b></div>';
         else if(t.erro)body='<div class="calc-terr">⚠ '+esc(t.erro)+'</div>';
@@ -10792,7 +10835,7 @@ function calcUnidadeDosePendenteHtml(study){
   var exemplos=(study.tratamentos||[]).filter(function(t){
     return t && !t.testemunha && doseSemUnidade(t.dose);
   }).slice(0,3).map(function(t){ return (t.produto||t.id||'?')+' = '+String(t.dose).trim(); });
-  var h='<div class="calc-card"><div class="calc-prep bad"><span>DECLARE A UNIDADE DA DOSE</span>'+
+  var h='<div class="calc-card"><div class="calc-prep bad"><span>Declare a unidade da dose</span>'+
         '<b>'+esc(exemplos.join(' · '))+'</b>'+
         '<small>a dose está só com o número, e o estudo não diz de que unidade é</small></div>';
   h+='<div class="calc-warn" style="margin:0 0 7px">Declare a unidade para liberar o cálculo. '+
@@ -10811,7 +10854,7 @@ function calcUnidadeDosePendenteHtml(study){
    resolvido não existe conta a mostrar, e mostrar uma seria voltar ao erro. */
 function calcVolumeAmbiguoHtml(amb){
   if(!amb||!amb.ambiguo) return '';
-  var h='<div class="calc-card"><div class="calc-prep bad"><span>CONFIRME O VOLUME</span>'+
+  var h='<div class="calc-card"><div class="calc-prep bad"><span>Confirme o volume</span>'+
         '<b>'+esc(amb.texto)+'</b><small>'+esc(amb.motivo||'')+'</small></div>';
   h+='<div class="calc-warn" style="margin:0 0 7px">Nada é calculado enquanto isto não for '+
      'resolvido. O texto acima continua guardado no protocolo — o que se confirma aqui é '+
@@ -11383,7 +11426,7 @@ function _arenaLinhaSvg(serie, trats, test, rotuloY){
       h+='<circle cx="'+X(p.dia).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="3.2" fill="'+col+'" stroke="#fff" stroke-width="1.5">'+
          '<title>'+esc(t.id+(t.produto?' · '+t.produto:'')+' — '+(p.rotulo||('D'+_fmtMom(p.dia)))+': '+_arenaBR(p.y,1)+'%')+'</title></circle>';
     });
-    leg+='<span style="display:inline-flex;align-items:center;gap:4px;margin:0 8px 2px 0;font-size:10px;color:var(--gp-text,#26312b)"><span style="width:12px;height:3px;background:'+col+';display:inline-block;border-radius:2px"></span>'+esc(t.id)+(t.id===test?' (testemunha)':'')+'</span>';
+    leg+='<span style="display:inline-flex;align-items:center;gap:4px;margin:0 8px 2px 0;font-size:10px;color:var(--gp-text,#26312b)"><span'+(t.id===test?' class="ag-chart-test"':'')+' style="width:12px;height:3px;background:'+col+';display:inline-block;border-radius:2px"></span>'+esc(t.id)+(t.id===test?' (testemunha)':'')+'</span>';
   });
   return h+'</svg><div style="margin:4px 0 2px;line-height:1.8">'+leg+'</div>';
 }
@@ -12567,7 +12610,7 @@ function calcBarraSaidaHtml(){
       ? (pp.passadas+' passada'+(pp.passadas===1?'':'s')+' de '+f(_calcNum(_calcVal('calcLen')),2)+' m'+
          (pp.tempoPassadaS!=null?(' · '+f(pp.tempoPassadaS,2)+' s por passada'):'') )
       : (pp.percursoEquivalenteM!=null?('percurso equivalente '+f(pp.percursoEquivalenteM,2)+' m'):'faixa ainda não definida');
-    h+='<div class="calc-prep"><span>POR PARCELA</span><b>'+a(pp.caldaAlvoMl,'mL')+'</b><small>'+f(pp.areaM2,3)+' m² · '+esc(percurso)+
+    h+='<div class="calc-prep"><span>Por parcela</span><b>'+a(pp.caldaAlvoMl,'mL')+'</b><small>'+f(pp.areaM2,3)+' m² · '+esc(percurso)+
        (pp.tempoTotalS!=null&&!pp.passadas?(' · '+f(pp.tempoTotalS,2)+' s na velocidade informada'):'')+'</small></div>';
   }
   /* O mesmo número com dois significados. Entre bicos, o CV mede UNIFORMIDADE DA
@@ -12930,7 +12973,7 @@ function aplicacaoHerancaHtml(study, qid, ap){
     h+='<div class="calc-ok">✓ Esta aplicação já tem memória de cálculo'+
        ((ap.memoriaCalculo.origem==='conferida')?' conferida na calculadora':' derivada do estudo')+'.</div>';
   }else{
-    h+='<div class="e-hint" style="margin:2px 0 0">Ao salvar, a memória de cálculo é gravada automaticamente a partir destes dados. Abrir a calculadora e gravar por lá substitui por uma <b>conferida</b>.</div>';
+    h+='<div class="e-hint" style="margin:2px 0 0">A memória de cálculo é gravada ao salvar. Para uma conferida, grave pela calculadora.</div>';
   }
   return h;
 }
@@ -13444,7 +13487,7 @@ function _calcMemSync(){
 
 function calcMemoriaBoxHtml(){
   var aps=calcAplicacoesDoEstudo();
-  var h='<div class="calc-memh">MEMÓRIA DE CÁLCULO</div>';
+  var h='<div class="calc-memh">Memória de cálculo</div>';
   if(!aps.length){
     return h+'<div class="calc-memmsg">O estudo ainda não tem aplicação cadastrada. '+
            'Crie a aplicação para poder gravar o cálculo nela.</div>';
@@ -14128,7 +14171,8 @@ function _forenseDominio(av){
       else if(cfg.tipo==='escala' && cfg.escalaModo==='nota' && n>cfg.escalaMax) m='acima do máximo da escala ('+cfg.escalaMax+')';
       else if(cfg.tipo==='escala' && cfg.escalaModo==='nota' && n<(cfg.escalaMin||0)) m='abaixo do mínimo da escala ('+cfg.escalaMin+')';
       else if(cfg.tipo==='escala' && cfg.escalaModo!=='nota' && n>100) m='índice acima de 100%';
-      else if(cfg.tipo==='contagem' && Math.abs(n-Math.round(n))>1e-9) m='contagem fracionada';
+      /* Com sub-amostras a nota da parcela é a MÉDIA: 11,5 de (12+11)/2 é a conta certa, não erro. */
+      else if(cfg.tipo==='contagem' && !((parseInt(cfg.sub,10)||1)>1) && Math.abs(n-Math.round(n))>1e-9) m='contagem fracionada';
       if(!m) return;
       var ch=v+'|'+m;
       fora[ch]=fora[ch]||{v:v, m:m, n:0};
@@ -14652,17 +14696,29 @@ function _probitTextoDoEstudo(qid, study){
     var n=_numBR(p.n,NaN), N=_numBR(p.N,NaN); if(!isFinite(n)||!isFinite(N)||N<=0) return;
     var o=porT[p.tratId]||(porT[p.tratId]={n:0,N:0}); o.n+=n; o.N+=N;
   });
-  var linhas=[], prod='';
+  /* Uma curva por PRODUTO. Antes tudo o que tinha dose entrava na mesma
+     curva: num estudo com a escada do AGX e, ao lado, o padrão a 50 ppm e dois
+     experimentais a 100 ppm, esses três viravam pontos da curva do AGX e a
+     CL50 saía errada. Produto com uma dose só não forma curva e fica de fora. */
+  var test=null, grupos={}, ordem=[];
   ds.tratamentos.forEach(function(t){
     var o=porT[t.id]; if(!o) return;
-    var d=t.testemunha?0:t.dose; if(d==null||!isFinite(d)) return;
-    if(!t.testemunha && !prod) prod=t.nome||'';
-    linhas.push({d:d, txt:String(d).replace('.',',')+' '+o.N+' '+o.n});
+    if(t.testemunha){ test=o; return; }
+    var d=t.dose; if(d==null||!isFinite(d)||!(d>0)) return;
+    var nome=String(t.nome||'Produto').trim()||'Produto', k=nome.toLowerCase();
+    if(!grupos[k]){ grupos[k]={nome:nome, linhas:[]}; ordem.push(k); }
+    grupos[k].linhas.push({d:d, txt:String(d).replace('.',',')+' '+o.N+' '+o.n});
   });
-  if(linhas.filter(function(x){ return x.d>0; }).length<2) return '';
-  linhas.sort(function(a,b){ return a.d-b.d; });
-  var un=(ds.serie&&ds.serie.unidade)||'';
-  return '='+(study.codigo||study.id)+' · '+L.rotulo+(un?' ('+un+')':'')+'\n*'+(prod||'Produto')+'\n'+linhas.map(function(x){ return x.txt; }).join('\n');
+  var blocos=ordem.map(function(k){ return grupos[k]; }).filter(function(g){
+    var niv={}; g.linhas.forEach(function(x){ niv[x.d]=1; }); return Object.keys(niv).length>=2;
+  });
+  if(!blocos.length) return '';
+  var un=(ds.serie&&ds.serie.unidade)||(study.doseModo==='ppm'?'ppm':(study.doseUnidade||''));
+  return '='+(study.codigo||study.id)+' · '+L.rotulo+(un?' ('+un+')':'')+'\n'+blocos.map(function(g){
+    var ls=g.linhas.slice().sort(function(a,b){ return a.d-b.d; }).map(function(x){ return x.txt; });
+    if(test) ls.unshift('0 '+test.N+' '+test.n);
+    return '*'+g.nome+'\n'+ls.join('\n');
+  }).join('\n');
 }
 function abrirProbit(qid){
   var txt='';
@@ -15698,7 +15754,7 @@ function _bioestatRapidoCard(job,study){
        com 11,8 no olho e conclui o que quiser. */
     _meta+
     '<div class="av-scroll" style="margin-top:7px"><table class="av-table"><thead><tr><th>Trat.</th><th>Média</th>'+(_pv?'':'<th>Grupo</th>')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '<small>Resultado local disponível agora. Pressupostos, rota alternativa e triagem forense seguem em segundo plano.</small></div>';
+    '</div>';
 }
 /* O cartão que ocupa o lugar do silêncio. Ele não inventa análise nenhuma: diz o
    que falta, com nome e bloco, para a pessoa fechar a grade e a análise nascer
@@ -16217,7 +16273,7 @@ function openStudyDetail(qid,sid,origem){
   if(quadraLabTipo(qid)==='Nematologia') return _nemEstudoDetalhe(qid,sid,study);
 
   var studyCrop=studyCultura(study,q), studyVar=studyVariedade(study,q);
-  var ne=nextEventV2(study);
+  var ne=(typeof nextAcaoV2==="function"?nextAcaoV2:nextEventV2)(study);
 
   /* Estudo finalizado é somente-leitura: o que escreve some da tela, e o que
      sobrou de escrita ainda passa por _bloqueadoPorFinalizacao antes de gravar. */
@@ -16310,7 +16366,7 @@ function openStudyDetail(qid,sid,origem){
   /* Próximo evento — estudo finalizado não tem próximo: ele acabou. */
   if(ne && !_fin){
     var cls=ne.diff<=0?"urgent":(ne.diff<=3?"soon":"normal");
-    var lbl=ne.diff===0?"HOJE":(ne.diff<0?"ATRASADO "+Math.abs(ne.diff)+"d":"em "+ne.diff+"d");
+    var lbl=ne.diff===0?"hoje":(ne.diff<0?"atrasada "+Math.abs(ne.diff)+"d":"em "+ne.diff+"d");
     var tipo=ne.ev.type==='apl'?("Aplicação "+ne.ev.idx+"/"+ne.ev.total):("Avaliação"+(ne.ev.tipo?" — "+ne.ev.tipo:""));
     h+='<div class="sd-next '+cls+'">';
     h+='<div class="sd-next-lbl">Próxima atividade</div>';
@@ -17573,7 +17629,7 @@ function renderStudyEditModal(){
   h+='</div>';
   if(!_lab) h+='<div class="se-feriados" id="seAvalFeriados" data-ini="seAvalInicio" data-int="seAvalInt" data-num="seAvalNum" data-tipo="Avaliação">'+_seFeriadosTexto(s.avalInicio,s.avalIntervalo||7,s.avalNum||0,'Avaliação')+'</div>';
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">'+(_lab
-     ? 'Escreva os momentos separados por vírgula, na unidade escolhida acima — ex.: '+(_emH?'2, 12, 24, 36, 72':'1, 3, 7')+'. O app cria uma avaliação para cada um, já com data, hora e o momento em '+(_emH?'HAT':'DAT')+' preenchidos.<br><b>Precisa misturar?</b> Ponha o sufixo: <b>2h, 1d, 2d, 3d</b> lê o choque a 2 horas e depois um por dia. Meia hora se escreve com ponto (0.5h) — a vírgula aqui separa um momento do outro.<br>Duas leituras no mesmo dia deixam de se engolir, porque a chave é o momento, não a data.'
+     ? 'Separados por vírgula — ex.: '+(_emH?'2, 24, 48':'1, 3, 7')+'. Cada momento vira uma avaliação com data e hora. Para misturar unidades, use o sufixo: <b>2h, 1d, 3d</b> (meia hora: 0.5h).'
      : 'Ex.: de 7 em 7, 6 avaliações → o app cria as datas (aparecem na agenda e no estudo). Nº = 0 não gera. Cada data fica editável depois. Se em branco, usa a data da 1ª aplicação.')+'</div>';
 
   /* Como a dose é definida. Só o laboratório pode ser em ppm — ensaio de campo
@@ -17666,7 +17722,7 @@ function renderStudyEditModal(){
        '<div class="e-hint">Ligue só quando for verdade — ex.: T1 e T2 de drone, T3 de trator no mesmo estudo. Desligado, todos usam o método acima e a tela não repete o rótulo em cada tratamento.</div></div>';
   }
 
-  h+='<div class="e-hint" style="margin:2px 0 9px">Marque <b>Testemunha</b> nos tratamentos-controle abaixo (pode mais de uma: ex. testemunha + padrão). A <b>1ª marcada</b> é a base do % de controle e da AUDPC — use a sem aplicação.</div>';
+  h+='<div class="e-hint" style="margin:2px 0 9px">Marque <b>Testemunha</b> nos controles. A primeira marcada, a sem aplicação, é a base do % de controle'+(isQuadraLab(curV)?'':' e da AUDPC')+'.</div>';
   h+='<div id="seTratList">';
   if(s.tratamentos.length===0){
     h+='<div class="se-empty">Nenhum tratamento. Clique em + para adicionar.</div>';
@@ -18632,12 +18688,14 @@ function _aplDur(ap){ try{ if(ap&&ap.inicio&&ap.fim&&ap.inicio.ts&&ap.fim.ts){ v
 function _aplRenderClimaBox(){
   var box=document.getElementById('aplClimaBox'); if(!box) return; var ap=_aplAtual();
   var _hoje=(typeof todayISO==='function')?todayISO():'';
-  function ln(rot,o){ if(!o) return '<div style="color:var(--text-3,#8aa88a)">'+rot+': — <span style="font-size:11px">(toque no botão na hora)</span></div>'; var cl=o.clima||{};
+  function ln(rot,o){ if(!o) return '<div style="color:var(--text-3,#8aa88a)">'+rot+': —</div>'; var cl=o.clima||{};
     /* Dia junto quando não é hoje — sem ele, "08:14" de uma aplicação de ontem
        se lê como sendo de hoje, que é exatamente a confusão que se quer evitar. */
     var _d=(o.data&&o.data!==_hoje)?(((typeof isoToBR==='function'&&isoToBR(o.data))||o.data)+' '):'';
     return '<div><b style="color:var(--accent,#37d684)">'+rot+'</b> '+esc(_d+(o.hora||''))+(cl.temp!=null?' · '+String(cl.temp).replace('.',',')+'°C':'')+(cl.umidade!=null?' · '+Math.round(cl.umidade)+'%UR':'')+(cl.vento!=null?' · vento '+String(cl.vento).replace('.',',')+'km/h':'')+(cl.fonte==='manual'?' <span style="font-size:11px;opacity:.7">(medição manual)</span>':'')+(cl.clima_falhou?' <span style="color:var(--ag-warn,#fbbf24);font-size:11px">'+(rot==='Início'?'(sem rede — condições iniciais nos campos abaixo)':'(sem clima — só horário)')+'</span>':'')+'</div>'; }
   var dur=_aplDur(ap);
+  /* Nada marcado ainda: uma linha só diz o que os botões fazem. */
+  if(!(ap&&(ap.inicio||ap.fim))){ box.innerHTML='<div style="color:var(--text-3,#8aa88a)">Toque em Iniciar e Terminar na hora: a hora e o clima de cada momento ficam gravados.</div>'; return; }
   box.innerHTML=ln('Início',ap&&ap.inicio)+ln('Fim',ap&&ap.fim)+(dur?('<div style="margin-top:4px;color:var(--accent,#37d684)">⏱ Tempo de aplicação: <b>'+dur+'</b></div>'):'');
 }
 function aplMarcarClima(qual){
@@ -18770,7 +18828,7 @@ function _aplCondHtml(study, ap){
     return '<div class="se-field"><label>'+esc(f[1])+_aplCondTag(k,fo[k])+'</label>'+inp+'</div>';
   }
   var h='<div class="se-field"><label>Condições e execução</label>'+
-    '<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:0 0 6px">Sem rede, digite o que mediu; fica marcado como medição manual.</div>';
+    '<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:0 0 6px">O que for digitado fica marcado como medição manual.</div>';
   /* Bancada não tem vento, céu nem bico: perguntar isso no laboratório era
      ruído (uso 2, #53). Fica sala, quem aplicou, o equipamento, a pressão e o
      depósito pesado. */
@@ -18932,7 +18990,7 @@ function openStudyEditAplicacao(aid){
     '</div>';
   h+=weatherHtml;
   /* Janela da aplicação: clima INICIAL e FINAL (BPL / preenche o modelo) + tempo de aplicação */
-  h+='<div class="se-field"><label>Janela da aplicação — clima INICIAL e FINAL</label>'+
+  h+='<div class="se-field"><label>Início e fim da aplicação</label>'+
     '<div style="display:flex;gap:8px;margin-bottom:7px"><button type="button" id="aplIniBtn" class="btn-sm" style="flex:1" onclick="aplMarcarClima(\'inicio\')">▶ Iniciar</button><button type="button" id="aplFimBtn" class="btn-sm" style="flex:1" onclick="aplMarcarClima(\'fim\')">⏹ Terminar</button></div>'+
     '<div id="aplClimaBox" style="font-size:12px;line-height:1.7;background:var(--surface-2,#0c1210);border:1px solid var(--border,#26322b);border-radius:9px;padding:8px 10px"></div></div>';
   try{ h+=_aplCondHtml(study, ap); }catch(e){}
@@ -18954,7 +19012,7 @@ function openStudyEditAplicacao(aid){
     var el = document.getElementById('aeWeatherAlert');
     if(!el) return;
     if(!cl){
-      el.innerHTML = '<span class="bpl-warn">Não foi possível obter o clima atual para avaliar a janela de pulverização.</span>';
+      el.innerHTML = '<span class="bpl-warn">Sem clima agora: preencha as condições abaixo.</span>';
       return;
     }
     var temp = cl.temp;
@@ -19684,6 +19742,7 @@ function _avCss(){ if(document.getElementById('avCss'))return; var s=document.cr
   '.avcol-type{flex:1;display:flex;flex-direction:column;gap:2px;background:var(--surface-2,#0a110a);border:1px solid var(--border,#2a3a2a);color:var(--text,#eaf3ed);border-radius:9px;padding:9px;font-size:13px;font-weight:700;cursor:pointer;text-align:center}'+
   '.avcol-type small{font-weight:400;font-size:10px;color:var(--text-3,#8aa88a)}'+
   '.avcol-type.on{border-color:var(--skin-selection);background:var(--skin-selection);color:var(--skin-selection-ink)}'+
+  '.avcol-type.on small{color:inherit;opacity:.75}'+
   '.avcol-btns{display:flex;gap:8px;margin-top:14px}'+
   '.avcol-ok{flex:1;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:9px;padding:11px;font-weight:700;font-size:14px;cursor:pointer}'+
   '.avcol-cancel{background:#222;color:#bbb;border:none;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer}'+
@@ -19697,7 +19756,7 @@ function _avCss(){ if(document.getElementById('avCss'))return; var s=document.cr
   /* a caixa de triagem tem duas partes: a imediata (a cada tecla) e a do motor */
   '.av-tri-imed b,.av-tri-comp b{font-weight:800}.av-tri-comp{margin-top:7px;padding-top:7px;border-top:1px dashed rgba(101,77,23,.35)}.av-tri-comp:empty{display:none}'+
   '.av-tri-comp ul{margin:4px 0 0;padding-left:18px}.av-tri-comp li{margin:2px 0}.av-tri-comp small{display:block;opacity:.8;margin-top:3px}'+
-  '.av-tri-q{color:#a33;font-weight:700}.av-tri-comp button{margin-top:6px;padding:5px 10px;border:1px solid #c9a95a;background:#fff;color:#654d17;border-radius:7px;font:700 11px system-ui,sans-serif;cursor:pointer}';
+  '.av-tri-q{color:#a33;font-weight:700}.av-tri-qd{font-weight:500;margin-top:4px}.av-tri-qd summary{cursor:pointer;font-weight:700}.av-tri-qd ul{margin:4px 0 0;padding-left:18px;max-height:160px;overflow:auto}.av-tri-comp button{margin-top:6px;padding:5px 10px;border:1px solid #c9a95a;background:#fff;color:#654d17;border-radius:7px;font:700 11px system-ui,sans-serif;cursor:pointer}';
   document.head.appendChild(s);
 }
 function _avTrats(){ var q=data[curV]||{}, st=(q.estudos||[]).find(function(s){return s.id===curSid;}); return (st&&st.tratamentos)||[]; }
@@ -19822,6 +19881,9 @@ function _avRefreshDer(){
 }
 function avValidateCell(inp){
   var v=inp.getAttribute('data-v'), t=inp.getAttribute('data-t'), b=inp.getAttribute('data-b');
+  if(!v && inp.getAttribute && inp.getAttribute('data-auto-v')){
+    v=inp.getAttribute('data-auto-v'); t=inp.getAttribute('data-auto-t'); b=inp.getAttribute('data-auto-b')||b;
+  }
   if(!v) {
     var a= (typeof _avAutoState === 'function') ? _avAutoState() : null;
     if(a){ v=a.v; t=a.row.key; if(!b && a.campo) b=a.campo; }
@@ -19880,10 +19942,12 @@ function avParcelaPerdida(key){
   var _fs=document.getElementById('avFs'); if(_fs&&_fs.disabled){ _stxToast('Avaliação travada. Destrave para editar.'); return; }
   var row=_avRowsForStudy(st,false).find(function(r){return r.key===key;}); if(!row) return;
   var ref=_avRefPerda().data;
-  var nome=(row.parcela?('parcela '+row.parcela+' · '):'')+row.tratId+' · rep '+(row.repDisplay||_repDisplay(row.rep));
-  _formulario({titulo:'Parcela perdida', sub:nome+'. A partir da data abaixo ela sai das pendências e entra na análise como dado ausente. As leituras de antes continuam valendo.', ok:'Marcar como perdida',
-    campos:[{id:'motivo',rotulo:'Motivo',obrigatorio:true,placeholder:'ex.: pisoteada pelo trator, alagamento, falha de estande'},
-            {id:'desde',rotulo:'Perdida desde',tipo:'date',obrigatorio:true,valor:ref,dica:'Normalmente a data desta avaliação.'}]},
+  /* Na bancada a unidade é o pote, e trator e estande não têm o que fazer lá. */
+  var _lab=false; try{ _lab=isQuadraLab(curV); }catch(e){}
+  var nome=(row.parcela?((_lab?'pote ':'parcela ')+row.parcela+' · '):'')+row.tratId+' · rep '+(row.repDisplay||_repDisplay(row.rep));
+  _formulario({titulo:_lab?'Pote perdido':'Parcela perdida', sub:nome+'. A partir da data abaixo '+(_lab?'ele':'ela')+' sai das pendências e entra na análise como dado ausente. As leituras de antes continuam valendo.', ok:_lab?'Marcar como perdido':'Marcar como perdida',
+    campos:[{id:'motivo',rotulo:'Motivo',obrigatorio:true,placeholder:_lab?'ex.: pote tombado, fuga dos insetos, contaminação':'ex.: pisoteada pelo trator, alagamento, falha de estande'},
+            {id:'desde',rotulo:_lab?'Perdido desde':'Perdida desde',tipo:'date',obrigatorio:true,valor:ref,dica:'Normalmente a data desta avaliação.'}]},
     function(v){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(v.desde)) return 'Informe a data.';
       if(v.desde<=ref && _avRowTemLeitura(key)) return 'Esta parcela tem leituras nesta avaliação. Apague-as antes ou use uma data posterior a '+isoToBR(ref)+'.';
@@ -19902,7 +19966,7 @@ function avParcelaPerdida(key){
       try{ save(); }catch(e){}
       if(_avAuto.on){ var stp=_avAutoSteps(); if(_avAuto.pos>=stp.length) _avAuto.pos=Math.max(0,stp.length-1); }
       renderAvGrid();
-      _stxToast('Parcela marcada como perdida desde '+isoToBR(v.desde)+'.');
+      _stxToast((_lab?'Pote marcado como perdido':'Parcela marcada como perdida')+' desde '+isoToBR(v.desde)+'.');
     });
 }
 function avParcelaRecuperar(key){
@@ -20438,7 +20502,7 @@ function _avPersistNow(){
     if(typeof _avSyncInputs==='function') _avSyncInputs();
     av.variaveis=(_avGrid.variaveis||[]).slice(); av.tipos=_avGrid.tipos; av.notasMeta=_avGrid.meta||{};
     var _q2=(typeof avQuemAtivo==='function')?avQuemAtivo():null;
-    if(typeof avDupla==='function' && avDupla(av) && _q2){ avAvaliadores(av)[_q2].notas=_avGrid.notas; avConsolidar(av); }
+    if(typeof avDupla==='function' && avDupla(av) && _q2){ avAvaliadores(av)[_q2].notas=_avGrid.notas; avAvaliadores(av)[_q2].bruto=_avGrid.bruto||{}; avConsolidar(av); }
     else av.notas=_avGrid.notas;
     av.varcfg=_avGrid.varcfg||{}; av.bruto=_avGrid.bruto||{}; /* config e dado bruto das sub-amostras/razão */
     if(typeof avTriagemImediata==='function')avTriagemImediata();
@@ -20492,10 +20556,14 @@ function renderAvAutoBox(){
   var locLabel=(a.row.parcela?('Parcela '+a.row.parcela):(a.row.campo||a.row.label||a.row.tratId+_repDisplay(a.row.rep)));
   var rowInfo=a.row.tratId+' · rep '+(a.row.repDisplay||_repDisplay(a.row.rep));
   var enterK='onkeydown="if(event.key===\'Enter\'){event.preventDefault();avAutoStep(1);}"';
+  /* O campo leva a célula DELE. Sem isto, o blur que chega depois de "Salvar e
+     próximo" (o campo some da tela com o foco dentro) conferia e gravava o valor
+     na parcela SEGUINTE: o Stand 12 virava "Incidência: n (12) maior que N". */
+  var celAttr=' data-auto-v="'+esc(a.v)+'" data-auto-t="'+esc(a.row.key)+'"'+(a.campo?' data-auto-b="'+esc(a.campo)+'"':'');
   var conta=(a.tipo==='contagem'||a.tipo==='escala'||a.tipo==='razao');
   var input=conta
-    ? '<div class="av-auto-count"><button type="button" onclick="avAutoBump(-1)">−</button><input id="avAutoInput" class="av-auto-input" value="'+esc(val)+'" inputmode="numeric" oninput="avAutoWrite(this.value)" '+enterK+' onblur="avValidateCell(this)"><button type="button" onclick="avAutoBump(1)">+</button></div>'
-    : '<input id="avAutoInput" class="av-auto-input" value="'+esc(val)+'" inputmode="decimal" oninput="avAutoWrite(this.value)" '+enterK+' onblur="avValidateCell(this)" placeholder="'+esc(_avPlaceholder(a.cfg,a.v))+'">';
+    ? '<div class="av-auto-count"><button type="button" onclick="avAutoBump(-1)">−</button><input id="avAutoInput" class="av-auto-input"'+celAttr+' value="'+esc(val)+'" inputmode="numeric" oninput="avAutoWrite(this.value)" '+enterK+' onblur="avValidateCell(this)"><button type="button" onclick="avAutoBump(1)">+</button></div>'
+    : '<input id="avAutoInput" class="av-auto-input"'+celAttr+' value="'+esc(val)+'" inputmode="decimal" oninput="avAutoWrite(this.value)" '+enterK+' onblur="avValidateCell(this)" placeholder="'+esc(_avPlaceholder(a.cfg,a.v))+'">';
   /* razão: o passo é o "n"; o N fica ao lado, já preenchido com o padrão do estudo */
   if(a.tipo==='razao'){
     var celR=(_avGrid.bruto[a.row.key]||{})[a.v]||{};
@@ -20528,9 +20596,9 @@ function renderAvAutoBox(){
     /* leitura abaixo da anterior: dito aqui, embaixo do campo, por _avMarcarQuedas */
     '<div id="avAutoQueda" class="av-queda-msg" role="status" aria-live="polite"></div>'+
     '<button type="button" class="av-photo-btn" data-av-photo-auto="1">Fotografar esta parcela</button>'+
-    '<button type="button" class="av-perda-btn" onclick="avParcelaPerdida(\''+esc(String(a.row.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')">Parcela perdida…</button>'+
+    '<button type="button" class="av-perda-btn" onclick="avParcelaPerdida(\''+esc(String(a.row.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')">'+((function(){ try{ return isQuadraLab(curV); }catch(e){ return false; } })()?'Pote perdido…':'Parcela perdida…')+'</button>'+
     '<div class="av-auto-presets">'+presetHtml+'</div>'+
-    '<div class="av-auto-nav"><button type="button" onclick="avAutoStep(-1)">‹ Anterior</button><button type="button" onclick="avAutoStep(1)">Salvar e próximo ›</button></div>'+
+    '<div class="av-auto-nav"><button type="button" onclick="avAutoStep(-1)">‹ Anterior</button><button type="button" onclick="avAutoStep(1)">'+(_avAuto.pos>=a.total-1?'Concluir ✓':'Salvar e próximo ›')+'</button></div>'+
   '</div>';
 }
 function avAutoToggle(){
@@ -20558,8 +20626,11 @@ function avAutoWrite(val){
     _avEspelhar({value:gravado,getAttribute:function(k){return k==='data-t'?a.row.key:k==='data-v'?a.v:k==='data-b'?a.campo:null;}});
     _avRefreshDer();
     _avPersistNow();
+    return gravado;
   }
-  else _avSetCell(a.row.key,a.v,val);
+  _avSetCell(a.row.key,a.v,val);
+  var c=((_avGrid.notas||{})[a.row.key]||{})[a.v];
+  return c==null?'':String(c);
 }
 function avAutoBump(delta){
   var a=_avAutoState(); if(!a)return;
@@ -20592,9 +20663,20 @@ function avAutoPreset(val){
   setTimeout(function(){ var i=document.getElementById('avAutoInput'); if(i){ i.focus(); i.select&&i.select(); } },60);
 }
 function avAutoStep(delta){
-  var cur=document.getElementById('avAutoInput'); if(cur) avAutoWrite(cur.value);
+  var cur=document.getElementById('avAutoInput'), _dig=cur?String(cur.value).trim():'', _grav=null;
+  if(cur) _grav=avAutoWrite(cur.value);
   var a=_avAutoState(); if(!a)return;
+  /* Valor recusado (n maior que N, nota fora da escala, texto) não é gravado.
+     Seguir adiante deixava a parcela em branco sem ninguém perceber: o aviso
+     aparecia e a tela já estava na próxima. Fica aqui até corrigir. */
+  if(delta>0 && _dig!=='' && (_grav===''||_grav==null)){
+    if(document.activeElement===cur) avValidateCell(cur);
+    setTimeout(function(){ var i=document.getElementById('avAutoInput'); if(i){ i.focus(); i.select&&i.select(); } },60);
+    return;
+  }
   if(delta>0 && !_avAutoConfereSaida(a)) return;
+  /* último passo: em vez de ficar parado, leva ao botão de salvar */
+  if(delta>0 && _avAuto.pos>=a.total-1){ renderAvGrid(); var sv=document.querySelector('.se-actions .btn-save'); if(sv){ sv.scrollIntoView({block:'center',behavior:'smooth'}); sv.focus(); } return; }
   _avAuto.pos+=delta;
   if(_avAuto.pos<0)_avAuto.pos=0;
   if(_avAuto.pos>=a.total)_avAuto.pos=a.total-1;
@@ -20616,7 +20698,7 @@ function avAddCol(){
   m.innerHTML='<div class="avcol-box">'+
     '<div class="avcol-title">Nova coluna de avaliação</div>'+
     '<label class="avcol-lab">Nome da variável <span class="avcol-lab-dim">— doença, praga, daninha ou medida</span></label>'+
-    '<input id="avColNome" class="avcol-inp" placeholder="ex.: Ferrugem, Severidade, Stand" autocomplete="off" oninput="_alvoRender();_avColSugereTipo()" onfocus="_alvoRender()" onkeydown="if(event.key===\'Enter\')avColConfirm()">'+
+    '<input id="avColNome" class="avcol-inp" placeholder="ex.: Ferrugem, Severidade, Stand" autocomplete="off" oninput="_alvoRender();_avColSugereTipo();_avColLerOpts();_avColOptsRender()" onfocus="_alvoRender()" onkeydown="if(event.key===\'Enter\')avColConfirm()">'+
     '<div id="avColAlvos" class="alvo-lista"></div>'+
     '<label class="avcol-lab">Como você vai lançar?</label>'+
     '<div class="avcol-types">'+
@@ -20675,7 +20757,8 @@ function _avColOptsRender(){
        '<option value="menor"'+(o.sentido!=='maior'?' selected':'')+'>o MENOR valor — dano, severidade, incidência</option>'+
        '<option value="maior"'+(o.sentido==='maior'?' selected':'')+'>o MAIOR valor — produtividade, mortalidade, eficácia</option>'+
      '</select>';
-  if(o.sentido==='maior') h+=(t==='numero')
+  var _nmCol=(document.getElementById('avColNome')||{}).value||'';
+  if(o.sentido==='maior') h+=(t==='numero'||_avEhMedidaLivre(_nmCol))
     ?'<div class="avcol-note">A testemunha é a <b>menor</b>: o resultado sai como <b>ganho sobre a testemunha</b> — (tratado − testemunha) / testemunha.</div>'
     :'<div class="avcol-note">A testemunha é a <b>menor</b>: o % de controle sai pela <b>mortalidade corrigida de Abbott</b> — (tratado − testemunha) / (100 − testemunha).</div>';
   if(t==='razao') h+='<div class="avcol-note">Lança <b>n</b> (mortos/afetados) e <b>N</b> (avaliados) — o % sai sozinho. O N padrão já vem preenchido em toda parcela; só mude onde tiver fugido.</div>';
@@ -21119,7 +21202,9 @@ function _statPreviaTxt(p){
 }
 function _avEhMedida(av, v){
   var t=_avTipo(av,v);
-  return t==='numero' || (t==='pct' && typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(v));
+  /* Contagem com nome de medida (estande, stand, peso) também: Abbott parte de uma
+     escala até 100, e (13 − 12) / (100 − 12) daria 1,1% para um estande 8% maior. */
+  return t==='numero' || ((t==='pct'||t==='contagem') && typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(v));
 }
 /* Diferença percentual sobre a testemunha, com sinal: +12 = 12% acima. */
 function _avGanho(tm, mv){
@@ -21239,7 +21324,7 @@ function studyAudpcHtml(study){
   if(!h) return '';
   return '<div class="sd-section"><div class="sd-section-title">AUDPC / progresso no tempo <span style="font-weight:400;color:var(--gp-text-3,#8a948e)">(● testemunha)</span></div>'+h+'</div>';
 }
-function _chartPal(i){ var p=['#1f8a52','#2f85c9','#d69431','#9b59b6','#e0566b','#16a085','#c0392b','#2c3e50','#f39c12','#27ae60','#8e44ad','#d35400']; return p[i%p.length]; }
+function _chartPal(i){ var p=['#1f8a52','#2f85c9','#d69431','#9b59b6','#e0566b','#16a085','#c0392b','#5b7fa6','#f39c12','#27ae60','#8e44ad','#d35400']; return p[i%p.length]; }
 /* Ranking do melhor para o pior, barra horizontal de 0 a 100% — o formato do
    plot_rank do pipeline de bioensaio. A ordem de cadastro dos tratamentos não
    responde a primeira pergunta que se faz a um ensaio ("qual funcionou melhor?");
@@ -21258,10 +21343,10 @@ function _barsSvg(bars, livre){
     return r.length>_lim ? r.slice(0,_lim-1)+'…' : r;
   };
   var _maxCh=bars.reduce(function(m,b){ return Math.max(m,_rot(b).length); },0);
-  var lblW=Math.min(190, Math.max(76, Math.round(_maxCh*5.6)+6));
+  var lblW=Math.min(190, Math.max(76, Math.round(_maxCh*6.3)+6));
   var barX=lblW+4,barW=W-barX-46;
   if(barW<90){ barW=90; W=barX+barW+46; }
-  var h='<svg width="100%" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="xMinYMin meet" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;max-width:420px;margin-top:2px">';
+  var h='<svg class="ag-chart" width="100%" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="xMinYMin meet" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;max-width:420px;margin-top:2px">';
   /* grade de 0 a 100%: sem ela a barra mais longa vira "100%" aos olhos, seja
      ela 42% ou 97% — comparar entre figuras exige a escala fixa */
   [0,20,40,60,80,100].forEach(function(t){
@@ -21281,14 +21366,14 @@ function _barsSvg(bars, livre){
 function _barsSvgLivre(bars){
   var W=360,rowH=26,pad=8,n=bars.length,eixoH=16,Hh=n*rowH+pad*2+eixoH;
   var rot=function(b){ var r=(b.nome&&b.nome!==b.label)?(b.label+' · '+b.nome):b.label; return r.length>26?r.slice(0,25)+'…':r; };
-  var lblW=Math.min(190,Math.max(76,Math.round(bars.reduce(function(m,b){return Math.max(m,rot(b).length);},0)*5.6)+6));
+  var lblW=Math.min(190,Math.max(76,Math.round(bars.reduce(function(m,b){return Math.max(m,rot(b).length);},0)*6.3)+6));
   var barX=lblW+4, barW=Math.max(90,W-barX-52); W=barX+barW+52;
   var vals=bars.map(function(b){return b.val;}).filter(function(v){return v!=null&&isFinite(v);});
   var lo=Math.min(0,Math.min.apply(null,vals.concat([0]))), hi=Math.max(0,Math.max.apply(null,vals.concat([0])));
   var passo=[1,2,5,10,20,25,50,100,200,500].find(function(p){ return (hi-lo)/p<=5; })||1000;
   lo=Math.floor(lo/passo)*passo; hi=Math.ceil(hi/passo)*passo; if(hi===lo) hi=lo+passo;
   var X=function(v){ return barX+barW*(v-lo)/(hi-lo); }, f=function(v){ return (v>0?'+':'')+String(Math.round(v*10)/10).replace('.',','); };
-  var h='<svg width="100%" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="xMinYMin meet" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;max-width:420px;margin-top:2px">';
+  var h='<svg class="ag-chart" width="100%" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="xMinYMin meet" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;max-width:420px;margin-top:2px">';
   for(var t=lo;t<=hi+1e-9;t+=passo){ var gx=X(t);
     h+='<line x1="'+gx.toFixed(1)+'" y1="'+pad+'" x2="'+gx.toFixed(1)+'" y2="'+(pad+n*rowH)+'" stroke="'+(Math.abs(t)<1e-9?'#9aa8a0':'#eef2ee')+'" stroke-width="1"/>'+
        '<text x="'+gx.toFixed(1)+'" y="'+(pad+n*rowH+12)+'" font-size="9" text-anchor="middle" fill="#8a948e">'+f(t)+'%</text>'; }
@@ -21306,7 +21391,7 @@ function _progressSvg(study,v,avs,test,ts){
   /* % e índice de escala param em 100 no eixo — nunca 105. */
   var _tp=_avTipo(avs[avs.length-1],v); if((_tp==='pct'&&!_avEhMedida(avs[avs.length-1],v))||_tp==='escala'){ mx=Math.min(100,Math.max(5,Math.ceil(mx/5)*5)); }
   function X(d){ return pad+(W-2*pad)*(d/maxD); } function Y(y){ return Hh-pad-(Hh-2*pad)*(Math.min(y,mx)/mx); }
-  var h='<svg width="100%" viewBox="0 0 '+W+' '+Hh+'" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;margin-top:2px">';
+  var h='<svg class="ag-chart" width="100%" viewBox="0 0 '+W+' '+Hh+'" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;margin-top:2px">';
   h+='<line x1="'+pad+'" y1="'+(Hh-pad)+'" x2="'+(W-pad)+'" y2="'+(Hh-pad)+'" stroke="#cdd6cf"/><line x1="'+pad+'" y1="'+pad+'" x2="'+pad+'" y2="'+(Hh-pad)+'" stroke="#cdd6cf"/>';
   h+='<text x="4" y="'+(pad+4)+'" font-size="9" fill="#8a948e">'+Math.round(mx)+'</text><text x="8" y="'+(Hh-pad)+'" font-size="9" fill="#8a948e">0</text>';
   h+='<text x="'+pad+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e">'+days[0]+'d</text><text x="'+(W-pad)+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e" text-anchor="end">'+maxD+'d</text>';
@@ -21315,7 +21400,7 @@ function _progressSvg(study,v,avs,test,ts){
     if(!pp.length)return; var d=pp.map(function(p,k){return (k?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' ');
     h+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+(t.id===test?2.6:1.8)+'"'+(t.id===test?' stroke-dasharray="5 3"':'')+'/>';
     pp.forEach(function(p){ h+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2.4" fill="'+col+'"/>'; });
-    leg+='<span style="display:inline-flex;align-items:center;gap:4px;margin:0 8px 2px 0;font-size:10px;color:var(--gp-text,#26312b)"><span style="width:12px;height:3px;background:'+col+';display:inline-block;border-radius:2px"></span>'+esc(t.id)+(t.id===test?' (test.)':'')+'</span>'; });
+    leg+='<span style="display:inline-flex;align-items:center;gap:4px;margin:0 8px 2px 0;font-size:10px;color:var(--gp-text,#26312b)"><span'+(t.id===test?' class="ag-chart-test"':'')+' style="width:12px;height:3px;background:'+col+';display:inline-block;border-radius:2px"></span>'+esc(t.id)+(t.id===test?' (test.)':'')+'</span>'; });
   return h+'</svg><div style="margin:4px 0 2px;line-height:1.8">'+leg+'</div>';
 }
 /* Como chamar o momento da avaliação num título: "24 HAT" quando ela declara o
@@ -21400,6 +21485,11 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   /* §10 — em leitura dupla a grade carrega a leitura de QUEM está com a prancheta.
      É aqui que o cegamento acontece: os valores do outro avaliador nem entram no
      rascunho, então não há o que escurecer nem o que esconder na pintura. */
+  try{ if(typeof avDupla==='function' && avDupla(av)){
+    if(av.id!==_avQuemDe) avSetQuem(null);
+    if(!avQuemAtivo()) avSetQuem(_avQuemPadrao(study,av));
+    _avQuemDe=av.id;
+  } }catch(e){}
   var _notasDaVez=(typeof avNotasVisiveis==='function')?avNotasVisiveis(av):(av.notas||{});
   _avGrid={
     variaveis:avVars,
@@ -21407,7 +21497,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
     tipos:avTipos,
     meta:JSON.parse(JSON.stringify(av.notasMeta||{})),
     varcfg:avCfg,
-    bruto:JSON.parse(JSON.stringify(av.bruto||{}))
+    bruto:JSON.parse(JSON.stringify(((typeof avBrutoVisivel==='function')?avBrutoVisivel(av):av.bruto)||{}))
   };
   _avHerdarN(study, av, _avGrid);
   try{ bioensaioPadraoN(study, curV, _avGrid); }catch(e){}
@@ -21460,7 +21550,11 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
      porque é ela que decide qual leitura a grade carrega. */
   try{ h+=avDuplaHtml(study, av); }catch(e){}
   h+='<div class="se-field"><label>Tipo de avaliação</label><select id="vTipo"><option value="">—</option>';
-  TIPOS_AVALIACAO.forEach(function(t){
+  /* Bancada não tem stand, altura nem produção: no lab a lista fica só com o
+     que uma leitura de bancada mede (o tipo já gravado continua visível). */
+  var _tiposAv=TIPOS_AVALIACAO;
+  try{ if(isQuadraLab(curV)) _tiposAv=TIPOS_AVALIACAO.filter(function(t){ return ['Incidência','Severidade','População de insetos','Eficácia','Outro'].indexOf(t)>=0 || t===av.tipo; }); }catch(e){}
+  _tiposAv.forEach(function(t){
     h+='<option value="'+esc(t)+'"'+(t===av.tipo?' selected':'')+'>'+esc(t)+'</option>';
   });
   h+='</select></div>';
@@ -22053,6 +22147,7 @@ function saveAvaliacao(){
   var _quem=(typeof avQuemAtivo==='function')?avQuemAtivo():null;
   if(typeof avDupla==='function' && avDupla(av) && _quem){
     avAvaliadores(av)[_quem].notas=_avGrid.notas;
+    avAvaliadores(av)[_quem].bruto=_avGrid.bruto||{};
     avConsolidar(av);
   }else{
     av.notas=_avGrid.notas;
@@ -22568,7 +22663,7 @@ function integridadeScan(){
 function _integToast(){ try{ var ig=integridadeScan(); if(ig.length){ var alta=ig.filter(function(x){return x.sev==='alta';}).length; _stxToast((alta?'⚠ ':'')+ig.length+' aviso'+(ig.length>1?'s':'')+' de integridade — veja no menu'); } }catch(e){} }
 function openIntegridade(){
   var ig=integridadeScan();
-  var sevcor={alta:'#ffb3a8',media:'#fbbf24',baixa:'#9ac49a'}, sevlab={alta:'CRÍTICO',media:'ATENÇÃO',baixa:'INFO'};
+  var sevcor={alta:'#ffb3a8',media:'#fbbf24',baixa:'#9ac49a'}, sevlab={alta:'Crítico',media:'Atenção',baixa:'Info'};
   var m=document.getElementById('integModal');
   if(!m){ m=document.createElement('div'); m.id='integModal'; m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:3300;display:flex;align-items:center;justify-content:center;padding:16px'; m.onclick=function(e){ if(e.target===m) m.style.display='none'; }; document.body.appendChild(m); }
   var body = ig.length ? ig.map(function(x){ return '<div style="border:1px solid var(--border);border-left:3px solid '+(sevcor[x.sev]||'var(--gp-line,#888)')+';border-radius:8px;padding:9px 11px;margin-top:7px"><div style="font-size:10px;font-weight:800;letter-spacing:.4px;color:'+(sevcor[x.sev]||'var(--gp-text-2,#888)')+'">'+(sevlab[x.sev]||'')+'</div><div style="font-size:13px;color:var(--text);margin-top:2px">'+esc(x.msg)+'</div></div>'; }).join('')
@@ -22701,7 +22796,7 @@ function _showBackups(list){
     var c=s.counts||_safetyCounts(s), dt=new Date(s.ts);
     return '<div style="border:1px solid var(--border);border-radius:9px;padding:9px 11px;margin-top:7px;display:flex;justify-content:space-between;align-items:center;gap:10px">'+
       '<div style="min-width:0"><div style="font-size:13px;color:var(--text);font-weight:600">'+dt.toLocaleString('pt-BR',(dt.getFullYear()===new Date().getFullYear())?{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' <span style="color:var(--text-2);font-weight:400">· '+esc(s.motivo||'')+'</span></div>'+
-      '<div style="font-size:11px;color:var(--text-2)">'+c.quadras+' quadras · '+(c.itens||0)+' itens · '+c.estudos+' estudos · '+c.aplic+' aplic · '+c.aval+' aval</div></div>'+
+      '<div style="font-size:11px;color:var(--text-2)">'+[[c.quadras,'quadra','quadras'],[c.itens||0,'item','itens'],[c.estudos,'estudo','estudos'],[c.aplic,'aplicação','aplicações'],[c.aval,'avaliação','avaliações']].map(function(x){ return (x[0]||0)+' '+_nP(x[0]||0,x[1],x[2]); }).join(' · ')+'</div></div>'+
       '<button onclick="safetyRestoreAt('+i+')" style="flex:none;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer">Restaurar</button></div>';
   }).join('') : '<div style="color:var(--text-2);font-size:12px;margin-top:8px">Nenhuma cópia ainda. Elas são feitas antes de excluir ou importar.</div>';
   m.innerHTML='<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;max-width:470px;width:100%;padding:16px;box-sizing:border-box;color:var(--text);max-height:85vh;overflow:auto;font:13px system-ui,sans-serif">'+
@@ -23028,12 +23123,20 @@ quadraHasAlert=function(qid){
 function openToday(){
   /* um popup de nota aberto no mapa ficava por cima do painel */
   try{ if(typeof _map!=='undefined'&&_map) _map.closePopup(); }catch(e){}
+  agO=false;
+  var p=document.getElementById("agendaPanel"); if(p) p.classList.remove("open");
+  var o=document.getElementById("todayOvl");
+  o.classList.remove("ag-quadro");
   renderToday();
-  document.getElementById("todayOvl").classList.add("open");
+  o.classList.add("open");
+  try{ o.scrollTop=0; }catch(e){}
 }
 
 function closeToday(){
-  document.getElementById("todayOvl").classList.remove("open");
+  var o=document.getElementById("todayOvl");
+  if(o){ o.classList.remove("open"); o.classList.remove("ag-quadro"); }
+  agO=false;
+  var p=document.getElementById("agendaPanel"); if(p) p.classList.remove("open");
 }
 
 function collectTodayEvents(windowDays, incluirDispensados){
@@ -23095,12 +23198,7 @@ function renderToday(){
   /* A visita semanal de BBCH conta junto: é trabalho de campo do dia como os outros. */
   itens.forEach(function(it){ if(it.tipo!=='acomp'||it.feito) return; if(it.iso<hoje) atrasados++; else if(it.iso===hoje) deHoje++; });
 
-  var h='<div class="today-head" style="position:relative">';
-  h+='<button class="panel-x-tr" onclick="closeToday()" aria-label="Fechar" title="Fechar">✕</button>';
-  h+='<div class="today-title">Hoje</div>';
-  h+='<div class="today-date">'+_agFormatDateTime(Date.now(),{weekday:'long',day:'numeric',month:'long'})+'</div>';
-  h+=_hojeClimaHtml();
-  h+='</div>';
+  var h=_agCabecaHtml('hoje');
 
   /* A semana em faixa, com as MESMAS bolinhas da agenda. Tocar num dia abre a
      agenda naquele dia. */
@@ -23193,13 +23291,14 @@ function renderToday(){
     h+='</div>';
   }
 
-  /* Rodapé: o mês inteiro e a faxina dos lembretes — a ação mais rara, por último. */
+  /* Rodapé: a faxina dos lembretes — a ação mais rara, por último. O mês
+     inteiro está na aba Calendário, logo acima. */
   h+='<div class="hj-rodape">';
-  if(A) h+='<button type="button" class="hj-agenda" onclick="hojeAbrirDia(\''+hoje+'\')">Ver o mês na agenda ›</button>';
   var _pend3=collectTodayEvents(3).length;
   if(_pend3 || _nD){
     h+='<div class="ag-acoes">';
-    if(_pend3) h+='<button class="ag-acao" onclick="agLimparHoje()">Limpar lembretes ('+_pend3+')</button>';
+    /* O mesmo rótulo limpava 3 dias aqui e 30 na lista, com números diferentes. */
+    if(_pend3) h+='<button class="ag-acao" onclick="agLimparHoje()">Limpar lembretes dos próximos 3 dias ('+_pend3+')</button>';
     if(_nD) h+='<button class="ag-acao ag-acao-alt" onclick="agToggleDispensados()">'+(agVerDispensados?'Ocultar':'Ver')+' dispensados ('+_nD+')</button>';
     h+='</div>';
   }
@@ -23209,7 +23308,6 @@ function renderToday(){
 }
 /* Da faixa da semana (ou do "próximo") para a agenda, já no dia tocado. */
 function hojeAbrirDia(iso){
-  closeToday();
   abrirAgendaNoDia(iso);
 }
 /* O tempo de agora: a mesma leitura do mostrador do mapa, que o HOJE, em tela
@@ -23494,12 +23592,9 @@ function _studyPanelLocal(qid){
 /* Injeta os botões dentro da top-bar-right existente */
 function injectTopbarButtons(){
   var tbr=document.querySelector(".top-bar-right");
-  if(!tbr||tbr.querySelector(".btn-today"))return;
-  var btnHoje=document.createElement("button");
-  btnHoje.className="btn-sm btn-today";
-  btnHoje.innerHTML=ic('calendar',18)+'<span class="tb-nav-label">Hoje</span><span id="todayBadge" class="today-badge">0</span>';
-  btnHoje.onclick=openToday;
-  /* Qualquer outro botão da barra fecha o HOJE: a Agenda abria por trás dele. */
+  if(!tbr||document.getElementById("ec-tools"))return;
+  /* O botão Hoje saiu: o Agenda (index.html) abre no Hoje e leva o selo do dia.
+     Qualquer outro botão da barra fecha a tela da Agenda. */
   if(!tbr.__fechaHoje){ tbr.__fechaHoje=true; tbr.addEventListener('click',function(ev){
     var b=ev.target&&ev.target.closest&&ev.target.closest('button'); if(!b||b.classList.contains('btn-today')) return;
     try{ closeToday(); }catch(e){}
@@ -23531,14 +23626,10 @@ function injectTopbarButtons(){
   catalogo.id='ec-launch';
   catalogo.innerHTML=ic('leaf',18)+'<span class="tb-nav-label">Estudos</span>';
   catalogo.onclick=function(){ window.abrirEstudosCampo(); };
-  var agenda=document.getElementById('btnAgenda');
-  if(agenda)agenda.setAttribute('aria-label','Agenda');
   var auxiliares=document.createElement('div');
   auxiliares.id='ec-tools';
   auxiliares.appendChild(btnBusca);
-  if(agenda)auxiliares.appendChild(agenda);
   tbr.parentNode.appendChild(auxiliares);
-  tbr.appendChild(btnHoje);
   tbr.appendChild(catalogo);
   tbr.appendChild(btnConhec);
 }
@@ -23810,7 +23901,7 @@ function _renderPerfisList(arr, disabledSet){
     var isAdm=p.papel==='admin';
     var off=!isAdm && !!disabledSet[(p.email||'').toLowerCase()];
     var badge='<span style="font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 6px;border-radius:6px;'+(isAdm?'background:var(--ag-warn-bg);color:var(--ag-warn);border:1px solid var(--ag-warn-line)':'background:var(--ag-ok-bg);color:var(--ag-ok);border:1px solid var(--ag-ok-line)')+'">'+(isAdm?'ADMIN':'TÉCNICO')+'</span>';
-    var offBadge= off?'<span style="font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 6px;border-radius:6px;background:var(--ag-err-bg);color:var(--ag-err);border:1px solid var(--ag-err-line,#6b1f1f);margin-right:6px">DESATIVADO</span>':'';
+    var offBadge= off?'<span style="font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 6px;border-radius:6px;background:var(--ag-err-bg);color:var(--ag-err);border:1px solid var(--ag-err-line,#6b1f1f);margin-right:6px">Desativado</span>':'';
     return '<div style="border-bottom:1px solid var(--gp-line,#1f2c22);padding:8px 0;'+(off?'opacity:.7':'')+'">'+
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:12px;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(p.email)+'</div><div style="white-space:nowrap">'+offBadge+badge+'</div></div>'+
       '<div style="display:flex;gap:6px;margin-top:6px">'+
@@ -24095,7 +24186,7 @@ function soloBlocoHtml(id){
   if(typeof isQuadraLab==='function' && isQuadraLab(id)) return '';
   _soloCss();
   var est=_soloEstado[id], s=soloDaQuadra(id);
-  var h='<div class="solo-box"><div class="solo-h"><b>SOLO</b>';
+  var h='<div class="solo-box"><div class="solo-h"><b>Solo</b>';
   if(!est || !est.erro) h+='<button class="solo-rf" onclick="soloAtualizar(\''+esc(id)+'\')">'+(s?'Reconsultar':'Consultar')+'</button>';
   h+='</div>';
 
@@ -24241,7 +24332,7 @@ function soloPropAtualizar(id){ consultarSoloPropriedades(id, null, true); }
 
 function soloPropHtml(id){
   var est=_soloPropEstado[id], pr=soloPropriedades(id);
-  var h='<div class="solo-sub"><div class="solo-h"><b>PROPRIEDADES ESTIMADAS</b>';
+  var h='<div class="solo-sub"><div class="solo-h"><b>Propriedades estimadas</b>';
   if(est!=='buscando') h+='<button class="solo-rf" onclick="soloPropAtualizar(\''+esc(id)+'\')">'+(pr?'Reconsultar':'Consultar')+'</button>';
   h+='</div>';
   if(est==='buscando') return h+'<div class="solo-est">Consultando propriedades…</div></div>';
@@ -24280,12 +24371,12 @@ function soloEditarObservado(id){
     return '<option value="'+esc(t)+'"'+(ob.textura===t?' selected':'')+'>'+esc(t||'—')+'</option>';
   }).join('');
   alvo.innerHTML=
-    '<div class="solo-f"><label>CLASSE OBSERVADA</label>'+
+    '<div class="solo-f"><label>Classe observada</label>'+
     '<input id="soloObsClasse" type="text" placeholder="ex.: Latossolo Vermelho" value="'+esc(ob.classe||'')+'"></div>'+
-    '<div class="solo-f"><label>TEXTURA</label><select id="soloObsTextura">'+opts+'</select></div>'+
-    '<div class="solo-f"><label>DATA DA OBSERVAÇÃO</label>'+
+    '<div class="solo-f"><label>Textura</label><select id="soloObsTextura">'+opts+'</select></div>'+
+    '<div class="solo-f"><label>Data da observação</label>'+
     '<input id="soloObsData" type="date" value="'+esc(ob.data||'')+'"></div>'+
-    '<div class="solo-f"><label>OBSERVAÇÃO</label>'+
+    '<div class="solo-f"><label>Observação</label>'+
     '<input id="soloObsNota" type="text" placeholder="trincheira, tradagem, laudo…" value="'+esc(ob.nota||'')+'"></div>'+
     '<div class="solo-fb"><button class="solo-ok" onclick="soloSalvarObservado(\''+esc(id)+'\')">Salvar</button>'+
     '<button class="solo-rf" onclick="soloCancelarObservado()">Cancelar</button>'+
@@ -24323,7 +24414,7 @@ function soloApagarObservado(id){
 }
 function soloObsHtml(id){
   var ob=soloObservado(id);
-  var h='<div class="solo-sub"><div class="solo-h"><b>OBSERVADO EM CAMPO</b>'+
+  var h='<div class="solo-sub"><div class="solo-h"><b>Observado em campo</b>'+
         '<button class="solo-rf" onclick="soloEditarObservado(\''+esc(id)+'\')">'+(ob&&ob.classe?'Editar':'Registrar')+'</button></div>';
   if(ob&&ob.classe){
     h+='<div class="solo-cl" style="font-size:12.5px"><span class="solo-dot" style="background:'+soloCor(_soloOrdemDe(ob.classe))+'"></span>'+esc(ob.classe)+'</div>';
@@ -25330,11 +25421,10 @@ function histTratHtml(t, cultura){
     if(!r.resolvido){
       /* Nome que a tabela ISO não conhece casou por texto literal. Dizer isso é
          a diferença entre "não achei mais nada" e "não sei procurar direito". */
-      h+='<br><span style="color:var(--ag-warn,#fbbf24)">Busca por texto: <b>'+esc(r.rotulo)+
-         '</b> não está na tabela de nomes ISO, então outra grafia do mesmo ativo não seria encontrada.</span>';
+      h+='<br><span style="color:var(--ag-warn,#fbbf24)">Achado pelo nome escrito: fora da tabela de nomes ISO, outra grafia escapa.</span>';
     }
     if(r.naCultura===0 && cultura){
-      h+='<br><span style="color:var(--gp-text-3,#9fb1a5)">Nunca usado em '+esc(cultura)+' — os ensaios abaixo são de outra cultura.</span>';
+      h+='<br><span style="color:var(--gp-text-3,#9fb1a5)">Nunca usado em '+esc(cultura)+'.</span>';
     }
     h+=' <button type="button" class="btn-sm" data-ag-conhecimento-busca="'+esc(r.rotulo)+'">Consultar resultados</button>';
     if(aberto) h+=_histListaHtml(r);
@@ -25623,7 +25713,7 @@ function _itensPinta(){
        '<div><div class="it-nome">'+esc(it.nome||'(sem nome)')+(it.codigo?(' <span style="opacity:.6;font-weight:600">'+esc(it.codigo)+'</span>'):'')+'</div>'+
        '<div class="it-sub">'+esc([itemTipoRotulo(it.tipo), it.titular, it.formulacao].filter(Boolean).join(' · '))+
        (nd?(' · '+nd+' dose'+(nd===1?'':'s')):' · sem dose')+'</div></div>'+
-       '<span class="it-tag">'+esc(it.situacao||'')+'</span></div>';
+       '<span class="it-tag">'+esc(((ITEM_SITUACOES.find(function(x){return x[0]===it.situacao;})||[])[1])||it.situacao||'')+'</span></div>';
   });
   h+='</div></div>';
   o.innerHTML=h;
@@ -26659,8 +26749,31 @@ function avAvaliadores(av){
   AV_AVALIADORES.forEach(function(k){
     if(!av.avaliadores[k]) av.avaliadores[k]={nome:'', notas:{}};
     if(!av.avaliadores[k].notas) av.avaliadores[k].notas={};
+    if(!av.avaliadores[k].bruto) av.avaliadores[k].bruto={};
   });
   return av.avaliadores;
+}
+/* O dado BRUTO (sub-amostras, n/N, notas de escala) também é de UM avaliador.
+   Antes ele era um só para os dois: B abria a grade e via as sub-amostras de A
+   já preenchidas — o cegamento caía — e o que B digitava apagava o bruto de A. */
+function avBrutoVisivel(av){
+  if(!avDupla(av)) return (av&&av.bruto)||{};
+  var q=avQuemAtivo(); if(!q) return (av&&av.bruto)||{};
+  return avAvaliadores(av)[q].bruto;
+}
+/* Quem pega a prancheta ao REABRIR uma avaliação de leitura dupla. Sem ninguém
+   escolhido a grade escrevia na visão consolidada, e o que se digitava sumia ao
+   tocar em A ou B (uma leitura inteira de A perdida assim). Continua quem não
+   terminou: A primeiro, depois B; com as duas completas, abre a consolidação. */
+var _avQuemDe=null;
+function _avQuemPadrao(study,av){
+  var n=0; try{ n=_avRowsForStudy(study,false).length; }catch(e){}
+  function cheio(k){ var m=avAvaliadores(av)[k].notas||{}, c=0;
+    Object.keys(m).forEach(function(key){ var r=m[key]||{}; if(Object.keys(r).some(function(v){ return r[v]!=null&&String(r[v]).trim()!==''; })) c++; });
+    return n>0 && c>=n; }
+  if(!cheio('A')) return 'A';
+  if(!cheio('B')) return 'B';
+  return null;
 }
 /* Quem está com a prancheta agora. Vazio = visão consolidada, que só se abre depois
    de as duas leituras existirem. */
@@ -26725,31 +26838,50 @@ function avEscalaDaVariavel(av, v){
 /* Ligar/desligar a leitura dupla. Desligar NÃO apaga o que os dois já leram: o dado
    fica guardado e volta se religar. Apagar leitura de campo por causa de um toque
    numa chave seria imperdoável. */
+/* Ligar a leitura dupla ou trocar de avaliador REABRE o formulário. Sem isto a
+   data, a hora e a observação que a pessoa acabou de digitar voltavam ao que
+   estava gravado (a data de 13/12 voltava para 18/12, a hora sumia). */
+var _AV_CAB=['vData','vMomVal','vMomUn','vHora','vTipo','vBBCH','vObs'];
+function _avCabGuardar(){ var o={}; _AV_CAB.forEach(function(id){ var el=document.getElementById(id); if(el) o[id]=el.value; }); return o; }
+function _avCabRestaurar(o){ if(!o) return; _AV_CAB.forEach(function(id){ var el=document.getElementById(id); if(el && o[id]!=null && el.value!==o[id]){ el.value=o[id]; try{ el.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} } }); }
+/* Tira o foco do campo da grade ANTES de trocar quem lê. O campo que some da
+   tela com o foco dentro dispara o blur depois, com a grade já do outro
+   avaliador — e a gravação automática lia a tabela antiga e punha o valor de A
+   na leitura de B ("Desfolha 13" de A aparecia na grade de B). */
+function _avSoltarFoco(){ try{ var ae=document.activeElement, p=document.getElementById('eePnl'); if(ae&&p&&p.contains(ae)&&ae.blur) ae.blur(); }catch(e){} }
 function avToggleDupla(){
   var av=_avEditando(); if(!av) return;
+  _avSoltarFoco();
+  try{ _avSyncInputs(); }catch(e){}
   av.duplaLeitura=!av.duplaLeitura;
   if(av.duplaLeitura){
     avAvaliadores(av);
     /* A primeira leitura já feita vira a de A: ela existe e é de alguém. */
     if(!Object.keys(av.avaliadores.A.notas).length && av.notas && Object.keys(av.notas).length){
       av.avaliadores.A.notas=JSON.parse(JSON.stringify(av.notas));
+      if(!Object.keys(av.avaliadores.A.bruto||{}).length && av.bruto) av.avaliadores.A.bruto=JSON.parse(JSON.stringify(av.bruto));
     }
     avSetQuem('A');
   }else{
     avSetQuem(null);
   }
   try{ save(); }catch(e){}
+  var _cab=_avCabGuardar();
   openStudyEditAvaliacao(av.id);
+  _avCabRestaurar(_cab);
 }
 function avTrocarQuem(k){
   var av=_avEditando(); if(!av) return;
+  _avSoltarFoco();
   /* Salva o que está na tela ANTES de trocar, senão a leitura de A se perde ao
      passar a prancheta para B. */
   try{ _avSyncInputs(); }catch(e){}
   var atual=avQuemAtivo();
-  if(atual && avDupla(av)){ avAvaliadores(av)[atual].notas=JSON.parse(JSON.stringify(_avGrid.notas||{})); avConsolidar(av); try{ save(); }catch(e){} }
+  if(atual && avDupla(av)){ avAvaliadores(av)[atual].notas=JSON.parse(JSON.stringify(_avGrid.notas||{})); avAvaliadores(av)[atual].bruto=JSON.parse(JSON.stringify(_avGrid.bruto||{})); avConsolidar(av); try{ save(); }catch(e){} }
   avSetQuem(k);
+  var _cab=_avCabGuardar();
   openStudyEditAvaliacao(av.id);
+  _avCabRestaurar(_cab);
 }
 function avNomeAvaliador(k, nome){
   var av=_avEditando(); if(!av) return;
@@ -26994,7 +27126,7 @@ var _soloAnEdit=null;   /* id da análise em edição, ou 'nova' */
 
 function soloAnaliseHtml(id){
   var lista=soloAnalises(id), atual=lista[0]||null;
-  var h='<div class="solo-sub"><div class="solo-h"><b>ANÁLISE DE SOLO</b>'+
+  var h='<div class="solo-sub"><div class="solo-h"><b>Análise de solo</b>'+
         '<button class="solo-rf" onclick="soloNovaAnalise(\''+esc(id)+'\')">+ Lançar</button></div>';
 
   if(!lista.length){
@@ -27048,9 +27180,9 @@ function _soloAnFormPinta(id, a){
   var alvo=document.getElementById('soloAnForm'); if(!alvo) return;
   a=a||{};
   var r=a.resultados||{};
-  var h='<div class="solo-f"><label>DATA DA COLETA</label><input id="soloAnData" type="date" value="'+esc(a.data||'')+'"></div>'+
-        '<div class="solo-f"><label>LABORATÓRIO</label><input id="soloAnLab" type="text" value="'+esc(a.laboratorio||'')+'"></div>'+
-        '<div class="solo-f"><label>PROFUNDIDADE (CM)</label><input id="soloAnProf" type="number" inputmode="numeric" step="1" placeholder="20" value="'+esc(a.profundidade||'')+'"></div>'+
+  var h='<div class="solo-f"><label>Data da coleta</label><input id="soloAnData" type="date" value="'+esc(a.data||'')+'"></div>'+
+        '<div class="solo-f"><label>Laboratório</label><input id="soloAnLab" type="text" value="'+esc(a.laboratorio||'')+'"></div>'+
+        '<div class="solo-f"><label>Profundidade (cm)</label><input id="soloAnProf" type="number" inputmode="numeric" step="1" placeholder="20" value="'+esc(a.profundidade||'')+'"></div>'+
         '<div class="solo-grid">';
   SOLO_ANALISE_CAMPOS.forEach(function(c){
     h+='<div class="solo-f" style="margin:0"><label>'+esc(c.rot)+(c.un?' ('+esc(c.un)+')':'')+'</label>'+
@@ -27149,7 +27281,7 @@ function soloCalagemHtml(id){
   var a=soloAnaliseAtual(id);
   if(!a) return '';
   var ind=soloIndices(a.resultados);
-  var h='<div class="solo-sub"><div class="solo-h"><b>CALAGEM</b></div>';
+  var h='<div class="solo-sub"><div class="solo-h"><b>Calagem</b></div>';
   if(ind.T==null||ind.V==null){
     return h+'<div class="solo-est">Faltam Ca, Mg, K ou H+Al no laudo para calcular a CTC.</div></div>';
   }
@@ -27370,7 +27502,7 @@ var _soloRecMostra={};
 
 function soloRecomendacaoHtml(id){
   var a=soloAnaliseAtual(id);
-  var h='<div class="solo-sub"><div class="solo-h"><b>RECOMENDAÇÃO</b>'+
+  var h='<div class="solo-sub"><div class="solo-h"><b>Recomendação</b>'+
         '<button class="solo-rf" onclick="soloAbrirPacote()">'+(soloPacote()?'Trocar tabelas':'Carregar tabelas')+'</button></div>';
 
   if(!soloPacote()){
@@ -27390,8 +27522,8 @@ function soloRecomendacaoHtml(id){
   }).join('');
 
   h+='<div class="solo-grid">'+
-     '<div class="solo-f" style="margin:0"><label>CULTURA</label><select id="soloRecCult" onchange="soloRecalcular(\''+esc(id)+'\')">'+opts+'</select></div>'+
-     '<div class="solo-f" style="margin:0"><label>PRODUTIVIDADE ESPERADA</label><input id="soloRecProd" type="text" inputmode="decimal" value="'+esc(cfg.produtividade!=null?cfg.produtividade:'')+'" oninput="soloRecalcular(\''+esc(id)+'\')"></div>'+
+     '<div class="solo-f" style="margin:0"><label>Cultura</label><select id="soloRecCult" onchange="soloRecalcular(\''+esc(id)+'\')">'+opts+'</select></div>'+
+     '<div class="solo-f" style="margin:0"><label>Produtividade esperada</label><input id="soloRecProd" type="text" inputmode="decimal" value="'+esc(cfg.produtividade!=null?cfg.produtividade:'')+'" oninput="soloRecalcular(\''+esc(id)+'\')"></div>'+
      '</div>';
   h+='<div id="soloRecOut">'+soloRecSaidaHtml(id)+'</div>';
   h+='<div class="solo-meta" style="margin-top:6px"><span>Tabelas <b>'+esc(soloPacoteNome())+'</b></span></div>';
@@ -27471,7 +27603,7 @@ function soloAbrirPacote(){
   alvo.innerHTML=
     '<div class="solo-f"><label>ARQUIVO DE TABELAS (.json)</label>'+
     '<input id="soloPacFile" type="file" accept=".json,application/json" onchange="soloPacoteDoArquivo(this)"></div>'+
-    '<div class="solo-f"><label>OU COLE O CONTEÚDO</label>'+
+    '<div class="solo-f"><label>Ou cole o conteúdo</label>'+
     '<input id="soloPacTexto" type="text" placeholder=\'{"nome":"...","culturas":[...]}\'></div>'+
     '<div class="solo-fb"><button class="solo-ok" onclick="soloPacoteDoTexto()">Carregar</button>'+
     '<button class="solo-rf" onclick="soloAbrirPacote()">Fechar</button>'+
@@ -27778,7 +27910,9 @@ function avTriagemImediata(inp){
   var xs=rows.filter(function(r){return !AvaliacaoCore.naoAplicavel(_avGrid,r,v);}).map(function(r){return {row:r,n:AvaliacaoCore.numero(_avNota(_avGrid,r,v))};}).filter(function(x){return x.n!==null;});
   if(xs.length<5)return;
   var sorted=xs.map(function(x){return x.n;}).sort(function(a,b){return a-b;}),med=sorted[Math.floor(sorted.length/2)],dev=sorted.map(function(n){return Math.abs(n-med);}).sort(function(a,b){return a-b;}),mad=dev[Math.floor(dev.length/2)];
-  if(mad>0)xs.forEach(function(x){if(Math.abs(x.n-med)>6*mad)alerts.push(v+' · '+x.row.key+': '+x.n+' destoa do conjunto; confira (pode ser efeito real do tratamento).');});
+  if(mad>0){var fora=xs.filter(function(x){return Math.abs(x.n-med)>6*mad;}).map(function(x){return (x.row.label||x.row.key)+' '+(typeof _avFmtNum==='function'?_avFmtNum(x.n):x.n);});
+   /* Uma frase por variável, não uma por parcela: com a testemunha inteira fora do conjunto eram quatro frases iguais. */
+   if(fora.length)alerts.push(v+': '+fora.join(', ')+(fora.length===1?' destoa':' destoam')+' do conjunto. Confira; pode ser efeito do tratamento.');}
  });
  /* As quedas vão primeiro: são o erro mais provável de digitação no campo. */
  var qs=[];try{qs=_avMarcarQuedas();}catch(e){}
@@ -27786,8 +27920,10 @@ function avTriagemImediata(inp){
  if(!imed){box.innerHTML='<div class="av-tri-imed" data-tri="imediata"></div><div class="av-tri-comp" data-tri="completa"></div>';imed=box.querySelector('[data-tri="imediata"]');}
  var qh='';
  if(qs.length){
-  var ex=qs.slice(0,6).map(function(x){return esc(x.v)+' · '+esc(x.row.label||x.row.key)+': '+_avFmtNum(x.q.agora)+' ('+_avFmtNum(x.q.antes)+' em '+esc(isoToBR(x.q.data)||x.q.data)+')';});
-  qh='<div class="av-tri-q">Menor que na avaliação anterior ('+qs.length+'): '+ex.join('; ')+(qs.length>6?'; e mais '+(qs.length-6):'')+'. Variável que não diminui (↗ na coluna): confira a parcela — o valor fica gravado.</div>';
+  /* Uma linha curta; a lista das parcelas só aparece se pedir (com 40 quedas virava um parágrafo vermelho). */
+  var ex=qs.map(function(x){return '<li>'+esc(x.v)+' · '+esc(x.row.label||x.row.key)+': '+_avFmtNum(x.q.agora)+' ('+_avFmtNum(x.q.antes)+' em '+esc(isoToBR(x.q.data)||x.q.data)+')</li>';});
+  qh='<div class="av-tri-q">Menor que na avaliação anterior ('+qs.length+') — confira as parcelas marcadas com ↗. O valor fica gravado.'+
+     '<details class="av-tri-qd"'+(qs.length<=3?' open':'')+'><summary>'+(qs.length===1?'Ver a parcela':'Ver as '+qs.length+' parcelas')+'</summary><ul>'+ex.join('')+'</ul></details></div>';
  }
  imed.innerHTML=qh+esc(alerts.length?'Triagem imediata: '+alerts.join(' '):'Triagem imediata: sem alerta de dispersão.');
 }
@@ -27857,14 +27993,14 @@ function avForenseCompletaPintar(){
  if(_avFcJobs.sig===key+'|'+sig)jobs=_avFcJobs.jobs;
  else{try{jobs=_bioestatJobsForense(curV,st);}catch(e){}_avFcJobs={sig:key+'|'+sig,jobs:jobs};}
  var porVar={};jobs.forEach(function(j){porVar[j.variavel]=j;});
- var itens=[],pendente=false,falha=false,rodando=!!(c&&c.sig===sig&&c.status==='loading');
+ var aguarda=0,itens=[],pendente=false,falha=false,rodando=!!(c&&c.sig===sig&&c.status==='loading');
  (_avGrid.variaveis||[]).forEach(function(v){
   var j=porVar[v];
   if(!j){itens.push('<li><b>'+esc(v)+'</b>: começa quando houver ao menos 2 tratamentos com 2 repetições lançados.</li>');return;}
   var r=(c&&c.sig===sig&&c.results)?c.results[j.jobKey]:null,velho=false;
   if(r&&r.ok)_avFcUltimo[key+'|'+v]=r;
   if(!r){pendente=true;r=_avFcUltimo[key+'|'+v]||null;velho=!!r;}
-  if(!r){itens.push('<li><b>'+esc(v)+'</b>: '+(rodando?'calculando…':'aguarda solicitação')+'</li>');return;}
+  if(!r){if(!rodando){aguarda++;return;}itens.push('<li><b>'+esc(v)+'</b>: calculando…</li>');return;}
   if(!r.ok){falha=true;itens.push('<li><b>'+esc(v)+'</b>: não rodou — '+esc(r.erro||'motor indisponível')+'</li>');return;}
   itens.push('<li>'+_avFcResumo(v,j,r)+(velho?' <i>(antes da última alteração; execute novamente)</i>':'')+'</li>');
  });
@@ -27873,7 +28009,8 @@ function avForenseCompletaPintar(){
  if(falha||(c&&c.sig===sig&&c.status==='erro')) acao='<button type="button" onclick="_bioestatRepetir('+alvo+')">Tentar novamente</button>';
  else if(jobs.length&&(!c||c.sig!==sig||c.status==='empty')) acao='<button type="button" onclick="_bioestatEnsureStudy('+alvo+');avForenseCompletaPintar()">Executar triagem completa</button>';
  el.innerHTML='<b>Triagem forense completa</b>'+
-  '<ul>'+itens.join('')+'</ul><small data-fc-status></small>'+
+  /* Nada pedido ainda: uma linha ("Ainda não executada") no lugar de "aguarda solicitação" repetido por variável. */
+  (itens.length?'<ul>'+itens.join('')+'</ul>':' ')+'<small data-fc-status></small>'+
   acao;
  avForenseCompletaStatus(pendente);
 }
