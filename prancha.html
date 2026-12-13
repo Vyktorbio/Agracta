@@ -30,8 +30,9 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
 .seg.ativo{background:var(--realce);color:#fff}
 .seg:focus-within{outline:2px solid var(--realce);outline-offset:2px}
 
-.palco{display:grid;grid-template-columns:1fr}
-@media (min-width:900px){.palco{grid-template-columns:250px 1fr;min-height:calc(100vh - 45px)}}
+.palco{display:grid;grid-template-columns:minmax(0,1fr)}
+.palco>*{min-width:0}
+@media (min-width:900px){.palco{grid-template-columns:250px minmax(0,1fr);min-height:calc(100vh - 45px)}}
 .painel{padding:18px;border-bottom:1px solid var(--linha);order:2}
 @media (min-width:900px){.painel{order:1;border-bottom:none;border-right:1px solid var(--linha);overflow-y:auto}}
 .grupo{margin-bottom:22px}
@@ -120,7 +121,7 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
         <label class="opt"><input type="radio" name="vista" value="sev-paineis"><span class="marcador"></span>Severidade — um painel por tratamento</label>
         <label class="opt"><input type="radio" name="vista" value="plantec"><span class="marcador"></span>Severidade por data — barras verticais</label>
       </div>
-      <p class="dica">“Barras verticais” é a folha do dia a dia — nos botões abaixo ela vira severidade, eficácia, as duas juntas ou uma barra por avaliação. A curva e os painéis mostram a AACPD como área sombreada.</p>
+      <p class="dica">A curva e os painéis mostram a AACPD como área sombreada.</p>
 
       <h2 style="margin-top:16px">…ou uma tabela</h2>
       <div class="opcoes" id="g-vista-tab">
@@ -129,7 +130,7 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
         <label class="opt"><input type="radio" name="vista" value="bpl"><span class="marcador"></span>Trilha BPL e auditoria forense</label>
         <label class="opt"><input type="radio" name="vista" value="completa"><span class="marcador"></span>Página completa (A4)</label>
       </div>
-      <p class="dica">A A4 é a que vai pro relatório: junta gráfico, tratamentos, aplicações, resultados e ANOVA numa folha só. A de estatística completa e a da trilha BPL são para o auditor, não para o patrocinador.</p>
+      <p class="dica">A página A4 junta gráfico, tratamentos, aplicações, resultados e ANOVA numa folha. Estatística completa e trilha BPL são anexos para auditoria.</p>
     </div>
 
     <div class="grupo" id="grupo-base">
@@ -165,7 +166,7 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
         <label class="opt"><input type="checkbox" data-bv="patamar"><span class="marcador"></span>Linha do patamar de decisão</label>
         <label class="opt ativo"><input type="checkbox" data-bv="rodape" checked><span class="marcador"></span>Rodapé (delineamento e n)</label>
       </div>
-      <p class="dica">“Uma barra por avaliação” só vale para a severidade — a eficácia de Abbott é calculada sobre a AACPD do ensaio inteiro, então tem um valor só por tratamento.</p>
+      <p class="dica">Uma barra por avaliação vale só para a leitura; a eficácia tem um valor por tratamento.</p>
     </div>
 
     <div class="grupo" id="grupo-sev" style="display:none">
@@ -177,7 +178,7 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
         <label class="opt ativo"><input type="checkbox" data-sv="rotulos" checked><span class="marcador"></span>Rótulo na ponta da curva</label>
         <label class="opt ativo"><input type="checkbox" data-sv="rodape" checked><span class="marcador"></span>Rodapé (delineamento e n)</label>
       </div>
-      <p class="dica">A área sombreada sob cada curva é a AACPD — é o que esta folha mostra e as barras não.</p>
+      <p class="dica">A área sombreada sob cada curva é a AACPD.</p>
     </div>
 
     <div class="grupo" id="grupo-plantec" style="display:none">
@@ -213,7 +214,7 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
         <label class="opt"><input type="radio" name="unidade" value="DAT"><span class="marcador"></span>DAT — dias após o tratamento</label>
         <label class="opt"><input type="radio" name="unidade" value="HAT"><span class="marcador"></span>HAT — horas após o tratamento</label>
       </div>
-      <p class="dica">Em bancada o momento é em horas — 2, 24, 36, 48, 72 HAT. Escrever "1 DAA" onde a leitura foi a 24 HAT é outra informação. O eixo e as legendas acompanham a escolha.</p>
+      <p class="dica">Campo em dias (DAA, DAT); bancada em horas (HAT).</p>
     </div>
 
     <div class="grupo" id="grupo-dados">
@@ -233,7 +234,7 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
         <button class="mini" id="btn-trat-todos" type="button">Todos</button>
         <button class="mini" id="btn-trat-nenhum" type="button">Só a testemunha</button>
       </div>
-      <p class="dica">Tirar um tratamento muda só a figura. A ANOVA, o CV, a DMS e as letras de Tukey continuam sendo os do ensaio inteiro — recalcular num subgrupo escolhido a dedo seria outro experimento. A testemunha fica sempre, porque é a referência de Abbott.</p>
+      <p class="dica">Tirar um tratamento muda só a figura; a estatística continua a do ensaio inteiro. A testemunha fica sempre.</p>
     </div>
 
     <div class="grupo" id="grupo-fig">
@@ -257,7 +258,7 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
         <label class="opt ativo"><input type="radio" name="figdec" value="1" checked><span class="marcador"></span>Uma casa (85,4%)</label>
         <label class="opt"><input type="radio" name="figdec" value="2"><span class="marcador"></span>Duas casas (85,42%)</label>
       </div>
-      <p class="dica" id="dica-fig">A barra de erro acompanha a leitura medida — a eficácia de Abbott é um valor derivado da testemunha, e desenhar dispersão nela sugeriria uma precisão que a conta não tem. Fixar o eixo em 0–100% é o que permite comparar duas figuras lado a lado no relatório.</p>
+      <p class="dica" id="dica-fig">A barra de erro vale só para a leitura medida, não para a eficácia. Eixo fixo em 0–100% facilita comparar figuras.</p>
     </div>
 
     <div class="grupo">
@@ -866,7 +867,7 @@ const MEDl = { pt: MED.pt.toLowerCase(), en: MED.en.toLowerCase() };
    contagem — "Percevejos/pano (nº)" — saía com o eixo "Severidade (%)" (uso 7):
    a unidade, quando existe, já vem no nome que o usuário deu. */
 const PCT_VAR = (LIM_VAR != null);
-const USUF = PCT_VAR ? " (%)" : "";
+const USUF = (PCT_VAR && !/\(\s*%\s*\)/.test(MED.pt)) ? " (%)" : "";
 /* O sufixo " de <alvo>" só entra quando alvo e medida são coisas diferentes —
    "Severidade de Mancha angular". Na bancada eles são o MESMO texto, e o
    sufixo produziria "Mortalidade média de Mortalidade". */
@@ -1613,7 +1614,7 @@ function identRuns(){
   }
   if(E().cultura)      blocos.push([{s:E().cultura}]);
   if(ESTUDO.variedade) blocos.push([{s:ESTUDO.variedade}]);
-  if(ESTUDO.plantio)   blocos.push([{s:(pt?"Plantio: ":"Planting: ") + ESTUDO.plantio}]);
+  if(ESTUDO.plantio)   blocos.push([{s:(pt?"Plantio: ":"Planting: ") + (pt ? String(ESTUDO.plantio).replace(/^(\d{4})-(\d{2})-(\d{2})$/,"$3/$2/$1") : ESTUDO.plantio)}]);
   const out = [];
   blocos.forEach((b,i)=>{ if(i) out.push({s:"   |   "}); b.forEach(r=>out.push(r)); });
   return out;
@@ -2669,7 +2670,7 @@ if(MEDIDA){
   if(oE && oE.closest("label") && oE.closest("label").lastChild.nodeType === 3)
     oE.closest("label").lastChild.nodeValue = "Pela diferença sobre a testemunha — maior primeiro";
   const dF = document.getElementById("dica-fig");
-  if(dF) dF.textContent = "A barra de erro acompanha a leitura medida. Fixar o eixo em 0–100 só faz sentido em porcentagem; numa medida (cm, kg/ha) o eixo acompanha os valores.";
+  if(dF) dF.textContent = "A barra de erro vale só para a leitura medida. Eixo fixo em 0–100 só serve para porcentagem.";
 }
 
 const folha = document.getElementById("folha");
@@ -3096,58 +3097,51 @@ function _sincCascata(){
   if(dI){
     const txtId = runsTexto(identRuns());
     dI.textContent = txtId
-      ? `Sai assim: ${txtId}. Vem do cadastro do estudo, no app (Identificação) — corrija lá e vale para todas as figuras. O nome científico sai em itálico.`
-      : `Sem identificação: preencha alvo, cultura, variedade e plantio no cadastro do estudo, no app. Aqui ficam só os títulos.`;
+      ? `Sai assim: ${txtId}. Para mudar, edite a identificação do estudo.`
+      : `Sem identificação: preencha alvo, cultura, variedade e plantio no cadastro do estudo.`;
   }
   const dE = document.getElementById("dica-ensaio");
   const dB = document.getElementById("dica-base");
   const pr = presetAtual(), base = baseAnalise(), efic = baseEficacia();
   if(LAB && dB){
     /* bancada não escolhe base: a dica explica em vez de oferecer botão morto */
-    dB.textContent = `Ensaio de bancada: a análise é sempre da avaliação em foco (${rotMom(avalIdx())}). `
-      + `Não existe AACPD aqui — a leitura de cada momento é o resultado daquele momento, não um acumulado. `
+    dB.textContent = `Bancada: a análise é da avaliação em foco (${rotMom(avalIdx())}). `
       + (SENT === 'maior'
-          ? `A eficácia é a mortalidade corrigida de Abbott sobre ela.`
-          : `A eficácia é a redução de Abbott sobre ela.`)
-      + (SEM_REP ? ` Com uma repetição não há teste: a folha é descritiva.` : ``);
+          ? `Eficácia = mortalidade corrigida de Abbott.`
+          : `Eficácia = redução de Abbott.`)
+      + (SEM_REP ? ` Com uma repetição, a folha é descritiva.` : ``);
     /* Contradição no cadastro: estudo de mortalidade cuja variável está marcada
        como "quanto menor, melhor". A conta sai pela fórmula de dano e o número
        fica negativo. O app conserta isso ao abrir o estudo — se ainda aparecer,
        é sinal de que alguém marcou 'menor' de propósito na coluna. Melhor dizer
        em voz alta do que rodar a fórmula errada em silêncio. */
     if(SENT !== 'maior' && /mortalidad/i.test(String(ESTUDO.tipoEstudo||'') + ' ' + _VNOME)){
-      dB.textContent = '⚠ A variável “' + _VNOME + '” está marcada como “quanto MENOR, melhor”, '
-        + 'mas o ensaio é de mortalidade. Assim a eficácia sai pela fórmula de dano e vira negativa. '
-        + 'Corrija o sentido na coluna da avaliação, no app. — ' + dB.textContent;
+      dB.textContent = '⚠ “' + _VNOME + '” está marcada como “quanto menor, melhor”, '
+        + 'mas o ensaio é de mortalidade: a eficácia sai negativa. Corrija o sentido na coluna da avaliação. — ' + dB.textContent;
       dB.style.color = '#b45309';
     } else { dB.style.color = ''; }
   }
   if(dE){
     const det = PRESETS[PRESET_DETECTADO].rot;
-    const donde = ESTUDO.tipoEstudo
-      ? `o estudo está cadastrado como “${ESTUDO.tipoEstudo}”`
-      : `o estudo não diz o tipo, então foi pelo sentido da variável (${SENT === 'maior' ? 'quanto maior, melhor' : 'quanto menor, melhor'})`;
+    const donde = ESTUDO.tipoEstudo ? `pelo cadastro` : `pelo sentido da variável`;
     dE.textContent = estado.ensaio === "auto"
-      ? `Detectado: ${det} — ${donde}. Escolha outro se este ensaio for diferente; nada aqui tranca as opções de baixo.`
-      : `Você fixou ${pr.rot}. Volte em "Pelo cadastro do estudo" para seguir o que o app detectou (${det}).`;
+      ? `Detectado ${donde}: ${det}.`
+      : `Você fixou ${pr.rot}. O estudo indica ${det}.`;
   }
   if(dB && !LAB){
     const alvoTxt = (base === 'data')
       ? `a avaliação em foco (${rotMom(avalIdx())})`
       : "a AACPD do ensaio inteiro";
-    const deAlvo = (base === 'data')
-      ? `da avaliação em foco (${rotMom(avalIdx())})`
-      : "da AACPD do ensaio inteiro";
-    let s = SEM_REP
-      ? `Sem repetição não há ANOVA, DMS nem letras: a folha mostra ${alvoTxt}, descritiva.`
-      : `ANOVA, DMS e letras de Tukey saem ${deAlvo}.`;
-    if(UMA) s += " Com uma avaliação só não existe curva, então a AACPD nem entra na conta.";
+    let s;
+    if(SEM_REP) s = `Sem repetição, a folha é descritiva: ${alvoTxt}.`;
+    else if(SENT !== 'maior') s = `ANOVA, DMS, letras de Tukey e eficácia de Abbott sobre ${alvoTxt}.`;
+    else s = `ANOVA, DMS e letras de Tukey sobre ${alvoTxt}.`;
     if(SENT === 'maior' && base === 'aacpd')
-      s += ` A eficácia, porém, continua saindo de ${rotMom(avalIdx())}: a mortalidade corrigida de Abbott divide por (100 − testemunha) e exige valor limitado a 100% — a AACPD é uma integral, não é.`;
+      s += ` A eficácia de Abbott usa ${rotMom(avalIdx())}, porque a AACPD não é limitada a 100%.`;
     else if(SENT === 'maior')
-      s += " A eficácia é a mortalidade corrigida de Abbott sobre ela.";
-    else
-      s += ` A eficácia é a redução de Abbott sobre ${alvoTxt}.`;
+      s += " Eficácia = mortalidade corrigida de Abbott.";
+    else if(SEM_REP)
+      s += ` Eficácia de Abbott sobre ${alvoTxt}.`;
     dB.textContent = s;
   }
   const bAacpd = document.querySelector('#g-base input[value="aacpd"]');
@@ -3303,11 +3297,11 @@ function _rotulaPainel(){
       if(lab && lab.lastChild && lab.lastChild.nodeType === 3) lab.lastChild.nodeValue = "Área sombreada sob a curva";
     }
     const d1 = document.querySelector("#grupo-sev .dica");
-    if(d1) d1.textContent = `A área sombreada é só leitura visual do acumulado — nesta folha a análise é da avaliação em foco, não da AACPD.`;
+    if(d1) d1.textContent = `A área sombreada é só visual; a análise é da avaliação em foco.`;
     const d2 = document.querySelector("#grupo-bv .dica:last-of-type");
     if(d2) d2.textContent = SEM_REP
-      ? `Com uma repetição a folha é descritiva: o valor de cada parcela e a eficácia de Abbott saem da AVALIAÇÃO EM FOCO, escolhida em "Quais dados".`
-      : `A ANOVA, as letras de Tukey e a eficácia de Abbott saem da AVALIAÇÃO EM FOCO, escolhida em "Quais dados". Trocar a avaliação refaz a análise inteira.`;
+      ? `Com uma repetição, a folha é descritiva, na avaliação escolhida em "Quais dados".`
+      : `ANOVA, letras e eficácia saem da avaliação escolhida em "Quais dados".`;
     const d3 = document.querySelector("#grupo-vista .dica") || document.querySelectorAll(".dica")[0];
     if(d3) d3.textContent = d3.textContent.split("A curva e os painéis mostram a AACPD como área sombreada.").join("");
   }
@@ -3581,12 +3575,12 @@ document.getElementById("btn-legenda").addEventListener("click", async ()=>{
   });
   const dF = document.getElementById("dica-fig");
   if(dF) dF.textContent = EM_FAIXA
-    ? "Com uma faixa por tratamento não há dispersão entre unidades a desenhar: a variação entre treços é dentro da mesma faixa, e não vira erro padrão nem intervalo de confiança. Fixar o eixo em 0–100% é o que permite comparar duas figuras lado a lado no relatório."
-    : "Com uma repetição por tratamento não há dispersão a desenhar: sem erro padrão nem intervalo de confiança. Fixar o eixo em 0–100% é o que permite comparar duas figuras lado a lado no relatório.";
+    ? "Uma faixa por tratamento: a variação entre treços é dentro da mesma faixa, por isso não há barra de erro."
+    : "Com uma repetição por tratamento não há barra de erro.";
   const dD = document.querySelector("#grupo-dados .dica");
   if(dD) dD.textContent = EM_FAIXA
-    ? `Tirar um tratamento muda só a figura. Com uma faixa por tratamento não há ANOVA nem letras para refazer: os valores são as médias dos treços. A testemunha fica sempre, porque é a referência ${MEDIDA?'da diferença':'de Abbott'}.`
-    : `Tirar um tratamento muda só a figura. Com uma repetição não há ANOVA nem letras para refazer: os valores são os das parcelas. A testemunha fica sempre, porque é a referência ${MEDIDA?'da diferença':'de Abbott'}.`;
+    ? `Tirar um tratamento muda só a figura. A testemunha fica sempre.`
+    : `Tirar um tratamento muda só a figura. A testemunha fica sempre.`;
 })();
 _rotulaPainel();
 _montaPainelDados();

@@ -177,7 +177,7 @@ const vCore=(html.match(/vendor\/fotos-core\.js\?v=(\d+)/)||[])[1],vGal=(html.ma
 ok(vCore&&html.indexOf('vendor/fotos-core.js')<html.indexOf('galeria-local.js?v='),'galeria-local.html carrega o motor antes da galeria');
 ok(sw.indexOf("'./vendor/fotos-core.js?v="+vCore+"'")>=0&&index.indexOf('vendor/fotos-core.js?v='+vCore+'"')>=0,'mesma versão do motor no sw.js e no app (v='+vCore+')');
 ok(sw.indexOf("'./galeria-local.js?v="+vGal+"'")>=0,'e a da galeria (v='+vGal+')');
-ok(/A sequência abaixo é a ordem dos slides: por avaliação, T1 com todas as repetições/.test(html),'a página diz qual é a ordem');
+ok(/Ordem dos slides: por avaliação, tratamento e repetição/.test(html),'a página diz qual é a ordem');
 const rel=fs.readFileSync('relatorio-local.html','utf8'),vRel=(rel.match(/relatorio-local\.js\?v=(\d+)/)||[])[1];
 ok(rel.indexOf('vendor/fotos-core.js?v='+vCore+'"')>=0&&rel.indexOf('vendor/fotos-core.js')<rel.indexOf('relatorio-local.js?v='),'relatorio-local.html carrega o mesmo motor antes do relatório');
 ok(sw.indexOf("'./relatorio-local.js?v="+vRel+"'")>=0,'e o sw.js guarda a versão do relatório (v='+vRel+')');

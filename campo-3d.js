@@ -616,8 +616,7 @@ function pintar(){
       /* No histórico o tempo É o eixo: um controle de tempo aqui competiria com
          ele e faria parecer que ainda há um instante escolhido. */
       : '<p class="c3-nota">O eixo vertical é o tempo, de 0 a '+mostra(m.daaMax,0)+' DAA. '+
-        'A altura de cada trecho é proporcional aos dias que ele cobre, e os anéis marcam as avaliações — '+
-        'entre dois anéis o que se vê é interpolação, não medição.</p>')+
+        'Os anéis marcam as avaliações; entre eles, os valores são interpolados.</p>')+
     '<div class="c3-tempo"><label for="c3rot">Girar</label>'+
       '<input id="c3rot" type="range" data-c3="girar" min="0" max="360" step="1" value="'+Math.round(((estado.rot*180/Math.PI)%360+360)%360)+'">'+
       '<button type="button" class="c3-btn c3-cena'+(estado.cena?' ativo':'')+'" data-c3="cena" aria-pressed="'+(!!estado.cena)+'">Cenário</button>'+
@@ -626,10 +625,7 @@ function pintar(){
     linhaDaRegua(m)+
     '<div class="c3-painel" id="c3painel">'+painel(m)+'</div>'+
     avisos.map(function(a){return '<p class="c3-nota">'+esc(a)+'</p>';}).join('')+
-    (estado.cena?'<p class="c3-nota">A rosa no canto mostra para onde a GRADE cresce — T para os tratamentos, '+
-      'R para as repetições —, porque depois de meia volta some a referência de onde ficou o T1. '+
-      'Não é bússola: o estudo não guarda a orientação da área no terreno, e o bloco de solo é cenário, '+
-      'sem relevo, sem linha de plantio e sem vegetação — nada ali foi medido.</p>':'')+
+    (estado.cena?'<p class="c3-nota">A rosa no canto mostra a direção da grade: T para tratamentos, R para repetições. Não é bússola, e o solo é cenário, sem vegetação.</p>':'')+
     '<p class="c3-nota">Marcas das avaliações no eixo do tempo: '+
       (m.avs.length?m.avs.map(function(x){return mostra(x.daa,0)+' DAA';}).join(' · '):'nenhuma')+
       '. O espaçamento é o real, em dias.</p>'+

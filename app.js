@@ -10774,10 +10774,8 @@ function calcUnidadeDosePendenteHtml(study){
   var h='<div class="calc-card"><div class="calc-prep bad"><span>DECLARE A UNIDADE DA DOSE</span>'+
         '<b>'+esc(exemplos.join(' · '))+'</b>'+
         '<small>a dose está só com o número, e o estudo não diz de que unidade é</small></div>';
-  h+='<div class="calc-warn" style="margin:0 0 7px">Nada é calculado enquanto isto não for '+
-     'resolvido. Não é escolha de rótulo: em L/ha o motor prepara mil vezes mais produto que '+
-     'em g/ha, e como líquido em vez de sólido. As doses continuam como estão — o que se '+
-     'declara aqui é de que unidade elas são.</div>';
+  h+='<div class="calc-warn" style="margin:0 0 7px">Declare a unidade para liberar o cálculo. '+
+     'Entre L/ha e g/ha há mil vezes de diferença.</div>';
   h+='<div class="calc-actions" style="flex-wrap:wrap">';
   doseUnidades().forEach(function(u){
     h+='<button class="calc-close" onclick="calcConfirmarUnidadeDose(\''+u+'\')">'+esc(u)+'</button>';
@@ -12624,7 +12622,7 @@ function calcBarraHtml(){
   if(pr.pressao) proc.push(pr.pressao);
   if(proc.length) h+='<div class="calc-barrahint">✓ Do protocolo: '+esc(proc.join(' · '))+' — confira e ajuste se preciso.</div>';
   try{ h+=perfilEquipOfertaHtml(b); }catch(e){}
-  if(pr.naoSuportado) h+='<div class="calc-warn">• O protocolo diz '+esc(pr.naoSuportado)+', que este motor calcula mas esta tela ainda não expõe. O que está aqui é barra/costal — não use estes números para aquele equipamento.</div>';
+  if(pr.naoSuportado) h+='<div class="calc-warn">• O protocolo diz '+esc(pr.naoSuportado)+'. Estes números são para barra ou costal: não use para esse equipamento.</div>';
 
   var alvo=(op&&op.requiredCollectionPerNozzleMl!=null&&isFinite(op.requiredCollectionPerNozzleMl))
     ? ('Meta por bico: '+f(op.requiredCollectionPerNozzleMl,1)+' mL em '+f(_calcNum(b.tempoS),0)+' s.')
@@ -17437,7 +17435,7 @@ function renderStudyEditModal(){
   h+='</div>';
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Em branco, a figura usa o que está na quadra'+
      ((_q0.cultura||_q0.cultivar||_q0.plantio)?(' — hoje: '+[_q0.cultura,_q0.cultivar,(_q0.plantio?isoToBR(_plantioISO(_q0.plantio)):'')].filter(Boolean).join(' · ')):'')+
-     '. Preencha aqui só quando este estudo for diferente da quadra, ou quando a quadra estiver vazia.</div>';
+     '. Preencha só se este estudo for diferente.</div>';
 
   /* §7-bis. Na bancada isto não existe: o momento do tratamento é o "Dia do
      tratamento" logo abaixo, e deixar os dois no mesmo formulário criava duas
@@ -17572,9 +17570,9 @@ function renderStudyEditModal(){
       return '<option value="'+u+'"'+(u===_du?' selected':'')+'>'+u+'</option>';
     }).join('')+'</select></div>';
   h+='</div>';
-  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Sai impressa no rótulo dos tratamentos, no gráfico e na tabela. Cada tratamento pode ter a sua, no seletor ao lado da dose — T1 em mg/ha, T2 em g/ha e T3 em L/ha no mesmo protocolo. Esta aqui vale para quem ficou só com o número.</div>';
+  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Vale para os tratamentos sem unidade própria. Cada um pode ter a sua, ao lado da dose.</div>';
   if(typeof doseUnidadePendente==='function' && doseUnidadePendente(s)){
-    h+='<div class="se-warn" style="font-size:11px;margin:-4px 0 8px;color:var(--ag-warn,#d08a3a)">⚠ Há tratamento com a dose escrita só com o número e nenhuma unidade declarada. Enquanto ficar assim, o gráfico mostra o número sem unidade e a calculadora não prepara — ela pergunta. Não é chute que resolve: entre L/ha e g/ha há mil vezes de diferença.</div>';
+    h+='<div class="se-warn" style="font-size:11px;margin:-4px 0 8px;color:var(--ag-warn,#d08a3a)">⚠ Há dose sem unidade. Até declarar, o gráfico sai sem unidade e a calculadora não prepara.</div>';
   }
 
   /* Desenho experimental. Em faixas cada tratamento ocupa uma área própria,
@@ -17591,7 +17589,7 @@ function renderStudyEditModal(){
      '</select></div>';
   h+='<div id="seFaixasWrap"'+(_des==='faixas'?'':' style="display:none"')+'>';
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);line-height:1.55;margin:2px 0 8px;padding:8px 10px;border-radius:9px;background:var(--ag-warn-bg,#2a210c);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)">'+
-     '<b>Em faixas, cada tratamento aparece uma vez só.</b> Medir vinte pontos dentro da mesma faixa não cria vinte repetições — cria vinte medidas do mesmo pedaço de terra, e a diferença entre faixas carrega solo, declive e bordadura junto com o produto.<br><br>'+
+     '<b>Em faixas, cada tratamento aparece uma vez só.</b> Medir vários pontos na mesma faixa não cria repetições: são medidas do mesmo pedaço de terra.<br><br>'+
      'Os <b>treços são subamostras</b>: ajudam a descrever cada faixa, mas não replicam o tratamento.<br><br>'+
      'O app entrega médias e diferenças descritivas. Para testar tratamentos, planeje unidades independentes e randomizadas em cada bloco.</div>';
   /* Agrupado por LOCAL. Nome de quadra repete entre locais de propósito — existe
@@ -21459,7 +21457,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
        (_okFx?'✓ ':'⚠ ')+'<b>Ensaio em faixas.</b> Cada linha da grade é um <b>treço</b> da faixa, não uma repetição solta. '+
        (_okFx
          ? ('Com '+_fx.blocos+' treços preenchidos em todos os tratamentos, esta avaliação gera estatística (blocos por posição).')
-         : ('Enquanto houver treço preenchido em apenas um ponto, a folha sai <b>sem p-valor</b>: medir mais pontos dentro da MESMA faixa não cria repetição. Preencha os mesmos treços em todas as faixas.'))+
+         : ('Preencha os mesmos treços em todas as faixas; até lá, a folha sai <b>sem p-valor</b>.'))+
        '</div>';
   }
   h+='<div class="se-field"><label>Notas por tratamento</label><div id="avGridWrap"></div></div>';

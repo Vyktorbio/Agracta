@@ -112,10 +112,9 @@
     var k = K(), e = k.esc, n = k.numero, bot = k.bot;
     if (!carregando && eppo === null) prefetch();
     var c = comparacoes(acervo, w.data, eventos, { andamento: estado.andamento, busca: estado.busca, eppo: eppo });
-    var topo = '<p class="con-note">Cada linha é um estudo × tratamento × avaliação, lido pela mesma forma canônica. ' +
-      'Os estudos ficam lado a lado e <b>não são combinados</b>. Um grupo reúne a mesma variável, unidade, alvo e cultura.' +
-      (c.fora ? ' ' + c.fora + ' observação(ões) ficaram de fora por avaliação invalidada ou registro excluído (eventos formais).' : '') +
-      (eppo && eppo.total ? '' : ' A tabela EPPO ainda está vazia, então alvo e cultura são agrupados pelo nome digitado.') + '</p>' +
+    var topo = '<p class="con-note">Cada linha é um estudo × tratamento × avaliação. Os estudos ficam lado a lado e <b>não são combinados</b>.' +
+      (c.fora ? ' ' + c.fora + ' observação(ões) de fora: avaliação invalidada ou registro excluído.' : '') +
+      (eppo && eppo.total ? '' : ' Alvo e cultura agrupados pelo nome digitado.') + '</p>' +
       '<div class="con-filtros"><label>Buscar variável, alvo ou cultura<input id="conEntreBusca" data-con-entre="busca" type="search" value="' + e(estado.busca) + '" autocomplete="off"></label>' +
       bot('entreAndamento', estado.andamento ? 'Mostrar só finalizados' : 'Incluir estudos em execução', 'aria-pressed="' + estado.andamento + '"') + '</div>';
     if (!c.grupos.length) {
