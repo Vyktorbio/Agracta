@@ -17555,7 +17555,7 @@ function renderStudyEditModal(){
   var s=workingStudy;
   var q=data[curV]||{};
 
-  var h='<div class="se-head"><h3>'+((data[curV].estudos||[]).find(function(x){return x.id===s.id})?'Editar protocolo e execução':'Novo protocolo')+'</h3><button class="se-x" onclick="closeStudyEditV2()" aria-label="Fechar formulário do estudo" title="Fechar">×</button></div>';
+  var h='<div class="se-head"><h3>'+((data[curV].estudos||[]).find(function(x){return x.id===s.id})?'Editar protocolo e execução':'Novo estudo')+'</h3><button class="se-x" onclick="closeStudyEditV2()" aria-label="Fechar formulário do estudo" title="Fechar">×</button></div>';
   if(typeof contextoDeCampo==='function') h+=contextoDeCampo(curV,s);
 
   /* NEMATOLOGIA: o registro é só o NÚMERO DO ESTUDO. Matriz (solo/raiz) e o dia
@@ -18841,12 +18841,17 @@ function saveStudyV2(){
 
   save();
   _stxToast('✓ Estudo salvo!');
+  /* Criado a partir do catálogo: a ficha nova volta para o catálogo ("‹ Estudos"). */
+  var _orNovo=window._origemNovoEstudo; window._origemNovoEstudo=null;
   closeStudyEditV2();
-  openStudyDetail(curV,s.id);
+  openStudyDetail(curV,s.id,_orNovo||undefined);
 }
 
 function closeStudyEditV2(){
   document.getElementById("seOvl").classList.remove("open");
+  /* Cancelar um estudo novo aberto pelo catálogo devolve ao catálogo, com a busca e os filtros de antes. */
+  var _orNovo=window._origemNovoEstudo; window._origemNovoEstudo=null;
+  if(_orNovo && typeof window.abrirEstudosCampo==='function') window.abrirEstudosCampo(_orNovo);
   _seCompNovoIdx=null; _seCompItemNovoIdx=null;
   workingStudy=null;
 }

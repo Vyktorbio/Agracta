@@ -125,7 +125,7 @@
       close();
       if(row){
         openStudyDetail(id,row.id,previous);
-      }else openStudyEdit(id,null);
+      }else{ w._origemNovoEstudo=previous; openStudyEdit(id,null); }
       return;
     }
     close();
