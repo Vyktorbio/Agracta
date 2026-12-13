@@ -1,6 +1,6 @@
 /* Service worker - cache local do app.
    App shell, ícones, fontes, bioengine e Pyodide ficam em cache para uso offline. */
-const CACHE = "bioensaio-v70-interface";
+const CACHE = "bioensaio-v71-interface";
 const PYO_CACHE = "agracta-pyodide-v1";
 const SHELL = [
   "../interface-neutra.css?v=8",

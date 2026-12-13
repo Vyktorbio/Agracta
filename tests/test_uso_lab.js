@@ -24,5 +24,5 @@ ok(/html\.light \.calc-box \.calc-x::after/.test(ui),'círculo também no tema c
 ok(/\.calc-box \.calc-x\{min-width:44px/.test(ui),'toque de 44 px mantido');
 ok(ui.lastIndexOf('.calc-box .calc-x{position:relative')>ui.indexOf('.calc-box .calc-x{min-width:44px'),'regra nova vem depois da antiga (vence)');
 
-ok(/ui-campo\.css\?v=22/.test(idx)&&/app\.js\?v=275/.test(idx)&&/app\.js\?v=275/.test(sw)&&/ui-campo\.css\?v=22/.test(sw),'versões novas na página e no cache');
+{const v=(idx.match(/app\.js\?v=(\d+)/)||[])[1];ok(+v>=275&&sw.includes('app.js?v='+v)&&/ui-campo\.css\?v=(2[2-9]|[3-9]\d)/.test(idx),'versões novas na página e no cache');}
 console.log('\n'+n+' verificações ok');

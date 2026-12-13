@@ -58,6 +58,19 @@ def _ajustar_glm(x, y, n, link):
     endog = np.column_stack([np.asarray(y, float), np.asarray(n, float) - np.asarray(y, float)])
     modelo = sm.GLM(endog, X, family=sm.families.Binomial(link=_link_obj(link)))
     res = modelo.fit()
+    # O IRLS devolve a covariância pela informação ESPERADA. No probit (ligação
+    # não canônica) ela difere da OBSERVADA, que é a do PoloPlus e a da tela
+    # probit do laboratório: com os dados do Schaefer (Robertson et al., 2007,
+    # fig. 4.7) o EP da inclinação saía 0,281 em vez de 0,273, e os limites de
+    # Fieller mudavam junto. Um passo de Newton a partir do ajuste já pronto dá a
+    # covariância observada; no logit as duas são iguais.
+    if link == "probit":
+        try:
+            res_n = modelo.fit(method="newton", start_params=res.params, maxiter=50, disp=0)
+            if np.all(np.isfinite(res_n.bse)) and np.allclose(res_n.params, res.params, rtol=1e-4, atol=1e-6):
+                res = res_n
+        except Exception:
+            pass
     return res
 
 
