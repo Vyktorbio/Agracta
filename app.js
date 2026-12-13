@@ -2301,7 +2301,6 @@ function toggleMainMenu(){
     '<button onclick="closeMainMenu();openIntegridade()">'+ic('search')+' Verificação de integridade</button>'+
     '<button onclick="closeMainMenu();openArmazenamento()">'+ic('archive')+' Armazenamento do aparelho</button>'+
     (adm?'<button onclick="closeMainMenu();openAdminPanel()">'+ic('gear')+' Painel Admin</button>':'')+
-    (adm?'<button onclick="closeMainMenu();if(typeof abrirPatrocinadores===\'function\')abrirPatrocinadores()">'+ic('archive')+' Patrocinadores</button>':'')+
     (adm?'<button onclick="closeMainMenu();openComplianceISMS()">'+ic('archive')+' Conformidade &amp; ISMS</button>':'')+
     (_authUser?('<div class="mm-sep"></div><div class="mm-user">'+(_menuNome?('<b>'+esc(_menuNome)+'</b><br>'):'')+esc(_authUser.email||'')+'</div><button onclick="doLogout()">'+ic('logout')+' Sair</button>'):'');
   document.body.appendChild(m);
@@ -14794,7 +14793,7 @@ var MOTOR_VERSAO='agracta-22';
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-24'; /* 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-25'; /* 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido

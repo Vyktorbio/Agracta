@@ -60,7 +60,7 @@ const pedidos = ['probit.js', 'probit.css', 'vendor/probit-core.js'].map(n => {
 });
 ['./probit.html', ...pedidos].forEach(f =>
   assert.ok(sw.indexOf("'" + f + "'") > 0, 'sw.js pré-carrega ' + f));
-assert.match(sw, /\(prancha\|croqui\|cliente\|galeria-local\|relatorio-local\|probit\)\\\.html/,
+assert.match(sw, /\(prancha\|croqui\|galeria-local\|relatorio-local\|probit\)\\\.html/,
   'probit.html entra no ramo das folhas próprias: aberta em iframe ela não sobrescreve o index no cache');
 
 console.log('Laboratório: botão Probit na ficha, abre probit.html com CSP estrita e o service worker guarda a página OK.');

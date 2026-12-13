@@ -47,19 +47,13 @@ completos por avaliação no instante da exportação.
 
 Contexto e custos são eventos com ID, responsável e timestamp. A sincronização une eventos por ID para preservar lançamentos concorrentes. Estudos finalizados permanecem em leitura; é preciso usar o fluxo existente de reabertura para editar ou excluir.
 
-## Consulta do patrocinador
+## Consulta do patrocinador (retirada)
 
-"Patrocinador" é o termo da BPL para quem encomenda o estudo; até a 23ª publicação a tela se chamava Clientes e era uma aba do Conhecimento. Ela saiu de lá porque é administração de acesso (quem de fora vê quais resultados), não leitura de resultado. As chaves internas continuam com o nome antigo (`clientPortals`, `cliente.html`, a aba `clientes`), para que os links já enviados sigam valendo.
-
-O administrador abre **Menu › Administração › Patrocinadores**, seleciona estudos e e-mails, revisa a seleção e confirma a liberação. A tela cria um link `cliente.html?portal=...`. A criação não envia convite por e-mail automaticamente.
-
-O patrocinador entra nessa página com o endereço autorizado. No primeiro acesso, cria sua conta e confirma o endereço pelo Firebase Auth. O aplicativo principal não é carregado: não há leitura de `workspaces/agracta`, mapa, backup ou biblioteca interna. Criar uma conta não concede acesso à pesquisa.
-
-As regras exigem e-mail verificado, vínculo ativo na consulta, versão vigente do acesso, consulta ativa e estudo selecionado. A configuração só pode ser alterada pelos administradores definidos nas regras existentes. Retirar um estudo ou revogar a consulta bloqueia novas leituras quando as regras/alterações se propagam. Informações já vistas ou copiadas por alguém não podem ser recolhidas.
-
-São compartilhados nome/código do estudo, cultura, alvo, local, métodos, tratamentos, doses, resultados descritivos, ambiente e pendências. Comparadores do protocolo também aparecem: a revisão deve conferir toda a seleção. Dados brutos, auditoria, coordenadas, custos, contatos e propriedades licenciadas não entram na projeção.
-
-Com atualização automática habilitada, uma sincronização bem-sucedida da equipe atualiza as cópias dos estudos previamente autorizados. O publicador usa a cópia confirmada e transação de Firestore; não publica lançamentos ainda em edição nem recria uma revisão mais antiga. Depende de um aparelho da equipe sincronizar com esta versão; não é uma função de servidor que observa alterações feitas fora do aplicativo. A página exibe a última publicação confirmada e exige conexão para verificar acesso.
+Retirada em 13/12/2026, a pedido: não há mais portal do patrocinador. Saíram
+`cliente.html`, `cliente.js`, `integracoes-clientes.js`, `vendor/portal-core.js`,
+a tela Menu › Administração › Patrocinadores e as regras de `clientPortals` (a
+coleção cai no "nega tudo"). O campo "Patrocinador do estudo" da ficha continua:
+é dado do estudo, não acesso de fora.
 
 ## Fontes externas
 
@@ -74,7 +68,5 @@ Formato de importação: objeto com `schema: 1`, `itemId`, `fonte`, `url` HTTPS 
 1. `npm install --ignore-scripts --no-audit --no-fund`.
 2. `npm test`: portão existente, incluindo testes de projeção, matemática, cegamento, interfaces e revogação de callbacks.
 3. `npm run test:regras`: testes adversariais no emulador Firestore local, projeto `demo-agracta-integracoes`. Requer Java 17+ com firebase-tools 14; o CI usa Java 21. Não usa dados nem credenciais de produção.
-4. Antes de ativar a consulta do cliente, publicar `firestore.rules` pelo CI (aprovar "Regras do banco — publicar"; ver `docs/VALIDACAO-SISTEMA.md`, apêndice A) e publicar os arquivos estáticos pelo fluxo atual do repositório. O cliente falha fechado sem as novas regras.
-5. Conferir com duas contas de teste que cada uma vê somente sua seleção; testar remoção, revogação e atualização após uma sincronização. Nenhum acesso de cliente real é criado durante os testes automatizados.
+4. Publicar `firestore.rules` pelo CI (aprovar "Regras do banco — publicar"; ver `docs/VALIDACAO-SISTEMA.md`, apêndice A) e publicar os arquivos estáticos pelo fluxo atual do repositório. O cliente falha fechado sem as novas regras.
 
-O service worker mantém `cliente.html` em sua própria chave. Abrir a consulta não sobrescreve `index.html` no cache. O HTML público contém somente a interface; os resultados vêm de Firestore após autorização.

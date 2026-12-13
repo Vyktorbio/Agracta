@@ -245,7 +245,7 @@ function ler(a){ return fs.existsSync(a)?fs.readFileSync(a,"utf8"):""; }
 var m=ler("sw.js").match(/var ASSETS\s*=\s*\[([\s\S]*?)\]/); if(!m){ console.log("sw.js: lista ASSETS nao encontrada"); process.exit(0); }
 var corpo=m[1].replace(/\/\*[\s\S]*?\*\//g,"");
 var lista={}; (corpo.match(/'[^']+'/g)||[]).forEach(function(s){ lista[s.slice(1,-1).replace(/^\.\//,"")]=1; });
-["index.html","cliente.html","probit.html","prancha.html","croqui.html","galeria-local.html","relatorio-local.html"].forEach(function(pg){
+["index.html","probit.html","prancha.html","croqui.html","galeria-local.html","relatorio-local.html"].forEach(function(pg){
   var html=ler(pg).replace(/<!--[\s\S]*?-->/g,""), r=/<(?:script|link)\b[^>]*?(?:src|href)="([^"]+)"/g, x;
   while((x=r.exec(html))){
     var u=x[1].replace(/^\.\//,"");

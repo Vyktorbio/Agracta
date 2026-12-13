@@ -2914,7 +2914,7 @@ function renderDose(out, a){
       `<dt>Modelo</dt><dd>${c.tipo_analise} ${chip("ligação: "+c.link,"chip-info")}</dd>`+
       `<dt>Inclinação (slope)</dt><dd>${fmt(c.slope,3)} ± ${fmt(c.slope_se,3)}</dd>`+
       `<dt>χ² aderência</dt><dd>${fmt(c.qui_quadrado,2)} (gl=${c.gl}) ${p_chip(c.p_qui_quadrado)}</dd>`+
-      `<dt>Heterogeneidade (h)</dt><dd>${fmt(c.heterogeneidade_h,2)} ${c.heterogeneo?chip("heterogênea (p&lt;0,05) → IC por t e h","chip-alerta"):chip("sem heterogeneidade significativa","chip-ok")}</dd>`+
+      `<dt>Heterogeneidade (h)</dt><dd>${fmt(c.heterogeneidade_h,2)} ${c.heterogeneo?chip("χ²/GL &gt; 1 → IC por t e h (PoloPlus)","chip-alerta"):chip("χ²/GL ≤ 1: sem correção","chip-ok")}</dd>`+
       respostaNaturalDose(c)+
       `</div>`;
     const colDose = "Dose" + (uni ? ` (${uni})` : "");

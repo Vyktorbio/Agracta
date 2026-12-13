@@ -84,17 +84,17 @@ r0 = dr.analisar_dose_resposta(doses, y0, nn, link='probit')
 ok(r0['resposta_natural']['metodo'] == 'ausente' and r0['controle_mortalidade'] == 0,
    'testemunha sem mortes: sem resposta natural')
 
-# ------------------------------------------------------------------ 3. heterogeneidade (Finney)
+# ------------------------------------------------------------------ 3. heterogeneidade (h > 1, PoloPlus)
 # repetições com variação extra-binomial forte na mesma dose -> significativa
 dh = np.repeat([1., 2., 4., 8., 16.], 4)
 nh = np.full(20, 25.)
 ph = np.array([.02, .15, .01, .20,  .10, .45, .05, .40,  .30, .80, .25, .75,  .60, .98, .55, .95,  .85, 1., .80, 1.])
 yh = np.round(nh * ph)
 rh = dr.analisar_dose_resposta(dh, yh, nh, link='probit')
-ok(rh['heterogeneo'] and rh['p_qui_quadrado'] < 0.05, 'variação entre repetições: heterogeneidade significativa')
+ok(rh['heterogeneo'] and rh['p_qui_quadrado'] < 0.05, 'variação entre repetições: heterogeneidade forte')
 ok('t de Student' in rh['criterio_ic'], 'com heterogeneidade, IC por t e h')
-ok(any('Heterogeneidade significativa' in a for a in rh['avisos']), 'aviso de heterogeneidade no relatório')
-# h > 1 mas não significativo: não corrige (regra de Finney)
+ok(any(a.startswith('Heterogeneidade h=') for a in rh['avisos']), 'aviso de heterogeneidade no relatório')
+# h > 1 mesmo sem significância: corrige, como o PoloPlus e a tela do laboratório
 rng = np.random.default_rng(7)
 pt = stats.norm.cdf(-1.2 + 2.0 * np.log10(dh))
 achou = False
@@ -103,8 +103,8 @@ for _ in range(200):
     rr = dr.analisar_dose_resposta(dh, ys, nh, link='probit')
     if rr['heterogeneidade_h'] and rr['heterogeneidade_h'] > 1 and rr['p_qui_quadrado'] > 0.05:
         achou = True
-        ok(not rr['heterogeneo'] and rr['criterio_ic'] == 'normal (z)',
-           'h > 1 sem significância: IC normal, sem inflar (Finney, 1971)')
+        ok(rr['heterogeneo'] and 't de Student' in rr['criterio_ic'],
+           'h > 1 sem significância: IC por t e h, como o PoloPlus')
         break
 ok(achou, 'encontrou caso h>1 não significativo para testar a regra')
 
@@ -193,6 +193,6 @@ rel_u = analisar(dados, {'resposta': 'mortos', 'dose': 'dose', 'n_total': 'n'}, 
 ok(rel_u['analise'].get('unidade') == 'g/L', 'curva unica preserva unidade da dose')
 
 print('Dose-resposta (Robertson et al., 2007): resposta natural por máxima verossimilhança, g, '
-      'heterogeneidade de Finney, tabela por dose e razão de CL50/CL90 OK.' if not falhas
+      'heterogeneidade (h > 1, PoloPlus), tabela por dose e razão de CL50/CL90 OK.' if not falhas
       else 'FALHAS: %d' % len(falhas))
 assert not falhas, falhas
