@@ -11957,7 +11957,7 @@ function studyMetodosVariam(study, qid){
   if(!study || !study.metodoPorTratamento) return false;
   var vistos={}, n=0;
   (study.tratamentos||[]).forEach(function(t){
-    if(_tratSemAplicacao(t)) return;
+    if(typeof _tratSemAplicacao==='function'&&_tratSemAplicacao(t)) return;
     var m=tratMetodo(study, qid, t);
     if(!vistos[m]){ vistos[m]=1; n++; }
   });
@@ -11975,7 +11975,7 @@ function _tratSemAplicacao(t){
 function studyMetodosUsados(study, qid){
   if(!study || !study.metodoPorTratamento) return [];
   var vistos={};
-  (study.tratamentos||[]).forEach(function(t){ if(!_tratSemAplicacao(t)) vistos[tratMetodo(study, qid, t)]=1; });
+  (study.tratamentos||[]).forEach(function(t){ if(!(typeof _tratSemAplicacao==='function'&&_tratSemAplicacao(t))) vistos[tratMetodo(study, qid, t)]=1; });
   return aplicMetodosDe(qid).filter(function(m){ return vistos[m]; });
 }
 
@@ -12979,7 +12979,7 @@ function calcConfigDoEstudo(study, qid){
     volumeCaldaLHa:(resolvido&&resolvido.ambiguo?0:pv>0?pv:(uniforme?vols[0]:0)),
     /* Drone a 10 L/ha e costal a 150 L/ha no mesmo estudo: não há volume geral,
        e não precisa haver — cada tratamento aplicado declarou o seu. */
-    volumesPorTratamento:_calcVolumesPorTratamento(study, pv),
+    volumesPorTratamento:(typeof _calcVolumesPorTratamento==='function'?_calcVolumesPorTratamento(study, pv):null),
     volumeMortoMl:Math.max(0,_numBR(study.volumeMorto,0)),
     frascos:Math.max(1,Math.round(_numBR(study.numFrascos,1))||1),
     capacidadeFrascoL:Math.max(0,_numBR(study.capacidadeFrasco,0)),
@@ -14113,6 +14113,7 @@ function _pranchaNomeEN(nome){
 /* Número da aplicação para a prancha: vazio é null (a folha escreve "—"), e
    vento 0 (calmaria) continua 0 — antes "a.ventoIni||null" apagava o zero. */
 function _pnum(v){ if(v==null||v==='') return null; var n=Number(String(v).replace(',','.')); return isFinite(n)?n:null; }
+var _pranchaMetVaria=false;
 function _pranchaPayload(qid, sid, variavel){
   var q=data[qid]||{}, s=(q.estudos||[]).find(function(x){ return x && x.id===sid; });
   if(!s) return { erro:'Estudo não encontrado.' };
@@ -14233,7 +14234,10 @@ function _pranchaPayload(qid, sid, variavel){
       data:{ pt:dd(hoje.getDate())+'/'+dd(hoje.getMonth()+1)+'/'+hoje.getFullYear(),
              en:hoje.getFullYear()+'-'+dd(hoje.getMonth()+1)+'-'+dd(hoje.getDate()) },
       delineamento:(function(){
-        var d={ blocos:(faixa?1:reps), parcelaM2:null, parcela:'', caldaLha:null };
+        var d={ blocos:(faixa?1:reps), parcelaM2:null, parcela:'', caldaLha:null,
+                /* DIC: a prancha rodava blocos ao acaso em todo estudo, e o
+                   bioensaio inteiramente casualizado saía com linha de Blocos */
+                dic:(!faixa && s.desenho==='dic') };
         if(faixa){
           var todos=[].concat.apply([], trecos);
           d.faixa={ trecosMin:Math.min.apply(null,todos), trecosMax:Math.max.apply(null,todos),
@@ -14276,7 +14280,12 @@ function _pranchaPayload(qid, sid, variavel){
       en:{ titulo:titulo, local:(loc.nome||''), cultura:_cultura, safra:'', escala:escalaTxt }
     },
     semTestemunha: _semTest,
-    tratamentos: trats.map(function(t,i){
+    tratamentos: (_pranchaMetVaria=(typeof studyMetodosVariam==='function'&&studyMetodosVariam(s,qid)), trats).map(function(t,i){
+      /* Drone e costal no mesmo estudo: T2 e T3 têm o mesmo produto e a mesma
+         dose, e na figura saíam idênticos — a diferença entre eles É o método.
+         Quando os métodos variam, ele vai junto da dose em todas as vistas. */
+      var _met=''; try{ if(_pranchaMetVaria && !_tratSemAplicacao(t)) _met=APLIC_METODOS_CURTO[tratMetodo(s,qid,t)]||''; }catch(e){}
+      var _dTxt=doseTextoDe(s, t.dose);
       /* O campo `en` sempre existiu no contrato da prancha e sempre recebeu o
          nome em português — então o botão EN produzia uma figura em inglês com
          "tebuconazol" no eixo. Agora ele passa pela tabela de nomes ISO.
@@ -14285,7 +14294,8 @@ function _pranchaPayload(qid, sid, variavel){
       return { id:t.id, pt:(t.produto||t.id), en:_pranchaNomeEN(t.produto||t.id),
                ia:(t.ia||'—'), iaEn:_pranchaNomeEN(t.ia||''),
                dose:(parseFloat(String(t.dose||'').replace(',','.'))||0),
-               doseTxt:doseTextoDe(s, t.dose),   /* já com unidade; preserva mistura "500 + 300" */
+               doseTxt:(_met?((_dTxt?_dTxt+' · ':'')+_met):_dTxt),   /* já com unidade; preserva mistura "500 + 300" */
+               metodo:_met,
                doseUnid:doseUnidadeDe(s, t.dose),
                gia:(t.gia||''), testemunha:(i===iTest) };
     }),

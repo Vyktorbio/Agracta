@@ -1,3 +1,22 @@
+AGRACTA — DRONE E COSTAL NO MESMO ESTUDO, ESTATISTICA EM TEMPO REAL, SLIDES (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Drone e costal no mesmo estudo: cada tratamento usa o volume de calda do seu metodo; a configuracao nao fica mais "incompleta" por falta de volume geral. A testemunha sem dose nao recebe selo de metodo. "Equipamento" da aplicacao lista os metodos usados ("Costal pressurizado a CO2 + Drone").
+- Estatistica e triagem forense em tempo real: enquanto o estudo nao esta finalizado, a analise roda sozinha alguns segundos depois de cada nota lancada. Sem o botao "Executar triagem completa". No estudo finalizado o botao continua.
+- Cartao da triagem forense com as cores do tema (era branco no tema escuro).
+- Ficha: "Protocolo · Aprovado · vN" ou "Completo · nao aprovado", no lugar de "Conferido".
+- Bancada: a data do tratamento gravada no estudo conta como a aplicacao (a proxima acao pedia avaliacao antes da aplicacao). A ficha diz "Tratamento" no laboratorio. O cartao da folha de graficos diz "N leituras · curva no tempo" (nao "AACPD").
+- p muito pequeno sai "p<0,001" (antes "p=<0,001").
+- Folha de graficos e slides:
+  - drone e costal distinguiveis no grafico e na tabela ("0,5 L/ha · drone", "0,5 L/ha · costal CO2");
+  - tabela de resultados com coluna de dose (T2 a T7 do mesmo produto saiam iguais);
+  - estudo em DIC analisado como DIC (antes a prancha usava blocos ao acaso e mostrava linha de Blocos);
+  - o codigo do estudo nao se repete no cabecalho quando o estudo nao tem nome;
+  - rodape longo do slide nao cobre mais a figura; "INFORMACAO CONFIDENCIAL" em portugues.
+
+VERIFICADO
+- No navegador: estudo de campo com 8 tratamentos (drone e costal), 7 aplicacoes e 8 avaliacoes; bioensaio de mortalidade com probit e log-rank; estatistica e forense rodando sozinhas; todas as vistas exportadas em PPTX, PNG e SVG e abertas no LibreOffice. Suite completa.
+
 AGRACTA — LABORATORIO UNICO, SEM NEMATOLOGIA (CANDIDATA)     13/12/2026
 
 O QUE MUDOU

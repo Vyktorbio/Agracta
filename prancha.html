@@ -289,7 +289,7 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
 
 <div class="aviso" id="aviso"></div>
 
-<script src="estatistica.js?v=3"></script>
+<script src="estatistica.js?v=4"></script>
 <script>
 /* =====================================================================
    1. DELINEAMENTO E DADOS
@@ -445,6 +445,8 @@ const SEM_REP = BLOCOS.length < 2;
    parcela", é "a média dos N treços da faixa única". `UNI` responde isso
    para todas as legendas, nos dois idiomas. */
 const EM_FAIXA = (ESTUDO.delineamento && ESTUDO.delineamento.faixa) || null;
+/* inteiramente casualizado: sem bloco na ANOVA nem no texto */
+const DIC = !EM_FAIXA && !!(ESTUDO.delineamento && ESTUDO.delineamento.dic);
 const nTrecos = pt => !EM_FAIXA ? "" : (EM_FAIXA.trecosMin === EM_FAIXA.trecosMax
   ? String(EM_FAIXA.trecosMin) : `${EM_FAIXA.trecosMin}${pt ? " a " : "–"}${EM_FAIXA.trecosMax}`);
 const UNI = {
@@ -718,7 +720,7 @@ function analiseNaData(j){
              anova:null, dms:null, letras:TRAT.map(()=>""), q:null, semTeste:"sem-repeticao",
              eficacia: m1.map((m,i)=> i===_iT0 ? null : _efic1(m, m1[_iT0])) };
   }
-  const A  = Est.anovaDBC(Y.map(l=>l.map(x=>Math.sqrt(x+0.5))));
+  const A  = Est.anovaDBC(Y.map(l=>l.map(x=>Math.sqrt(x+0.5))), {dic:DIC});
   const dm = A.semResiduo ? null : Est.dmsTukey(A.QMerro, A.r, A.k, A.glErro);
   const mY = Y.map(_md);
   return { aacpdParcela:Y, mediaAACPD:mY, mediaSeveridade:_mSEV0,
@@ -737,6 +739,7 @@ function analiseAACPD(){
     lancamentos: _lanc,
     testemunha: (TRAT.find(t=>t.testemunha)||TRAT[0]).id,
     transformacao: "sqrt",
+    dic: DIC,
     menosEhMelhor: MENOS_MELHOR   /* segue o sentido da variável, não mais cravado */
   };
   /* um bloco só: a AACPD de cada parcela e Abbott, na mesma forma, sem o teste */
@@ -902,7 +905,7 @@ const L = {
      aacpd:"AACPD", eficC:"Efic. (%)", grupo:"Tukey",
      anova:"Análise de variância — √(AACPD)", fv:"Fonte de variação", gl:"GL", sq:"SQ", qm:"QM", f:"F", p:"p",
      blocos:"Blocos", residuo:"Resíduo", total:"Total",
-     rodapeStat:(cv,dms)=>`Tukey (α = 0,05) sobre √(AACPD); médias na escala original. CV = ${cv}% · DMS = ${dms} · ${NB} blocos ao acaso`,
+     rodapeStat:(cv,dms)=>`Tukey (α = 0,05) sobre √(AACPD); médias na escala original. CV = ${cv}% · DMS = ${dms} · ${DIC ? `inteiramente casualizado, ${NB} repetições` : `${NB} blocos ao acaso`}`,
      patamar:"patamar comercial", testemNota:m=>`Testemunha: AACPD ${m} · ${MEDl.pt} final ${fmt(mSEV[iTest][ULTAV],1)}${PCT_VAR?"%":""}`,
      medias:"Médias seguidas da mesma letra não diferem entre si.",
      anovaAusente:"Análise de variância — não calculada", semRep:"uma parcela por tratamento, sem repetição",
@@ -964,7 +967,7 @@ const L = {
      aacpd:"AUDPC", eficC:"Efficacy (%)", grupo:"Tukey",
      anova:"Analysis of variance — √(AUDPC)", fv:"Source of variation", gl:"df", sq:"SS", qm:"MS", f:"F", p:"p",
      blocos:"Blocks", residuo:"Residual", total:"Total",
-     rodapeStat:(cv,dms)=>`Tukey (α = 0.05) on √(AUDPC); means on the original scale. CV = ${cv}% · HSD = ${dms} · randomised complete block, ${NB} blocks`,
+     rodapeStat:(cv,dms)=>`Tukey (α = 0.05) on √(AUDPC); means on the original scale. CV = ${cv}% · HSD = ${dms} · ${DIC ? `completely randomised, ${NB} replicates` : `randomised complete block, ${NB} blocks`}`,
      patamar:"commercial threshold", testemNota:m=>`Untreated check: AUDPC ${m} · final ${MEDl.en} ${fmt(mSEV[iTest][ULTAV],1)}${PCT_VAR?"%":""}`,
      medias:"Means followed by the same letter do not differ.",
      anovaAusente:"Analysis of variance — not computed", semRep:"one plot per treatment, unreplicated",
@@ -1197,7 +1200,8 @@ function tabela(x, y, cols, linhas, o={}){
 
 /* --- cabeçalho da prancha --- */
 function secCabecalho(x,y,w){
-  let s = txt(x, y+12, ESTUDO.codigo, {t:12,w:600,ls:1.6,c:GRAF});
+  /* o título cai no código quando o estudo não tem nome: não repete */
+  let s = (String(E().titulo||"").trim()===String(ESTUDO.codigo||"").trim()) ? "" : txt(x, y+12, ESTUDO.codigo, {t:12,w:600,ls:1.6,c:GRAF});
   s += txt(x, y+40, E().titulo, {t:21,w:600});   /* editável no painel */
   s += txt(x, y+62, [E().local, E().cultura, E().safra].filter(Boolean).join(" · "), {t:13.5,c:GRAF});
   s += rule(x, y+80, w, 1.1);
@@ -1527,7 +1531,9 @@ function secAplicacoes(x,y,w){
 /* --- tabela de resultados --- */
 function secResultados(x,y,w){
   const d = t();
-  const wAv = w*0.30/AVALIACOES.length;
+  /* larguras: as colunas de número (AACPD, eficácia, letra) cabem em pouco; a
+     sobra vai para as datas e a dose, que truncavam ("14 D…", "costal …") */
+  const wAv = w*(porData() ? 0.32 : 0.34)/AVALIACOES.length;
   /* Com a análise por data e mais de uma avaliação, a coluna "AACPD" repetiria
      exatamente a coluna da avaliação em foco — e a AACPD nem foi calculada.
      Ela sai, e a avaliação analisada ganha o marcador ● para o leitor saber a
@@ -1542,17 +1548,21 @@ function secResultados(x,y,w){
   const cols = [
     /* "Tratamento" não cabia em 6% da largura e transbordava por cima de
        "Produto comercial" — as duas saíam grudadas no cabeçalho. */
-    {t:d.trat, w:w*0.11}, {t:d.produto, w:w*(comGrupo ? 0.21 : 0.33)},
+    /* Dose em coluna própria: sem ela, T2 a T7 do mesmo produto saíam como
+       seis linhas iguais de "AGX-221 SC" e a tabela não dizia quem era quem. */
+    {t:d.trat, w:w*(semAacpd ? 0.10 : 0.09)}, {t:d.produto, w:w*((semAacpd ? 0.19 : 0.17) + (comGrupo ? 0 : (semAacpd ? 0.12 : 0.07)))},
+    {t:d.doseBase, w:w*(semAacpd ? 0.15 : 0.16)},
     /* rotMom, não "N DAA" cravado: com knockdown a 24 e 48 HAT a coluna saía
        "1 DAA" e "2 DAA", que é outra leitura e no mesmo dia sequer existe. */
     ...AVALIACOES.map((a,i)=>({t:rotMom(i) + (semAacpd && DAA.length > 1 && i===jFoco && comGrupo ? " ●" : ""), w:wAv, a:"right"})),
-    ...(semAacpd ? [] : [{t:d.aacpd, w:w*0.13, a:"right"}]),
-    {t:d.eficC, w:w*0.13, a:"right"},
-    ...(comGrupo ? [{t:d.grupo, w:w*0.12, a:"middle"}] : [])
+    ...(semAacpd ? [] : [{t:d.aacpd, w:w*0.09, a:"right"}]),
+    {t:d.eficC, w:w*(semAacpd ? 0.12 : 0.08), a:"right"},
+    ...(comGrupo ? [{t:d.grupo, w:w*(semAacpd ? 0.12 : 0.07), a:"middle"}] : [])
   ];
   const linhas = TRAT.map((tr,i)=>[
     {v:tr.id, w:600, swatch:tr.cor},
     nome(tr),
+    (tr.testemunha ? "—" : (String(tr.doseTxt || "").trim() || "—")),
     ...mSEV[i].map(v=>fmt(v,1)),
     ...(semAacpd ? [] : [fmt(mAACPD[i],1)]),
     (tr.testemunha || !Number.isFinite(EFIC[i])) ? "—" : fmtEf(EFIC[i],1),
@@ -1586,10 +1596,10 @@ function secAnova(x,y,w){
   const M = {f:FM};
   const linhas = [
     [d.trat, {v:AN.glT,...M}, {v:fmt(AN.SQtrat,2),...M}, {v:fmt(AN.QMtrat,2),...M}, {v:fmt(AN.F,2),...M,w:500}, {v:pTexto(),...M,w:500}],
-    [d.blocos, {v:AN.glB,...M}, {v:fmt(AN.SQbloco,2),...M}, {v:fmt(AN.QMbloco,2),...M}, {v:fmt(AN.Fb,2),...M}, {v:fmt(pF(AN.Fb,AN.glB,AN.glE),3),...M}],
+    DIC ? null : [d.blocos, {v:AN.glB,...M}, {v:fmt(AN.SQbloco,2),...M}, {v:fmt(AN.QMbloco,2),...M}, {v:fmt(AN.Fb,2),...M}, {v:fmt(pF(AN.Fb,AN.glB,AN.glE),3),...M}],
     [d.residuo, {v:AN.glE,...M}, {v:fmt(AN.SQerro,2),...M}, {v:fmt(AN.QMerro,2),...M}, {v:"",...M}, {v:"",...M}],
     [d.total, {v:AN.glT+AN.glB+AN.glE,...M}, {v:fmt(AN.SQT,2),...M}, {v:"",...M}, {v:"",...M}, {v:"",...M}]
-  ];
+  ].filter(Boolean);
   const tb = tabela(x,y,cols,linhas,{fs:12});
   return {svg:tb.svg, h:tb.h+8};
 }
@@ -1636,7 +1646,7 @@ function secRodape(x,y,w){
      rodapé diz o que o ensaio é */
   /* faixa: n é de FAIXAS, e os treços vão ditos como subamostras */
   s += txt(x, y+20, [EM_FAIXA ? `${d.ref}: ${pt?"uma faixa por tratamento, sem repetição":"one strip per treatment, unreplicated"}`
-                     : SEM_REP ? `${d.ref}: ${d.semRep}` : `${d.ref}: ${dl.blocos} ${d.dbc}`,
+                     : SEM_REP ? `${d.ref}: ${d.semRep}` : DIC ? `${d.ref}: ${pt ? `inteiramente casualizado, ${dl.blocos} repetições` : `completely randomised, ${dl.blocos} replicates`}` : `${d.ref}: ${dl.blocos} ${d.dbc}`,
                      dl.parcela ? `${d.parc} ${dl.parcela}` : null,
                      EM_FAIXA ? `n = ${AN.N} ${pt?"faixas":"strips"} · ${nTrecos(pt)} ${pt?"treços (subamostras) por faixa":"subsamples per strip"}`
                            : `n = ${AN.N} ${pt?"parcelas":"plots"}`,
@@ -2147,6 +2157,8 @@ function secEstatistica(x, y, w){
         : SEM_REP
           ? (pt ? `Uma parcela por tratamento · ${AN.k} tratamentos · N = ${AN.N}`
                 : `One plot per treatment · ${AN.k} treatments · N = ${AN.N}`)
+          : DIC ? (pt ? `Inteiramente casualizado · ${AN.k} tratamentos · ${AN.r} repetições · N = ${AN.N}`
+                      : `Completely randomised · ${AN.k} treatments · ${AN.r} replicates · N = ${AN.N}`)
           : (pt ? `Blocos ao acaso · ${AN.k} tratamentos · ${AN.r} blocos · N = ${AN.N}`
                 : `Randomised complete blocks · ${AN.k} treatments · ${AN.r} blocks · N = ${AN.N}`));
   linha(MEDIDA ? (pt ? "Testemunha (referência)" : "Untreated check (reference)")
@@ -2951,8 +2963,14 @@ function slideXml(png_cx, png_cy, meta){
   if(meta.titulo){ sp += _texto(6,"Titulo", esq, y, larg, 0.6, [{t:meta.titulo, tam:32, negrito:true, cor:"3F3F3F"}]); y += 0.75; }
   if(meta.subtitulo){ sp += _texto(7,"Subtitulo", esq, y, larg, 0.35, [{t:meta.subtitulo, tam:15, negrito:true, cor:"C86A08"}]); y += 0.5; }
 
+  /* O rodapé de datas de um estudo longo (7 aplicações, 8 avaliações) quebra em
+     duas ou três linhas e caía por cima da linha de baixo. A altura dele é
+     estimada (~118 caracteres por linha a 11 pt nesta largura) e a figura
+     cede o espaço. */
+  const _linhasR2 = meta.rodape2 ? Math.max(1, Math.ceil(String(meta.rodape2).length / 118)) : 0;
+  const _rodapeA = (meta.rodape1 ? 0.26 : 0) + _linhasR2 * 0.21 + (meta.rodape2 ? 0.09 : 0) + (meta.confidencial ? 0.3 : 0);
   /* a imagem cabe na área livre mantendo a proporção */
-  const topo = y + 0.1, dispA = 4.55, dispL = larg;
+  const topo = y + 0.1, dispA = Math.min(4.55, A - 0.2 - _rodapeA - 0.12 - topo), dispL = larg;
   let iw = dispL, ih = iw * png_cy / png_cx;
   if(ih > dispA){ ih = dispA; iw = ih * png_cx / png_cy; }
   sp += _imagem(8, esq + (dispL - iw)/2, topo, iw, ih);
@@ -2964,7 +2982,7 @@ function slideXml(png_cx, png_cy, meta){
       [Array.isArray(meta.rodape1) ? {runs:meta.rodape1, tam:11, cor:"595959"} : {t:meta.rodape1, tam:11, cor:"595959"}]);
     yr += 0.26;
   }
-  if(meta.rodape2){ sp += _texto(10,"Rodape2", esq, yr, larg, 0.3, [{t:meta.rodape2, tam:11, cor:"595959"}]); yr += 0.3; }
+  if(meta.rodape2){ sp += _texto(10,"Rodape2", esq, yr, larg, 0.21*_linhasR2, [{t:meta.rodape2, tam:11, cor:"595959"}]); yr += 0.21*_linhasR2 + 0.09; }
   if(meta.confidencial)
     sp += _texto(11,"Conf", esq, yr, larg, 0.3, [{t:meta.confidencial, tam:11, cor:"7F7F7F", esp:300, algn:"ctr"}]);
 
@@ -3529,7 +3547,7 @@ document.getElementById("btn-pptx").addEventListener("click", ()=>{
           rodape2: [ apl.length ? (estado.idioma==="pt"?"Aplicações: ":"Applications: ")+apl.join(" · ") : null,
                      avl.length ? (estado.idioma==="pt"?"Avaliações: ":"Assessments: ")+avl.join(" · ") : null
                    ].filter(Boolean).join("   |   "),
-          confidencial: "CONFIDENTIAL INFORMATION"
+          confidencial: estado.idioma==="pt" ? "INFORMAÇÃO CONFIDENCIAL" : "CONFIDENTIAL INFORMATION"
         };
         baixar(zipar(partesPptx(bytes, c.width, c.height, meta)), arq("pptx"));
         avisar("Slide 16:9 baixado — sem logo, para você colar na apresentação");

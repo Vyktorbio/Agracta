@@ -84,7 +84,7 @@ ok(ctx._calcVolumesPorTratamento(semVol, 0) === false, 'um pulverizado sem volum
 ok(ctx._calcVolumesPorTratamento(semVol, 150) === true, 'com volume do protocolo, completo');
 ok(ctx.calcConfigCompleta({ parcelaComprimento: 5, parcelaLargura: 3, volumeCaldaLHa: 0, volumesPorTratamento: true }) === true, 'parcela + volumes por tratamento = completa');
 ok(ctx.calcConfigCompleta({ parcelaComprimento: 5, parcelaLargura: 3, volumeCaldaLHa: 0 }) === false, 'sem volume nenhum continua incompleta');
-ok(/volumesPorTratamento:_calcVolumesPorTratamento\(study, pv\)/.test(app), 'calcConfigDoEstudo declara os volumes por tratamento');
+ok(/volumesPorTratamento:\(typeof _calcVolumesPorTratamento==='function'\?_calcVolumesPorTratamento\(study, pv\)/.test(app), 'calcConfigDoEstudo declara os volumes por tratamento');
 ok(/Nos tratamentos de drone ela fica pendente até a configuração de voo ser conferida/.test(app), 'a aplicação avisa da pendência do drone');
 
 console.log('Protocolo: completo não é aprovado');
