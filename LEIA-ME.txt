@@ -1,3 +1,16 @@
+AGRACTA — HOJE E AGENDA NUMA TELA SO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- A barra de baixo tem um botao a menos: Mapa, Resultados, Agenda, Buscar, Menu. O botao Agenda abre no Hoje e leva o selo do dia.
+- A tela Agenda tem as abas Hoje, Calendario e Lista, com o mesmo titulo, data e botao de fechar. Tocar num dia da semana (ou no "Proximo") abre o Calendario nesse dia. Tocar de novo no botao Agenda fecha a tela.
+- Calendario e Lista agora ocupam a tela inteira, como Hoje e Resultados: acabou a janela que subia de baixo com o mapa e o "Clima indisponivel" aparecendo por tras.
+- Lista sem maiusculas: "Proximos 3 dias", "Avaliacao 4 · 16/12/2026"; a cor fica so no prazo.
+- "Limpar lembretes" dizia o mesmo nome com numeros diferentes (1 no Hoje, 7 na Agenda) porque um limpa 3 dias e o outro 30. Agora o botao diz quantos dias: "dos proximos 3 dias" e "dos proximos 30 dias".
+- Saiu o botao "Ver o mes na agenda", que virou a aba Calendario.
+
+VERIFICADO
+- No navegador (celular): barra com 5 botoes, as tres abas, Resultados fecha a Agenda e vice-versa; tests/test_agenda_tela.js (agora com as abas) e suite completa.
+
 AGRACTA — RESULTADOS NO VISUAL NOVO (CANDIDATA)     13/12/2026
 
 O QUE MUDOU

@@ -24,7 +24,7 @@ ok(/Notas de campo pedindo aplicação/.test(app),'nota "Aplicar tratamento" vir
 const npa=new Function('NOTAS_CAMPO','ensureNotas','_delNotas',app.match(/function _notasPedindoAcao\(\)\{[\s\S]*?\n\}/)[0]+';return _notasPedindoAcao;')(
   [{id:'a',recomendacao:'aplicar'},{id:'b',recomendacao:'aplicar',resolvido:true},{id:'c',recomendacao:'monitorar'},{id:'d',recomendacao:'aplicar'}],function(){}, {d:1});
 ok(npa().map(x=>x.id).join()==='a','só as abertas, não excluídas, que pedem aplicação');
-ok(/try\{ if\(typeof _map!=='undefined'&&_map\) _map\.closePopup\(\); \}catch\(e\)\{\}\n  renderToday\(\);/.test(app),'popup da nota fecha ao abrir o Hoje');
+ok(/function openToday\(\)\{[\s\S]{0,200}_map\.closePopup\(\);[\s\S]{0,300}renderToday\(\);/.test(app),'popup da nota fecha ao abrir o Hoje');
 
 /* #9 #10 #11 croqui */
 const cq=rd('croqui.html');

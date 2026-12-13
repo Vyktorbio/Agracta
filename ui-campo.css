@@ -628,11 +628,6 @@ html:not(.light) .top-bar{
 
 .hj-rodape{display:flex;flex-direction:column;gap:10px;margin-top:22px;padding-top:14px;border-top:1px solid var(--gp-line,#dedee2)}
 .hj-rodape .ag-acoes{margin:0}
-.hj-agenda{
-  width:100%;cursor:pointer;padding:12px;border-radius:14px;background:transparent;
-  border:1px solid var(--gp-line-2,#c3c5ca);font:600 13px var(--ag-font,system-ui);color:var(--gp-text,#202124)
-}
-.hj-agenda:hover{background:var(--gp-s2,#f7f7f8)}
 @media(prefers-reduced-motion:reduce){.agc-dia,.hj-dia{transition:none!important}}
 /* O selo de "sessão local" fica por cima do pé da agenda no celular, e com o
    calendário a agenda passou a ocupar a tela inteira: o último botão morava
@@ -675,3 +670,18 @@ html.light .ag-dw-x::after{background:rgba(15,25,19,.04);border-color:rgba(15,25
 .calc-box .calc-x{position:relative;background:none!important;border:none!important;color:var(--gp-text-3,#9aa49e)!important;font-size:1.15rem!important;display:inline-flex;align-items:center;justify-content:center}
 .calc-box .calc-x::after{content:'';position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;border:1px solid var(--gp-line,#26302a);background:rgba(255,255,255,.05);pointer-events:none}
 html.light .calc-box .calc-x::after{background:rgba(15,25,19,.04);border-color:rgba(15,25,19,.12)}
+
+/* HOJE E AGENDA NUMA TELA SÓ. O calendário e a lista moram dentro da tela do
+   Hoje (#todayOvl), com o mesmo cabeçalho e as abas Hoje · Calendário · Lista.
+   O #agendaPanel deixa de ser a janela que subia de baixo (com o mapa e o
+   "Clima indisponível" aparecendo por trás) e vira o corpo da tela cheia. */
+html body #todayOvl #agendaPanel{
+  position:static!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+  width:auto!important;max-width:640px!important;max-height:none!important;margin:0 auto!important;
+  padding:14px 14px 80px!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  overflow:visible!important;z-index:auto!important;animation:none!important
+}
+#todayOvl #agendaPanel:not(.open){display:none!important}
+#todayOvl.ag-quadro #todayPnl{display:none}
+.ag-cabeca .ag-modo{margin:14px 0 0}
