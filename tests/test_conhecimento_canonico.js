@@ -66,7 +66,7 @@ ok(c.grupos.length === 0 && c.fora === 4, 'avaliação invalidada sai, e a conta
 /* tela */
 w.abrirConhecimento();
 const aba = w.document.querySelector('[data-aba="entre"]');
-ok(aba && aba.textContent === 'Entre estudos', 'aba registrada no Conhecimento');
+ok(aba && aba.textContent === 'Comparar', 'aba registrada em Resultados');
 aba.click();
 (async () => {
   await new Promise(r => setTimeout(r, 30));
