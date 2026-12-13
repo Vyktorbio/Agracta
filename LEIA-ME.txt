@@ -6,6 +6,7 @@ O QUE MUDOU
 - Cartao da triagem forense com as cores do tema (era branco no tema escuro).
 - Ficha: "Protocolo · Aprovado · vN" ou "Completo · nao aprovado", no lugar de "Conferido".
 - Bancada: a data do tratamento gravada no estudo conta como a aplicacao (a proxima acao pedia avaliacao antes da aplicacao). A ficha diz "Tratamento" no laboratorio. O cartao da folha de graficos diz "N leituras · curva no tempo" (nao "AACPD").
+- Versao 453 (a 452 do PR 270 pode ja estar no ar).
 - p muito pequeno sai "p<0,001" (antes "p=<0,001").
 - Folha de graficos e slides:
   - drone e costal distinguiveis no grafico e na tabela ("0,5 L/ha · drone", "0,5 L/ha · costal CO2");
