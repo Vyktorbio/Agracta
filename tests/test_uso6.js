@@ -53,4 +53,13 @@ assert.match(app,/início previsto /);
 /* 8. Painel das notas: título claro sobre o painel sempre escuro (não var(--text)). */
 assert.match(app,/\.croqui-title\{[^}]*color:#e8efe9/);
 
+/* 9. Resultados: cartão de atrasados legível no escuro, selo sem quebra, laboratório sem "· data" solto. */
+{const ic=fs.readFileSync('integracoes.css','utf8'),ij=fs.readFileSync('integracoes.js','utf8');
+ assert.match(ic,/html:not\(\.light\) \.con-overlay \.con-resumo>div\.alerta\{/);
+ assert.match(ic,/\.con-selo\{[^}]*white-space:nowrap/);
+ assert.match(ij,/\[rotulo\(x\.s\.ambiente==='laboratorio'\?\(x\.s\.labTipo\|\|'Laboratório'\):x\.s\.cultura\),dataBR\(x\.av\.data\)\]\.filter\(Boolean\)/);
+ /* 10. Ficha: um botão de protocolo e sem "Próxima atividade" repetindo a próxima ação. */
+ assert.match(app,/if\(ne && !_fin && !_studyWorkflowHtml\.mostrouEvento\)/);
+ assert.match(fs.readFileSync('protocolo-menu.js','utf8'),/nb\.textContent = 'Protocolo';[\s\S]{0,300}b\.style\.setProperty\('display', 'none', 'important'\)/);}
+
 console.log('Uso 6: toques, Esc, avisos no app, busca de endereço, acentos, armazenamento, abas e início real OK.');

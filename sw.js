@@ -23,7 +23,7 @@ var ASSETS = [
   './campo-3d.js?v=21', './campo-3d.css?v=12', './campo-3d-exportar.js?v=6', './vendor/mp4-muxer.js?v=1', './campo-3d-realista.js?v=5', './vendor/three-agracta.min.js?v=1',
   './vendor/drone-core.js?v=2', './calculadora-drone.js?v=5',
   './', './index.html',
-  './integracoes.css?v=10', './integracoes.js?v=32', './integracoes-fontes.js?v=5',
+  './integracoes.css?v=11', './integracoes.js?v=33', './integracoes-fontes.js?v=5',
   './vendor/avaliacao-core.js?v=5', './vendor/pendencias-core.js?v=3', './vendor/agenda-core.js?v=3', './vendor/conhecimento-core.js?v=4', './vendor/mascara-core.js?v=5', './vendor/croqui-campo-core.js?v=4', './vendor/fontes-core.js?v=1',
  
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão

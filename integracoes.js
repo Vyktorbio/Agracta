@@ -371,7 +371,7 @@ function _unNome(v,tipo){
       return '<h3>'+titulo+'</h3>'+(grupo.length?'<ul class="con-agenda">'+grupo.slice(0,8).map(function(x){
         var quando=x.dias<0?'atrasada '+Math.abs(x.dias)+' d':x.dias===0?'hoje':'em '+x.dias+' d';
         return '<li'+(x.dias<0?' class="atrasada"':'')+'>'+bot('avaliacao',
-          '<b>'+e(rotulo(x.s.codigo)||x.s.sid)+'</b><span>'+e(rotulo(x.s.cultura))+' · '+dataBR(x.av.data)+'</span>',
+          '<b>'+e(rotulo(x.s.codigo)||x.s.sid)+'</b><span>'+e([rotulo(x.s.ambiente==='laboratorio'?(x.s.labTipo||'Laboratório'):x.s.cultura),dataBR(x.av.data)].filter(Boolean).join(' · '))+'</span>',
           'data-key="'+e(x.s.key)+'" data-av="'+e(x.av.id)+'"','link')+'<em>'+e(quando)+'</em></li>';
       }).join('')+'</ul>'+(grupo.length>8?'<p class="con-note">e mais '+(grupo.length-8)+' '+restante+'</p>':''):
       '<p class="con-note">'+nenhuma+'</p>');

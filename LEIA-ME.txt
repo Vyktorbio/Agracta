@@ -7,6 +7,7 @@ O QUE MUDOU
 - Ficha do estudo: um botao "Protocolo" no lugar de "Protocolo (tudo)" + "Protocolo: avaliacoes e controles" (o segundo ja esta dentro do primeiro).
 - Ficha do estudo: "Proxima acao · Avaliacao" e logo abaixo "Proxima atividade · Avaliacao" com a mesma data. Fica so a primeira.
 - Menu do protocolo: "Nao aprovado" no lugar de "Rascunho" (a ficha diz Protocolo conferido); no laboratorio nao pede mais tamanho de parcela; sem o paragrafo de explicacao no topo.
+- Resultados no tema escuro: o cartao "Com avaliacao atrasada" tinha fundo rosa-claro com o texto claro quase invisivel. O selo "Em execucao" quebrava em duas linhas nos cartoes de laboratorio. Em "Proximas avaliacoes", estudo de laboratorio aparecia como "· 13/12/2026"; agora "Fitopatologia · 13/12/2026".
 
 VERIFICADO
 - No navegador (celular e computador): catalogo (busca, filtros, barra de baixo), novo estudo cancelado e salvo a partir do catalogo, ficha de campo e de laboratorio, menu do protocolo. Suite completa.
