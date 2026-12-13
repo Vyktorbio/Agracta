@@ -2,7 +2,7 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v440';
+var CACHE = 'agracta-app-v441';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
   './runtime-status.js?v=5',
@@ -23,7 +23,7 @@ var ASSETS = [
   './campo-3d.js?v=19', './campo-3d.css?v=11', './campo-3d-exportar.js?v=6', './vendor/mp4-muxer.js?v=1', './campo-3d-realista.js?v=5', './vendor/three-agracta.min.js?v=1',
   './vendor/drone-core.js?v=2', './calculadora-drone.js?v=5',
   './', './index.html',
-  './integracoes.css?v=8', './integracoes.js?v=26', './integracoes-fontes.js?v=5',
+  './integracoes.css?v=9', './integracoes.js?v=27', './integracoes-fontes.js?v=5',
   './vendor/avaliacao-core.js?v=5', './vendor/pendencias-core.js?v=2', './vendor/agenda-core.js?v=3', './vendor/conhecimento-core.js?v=4', './vendor/mascara-core.js?v=5', './vendor/croqui-campo-core.js?v=4', './vendor/fontes-core.js?v=1',
  
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
@@ -31,7 +31,7 @@ var ASSETS = [
   './styles.css?v=57', './theme-2026.css?v=18', './ui-campo.css?v=22', './app.js?v=280',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=6',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './eventos-app.js?v=7', './trilha-formal.js?v=7',
-  './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=4',
+  './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=5',
   './vendor/leaflet.js', './vendor/leaflet.css',
   './vendor/leaflet-rotate.js',
   './vendor/Leaflet.ImageOverlay.Rotated.js',

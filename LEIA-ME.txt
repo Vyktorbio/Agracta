@@ -1,3 +1,15 @@
+AGRACTA — RESULTADOS NO VISUAL NOVO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Resultados: titulo e botao de fechar iguais aos de Hoje e Agenda; abas em controle segmentado (Estudos, Produtos, Alvos, Projetos, Comparar, Consultas). Abre em Estudos.
+- Consultas reune Fontes oficiais, Bioinsumos e ZARC / Agritec numa segunda linha de abas.
+- "Entre estudos" virou "Comparar".
+- No celular a barra de baixo continua visivel com Resultados aberto; tocar em Hoje, Agenda, Buscar ou Mapa fecha Resultados, e abrir Resultados fecha Hoje.
+- Cartoes de fontes sem espaco sobrando em cima, links na cor do texto e botao de arquivo no estilo do app.
+
+VERIFICADO
+- Todas as abas abertas no navegador (celular); navegacao entre Resultados, Hoje e Agenda; suite completa.
+
 AGRACTA — PRANCHA E RELATORIO COM TEXTOS CURTOS (CANDIDATA)     13/12/2026
 
 O QUE MUDOU
