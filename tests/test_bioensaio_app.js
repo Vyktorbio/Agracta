@@ -182,7 +182,7 @@ run(F,"_bioAutoCache['QF|SF']={sig:'x',results:{'d7|Diâmetro da colônia (mm)':
   "doses_efetivas_absolutas:[{nivel:50,dose:1.4,ic_inf:0.9,ic_sup:2.1,extrapolado:false}],curva:[{dose:0.05,ajustado:80},{dose:1,ajustado:45},{dose:200,ajustado:1}],unidade:'ppm'}}}};");
 hp=run(F,"bioensaioPainelHtml('QF','SF',data.QF.estudos[0])");
 ck(/CE50 = 1,4 ppm/.test(hp),'CE50 absoluta do motor: 1,4 ppm');
-ck(/moderadamente fungitóxico \(Edgington et al\., 1971\)/.test(hp),'classe de Edgington: 1,4 µg/mL = moderadamente fungitóxico');
+ck(/moderadamente fungitóxico/.test(hp),'classe de Edgington: 1,4 µg/mL = moderadamente fungitóxico');
 ck(/EDGINGTON, L\. V\./.test(hp),'Edgington et al. (1971) entra nas referências');
 var card=run(F,"_bioestatCurvaContinuaHtml({doses_efetivas:[{nivel:50,dose:1.3,ic_inf:1,ic_sup:1.7}],doses_efetivas_absolutas:[{nivel:50,dose:1.4,ic_inf:0.9,ic_sup:2.1}],parametros:{patamar_dose_zero_d:83,patamar_dose_alta_c:1,inclinacao_b:1.1},unidade:'ppm',r2:0.99},function(x,d){ return String(x); })");
 ck(/CE50 \(vs testemunha\)/.test(card) && /moderadamente fungitóxico/.test(card),'cartão da estatística mostra a curva contínua e a CE50');

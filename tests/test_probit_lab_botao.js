@@ -45,7 +45,7 @@ const html = fs.readFileSync('probit.html', 'utf8');
 assert.match(html, /Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'/, 'probit.html com a CSP estrita das páginas isoladas');
 assert.doesNotMatch(html, /<script>|<style>|\sstyle="/, 'sem script, estilo nem atributo style inline no HTML');
 assert.match(html, /src="vendor\/probit-core\.js\?v=\d+"/, 'carrega o motor');
-assert.match(html, /src="probit\.js\?v=2"/, 'carrega a tela');
+assert.match(html, /src="probit\.js\?v=\d+"/, 'carrega a tela');
 const js = fs.readFileSync('probit.js', 'utf8');
 assert.doesNotMatch(js, /style="|\.style\.|style=\\"/, 'a tela não pinta estilo inline (a CSP o bloquearia): cor de série é classe');
 assert.doesNotMatch(js, /fill="var\(|stroke="var\(/, 'nem var() em atributo de SVG');

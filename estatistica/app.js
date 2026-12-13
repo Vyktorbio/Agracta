@@ -2914,7 +2914,7 @@ function renderDose(out, a){
       `<dt>Modelo</dt><dd>${c.tipo_analise} ${chip("ligação: "+c.link,"chip-info")}</dd>`+
       `<dt>Inclinação (slope)</dt><dd>${fmt(c.slope,3)} ± ${fmt(c.slope_se,3)}</dd>`+
       `<dt>χ² aderência</dt><dd>${fmt(c.qui_quadrado,2)} (gl=${c.gl}) ${p_chip(c.p_qui_quadrado)}</dd>`+
-      `<dt>Heterogeneidade (h)</dt><dd>${fmt(c.heterogeneidade_h,2)} ${c.heterogeneo?chip("χ²/GL &gt; 1 → IC por t e h (PoloPlus)","chip-alerta"):chip("χ²/GL ≤ 1: sem correção","chip-ok")}</dd>`+
+      `<dt>Heterogeneidade (h)</dt><dd>${fmt(c.heterogeneidade_h,2)} ${c.heterogeneo?chip("heterogênea: intervalos alargados","chip-alerta"):chip("sem heterogeneidade","chip-ok")}</dd>`+
       respostaNaturalDose(c)+
       `</div>`;
     const colDose = "Dose" + (uni ? ` (${uni})` : "");
@@ -2925,7 +2925,7 @@ function renderDose(out, a){
       h += `<tr><td>CL/DL${Math.round(dl.p*100)}</td><td><b>${fmt(dl.dose,3)}${sufUni}</b></td><td>${fmt(dl.ic_inf,3)}</td><td>${fmt(dl.ic_sup,3)}</td>${gTxt}</tr>`;
     });
     h += `</tbody></table></div>`;
-    if(temG) h += `<p class="dica">g de Fieller: quanto menor, mais preciso o intervalo; a partir de 0,5 ele fica largo demais para ser útil (Finney, 1971).</p>`;
+    if(temG) h += `<p class="dica">g: quanto menor, mais preciso o intervalo; acima de 0,5 ele deixa de ser útil.</p>`;
     if(Array.isArray(c.tabela_doses) && c.tabela_doses.length){
       h += `<div class="tab-rolavel"><table><thead><tr><th>Dose</th><th>n</th><th>Respostas</th><th>Observado</th><th>Esperado</th><th>Resíduo</th></tr></thead><tbody>`;
       c.tabela_doses.forEach(t=>{
@@ -2937,7 +2937,7 @@ function renderDose(out, a){
       h += `</tbody></table></div><p class="dica">Observado × esperado pelo modelo, dose a dose. Resíduo acima de 2 em módulo aponta a dose que o modelo descreve mal.</p>`;
     }
     if(Array.isArray(c.referencias) && c.referencias.length) h += `<p class="dica">Método: ${esc(c.referencias.join('; '))}.</p>`;
-    if(c.modelo_natural_mle) h += `<p class="dica">Modelo com mortalidade natural estimada (Finney): C=${fmt(c.modelo_natural_mle.C*100,1)}%.</p>`;
+    if(c.modelo_natural_mle) h += `<p class="dica">Mortalidade natural estimada: C=${fmt(c.modelo_natural_mle.C*100,1)}%.</p>`;
     const b = secao(titulo, h);
     const cv = el("canvas"); cv.width=600; cv.height=320; b.appendChild(cv);
     out.appendChild(b);
@@ -2989,7 +2989,7 @@ function renderComparacaoCurvas(out, comp, uni){
          (tem90?`<td>${fmt(r.lc90,3)}${sufUni}</td><td>${r.rr90!=null?'<b>'+fmt(r.rr90,2)+'×</b>'+sig90:'—'}</td>`+
                 `<td>${r.referencia||r.rr90==null?"—":fmt(r.ic90_inf,2)+" – "+fmt(r.ic90_sup,2)}</td>`:'')+`</tr>`;
   });
-  h += `</tbody></table></div><p class="dica">Teste de razão de doses letais (Robertson &amp; Preisler, 1992): a razão é significativa quando o IC não inclui 1 (Wheeler et al., 2006). Vale mesmo com inclinações diferentes — por isso RR90 também aparece.</p>`;
+  h += `</tbody></table></div><p class="dica">As doses diferem quando o intervalo da razão não inclui 1.</p>`;
   out.appendChild(secao("Comparação de potência / resistência", h));
 }
 
@@ -3222,7 +3222,7 @@ function renderCurvaDose(out,a){
          `<td>${q.ic_inf!=null?fmt(q.ic_inf,4)+' a '+fmt(q.ic_sup,4):(q.motivo?esc(q.motivo):'—')}</td>`+
          `<td>${q.extrapolado?chip('fora do testado','chip-alerta'):''}</td></tr>`;
     });
-    h+='</tbody></table></div><p class="dica">CE absoluta: a dose que reduz a resposta a (100 − nível)% da testemunha — a CE50 da fitopatologia (Edgington et al., 1971). Só coincide com a DE50 (e) quando o patamar de dose alta é zero.</p>';
+    h+='</tbody></table></div><p class="dica">CE absoluta: a dose que reduz a resposta a (100 − nível)% da testemunha. Só coincide com a DE50 quando a resposta nas doses altas chega a zero.</p>';
   }
   const bloco=secao('Doses efetivas',h);
   if(a.curva?.length){

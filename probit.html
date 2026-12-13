@@ -2,18 +2,18 @@
 </head><body>
 <div class="wrap">
   <header class="top">
-    <h1>Análise probit</h1>
-    <p>Curva dose-resposta de bioensaio de laboratório · metodologia de Robertson et al. (2007), a mesma do PoloPlus</p>
+    <h1>Probit e logit</h1>
+    <p>Curva dose-resposta e doses letais do bioensaio</p>
   </header>
   <div class="grid">
     <aside class="side">
       <section class="panel">
         <label class="lbl" for="data">Dados</label>
         <textarea id="data" spellcheck="false" aria-describedby="data-hint"></textarea>
-        <p class="hint" id="data-hint">Formato do PoloPlus: <code>=</code> título, <code>*</code> abre cada preparação (população, produto, lote), depois uma linha por dose com <code>dose n r</code> — dose, testados, mortos. Dose 0 é a testemunha. Aceita vírgula decimal e o arquivo .txt do PoloPlus.</p>
+        <p class="hint" id="data-hint">Uma linha por dose: <code>dose testados mortos</code>. Dose 0 é a testemunha. Para comparar populações ou produtos, comece cada grupo com <code>*nome</code>.</p>
         <div class="row">
           <label class="file">Abrir .txt <input type="file" id="file" accept=".txt,.csv,.dat,text/plain"></label>
-          <button class="btn" id="sample" type="button">Exemplo do livro</button>
+          <button class="btn" id="sample" type="button">Exemplo</button>
         </div>
       </section>
       <section class="panel">
@@ -29,13 +29,13 @@
             <label class="lbl" for="lds">Doses letais a estimar (%)</label>
             <input type="text" id="lds" value="10 50 90" inputmode="decimal" autocomplete="off">
           </div>
-          <label class="chk full"><input type="checkbox" id="natural" checked><span>Resposta natural como parâmetro<small>Estimada junto com a curva quando a testemunha tem mortos</small></span></label>
-          <label class="chk full"><input type="checkbox" id="logdose" checked><span>Converter doses para log₁₀ (padrão)</span></label>
-          <label class="chk full"><input type="checkbox" id="p9"><span>Também estimar o probit 9 (99,9968%)</span></label>
-          <label class="chk full"><input type="checkbox" id="het" checked><span>Corrigir limites pela heterogeneidade quando χ²/GL &gt; 1</span></label>
+          <label class="chk full"><input type="checkbox" id="natural" checked><span>Descontar a mortalidade da testemunha</span></label>
+          <label class="chk full"><input type="checkbox" id="logdose" checked><span>Dose em escala log</span></label>
+          <label class="chk full"><input type="checkbox" id="p9"><span>Incluir a DL99,9968 (probit 9)</span></label>
+          <label class="chk full"><input type="checkbox" id="het" checked><span>Alargar os limites quando os dados variam mais que o esperado</span></label>
           <div>
             <label class="lbl" for="ratioz">Limites das razões</label>
-            <select id="ratioz"><option value="2" selected>±2 EP (PoloPlus)</option><option value="1.96">±1,96 EP</option></select>
+            <select id="ratioz"><option value="2" selected>±2 EP</option><option value="1.96">±1,96 EP</option></select>
           </div>
           <div>
             <label class="lbl" for="ref">Referência</label>
@@ -63,5 +63,5 @@
   </div>
 </div>
 <script src="vendor/probit-core.js?v=2"></script>
-<script src="probit.js?v=2"></script>
+<script src="probit.js?v=3"></script>
 </body></html>

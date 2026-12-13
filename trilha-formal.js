@@ -59,8 +59,7 @@
     confl.forEach(function (c) { confIds[c.evento.id] = c; });
     var h = '<div class="sd-section-title">Trilha formal</div>';
     if (!eventos.length) {
-      return h + '<div class="sd-empty" style="color:var(--text-3,#8aa88a)">Nenhum evento formal ainda. ' +
-        'Finalizar, reabrir, aprovar ou emendar o protocolo e corrigir uma avaliação assinada passam a aparecer aqui.</div>';
+      return h + '<div class="sd-empty" style="color:var(--text-3,#8aa88a)">Nenhum evento formal ainda.</div>';
     }
     if (verif.ok) {
       h += '<div data-selo="ok" style="border:1px solid var(--ag-ok-line,#2f6b47);background:rgba(55,214,132,.08);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px">' +
