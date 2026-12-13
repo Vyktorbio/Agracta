@@ -62,4 +62,12 @@ assert.match(app,/\.croqui-title\{[^}]*color:#e8efe9/);
  assert.match(app,/if\(ne && !_fin && !_studyWorkflowHtml\.mostrouEvento\)/);
  assert.match(fs.readFileSync('protocolo-menu.js','utf8'),/nb\.textContent = 'Protocolo';[\s\S]{0,300}b\.style\.setProperty\('display', 'none', 'important'\)/);}
 
+/* 11. Mapa: um carregador AMD na página não impede o Leaflet de criar L (v451 não abria no iPhone). */
+{const ix=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
+ const i=ix.indexOf("w.define=undefined"),j=ix.indexOf('vendor/leaflet.js?v=2'),k=ix.indexOf('Leaflet.ImageOverlay.Rotated.js?v=2'),r=ix.indexOf('w.define=w.__agAmd');
+ assert.ok(i>0&&i<j&&j<k&&k<r,'define escondido só durante o Leaflet');
+ assert.match(ix,/agracta-leaflet-recarga/);
+ ['vendor/leaflet.js?v=2','vendor/leaflet-rotate.js?v=2','vendor/Leaflet.ImageOverlay.Rotated.js?v=2'].forEach(f=>assert.ok(sw.includes("'./"+f+"'"),f));
+ assert.match(fs.readFileSync('vendor/Leaflet.ImageOverlay.Rotated.js','utf8'),/if \(typeof L !== 'undefined'\) \{/);}
+
 console.log('Uso 6: toques, Esc, avisos no app, busca de endereço, acentos, armazenamento, abas e início real OK.');

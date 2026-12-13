@@ -139,9 +139,19 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 </div>
 </div>
 
-<script src="vendor/leaflet.js"></script>
-<script src="vendor/leaflet-rotate.js"></script>
-<script src="vendor/Leaflet.ImageOverlay.Rotated.js"></script>
+<!-- MAPA. Com um carregador AMD na página (extensão do navegador, por exemplo), o
+     Leaflet se registra nele e não cria window.L: o app não abria ("Can't find
+     variable: L"). O define fica escondido só enquanto os três carregam. -->
+<script>(function(w){if(typeof w.define==='function'&&w.define.amd){w.__agAmd=w.define;w.define=undefined;}})(window);</script>
+<script src="vendor/leaflet.js?v=2"></script>
+<script src="vendor/leaflet-rotate.js?v=2"></script>
+<script src="vendor/Leaflet.ImageOverlay.Rotated.js?v=2"></script>
+<!-- Sem L mesmo assim (cópia guardada estragada): limpa o cache do app e recarrega uma vez. -->
+<script>(function(w){if(w.__agAmd){w.define=w.__agAmd;try{delete w.__agAmd;}catch(e){w.__agAmd=undefined;}}
+var K='agracta-leaflet-recarga';try{if(w.L){w.sessionStorage.removeItem(K);return;}if(w.sessionStorage.getItem(K))return;w.sessionStorage.setItem(K,'1');}catch(e){return;}
+var fim=function(){w.location.reload();};
+if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return /^agracta-app-v/.test(k);}).map(function(k){return w.caches.delete(k);}));}).then(fim,fim);else fim();
+})(window);</script>
 <script src="vendor/quadras-default.js?v=2"></script>
 <script src="vendor/biocalc-campo-core.js?v=9"></script>
 <script src="vendor/aplicacao-core.js?v=2"></script>

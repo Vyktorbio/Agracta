@@ -1,6 +1,7 @@
 AGRACTA — CATALOGO E FICHA DO ESTUDO EM USO (CANDIDATA)     13/12/2026
 
 O QUE MUDOU
+- URGENTE: a 451 nao abria em alguns aparelhos ("ReferenceError: Can't find variable: L" em Leaflet.ImageOverlay.Rotated.js). Com um carregador AMD na pagina (extensao do navegador, por exemplo), o Leaflet se registra nele e nao cria o mapa. Agora o define fica escondido enquanto o mapa carrega; os tres arquivos do mapa tem versao nova (a copia guardada antiga nao e mais usada); e, se ainda assim faltar o mapa, o app limpa o proprio cache e recarrega uma vez.
 - Catalogo Estudos, Nematologia: o estudo com amostras entregues aparecia "Planejado · Sem avaliacoes". Agora anda pelas amostras ("Em andamento · 1 de 4 amostras entregues").
 - Catalogo: "Novo estudo" aberto pelo catalogo volta ao catalogo (com a busca e os filtros) ao cancelar; ao salvar, a ficha nova abre com "‹ Estudos". Antes caia no mapa vazio. O formulario se chama "Novo estudo", como o botao.
 - Ficha do estudo no computador: o codigo quebrava em duas linhas espremido pelos botoes. Agora fica numa linha e os botoes descem.
