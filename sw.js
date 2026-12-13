@@ -30,7 +30,7 @@ var ASSETS = [
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
   './styles.css?v=57', './theme-2026.css?v=18', './ui-campo.css?v=22', './app.js?v=279',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=5',
-  './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './eventos-app.js?v=7', './trilha-formal.js?v=5',
+  './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './eventos-app.js?v=7', './trilha-formal.js?v=6',
   './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=3',
   './vendor/leaflet.js', './vendor/leaflet.css',
   './vendor/leaflet-rotate.js',
@@ -45,9 +45,9 @@ var ASSETS = [
   './fontes/plex.css?v=1', './fontes/IBMPlexSans.woff2', './fontes/IBMPlexSansCondensed-400.woff2', './fontes/IBMPlexSansCondensed-500.woff2', './fontes/IBMPlexSansCondensed-600.woff2',
   './fontes/IBMPlexSerif-400.woff2', './fontes/IBMPlexSerif-400i.woff2', './fontes/IBMPlexMono-400.woff2', './fontes/IBMPlexMono-500.woff2',
   /* Análise probit da bancada (botão Probit na ficha do laboratório) */
-  './probit.html', './probit.js?v=2', './probit.css?v=5', './vendor/probit-core.js?v=2',
+  './probit.html', './probit.js?v=3', './probit.css?v=5', './vendor/probit-core.js?v=2',
   /* Shell do BioEstat embutido (estatística). Pyodide pesado fica em cache próprio (runtime, 1º uso). */
-  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-29', './estatistica/styles.css?v=bioensaio-auditoria-24',
+  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-30', './estatistica/styles.css?v=bioensaio-auditoria-24',
   './estatistica/exemplos.js?v=bioensaio-auditoria-24', './estatistica/motor-worker.js?v=bioensaio-auditoria-24',
   './estatistica/manifest.webmanifest?v=bioensaio-auditoria-24', './estatistica/lib/xlsx.full.min.js',
   './estatistica/pyodide/pyodide.js',

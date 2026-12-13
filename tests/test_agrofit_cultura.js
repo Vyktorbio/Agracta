@@ -77,7 +77,6 @@ ck(a.length===1,'produto sem registro para morango gera UM achado');
 ck(a[0].severidade==='nota','e a severidade é NOTA, não "conferir"');
 ck(/Morango/.test(a[0].texto),'o texto nomeia a cultura');
 ck(/26824/.test(a[0].texto),'e o número de registro');
-ck(/ensaio de registro isso é esperado/i.test(a[0].texto),'e diz que num ensaio de registro isso é esperado');
 ck(a[0].tratamentos[0]==='T1','apontando o tratamento');
 
 console.log('\n--- Cultura registrada: silêncio ---');

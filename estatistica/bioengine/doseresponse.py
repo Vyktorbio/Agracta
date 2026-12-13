@@ -398,9 +398,8 @@ def analisar_dose_resposta(dose, y, n, controle_mort=None, log_dose=True,
     if heterogeneo:
         cov = cov * h
         tcrit = float(stats.t.ppf(1 - alfa / 2, gl))
-        avisos.append("Heterogeneidade h=%.2f (χ²=%.2f, gl=%d, p=%.4f): os intervalos foram alargados "
-                      "pelo fator h e pela distribuição t, como no PoloPlus (Robertson et al., 2007)."
-                      % (h, pearson, gl, p_qui))
+        avisos.append("Heterogeneidade h=%.2f: os dados variam mais que o esperado, e os intervalos "
+                      "foram alargados." % h)
     else:
         tcrit = float(stats.norm.ppf(1 - alfa / 2))
 
@@ -467,7 +466,7 @@ def analisar_dose_resposta(dose, y, n, controle_mort=None, log_dose=True,
                    and 0 < t["prop_obs"] < 1)
     if parciais < 2:
         avisos.append("Só %d %s com resposta parcial (entre 0 e 100%%): a curva se apoia nas doses "
-                      "extremas. Inclua doses que matem entre 10%% e 90%% (Robertson et al., 2007)."
+                      "extremas. Inclua doses que matem entre 10%% e 90%%."
                       % (parciais, "dose" if parciais == 1 else "doses"))
     faixa = (float(d.min()), float(d.max()))
     cl50 = next((l for l in letais if abs(l["p"] - 0.5) < 1e-9), None)
@@ -475,14 +474,14 @@ def analisar_dose_resposta(dose, y, n, controle_mort=None, log_dose=True,
         avisos.append("A CL50 (%.4g) cai fora das doses testadas (%.4g a %.4g): é extrapolação." %
                       (cl50["dose"], faixa[0], faixa[1]))
     if cl50 and not cl50["ic_confiavel"]:
-        avisos.append("g = %.2f na CL50 (≥ %.1f): o intervalo de Fieller fica largo demais para ser útil — "
-                      "a inclinação é pouco precisa (Finney, 1971)." % (cl50["g"], G_LIMITE))
+        avisos.append("g = %.2f na CL50 (≥ %.1f): a inclinação é pouco precisa, e o intervalo fica largo "
+                      "demais para ser útil." % (cl50["g"], G_LIMITE))
     if b1 <= 0:
         avisos.append("A inclinação não é positiva: a resposta não aumenta com a dose.")
     c_para_aviso = C if (ml or abbott_aplicado) else (c_obs or 0.0)
     if c_para_aviso and c_para_aviso > 0.2:
         avisos.append("Resposta natural de %.1f%% na testemunha: acima de 20%% o ensaio costuma ser "
-                      "repetido (WHO, 2016)." % (100 * c_para_aviso))
+                      "repetido." % (100 * c_para_aviso))
 
     # modelo com mortalidade natural estimada sem testemunha (informativo)
     natural_info = None
@@ -524,7 +523,7 @@ def analisar_dose_resposta(dose, y, n, controle_mort=None, log_dose=True,
         "p_qui_quadrado": p_qui,
         "heterogeneidade_h": float(h) if gl > 0 else None,
         "heterogeneo": bool(heterogeneo),
-        "criterio_heterogeneidade": "χ²/GL > 1 (PoloPlus; Robertson et al., 2007)",
+        "criterio_heterogeneidade": "χ²/GL > 1",
         "criterio_ic": "t de Student (g.l.) por heterogeneidade" if heterogeneo
                        else "normal (z)",
         "doses_letais": letais,

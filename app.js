@@ -334,7 +334,7 @@ function acompHtml(qid){
     '<label class="acomp-sw"><input type="checkbox" '+(ativo?'checked ':'')+(pIso?'':'disabled ')+'onchange="acompLigar(\''+esc(_avCroquiEscJs(qid))+'\',this.checked)"> Semanal</label></div>';
   if(!pIso){ return h+'<div class="acomp-nota">Informe a data de plantio da quadra para acompanhar a cultura.</div></div>'; }
   if(!ativo && !A.doCiclo(a,d.cultura,pIso).length){
-    return h+'<div class="acomp-nota">Ligue para registrar o BBCH visto no campo uma vez por semana. O observado substitui o estádio calculado pela tabela, aqui e nos estudos desta quadra.</div></div>';
+    return h+'<div class="acomp-nota">Ligue para anotar o BBCH observado toda semana. Ele substitui o estádio estimado.</div></div>';
   }
   var st=estadioQuadra(qid), prox=acompProximaVisita(qid), hoje=todayISO();
   h+='<div class="acomp-st"><b style="color:'+esc(st.c||'inherit')+'">BBCH '+esc(st.s||'—')+(st.l?' · '+esc(st.l):'')+'</b><span>'+esc(_acompFonteTexto(st))+'</span></div>';
@@ -7836,7 +7836,7 @@ function showD(id){
   h+='</div><div class="panel-btns">'+
      /* No laboratório o lugar do NDVI fica com a análise probit: uma ferramenta
         a mais, que não depende de estudo nenhum (cola os dados, sai a DL50). */
-     (_lab?(quadraLabTipo(id)==='Nematologia'?'':'<button class="p-btn" style="background:var(--gp-s2,#f0f1f3);color:var(--gp-text,#2b3138);border:1px solid var(--gp-line,#d7dbe0)" onclick="abrirProbit(\''+id+'\')" title="Curva dose-resposta, DL50 e comparação de populações, como no PoloPlus">'+ic('curve',14)+' Probit</button>')
+     (_lab?(quadraLabTipo(id)==='Nematologia'?'':'<button class="p-btn" style="background:var(--gp-s2,#f0f1f3);color:var(--gp-text,#2b3138);border:1px solid var(--gp-line,#d7dbe0)" onclick="abrirProbit(\''+id+'\')" title="Curva dose-resposta, DL50 e comparação de populações">'+ic('curve',14)+' Probit</button>')
          :'<button class="p-btn" style="background:var(--gp-s2,#f0f1f3);color:var(--gp-text,#2b3138);border:1px solid var(--gp-line,#d7dbe0)" onclick="ndviSerie(\''+id+'\')">'+ic('sat',14)+' NDVI</button>')+
      '<button class="p-btn" style="background:var(--gp-s2,#f0f1f3);color:var(--gp-text,#2b3138);border:1px solid var(--gp-line,#d7dbe0)" onclick="navStartQuadra(\''+id+'\')">'+ic('pin',14)+' Ir até</button>'+
      '<button class="p-btn p-btn-edit" onclick="openE(\''+id+'\')">'+(_lab?'Editar laborat&oacute;rio':'Editar quadra')+'</button></div>';
@@ -11260,7 +11260,7 @@ function condicaoInicialHtml(qid,sid,study){
   if(!vars.length && !arena && !(study.arena&&Object.keys(study.arena).length)) return '';
   var h='<div class="sd-section" id="study-condicao-inicial"><div class="sd-section-title">Condição inicial das parcelas (D0)</div>';
   if(!vars.length){
-    h+='<div class="e-hint" style="margin:2px 0 8px">O que se mede em cada pote antes do tratamento — peso e tamanho do organismo, estádio da planta. Serve para conferir se os tratamentos começaram iguais.</div>';
+    h+='<div class="e-hint" style="margin:2px 0 8px">Medidas antes do tratamento, para conferir se os tratamentos começaram iguais.</div>';
     if(!fin){
       if(arena) h+='<button class="btn-sm" onclick="condicaoInicialDefinir(\''+qid+'\',\''+sid+'\',1)">Usar: '+esc(CONDICAO_INICIAL_ARENA.join(', '))+'</button> ';
       h+='<button class="btn-sm" onclick="condicaoInicialDefinir(\''+qid+'\',\''+sid+'\',0)">Escolher variáveis</button>';
@@ -11454,7 +11454,7 @@ function bioensaioEditorHtml(s){
   var h='<div class="se-section-title">'+esc(def.rotulo)+' <span style="font-weight:400;opacity:.7">· protocolo do bioensaio</span></div>';
   h+='<input type="hidden" id="seBioMetodo" value="'+esc(m)+'">';
   if(m==='potter'){
-    h+='<div class="e-hint" style="margin:2px 0 8px">Escrito uma vez, vale para todas as leituras. O N de cada arena é o <b>nº de organismos por unidade</b> da arena, logo abaixo — a avaliação já nasce com ele (Potter, 1952).</div>';
+    h+='<div class="e-hint" style="margin:2px 0 8px">Vale para todas as leituras. O N de cada arena é o <b>nº de organismos por unidade</b>, logo abaixo.</div>';
     var _vias=BioensaioCore.VIAS||{pulverizacao:'Pulverização em Torre de Potter'};
     h+='<div class="se-field"><label>Via de exposição</label><select id="seBio_via">'+Object.keys(_vias).map(function(k){
       return '<option value="'+k+'"'+(P.via===k?' selected':'')+'>'+esc(_vias[k])+'</option>'; }).join('')+'</select>'+
@@ -11475,9 +11475,9 @@ function bioensaioEditorHtml(s){
     h+=_bioCampoHtml('criterio','Critério de morte',v('criterio'),pd('criterio'),false,true);
     h+='<div class="se-row">'+_bioCampoHtml('limiteTestemunha','Mortalidade máxima da testemunha (%)',v('limiteTestemunha'),pd('limiteTestemunha'))+
        '<div class="se-field"><label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:13px"><input type="checkbox" id="seBio_moribundoMorto"'+(P.moribundoMorto?' checked':'')+' style="width:auto"> Moribundo conta como morto</label></div></div>';
-    h+='<div class="e-hint" style="margin:-2px 0 8px">Testemunha acima do limite invalida a leitura; entre 5% e o limite, a eficácia é corrigida por Abbott (WHO, 2016). Inimigo natural recebe a classe IOBC do laboratório (Hassan, 1994; Sterk et al., 1999).</div>';
+    h+='<div class="e-hint" style="margin:-2px 0 8px">Testemunha acima do limite invalida a leitura; entre 5% e o limite, a eficácia é corrigida por Abbott.</div>';
   }else{
-    h+='<div class="e-hint" style="margin:2px 0 8px">Meio envenenado (Grover &amp; Moore, 1962). A leitura anota o diâmetro da colônia em cruz; a média, o crescimento sem o disco e a inibição saem sozinhos. O Ø da placa também é a escala da medição por foto.</div>';
+    h+='<div class="e-hint" style="margin:2px 0 8px">Anote o diâmetro da colônia em cruz; média, crescimento e inibição são calculados. O Ø da placa serve de escala na medição por foto.</div>';
     h+='<div class="se-row">'+_bioCampoHtml('placaMm','Ø interno da placa (mm)',v('placaMm'),pd('placaMm'))+
        _bioCampoHtml('discoMm','Disco de micélio (mm)',v('discoMm'),pd('discoMm'))+
        _bioCampoHtml('bordaPct','Fim: testemunha a (% da placa)',v('bordaPct'),pd('bordaPct'))+'</div>';
@@ -11828,7 +11828,7 @@ function _bioPainelPotter(qid, sid, study, ds, R, refs){
     H+='</tr>';
   });
   H+='</tbody></table></div>';
-  H+='<div class="e-hint" style="margin:3px 0 0">Mortalidade = mortos ÷ avaliados, somados nas arenas. Eficácia = Abbott (1925) / Schneider-Orelli (1947): (tratado − testemunha) ÷ (100 − testemunha). Leitura com a testemunha acima do limite sai riscada.</div>';
+  H+='<div class="e-hint" style="margin:3px 0 0">Eficácia de Abbott: (tratado − testemunha) ÷ (100 − testemunha). Leitura com testemunha acima do limite sai riscada.</div>';
   /* curva de mortalidade no tempo */
   if(R.leituras.length>1) H+='<div class="res-title">Mortalidade × tempo</div>'+_bioLinhaSvg(_bioSeries(R,trats,'mortalidade'), trats, test, {yMax:100, yUnid:'%', titulo:'Mortalidade por tratamento ao longo das leituras',
     xRotulos:_bioXRotulos(R)});
@@ -11839,7 +11839,7 @@ function _bioPainelPotter(qid, sid, study, ds, R, refs){
   if(R.leituras.length>1){
     var tl=_bioTL50(_bioMotor(qid,sid,'__tempo__|'+ds.variavel), study);
     if(tl && tl.linhas){
-      H+='<div class="res-title">TL50 e TL90 <small style="opacity:.7">(Kaplan &amp; Meier, 1958)</small></div><div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>TL50</th><th>TL90</th><th>mortos/N</th></tr></thead><tbody>'+
+      H+='<div class="res-title">TL50 e TL90 </div><div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>TL50</th><th>TL90</th><th>mortos/N</th></tr></thead><tbody>'+
         tl.linhas.map(function(l){ return '<tr><td class="av-tname">'+esc(l.tratId)+(l.tratId===test?' ●':'')+'</td><td>'+(l.lt50==null?'não chegou':_bioBR(l.lt50,1)+' '+tl.un)+'</td><td>'+(l.lt90==null?'não chegou':_bioBR(l.lt90,1)+' '+tl.un)+'</td><td style="color:var(--gp-text-2,#7a877f)">'+(l.mortes==null?'—':(l.mortes+'/'+l.n))+'</td></tr>'; }).join('')+
         '</tbody></table></div>'+(tl.logrank?'<div class="e-hint" style="margin:3px 0 0">Log-rank χ²('+tl.logrank.gl+') = '+_bioBR(tl.logrank.qui2,2)+', p '+(tl.logrank.p<0.001?'< 0,001':'= '+_bioBR(tl.logrank.p,3))+(tl.logrank.significativo?' — as curvas diferem':' — sem diferença entre as curvas')+' (Mantel, 1966). "Não chegou": o tratamento não atingiu a mortalidade no período lido.</div>':'');
       refs.push('kaplanMeier1958','mantel1966');
@@ -11860,7 +11860,7 @@ function _bioPainelPotter(qid, sid, study, ds, R, refs){
         (a.p_qui_quadrado==null?'—':('χ² p='+_bioBR(a.p_qui_quadrado,3)))+(rn.metodo==='estimada'?(' · C='+_bioBR(100*rn.C,1)+'%'):'')+'</td></tr>';
       ultimoRel=rel; ultimoRot=L.rotulo;
     });
-    H+='<div class="res-title">CL50 e CL90 <small style="opacity:.7">('+esc(ds.serie.unidade||'dose')+' · Robertson et al., 2007)</small></div>'+
+    H+='<div class="res-title">CL50 e CL90 <small style="opacity:.7">('+esc(ds.serie.unidade||'dose')+')</small></div>'+
        '<div class="av-scroll"><table class="av-table"><thead><tr><th>Leitura</th><th>CL50 (IC 95%)</th><th>CL90 (IC 95%)</th><th>Inclinação</th><th>Aderência · resp. natural</th></tr></thead><tbody>'+linhas+'</tbody></table></div>';
     if(ultimoRel){
       var a2=ultimoRel.analise, pts=_bioPontosPotter(a2), c50=_bioDL(a2,0.5);
@@ -11892,7 +11892,7 @@ function _bioPainelPlaca(qid, sid, study, ds, R, refs){
         '<td>'+_bioBR(pt.ivcm,2)+'</td><td>'+(pt.taxa?_bioBR(pt.taxa.mmDia,2)+' mm/dia':'—')+'</td></tr>';
     });
     H+='</tbody></table></div>';
-    H+='<div class="e-hint" style="margin:3px 0 0">Ø médio = média da cruz em cada placa. Crescimento = Ø − disco de '+_bioBR(P.discoMm,1)+' mm. Inibição = (testemunha − tratado) ÷ testemunha, sobre o crescimento (Vincent, 1947). IVCM = Σ(D − D anterior) ÷ dias (Oliveira, 1991). Taxa radial = inclinação do raio no tempo.</div>';
+    H+='<div class="e-hint" style="margin:3px 0 0">Ø médio = média da cruz em cada placa. Crescimento = Ø − disco de '+_bioBR(P.discoMm,1)+' mm. Inibição = (testemunha − tratado) ÷ testemunha. IVCM = Σ(D − D anterior) ÷ dias.</div>';
   }
   if(R.leituras.length>1) H+='<div class="res-title">Crescimento da colônia × dias</div>'+_bioLinhaSvg(_bioSeries(R,trats,'diametro'), trats, test, {yMax:P.placaMm||90, yUnid:' mm', titulo:'Diâmetro médio da colônia por tratamento',
     ref:{y:P.placaMm, rot:'borda da placa'}, xTitulo:'dias após a repicagem', xRotulos:_bioXRotulos(R)});
@@ -11907,7 +11907,7 @@ function _bioPainelPlaca(qid, sid, study, ds, R, refs){
       if(ce && ce.dose!=null){
         H+='<div style="font-size:12px;margin:2px 0 4px"><b>CE50 = '+_bioBR(ce.dose,4)+' '+esc(un)+'</b> <small style="color:var(--gp-text-2,#7a877f)">(IC 95% '+(ce.ic_inf!=null?_bioBR(ce.ic_inf,4)+'–'+_bioBR(ce.ic_sup,4):'não estimável')+')</small>'+
           (ce.extrapolado?' '+_bioChip('fora das concentrações testadas','alerta'):'')+'</div>';
-        if(cls && cls.classe) H+=_bioChip(esc(cls.rotulo)+' (Edgington et al., 1971)', cls.classe<=2?'ok':'alerta');
+        if(cls && cls.classe) H+=_bioChip(esc(cls.rotulo), cls.classe<=2?'ok':'alerta');
         else if(cls && cls.motivo) H+='<div class="e-hint">'+esc(cls.motivo)+'</div>';
       }else if(ce){
         H+='<div class="e-hint">CE50 não sai: '+esc(ce.motivo||'a curva não chega a 50% de redução')+'.</div>';
@@ -13999,8 +13999,7 @@ function agrofitAchadosCultura(qid, study){
       if(vistos[chave]) return; vistos[chave]=1;
       out.push({codigo:'produto-sem-registro-para-cultura', severidade:'nota',
         texto:(it.nome||c.nome||t.id)+' (registro '+reg+') não tem '+cultura+
-              ' entre as culturas registradas no Agrofit. Num ensaio de registro isso é esperado; '+
-              'num ensaio de eficácia com padrão comercial, vale conferir.',
+              ' entre as culturas registradas no Agrofit.',
         tratamentos:[t.id]});
     });
   });
@@ -14680,7 +14679,7 @@ function abrirProbit(qid){
     if(txt) localStorage.setItem('agracta-probit-handoff', JSON.stringify({ts:Date.now(), data:txt}));
     else localStorage.removeItem('agracta-probit-handoff');
   }catch(e){}
-  _openPranchaFrame('probit.html', 'Análise probit · laboratório');
+  _openPranchaFrame('probit.html', 'Probit e logit');
 }
 function closePrancha(){ var ov=document.getElementById('prOvl'); if(ov){ var f=document.getElementById('prFrame'); if(f) f.src='about:blank'; ov.style.display='none'; } }
 
@@ -14814,7 +14813,7 @@ var MOTOR_VERSAO='agracta-22';
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-25'; /* 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-26'; /* 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
@@ -15500,7 +15499,7 @@ function _bioestatCurvaContinuaHtml(a,nf){
     '<div style="font-size:10.5px;color:var(--gp-text,#26352c)"><b>Curva de dose</b> <span style="font-weight:400;color:var(--gp-text-3,#8a948e)">· log-logística de 4 parâmetros'+(a.r2!=null?(' · R² '+nf(a.r2,3)):'')+'</span></div>'+
     '<div class="av-scroll" style="margin-top:3px"><table class="av-table"><thead><tr><th>Dose efetiva</th><th>Estimativa</th><th>IC 95%</th></tr></thead><tbody>'+abs+rel+'</tbody></table></div>'+
     '<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:2px">testemunha (d) '+nf(p.patamar_dose_zero_d,1)+' · dose alta (c) '+nf(p.patamar_dose_alta_c,1)+' · inclinação '+nf(p.inclinacao_b,2)+
-      (cls&&cls.classe?(' · '+esc(cls.rotulo)+' (Edgington et al., 1971)'):'')+'</div></div>';
+      (cls&&cls.classe?(' · '+esc(cls.rotulo)):'')+'</div></div>';
 }
 /* O LOG DE DECISÃO, na tela e ao lado do número que ele justifica. Recolhido,
    porque no talhão o que importa é a letra; aberto, porque numa auditoria o
@@ -15788,7 +15787,7 @@ function _bioestatIntegratedHtml(qid,sid,study){
   /* O motor pesado agora só inicia por ação explícita do técnico. */
   if(_bioSolicitado[key]!==sig && !(c&&c.sig===sig&&c.manual)){
     var fhtml='';_bioestatJobsForense(qid,study,jobs).forEach(function(j){var r=c&&c.sig===sig&&c.results&&c.results[j.jobKey];if(r)fhtml+=_bioestatForenseCard(j,r);});
-    return '<div class="sd-section"><div class="sd-section-title">Análise estatística</div>'+abrir+_bioBotaoCalcular(qid,sid)+'<p>Os cálculos estatísticos iniciam por este botão. Após mudar os dados, inicie novamente.</p></div><div class="sd-section"><div class="sd-section-title">Triagem forense automática</div>'+(fhtml||'<p>A triagem completa inicia junto com os cálculos somente quando você tocar em Calcular estatísticas. Os alertas locais continuam ativos durante a digitação.</p>')+'</div>';
+    return '<div class="sd-section"><div class="sd-section-title">Análise estatística</div>'+abrir+_bioBotaoCalcular(qid,sid)+'<p>Depois de mudar os dados, calcule de novo.</p></div><div class="sd-section"><div class="sd-section-title">Triagem forense automática</div>'+(fhtml||'<p>Roda junto com os cálculos estatísticos.</p>')+'</div>';
   }
   var tot=(c&&c.sig===sig&&c.total)||(jobs.length+_bioestatJobsForense(qid,study,jobs).length), body='', fbody='';
   if(!c||c.sig!==sig){
@@ -16539,7 +16538,7 @@ function openStudyDetail(qid,sid,origem){
                        :(_closePend.length?('<span class="pend-cab">'+_closePend.length+' pendência'+(_closePend.length===1?'':'s')+' — toque para ir ao registro</span>'+pendListaHtml(qid,sid,_closePend))
                                           :('<ul>'+_closeReview.issues.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>')))+
        (_closeReview.notes.length?'<small>'+esc(_closeReview.notes.join(' · '))+'</small>':'')+'</div>'+
-       '<div style="font-size:11px;color:var(--gp-text-3,#9a8);line-height:1.55;margin:9px 0 8px">Finalizar pede senha e assinatura eletrônica (SHA-256), carimba data e hora e <b>congela a estatística</b>. O estudo passa a somente-leitura e sai da agenda.</div>'+
+       '<div style="font-size:11px;color:var(--gp-text-3,#9a8);line-height:1.55;margin:9px 0 8px">Ao finalizar, você assina com a senha e o estudo fica <b>somente para leitura</b>.</div>'+
        (_papelPode('finalizar')
          ? '<button class="btn-sm" onclick="finalizarEstudo(\''+qid+'\',\''+sid+'\')">Finalizar estudo</button>'
          : '<div class="pv-sem-papel">'+esc(_papelExigeTexto('finalizar')||'Finalizar pede outro papel.')+' Quem pode finalizar faz isso no aparelho dele.</div>');
@@ -19944,7 +19943,7 @@ function avCroquiHtml(st, rows, vars){
     h+='</div></div>';
   });
   h+='<div class="av-croqui-legend"><span><i class="empty"></i> '+empty+' pendente'+(empty===1?'':'s')+'</span><span><i class="partial"></i> '+partial+' parcial</span><span><i class="done"></i> '+complete+' concluída'+(complete===1?'':'s')+'</span></div>'+
-     '<div class="av-croqui-hint">Lista por bloco, sem posição física. Posicione o croqui no mapa para ver a disposição no campo. Toque numa parcela para destacá-la na grade.</div></div></div>';
+     '<div class="av-croqui-hint">Posicione o croqui no mapa para ver a disposição no campo.</div></div></div>';
   return h;
 }
 function toggleAvCroqui(){ _avCroquiOpen=!_avCroquiOpen; renderAvGrid(); }
@@ -21458,7 +21457,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
      '<div style="display:flex;gap:6px"><input type="time" id="vHora" value="'+esc(av.hora||'')+'" style="flex:1;min-width:0">'+
      '<button type="button" class="btn-sm" onclick="_avHoraAgora()" title="Carimbar a hora deste momento">agora</button></div></div>';
   h+='</div>';
-  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Deixe em branco e o momento sai da data, como sempre. Preencha quando houver mais de uma leitura no MESMO dia (ex.: knockdown a 1, 2, 4 e 24 HAT) — sem isto o app guarda só a primeira.</div>';
+  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Só quando houver mais de uma leitura no mesmo dia (ex.: 1, 2, 4 e 24 HAT).</div>';
   /* §10 — leitura dupla: a escolha de quem está com a prancheta vem ANTES da grade,
      porque é ela que decide qual leitura a grade carrega. */
   try{ h+=avDuplaHtml(study, av); }catch(e){}
@@ -21741,7 +21740,7 @@ function protocoloVivoHtml(qid,sid,study){
   var inf=PV.info(study), fin=estudoFinalizado(study);
   var h='<div class="sd-section" id="study-protocolo-vivo"><div class="sd-section-title">Protocolo</div>';
   if(!inf.aprovado){
-    h+='<div class="pv-card pv-rascunho"><b>Rascunho</b><span>Editável livremente. Ao aprovar, o protocolo ganha versão: dali em diante, mudar tratamentos, doses, repetições ou o plano vira emenda com motivo.</span></div>';
+    h+='<div class="pv-card pv-rascunho"><b>Rascunho</b><span>Depois de aprovado, mudanças no protocolo viram emenda com motivo.</span></div>';
     if(!fin) h+=_papelPode('aprovar')
       ? '<button class="btn-sm" onclick="aprovarProtocolo(\''+qid+'\',\''+sid+'\')">Aprovar protocolo</button>'
       : '<div class="pv-sem-papel">'+esc(_papelExigeTexto('aprovar')||'Aprovar pede outro papel.')+'</div>';
@@ -21774,7 +21773,7 @@ function protocoloVivoHtml(qid,sid,study){
     }).join('')+'</div>';
   }
   if(!fin) h+='<button class="btn-sm pv-btn-desvio" onclick="registrarDesvio(\''+qid+'\',\''+sid+'\')">Registrar desvio</button>'+
-    '<div class="pv-ajuda">Desvio é quando a EXECUÇÃO saiu do protocolo (aplicou fora do dia, choveu, faltou parcela) e o protocolo continua valendo. Se o protocolo precisa mudar, edite o estudo: a mudança vira emenda.</div>';
+    '<div class="pv-ajuda">O que fugiu do protocolo na execução: aplicação fora do dia, chuva, parcela perdida.</div>';
   return h+'</div>';
 }
 function aprovarProtocolo(qid,sid){
@@ -26773,7 +26772,7 @@ function avDuplaHtml(study, av){
   if(!avDupla(av)){
     return h+'<div class="se-field"><label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;color:var(--gp-text-2,#c8d8c8);font-size:13px">'+
       '<input type="checkbox" onchange="avToggleDupla()" style="width:auto"> Leitura dupla (dois avaliadores)</label>'+
-      '<div class="e-hint">Dois avaliadores leem as mesmas parcelas sem ver a leitura um do outro. No fim, o app mostra o quanto concordaram e usa a média dos dois.</div></div>';
+      '<div class="e-hint">Dois avaliadores leem as mesmas parcelas sem ver a leitura do outro; vale a média.</div></div>';
   }
   var ad=avAvaliadores(av), q=avQuemAtivo()||'A';
   h+='<div class="se-field"><label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;color:var(--gp-text-2,#c8d8c8);font-size:13px">'+
@@ -27377,7 +27376,7 @@ function soloRecomendacaoHtml(id){
         '<button class="solo-rf" onclick="soloAbrirPacote()">'+(soloPacote()?'Trocar tabelas':'Carregar tabelas')+'</button></div>';
 
   if(!soloPacote()){
-    h+='<div class="solo-est">Nenhum pacote de tabelas carregado. O Agracta traz o motor; as tabelas de recomendação ficam num arquivo seu, fora do repositório.</div>';
+    h+='<div class="solo-est">Nenhuma tabela de recomendação carregada.</div>';
     return h+'<div id="soloPacForm" class="solo-form" style="display:none"></div></div>';
   }
   if(!a){
@@ -27792,7 +27791,7 @@ function avTriagemImediata(inp){
   var ex=qs.slice(0,6).map(function(x){return esc(x.v)+' · '+esc(x.row.label||x.row.key)+': '+_avFmtNum(x.q.agora)+' ('+_avFmtNum(x.q.antes)+' em '+esc(isoToBR(x.q.data)||x.q.data)+')';});
   qh='<div class="av-tri-q">Menor que na avaliação anterior ('+qs.length+'): '+ex.join('; ')+(qs.length>6?'; e mais '+(qs.length-6):'')+'. Variável que não diminui (↗ na coluna): confira a parcela — o valor fica gravado.</div>';
  }
- imed.innerHTML=qh+esc(alerts.length?'Triagem imediata: '+alerts.join(' '):'Triagem imediata: sem alerta de dispersão com os dados disponíveis. Isso não valida o ensaio; a triagem forense completa, logo abaixo, verifica outros padrões.');
+ imed.innerHTML=qh+esc(alerts.length?'Triagem imediata: '+alerts.join(' '):'Triagem imediata: sem alerta de dispersão.');
 }
 
 if(typeof document!=='undefined')document.addEventListener('input',function(ev){
@@ -27875,7 +27874,7 @@ function avForenseCompletaPintar(){
  var alvo=esc(JSON.stringify(curV))+','+esc(JSON.stringify(curSid));
  if(falha||(c&&c.sig===sig&&c.status==='erro')) acao='<button type="button" onclick="_bioestatRepetir('+alvo+')">Tentar novamente</button>';
  else if(jobs.length&&(!c||c.sig!==sig||c.status==='empty')) acao='<button type="button" onclick="_bioestatEnsureStudy('+alvo+');avForenseCompletaPintar()">Executar triagem completa</button>';
- el.innerHTML='<b>Triagem forense completa</b> <span style="opacity:.8">· o motor da página do estudo, sobre o que já está lançado</span>'+
+ el.innerHTML='<b>Triagem forense completa</b>'+
   '<ul>'+itens.join('')+'</ul><small data-fc-status></small>'+
   acao;
  avForenseCompletaStatus(pendente);
@@ -27888,7 +27887,7 @@ function avForenseCompletaStatus(pendente){
  try{if(c&&c.status==='loading')t=_bioestatStatusTexto(key);}catch(e){}
  s.textContent=t?(t.txt+(t.sub?' '+t.sub:'')):(c&&c.status==='loading'
   ?'Análise completa em andamento no aparelho…'
-  :pendente?'A triagem completa aguarda solicitação. Os alertas locais continuam ativos.'
+  :pendente?'Ainda não executada.'
   :'Triagem completa em dia. Sinal é indício para conferir, não prova de erro.');
 }
 
