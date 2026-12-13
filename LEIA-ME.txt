@@ -1,3 +1,15 @@
+AGRACTA — LABORATORIO UNICO, SEM NEMATOLOGIA (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Laboratorio e um so: nao se escolhe mais Entomologia ou Fitopatologia ao criar, nem "Especialidade" ao editar. O painel diz "Laboratorio".
+- No estudo de laboratorio, "Tipo de estudo" e uma lista so com o ensaio: Mortalidade, Moluscicida em arena, Folha destacada (mortalidade ou severidade), Fungo in vitro (crescimento micelial), Fungo in vivo (severidade), Outro. As variaveis sugeridas seguem o ensaio escolhido. Com avaliacoes lancadas o ensaio nao troca.
+- Nematologia saiu (fila de amostras, entregas, painel e conferencia de integridade).
+- Catalogo, Resultados e relatorio mostram o ensaio ("Mortalidade") no lugar da disciplina.
+- Mapa: o laboratorio e um circulo verde com o icone e o nome numa etiqueta ao lado, com o numero de estudos.
+
+VERIFICADO
+- No navegador (celular): mapa, painel do laboratorio, novo estudo no laboratorio (lista de ensaios), catalogo. Suite completa.
+
 AGRACTA — CATALOGO E FICHA DO ESTUDO EM USO (CANDIDATA)     13/12/2026
 
 O QUE MUDOU

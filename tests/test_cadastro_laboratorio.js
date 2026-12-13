@@ -81,6 +81,9 @@ ck(fit.indexOf('Folha destacada')>=0,    'e Folha destacada');
 ck(fit.indexOf('Fungo in vivo')>=0,      'Fungo in vivo FICA: é bancada com planta inoculada, mede severidade');
 ck(fit.indexOf('Eficácia')<0,            'Fitopatologia NÃO oferece mais "Eficácia" (tipo de campo)');
 ck(ctx.TIPOS_ESTUDO.indexOf('Folha destacada')>=0, 'Folha destacada entrou no catálogo geral');
+var _campo = ctx.TIPOS_ESTUDO.filter(function(t){ return !ctx.TIPO_LAB_AREA[t] && t!=='Folha destacada'; });
+ck(/TIPOS_ESTUDO\.filter\(function\(t\)\{ return !TIPO_LAB_AREA\[t\] && t!=='Folha destacada'; \}\)/.test(fs.readFileSync('app.js','utf8')), 'no campo o formulário filtra os ensaios de bancada');
+ck(_campo.join()==='Eficácia,Seletividade/Fitotoxicidade,Produtividade,Outro', 'campo oferece só Eficácia, Seletividade, Produtividade e Outro (veio '+_campo.join()+')');
 var cat = ctx.CATALOGO_AVAL['Folha destacada'];
 ck(!!cat && cat.length>0, 'e tem catálogo de variáveis próprio');
 ck(cat.some(function(c){ return c.nome==='Mortalidade' && c.sentido==='maior'; }),

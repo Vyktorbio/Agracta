@@ -9,12 +9,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;console.log('  ok    '+m);};
 const app=fs.readFileSync('app.js','utf8'),ui=fs.readFileSync('ui-campo.css','utf8'),
   idx=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
 
-const i=app.indexOf("quadraLabTipo(qid)==='Nematologia'&&typeof nemAmostras==='function'");
-ok(i>0,'cartão do estudo reconhece laboratório de nematologia');
-const trecho=app.slice(i,i+900);
-ok(/nemAmostras\(study\)/.test(trecho)&&/nemResumo\(study\)/.test(trecho),'conta amostras pelo resumo do laboratório');
-ok(/'amostra','amostras'/.test(trecho)&&/na fila/.test(trecho)&&/'entregue','entregues'/.test(trecho),'mostra amostras, fila e entregues');
-ok(/\}else\{/.test(trecho),'estudo de campo continua com tratamentos e avaliações');
+ok(!/nemAmostras|nemPainel|Nematologia'\?/.test(app),'a Nematologia (fila de amostras) saiu do app');
 ok(/'Editar laborat&oacute;rio':'Editar quadra'/.test(app),'botão da ficha em letra normal');
 ok(!/'EDITAR LABORAT|'EDITAR QUADRA'/.test(app),'sem "EDITAR" em maiúsculas');
 

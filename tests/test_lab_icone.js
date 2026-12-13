@@ -162,65 +162,19 @@ assert.deepEqual(extensoes('<path d="M10 4 6 1"/>'),[4],
 assert.deepEqual(extensoes('<path d="M2 2 2 9 9 9"/>'),[7],
   'e com vários linetos implícitos em sequência também');
 
-/* --------------------------------- 1c. cada especialidade tem seu desenho ---
-   Relato de uso, com uma prancha de pentatomídeo em anexo: "seria legal se no
-   laboratório de insetos esse fosse o ícone".
-
-   O mapa já pintava Entomologia de âmbar, Fitopatologia de roxo e Nematologia
-   de azul, e os três pinos eram o mesmo microscópio. COR SOZINHA É UM CANAL
-   FRACO: no sol, no vidro sujo do aparelho, para quem não distingue bem as
-   três, a única diferença sumia. Com forma, a diferença sobrevive ao campo, e
-   quem enxerga cor ganha os dois sinais somados.
-
-   O microscópio continua sendo o laboratório EM GERAL — é ele que aparece na
-   escolha "Campo ou Laboratório", onde ainda não há especialidade. E é para
-   ele que uma quadra sem especialidade marcada volta, pela mesma razão que
-   labTipoCor a devolve ao verde: dizer "é um laboratório" sem inventar de qual
-   é. */
-const ESPECIALIDADES={Entomologia:'frasco', Fitopatologia:'leaf', Nematologia:'nematode'};
-Object.entries(ESPECIALIDADES).forEach(([esp,nome])=>{
-  assert.ok(ctxI.ic(nome,14).length>ctxI.ic('naoexiste',14).length,
-    esp+' tem desenho próprio na tabela do ic() ("'+nome+'")');
-  /* A MESMA RÉGUA DO MICROSCÓPIO, senão o conjunto volta a desirmanar: foi
-     por densidade que o microscópio foi redesenhado, e um ícone novo que a
-     ignore recria o problema no pino do lado. */
-  assert.ok(tracos(nome)<=teto,
-    esp+': '+tracos(nome)+' traços contra o teto de '+teto+' da vizinhança');
-  const finos=extensoes(fonteDoIcone(nome)).filter(v=>v<4);
-  assert.deepEqual(finos,[],
-    esp+' não pode ter traço solto abaixo de 4 unidades (achei: '+finos.join(', ')+')');
-});
-
-/* E a ligação especialidade -> desenho, com a volta ao microscópio no fim. */
+/* --------------------------------- 1c. laboratório único, um desenho só ---
+   O laboratório deixou de ter especialidade na tela ("pode fazer o laboratório
+   ser uma coisa só"): todo laboratório usa o microscópio, em qualquer lugar. */
 const LIGA=fatia('function labTipoIcone(t){');
-assert.match(LIGA,/LAB_ICONES\[t\]\|\|'ciliado'/,
-  'especialidade desconhecida ou em branco volta ao microscópio, não a um desenho em branco');
-assert.match(src,/var LAB_ICONES=\{[^}]*Entomologia:'frasco'[^}]*\}/,
-  'a tabela liga cada especialidade ao seu desenho');
-/* As três especialidades que existem têm de estar TODAS na tabela: com duas
-   cobertas e uma no microscópio, o mapa vira meio sistema. */
-const TIPOS=src.match(/var LAB_TIPOS=\[([^\]]*)\]/)[1].split(',').map(x=>x.replace(/['\s]/g,''));
-TIPOS.forEach(t=>assert.ok(ESPECIALIDADES[t],
-  'a especialidade "'+t+'" existe em LAB_TIPOS e precisa de desenho próprio'));
-assert.equal(TIPOS.length,Object.keys(ESPECIALIDADES).length,
-  'e não há desenho sobrando para especialidade que não existe');
-
-/* Onde a especialidade é conhecida, é o desenho DELA que vai. */
-[['a escolha "Qual laboratório?"', fatia('function novaQuadraLabTipo(){')],
- ['o pino do mapa',                fatia('function renderQuadraLab(id){')]
-].forEach(([onde,trecho])=>{
-  assert.match(trecho,/ic\(labTipoIcone\(/, onde+' desenha o ícone da especialidade');
-});
-/* E onde ela NÃO é conhecida, continua o microscópio. */
+assert.match(LIGA,/return 'ciliado';/,'todo laboratório desenha o microscópio');
+assert.ok(!/var LAB_ICONES=\{[^}]*Entomologia/.test(src),'sem tabela de desenho por especialidade');
+assert.match(fatia('function renderQuadraLab(id){'),/ic\(labTipoIcone\(/,'o pino do mapa desenha o ícone do laboratório');
 assert.match(fatia('function novaQuadraTipo(){'),/ic\('ciliado'/,
-  'a escolha "Campo ou Laboratório" fica no microscópio: ali ainda não há especialidade');
+  'a escolha "Campo ou Laboratório" usa o mesmo microscópio');
 
 /* ------------------------------------------------------------- 2. o pino ---
    Roda renderQuadraLab de verdade, com o ic() e as cores de verdade. */
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CORES=src.match(/var LAB_CORES=\{[^}]*\};/)[0];
-const ICONES=src.match(/var LAB_ICONES=\{[^}]*\};/)[0];
-
 function pino(labTipo,estudos){
   let html=null;
   const marcador={on(){return marcador;},addTo(){return marcador;}};
@@ -237,10 +191,8 @@ function pino(labTipo,estudos){
   };
   ctx.window=ctx; ctx.globalThis=ctx;
   vm.createContext(ctx);
-  vm.runInContext('var ic, LAB_CORES, LAB_ICONES, labTipoCor, labTipoIcone, renderQuadraLab;\n'+
-    fatia('function ic(n,sz){')+';\n'+CORES+'\n'+ICONES+
-    '\nlabTipoCor=function(t){ return LAB_CORES[t]||\'#21a86b\'; };\n'+
-    '\nlabTipoIcone=function(t){ return LAB_ICONES[t]||\'ciliado\'; };\n'+
+  vm.runInContext('var ic;\n'+
+    fatia('function ic(n,sz){')+';\n'+fatia('function labTipoCor(t){')+'\n'+fatia('function labTipoIcone(t){')+'\n'+
     fatia('function renderQuadraLab(id){'),ctx);
   ctx.renderQuadraLab('LAB1');
   return html;
@@ -249,16 +201,10 @@ function pino(labTipo,estudos){
 const ento=pino('Entomologia',[{id:'S1'}]);
 assert.match(ento,/<svg/,'o pino do mapa desenha um SVG');
 assert.ok(!/🧪/.test(ento),'e NÃO tem mais o emoji 🧪 — era ele que cada aparelho pintava do seu jeito');
-assert.match(ento,/d99a2b/,'Entomologia veste o âmbar da especialidade, o mesmo que a ficha do lab usa');
-
-assert.match(pino('Fitopatologia'),/7a5cd6/,'Fitopatologia, o roxo');
-assert.match(pino('Nematologia'),/2f9bbf/,'Nematologia, o azul');
-assert.match(pino(''),/21a86b/,'e laboratório sem especialidade fica no verde de sempre');
-
-/* A cor vai também no número do rótulo: um pino âmbar com um "2" verde ao lado
-   seriam duas cores dizendo coisas diferentes sobre a mesma coisa. */
-assert.match(ento,/<b style="color:#d99a2b">1<\/b>/,
-  'o número dos estudos usa a cor da especialidade, junto com o pino');
+assert.match(ento,/class="lab-pin-b" style="background:#21a86b"/,'círculo cheio na cor do laboratório');
+assert.equal(pino('Fitopatologia'),pino('Entomologia'),'todo laboratório tem o mesmo pino');
+assert.equal(pino('Nematologia'),pino(''),'inclusive o que era de Nematologia');
+assert.match(ento,/<b style="background:#21a86b">1<\/b>/,'o número dos estudos num chip da mesma cor');
 
 /* ------------------------------------------- 3. nenhum 🧪 sobrou no lugar ---
    As quatro telas onde o laboratório é LUGAR: o pino, a ficha, a escolha do
@@ -290,28 +236,23 @@ const FICHA=src.slice(src.indexOf("var _lab=isQuadraLab(id)"),
 assert.ok(!EMOJI.test(FICHA)&&!/\\ud83e\\udd/.test(FICHA),
   'a ficha do laboratório também não — lá o emoji estava ESCAPADO, e escapado continuava sendo emoji');
 assert.match(FICHA,/ic\(labTipoIcone\(_labT\),20\)/,
-  'e o crachá dela desenha o ícone DA ESPECIALIDADE, não um microscópio para as três');
+  'e o crachá dela desenha o mesmo ícone do pino');
 
 /* ---------------------------------------------------- 4. a folha acompanha ---
-   Relatos de uso: "esses ícones do laboratório com fundo preto não combinam"
-   e, depois, "quero um ícone sem a caixa em volta, apenas contorno". O pino é
-   o traço do ícone na cor da especialidade, com um halo que segue o desenho. */
+   O contorno solto sumia sobre o satélite ("o ícone do laboratório no mapa está
+   feio"). Escolha do usuário: "A · Círculo colorido" — círculo cheio, ícone
+   branco, borda branca e sombra; nome numa pílula escura ao lado. */
 const BLOCO=css.slice(css.indexOf('.lab-pin{'), css.indexOf('/* Seletor campo/lab'));
 assert.ok(BLOCO.length>200,'achei o bloco do marcador do laboratório em styles.css');
 const CAIXA=(BLOCO.match(/\.lab-pin-b\{[^}]*\}/)||[''])[0];
 assert.ok(CAIXA,'achei a regra .lab-pin-b');
-assert.match(CAIXA,/background:none/,'sem caixa: nada pintado atrás do ícone');
-assert.match(CAIXA,/border:none/,'e sem moldura em volta');
-assert.ok(!/background:(currentColor|rgba\(10,15,13)/.test(BLOCO),
-  'não sobrou nem o fundo preto nem o fundo colorido de antes');
-assert.ok(!/\.lab-pin-b::after/.test(BLOCO),'nem o bico, que só fazia sentido pendurado na caixa');
-assert.match(CAIXA,/filter:drop-shadow\(/,
-  'o halo é drop-shadow, que acompanha o traço — sem ele o contorno some no satélite');
-assert.match(src,/ic\(labTipoIcone\(quadraLabCorTipo\(id\)\),22\)/,
-  'sem caixa o ícone é o pino inteiro, e sai no tamanho de um pino (22px)');
-assert.match(BLOCO,/\.lab-pin\.on \.lab-pin-b\{color:#ffce00!important/,
-  'em modo de edição o ícone fica amarelo, como os pontos que se arrastam nas quadras');
-assert.ok(!/\.lab-pin-t b\{color:#7fd6a6/.test(BLOCO),
-  'o número não está mais preso ao verde fixo — quem manda nele é a especialidade');
+assert.match(CAIXA,/border-radius:50%/,'círculo');
+assert.match(CAIXA,/color:#fff/,'ícone branco');
+assert.match(CAIXA,/border:2px solid #fff/,'borda branca');
+assert.match(CAIXA,/box-shadow:/,'sombra para ler sobre o satélite');
+assert.match(src,/ic\(labTipoIcone\(quadraLabCorTipo\(id\)\),18\)/,'ícone de 18px dentro do círculo');
+assert.match(src,/iconAnchor:\[17,17\]/,'o centro do círculo é o ponto do laboratório');
+assert.match(BLOCO,/\.lab-pin\.on \.lab-pin-b\{border-color:#ffce00/,'em edição a borda fica amarela, como os pontos que se arrastam');
+assert.match(BLOCO,/\.lab-pin-t\{[^}]*border-radius:999px[^}]*background:rgba\(14,22,18,\.84\)/,'nome numa pílula escura');
 
-console.log('Ícone do laboratório: desenho do próprio app, só o contorno na cor da especialidade, sem caixa, e nenhum emoji sobrando OK.');
+console.log('Ícone do laboratório: desenho do próprio app, círculo colorido, laboratório único e nenhum emoji sobrando OK.');

@@ -43,18 +43,6 @@ const rows = [['Número de Estudo:', '', 'Diretor de Estudo:', ''], ['Cultivar:'
 ok(c._protoValue(rows, ['numero de estudo']) === '', 'código vazio não vira "Diretor de Estudo:"');
 ok(c._protoValue(rows, ['cultivar']) === 'BRS 284', 'valor de verdade continua lido');
 
-console.log('\n#59 fila de nematologia');
-const hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const ontem = new Date(Date.now() - 86400000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const a = { matriz: 'Solo', entrada: hoje, extracao: '', leitura: '', entrega: '' };
-ok(/antes de entrada/.test(c.nemValidaData(a, 'extracao', ontem)), 'extração antes da entrada é recusada');
-ok(/sem leitura/i.test(c.nemValidaData({ entrada: ontem, extracao: ontem }, 'entrega', hoje)), 'entrega sem leitura é recusada');
-ok(/sem resultado/i.test(c.nemValidaData({ entrada: ontem, extracao: ontem, leitura: hoje }, 'entrega', hoje)), 'entrega sem resultado é recusada');
-ok(c.nemValidaData({ entrada: ontem, extracao: ontem, leitura: hoje, resultado: 120 }, 'entrega', hoje) === '', 'caminho completo passa');
-ok(/ainda não chegou/.test(c.nemValidaData({}, 'entrada', '2999-01-01')), 'data futura é recusada');
-ok(c.nemProblemas({ entrada: '2026-12-09', extracao: '2026-12-01', leitura: '', entrega: '2026-12-05' }).length >= 2, 'amostra gravada fora de ordem aparece como problema');
-ok(c.nemProblemas({ entrada: ontem, extracao: ontem, leitura: hoje, entrega: hoje, resultado: 3 }).length === 0, 'amostra certa não tem problema');
-
 console.log('\n#37 contagem com muitos zeros');
 ok(c._avSubOutlierInfo([0, 0, 0, 0, 0, 0, 0, 0, 0, 1]) === null, 'um 1 entre nove zeros não é suspeito');
 ok(c._avSubOutlierInfo([2, 3, 2, 3, 2, 300]) !== null, 'um 300 entre 2 e 3 continua suspeito');

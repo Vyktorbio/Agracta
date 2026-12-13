@@ -91,17 +91,16 @@ eq(C.quadraTipo('QNaoExiste'), 'campo', 'quadra inexistente não quebra — assu
 check(C.isQuadraLab('QLab') === true && C.isQuadraLab('QCampo') === false, 'isQuadraLab separa os dois');
 
 /* ------------------------------------------------- especialidade do lab --- */
-S('Especialidade do laboratório');
-eq(C.quadraLabTipo('QLab'), 'Entomologia', 'lê a especialidade gravada');
-eq(C.quadraLabTipo('QCampo'), '', 'quadra de campo não tem especialidade');
-C.data.QLab.labTipo = 'Coisa Inventada';
-eq(C.quadraLabTipo('QLab'), '', 'especialidade fora da lista é ignorada, não propagada');
-C.data.QLab.labTipo = 'Entomologia';
-eq(C.LAB_TIPOS.length, 3, 'três laboratórios');
-check(C.LAB_TIPOS.indexOf('Nematologia') >= 0, 'Nematologia está na lista');
-check(C.setQuadraLabTipo('QCampo', 'Entomologia') === false, 'não dá especialidade a quadra de campo');
-check(C.setQuadraLabTipo('QLab', 'Fitopatologia') === true && C.quadraLabTipo('QLab') === 'Fitopatologia', 'troca de especialidade grava');
-C.setQuadraLabTipo('QLab', 'Nematologia');
+S('Laboratório único (sem disciplina na tela)');
+eq(C.quadraLabTipo('QCampo'), '', 'quadra de campo não tem área de laboratório');
+eq(C.quadraLabRotulo('QLab'), 'Laboratório', 'o laboratório se chama só Laboratório');
+eq(C.quadraLabTipos('QLab').length, 2, 'todo laboratório faz os ensaios de inseto e de fungo');
+check(C.LAB_TIPOS.indexOf('Nematologia') < 0, 'Nematologia saiu');
+check(typeof C.setQuadraLabTipo === 'undefined' && typeof C.nemPainel === 'undefined', 'sem escolha de especialidade nem fila de amostras');
+eq(C.estudoLabTipo('QLab', {tipoEstudo:'Fungo in vitro'}), 'Fitopatologia', 'in vitro usa o método de crescimento');
+eq(C.estudoLabTipo('QLab', {tipoEstudo:'Mortalidade'}), 'Entomologia', 'mortalidade usa Abbott');
+eq(C.estudoLabTipo('QLab', {tipoEstudo:'Folha destacada', labArea:'Fitopatologia'}), 'Fitopatologia', 'folha destacada segue a opção escolhida');
+check(C.LAB_TIPO_OPCOES.every(function(o){ return !/Entomologia|Fitopatologia|Nematologia/.test(o[2]); }), 'a lista de ensaios não fala em disciplina');
 
 /* Cada laboratório oferece só os tipos de estudo que fazem sentido nele */
 S('Tipos de estudo por laboratório');
@@ -135,64 +134,6 @@ check(C.QGEO.QCampo && C.QGEO.QCampo.length === 3, 'a geometria continua intacta
 check(avisos.length > 0 && /pol[íi]gono/i.test(avisos[0]), 'e explica o porquê ao usuário');
 
 /* ---------------------------------------------- Nematologia: fila de amostras --- */
-S('Nematologia — status derivado das datas');
-var vazia    = {matriz:'Solo', daa:'15'};
-var naFila   = {matriz:'Solo', daa:'15', entrada:'2026-08-03'};
-var extraida = {matriz:'Solo', daa:'15', entrada:'2026-08-03', extracao:'2026-08-05'};
-var lida     = {matriz:'Solo', daa:'15', entrada:'2026-08-03', extracao:'2026-08-05', leitura:'2026-08-07'};
-var entregue = {matriz:'Solo', daa:'15', entrada:'2026-08-03', extracao:'2026-08-05', leitura:'2026-08-07', entrega:'2026-08-08'};
-
-eq(C.nemStatus(vazia).k,    'sem-entrada', 'sem data de entrada: sem entrada');
-eq(C.nemStatus(naFila).k,   'fila',        'só com entrada: na fila');
-eq(C.nemStatus(extraida).k, 'extraida',    'com extração: aguarda leitura');
-eq(C.nemStatus(lida).k,     'lida',        'com leitura: aguarda entrega');
-eq(C.nemStatus(entregue).k, 'entregue',    'com entrega: entregue');
-
-/* A propriedade que importa: nunca "entregue" sem data de entrega. Vale para
-   qualquer combinação das quatro datas, inclusive as fora de ordem. */
-var combos = 0, quebras = 0;
-[0,1].forEach(function(a){ [0,1].forEach(function(b){ [0,1].forEach(function(c){ [0,1].forEach(function(d){
-  var am = {};
-  if(a) am.entrada  = '2026-08-01';
-  if(b) am.extracao = '2026-08-02';
-  if(c) am.leitura  = '2026-08-03';
-  if(d) am.entrega  = '2026-08-04';
-  combos++;
-  var st = C.nemStatus(am);
-  if(st.k === 'entregue' && !am.entrega) quebras++;
-  if(!st.rot || !st.cor) quebras++;                     /* todo status tem rótulo e cor */
-}); }); }); });
-eq(combos, 16, 'testadas as 16 combinações de datas');
-eq(quebras, 0, 'nenhuma combinação produz "entregue" sem data de entrega');
-
-/* Uma data fora de ordem (leitura sem extração) não pode virar status inválido */
-eq(C.nemStatus({entrada:'2026-08-01', leitura:'2026-08-03'}).k, 'lida',
-  'leitura sem extração ainda é reconhecida (a etapa mais avançada vence)');
-
-S('Nematologia — resumo do estudo');
-var est = {id:'e1', codigo:'NEM-001', amostras:[naFila, extraida, lida, entregue, vazia]};
-var r = C.nemResumo(est);
-eq(r.fila, 1, '1 na fila');
-eq(r.extraida, 1, '1 extraída');
-eq(r.lida, 1, '1 lida');
-eq(r.entregue, 1, '1 entregue');
-eq(r['sem-entrada'], 1, '1 sem entrada');
-var soma = r.fila + r.extraida + r.lida + r.entregue + r['sem-entrada'];
-eq(soma, est.amostras.length, 'o resumo cobre todas as amostras, sem sobra nem falta');
-
-eq(C.nemAmostras({id:'x'}).length, 0, 'estudo sem amostras devolve lista vazia, não quebra');
-check(Array.isArray(C.nemAmostras({id:'y'})), 'e sempre devolve array');
-
-/* O painel do laboratório precisa citar o estudo e o andamento */
-S('Nematologia — painel do laboratório');
-C.data.QLab.estudos = [est];
-var painel = C.nemPainel('QLab');
-check(/NEM-001/.test(painel), 'o painel mostra o número do estudo');
-check(/em andamento|conclu/i.test(painel), 'e a situação geral');
-check(/5 amostras/.test(painel), 'e quantas amostras são');
-var vazio = C.nemPainel('QCampo');
-check(/Nenhum estudo/.test(vazio), 'laboratório sem estudo explica o que fazer');
-
 console.log('\n' + (falhas === 0
   ? passes + ' verificações, nenhuma falha.'
   : falhas + ' FALHA(S) em ' + (passes + falhas) + ' verificações.'));

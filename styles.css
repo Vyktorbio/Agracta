@@ -1208,31 +1208,27 @@ html.light .btn-cancel,html.light .e-cancel,html.light .gr-cancel,html.light .sd
 
 /* ===== QUADRA DE LABORATÓRIO ===================================== */
 /* Sem polígono no mapa: um marcador no lugar do prédio do laboratório.
-   SÓ O CONTORNO DO ÍCONE, SEM CAIXA. Relatos de uso: primeiro "esses ícones
-   do laboratório com fundo preto não combinam", depois, com o fundo já na
-   cor, "quero um ícone sem a caixa em volta, apenas contorno". Caixa (preta
-   ou colorida) é peso: o resto do app desenha em traço, e o pino tinha de
-   falar a mesma língua.
-   A cor vem inline, da especialidade (labTipoCor), e o traço a herda por
-   currentColor. Sem caixa atrás, o que segura o ícone sobre o satélite é um
-   halo escuro colado ao traço (drop-shadow acompanha o desenho, não um
-   retângulo). */
+   Círculo cheio na cor do laboratório, ícone branco, borda branca e sombra:
+   lê bem sobre o satélite e no tema claro. O nome vai numa pílula escura ao
+   lado, com o número de estudos em andamento num chip da mesma cor. */
 .lab-pin{background:none;border:none}
 .lab-pin-b{
-  width:26px;height:26px;display:flex;align-items:center;justify-content:center;
-  line-height:1;color:#21a86b;background:none;border:none;
-  filter:drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 1px 2px rgba(0,0,0,.7));
+  width:34px;height:34px;box-sizing:border-box;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;line-height:1;
+  color:#fff;background:#21a86b;border:2px solid #fff;
+  box-shadow:0 2px 6px rgba(0,0,0,.45);
 }
 .lab-pin-b svg{display:block}
-/* Em edição o ícone fica amarelo — mesmo amarelo dos pontos que se arrastam
-   nas quadras de campo. Como o traço lê currentColor, basta a cor. */
-.lab-pin.on .lab-pin-b{color:#ffce00!important}
+/* Em edição a borda fica amarela — o mesmo amarelo dos pontos que se arrastam
+   nas quadras de campo. */
+.lab-pin.on .lab-pin-b{border-color:#ffce00;box-shadow:0 0 0 3px rgba(255,206,0,.35),0 2px 6px rgba(0,0,0,.45)}
 .lab-pin-t{
-  position:absolute;left:32px;top:3px;white-space:nowrap;
-  font-size:11px;font-weight:600;color:#dff3e6;
-  text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none;
+  position:absolute;left:40px;top:6px;white-space:nowrap;display:flex;align-items:center;gap:6px;
+  padding:3px 9px;border-radius:999px;background:rgba(14,22,18,.84);
+  font-size:11px;font-weight:600;color:#eef6f0;pointer-events:none;
+  box-shadow:0 1px 4px rgba(0,0,0,.35);
 }
-.lab-pin-t b{margin-left:2px}
+.lab-pin-t b{min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;color:#fff;font-size:10px;line-height:16px;text-align:center}
 
 /* Seletor campo/lab dentro do painel "Editar quadras" */
 .gr-tipo{display:flex;align-items:center;gap:6px;margin:8px 0 2px;flex-wrap:wrap}

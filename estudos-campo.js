@@ -23,7 +23,8 @@
     return '<span class="ec-image" aria-hidden="true" style="--x:'+i%3*50+'%;--y:'+Math.floor(i/3)*50+'%"></span>';
   }
   function areaOuCultura(qid,s){
-    return isQuadraLab(qid)?(estudoLabTipo(qid,s)||'Laboratório'):studyCultura(s,data[qid]||{});
+    /* Laboratório: o ensaio (Mortalidade, Fungo in vitro...) no lugar da cultura. */
+    return isQuadraLab(qid)?(s.tipoEstudo||'Laboratório'):studyCultura(s,data[qid]||{});
   }
   // A mesma identificação acompanha o estudo nas telas de coleta.
   w.contextoDeCampo=function(qid,s,ficha){
@@ -38,19 +39,14 @@
   };
   function record(qid,s){
     const crop=areaOuCultura(qid,s)||'Sem cultura';
-    // Nematologia é fila de amostras: o andamento são as amostras entregues, não avaliações.
-    const nem=isQuadraLab(qid)&&typeof quadraLabTipo==='function'&&quadraLabTipo(qid)==='Nematologia'&&typeof nemAmostras==='function';
-    const amostras=nem?nemAmostras(s):[];
-    const entradas=amostras.map(a=>String(a&&a.entrada||'')).filter(Boolean).sort();
-    const year=String(s.dataInicio||entradas[0]||'').match(/\b(?:19|20)\d{2}\b/)?.[0]||'Sem data';
+    const year=String(s.dataInicio||'').match(/\b(?:19|20)\d{2}\b/)?.[0]||'Sem data';
     const done=estudoFinalizado(s), evaluations=s.avaliacoes||[];
-    const completed=nem?amostras.filter(a=>a&&a.entrega).length:evaluations.filter(a=>AvaliacaoCore.avaliacao(s,a).complete).length;
+    const completed=evaluations.filter(a=>AvaliacaoCore.avaliacao(s,a).complete).length;
     const events=done?[]:studyEventsV2(s).filter(e=>!e.realizada&&!_agEstaDispensado(s,e));
     const due=events.some(e=>daysBetween(today0(),e.date)<0);
-    const status=done?'Concluído':due?'Atrasado':(completed||s.aplicacoes?.length||entradas.length)?'Em andamento':'Planejado';
+    const status=done?'Concluído':due?'Atrasado':(completed||s.aplicacoes?.length)?'Em andamento':'Planejado';
     const code=s.codigo||s.nome||s.id, field=quadraNome(qid), target=s.alvo||s.alvoSci||s.descricao||'';
-    return {qid,id:s.id,code,crop,field,target,year,status,completed,total:nem?amostras.length:evaluations.length,
-      unidade:nem?['amostra entregue','amostras entregues','Sem amostras']:['avaliação','avaliações','Sem avaliações'],
+    return {qid,id:s.id,code,crop,field,target,year,status,completed,total:evaluations.length,
       upcoming:events.filter(e=>e.type==='eval'&&daysBetween(today0(),e.date)>=0),
       search:norm([code,crop,field,target,s.variedade].join(' '))};
   }
@@ -63,7 +59,7 @@
       '<span class="ec-details"><strong>'+html(r.code)+' · '+html(r.crop)+'</strong>'+
       '<span class="ec-line">'+ic(lab?labTipoIcone(r.crop):'pin',15)+html(r.field)+'</span>'+
       (r.target?'<span class="ec-line">'+ic('leaf',15)+html(r.target)+'</span>':'')+
-      '<span class="ec-progress">'+(r.total?r.completed+' de '+r.total+' '+(r.total===1?r.unidade[0]:r.unidade[1]):r.unidade[2])+
+      '<span class="ec-progress">'+(r.total?r.completed+' de '+r.total+' '+(r.total===1?'avaliação':'avaliações'):'Sem avaliações')+
       (r.total?'<b>'+pct+'%</b>':'')+'</span><span class="ec-bar"><i style="width:'+pct+'%"></i></span></span></button>';
   }
   function summary(){
