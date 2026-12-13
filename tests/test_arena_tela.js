@@ -91,7 +91,7 @@ ok(R("data.LAB.estudos[0].condicaoInicial.valores.T03R1['Peso da lesma (g)']")==
 R("condicaoInicialSet('LAB','S1','T03R1','Peso da lesma (g)','4,9')");
 ok(R("data.LAB.estudos[0].audit.some(function(a){return a.action==='Condição inicial corrigida';})"),'correção de medida vai para a trilha');
 const ciH=R("condicaoInicialHtml('LAB','S1',data.LAB.estudos[0])");
-ok(/Condição inicial das parcelas/.test(ciH)&&/não começaram iguais/.test(ciH),'resumo por tratamento aponta o desbalanço (T04 com lesma de 9 g)');
+ok(/Condição inicial dos potes/.test(ciH)&&/não começaram iguais/.test(ciH),'resumo por tratamento aponta o desbalanço (T04 com lesma de 9 g)');
 const merged=R("_mergeCondInicial({variaveis:['P'],valores:{A:{P:'1'}},meta:{A:{P:{em:'2026-09-24T10:00:00Z'}}}},"+
   "{variaveis:['P'],valores:{A:{P:'2'},B:{P:'3'}},meta:{A:{P:{em:'2026-09-24T09:00:00Z'}},B:{P:{em:'2026-09-24T09:30:00Z'}}}},true)");
 ok(merged.valores.A.P==='1'&&merged.valores.B.P==='3','merge célula a célula: vence a medida mais nova de cada pote, nada se perde');
