@@ -63,7 +63,7 @@ function montar(card,meta){
  }
  y+=12;
  card.querySelectorAll('figcaption,.con-note').forEach(function(el){paragraph(text(el),16,false);y+=8;});
- if(!card.querySelector('figcaption,.con-note'))paragraph('Figura descritiva. Os pontos mostram os valores individuais ou as médias disponíveis, sem teste de médias. Ausências não são representadas como zero.',16,false);
+ if(!card.querySelector('figcaption,.con-note'))paragraph('Figura descritiva, sem teste de médias.',16,false);
  if(meta.faixas&&!/subamostras/.test(card.textContent))paragraph('Uma faixa por tratamento. n indica os trechos avaliados (subamostras), não repetições independentes. DP, quando mostrado, descreve a variação entre os trechos.',16,false);
  if(meta.referencia)paragraph('Testemunha selecionada para esta figura: '+meta.referencia+'.',16,false);
  y=Math.ceil(y+24);

@@ -1,3 +1,14 @@
+AGRACTA — PRANCHA E RELATORIO COM TEXTOS CURTOS (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Prancha de graficos: as dicas do painel viraram uma frase cada (tipo de ensaio, folhas, base da analise, identificacao, momento, tratamentos, barra de erro).
+- Prancha no celular: a pagina nao vaza mais para a direita (figura e legenda inteiras na tela).
+- Prancha: o eixo nao repete a unidade ("Severidade de ferrugem (%) (%)") e a data de plantio sai em dd/mm/aaaa.
+- Croqui, clima, galeria de fotos, relatorio, dossie, campo 3D, calculadora de drone, unidade da dose e faixas: avisos encurtados, sem explicar o bastidor.
+
+VERIFICADO
+- Prancha, croqui, clima, relatorio e fotos abertos no navegador; tests/test_textos_enxutos.js (50 verificacoes) e suite completa.
+
 AGRACTA — TEXTOS MAIS CURTOS (CANDIDATA)     13/12/2026
 
 O QUE MUDOU

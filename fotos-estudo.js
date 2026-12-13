@@ -331,7 +331,7 @@ w.abrirPainelFotos=function(qid, sid){
     var podeFotografar=!(w.estudoFinalizado&&w.estudoFinalizado(ctx.st));
     h+='<div class="fe-acoes">'+(podeFotografar&&ctx.parcelas.length>1?'<button type="button" data-p="sequencia">Fotos em sequência</button>':'')+
       '<button type="button" data-p="slides">Slides e originais</button></div>';
-    if(!M.total) h+='<p class="fe-vazio">Nenhuma foto ainda. Na avaliação, o botão <b>Foto</b> de cada parcela abre a câmera — a foto já sai identificada. Para fotografar uma parcela atrás da outra, use <b>Fotos em sequência</b>.</p>';
+    if(!M.total) h+='<p class="fe-vazio">Nenhuma foto ainda. Fotografe pela avaliação, no botão <b>Foto</b> de cada parcela.</p>';
     else{
       h+='<div class="fe-matriz-wrap"><table class="fe-matriz"><thead><tr><th>Parcela</th>'+M.colunas.map(function(c){ return '<th>'+esc(c.rotulo)+'</th>'; }).join('')+'</tr></thead><tbody>';
       M.linhas.forEach(function(l){

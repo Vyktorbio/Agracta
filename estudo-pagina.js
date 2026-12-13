@@ -108,7 +108,7 @@ function groupedChart(s,rows,metric){
  });
  svg+='</svg>';
  var ns=rows.map(function(r){return r.n;}),minN=Math.min(...ns),maxN=Math.max(...ns),faixas=/^Faixas/i.test(s.desenho||'');
- return '<figure class="ep-grouped"><div class="ep-legend ep-date-legend">'+evs.map(function(av,i){return '<span><i style="background:'+fill(i)+'"></i>'+e(label(av))+'</span>';}).join('')+'</div><div class="ep-group-scroll" tabindex="0" role="region" aria-label="'+e(title)+'; role para os lados para ver todos os tratamentos">'+svg+'</div><output class="ep-bar-detail" aria-live="polite">Toque em uma barra para ver os detalhes. Deslize o gráfico para os lados.</output><figcaption>'+(control?(ganho?'Medida, não dano: cada barra é quanto o tratamento ficou acima (+) ou abaixo (−) da testemunha da mesma avaliação. ':'Controle calculado com a testemunha da mesma avaliação. '):'Resultados registrados por tratamento em cada avaliação. ')+(minN===maxN?'n = '+minN:'n = '+minN+' a '+maxN)+' por resultado. '+(faixas?'Uma faixa por tratamento: n indica os trechos avaliados (subamostras). Cada barra mostra a média dos trechos disponíveis, não repetições independentes.':maxN===1?'Uma repetição: cada barra mostra o resultado individual.':'Com uma repetição, mostra o valor individual; com duas ou mais, a média dos valores disponíveis.')+' Figura descritiva, sem teste de médias. Ausências não são representadas como zero.'+(control?' Ref. = testemunha. — = sem correção válida.':'')+'</figcaption></figure>';
+ return '<figure class="ep-grouped"><div class="ep-legend ep-date-legend">'+evs.map(function(av,i){return '<span><i style="background:'+fill(i)+'"></i>'+e(label(av))+'</span>';}).join('')+'</div><div class="ep-group-scroll" tabindex="0" role="region" aria-label="'+e(title)+'; role para os lados para ver todos os tratamentos">'+svg+'</div><output class="ep-bar-detail" aria-live="polite">Toque em uma barra para ver os detalhes. Deslize o gráfico para os lados.</output><figcaption>'+(control?(ganho?'Cada barra é a diferença para a testemunha da mesma avaliação. ':'Controle calculado com a testemunha da mesma avaliação. '):'Resultado por tratamento em cada avaliação. ')+(minN===maxN?'n = '+minN:'n = '+minN+' a '+maxN)+' por resultado. '+(faixas?'Uma faixa por tratamento: n indica os trechos avaliados (subamostras). Cada barra mostra a média dos trechos disponíveis, não repetições independentes.':maxN===1?'Uma repetição: cada barra mostra o resultado individual.':'Cada barra é a média dos valores disponíveis.')+' Figura descritiva, sem teste de médias.'+(control?' Ref. = testemunha. — = sem correção válida.':'')+'</figcaption></figure>';
 }
 function comparison(s,rows){
  var gs=[];rows.forEach(function(r){var key=signature(r);if(!gs.some(function(g){return g.key===key;}))gs.push({key:key,r:r});});
@@ -442,7 +442,7 @@ function render(s,parts){
     var css=document.createElement('link');css.rel='stylesheet';css.href='campo-3d.css?v=11';
     css.dataset.ag='campo-3d';document.head.appendChild(css);
    }
-   var js=document.createElement('script');js.src='campo-3d.js?v=18';
+   var js=document.createElement('script');js.src='campo-3d.js?v=19';
    js.onload=function(){w.abrirCampo3D?ok():falha(Error('O módulo carregou sem registrar a vista.'));};
    js.onerror=function(){campoCarregando=null;falha(Error('Não foi possível carregar a vista do campo. Sem conexão, ela só abre depois de ter sido aberta uma vez neste aparelho.'));};
    document.head.appendChild(js);

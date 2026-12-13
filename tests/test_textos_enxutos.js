@@ -24,6 +24,16 @@ const todos=fs.readdirSync('.').filter(x=>/\.js$/.test(x)).map(x=>semComent(fs.r
 ok(!/[Nn]ão consegui /.test(todos),'nenhuma mensagem em primeira pessoa ("Não consegui…")');
 for(const t of ['quem decide é você','vence o mapa','e não o mapa','caixa-preta','Quanta tinta','qualquer lugar do mundo','NAQUELE horário','vira a receita do pote','Progresso conta avaliação LANÇADA','Preço ausente não é custo zero','não comprovam fraude','confere com o próprio código SHA-256','Produto L4','Detecções VIIRS','Open-Meteo precisa','Backups (restaurar)'])
   ok(todos.indexOf(t)<0,'app sem "'+t+'"');
+/* prancha, croqui, galeria, relatório: uma frase por dica */
+const pr=fs.readFileSync('prancha.html','utf8'),cq=fs.readFileSync('croqui.html','utf8'),gl=fs.readFileSync('galeria-local.html','utf8'),rl=fs.readFileSync('relatorio-local.html','utf8');
+for(const t of ['folha do dia a dia','nada aqui tranca','para o auditor, não','corrija lá e vale','recalcular num subgrupo escolhido a dedo','sugeriria uma precisão','AVALIAÇÃO EM FOCO','a AACPD é uma integral'])
+  ok(semComent(pr).indexOf(t)<0,'prancha sem "'+t+'"');
+ok(/minmax\(0,1fr\)/.test(pr),'prancha não vaza para a direita no celular');
+ok(/!\/\\\(\\s\*%\\s\*\\\)\/\.test\(MED\.pt\)/.test(pr),'eixo não repete "(%)" quando o nome já traz');
+ok(cq.indexOf('sem pixelar')<0&&cq.indexOf('Esri/Maxar')<0,'croqui sem nota técnica');
+ok(gl.indexOf('A sequência abaixo é a ordem')<0&&rl.indexOf('reflete os dados disponíveis')<0,'galeria e relatório em uma frase');
+for(const t of ['Não é escolha de rótulo','que este motor calcula mas esta tela ainda não expõe','Não é chute que resolve','lido pela mesma forma canônica','A janela declarada de um protocolo vive no estudo','Ausências não são representadas como zero'])
+  ok(todos.indexOf(t)<0,'app sem "'+t+'"');
 /* laudos mantêm as referências */
 ok(/EDGINGTON, L\. V\./.test(app)||/Edgington et al\., 1971/.test(app),'laudo continua citando as referências');
 console.log('\n'+n+' verificações ok');
