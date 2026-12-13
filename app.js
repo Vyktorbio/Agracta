@@ -21530,7 +21530,9 @@ function studyAudpcHtml(study){
   var avs=study.avaliacoes.slice().filter(function(a){return a.data && a.variaveis && a.variaveis.length && !(typeof _avEhPrevia==='function' && _avEhPrevia(study,a));}).sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
   var _audPrev=(study.avaliacoes||[]).some(function(a){return a&&a.data&&typeof _avEhPrevia==='function'&&_avEhPrevia(study,a);});
   if(avs.length<2) return '';
-  var byVar={}; avs.forEach(function(av){ var m=_avMeans(study,av); (av.variaveis||[]).forEach(function(v){ (byVar[v]=byVar[v]||[]).push({date:av.data,m:m}); }); });
+  /* Só datas com valor lançado: com duas avaliações ainda vazias, a tabela dizia
+     "3 datas, 7 dias" e saía inteira em "—". */
+  var byVar={}; avs.forEach(function(av){ var m=_avMeans(study,av); (av.variaveis||[]).forEach(function(v){ if(!Object.keys(m).some(function(k){ return m[k]&&m[k][v]!=null; })) return; (byVar[v]=byVar[v]||[]).push({date:av.data,m:m}); }); });
   var test=studyTestemunha(study), ts=(study.tratamentos||[]), h='';
   Object.keys(byVar).forEach(function(v){
     var pts=byVar[v]; if(pts.length<2) return;
@@ -21666,7 +21668,12 @@ function studyChartsHtml(study,qid){
   var vars={}; avsR.forEach(function(a){ (a.variaveis||[]).forEach(function(v){ vars[v]=1; }); });
   var test=studyTestemunha(study), ts=study.tratamentos||[], H='';
   Object.keys(vars).forEach(function(v){
-    var lastAv=null,i; for(i=avsR.length-1;i>=0;i--){ if((avsR[i].variaveis||[]).indexOf(v)>=0){ lastAv=avsR[i]; break; } }
+    /* Só conta avaliação com valor lançado para a variável. Com a grade já
+       montada nas avaliações futuras, o ranking saía "em 10 DAT" — uma leitura
+       ainda vazia — com todas as barras em "—", e a curva no tempo esticava o
+       eixo até ela. */
+    var _temV=function(a){ var mm=_avMeans(study,a); return Object.keys(mm).some(function(k){ return mm[k]&&mm[k][v]!=null; }); };
+    var lastAv=null,i; for(i=avsR.length-1;i>=0;i--){ if((avsR[i].variaveis||[]).indexOf(v)>=0 && _temV(avsR[i])){ lastAv=avsR[i]; break; } }
     if(lastAv){ test=((lastAv.varcfg||{})[v]||{}).referencia||studyTestemunha(study);var _mai=(_avSentido(lastAv,v)==='maior'), _metR=_avMetodoEficacia(study,lastAv,v);
       var m=_avMeans(study,lastAv), tm=m[test]&&m[test][v], bars=[];
       ts.forEach(function(t,ti){ if(t.id===test||t.papelControle==='sem_alvo')return; var mv=m[t.id]&&m[t.id][v];
@@ -21684,7 +21691,7 @@ function studyChartsHtml(study,qid){
       else if(bars.length && _metR.metodo!=='previa' && _metR.metodo!=='nenhum') H+='<div class="res-title">'+esc(v)+' · '+(_metR.metodo==='ganho'?'diferença sobre a testemunha (%)':_metR.metodo==='ht'?'eficácia de Henderson & Tilton':(_mai?(_avTipo(lastAv,v)==='numero'?'ganho sobre a testemunha':'eficácia de Abbott'):'% de controle'))+
         ' — ranking em '+esc(_momentoRotulo(lastAv))+'</div>'+_barsSvg(bars,_metR.metodo==='ganho');
     }
-    var pts=avsR.filter(function(a){return (a.variaveis||[]).indexOf(v)>=0;});
+    var pts=avsR.filter(function(a){return (a.variaveis||[]).indexOf(v)>=0 && _temV(a);});
     /* "severidade × tempo" era cravado: numa mortalidade o título dizia a coisa
        errada em cima do gráfico certo. O eixo é a própria variável. */
     /* dizia "Severidade · progresso (severidade × tempo)" — o nome da variável

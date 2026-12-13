@@ -128,4 +128,16 @@ ok(/if\(_labT==='Nematologia' && !\(\(d\.estudos\|\|\[\]\)\.length\)\) h\+=nemPa
 ok(/\('Avaliação'\+\(e\.ev\.idx\?' '\+e\.ev\.idx:''\)/.test(A), 'agenda: cartão de avaliação com o número');
 ok(/if\(pts\.length>=2 && !\(_placaVar && v===_placaVar\)\)/.test(A), 'placa: sem segunda curva do diâmetro em Gráficos');
 ok(/Calcula a análise e a triagem forense com os dados lançados até agora\./.test(A) && !/<p>Roda junto com os cálculos estatísticos\.<\/p>/.test(A), 'análise: uma linha de dica, sem seção de triagem vazia');
+console.log('\nGráficos só com leitura lançada');
+{
+  const stG = { id: 'G', tipoEstudo: 'Fungo in vivo', tratamentos: [{ id: 'T1', produto: 'Testemunha' }, { id: 'T2', produto: 'A' }], testemunha: 'T1',
+    avaliacoes: [{ id: 'a1', data: '2026-12-08', variaveis: ['Severidade'] }, { id: 'a2', data: '2026-12-15', variaveis: ['Severidade'] }] };
+  const means = { a1: { T1: { Severidade: 20 }, T2: { Severidade: 6 } }, a2: {} };
+  const old = c._avMeans; c._avMeans = (s, a) => means[a.id] || {};
+  try {
+    const H = c.studyChartsHtml(stG, null);
+    ok(/ranking em 08\/12\/2026/.test(H) && !/15\/12\/2026/.test(H), 'ranking na última leitura com valor, não na avaliação vazia');
+    ok(c.studyAudpcHtml(stG) === '', 'AUDPC some com uma data só de valor');
+  } finally { c._avMeans = old; }
+}
 console.log('\n' + n + ' verificações ok');
