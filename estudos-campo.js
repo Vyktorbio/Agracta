@@ -7,10 +7,11 @@
   const html=x=>esc(String(x??''));
   const fotos=['soja','milho','algodao','cafe','trigo','cana','', 'arroz'];
   const links=[
-    ['map','Mapa',()=>{}],['calendar','Agenda',()=>openToday()],
-    ['leaf','Estudos',null],['curve','Resultados',()=>byId('agResultados').click()],
+    // Os mesmos ícones da barra do mapa: a barra não muda de cara ao abrir o catálogo.
+    ['camadas','Mapa',()=>{}],['calendar','Agenda',()=>openToday()],
+    ['leaf','Estudos',null],['sheet','Resultados',()=>byId('agResultados').click()],
     ['weather','Clima',()=>{if(byId('climaPanel')?.style.display!=='block')toggleClima();}],
-    ['gear','Menu',()=>byId('agMenuBtn').click()]
+    ['menu','Menu',()=>byId('agMenuBtn').click()]
   ];
   let root,rows=[],local,quadras=[],filtered=[];
   function photo(crop){
