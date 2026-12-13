@@ -125,4 +125,5 @@ ok(/quadraLabTipo\(qid\)==='Nematologia'\) return;/.test(A) && /'Volume de meio 
 ok(/Condição inicial '\+\(_ueNome\(study,qid\)==='parcela'/.test(A) && /sala fora da temperatura/.test(A) && /'os mesmos potes'/.test(A), 'bancada: D0, desvio e leitura dupla falam de potes e placas');
 ok(/box\.style\.display=_semVar\?'none':'';/.test(A), 'avaliação sem variável não mostra triagem "em dia"');
 ok(/if\(_labT==='Nematologia' && !\(\(d\.estudos\|\|\[\]\)\.length\)\) h\+=nemPainel\(id\);/.test(A) && /if\(_nem && _tt\)\{ var _pc=/.test(A), 'nematologia: uma lista de estudos, barra no cartão');
+ok(/\('Avaliação'\+\(e\.ev\.idx\?' '\+e\.ev\.idx:''\)/.test(A), 'agenda: cartão de avaliação com o número');
 console.log('\n' + n + ' verificações ok');

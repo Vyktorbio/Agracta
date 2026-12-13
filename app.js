@@ -23609,7 +23609,9 @@ function renderTodayCard(e){
 
   var typeName=e.ev.type==='apl'?
     ('Aplicação '+e.ev.idx+'/'+e.ev.total):
-    ('Avaliação'+(e.ev.tipo?' — '+esc(e.ev.tipo):''));
+    /* Com o número: duas avaliações do mesmo estudo (uma atrasada, outra de
+       hoje) saíam como dois cartões "Avaliação" iguais. */
+    ('Avaliação'+(e.ev.idx?' '+e.ev.idx:'')+(e.ev.tipo?' — '+e.ev.tipo:''));
   var iconCls=e.ev.type==='apl'?'apl':'eval';
 
   var _k=esc(_avCroquiEscJs(_agEvKey(e.ev))), _sid=esc(_avCroquiEscJs(e.study.id)), _q=esc(_avCroquiEscJs(e.qid));

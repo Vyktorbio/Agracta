@@ -7,6 +7,7 @@ O QUE MUDOU
 - Calculadora do laboratorio: "Volume de meio (mL)" na placa; estudos de Nematologia nao aparecem mais na lista.
 - Trilha de auditoria: o detalhe da nota dizia "30.5"; agora "30,5", como no resumo.
 - Laboratorio de Nematologia: o painel mostrava os mesmos estudos duas vezes ("Fila de amostras" e "Estudos"). Agora uma lista so, com a barra de entregas no cartao de cada estudo.
+- Agenda: cartao de avaliacao com o numero ("Avaliacao 2"). Duas avaliacoes do mesmo estudo, uma atrasada e outra de hoje, apareciam como dois cartoes "Avaliacao" iguais.
 - Avaliacao ainda sem variavel: nao mostra mais "Triagem imediata: sem alerta" nem "Triagem completa em dia" (nada foi conferido).
 - Bancada: "Condicao inicial dos potes/das placas", exemplos de desvio do laboratorio (sala fora da temperatura, pote perdido) e leitura dupla "os mesmos potes".
 
