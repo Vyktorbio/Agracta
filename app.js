@@ -9635,6 +9635,7 @@ function _pendOpts(qid,study){
   var marcada=(study.tratamentos||[]).some(function(t){ return t&&t.testemunha; });
   return {
     lab:(typeof isQuadraLab==='function')?!!isQuadraLab(qid):false,
+    unidade:(typeof _ueNome==='function')?_ueNome(study,qid):'parcela',
     cultura:(typeof studyCultura==='function')?(studyCultura(study,q)||''):'',
     testemunha:marcada?test:'',
     rotuloAvaliacao:function(av){ return avRotuloMomento(study,av); },

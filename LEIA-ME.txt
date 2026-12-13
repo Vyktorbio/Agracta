@@ -2,7 +2,7 @@ AGRACTA — PLACA IN VITRO DE PONTA A PONTA E LAB MISTO EM USO (CANDIDATA)     1
 
 O QUE MUDOU
 - Placa in vitro: a dose e sempre a concentracao no meio (ppm). O cadastro oferecia "Dose de campo (por area)" com L/ha e avisava "dose sem unidade".
-- Placa: "placas" e "meio" no lugar de "potes" e "pote" (planejamento, preparo, cartao de Resultados, bancada da avaliacao, "Toque numa placa").
+- Placa: "placas" e "meio" no lugar de "potes" e "pote" (planejamento, preparo, cartao de Resultados, bancada da avaliacao, "Toque numa placa"). Pendencias de laboratorio dizem "placas/potes sem avaliacao", nao "parcelas".
 - Aplicacao da placa: "meio envenenado" no lugar de "Torre de Potter"; sem pressao de trabalho nem deposito (sao da Torre); o equipamento nao vem preenchido com a Torre.
 - Aplicacao no laboratorio: temperatura e UR eram preenchidas com o clima da estacao la fora e gravadas como se fossem da sala. Agora ficam para quem mede a sala; a hora do Iniciar/Terminar continua.
 - Avaliacao de Fitopatologia sem "Populacao de insetos".
