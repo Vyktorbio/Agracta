@@ -16,7 +16,7 @@
  *   3. DÁ AO ADMINISTRADOR AS DUAS ESCOLHAS NO PAINEL ADMIN: o papel de cada
  *      pessoa (na linha dela, na lista de contas) e a tabela "quem pode o quê".
  *
- * Sem o motor carregado, nada aqui barra nada: o banco continua conferindo.
+ * Sem o motor, as ações críticas aguardam a verificação de acesso.
  */
 (function (w) {
   'use strict';
@@ -62,23 +62,30 @@
     if (Object.prototype.hasOwnProperty.call(ADMINS,e)) return 'admin';
     if (e && estado.email === e && estado.papel) return papelDoCadastro(estado.papel);
     var c = lerCache();
-    if (c && (!e || c.email === e)) return papelDoCadastro(c.papel);
+    if (e && c && c.email === e) return papelDoCadastro(c.papel);
     return 'tecnico';
   }
   function politica() {
     var C = core();
     if (!C) return null;
-    if (estado.politica) return C.normalizarPolitica(estado.politica);
+    var e = emailAtual();
+    if (e && e === estado.email && estado.politica) return C.normalizarPolitica(estado.politica);
     var c = lerCache();
-    return C.normalizarPolitica(c && c.politica);
+    return C.normalizarPolitica(e && c && c.email === e && c.politica);
   }
 
   function vigiar() {
     var e = emailAtual(), d = db();
-    if (!e || !d || e === estado.email) return;
+    if (e === estado.email && (!e || estado.unsubM)) return;
+    /* Invalida inclusive entregas já enfileiradas (A → B → A). */
+    var sessao = {};
+    estado.sessao = sessao;
+    function atual() { return estado.sessao === sessao && emailAtual() === e; }
     try { if (estado.unsubM) estado.unsubM(); } catch (x) {}
     try { if (estado.unsubP) estado.unsubP(); } catch (x) {}
     estado.email = e; estado.papel = null; estado.politica = null;
+    estado.unsubM = estado.unsubP = null;
+    if (!e || !d) return;
     var c = lerCache();
     if (c && c.email === e) { estado.papel = c.papel; estado.politica = c.politica; }
     /* Sem rede, o Firestore responde do cache local — e um documento que nunca
@@ -88,13 +95,13 @@
        (fromCache=false) decide que o cadastro não existe. */
     function doCache(doc) { return !!(doc && doc.metadata && doc.metadata.fromCache); }
     estado.unsubM = d.doc(ROOT).collection('members').doc(e).onSnapshot(function (doc) {
-      if (!(doc && doc.exists) && doCache(doc)) return;
+      if (!atual() || (!(doc && doc.exists) && doCache(doc))) return;
       var m = (doc && doc.exists) ? (doc.data() || {}) : {};
       estado.papel = m.papel || 'tecnico';
       gravarCache();
     }, function () { /* sem leitura: fica o último conhecido */ });
     estado.unsubP = d.doc(ROOT).collection('politica').doc('papeis').onSnapshot(function (doc) {
-      if (!(doc && doc.exists) && doCache(doc)) return;
+      if (!atual() || (!(doc && doc.exists) && doCache(doc))) return;
       estado.politica = (doc && doc.exists) ? (doc.data() || {}) : {};
       gravarCache();
       pintarPolitica();
@@ -106,7 +113,7 @@
 
   function permite(acao, ctx) {
     var C = core();
-    if (!C) return { ok: true, papel: null, exige: null, motivo: null };
+    if (!C) return { ok: false, papel: null, exige: null, motivo: 'Não foi possível verificar seu papel. Reabra o aplicativo.' };
     return C.pode(papel(), acao, politica(), ctx);
   }
   function exigido(acao, ctx) {
@@ -116,7 +123,7 @@
   /* Para o app.js: true segue, false já avisou a pessoa. */
   function exigir(acao, ctx) {
     var r;
-    try { r = permite(acao, ctx); } catch (e) { return true; }
+    try { r = permite(acao, ctx); } catch (e) { w.alert('Não foi possível verificar seu papel.'); return false; }
     if (r.ok) return true;
     w.alert(r.motivo + '\n\nOs papéis são definidos pelo administrador, no Painel Admin.');
     return false;

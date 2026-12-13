@@ -241,6 +241,7 @@ for(const alvo of ['deleteStudy','confirmDeleteStudy']){
     _identidadeBPL:nome=>({nome:nome}), _agFormatDateTime:x=>String(x),
     document:{getElementById:()=>({classList:{contains:()=>false}})}
   };
+  ctx.window=ctx; require('./papel-fixture.cjs')(ctx,'supervisor');
   const nomes=Object.keys(ctx);
   const fn=new Function(...nomes, [pega('estudoFinalizado'),pega('_estudoDe'),
     pega('_bloqueadoPorFinalizacao'),pega('_papelPermite'),pega(alvo),'return '+alvo+';'].join('\n'))(...nomes.map(k=>ctx[k]));

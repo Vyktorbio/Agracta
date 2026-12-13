@@ -55,6 +55,29 @@ function montar(email, docsIniciais) {
 const M = e => 'workspaces/agracta/members/' + e, POL = 'workspaces/agracta/politica/papeis';
 
 (async () => {
+  /* Simula uma entrega já enfileirada do cadastro anterior. */
+  const dupla=montar('a@x.com',{[M('a@x.com')]:{papel:'diretor'},[POL]:{minimo:{finalizar:'tecnico'}}});
+  const papeis=dupla.w.AgractaPapeis;
+  dupla.w._authUser=null;
+  eq(papeis.papel(),'tecnico','logout não herda diretor');
+  dupla.w._authUser={email:'b@x.com'};
+  ok(!papeis.permite('finalizar').ok,'não herda política da sessão anterior durante a troca');
+  papeis._vigiar();
+  dupla.F.mudar(M('a@x.com'),{papel:'diretor'});
+  eq(papeis.papel(),'tecnico','retorno atrasado do diretor não promove a segunda conta');
+  dupla.F.mudar(M('b@x.com'),{papel:'diretor'});
+  dupla.w._authUser=null;
+  papeis._vigiar();
+  dupla.F.mudar(M('b@x.com'),{papel:'supervisor'});
+  eq(JSON.parse(dupla.w.localStorage.getItem('agracta-papel-cache')).papel,'diretor','logout encerra observação');
+
+  const indisponivel=montar('tec@x.com',{});
+  indisponivel.w.PapeisCore=null;
+  ok(!indisponivel.w.AgractaPapeis.exigir('corrigir',{proprio:false}),'sem motor não libera correção de terceiro');
+  const appReal=require('./state-harness.cjs').createContext();
+  appReal.AgractaPapeis={exigir(){throw Error('indisponível');}};
+  ok(!appReal._papelPermite('corrigir',{proprio:false}),'erro de verificação não autoriza correção');
+
   /* 1 e 2. técnico, com a tabela padrão */
   let t = montar('tec@x.com', { [M('tec@x.com')]: { active: true, papel: 'tecnico' } });
   eq(t.w.AgractaPapeis.papel(), 'tecnico', 'papel lido do cadastro');

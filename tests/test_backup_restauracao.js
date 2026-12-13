@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const {createContext}=require('./state-harness.cjs');
 const c=createContext(),clone=x=>JSON.parse(JSON.stringify(x));
+require('./papel-fixture.cjs')(c,'supervisor');
 c.render=()=>{};c.enforceAccess=()=>{};c.buildLocalChip=()=>{};c.updateAgendaBadge=()=>{};c._stxToast=()=>{};
 c.data={__config:{},Q1:{cultura:'Soja',estudos:[{id:'S',aplicacoes:[{id:'P'}],avaliacoes:[{id:'A',notas:{T1R1:{v:7}},variaveis:['v']}]}]}};
 c.QGEO={Q1:[[0,0],[0,1],[1,0]]};c.QGEO_TS={Q1:1};c._geo={test:true};c.GEOREF_TS=99;
