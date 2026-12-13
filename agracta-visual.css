@@ -580,7 +580,8 @@ html.light #estudosCampo{--paper:#f5f7f8;--tile:#fff;--edge:#dae2e3;--tone:#1020
   #sdPnl .sd-header{position:static!important;display:flex!important;align-items:center!important;gap:8px!important;padding:9px 0!important}
   #sdPnl .sd-back{order:0!important}
   #sdPnl .sd-codigo{order:1!important;flex:1!important;width:auto!important;min-width:0;overflow-wrap:anywhere}
-  #sdPnl .sd-actions{order:2!important;display:flex!important;width:100%!important;max-width:100%;flex:0 0 100%!important;flex-wrap:nowrap!important;justify-content:flex-start!important;overflow:auto;scrollbar-width:thin}
+  /* Quebra em linhas: rolando para o lado, Editar e Randomizar ficavam fora da tela. */
+  #sdPnl .sd-actions{order:2!important;display:flex!important;width:100%!important;max-width:100%;flex:0 0 100%!important;flex-wrap:wrap!important;justify-content:flex-start!important;overflow:visible}
   #sdPnl .sd-actions .btn-sm{flex:none!important;white-space:nowrap;min-height:41px!important}
   #sdPnl .study-workflow-rail{grid-template-columns:repeat(2,minmax(0,1fr))}
   #sdPnl .study-plan-grid{grid-template-columns:1fr 1fr!important}
@@ -686,8 +687,8 @@ html:not(.light) #eePnl .pc-evaluation{background:var(--gp-s1);border-color:var(
 html:not(.light) #eePnl .pc-evaluation :is(.av-croqui-title,.av-croqui-toggle,.pc-map-meta,.pc-legend,.pc-hint){color:var(--gp-text)}
 #eePnl .pc-evaluation .av-croqui-toggle{min-height:40px;padding:0 12px;border-radius:10px;background:var(--campo-suave);color:var(--campo-icone)}
 @media(max-width:720px){
-  #sdPnl .sd-actions{scroll-snap-type:x proximity;scroll-padding:4px}
-  #sdPnl .sd-actions .btn-sm{scroll-snap-align:start;min-height:44px!important}
+  
+  #sdPnl .sd-actions .btn-sm{min-height:44px!important}
 }
 /* Seções recolhíveis: o triângulo do navegador (▶/▼) virava um enfeite de outro
    sistema no menu e nos filtros. Uma seta discreta, à direita, igual em todas. */

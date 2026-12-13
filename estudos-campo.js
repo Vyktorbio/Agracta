@@ -28,13 +28,10 @@
   w.contextoDeCampo=function(qid,s,ficha){
     const lab=isQuadraLab(qid);
     const crop=areaOuCultura(qid,s);
-    const details=[s.codigo,crop,quadraNome(qid)].filter(Boolean);
+    // Na ficha o código já está no título e as avaliações na etapa 4: o banner diz só onde e o quê.
+    const details=[ficha?'':s.codigo,crop,quadraNome(qid)].filter(Boolean);
     const tag=lab?'<span class="fc-lab">'+ic(labTipoIcone(crop),25)+'</span>':banner(photo(crop));
-    let extra='';
-    if(ficha && s.avaliacoes?.length){
-      const a=AvaliacaoCore.estudo(s);
-      extra='<span class="fc-count">'+a.concluidas+' de '+a.avaliacoes+' avaliações concluídas</span>';
-    }
+    const extra='';
     return '<div class="fc-context'+(ficha?' fc-banner':'')+'"><span class="fc-photo">'+tag+
       '</span><div><strong>'+details.map(html).join(' · ')+'</strong>'+extra+'</div></div>';
   };
