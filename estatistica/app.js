@@ -793,7 +793,7 @@ $("#btn-colar").addEventListener("click", () => {
     });
     setStatusColagem("Tabela carregada no formato genérico.");
   }
-  catch(e){ avisar("Não consegui ler: " + e.message); }
+  catch(e){ avisar("Não foi possível ler: " + e.message); }
 });
 
 /* Arquivo */
@@ -1061,7 +1061,7 @@ if(entradaMatriz){
     }catch(e){
       MATRIZ_IMPORT=null;
       const box=$("#matriz-importador"); if(box){ box.innerHTML=""; box.classList.add("oculto"); }
-      avisar("Não consegui importar a planilha do Matriz: " + e.message);
+      avisar("Não foi possível importar a planilha do Matriz: " + e.message);
     }
   });
 }

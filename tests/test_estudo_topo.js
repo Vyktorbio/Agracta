@@ -126,7 +126,7 @@ const texto=el=>el.textContent.replace(/\s+/g,' ').trim();
  assert.match(media,/22\/07\/2026 · 51 DAA/,'e diz de QUAL avaliação está falando — sem a data, um número de um dia vira verdade do estudo');
  const melhor=kpis.find(x=>/Melhor tratamento/.test(x));
  assert.match(melhor,/T2/,'menor severidade é o melhor quando o sentido é "menor primeiro"');
- assert.match(melhor,/extremo pelo sentido declarado, não teste/,'e a fila não se apresenta como teste estatístico');
+ assert.match(melhor,/sem teste estatístico/,'e a fila não se apresenta como teste estatístico');
  assert.ok(kpis.some(x=>/Avaliações concluídas/.test(x)&&/1/.test(x)));
  assert.ok(kpis.some(x=>/Parcelas/.test(x)&&/12/.test(x)));
 

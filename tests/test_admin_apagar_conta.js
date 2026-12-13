@@ -72,7 +72,7 @@ assert.ok(F.indexOf('.delete()')>F.indexOf('prompt('),
 assert.match(F,/collection\('members'\)\.doc\(email\)\.delete\(\)/,'o que se apaga é o cadastro em members');
 
 /* O aviso não pode prometer o que não entrega, nem esconder o que custa. */
-assert.match(F,/se perdem/,'diz o que se perde: nome e horário do cadastro');
+assert.match(F,/precisa ser cadastrada de novo/,'diz o que se perde: nome e horário do cadastro');
 assert.match(F,/trilha de auditoria não é tocada/,'e diz o que NÃO se perde: a trilha');
 assert.match(F,/DESATIVAR/,'e aponta o caminho reversível para quem só quer tirar o acesso');
 assert.ok(!/conta e o cadastro somem|apaga a conta/i.test(F),

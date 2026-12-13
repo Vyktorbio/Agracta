@@ -29,7 +29,7 @@ async function request(path,params){
  if(w.navigator&&w.navigator.onLine===false)throw Error('Sem internet agora: as consultas da Embrapa precisam de conexão. Tente de novo quando houver sinal.');
  var r;
  try{r=await w.proxyFetch(base+path+(qs?'?'+qs:''),{cache:'no-store'});}
- catch(err){throw Error('Não consegui falar com a Embrapa agora (conexão instável ou serviço fora do ar). Tente de novo em instantes.');}
+ catch(err){throw Error('Embrapa sem resposta agora. Tente de novo em instantes.');}
  var j;
  try{j=await r.json();}catch(err){throw Error('Não foi possível ler a resposta da Embrapa.');}
  if(r.ok===false||j.error)throw Error(j.error||'A consulta da Embrapa está indisponível.');

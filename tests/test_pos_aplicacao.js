@@ -171,7 +171,7 @@ var RESP={horas:48, hora_conhecida:true, completa:true, dias:3, dias_com_leitura
   await gira(); falha(); await gira();
   ck(erroR && !!erroR.erro, 'rede caída vira erro tratado');
   eq(apR.pos, undefined, 'e nada é gravado na aplicação');
-  ck(ctx.posBlocoHtml('Q1','s1',apR).indexOf('não consegui')>=0, 'a tela lembra que a última tentativa falhou');
+  ck(ctx.posBlocoHtml('Q1','s1',apR).indexOf('falhou na última tentativa')>=0, 'a tela lembra que a última tentativa falhou');
 
   console.log('\n--- Aplicação sem hora: consulta sem hora, e a tela declara ---');
   var apSH=monta(null); pedidos=[];

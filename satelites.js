@@ -7,7 +7,7 @@
   function msgErro(e){
     if(navigator.onLine === false) return 'Sem internet agora: esta camada precisa de conexão.';
     var m = String((e && e.message) || '');
-    if(!m || /failed to fetch|networkerror|load failed|network request failed/i.test(m)) return 'Não consegui buscar a camada agora (conexão instável ou serviço fora do ar). Toque em Atualizar para tentar de novo.';
+    if(!m || /failed to fetch|networkerror|load failed|network request failed/i.test(m)) return 'Camada indisponível agora. Toque em Atualizar para tentar de novo.';
     return m;
   }
   /* O nome diz o que a camada mostra; a fonte vem depois (como em "Índices de
@@ -352,9 +352,9 @@
       }
     }
     var descriptions = {
-      landsat:'Temperatura da superfície, em °C. Sensor térmico de 100 m, distribuído em grade de 30 m. Nuvens e pixels sem leitura ficam transparentes.',
-      smap:'Produto L4 com observações assimiladas em modelo. Resolução de 9 km: leitura regional, sem detalhe por quadra.',
-      firms:'Detecções VIIRS dos satélites S-NPP, NOAA-20 e NOAA-21, com pixel nominal de 375 m. Um foco de calor não delimita a área queimada; ausência de focos não confirma ausência de fogo.'
+      landsat:'Temperatura da superfície (°C), em grade de 30 m. Nuvens ficam transparentes.',
+      smap:'Umidade do solo estimada em grade de 9 km: leitura regional, não por quadra.',
+      firms:'Focos de calor detectados por satélite, em pixels de 375 m. Um foco não mede a área queimada.'
     };
     var sourceUrls = {landsat:'https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2',smap:'https://worldview.earthdata.nasa.gov/',firms:'https://firms.modaps.eosdis.nasa.gov/map/'};
     panel.innerHTML = '<div class="ag-sat-head"><h2>'+titles[selected]+'</h2><button class="ag-sat-close" id="agSatClose" data-action="close" aria-label="Fechar controles">×</button></div>'+
@@ -366,7 +366,7 @@
       '<div class="ag-sat-actions"><button data-action="refresh">'+(s.active?'Atualizar':'Ligar camada')+'</button><button data-action="stop"'+(!s.active?' disabled':'')+'>Desligar</button></div>'+
       '<div class="ag-sat-actions"><button data-action="bounds"'+(!s.bb?' disabled':'')+'>Enquadrar dados</button>'+
       (selected === 'landsat' ? '<button data-action="probe"'+(!s.display?' disabled':'')+'>Consultar ponto</button>' : '')+'</div>'+
-      '<p class="ag-sat-note">Dados da região central do mapa. A camada acompanha o mapa ao mover ou mudar o zoom. <a href="'+sourceUrls[selected]+'" target="_blank" rel="noopener noreferrer">Abrir fonte</a></p>';
+      '<p class="ag-sat-note">Dados do centro do mapa. <a href="'+sourceUrls[selected]+'" target="_blank" rel="noopener noreferrer">Abrir fonte</a></p>';
     if(focused && $(focused)) $(focused).focus();
   }
 })();

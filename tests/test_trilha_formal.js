@@ -46,7 +46,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   let reg = E.anexar([], 'estudo.finalizado', { entidade: { tipo: 'estudo', id: kEst }, rubrica: 'sha256:abc' }, ctxEv('2026-09-20T10:00:00Z')).registro;
   reg = E.anexar(reg, 'estudo.reaberto', { entidade: { tipo: 'estudo', id: kEst }, motivo: '<script>x</script> nota trocada', rubrica: 'senha' }, ctxEv('2026-09-21T10:00:00Z')).registro;
   let html = T.renderizar({ eventos: reg, enviados: [reg[0].id] }, E.verificar(reg));
-  ok(html.includes('data-selo="ok"') && html.includes('2 evento(s)'), 'selo íntegro com a contagem');
+  ok(html.includes('data-selo="ok"') && html.includes('2 eventos conferidos'), 'selo íntegro com a contagem');
   ok(html.includes('1 ainda só neste aparelho') && html.includes('só neste aparelho'), 'mostra o que falta subir');
   ok(!html.includes('<script>x') && html.includes('&lt;script&gt;'), 'motivo escapado');
   ok(html.indexOf('Estudo reaberto') < html.indexOf('Estudo finalizado'), 'mais novo primeiro');
@@ -107,7 +107,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   ok(/data-trilha-formal="1"/.test(out) && out.includes('Conferindo'), 'seção nova anexada');
   const id = /id="(trilha-formal-\d+)"/.exec(out)[1];
   await espera(80);
-  ok(c._els[id] && c._els[id].innerHTML.includes('data-selo="ok"') && c._els[id].innerHTML.includes('4 evento(s)'), 'seção preenchida sozinha');
+  ok(c._els[id] && c._els[id].innerHTML.includes('data-selo="ok"') && c._els[id].innerHTML.includes('4 eventos conferidos'), 'seção preenchida sozinha');
   ok(vm.runInContext('studyAuditHtml(null)', c).includes('TRILHA DE SEMPRE'), 'estudo inválido: só a trilha de sempre');
 
   console.log('trilha formal: ' + n + ' verificações OK.');
