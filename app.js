@@ -16644,8 +16644,10 @@ function toggleStudyRandomizado(qid,sid){
      do cadastro — outra que a instalada no campo. Com execução registrada, a
      ordem das parcelas é fato de campo: não se desliga por aqui. */
   var _exec=(study.aplicacoes||[]).length || (study.avaliacoes||[]).some(function(a){ return a && a.notas && Object.keys(a.notas).length; });
-  if(study.randomizado && _exec){
-    alert('A ordem das parcelas já está no campo: há aplicação ou leitura registrada neste estudo.\n\nDesligar a randomização agora mudaria o croqui e a identificação das parcelas. Se o campo foi instalado em outra ordem, registre um desvio.');
+  /* Ligar depois da execução é o mesmo problema ao contrário: o croqui passaria
+     a mostrar uma ordem sorteada agora, diferente da que foi instalada e lida. */
+  if(_exec){
+    alert('A ordem das parcelas já está no campo: há aplicação ou leitura registrada neste estudo.\n\n'+(study.randomizado?'Desligar':'Ligar')+' a randomização agora mudaria o croqui e a identificação das parcelas. Se o campo foi instalado em outra ordem, registre um desvio.');
     return;
   }
   var _liga=!study.randomizado;
@@ -22201,7 +22203,8 @@ function openAvalRecovery(){
     box.innerHTML='<div style="font-size:11px;color:var(--text-2);margin-bottom:6px">'+arr.length+' '+_nP(arr.length,'registro','registros')+' — mais recente primeiro</div>'+arr.slice(0,300).map(function(r){
       var d=new Date(r.ts||0), dt=isNaN(d)?'':_agFormatDateTime(d);
       return '<div style="border-bottom:1px solid var(--gp-line,#1f2c22);padding:7px 0;font-size:12px">'+
-        '<div style="color:var(--text);font-weight:700">'+esc(r.quadra||r.qid||'—')+' · '+esc(isoToBR(r.data)||r.data||'')+(r.tipo?' · '+esc(r.tipo):'')+'</div>'+
+        /* Sem o código do estudo, três "Lab. Fitopatologia QA · 13/12" não se distinguem. */
+        '<div style="color:var(--text);font-weight:700">'+esc(r.quadra||r.qid||'—')+(function(){ var c=r.codigo; if(!c){ try{ var st=((data[r.qid]||{}).estudos||[]).find(function(x){ return x&&x.id===r.sid; }); c=st&&(st.codigo||st.nome); }catch(e){} } return c?' · '+esc(c):''; })()+' · '+esc(isoToBR(r.data)||r.data||'')+(r.tipo?' · '+esc(r.tipo):'')+'</div>'+
         '<div style="color:var(--text-2);font-size:11px">'+_avjCells(r)+' '+_nP(_avjCells(r),'valor','valores')+' · '+esc(r.who||'—')+' · '+dt+'</div>'+
       '</div>';
     }).join('');
@@ -22305,7 +22308,7 @@ function saveAvaliacao(){
   _avBase=null; /* registrado: fechar o editor agora não registra de novo */
   save();
   /* rede de segurança no aparelho: registra a avaliação no diário (IndexedDB). Best-effort, nunca quebra o salvar. */
-  try{ journalAval({ ts:Date.now(), who:_currentUserName(), whoEmail:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'', qid:curV, quadra:(typeof quadraNome==='function'?quadraNome(curV):curV), sid:curSid, avid:av.id, data:av.data, tipo:av.tipo, bbch:av.bbch, variaveis:(av.variaveis||[]).slice(), notas:JSON.parse(JSON.stringify(av.notas||{})), notasMeta:JSON.parse(JSON.stringify(av.notasMeta||{})), motivo:_motivo, mudancas:(_mud&&_mud.length?_mud:null) }); }catch(e){}
+  try{ journalAval({ ts:Date.now(), who:_currentUserName(), whoEmail:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'', qid:curV, quadra:(typeof quadraNome==='function'?quadraNome(curV):curV), sid:curSid, codigo:(study&&(study.codigo||study.nome))||'', avid:av.id, data:av.data, tipo:av.tipo, bbch:av.bbch, variaveis:(av.variaveis||[]).slice(), notas:JSON.parse(JSON.stringify(av.notas||{})), notasMeta:JSON.parse(JSON.stringify(av.notasMeta||{})), motivo:_motivo, mudancas:(_mud&&_mud.length?_mud:null) }); }catch(e){}
   /* Etapa 3 Fase B: escrita dupla nas tabelas por-linha (só com flag _dualWrite; nunca quebra o save do blob) */
   _stxToast('✓ Avaliação salva!');
   /* #56: mortalidade acumulada que cai nesta leitura (ou na seguinte, se esta
@@ -22769,6 +22772,17 @@ function integridadeScan(){
         if(_nemP) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): '+_nemP+' '+_nP(_nemP,'amostra','amostras')+' de nematologia com datas fora de ordem, no futuro ou entregue sem leitura/resultado.'});
         var _mq=[]; try{ _mq=_mortalidadeQuedas(s); }catch(e){}
         if(_mq.length) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): mortalidade acumulada caiu '+_mq.length+' '+_nP(_mq.length,'vez','vezes')+' entre leituras (ex.: '+_mq[0].parcela+', '+_mq[0].variavel+': '+String(_mq[0].de).replace('.',',')+' em '+_momRot(_mq[0].avDe)+' → '+String(_mq[0].para).replace('.',',')+' em '+_momRot(_mq[0].avPara)+').'});
+        /* Avaliação assinada cujo conteúdo mudou depois: a assinatura não confere
+           mais. A tela da avaliação mostra; aqui o estudo inteiro é varrido. */
+        var _assQ=0, _nRepI=parseInt(s.numRepeticoes,10)||0, _foraRep=0;
+        (s.avaliacoes||[]).forEach(function(a){
+          if(a && a.carimbo && a.carimbo.assinatura && window.AssinaturaCore){
+            try{ var _c=AssinaturaCore.conferir(a.carimbo.assinatura,AssinaturaCore.conteudoAvaliacao(a)); if(!_c.ok) _assQ++; }catch(e){}
+          }
+          if(a && _nRepI>0) Object.keys(a.notas||{}).forEach(function(k){ var m=/R(\d+)$/.exec(k); if(m && parseInt(m[1],10)>_nRepI){ var l=a.notas[k]||{}; for(var v in l){ if(l[v]!=null&&String(l[v]).trim()!==''){ _foraRep++; break; } } } });
+        });
+        if(_assQ) out.push({sev:'alta',msg:'Estudo “'+cod+'” ('+loc+'): '+_assQ+' '+_nP(_assQ,'avaliação assinada mudou','avaliações assinadas mudaram')+' depois da assinatura — a assinatura não confere.'});
+        if(_foraRep) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): '+_foraRep+' '+_nP(_foraRep,'parcela lançada','parcelas lançadas')+' em repetição acima das '+_nRepI+' do estudo — fora de todas as contas.'});
         var orf={};
         (s.avaliacoes||[]).forEach(function(a){
           if(!a) return;
