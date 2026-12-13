@@ -4,7 +4,8 @@
 var C=w.ConhecimentoCore, state=null;
 var colors=['#16a34a','#2563eb','#ea580c','#9333ea','#0891b2','#e11d48','#ca8a04','#4f46e5'];
 function e(v){return w.agConhecimento.esc(v);}
-function num(v,d){return w.agConhecimento.numero(v,d);}
+/* Sem casas pedidas: 30,9 e não 30,875 (média de 4 placas não tem três decimais de verdade). */
+function num(v,d){if(d==null&&v!=null&&isFinite(v)){var a=Math.abs(Number(v));d=a>=10?1:(a>=1?2:3);}return w.agConhecimento.numero(v,d);}
 /* Passo "redondo" (1, 2, 2,5, 5 × 10^k): as marcas do eixo eram 1,541 · 3,082 · 4,623… */
 function niceStep(range,n){var raw=Math.abs(range)/Math.max(1,n)||1,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;}
 function arr(v){return Array.isArray(v)?v:[];}

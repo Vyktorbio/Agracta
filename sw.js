@@ -2,7 +2,7 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v447';
+var CACHE = 'agracta-app-v448';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
   './runtime-status.js?v=6',
@@ -15,7 +15,7 @@ var ASSETS = [
   './croqui-parcelas.js?v=14', './mapa-medir.js?v=5', './notas-local.js?v=6', './croqui-livre.js?v=5', './mapa-inicio.js?v=8', './cores-padrao.css?v=5', './agracta-visual.css?v=10', './croqui-parcelas.css?v=8',
   './profundidade.css?v=5',
   './aplicacoes-recolhiveis.js?v=2', './protocolo-vivo.css?v=1',
-  './estudo-figuras.js?v=3', './estudo-pagina.js?v=46', './estudo-pagina.css?v=18',
+  './estudo-figuras.js?v=3', './estudo-pagina.js?v=47', './estudo-pagina.css?v=18',
   /* Vista do campo em 3D: carregada sob demanda pelo estudo-pagina.js, nunca
      no index.html. Fica no pre-cache para abrir offline sem pesar o arranque.
      Sem aspas neste comentario: o portao le strings entre aspas como se fossem
@@ -23,12 +23,12 @@ var ASSETS = [
   './campo-3d.js?v=21', './campo-3d.css?v=12', './campo-3d-exportar.js?v=6', './vendor/mp4-muxer.js?v=1', './campo-3d-realista.js?v=5', './vendor/three-agracta.min.js?v=1',
   './vendor/drone-core.js?v=2', './calculadora-drone.js?v=5',
   './', './index.html',
-  './integracoes.css?v=10', './integracoes.js?v=29', './integracoes-fontes.js?v=5',
-  './vendor/avaliacao-core.js?v=5', './vendor/pendencias-core.js?v=2', './vendor/agenda-core.js?v=3', './vendor/conhecimento-core.js?v=4', './vendor/mascara-core.js?v=5', './vendor/croqui-campo-core.js?v=4', './vendor/fontes-core.js?v=1',
+  './integracoes.css?v=10', './integracoes.js?v=30', './integracoes-fontes.js?v=5',
+  './vendor/avaliacao-core.js?v=5', './vendor/pendencias-core.js?v=3', './vendor/agenda-core.js?v=3', './vendor/conhecimento-core.js?v=4', './vendor/mascara-core.js?v=5', './vendor/croqui-campo-core.js?v=4', './vendor/fontes-core.js?v=1',
  
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
-  './styles.css?v=58', './theme-2026.css?v=18', './ui-campo.css?v=23', './app.js?v=286',
+  './styles.css?v=58', './theme-2026.css?v=18', './ui-campo.css?v=23', './app.js?v=287',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=6',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './eventos-app.js?v=7', './trilha-formal.js?v=7',
   './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=5',

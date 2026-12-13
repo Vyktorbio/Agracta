@@ -163,6 +163,11 @@ ck(/pendIr\('Q1','S1','aplicacao','ap1',''\)/.test(htmlHora),
 eq((html.match(/pend-item/g)||[]).length,lst.length,'uma linha para cada pendência, nenhuma a mais');
 ck(/pend-avaliacao/.test(html)&&/pend-aplicacao/.test(html),'a família da pendência vai na classe, para a tarja de cor');
 
+console.log('\n--- 11-bis. Bancada: placa e pote, não parcela ---');
+var _pl=P.listar(st,Object.assign({},OPTS,{unidade:'placa'})).filter(function(x){ return /sem avaliação/.test(x.texto); });
+var _po=P.listar(st,Object.assign({},OPTS,{unidade:'pote'})).filter(function(x){ return /sem avaliação/.test(x.texto); });
+ck(_pl.length>0 && _pl.every(function(x){ return /placas? sem avaliação/.test(x.texto); }),'placa: "placas sem avaliação"');
+ck(_po.length>0 && _po.every(function(x){ return /potes? sem avaliação/.test(x.texto) && !/a próxima é a/.test(x.detalhe); }),'pote: "potes sem avaliação" e "o próximo é o"');
 console.log('\n--- 12. Consulta não escreve no estudo ---');
 var antes=JSON.stringify(st);
 P.listar(st,OPTS); P.retomada(st,OPTS); P.resumo(st,OPTS);
