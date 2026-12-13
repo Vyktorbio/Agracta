@@ -36,7 +36,7 @@
     ['adminDashboardModal',visivel,chama('closeAdminDashboard')],
     ['agDrawer',aberta,function(){if(typeof w.agToggleDrawer==='function')w.agToggleDrawer(false);}],
     ['eOvl',aberta,chama('closeEdit')],
-    ['sdOvl',aberta,chama('closeStudyDetail')],
+    ['sdOvl',aberta,function(){w.closeStudyDetail(true);}],
     ['dOvl',aberta,chama('closeDetail')],
     ['searchOvl',aberta,chama('closeSearch')],
     ['todayOvl',aberta,chama('closeToday')],
@@ -64,6 +64,7 @@
     if(e.parentNode)e.parentNode.removeChild(e);
   }
   var EXTRAS=[
+    ['estudosCampo',aberta,chama('fecharEstudosCampo')],
     ['agendaPanel',aberta,chama('toggleAgenda')],
     ['notasMapaPanel',visivel,function(){if(w.AgNotasLocal&&typeof w.AgNotasLocal.fechar==='function')w.AgNotasLocal.fechar();}],
     ['climaPanel',function(id){var e=el(id);return !!(e&&e.style.display==='block');},chama('toggleClima')]

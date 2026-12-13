@@ -384,6 +384,8 @@ function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"
 function uid(){ try{ if(window.crypto&&crypto.randomUUID) return 's'+crypto.randomUUID(); }catch(e){} return 's'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6); }
 /* Ícones SVG (estilo Lucide, monocromáticos, herdam a cor do texto via currentColor) */
 function ic(n,sz){ var P={
+  camadas:'<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+  menu:'<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>',
   curve:'<path d="M3 3v18h18"/><path d="M6 17c5 0 5-11 14-11"/>',
   pencil:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
@@ -2998,6 +3000,14 @@ function _mergeCarimbo(vence, perde){
   if(!vence&&!perde) return undefined;
   var o={},k; perde=perde||{}; vence=vence||{};
   for(k in perde) if(perde[k]!=null) o[k]=perde[k];
+  /* A rubrica é indivisível. null explícito é a invalidação ao reabrir,
+     diferente de uma cópia antiga que só contém GPS ou clima. */
+  if(vence.rubrica!==undefined || vence.assinatura!==undefined){
+    ['rubrica','rubricaPor','rubricaNome','rubricaEm','rubricaSignificado','assinatura'].forEach(function(campo){
+      delete o[campo];
+      if(vence[campo]!==undefined) o[campo]=vence[campo];
+    });
+  }
   for(k in vence) if(vence[k]!=null) o[k]=vence[k];
   return o;
 }
@@ -3068,19 +3078,15 @@ function _mergeAval(la,ca){
   var vars=(ca.variaveis||[]).slice();
   (la.variaveis||[]).forEach(function(v){ if(vars.indexOf(v)<0) vars.push(v); });
   m.variaveis=vars;
-  var tipos={},t; for(t in (ca.tipos||{}))tipos[t]=ca.tipos[t]; for(t in (la.tipos||{}))tipos[t]=la.tipos[t]; m.tipos=tipos;
-  var vcfg={},vc; for(vc in (ca.varcfg||{}))vcfg[vc]=ca.varcfg[vc]; for(vc in (la.varcfg||{}))vcfg[vc]=la.varcfg[vc]; m.varcfg=vcfg;
+  var recente=_lt>_ct?la:ca, anterior=recente===la?ca:la;
+  m.tipos=Object.assign({},anterior.tipos,recente.tipos);
+  m.varcfg=Object.assign({},anterior.varcfg,recente.varcfg);
   var cN=ca.notas||{}, lN=la.notas||{}, cM=ca.notasMeta||{}, lM=la.notasMeta||{}, trats={}, tr;
   var cB=ca.bruto||{}, lB=la.bruto||{};
   for(tr in cN)trats[tr]=1; for(tr in lN)trats[tr]=1; for(tr in cM)trats[tr]=1; for(tr in lM)trats[tr]=1;
   for(tr in cB)trats[tr]=1; for(tr in lB)trats[tr]=1;
   var notas={}, metas={}, brutos={};
   function mts(meta,row,v){ var x=meta&&meta[row]&&meta[row][v]; return parseInt(x&&x.ts)||0; }
-  function newerMeta(row,v){
-    var cm=cM&&cM[row]&&cM[row][v], lm=lM&&lM[row]&&lM[row][v];
-    if((parseInt(lm&&lm.ts)||0)>=(parseInt(cm&&cm.ts)||0)) return lm||cm||null;
-    return cm||lm||null;
-  }
   Object.keys(trats).forEach(function(tr){
     var cr=cN[tr]||{}, lr=lN[tr]||{}, cols={}, row={}, metaRow={}, brutoRow={}, vv;
     for(vv in cr)cols[vv]=1; for(vv in lr)cols[vv]=1;
@@ -3090,13 +3096,12 @@ function _mergeAval(la,ca){
       var hasC=Object.prototype.hasOwnProperty.call(cr,v), hasL=Object.prototype.hasOwnProperty.call(lr,v);
       var cv=hasC?cr[v]:undefined, lv=hasL?lr[v]:undefined, ct=mts(cM,tr,v), lt=mts(lM,tr,v);
       var src=null;
-      if(lt||ct){
-        if(lt>=ct && hasL) src='l';
-        else if(hasC) src='c';
-        else if(hasL) src='l';
-      }else if(lv!==''&&lv!=null) src='l';
-      else if(cv!==undefined) src='c';
-      else if(hasL) src='l';
+      /* Empate fica com a nuvem, inclusive a autoria. Sem carimbo,
+         preserve o único valor preenchido das versões antigas. */
+      if(!hasC) src=hasL?'l':null;
+      else if(!hasL) src='c';
+      else if(lt||ct) src=lt>ct?'l':'c';
+      else src=(cv===''||cv==null) && lv!=='' && lv!=null?'l':'c';
       if(src==='l') row[v]=lv; else if(src==='c') row[v]=cv;
       /* o BRUTO acompanha o lado que venceu a célula (o carimbo de _avTouchCell cobre os dois).
          Se o vencedor não trouxe bruto, herda o do outro — não joga fora sub-amostra de um
@@ -3104,7 +3109,8 @@ function _mergeAval(la,ca){
       var lb=(lB[tr]||{})[v], cb=(cB[tr]||{})[v];
       var b=(src==='c')?((cb!==undefined)?cb:lb):((lb!==undefined)?lb:cb);
       if(b!==undefined) brutoRow[v]=b;
-      var mm=newerMeta(tr,v); if(mm) metaRow[v]=mm;
+      var origem=src==='l'?lM:cM;
+      if(src && origem[tr] && origem[tr][v]) metaRow[v]=origem[tr][v];
     });
     notas[tr]=row;
     if(Object.keys(metaRow).length) metas[tr]=metaRow;
@@ -3373,6 +3379,11 @@ function cloudMerge(local,cloud){
          grava) e o painel destravado por senha. */
       var ehAdmin = typeof window.isAdmin === 'function' && window.isAdmin() === true;
       var cfg = ehAdmin ? _mergeCampos(lq, cq) : _mergeCampos(cq, lq);
+      if(lq.nomesPorEmail || cq.nomesPorEmail){
+        var nomes=_mergeMapTS(lq.nomesPorEmail,cq.nomesPorEmail,lq.nomesPorEmailTS,cq.nomesPorEmailTS);
+        cfg.nomesPorEmail=nomes.map;
+        if(Object.keys(nomes.ts).length)cfg.nomesPorEmailTS=nomes.ts;
+      }
       cfg.delUsers = _mergeDelUsers(lq.delUsers, cq.delUsers);
       cfg.allowedUsers = _mergeAllowedUsers(lq.allowedUsers, cq.allowedUsers, cfg.delUsers); /* UNIÃO: nunca perde autorizado, mesmo abrindo aparelho/domínio zerado */
       out.data[qid] = cfg;
@@ -3430,7 +3441,7 @@ function buildAuthGate(){
   var p=document.getElementById('authPass'); if(p) p.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); doLogin(); } };
   var em=document.getElementById('authEmail'); if(em) em.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); var pp=document.getElementById('authPass'); if(pp) pp.focus(); } };
 }
-function showAuthGate(){ buildAuthGate(); var g=document.getElementById('authGate'); if(g) g.classList.add('on'); setTimeout(function(){ var em=document.getElementById('authEmail'); if(em&&!em.value) em.focus(); },60); }
+function showAuthGate(){ if(window.fecharEstudosCampo)window.fecharEstudosCampo(); buildAuthGate(); var g=document.getElementById('authGate'); if(g) g.classList.add('on'); setTimeout(function(){ var em=document.getElementById('authEmail'); if(em&&!em.value) em.focus(); },60); }
 function hideAuthGate(){ var g=document.getElementById('authGate'); if(g) g.classList.remove('on'); }
 function enforceAccess(){
   /* SEM TRAVA: o login virou só sessão/identidade. Ninguém é deslogado por "não autorizado" —
@@ -3452,16 +3463,18 @@ function deletePasswordCss(){ if(document.getElementById('deletePwdCss'))return;
   document.head.appendChild(s); }
 /* PAPÉIS (papeis-app.js): avisa ANTES de tentar. O banco recusa a gravação de
    quem não pode — e uma gravação recusada volta a ser tentada a cada
-   sincronização, prendendo o aparelho. Sem o módulo, segue: o banco confere. */
+   sincronização, prendendo o aparelho. Na dúvida, não grava a ação crítica. */
 function _papelPermite(acao,ctx){
-  try{ return !window.AgractaPapeis || window.AgractaPapeis.exigir(acao,ctx); }catch(e){ return true; }
+  try{ if(window.AgractaPapeis)return window.AgractaPapeis.exigir(acao,ctx); }catch(e){}
+  alert('Não foi possível verificar seu papel. Reabra o aplicativo.');
+  return false;
 }
 /* Restaurar e importar trocam o estado inteiro: podem desfazer uma finalização,
    reaprovar um protocolo, apagar uma avaliação. O banco confere cada uma pelo
    papel dela, então a tela confere as mesmas antes (PapeisCore.acoesDaMudanca). */
 function _papelPermiteMudanca(novo){
   try{
-    if(!window.PapeisCore||!window.AgractaPapeis) return true;
+    if(!window.PapeisCore||!window.AgractaPapeis) throw new Error('Papéis indisponíveis');
     var falta=window.PapeisCore.acoesDaMudanca(data,novo).map(function(a){ return window.AgractaPapeis.permite(a); })
       .filter(function(r){ return !r.ok; });
     if(!falta.length) return true;
@@ -3469,7 +3482,7 @@ function _papelPermiteMudanca(novo){
       falta.map(function(r){ return r.motivo; }).join('\n• ')+
       '\n\nNada foi alterado. Peça a quem tem o papel, ou ao administrador no Painel Admin.');
     return false;
-  }catch(e){ return true; }
+  }catch(e){ alert('Não foi possível verificar seu papel para restaurar os dados.'); return false; }
 }
 /* Excluir estudo, como Aprovar e Finalizar (uso 2, #25): quem não pode lê
    quem pode, em vez de um botão que só avisa depois do toque. */
@@ -5836,6 +5849,7 @@ function saveNoteForm(event){
        quando nem por quem a observação foi feita */
     criadoHora:(function(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); })(),
     autor:(typeof _currentUserName==='function'?(_currentUserName()||''):''),
+    autorEmail:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'',
     resolvido:false,
     _ts:_agoraTS() /* carimbo: no merge, a edição mais nova vence */
   };
@@ -6035,9 +6049,12 @@ function _salvarNotaEditada(title,category,severity,recommendation,description){
   var n=NOTAS_CAMPO.find(function(x){ return x&&x.id===_editNoteId; });
   if(!n){ closeNoteModal(); return; }
   var foto=_tempPhotoBase64, tirar=_notaFotoRemovida&&!foto;
+  /* A conta pode mudar enquanto o IndexedDB guarda a foto. */
+  var editor=typeof _currentUserName==='function'?(_currentUserName()||''):'';
+  var emailEditor=(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'';
   function concluir(){
     n.titulo=title; n.categoria=category; n.severidade=severity; n.recomendacao=recommendation; n.descricao=description;
-    n.editadoEm=new Date().toISOString(); n.editadoPor=(typeof _currentUserName==='function'?(_currentUserName()||''):''); n._ts=_agoraTS();
+    n.editadoEm=new Date().toISOString(); n.editadoPor=editor; n.editadoPorEmail=emailEditor; n._ts=_agoraTS();
     if(tirar){
       delete n.fotoLocal; delete n.foto; delete _FOTO_NOTA[n.id];
       try{ var st=_fotosNotasStore(); if(st) st.apagar(n.id).catch(function(){}); }catch(e){}
@@ -8633,7 +8650,10 @@ function _gravarNomeAssinatura(nome){
     ensureConfig();
     var email = (typeof _authUser !== 'undefined' && _authUser && _authUser.email)
       ? String(_authUser.email).toLowerCase().trim() : '';
-    if(email){ data.__config.nomesPorEmail[email] = nome; }
+    if(email){
+      data.__config.nomesPorEmail[email] = nome;
+      (data.__config.nomesPorEmailTS ||= {})[email]=_agoraTS();
+    }
     else { data.__config.meuNome = nome; }   /* offline: fica no aparelho */
     try{ if(_authUser){ _authUser.displayName = nome; _authUser.name = nome; } }catch(e){}
     save();
@@ -8659,12 +8679,15 @@ function definirMeuNome(){
   _definirMeuNomeAplicar(novo, email);
 }
 function _definirMeuNomeAplicar(novo, email){
+  var atual=String((typeof _authUser!=='undefined' && _authUser && _authUser.email)||'').toLowerCase().trim();
+  if(atual!==email){ alert('A conta mudou. Abra novamente Meu nome e assinatura.'); return; }
   novo = String(novo||'').trim(); if(!novo) return;
   /* Com sessão, o nome fica preso ao e-mail — não contamina outra identidade.
      Sem sessão, fica no aparelho: é assim que quem trabalha offline consegue
      assinar com o próprio nome em vez de "Local/Offline". */
   if(email){
     data.__config.nomesPorEmail[email] = novo;
+    (data.__config.nomesPorEmailTS ||= {})[email]=_agoraTS();
     data.__config.meuNome = '';
   }else{
     data.__config.meuNome = novo;
@@ -16332,7 +16355,7 @@ function _impCriar(){
 
 function _nemEstudoDetalhe(qid,sid,study){
   var am=nemAmostras(study), r=nemResumo(study), fin=estudoFinalizado(study);
-  var h='<div class="sd-header"><button class="sd-back" onclick="backToQuadra()">‹ '+esc(quadraNome(qid))+'</button>'+
+  var h='<div class="sd-header"><button class="sd-back" onclick="backToQuadra()">‹ '+(_origemEstudos?'Estudos':esc(quadraNome(qid)))+'</button>'+
     '<div class="sd-codigo">'+esc(study.codigo||'(sem código)')+'</div><div class="sd-actions">'+
     (fin?'':'<button class="btn-sm" onclick="openStudyEditV2(\''+qid+'\',\''+sid+'\')">Editar</button>')+'</div></div>';
   h+='<div class="sd-meta"><div class="sd-meta-item"><span class="sd-meta-lbl">Laboratório</span><span>Nematologia · fila de amostras</span></div>'+
@@ -16356,7 +16379,10 @@ function _nemEstudoDetalhe(qid,sid,study){
   document.getElementById("sdPnl").innerHTML=h;
   document.getElementById("sdOvl").classList.add("open");
 }
-function openStudyDetail(qid,sid){
+var _origemEstudos=null;
+function openStudyDetail(qid,sid,origem){
+  if(origem) _origemEstudos={qid:qid,sid:sid,tela:origem};
+  else if(_origemEstudos && (_origemEstudos.qid!==qid || _origemEstudos.sid!==sid)) _origemEstudos=null;
   curV=qid;curSid=sid;
   var q=data[qid]||{};
   var study=(q.estudos||[]).find(function(s){return s.id===sid});
@@ -16388,7 +16414,7 @@ function openStudyDetail(qid,sid){
   h+='<div class="sd-header">';
   /* quadraNome, não o qid: o id interno carrega o sufixo anti-colisão (~a3f2) que
      novoQuadraId() cria, e ele aparecia cru no topo da tela do estudo. */
-  h+='<button class="sd-back" onclick="backToQuadra()">‹ '+esc(quadraNome(qid))+'</button>';
+  h+='<button class="sd-back" onclick="backToQuadra()">‹ '+(_origemEstudos?'Estudos':esc(quadraNome(qid)))+'</button>';
   h+='<div class="sd-codigo">'+esc(study.codigo||"(sem código)")+'</div>';
   h+='<div class="sd-actions">';
   h+='<button class="btn-sm" data-ag-conhecimento-qid="'+esc(qid)+'" data-ag-conhecimento-sid="'+esc(sid)+'" title="Análise de resultados (dossiê do estudo)" aria-label="Análise de resultados">Resultados</button>';
@@ -16409,6 +16435,7 @@ function openStudyDetail(qid,sid){
   h+='</div>';
   h+='</div>';
 
+  if(typeof contextoDeCampo==='function') h+=contextoDeCampo(qid,study,true);
   if(!_fin)h+='<button class="btn-sm" onclick="openProtocoloAvaliacoes('+esc(JSON.stringify(qid))+','+esc(JSON.stringify(sid))+')">Protocolo: avaliações e controles</button>';
   /* Meta info */
   h+='<div class="sd-meta">';
@@ -16699,13 +16726,17 @@ function openStudyDetail(qid,sid){
 }
 
 function backToQuadra(){
+  if(_origemEstudos){ closeStudyDetail(true); return; }
   document.getElementById("sdOvl").classList.remove("open");
   if(curV)showD(curV);
 }
 
-function closeStudyDetail(){
+function closeStudyDetail(voltar){
+  var origem=_origemEstudos;
+  _origemEstudos=null;
   document.getElementById("sdOvl").classList.remove("open");
   curSid=null;
+  if(voltar && origem) window.abrirEstudosCampo(origem.tela);
 }
 function toggleStudyRandomizado(qid,sid){
   if(_bloqueadoPorFinalizacao(qid,sid)) return;
@@ -17525,6 +17556,7 @@ function renderStudyEditModal(){
   var q=data[curV]||{};
 
   var h='<div class="se-head"><h3>'+((data[curV].estudos||[]).find(function(x){return x.id===s.id})?'Editar protocolo e execução':'Novo protocolo')+'</h3><button class="se-x" onclick="closeStudyEditV2()" aria-label="Fechar formulário do estudo" title="Fechar">×</button></div>';
+  if(typeof contextoDeCampo==='function') h+=contextoDeCampo(curV,s);
 
   /* NEMATOLOGIA: o registro é só o NÚMERO DO ESTUDO. Matriz (solo/raiz) e o dia
      em DAA são da AMOSTRA, e moram na fila — não aqui. Tratamento, aplicação,
@@ -19139,6 +19171,7 @@ function openStudyEditAplicacao(aid){
   var bbchList=bbchListDaQuadra(curV, studyCultura(study,q));
 
   var h='<div class="se-head"><h3>Aplicação'+(aid==="__new__"?' (nova)':(_cor?' — correção':''))+'</h3><button class="se-x" onclick="closeEventEdit()" aria-label="Fechar aplicação" title="Fechar">×</button></div>';
+  if(typeof contextoDeCampo==='function') h+=contextoDeCampo(curV,study);
   /* Data E hora. Sem a hora, uma aplicação de ontem só podia receber a MÉDIA do
      dia — que mistura a madrugada com a tarde e não é a condição em que se
      aplicou. Com a hora, o carimbo busca a leitura daquele instante na estação. */
@@ -21776,6 +21809,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   if(av.carimbo){ assinPor=_identidadeBPL(av.carimbo.rubricaNome,av.carimbo.rubricaPor).nome; }
 
   var h='<div class="se-head"><h3>Avaliação'+(aid==="__new__"?' (nova)':'')+'</h3><button class="se-x" onclick="closeEventEdit()" aria-label="Fechar avaliação" title="Fechar">×</button></div>';
+  if(typeof contextoDeCampo==='function') h+=contextoDeCampo(curV,study);
   if(signed){ h+='<div style="margin:0 0 10px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.45;'+(locked?'background:#102218;border:1px solid var(--ag-ok-line,#245a36);color:var(--marca-tinta,#9fe0b6)':'background:#2a210c;border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)')+'">'+(locked?ic('lock',12)+' ':ic('pencil',12)+' ')+'<b>Assinada</b>'+(assinEm?(' em '+esc(assinEm)):'')+(assinPor?(' por '+esc(assinPor)):'')+'.'+(locked?' Somente leitura — toque em “Reabrir para editar”.':' Reaberta — a alteração será registrada na trilha e exigirá nova assinatura.')+
     ((locked&&av.carimbo.assinatura&&window.AssinaturaCore)?_seloAssinatura(av.carimbo.assinatura,AssinaturaCore.conteudoAvaliacao(av)):'')+'</div>'; }
   if(reopened){ h+='<div style="margin:0 0 10px;padding:7px 10px;border-radius:9px;background:var(--gp-s2,#241a2a);border:1px solid var(--gp-line,#5a3a6b);color:var(--gp-text-3,#d8b6e6);font-size:11px">Motivo desta edição: <b>'+esc(_avReopen.motivo)+'</b></div>'; }
@@ -22235,7 +22269,18 @@ var _rubricaCb=null;
 function openRubrica(onDone,info){
   var ovl=document.getElementById('rubricaOvl');
   if(!ovl){ if(onDone)onDone(null); return; }
-  _rubricaCb=onDone||null;
+  function identidade(){
+    var u=typeof _authUser!=='undefined' && _authUser || {};
+    return JSON.stringify([u.uid||u.id||'',u.email||'',_currentUserName()]);
+  }
+  var exibida=identidade();
+  _rubricaCb=function(ok){
+    if(ok && exibida!==identidade()){
+      alert('A conta ou o nome mudou. Confira os dados e abra a assinatura novamente.');
+      ok=null;
+    }
+    if(onDone)onDone(ok);
+  };
   var inf=document.getElementById('rubricaInfo'); if(inf) inf.textContent=info||'';
   var quem=document.getElementById('rubricaQuem');
   if(quem){ var email=(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||''; quem.textContent=_currentUserName()+(email?(' · '+email):''); }
@@ -22465,11 +22510,18 @@ function assinarAvaliacao(_rqid,_rsid,_raid){
   try{
     var _a0=((((data[_rqid]||{}).estudos||[]).find(function(s){return s.id===_rsid;})||{}).avaliacoes||[]).find(function(x){return x.id===_raid;});
     if(!_a0) return;
+    if(_a0.carimbo && (_a0.carimbo.rubrica || _a0.carimbo.assinatura)) return;
     var _rdata=_a0.data;
+    function revisao(a){ return EventosCore.estavel(AssinaturaCore.conteudoAvaliacao(a)); }
+    var conferida=revisao(_a0);
     {
       openRubrica(function(ok){ if(!ok) return; try{
         var _q=data[_rqid], _st=_q&&(_q.estudos||[]).find(function(s){return s.id===_rsid;});
         var _a=_st&&(_st.avaliacoes||[]).find(function(x){return x.id===_raid;});
+        if(!_a || (_a.carimbo && (_a.carimbo.rubrica || _a.carimbo.assinatura)) || revisao(_a)!==conferida){
+          alert('A avaliação mudou em outro aparelho. Confira os dados antes de assinar.');
+          return;
+        }
         if(_a){ if(!_a.carimbo)_a.carimbo={};
           /* A assinatura cobre o que foi medido: variáveis, notas e dado bruto. */
           var _ass=_assinaturaNova('avaliacao',AssinaturaCore.conteudoAvaliacao(_a),'Conferido e assinado');
@@ -23869,7 +23921,7 @@ function _studyPanelLocal(qid){
 /* Injeta os botões dentro da top-bar-right existente */
 function injectTopbarButtons(){
   var tbr=document.querySelector(".top-bar-right");
-  if(!tbr||tbr.querySelector(".btn-search"))return;
+  if(!tbr||document.getElementById("ec-tools"))return;
   /* O botão Hoje saiu: o Agenda (index.html) abre no Hoje e leva o selo do dia.
      Qualquer outro botão da barra fecha a tela da Agenda. */
   if(!tbr.__fechaHoje){ tbr.__fechaHoje=true; tbr.addEventListener('click',function(ev){
@@ -23897,15 +23949,18 @@ function injectTopbarButtons(){
     if(typeof abrirConhecimento==='function')abrirConhecimento({aba:'estudos'});
     else if(typeof _stxToast==='function')_stxToast('O Conhecimento não carregou neste aparelho. Abra de novo com conexão.');
   };
-  /* Insere antes do botão AGENDA */
-  var btnAgenda=document.getElementById("btnAgenda");
-  if(btnAgenda){
-    tbr.insertBefore(btnConhec,btnAgenda);
-    tbr.insertBefore(btnBusca,btnAgenda.nextSibling);
-  }else{
-    tbr.appendChild(btnConhec);
-    tbr.appendChild(btnBusca);
-  }
+  btnConhec.id='agResultados';
+  var catalogo=document.createElement('button');
+  catalogo.className='btn-sm';
+  catalogo.id='ec-launch';
+  catalogo.innerHTML=ic('leaf',18)+'<span class="tb-nav-label">Estudos</span>';
+  catalogo.onclick=function(){ window.abrirEstudosCampo(); };
+  var auxiliares=document.createElement('div');
+  auxiliares.id='ec-tools';
+  auxiliares.appendChild(btnBusca);
+  tbr.parentNode.appendChild(auxiliares);
+  tbr.appendChild(catalogo);
+  tbr.appendChild(btnConhec);
 }
 
 /* Visitas semanais de BBCH com data até daqui a `ate` dias: [{qid, diff}]. */

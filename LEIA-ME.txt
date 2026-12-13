@@ -1,3 +1,15 @@
+AGRACTA — VISUAL NOVO (CATALOGO DE ESTUDOS) INTEGRADO A 450 (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Entra o visual do PR 268: catalogo "Estudos" na barra de baixo (busca por cultura, area do laboratorio, quadra e alvo; foto da cultura; situacao e progresso), banner da ficha com a foto da cultura, temas claro e grafite revistos. Junto vieram as correcoes de sincronizacao e autoria do mesmo PR (troca de conta, valor e autor da nota juntos no conflito, assinatura reconferida se a avaliacao muda).
+- Ficha do estudo: os botoes do topo rolavam para o lado e "Editar", "Randomizado" e "Ordem" ficavam fora da tela. Agora quebram em duas linhas.
+- Banner da ficha: nao repete o codigo (ja esta no titulo) nem "X de Y avaliacoes concluidas" (ja esta na etapa 4). Fica cultura e local sobre a foto.
+- Barra de baixo do catalogo com os mesmos icones da barra do mapa (camadas, planilha, menu); antes trocava para mapa, grafico e engrenagem ao abrir Estudos.
+- Versao 451: o PR 268 e o 267 numeravam o app como 450; quem ja tinha a 450 nao receberia o visual novo.
+
+VERIFICADO
+- No navegador (celular): catalogo, ficha de campo e de laboratorio, avaliacao, painel do laboratorio, tema claro. Suite completa na versao integrada.
+
 AGRACTA — PLACA, BANCADA E GRAFICOS SO COM DADOS (CANDIDATA)     13/12/2026
 
 O QUE MUDOU
