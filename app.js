@@ -9352,7 +9352,7 @@ function _studyWorkflow(qid,study){
      não um plano a conferir antes de instalar. Com tratamentos e repetições
      definidos, o planejamento está feito. */
   var _lab=(typeof studyEhBancada==='function')&&studyEhBancada(qid);
-  var planejamento=_lab?{id:'planejamento',label:'Planejamento',anchor:'study-stage-planejamento',state:(reps<2||tr.length<2)?'pending':'complete',detail:(reps<2?'Definir repetições':(tr.length<2?'Definir tratamentos':('Bancada · '+nparcelas+' potes')))}:{id:'planejamento',label:'Planejamento',anchor:'study-stage-planejamento',state:(reps<2||tr.length<2)?'pending':(randomOk||study.desenho==='faixas'?'complete':'ready'),detail:(reps<2?'Definir repetições':(randomOk?'Croqui randomizado':'Conferir croqui'))};
+  var planejamento=_lab?{id:'planejamento',label:'Planejamento',anchor:'study-stage-planejamento',state:(reps<2||tr.length<2)?'pending':'complete',detail:(reps<2?'Definir repetições':(tr.length<2?'Definir tratamentos':('Bancada · '+nparcelas+' '+_ueNome(study,qid,true))))}:{id:'planejamento',label:'Planejamento',anchor:'study-stage-planejamento',state:(reps<2||tr.length<2)?'pending':(randomOk||study.desenho==='faixas'?'complete':'ready'),detail:(reps<2?'Definir repetições':(randomOk?'Croqui randomizado':'Conferir croqui'))};
   var nap=Math.max(1,parseInt(study.numAplicacoes)||1), feitas=(study.aplicacoes||[]).length;
   var execucao={id:'execucao',label:'Aplicação',anchor:'study-stage-execucao',state:feitas>=nap?'complete':(feitas?'active':(study.dataInicio?'ready':'pending')),detail:feitas+' de '+nap+' registrada'+(nap===1?'':'s')};
   var avs=study.avaliacoes||[], progresso=AvaliacaoCore.estudo(study), avFeitas=progresso.concluidas;
@@ -9525,7 +9525,7 @@ function openBancada(qid,sid,ver){
   if(!fin) h+='<span class="bancada-cols"><span>Colunas</span><button type="button" aria-label="Menos colunas" onclick="bancadaMudaColunas(\''+q+'\',\''+s+'\',-1)">−</button><b>'+b.colunas+'</b><button type="button" aria-label="Mais colunas" onclick="bancadaMudaColunas(\''+q+'\',\''+s+'\',1)">+</button></span>';
   h+='</div>';
   h+=bancadaGradeHtml(st,b,{onclick:"bancadaAbrePote('"+q+"','"+s+"','{KEY}')"});
-  h+='<div class="study-parcelas-note">'+(av?'Toque num pote para lançar a nota dele na avaliação de <b>'+esc(isoToBR(av.data)||av.data||'')+'</b>. ':'Cadastre uma avaliação para lançar notas tocando nos potes. ')+
+  h+='<div class="study-parcelas-note">'+(av?'Toque num'+(_ueNome(st,q)==='placa'?'a placa':' pote')+' para lançar a nota na avaliação de <b>'+esc(isoToBR(av.data)||av.data||'')+'</b>. ':'Cadastre uma avaliação para lançar notas tocando nos '+_ueNome(st,q,true)+'. ')+
      'A nota é do pote, não do lugar: girar a bancada não mexe em nenhum dado já lançado.</div>';
   h+='<div class="study-parcelas-actions">'+
      (!fin&&rs.length&&_bancadaVer==null?'<button type="button" class="secondary" onclick="bancadaDesfazRotacao(\''+q+'\',\''+s+'\')">Desfazer última</button>':'')+
@@ -9576,11 +9576,11 @@ function bancadaAvaliacaoHtml(st,vars){
   if(!b.potes.length) return '';
   var n={done:0,partial:0,empty:0};
   var estado=function(r){ var x=_avCroquiStatus(r,vars); n[x]=(n[x]||0)+1; return x; };
-  var h='<div class="av-croqui bancada-av"><div class="av-croqui-head"><span class="av-croqui-title">Bancada · '+esc(_bancadaRotuloRotacao(b))+'</span><span class="av-croqui-sub">'+b.potes.length+' potes</span><button type="button" class="av-croqui-toggle" onclick="toggleAvCroqui()">'+(_avCroquiOpen?'Ocultar':'Mostrar')+'</button></div>';
+  var h='<div class="av-croqui bancada-av"><div class="av-croqui-head"><span class="av-croqui-title">Bancada · '+esc(_bancadaRotuloRotacao(b))+'</span><span class="av-croqui-sub">'+b.potes.length+' '+_ueNome(st,(typeof curV!=='undefined'?curV:''),true)+'</span><button type="button" class="av-croqui-toggle" onclick="toggleAvCroqui()">'+(_avCroquiOpen?'Ocultar':'Mostrar')+'</button></div>';
   if(!_avCroquiOpen) return h+'</div>';
   h+='<div class="av-croqui-body">'+bancadaGradeHtml(st,b,{estado:estado,selecionado:_avCroquiKey,onclick:"avCroquiSelect('{KEY}')"});
   h+='<div class="av-croqui-legend"><span><i class="empty"></i> '+n.empty+' pendente'+(n.empty===1?'':'s')+'</span><span><i class="partial"></i> '+n.partial+' parcial</span><span><i class="done"></i> '+n.done+' concluído'+(n.done===1?'':'s')+'</span></div>'+
-     '<div class="av-croqui-hint">Toque num pote para ir à nota dele.</div></div></div>';
+     '<div class="av-croqui-hint">'+(_ueNome(st,(typeof curV!=='undefined'?curV:''))==='placa'?'Toque numa placa para ir à nota dela.':'Toque num pote para ir à nota dele.')+'</div></div></div>';
   return h;
 }
 function closeStudyParcelas(){var o=document.getElementById('studyParcelasOvl');if(o)o.style.display='none';}
@@ -9923,6 +9923,7 @@ document.addEventListener('input',function(e){
 function _seDoseModoSync(){
   var m=document.getElementById('seDoseModo'), w=document.getElementById('seDoseUnidWrap');
   if(w) w.style.display=(m && m.value==='ppm')?'none':'';
+  var dk=document.getElementById('seDoseUnidDica'); if(dk) dk.style.display=(m && m.value==='ppm')?'none':'';
   /* Em concentração (ppm) não há calda por hectare: "V. Calda" e "Veículo"
      somem dos tratamentos (o que já estava digitado continua gravado). */
   var o=document.getElementById('seOvl'); if(o&&o.classList) o.classList.toggle('se-ppm', !!(m && m.value==='ppm'));
@@ -12957,7 +12958,7 @@ function aplicacaoHerancaLabHtml(study, qid, ap){
 
   var h='<div class="se-section-title">O que vai ser preparado</div>';
   var linha=[];
-  if(cfg.volumeMl>0) linha.push('pote de '+f(cfg.volumeMl,0)+' mL');
+  if(cfg.volumeMl>0) linha.push((study.tipoEstudo==='Fungo in vitro'?'meio de cultura: ':'pote de ')+f(cfg.volumeMl,0)+' mL');
   linha.push((LB&&LB.FONTES[cfg.fonteTipo]?LB.FONTES[cfg.fonteTipo].rotulo:cfg.fonteTipo)+
              (cfg.fonteTipo!=='puro'&&cfg.fonteValor?(' '+cfg.fonteValor):''));
   if(_calcNum(cfg.pureza)>0) linha.push('pureza '+cfg.pureza+'%');
@@ -15699,9 +15700,14 @@ function _bioestatResumoCard(job,rel,qid,sid){
     var inf=e.relativo_ic_inf; if(inf!=null && inf<-100 && _relNaoNegativo(job)) inf=-100;
     return pctf(e.relativo_pct)+(e.relativo_ic_inf!=null?' <span style="color:var(--gp-text-3,#9aa69e);white-space:nowrap">('+pctf(inf)+' a '+pctf(e.relativo_ic_sup)+')</span>':'');
   };
+  /* Na curva de dose o motor chama cada tratamento pela dose ("0.0", "0.1",
+     "10.0"): número com ponto ao lado do gráfico que diz "0,1". Sai em
+     número brasileiro, e a dose zero é a testemunha. */
+  var _keysDose=order.length>1 && order.every(function(k){ return /^\d+(\.\d+)?$/.test(String(k)); });
+  var _tLbl=function(t){ if(!_keysDose) return String(t); var v=parseFloat(t); return v===0?'Testemunha':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:4}); };
   var rows=''; order.forEach(function(t){ var d=desc[t]||{}, val=(valsObj&&valsObj[t]!=null)?valsObj[t]:d.media;
     var erro=glm?null:ajustada?(cmp.erros_padrao||{})[t]:d.dp;
-    rows+='<tr><td class="av-tname">'+esc(t)+'</td><td>'+nf(val,1)+'</td><td style="color:var(--gp-text-2,#7a877f)">'+(erro!=null?('±'+nf(erro,1)):'—')+'</td>'+(_pvR?'':'<td><b style="color:var(--marca-tinta,#1f6f43)">'+esc(letras[t]||'—')+'</b></td>')+(comRel?'<td>'+relCel(t)+'</td>':'')+'</tr>'; });
+    rows+='<tr><td class="av-tname">'+esc(_tLbl(t))+'</td><td>'+nf(val,1)+'</td><td style="color:var(--gp-text-2,#7a877f)">'+(erro!=null?('±'+nf(erro,1)):'—')+'</td>'+(_pvR?'':'<td><b style="color:var(--marca-tinta,#1f6f43)">'+esc(letras[t]||'—')+'</b></td>')+(comRel?'<td>'+relCel(t)+'</td>':'')+'</tr>'; });
   var relNota=comRel?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:2px">vs test.: quanto cada tratamento difere da testemunha ('+esc(refT)+'), em %, com o intervalo — intervalo que exclui 0% = diferença detectada.</div>':'';
   var nr=a.normalidade||{}, hm=a.homogeneidade||{}, kr=a.kruskal||{};
   /* ω² parcial: a fração da variação que o termo explica, descontado o acaso */
@@ -16401,7 +16407,8 @@ function openStudyDetail(qid,sid){
   var _pc=[], _br=function(n){ return String(n).replace('.',','); }; /* preparo: só mostra o que foi preenchido */
   if(isQuadraLab(qid)){
     var _fr={gL:'rótulo g/L',gkg:'rótulo g/kg',mae:'solução-mãe ppm',puro:'reagente puro'}[study.labFonteTipo||'gL'];
-    if(study.labVolumeMl>0) _pc.push('pote '+_br(study.labVolumeMl)+' mL');
+    /* Placa: o volume é do meio de cultura que recebe o produto, não de um pote. */
+    if(study.labVolumeMl>0) _pc.push((study.tipoEstudo==='Fungo in vitro'?'meio ':'pote ')+_br(study.labVolumeMl)+' mL');
     _pc.push(_fr+((study.labFonteTipo!=='puro'&&study.labFonteValor)?' '+study.labFonteValor:''));
     if(study.labPureza) _pc.push('pureza '+study.labPureza+'%');
     if(study.labDensidade) _pc.push('d '+study.labDensidade+' g/mL');
@@ -17719,10 +17726,16 @@ function renderStudyEditModal(){
      a unidade na dose, e é ela que sai impressa no rótulo do gráfico e da tabela. */
   var _dm=(s.doseModo==='ppm')?'ppm':'campo';
   if(!isQuadraLab(curV)) _dm='campo';
+  /* Placa in vitro: o produto vai no meio de cultura, a dose É a concentração.
+     "Dose de campo (por área)" com L/ha não tem o que dizer ali. */
+  var _placaVitro=isQuadraLab(curV) && s.tipoEstudo==='Fungo in vitro';
+  if(_placaVitro) _dm='ppm';
   h+='</div><div class="se-step'+(studyEditStep===3?' is-active':'')+'" data-step="3">';
   h+='<div class="se-section-title">Dose dos tratamentos</div>';
   h+='<div class="se-row">';
-  if(isQuadraLab(curV)){
+  if(_placaVitro){
+    h+='<div class="se-field"><label>Como a dose é definida</label><input type="hidden" id="seDoseModo" value="ppm"><div class="e-hint" style="margin-top:6px">Concentração no meio de cultura (ppm).</div></div>';
+  }else if(isQuadraLab(curV)){
     h+='<div class="se-field"><label>Como a dose é definida</label><select id="seDoseModo" onchange="_seDoseModoSync()">'+
       '<option value="campo"'+(_dm==='campo'?' selected':'')+'>Dose de campo (por área)</option>'+
       '<option value="ppm"'+(_dm==='ppm'?' selected':'')+'>Concentração (ppm)</option>'+
@@ -17738,8 +17751,8 @@ function renderStudyEditModal(){
       return '<option value="'+u+'"'+(u===_du?' selected':'')+'>'+u+'</option>';
     }).join('')+'</select></div>';
   h+='</div>';
-  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Vale para os tratamentos sem unidade própria. Cada um pode ter a sua, ao lado da dose.</div>';
-  if(typeof doseUnidadePendente==='function' && doseUnidadePendente(s)){
+  h+='<div id="seDoseUnidDica" style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px'+(_dm==='ppm'?';display:none':'')+'">Vale para os tratamentos sem unidade própria. Cada um pode ter a sua, ao lado da dose.</div>';
+  if(_dm!=='ppm' && typeof doseUnidadePendente==='function' && doseUnidadePendente(s)){
     h+='<div class="se-warn" style="font-size:11px;margin:-4px 0 8px;color:var(--ag-warn,#d08a3a)">⚠ Há dose sem unidade. Até declarar, o gráfico sai sem unidade e a calculadora não prepara.</div>';
   }
 
@@ -21747,7 +21760,8 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   /* Bancada não tem stand, altura nem produção: no lab a lista fica só com o
      que uma leitura de bancada mede (o tipo já gravado continua visível). */
   var _tiposAv=TIPOS_AVALIACAO;
-  try{ if(isQuadraLab(curV)) _tiposAv=TIPOS_AVALIACAO.filter(function(t){ return ['Incidência','Severidade','População de insetos','Eficácia','Outro'].indexOf(t)>=0 || t===av.tipo; }); }catch(e){}
+  /* E na Fitopatologia não há inseto para contar: "População de insetos" sai. */
+  try{ if(isQuadraLab(curV)){ var _okAv=(estudoLabTipo(curV,study)==='Fitopatologia')?['Incidência','Severidade','Eficácia','Outro']:['Incidência','Severidade','População de insetos','Eficácia','Outro']; _tiposAv=TIPOS_AVALIACAO.filter(function(t){ return _okAv.indexOf(t)>=0 || t===av.tipo; }); } }catch(e){}
   _tiposAv.forEach(function(t){
     h+='<option value="'+esc(t)+'"'+(t===av.tipo?' selected':'')+'>'+esc(t)+'</option>';
   });

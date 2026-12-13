@@ -55,7 +55,7 @@ ok(mix === '=EST-2 · 96 HAT (ppm)\n*AGX\n0 10 0\n1 10 3\n10 10 8', 'produto de 
 
 console.log('\n#62 cartão de laboratório');
 const ig = fs.readFileSync('integracoes.js', 'utf8');
-ok(/lab\?'potes':'parcelas'/.test(ig) && /Fila de amostras/.test(ig), 'potes e fila de amostras');
+ok(/lab\?\(s\.tipoEstudo==='Fungo in vitro'\?'placas':'potes'\):'parcelas'/.test(ig) && /Fila de amostras/.test(ig), 'potes (placas no in vitro) e fila de amostras');
 
 console.log('\nUso 12: fim de estudo, IOBC, nematologia, importação');
 const A = fs.readFileSync('app.js', 'utf8');

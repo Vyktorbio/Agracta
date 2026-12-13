@@ -316,7 +316,7 @@ function _unNome(v,tipo){
         '<small>'+linhas.map(e).join('<br>')+'</small>','data-key="'+e(s.key)+'"','cartao-corpo')+
       '<div class="con-medidas">'+
         (nem?'<div><b>'+s.amostras+'</b><span>amostra'+(s.amostras===1?'':'s')+'</span></div>'
-            :'<div><b>'+(s.tratamentos.length*s.repeticoes)+'</b><span>'+(lab?'potes':'parcelas')+'</span></div>')+
+            :'<div><b>'+(s.tratamentos.length*s.repeticoes)+'</b><span>'+(lab?(s.tipoEstudo==='Fungo in vitro'?'placas':'potes'):'parcelas')+'</span></div>')+
         (pr.total?'<div><b>'+pr.feitas+' de '+pr.total+'</b><span>avaliações concluídas</span></div>':'<div><span>Sem avaliações cadastradas</span></div>')+
         faisca(s)+'</div>'+
       (pr.total?'<div class="con-barra" role="img" aria-label="'+pr.pct+'% das avaliações cadastradas estão completas">'+
