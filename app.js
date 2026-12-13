@@ -9427,6 +9427,8 @@ function _studyWorkflowHtml(qid,sid,study){
   else focus={title:'Monte e revise o dossiê',text:w.dossie.detail,button:'Ir para o dossiê',onclick:"studyGoStage('study-stage-dossie')"};
   var h='<div class="study-workflow" aria-label="Fluxo do estudo"><div class="study-workflow-rail">';
   w.stages.forEach(function(x,i){h+='<button type="button" class="study-workflow-step '+x.state+'" title="'+esc(x.label+' — '+x.detail)+'" onclick="studyGoStage(\''+x.anchor+'\')"><span class="study-workflow-n">'+(i+1)+'</span><span class="study-workflow-copy"><b>'+esc(x.label)+'</b><small>'+esc(x.detail)+'</small></span></button>';});
+  /* A ficha não repete a mesma aplicação/avaliação no cartão "Próxima atividade". */
+  _studyWorkflowHtml.mostrouEvento=!!(next&&focus.onclick&&(focus.onclick==='quickAddAplicacao()'||/^openStudyEditAvaliacao\(/.test(focus.onclick)));
   h+='</div><div class="study-focus'+(focus.marca?' retomar':'')+'"><div><span>'+esc(focus.marca||'Próxima ação')+'</span><b>'+esc(focus.title)+'</b><small>'+esc(focus.text||'')+'</small></div><button type="button" onclick="'+focus.onclick+'">'+esc(focus.button)+'</button></div></div>';
   return h;
 }
@@ -16486,7 +16488,7 @@ function openStudyDetail(qid,sid,origem){
   }
 
   /* Próximo evento — estudo finalizado não tem próximo: ele acabou. */
-  if(ne && !_fin){
+  if(ne && !_fin && !_studyWorkflowHtml.mostrouEvento){
     var cls=ne.diff<=0?"urgent":(ne.diff<=3?"soon":"normal");
     var lbl=ne.diff===0?"hoje":(ne.diff<0?"atrasada "+Math.abs(ne.diff)+"d":"em "+ne.diff+"d");
     var tipo=ne.ev.type==='apl'?("Aplicação "+ne.ev.idx+"/"+ne.ev.total):("Avaliação"+(ne.ev.tipo?" — "+ne.ev.tipo:""));

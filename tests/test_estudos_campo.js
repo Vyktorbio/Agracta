@@ -87,3 +87,9 @@ assert.ok($('.ec-card .fc-lab'));
 assert.equal($('.ec-card .ec-image'),null);
 assert.match($('.ec-card strong').textContent,/Fitopatologia/);
 w.fecharEstudosCampo();w.close();
+/* Novo estudo aberto pelo catálogo: cancelar ou salvar volta ao catálogo. */
+{const app=require('fs').readFileSync(require('path').join(__dirname,'..','app.js'),'utf8');
+ const ec=require('fs').readFileSync(require('path').join(__dirname,'..','estudos-campo.js'),'utf8');
+ assert.match(ec,/w\._origemNovoEstudo=previous; openStudyEdit\(id,null\)/);
+ assert.match(app,/function closeStudyEditV2\(\)\{[\s\S]{0,400}_origemNovoEstudo[\s\S]{0,200}abrirEstudosCampo\(_orNovo\)/);
+ assert.match(app,/openStudyDetail\(curV,s\.id,_orNovo\|\|undefined\)/);}
