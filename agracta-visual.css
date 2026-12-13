@@ -485,6 +485,7 @@ html.light #estudosCampo{--paper:#f5f7f8;--tile:#fff;--edge:#dae2e3;--tone:#1020
 #estudosCampo .ec-card{display:flex;align-items:stretch;flex-direction:column;gap:0;padding:0;overflow:hidden;white-space:normal;min-width:0}
 #estudosCampo .ec-card:hover{border-color:var(--green)}
 .ec-cover{aspect-ratio:2.8;width:100%;flex:none}
+.ec-cover .fc-lab{position:absolute;inset:0;z-index:-1}
 .ec-cover .ec-image{height:185%;top:50%;transform:translateY(-50%)}
 .ec-state{display:inline-flex;align-items:center;gap:6px;margin:11px;background:#fffc;color:#0d241e;backdrop-filter:blur(8px);font-size:11px;padding:4px 10px;border-radius:18px;font-weight:650}
 .ec-state:before{content:'';width:8px;height:8px;border-radius:100%;background:#078753}

@@ -32,9 +32,9 @@ function podeTrocar(a,b){return !!(a&&b)&&(!porTratamento()||FotosCore.mesmoGrup
 function dicaOrdem(){$('order-hint').textContent=(porTratamento()?'A sequência abaixo é a ordem dos slides: por avaliação, T1 com todas as repetições, depois T2, T3… As setas trocam a ordem só entre fotos da mesma parcela e data.':'A sequência abaixo é a ordem dos slides: a ordem em que as fotos foram tiradas. As setas mudam qualquer foto de lugar.')+' As novas fotos entram selecionadas.';}
 function visiblePhotos(){return filterPlot&&$('plot-filter').value==='plot'?photos.filter(p=>p.treatment===filterPlot.treatment&&Number(p.rep)===filterPlot.rep):photos;}
 function selection(){return visiblePhotos().filter(p=>selected.has(p.id));}
-function count(){const n=selection().length,per=Number($('per-slide').value);$('selection-count').textContent=n+' foto(s) selecionada(s) · '+Math.ceil(n/per)+' slide(s).';$('all').textContent=n===visiblePhotos().length&&n?'Desmarcar todas':'Selecionar todas';$('preview').replaceChildren();}
+function count(){const n=selection().length,per=Number($('per-slide').value);const ns=Math.ceil(n/per);$('selection-count').textContent=n+(n===1?' foto selecionada':' fotos selecionadas')+' · '+ns+(ns===1?' slide.':' slides.');$('all').textContent=n===visiblePhotos().length&&n?'Desmarcar todas':'Selecionar todas';$('preview').replaceChildren();}
 function draw(){
- const visible=visiblePhotos();revoke();$('gallery-title').textContent=visible.length+' foto(s)'+(filterPlot&&$('plot-filter').value==='plot'?' desta parcela':'')+' salvas neste aparelho';
+ const visible=visiblePhotos();revoke();$('gallery-title').textContent=visible.length+(visible.length===1?' foto':' fotos')+(filterPlot&&$('plot-filter').value==='plot'?' desta parcela':'')+(visible.length===1?' salva':' salvas')+' neste aparelho';
  $('gallery').innerHTML=visible.length?visible.map((p,i)=>'<article class="photo" data-id="'+esc(p.id)+'"><img loading="lazy" src="'+url(p.thumb)+'" alt="'+esc(label(p)+' · '+detail(p))+'"><label><input type="checkbox" data-select="'+esc(p.id)+'" '+(selected.has(p.id)?'checked':'')+'> '+esc(label(p))+'</label><p class="hint">'+esc(detail(p))+'</p><div class="actions">'+(podeTrocar(visible[i-1],p)?'<button type="button" class="secondary" data-move="-1" aria-label="Mover foto '+(i+1)+' para antes">← Antes</button>':'')+(podeTrocar(p,visible[i+1])?'<button type="button" class="secondary" data-move="1" aria-label="Mover foto '+(i+1)+' para depois">Depois →</button>':'')+'<button type="button" class="danger" data-delete="1">Excluir</button></div></article>').join(''):'<p class="empty">Nenhuma foto nesta seleção. Confira a identificação acima para adicionar uma foto.</p>';
  count();
 }
@@ -98,7 +98,7 @@ async function addFiles(files,fromCamera){
    if(await espacoLivre()<file.size*1.5+FOLGA_BYTES)throw Error('Pouco espaço livre no aparelho. Baixe os originais das fotos já salvas e libere espaço antes de continuar.');
    if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>30*1024*1024)throw Error('Use JPEG, PNG ou WebP com até 30 MB por foto.');
    message('Salvando foto '+(saved+1)+' de '+files.length+' somente neste aparelho…');
-   const thumb=await normalized(file,480),row=Object.assign({id:crypto.randomUUID(),order:photos.length?Math.max(...photos.map(p=>p.order))+1:0,createdAt:new Date().toISOString(),blob:file,thumb:thumb.blob,type:file.type},bind);
+   const thumb=await normalized(file,480),row=Object.assign({id:(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10)),order:photos.length?Math.max(...photos.map(p=>p.order))+1:0,createdAt:new Date().toISOString(),blob:file,thumb:thumb.blob,type:file.type},bind);
    await storage.put([row]);photos.push(row);selected.add(row.id);saved++;
   }
  }catch(err){failure=err.name==='QuotaExceededError'?'Sem espaço no aparelho. Baixe as fotos já salvas e libere espaço.':err.message;}
@@ -107,7 +107,7 @@ async function addFiles(files,fromCamera){
   if(seqPlot&&saved&&!failure){
    const last=seqIndex>=plots.length-1;if(!last)seqGo(seqIndex+1);else seqShow();
    message('Foto da parcela '+seqPlot.plot+' salva.'+(last?' Sequência concluída: esta era a última parcela.':' Agora: parcela '+plots[seqIndex].plot+'.'));
-  }else{seqShow();message(saved+' foto(s) salvas localmente.'+(failure?' '+failure:''),!!failure);}
+  }else{seqShow();message(saved+(saved===1?' foto salva':' fotos salvas')+' neste aparelho.'+(failure?' '+failure:''),!!failure);}
  }
 }
 function download(blob,name){
@@ -148,7 +148,7 @@ window.addEventListener('message',async function(ev){
   $('study-title').textContent=c.codigo;
   c.tratamentos.forEach(t=>{$('treatment').add(new Option(t.id+' · '+t.produto,t.id));});
   for(let r=1;r<=context.reps;r++)$('rep').add(new Option('R'+r,String(r)));
-  (c.avaliacoes||[]).forEach(a=>{$('assessment').add(new Option(br(a.data)+' · '+a.id,a.id));});
+  (c.avaliacoes||[]).forEach(a=>{$('assessment').add(new Option(a.rotulo?(a.rotulo+(a.data&&a.rotulo.indexOf(br(a.data))<0?' ('+br(a.data)+')':'')):br(a.data),a.id));});
   const now=new Date();$('date').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
   const initial=c.initial;
   if(initial&&treatment(initial.treatment)&&Number(initial.rep)>=1&&Number(initial.rep)<=context.reps){

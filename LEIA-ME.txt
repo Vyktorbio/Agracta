@@ -1,3 +1,60 @@
+AGRACTA — BUSCA E RELATORIO DO LABORATORIO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Busca: "Fitopatologia" ou "Entomologia" acha o laboratorio pela especialidade e cada estudo pela area. Antes so achava o lab com a palavra no nome; os estudos de Fitopatologia de um lab misto ficavam de fora.
+- Relatorio completo de estudo de laboratorio: "Laboratorio" e "Area do laboratorio" no lugar de "Quadra" e "Cultura: Nao registrado"; "Unidades e repeticoes" no lugar de "Parcelas"; metodo do tratamento "Meio envenenado", "Torre de Potter" ou "Granulos" no lugar de "Laboratorio".
+
+VERIFICADO
+- No navegador (celular): busca por area com lab misto; relatorio completo (previa) do estudo de placa; folha destacada de Fitopatologia no lab misto. Suite completa.
+
+AGRACTA — PLACA IN VITRO DE PONTA A PONTA E LAB MISTO EM USO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Placa in vitro: a dose e sempre a concentracao no meio (ppm). O cadastro oferecia "Dose de campo (por area)" com L/ha e avisava "dose sem unidade".
+- Placa: "placas" e "meio" no lugar de "potes" e "pote" (planejamento, preparo, cartao de Resultados, bancada da avaliacao, "Toque numa placa"). Pendencias de laboratorio dizem "placas/potes sem avaliacao", nao "parcelas".
+- Aplicacao da placa: "meio envenenado" no lugar de "Torre de Potter"; sem pressao de trabalho nem deposito (sao da Torre); o equipamento nao vem preenchido com a Torre.
+- Aplicacao no laboratorio: temperatura e UR eram preenchidas com o clima da estacao la fora e gravadas como se fossem da sala. Agora ficam para quem mede a sala; a hora do Iniciar/Terminar continua.
+- Avaliacao de Fitopatologia sem "Populacao de insetos".
+- Curva de dose no motor: os tratamentos saiam "0.0, 0.1, 10.0"; agora "Testemunha, 0,1, 10".
+- Dossie: valores das barras com casas que fazem sentido (30,9 e nao 30,875).
+- Lab misto: estudo importado sem area segue o tipo de estudo ("Fungo in vitro" e Fitopatologia).
+
+VERIFICADO
+- No navegador (celular): lab de Entomologia com as duas areas; estudo de placa com escada de 4 doses criado pelo cadastro; leitura de 20 placas no modo automatico; CE50 calculada (1,29 ppm, R2 0,998); Resultados, dossie e Probit; aplicacao da placa e de Potter. Suite completa.
+
+AGRACTA — PROCURAR MAIS FALHAS: DADO ASSINADO, LABORATORIO, TEXTOS (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Laboratorio com Entomologia e Fitopatologia juntas: ao criar ou editar o laboratorio ha a opcao "Entomologia e Fitopatologia". Cada estudo escolhe a sua area no cadastro, e a area decide os tipos de estudo, o metodo de aplicacao e o alvo sugerido. O cartao do estudo mostra a area. Os estudos que ja existiam ficam na area de antes. Com avaliacao lancada a area nao muda. Voltar a uma area so e recusado se houver estudo da outra. Nematologia continua separada (fila de amostras).
+- Dado assinado protegido: tirar um tratamento com notas numa avaliacao assinada, ou reduzir as repeticoes com notas acima da nova R, e recusado ("reabra a avaliacao"). Antes apagava ou escondia notas assinadas sem rastro. Sem assinatura, pede confirmacao.
+- Randomizacao: com o estudo ja em execucao, nao liga nem desliga (mudaria o croqui das parcelas ja lancadas). Antes so desligar era barrado.
+- Verificacao de integridade: acusa avaliacao assinada que mudou depois da assinatura e parcela lancada numa repeticao acima das R do estudo.
+- Placa in vitro: o ranking generico do diametro nao repete o da placa; a dose mostra o produto quando o estudo tem mais de um. Ranking de "ganho" na ordem certa.
+- Inimigo natural com testemunha acima do limite: o dossie marca "leitura invalida" no destaque e no ranking, em vez de mostrar a eficacia.
+- Laboratorio sem "Cultura nao informada": cartao, titulo e dossie mostram o tipo do laboratorio e o alvo. Agenda de laboratorio sem a cultura; Hoje fala em pote/placa ("comeca pelo T1 rep. 1").
+- Desvio repetido (mesma descricao e data) e recusado.
+- Finalizacao: as notas da estatistica viram uma linha por situacao, no lugar de uma lista de 40 itens.
+- Recuperacao de avaliacoes: cada linha mostra o codigo do estudo; tres leituras do mesmo laboratorio no mesmo dia nao se distinguiam.
+
+VERIFICADO
+- No navegador (celular): laboratorio de Entomologia virando misto, estudo de Fitopatologia criado nele (placa, meio envenenado), painel e cartoes; placa de fitopatologia, desvio, agenda e Hoje de laboratorio, calculadora (estudo importado), remover tratamento e reduzir repeticoes com avaliacao assinada, dossie do inimigo natural, integridade com avaliacao adulterada (restaurada depois), recuperacao de avaliacoes, copia de seguranca exportada. Suite completa.
+
+AGRACTA — USAR O QUE AINDA NAO TINHA SIDO USADO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Fitopatologia: tocar numa parcela do mapa ao posicionar um laboratorio abria a ficha da parcela em vez de marcar o lugar. Folha destacada e in vivo nao recebem mais o protocolo de inseto (Potter/mortalidade). Placa in vitro: o metodo e o meio envenenado, sem lista de aplicacao; "Volume de meio (mL)".
+- Bancada: DIC escolhido voltava a DBC ao adicionar tratamento. Placa/pote/parcela no nome certo (resumo, contador, "Pote perdido", "Placa perdida"). Granulado sem o bloco de preparo de calda. Testemunha "sem aplicacao" na dose do pote.
+- Coluna da avaliacao: nome do catalogo traz o tipo e o sentido do catalogo; doenca/dano (severidade, mancha, desfolha...) vira % com melhor = menor.
+- Sem CE50 quando a placa mistura produtos: a mensagem diz por que.
+- Inimigo natural (IOBC): com a testemunha acima do limite, a classe IOBC nao e dada ("repetir") e o ranking da mortalidade nao aparece; antes a eficacia saia riscada na tabela mas a classe e o grafico usavam o mesmo numero.
+- Nematologia: a fila nao aceitava o mesmo DAA de outra parcela ("ja existia"). Agora ha o campo Origem na chegada e a duplicata e matriz + DAA + origem. Erro de tela ao corrigir data/resultado (redesenho durante o blur).
+- Colheita: avaliacao nova herda as colunas da anterior; marcar "Producao" numa leitura vazia oferece trocar todas por "Produtividade (kg/ha)". Medida livre (kg/ha, cm) sem os atalhos 0-100 de %.
+- Importar protocolo: numero puro (1, 2, 3) na coluna Tratamentos com o produto noutra coluna virava o nome do produto. Alvo "Nome (Genero especie)" separa o nome cientifico.
+- Fotos: a galeria mostrava o codigo interno da avaliacao; agora "AV 7 · 23 DAA (13/12/2026)". "foto(s)" e "slide(s)" com plural certo; "Foto salva na parcela 1 · 1 nesta leitura". Fora de https a foto nao salvava (crypto.randomUUID).
+
+VERIFICADO
+- No navegador (celular): fitopatologia in vitro, folha destacada e in vivo; moluscicida granulado; inimigo natural com testemunha a 30% (limite 20%); fila de nematologia com duas origens no mesmo DAA e datas fora de ordem; leitura de colheita com 48 parcelas; relatorio completo (Word/PDF/Markdown) e exportacao para R (48 linhas de produtividade); fotos em sequencia, galeria, previa e PowerPoint; importacao .xlsx e colagem. Finalizar estudo nao foi ate o fim: pede senha conferida na nuvem e a rede de teste nao alcanca o Firebase. Suite completa.
+
 AGRACTA — ESTUDO DE 12 TRATAMENTOS NO CAMPO E NO LABORATORIO (CANDIDATA)     13/12/2026
 
 O QUE MUDOU

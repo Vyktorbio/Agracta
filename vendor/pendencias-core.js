@@ -94,6 +94,7 @@
      opts.rotuloAvaliacao   — (av) -> "7 DAA"; sem ela, vale a data crua
      opts.rotuloData        — (iso) -> "12/09/2026"
      opts.testemunha        — id da testemunha marcada, quando o app já sabe
+     opts.unidade           — 'pote' | 'placa' na bancada; sem ela, 'parcela'
   */
   function listar(st,opts){
     opts=opts||{};
@@ -174,15 +175,16 @@
               alvo:{tela:'avaliacao', id:id||null} });
         return;
       }
-      var pend=parcelasPendentes(st,av,mapa);
+      var pend=parcelasPendentes(st,av,mapa), ue=(opts.unidade==='pote'||opts.unidade==='placa')?opts.unidade:'parcela';
       if(!pend.length) return;
       var vazias=pend.filter(function(p){ return p.estado==='empty'; }).length;
       var primeira=pend[0];
       add({
         tipo:'avaliacao', chave:'parcelas:'+id,
-        texto:plural(pend.length,'parcela sem avaliação','parcelas sem avaliação'),
+        /* Bancada: pote ou placa, não parcela (opts.unidade = 'pote' | 'placa'). */
+        texto:plural(pend.length,ue+' sem avaliação',ue+'s sem avaliação'),
         detalhe:rot+(vazias&&vazias!==pend.length?(' · '+vazias+' sem nenhum valor'):'')+
-                (primeira.info?(' · a próxima é a '+nomeParcela(primeira.info).replace(/^parcela /,'')):''),
+                (primeira.info?((ue==='pote'?' · o próximo é o ':' · a próxima é a ')+nomeParcela(primeira.info).replace(/^parcela /,'')):''),
         alvo:{tela:'avaliacao', id:id||null, parcela:primeira.key,
               numero:(primeira.info&&primeira.info.numero)||null}
       });

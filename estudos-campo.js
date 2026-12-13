@@ -21,12 +21,15 @@
   function banner(i){
     return '<span class="ec-image" aria-hidden="true" style="--x:'+i%3*50+'%;--y:'+Math.floor(i/3)*50+'%"></span>';
   }
+  function areaOuCultura(qid,s){
+    return isQuadraLab(qid)?(estudoLabTipo(qid,s)||'Laboratório'):studyCultura(s,data[qid]||{});
+  }
   // A mesma identificação acompanha o estudo nas telas de coleta.
   w.contextoDeCampo=function(qid,s,ficha){
     const lab=isQuadraLab(qid);
-    const crop=studyCultura(s,data[qid]||{});
+    const crop=areaOuCultura(qid,s);
     const details=[s.codigo,crop,quadraNome(qid)].filter(Boolean);
-    const tag=lab?'<span class="fc-lab">'+ic('frasco',25)+'</span>':banner(photo(crop));
+    const tag=lab?'<span class="fc-lab">'+ic(labTipoIcone(crop),25)+'</span>':banner(photo(crop));
     let extra='';
     if(ficha && s.avaliacoes?.length){
       const a=AvaliacaoCore.estudo(s);
@@ -36,7 +39,7 @@
       '</span><div><strong>'+details.map(html).join(' · ')+'</strong>'+extra+'</div></div>';
   };
   function record(qid,s){
-    const q=data[qid], crop=studyCultura(s,q)|| (isQuadraLab(qid)?'Laboratório':'Sem cultura');
+    const crop=areaOuCultura(qid,s)||'Sem cultura';
     const year=String(s.dataInicio||'').match(/\b(?:19|20)\d{2}\b/)?.[0]||'Sem data';
     const done=estudoFinalizado(s), evaluations=s.avaliacoes||[];
     const completed=evaluations.filter(a=>AvaliacaoCore.avaliacao(s,a).complete).length;
@@ -49,11 +52,13 @@
       search:norm([code,crop,field,target,s.variedade].join(' '))};
   }
   function card(r,i){
+    const lab=isQuadraLab(r.qid);
+    const cover=lab?'<span class="fc-lab">'+ic(labTipoIcone(r.crop),46)+'</span>':banner(photo(r.crop));
     const pct=r.total?Math.round(100*r.completed/r.total):0;
-    return '<button class="ec-card" data-study="'+i+'"><span class="ec-cover">'+banner(photo(r.crop))+
+    return '<button class="ec-card" data-study="'+i+'"><span class="ec-cover">'+cover+
       '<span class="ec-state" data-status="'+r.status+'">'+r.status+'</span></span>'+
       '<span class="ec-details"><strong>'+html(r.code)+' · '+html(r.crop)+'</strong>'+
-      '<span class="ec-line">'+ic('pin',15)+html(r.field)+'</span>'+
+      '<span class="ec-line">'+ic(lab?labTipoIcone(r.crop):'pin',15)+html(r.field)+'</span>'+
       (r.target?'<span class="ec-line">'+ic('leaf',15)+html(r.target)+'</span>':'')+
       '<span class="ec-progress">'+(r.total?r.completed+' de '+r.total+' avaliações':'Sem avaliações')+
       (r.total?'<b>'+pct+'%</b>':'')+'</span><span class="ec-bar"><i style="width:'+pct+'%"></i></span></span></button>';
@@ -130,13 +135,13 @@
     local=localAtivo;
     quadras=quadrasAtivas();
     rows=quadras.flatMap(q=>(data[q]?.estudos||[]).filter(Boolean).map(s=>record(q,s)));
-    const filters=[['crop','Cultura'],['year','Ano de início'],['status','Situação']];
+    const filters=[['crop','Cultura ou área'],['year','Ano de início'],['status','Situação']];
     root=document.createElement('div');
     root.id='estudosCampo';root.className='open';
     root.innerHTML='<nav aria-label="Navegação"><strong><img src="icon-192.png?v=3" alt="">Agracta</strong>'+
       links.map(([icon,name],i)=>'<button data-nav="'+i+'" '+(i===2?'aria-current="page"':'')+'>'+ic(icon,21)+name+'</button>').join('')+
       '<div class="ec-scene">'+banner(6)+'</div></nav><div class="ec-page"><div class="ec-head"><strong><img src="icon-192.png?v=3" alt="">Agracta</strong>'+
-      '<label>'+ic('search',19)+'<input id="ec-search" type="search" placeholder="Buscar estudo, alvo ou quadra" aria-label="Buscar estudos"></label>'+
+      '<label>'+ic('search',19)+'<input id="ec-search" type="search" placeholder="Buscar estudo, alvo, quadra ou área" aria-label="Buscar estudos"></label>'+
       '<button data-action="theme" aria-label="Alternar tema">'+ic('contrast',20)+'</button></div>'+
       '<div class="ec-body"><div class="ec-content"><div class="ec-title"><div><h1>Estudos</h1><span>'+html(LOCAIS[local]?.nome||'Local ativo')+'</span></div>'+
       '<button data-action="new">'+ic('plus',18)+' Novo estudo</button></div>'+

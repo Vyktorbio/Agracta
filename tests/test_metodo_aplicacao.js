@@ -180,7 +180,7 @@ ck(/if\(isQuadraLab\(curV\)\)\{[\s\S]{0,400}Dia do tratamento/.test(src),
    'a linha "1ª aplicação / Nº aplicações / intervalo" some na bancada');
 ck(/Faixa é arranjo de TERRENO[\s\S]{0,300}if\(!isQuadraLab\(curV\)\)/.test(src),
    'e o desenho em faixas nem é oferecido numa bancada');
-ck(/if\(isQuadraLab\(curV\)\)\{ workingStudy\.desenho='dbc'/.test(src),
+ck(/if\(isQuadraLab\(curV\)\)\{ if\(workingStudy\.desenho!=='dic'\) workingStudy\.desenho='dbc'/.test(src),
    'estudo de bancada que herdou "faixas" de uma edição antiga é corrigido ao salvar');
 
 console.log('\n'+(f?('FALHA: '+f+' de '+(f+p)+' checagens'):('todas as '+p+' checagens passaram')));
