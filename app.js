@@ -3390,7 +3390,7 @@ function buildAuthGate(){
   var p=document.getElementById('authPass'); if(p) p.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); doLogin(); } };
   var em=document.getElementById('authEmail'); if(em) em.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); var pp=document.getElementById('authPass'); if(pp) pp.focus(); } };
 }
-function showAuthGate(){ buildAuthGate(); var g=document.getElementById('authGate'); if(g) g.classList.add('on'); setTimeout(function(){ var em=document.getElementById('authEmail'); if(em&&!em.value) em.focus(); },60); }
+function showAuthGate(){ if(window.fecharEstudosCampo)window.fecharEstudosCampo(); buildAuthGate(); var g=document.getElementById('authGate'); if(g) g.classList.add('on'); setTimeout(function(){ var em=document.getElementById('authEmail'); if(em&&!em.value) em.focus(); },60); }
 function hideAuthGate(){ var g=document.getElementById('authGate'); if(g) g.classList.remove('on'); }
 function enforceAccess(){
   /* SEM TRAVA: o login virou só sessão/identidade. Ninguém é deslogado por "não autorizado" —
@@ -16185,7 +16185,7 @@ function _impCriar(){
 
 function _nemEstudoDetalhe(qid,sid,study){
   var am=nemAmostras(study), r=nemResumo(study), fin=estudoFinalizado(study);
-  var h='<div class="sd-header"><button class="sd-back" onclick="backToQuadra()">‹ '+esc(quadraNome(qid))+'</button>'+
+  var h='<div class="sd-header"><button class="sd-back" onclick="backToQuadra()">‹ '+(_origemEstudos?'Estudos':esc(quadraNome(qid)))+'</button>'+
     '<div class="sd-codigo">'+esc(study.codigo||'(sem código)')+'</div><div class="sd-actions">'+
     (fin?'':'<button class="btn-sm" onclick="openStudyEditV2(\''+qid+'\',\''+sid+'\')">Editar</button>')+'</div></div>';
   h+='<div class="sd-meta"><div class="sd-meta-item"><span class="sd-meta-lbl">Laboratório</span><span>Nematologia · fila de amostras</span></div>'+
@@ -16209,7 +16209,10 @@ function _nemEstudoDetalhe(qid,sid,study){
   document.getElementById("sdPnl").innerHTML=h;
   document.getElementById("sdOvl").classList.add("open");
 }
-function openStudyDetail(qid,sid){
+var _origemEstudos=null;
+function openStudyDetail(qid,sid,origem){
+  if(origem) _origemEstudos={qid:qid,sid:sid,tela:origem};
+  else if(_origemEstudos && (_origemEstudos.qid!==qid || _origemEstudos.sid!==sid)) _origemEstudos=null;
   curV=qid;curSid=sid;
   var q=data[qid]||{};
   var study=(q.estudos||[]).find(function(s){return s.id===sid});
@@ -16241,7 +16244,7 @@ function openStudyDetail(qid,sid){
   h+='<div class="sd-header">';
   /* quadraNome, não o qid: o id interno carrega o sufixo anti-colisão (~a3f2) que
      novoQuadraId() cria, e ele aparecia cru no topo da tela do estudo. */
-  h+='<button class="sd-back" onclick="backToQuadra()">‹ '+esc(quadraNome(qid))+'</button>';
+  h+='<button class="sd-back" onclick="backToQuadra()">‹ '+(_origemEstudos?'Estudos':esc(quadraNome(qid)))+'</button>';
   h+='<div class="sd-codigo">'+esc(study.codigo||"(sem código)")+'</div>';
   h+='<div class="sd-actions">';
   h+='<button class="btn-sm" data-ag-conhecimento-qid="'+esc(qid)+'" data-ag-conhecimento-sid="'+esc(sid)+'" title="Análise de resultados (dossiê do estudo)" aria-label="Análise de resultados">Resultados</button>';
@@ -16551,13 +16554,17 @@ function openStudyDetail(qid,sid){
 }
 
 function backToQuadra(){
+  if(_origemEstudos){ closeStudyDetail(true); return; }
   document.getElementById("sdOvl").classList.remove("open");
   if(curV)showD(curV);
 }
 
-function closeStudyDetail(){
+function closeStudyDetail(voltar){
+  var origem=_origemEstudos;
+  _origemEstudos=null;
   document.getElementById("sdOvl").classList.remove("open");
   curSid=null;
+  if(voltar && origem) window.abrirEstudosCampo(origem.tela);
 }
 function toggleStudyRandomizado(qid,sid){
   if(_bloqueadoPorFinalizacao(qid,sid)) return;
@@ -23521,16 +23528,22 @@ function injectTopbarButtons(){
     if(typeof abrirConhecimento==='function')abrirConhecimento({aba:'estudos'});
     else if(typeof _stxToast==='function')_stxToast('O Conhecimento não carregou neste aparelho. Abra de novo com conexão.');
   };
-  /* Insere antes do botão AGENDA */
-  var btnAgenda=document.getElementById("btnAgenda");
-  if(btnAgenda){
-    tbr.insertBefore(btnConhec,btnAgenda);
-    tbr.insertBefore(btnHoje,btnAgenda);
-    tbr.insertBefore(btnBusca,btnHoje);
-  }else{
-    tbr.appendChild(btnBusca);
-    tbr.appendChild(btnHoje);
-  }
+  btnConhec.id='agResultados';
+  var catalogo=document.createElement('button');
+  catalogo.className='btn-sm';
+  catalogo.id='ec-launch';
+  catalogo.innerHTML=ic('leaf',18)+'<span class="tb-nav-label">Estudos</span>';
+  catalogo.onclick=function(){ window.abrirEstudosCampo(); };
+  var agenda=document.getElementById('btnAgenda');
+  if(agenda)agenda.setAttribute('aria-label','Agenda');
+  var auxiliares=document.createElement('div');
+  auxiliares.id='ec-tools';
+  auxiliares.appendChild(btnBusca);
+  if(agenda)auxiliares.appendChild(agenda);
+  tbr.parentNode.appendChild(auxiliares);
+  tbr.appendChild(btnHoje);
+  tbr.appendChild(catalogo);
+  tbr.appendChild(btnConhec);
 }
 
 /* Visitas semanais de BBCH com data até daqui a `ate` dias: [{qid, diff}]. */
