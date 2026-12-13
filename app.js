@@ -1518,16 +1518,57 @@ function quadraLabTipo(id){
   return LAB_TIPOS.indexOf(d.labTipo)>=0?d.labTipo:'';
 }
 function labTipoCor(t){ return LAB_CORES[t]||'#21a86b'; }
+/* Entomologia e Fitopatologia podem dividir o mesmo laboratório (mesma bancada,
+   mesma equipe). Aí a quadra guarda labTipos com as duas, e cada estudo diz a
+   sua área em labArea. labTipo continua sendo a primeira (aparelhos antigos e
+   estudos sem área seguem nela). Nematologia não combina: lá o registro é fila
+   de amostras, não ensaio. */
+var LAB_MISTO='Entomologia+Fitopatologia', LAB_COMBINAVEIS=['Entomologia','Fitopatologia'];
+function quadraLabTipos(id){
+  var d=(typeof data!=='undefined'&&data[id])||{}, t=quadraLabTipo(id);
+  var arr=Array.isArray(d.labTipos)?d.labTipos:[];
+  if(LAB_COMBINAVEIS.indexOf(t)>=0 && LAB_COMBINAVEIS.every(function(x){ return arr.indexOf(x)>=0; })) return LAB_COMBINAVEIS.slice();
+  return t?[t]:[];
+}
+function quadraLabMisto(id){ return quadraLabTipos(id).length>1; }
+/* Para o mapa e os cartões: "Entomologia e Fitopatologia" ou a especialidade. */
+function quadraLabRotulo(id){ return quadraLabTipos(id).join(' e '); }
+/* A especialidade que vale para um estudo: a área dele num lab misto. */
+function estudoLabTipo(qid, st){
+  var ts=quadraLabTipos(qid);
+  if(ts.length>1 && st && ts.indexOf(st.labArea)>=0) return st.labArea;
+  return quadraLabTipo(qid);
+}
+/* Cor e desenho do lab misto: o verde e o microscópio de lab genérico. */
+function quadraLabCorTipo(id){ return quadraLabMisto(id)?'':quadraLabTipo(id); }
 /* O desenho da especialidade. Quadra de laboratório sem especialidade marcada
    volta ao microscópio, que é o que ela é: um laboratório, ainda sem dizer de
    quê. Mesma escolha que labTipoCor faz com o verde. */
 var LAB_ICONES={Entomologia:'frasco', Fitopatologia:'leaf', Nematologia:'nematode'};
 function labTipoIcone(t){ return LAB_ICONES[t]||'ciliado'; }
+function labTipoNome(t){ return t===LAB_MISTO?'Entomologia e Fitopatologia':t; }
 function setQuadraLabTipo(id,tipo){
   if(!data[id]||!isQuadraLab(id)) return false;
-  if(LAB_TIPOS.indexOf(tipo)<0) return false;
-  if(data[id].labTipo===tipo) return true;
-  data[id].labTipo=tipo;
+  var misto=(tipo===LAB_MISTO);
+  if(!misto && LAB_TIPOS.indexOf(tipo)<0) return false;
+  var d=data[id], antes=quadraLabTipos(id);
+  if(misto ? antes.length>1 : (antes.length===1 && antes[0]===tipo)) return true;
+  var ests=(d.estudos||[]).filter(function(x){ return x && !x.excluido; });
+  if(misto && d.labTipo==='Nematologia' && ests.length){ alert('Este laboratório tem estudos de Nematologia (fila de amostras). Para ter Entomologia e Fitopatologia juntas, crie outro laboratório.'); return false; }
+  if(misto){
+    /* Os estudos que já existem são da especialidade de antes: ficam marcados nela. */
+    var prim=(LAB_COMBINAVEIS.indexOf(d.labTipo)>=0)?d.labTipo:'Entomologia';
+    ests.forEach(function(x){ if(LAB_COMBINAVEIS.indexOf(x.labArea)<0) x.labArea=prim; });
+    d.labTipo=prim; d.labTipos=LAB_COMBINAVEIS.slice();
+  }else{
+    /* Saindo do misto: estudo da outra área mudaria de protocolo sem ninguém ver. */
+    var fora=ests.filter(function(x){ return estudoLabTipo(id,x)!==tipo; });
+    if(fora.length && antes.length>1){
+      alert(fora.length+' '+(fora.length>1?'estudos são':'estudo é')+' de '+estudoLabTipo(id,fora[0])+' ('+fora.slice(0,3).map(function(x){ return x.codigo||x.id; }).join(', ')+(fora.length>3?'…':'')+').\n\nO laboratório continua com as duas áreas.');
+      return false;
+    }
+    d.labTipo=tipo; delete d.labTipos;
+  }
   _touchQGEO(id); saveQGEO(); save();
   return true;
 }
@@ -2434,12 +2475,13 @@ function novaQuadraLabTipo(){
     Fitopatologia:'Fungos in vitro (crescimento micelial) e in vivo (severidade, incidência).',
     Nematologia:'Fila de amostras: entrada, extração, leitura e entrega — por número de estudo.'
   };
+  desc[LAB_MISTO]='As duas áreas no mesmo laboratório. Cada estudo diz se é de inseto ou de fungo.';
   ov.innerHTML='<div class="calc-box" style="max-width:380px">'+
     '<div class="calc-top"><div class="calc-title">Qual laboratório?</div><button class="calc-x" onclick="fecharNovaQuadraTipo()" aria-label="Fechar">×</button></div>'+
     '<div class="calc-sub">Área de Biologia</div>'+
-    '<div class="qtipo-opts">'+LAB_TIPOS.map(function(t){
+    '<div class="qtipo-opts">'+['Entomologia','Fitopatologia',LAB_MISTO,'Nematologia'].map(function(t){
       return '<button class="qtipo-op" onclick="fecharNovaQuadraTipo();criarQuadraLab(\''+t+'\')">'+
-        '<div class="qtipo-ico" style="color:'+labTipoCor(t)+'">'+ic(labTipoIcone(t),22)+'</div><div><div class="qtipo-t">'+t+'</div>'+
+        '<div class="qtipo-ico" style="color:'+labTipoCor(t)+'">'+ic(labTipoIcone(t),22)+'</div><div><div class="qtipo-t">'+labTipoNome(t)+'</div>'+
         '<div class="qtipo-d">'+desc[t]+'</div></div></button>';
     }).join('')+'</div>'+
     '<div class="calc-actions"><button class="calc-close" onclick="novaQuadraTipo()">Voltar</button></div>'+
@@ -2456,8 +2498,8 @@ function fecharNovaQuadraTipo(){ var o=document.getElementById('qtipoOvl'); if(o
 var _labPend=null, _labPick=false;
 function criarQuadraLab(labTipo){
   if(!editMode) return;
-  if(LAB_TIPOS.indexOf(labTipo)<0) labTipo='';
-  var nome=prompt('Nome do laboratório:', labTipo?('Lab. '+labTipo):'Laboratório');
+  if(LAB_TIPOS.indexOf(labTipo)<0 && labTipo!==LAB_MISTO) labTipo='';
+  var nome=prompt('Nome do laboratório:', (labTipo&&labTipo!==LAB_MISTO)?('Lab. '+labTipo):'Laboratório');
   if(nome===null) return; nome=String(nome).trim(); if(!nome) return;
   ensureLocais(); ensureQGEO();
   var dup=quadrasDoLocal(localAtivo).some(function(q){ return quadraNome(q).toLowerCase()===nome.toLowerCase(); });
@@ -2473,7 +2515,7 @@ function labOndeFica(){
     ov.onclick=function(e){ if(e.target===ov) fecharNovaQuadraTipo(); }; document.body.appendChild(ov); }
   ov.innerHTML='<div class="calc-box" style="max-width:380px">'+
     '<div class="calc-top"><div class="calc-title">Onde fica o laboratório?</div><button class="calc-x" onclick="labCancelar()" aria-label="Fechar">×</button></div>'+
-    '<div class="calc-sub">'+esc(_labPend.nome)+(_labPend.labTipo?' · '+esc(_labPend.labTipo):'')+'</div>'+
+    '<div class="calc-sub">'+esc(_labPend.nome)+(_labPend.labTipo?' · '+esc(labTipoNome(_labPend.labTipo)):'')+'</div>'+
     '<div class="qtipo-opts">'+
       '<button class="qtipo-op" onclick="labPontoGps()">'+
         '<div class="qtipo-ico">'+ic('pin',22)+'</div><div><div class="qtipo-t">Usar meu GPS</div>'+
@@ -2522,7 +2564,8 @@ function labFinalizar(ponto, origem){
   QLOCAL[id]=localAtivo; _touchQLocal(id);
   QNOME[id]=p.nome; _touchQNome(id);
   data[id]={cultura:'',cultivar:'',plantio:'',area:null,estudos:[],
-            tipo:'lab', labTipo:p.labTipo, ponto:ponto};
+            tipo:'lab', labTipo:(p.labTipo===LAB_MISTO?'Entomologia':p.labTipo), ponto:ponto};
+  if(p.labTipo===LAB_MISTO) data[id].labTipos=LAB_COMBINAVEIS.slice();
   _touchQGEO(id); /* carimbo: quadra nova vence aparelho zerado no merge */
   saveQGEO(); saveQLocal(); saveQNome(); save();
   endDraw(); editId=id; render(); buildEditPanel();
@@ -2532,7 +2575,7 @@ function labFinalizar(ponto, origem){
      não existe em laboratório — ele cobria o mapa e escondia o marcador novo. */
   /* Texto de alert() é texto puro: aqui não cabe o SVG do ícone, e descrever
      o desenho ("como o tubo de ensaio") era justamente o que amarrava a frase ao emoji. */
-  alert('Laboratório "'+p.nome+'"'+(p.labTipo?' ('+p.labTipo+')':'')+' criado ('+origem+').\n\nO mapa foi centralizado no marcador dele. Em modo de edição dá para arrastar o marcador.');
+  alert('Laboratório "'+p.nome+'"'+(p.labTipo?' ('+labTipoNome(p.labTipo)+')':'')+' criado ('+origem+').\n\nO mapa foi centralizado no marcador dele. Em modo de edição dá para arrastar o marcador.');
 }
 
 function startDrawQuadra(){
@@ -2643,10 +2686,10 @@ function buildEditPanel(){
         '<button class="gr-tipo-op'+(_lab?'':' on')+'" onclick="trocarTipoQuadra(\'campo\')">'+ic('map',13)+' Campo</button>'+
         '<button class="gr-tipo-op'+(_lab?' on':'')+'" onclick="trocarTipoQuadra(\'lab\')">'+ic('ciliado',13)+' Laborat&oacute;rio</button></div>'+
       (_lab?('<div class="gr-tipo"><span class="gr-tipo-lbl">Lab</span>'+
-        LAB_TIPOS.map(function(t){
-          var on=(quadraLabTipo(editId)===t);
+        ['Entomologia','Fitopatologia',LAB_MISTO,'Nematologia'].map(function(t){
+          var on=(t===LAB_MISTO)?quadraLabMisto(editId):(!quadraLabMisto(editId)&&quadraLabTipo(editId)===t);
           return '<button class="gr-tipo-op'+(on?' on':'')+'"'+(on?' style="background:'+labTipoCor(t)+';border-color:'+labTipoCor(t)+';color:#fff"':'')+
-                 ' onclick="trocarLabTipo(\''+t+'\')">'+t+'</button>';
+                 ' onclick="trocarLabTipo(\''+t+'\')">'+(t===LAB_MISTO?'As duas':t)+'</button>';
         }).join('')+'</div>'):'')+
       '<div class="gr-btns"><button class="gr-ok" onclick="novaQuadraTipo()">&#43; Nova</button>'+((_geoUndo[editId]||[]).length?'<button class="gr-cancel" onclick="geoDesfazer()">&#8630; Desfazer ('+_geoUndo[editId].length+')</button>':'')+'<button class="gr-reset" onclick="deleteQuadra()">Excluir</button><button class="gr-cancel" onclick="toggleQuadraEdit()">Concluir</button></div>';
   } else {
@@ -3494,11 +3537,11 @@ function renderQuadraLab(id){
      laboratório era igual ao outro. Quem tem três no mesmo local tinha de
      tocar em cada um para saber qual era qual. Lab sem especialidade fica no
      verde de sempre, que é o que labTipoCor devolve quando não há tipo. */
-  var _c=labTipoCor(quadraLabTipo(id));
+  var _c=labTipoCor(quadraLabCorTipo(id));
   var m=LF.marker(ll,{
     draggable:!!editMode, zIndexOffset:900,
     icon:LF.divIcon({className:'lab-pin'+(isEd?' on':''),
-      html:'<div class="lab-pin-b" style="color:'+_c+'">'+ic(labTipoIcone(quadraLabTipo(id)),22)+'</div>'+
+      html:'<div class="lab-pin-b" style="color:'+_c+'">'+ic(labTipoIcone(quadraLabCorTipo(id)),22)+'</div>'+
            '<div class="lab-pin-t">'+esc(quadraNome(id))+(n?' <b style="color:'+_c+'">'+n+'</b>':'')+'</div>',
       iconSize:[0,0], iconAnchor:[13,13]})
   }).addTo(_qLayer);
@@ -7761,14 +7804,14 @@ function showD(id){
   /* LABORATÓRIO: nada de cultura, DAP, área, progresso ou fenologia BBCH —
      não há planta plantada aqui. No lugar entra a especialidade do lab e,
      na Nematologia, a fila de amostras. */
-  var _lab=isQuadraLab(id), _labT=quadraLabTipo(id), _labC=labTipoCor(_labT);
+  var _lab=isQuadraLab(id), _labT=quadraLabCorTipo(id), _labC=labTipoCor(_labT);
   var h;
   if(_lab){
     h='<div class="panel-header" style="position:relative;border-bottom:1px solid '+_labC+'22"><button class="panel-x-tr" onclick="closeDetail()" aria-label="Fechar" title="Fechar">\u2715</button>'+
       '<div><div class="panel-qlbl" style="color:'+_labC+'">LABORAT\u00d3RIO</div><div class="panel-qid">'+esc(quadraNome(id))+'</div></div>'+
-      '<div class="panel-sbox" style="background:'+_labC+'15;border:1px solid '+_labC+'55;margin-right:36px"><div class="panel-scode" style="color:'+_labC+'">'+ic(labTipoIcone(_labT),20)+'</div><div class="panel-slbl" style="color:'+_labC+'">'+esc(_labT||'\u2014')+'</div></div></div>';
+      '<div class="panel-sbox" style="background:'+_labC+'15;border:1px solid '+_labC+'55;margin-right:36px"><div class="panel-scode" style="color:'+_labC+'">'+ic(labTipoIcone(_labT),20)+'</div><div class="panel-slbl" style="color:'+_labC+'">'+esc(quadraLabRotulo(id)||'\u2014')+'</div></div></div>';
     h+='<div class="panel-body"><div class="info-grid">'+
-      '<div><div class="info-l">Especialidade</div><div class="info-v" style="color:'+_labC+'">'+esc(_labT||'\u2014')+'</div></div>'+
+      '<div><div class="info-l">Especialidade</div><div class="info-v" style="color:'+_labC+'">'+esc(quadraLabRotulo(id)||'\u2014')+'</div></div>'+
       '<div><div class="info-l">\u00c1rea</div><div class="info-v">Biologia</div></div>'+
       /* Mesma conta do pino no mapa: em andamento. Somar os finalizados aqui
          punha o painel em contradição com a lista logo abaixo dele, que já
@@ -7971,7 +8014,7 @@ function openE(id){
     '<label class="e-lbl">Local</label><select id="eqloc" class="e-inp">'+locOpts+'</select>'+
     (_lab
       ? '<label class="e-lbl">Especialidade</label><select id="eqlabtipo" class="e-inp">'+
-          LAB_TIPOS.map(function(t){ return '<option value="'+t+'"'+(quadraLabTipo(id)===t?' selected':'')+'>'+t+'</option>'; }).join('')+
+          ['Entomologia','Fitopatologia',LAB_MISTO,'Nematologia'].map(function(t){ var on=(t===LAB_MISTO)?quadraLabMisto(id):(!quadraLabMisto(id)&&quadraLabTipo(id)===t); return '<option value="'+t+'"'+(on?' selected':'')+'>'+labTipoNome(t)+'</option>'; }).join('')+
         '</select>'
       : '<label class="e-lbl">Culturas</label><div id="ecRows"></div>'+
         '<button type="button" class="e-add-cult" onclick="ecAddRow()">+ Adicionar cultura</button>'+
@@ -8032,8 +8075,8 @@ function saveE(){
     data[curE].tipo='lab';
     data[curE].ponto=prev.ponto;
     var selLT=document.getElementById('eqlabtipo');
-    var novoLT=selLT?selLT.value:prev.labTipo;
-    data[curE].labTipo=(LAB_TIPOS.indexOf(novoLT)>=0)?novoLT:prev.labTipo;
+    var novoLT=selLT?selLT.value:'';
+    if(novoLT) setQuadraLabTipo(curE,novoLT);
   }
   save();
   closeEdit();render();renderLeg();updateAgendaBadge();
@@ -11468,7 +11511,7 @@ function bioensaioMetodo(study, qid){
      destacada e o fungo in vivo medem doença (severidade, lesões): herdar o
      protocolo de mortalidade pedia "critério de morte" e "organismos por arena"
      para um fungo. Lá só a placa in vitro tem protocolo próprio. */
-  try{ if(m==='potter' && lab && quadraLabTipo(qid)==='Fitopatologia') m=''; }catch(e){}
+  try{ if(m==='potter' && lab && estudoLabTipo(qid,study)==='Fitopatologia') m=''; }catch(e){}
   return m;
 }
 function bioensaioProt(study, qid){
@@ -11826,6 +11869,12 @@ function _bioChip(txt, cor){
   var c={ok:['#e8f5ec','#1f6f43'],alerta:['#fff6e0','#8a6d18'],erro:['#fdeaea','#a33']}[cor||'ok'];
   return '<span style="display:inline-block;margin:0 5px 4px 0;padding:2px 7px;border-radius:999px;font-size:10.5px;background:'+c[0]+';color:'+c[1]+'">'+txt+'</span>';
 }
+/* Mais de um produto no ensaio: a dose sozinha ("10") não diz de quem é. */
+function _bioDoseCel(trats, t){
+  var nomes={}; (trats||[]).forEach(function(x){ if(x&&x.nome&&!x.testemunha) nomes[x.nome]=1; });
+  var multi=Object.keys(nomes).length>1;
+  return esc(t.doseTexto||'')+(multi&&t.nome&&!t.testemunha?' <small style="color:var(--gp-text-3,#8a948e)">'+esc(t.nome)+'</small>':'');
+}
 function _bioPainelPotter(qid, sid, study, ds, R, refs){
   var H='', test=ds.testemunha, trats=ds.tratamentos;
   if(R.deposito && R.deposito.mgCm2!=null){
@@ -11849,7 +11898,7 @@ function _bioPainelPotter(qid, sid, study, ds, R, refs){
   if(R.prot.categoria==='inimigo') H+='<th>IOBC<br><small style="font-weight:400">'+esc(R.final?R.final.rotulo:'')+'</small></th>';
   H+='</tr></thead><tbody>';
   trats.forEach(function(t){
-    H+='<tr'+(t.id===test?' style="font-weight:700"':'')+'><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+esc(t.doseTexto||'')+'</td>';
+    H+='<tr'+(t.id===test?' style="font-weight:700"':'')+'><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+_bioDoseCel(trats,t)+'</td>';
     R.leituras.forEach(function(L){
       var l=L.linhas.filter(function(x){ return x.tratId===t.id; })[0]||{};
       var inval=(L.validade.estado==='invalido');
@@ -11925,7 +11974,7 @@ function _bioPainelPlaca(qid, sid, study, ds, R, refs){
     H+='<div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>Dose</th><th>Ø médio (mm)</th><th>Crescimento (mm)</th><th>Inibição</th><th>IVCM</th><th>Taxa radial</th></tr></thead><tbody>';
     trats.forEach(function(t){
       var l=F.linhas.filter(function(x){ return x.tratId===t.id; })[0]||{}, pt=R.porTratamento[t.id]||{};
-      H+='<tr'+(t.id===test?' style="font-weight:700"':'')+'><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+esc(t.doseTexto||'')+'</td>'+
+      H+='<tr'+(t.id===test?' style="font-weight:700"':'')+'><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+_bioDoseCel(trats,t)+'</td>'+
         '<td>'+_bioBR(l.diametro,1)+(l.dpDiametro!=null?' <small style="color:var(--gp-text-2,#7a877f)">± '+_bioBR(l.dpDiametro,1)+'</small>':'')+'</td>'+
         '<td>'+_bioBR(l.crescimento,1)+'</td><td>'+(t.id===test?'—':(l.inibicao==null?'—':_bioBR(l.inibicao,1)+'%'))+'</td>'+
         '<td>'+_bioBR(pt.ivcm,2)+'</td><td>'+(pt.taxa?_bioBR(pt.taxa.mmDia,2)+' mm/dia':'—')+'</td></tr>';
@@ -14447,7 +14496,7 @@ function _pranchaPayload(qid, sid, variavel){
          pelo sentido da variável, e por isso um bioensaio saía intitulado "curva
          de progresso da doença". Quem sabe é a quadra. */
       contexto:((typeof isQuadraLab==='function' && isQuadraLab(qid))?'lab':'campo'),
-      labTipo:((typeof quadraLabTipo==='function' && quadraLabTipo(qid))||''),
+      labTipo:((typeof estudoLabTipo==='function' && estudoLabTipo(qid,s))||''),
       /* a contagem do tempo que o estudo declarou (horas na bancada) */
       tempoUnidade:(s.avalUnidade==='horas'?'horas':'dias'),
       /* N e sub: quantos INDIVÍDUOS a parcela tem. Num bioensaio "n = 4" são os
@@ -16336,7 +16385,7 @@ function openStudyDetail(qid,sid){
   h+='<div class="sd-meta">';
   /* Laboratório não tem planta plantada: mostra a especialidade no lugar da cultura. */
   h+= isQuadraLab(qid)
-    ? '<div class="sd-meta-item"><span class="sd-meta-lbl">Laboratório</span><span>'+esc(quadraLabTipo(qid)||"—")+'</span></div>'
+    ? '<div class="sd-meta-item"><span class="sd-meta-lbl">Laboratório</span><span>'+esc(estudoLabTipo(qid,study)||"—")+'</span></div>'
     : '<div class="sd-meta-item"><span class="sd-meta-lbl">Cultura do estudo</span><span>'+esc(studyCrop||"—")+(studyVar?" · "+esc(studyVar):"")+'</span></div>';
   /* A data REAL da 1ª aplicação manda; a planejada só aparece enquanto não há
      registro (e dita como prevista). Antes o cabeçalho mostrava a planejada
@@ -16604,7 +16653,7 @@ function openStudyDetail(qid,sid){
        (_closeReview.ok?'<span>Aplicações, avaliações e notas estão completas.</span>'
                        :(_closePend.length?('<span class="pend-cab">'+_closePend.length+' pendência'+(_closePend.length===1?'':'s')+' — toque para ir ao registro</span>'+pendListaHtml(qid,sid,_closePend))
                                           :('<ul>'+_closeReview.issues.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>')))+
-       (_closeReview.notes.length?'<small>'+esc(_closeReview.notes.join(' · '))+'</small>':'')+'</div>'+
+       (_closeReview.notes.length?'<small>'+_notasFinalizacao(qid,study,_closeReview,true).map(esc).join('<br>')+'</small>':'')+'</div>'+
        '<div style="font-size:11px;color:var(--gp-text-3,#9a8);line-height:1.55;margin:9px 0 8px">Ao finalizar, você assina com a senha e o estudo fica <b>somente para leitura</b>.</div>'+
        (_papelPode('finalizar')
          ? '<button class="btn-sm" onclick="finalizarEstudo(\''+qid+'\',\''+sid+'\')">Finalizar estudo</button>'
@@ -16638,8 +16687,10 @@ function toggleStudyRandomizado(qid,sid){
      do cadastro — outra que a instalada no campo. Com execução registrada, a
      ordem das parcelas é fato de campo: não se desliga por aqui. */
   var _exec=(study.aplicacoes||[]).length || (study.avaliacoes||[]).some(function(a){ return a && a.notas && Object.keys(a.notas).length; });
-  if(study.randomizado && _exec){
-    alert('A ordem das parcelas já está no campo: há aplicação ou leitura registrada neste estudo.\n\nDesligar a randomização agora mudaria o croqui e a identificação das parcelas. Se o campo foi instalado em outra ordem, registre um desvio.');
+  /* Ligar depois da execução é o mesmo problema ao contrário: o croqui passaria
+     a mostrar uma ordem sorteada agora, diferente da que foi instalada e lida. */
+  if(_exec){
+    alert('A ordem das parcelas já está no campo: há aplicação ou leitura registrada neste estudo.\n\n'+(study.randomizado?'Desligar':'Ligar')+' a randomização agora mudaria o croqui e a identificação das parcelas. Se o campo foi instalado em outra ordem, registre um desvio.');
     return;
   }
   var _liga=!study.randomizado;
@@ -17480,10 +17531,18 @@ function renderStudyEditModal(){
   h+='<input type="text" id="seCodigo" value="'+esc(s.codigo)+'" placeholder="EST-2026-0847" class="se-codigo-input"></div>';
 
 
+  if(quadraLabMisto(curV)){
+    /* Lab com as duas áreas: a área decide os tipos, o método e o alvo. Com
+       avaliação lançada não troca mais (mudaria o protocolo do que já foi lido). */
+    var _area=estudoLabTipo(curV,s), _travaA=(s.avaliacoes||[]).length>0;
+    h+='<div class="se-field"><label>Área</label><select id="seLabArea"'+(_travaA?' disabled':'')+' onchange="seTrocarLabArea(this.value)">'+
+      LAB_COMBINAVEIS.map(function(t){ return '<option value="'+t+'"'+(t===_area?' selected':'')+'>'+t+'</option>'; }).join('')+
+      '</select>'+(_travaA?'<div class="e-hint">Com avaliação lançada, a área não muda.</div>':'')+'</div>';
+  }
   h+='<div class="se-field"><label>Tipo de estudo</label><select id="seTipoEstudo"><option value="">—</option>';
   /* numa quadra de lab, oferece só os tipos daquela especialidade (mais o que já
      estiver gravado, para não sumir com o valor de um estudo antigo) */
-  var _lt=quadraLabTipo(curV), _tipos=(_lt&&TIPOS_POR_LAB[_lt])?TIPOS_POR_LAB[_lt].slice():TIPOS_ESTUDO.slice();
+  var _lt=estudoLabTipo(curV,s), _tipos=(_lt&&TIPOS_POR_LAB[_lt])?TIPOS_POR_LAB[_lt].slice():TIPOS_ESTUDO.slice();
   if(s.tipoEstudo && _tipos.indexOf(s.tipoEstudo)<0) _tipos.push(s.tipoEstudo);
   _tipos.forEach(function(t){ h+='<option value="'+esc(t)+'"'+(t===s.tipoEstudo?' selected':'')+'>'+esc(t)+'</option>'; });
   h+='</select><div class="e-hint">Põe primeiro as variáveis desse tipo de ensaio ao tocar em "+ coluna" na avaliação.</div></div>';
@@ -17524,7 +17583,7 @@ function renderStudyEditModal(){
   var _q0 = data[curV] || {};
   h+='<div class="se-section-title">Identificação (vai no rodapé das figuras)</div>';
   h+='<div class="se-row">';
-  var _labI=false, _labT=''; try{ _labI=isQuadraLab(curV); _labT=quadraLabTipo(curV)||''; }catch(e){}
+  var _labI=false, _labT=''; try{ _labI=isQuadraLab(curV); _labT=estudoLabTipo(curV,s)||''; }catch(e){}
   /* O catálogo de alvos (alvos-catalogo.js) já sabe o binômio: o campo sugere
      pelo nome usado no campo e escolher um preenche o nome científico. */
   var _alvDl=''; try{ if(typeof window.alvosBuscar==='function'){ var _cAl=s.cultura||_q0.cultura||''; var _ch=window.alvosCultura&&window.alvosCultura(_cAl); var _base=_ch?window.ALVOS_POR_CULTURA[_ch]:window.ALVOS_TODOS; _alvDl='<datalist id="seAlvoDl">'+(_base||[]).slice(0,300).map(function(a){ return '<option value="'+esc(a.comum)+'">'+esc(a.cientifico)+'</option>'; }).join('')+'</datalist>'; } }catch(e){}
@@ -17715,7 +17774,7 @@ function renderStudyEditModal(){
     /* Bancada: todo estudo nascia DBC. Com potes que rodam na bancada sob
        condição controlada, o DIC costuma ser o delineamento do protocolo (uso 2, #51). */
     h+='<div class="se-section-title">Delineamento</div>';
-    h+='<div class="se-field"><label>Como '+((typeof quadraLabTipo==='function'&&quadraLabTipo(curV)==='Fitopatologia')?(s.tipoEstudo==='Fungo in vitro'?'as placas são casualizadas':'as unidades são casualizadas'):'os potes são casualizados')+'</label><select id="seDesenho" onchange="_seDesenhoSync()">'+
+    h+='<div class="se-field"><label>Como '+((typeof estudoLabTipo==='function'&&estudoLabTipo(curV,s)==='Fitopatologia')?(s.tipoEstudo==='Fungo in vitro'?'as placas são casualizadas':'as unidades são casualizadas'):'os potes são casualizados')+'</label><select id="seDesenho" onchange="_seDesenhoSync()">'+
        '<option value="dbc"'+(_des!=='dic'?' selected':'')+'>Blocos ao acaso (DBC) — cada repetição é um bloco</option>'+
        '<option value="dic"'+(_des==='dic'?' selected':'')+'>Inteiramente casualizado (DIC) — sem blocos</option>'+
        '</select><div class="e-hint">A análise segue o que estiver aqui: no DIC o motor não desconta efeito de bloco.</div></div>';
@@ -17736,7 +17795,7 @@ function renderStudyEditModal(){
   var _mets=aplicMetodosDe(curV), _metStudy=studyMetodo(s, curV);
   /* Fitopatologia não usa grânulo em arena; e no fungo in vitro o produto vai
      no meio de cultura — Torre de Potter ali era opção sem sentido. */
-  var _fito=(typeof quadraLabTipo==='function'&&quadraLabTipo(curV)==='Fitopatologia');
+  var _fito=(typeof estudoLabTipo==='function'&&estudoLabTipo(curV,s)==='Fitopatologia');
   if(_fito) _mets=_mets.filter(function(k){ return k!=='granulado'; });
   h+='<div class="se-section-title">Método de aplicação</div>';
   if(_fito && s.tipoEstudo==='Fungo in vitro'){
@@ -17982,10 +18041,25 @@ function removeTrat(idx){
   /* Apagar tratamento com dado de campo lançado é destrutivo e irreversível —
      não pode acontecer por toque errado num "×" ao lado do nome. */
   var perde=removido?_notasDoTrat(workingStudy, removido):0;
+  /* Avaliação assinada com nota deste tratamento: apagar aqui mudaria o
+     conteúdo assinado sem motivo registrado (a assinatura deixaria de conferir
+     em silêncio). O caminho é reabrir a avaliação, que pede o motivo. */
+  if(perde>0){
+    var _ass=[];
+    (workingStudy.avaliacoes||[]).slice().sort(function(a,b){ return String(a.data||'').localeCompare(String(b.data||'')); }).forEach(function(a,i){
+      if(!(a&&a.carimbo&&a.carimbo.rubrica)) return;
+      if(_notasDoTrat({avaliacoes:[a]}, removido)>0) _ass.push('AV '+(i+1)+(a.data?' ('+isoToBR(a.data)+')':''));
+    });
+    if(_ass.length){
+      alert('O tratamento '+removido+' tem notas em '+_nP(_ass.length,'avaliação assinada','avaliações assinadas')+': '+_ass.join(', ')+'.\n\n'+
+            'Apagar o tratamento mudaria o que foi assinado. Reabra '+(_ass.length===1?'essa avaliação':'essas avaliações')+' (pede o motivo), apague as notas dele e assine de novo. Nada foi alterado.');
+      return;
+    }
+  }
   if(perde>0){
     var nome=(alvo.produto||removido||'').toString();
     if(!confirm('O tratamento '+removido+(nome&&nome!==removido?(' ('+nome+')'):'')+
-                ' tem '+perde+' nota'+(perde===1?'':'s')+' de campo lançada'+(perde===1?'':'s')+'.\n\n'+
+                ' tem '+perde+' nota'+(perde===1?'':'s')+' lançada'+(perde===1?'':'s')+'.\n\n'+
                 'Apagar o tratamento APAGA essas notas. Não há como desfazer.\n\nApagar mesmo assim?')) return;
   }
   workingStudy.tratamentos.splice(idx,1);
@@ -18372,6 +18446,14 @@ function seTratDoseDigitada(inp){
    da lista de tratamentos e se perdiam a cada redesenho (trocar o método,
    "+ Item / adjuvante", escolher item/dose/lote). As quatro etapas ficam no DOM
    (só escondidas), então ler tudo é seguro com o painel aberto. */
+function seTrocarLabArea(v){
+  if(!workingStudy || LAB_COMBINAVEIS.indexOf(v)<0) return;
+  try{ _seSyncTudo(); }catch(e){}
+  workingStudy.labArea=v;
+  /* tipo de estudo da outra área não serve aqui */
+  if(workingStudy.tipoEstudo && (TIPOS_POR_LAB[v]||[]).indexOf(workingStudy.tipoEstudo)<0) workingStudy.tipoEstudo='';
+  renderStudyEditModal();
+}
 function _seSyncTudo(){
   /* seParcelaComp só existe no cadastro completo: no de nematologia ele falta, e
      syncStudyInputs leria "parcela vazia" e apagaria a medida. */
@@ -18531,6 +18613,27 @@ function saveStudyV2(){
   var s=workingStudy;
 
   if(!s.codigo){alert("O código do estudo é obrigatório.");return;}
+  /* Lab misto: a área fica gravada no estudo (a tela mostra a primeira por padrão). */
+  try{ if(quadraLabMisto(curV)){ var _selA=document.getElementById('seLabArea'); s.labArea=(_selA&&!_selA.disabled&&LAB_COMBINAVEIS.indexOf(_selA.value)>=0)?_selA.value:estudoLabTipo(curV,s); } }catch(e){}
+
+  /* Menos repetições com dado lançado nas que saem: as notas ficavam guardadas
+     mas fora de toda conta, sem aviso. Assinadas, não pode; senão, pergunta. */
+  var _nRep=parseInt(s.numRepeticoes,10)||0, _forasRep=0, _forasAss=[];
+  if(_nRep>0) (s.avaliacoes||[]).slice().sort(function(a,b){ return String(a.data||'').localeCompare(String(b.data||'')); }).forEach(function(a,i){
+    var nAv=0;
+    Object.keys((a&&a.notas)||{}).forEach(function(k){
+      var m=/R(\d+)$/.exec(k); if(!m || parseInt(m[1],10)<=_nRep) return;
+      var linha=a.notas[k]||{}; for(var v in linha){ if(linha[v]!=null && String(linha[v]).trim()!==''){ nAv++; break; } }
+    });
+    _forasRep+=nAv;
+    if(nAv && a.carimbo && a.carimbo.rubrica) _forasAss.push('AV '+(i+1)+(a.data?' ('+isoToBR(a.data)+')':''));
+  });
+  if(_forasAss.length){
+    alert('Com '+_nRep+' '+_nP(_nRep,'repetição','repetições')+', saem da conta notas de '+_nP(_forasAss.length,'avaliação assinada','avaliações assinadas')+': '+_forasAss.join(', ')+'.\n\n'+
+          'Para reduzir, reabra '+(_forasAss.length===1?'essa avaliação':'essas avaliações')+' (pede o motivo) e apague as notas '+'acima da repetição '+_nRep+'. Nada foi salvo.');
+    return;
+  }
+  if(_forasRep && !confirm('Com '+_nRep+' '+_nP(_nRep,'repetição','repetições')+', '+_forasRep+' '+_nP(_forasRep,'parcela lançada fica','parcelas lançadas ficam')+' fora de todas as contas.\n\nSalvar assim mesmo?')) return;
 
   /* Capacidade acima do que cabe no equipamento do método: quase sempre a unidade
      trocada. Pergunta antes de gravar; a Calc só avisava depois. */
@@ -21493,9 +21596,12 @@ function _momentoRotulo(av){
 function studyChartsHtml(study,qid){
   /* Bancada (Potter): leitura com a testemunha acima do limite não ranqueia —
      a tabela do bioensaio já risca essa eficácia. */
-  var _invAv={};
+  var _invAv={}, _placaVar=null;
   if(qid){ try{ if(isQuadraLab(qid)){ var _ds=bioensaioDados(study,qid);
-    if(_ds&&_ds.metodo==='potter'&&!_ds.vazio) BioensaioCore.resumo(_ds).leituras.forEach(function(L){ if(L.validade&&L.validade.estado==='invalido') _invAv[L.avId+'|'+_ds.variavel]=1; }); } }catch(e){} }
+    if(_ds&&_ds.metodo==='potter'&&!_ds.vazio) BioensaioCore.resumo(_ds).leituras.forEach(function(L){ if(L.validade&&L.validade.estado==='invalido') _invAv[L.avId+'|'+_ds.variavel]=1; });
+    /* Placa: o painel do ensaio já ranqueia pela inibição (crescimento sem o
+       disco). Um segundo ranking do diâmetro dava outro número para a mesma coisa. */
+    if(_ds&&_ds.metodo==='placa') _placaVar=_ds.variavel; } }catch(e){} }
   var avsR=study.avaliacoes.slice().filter(function(a){return a.data&&a.variaveis&&a.variaveis.length;}).sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
   if(!avsR.length) return '';
   var vars={}; avsR.forEach(function(a){ (a.variaveis||[]).forEach(function(v){ vars[v]=1; }); });
@@ -21511,8 +21617,11 @@ function studyChartsHtml(study,qid){
         bars.push({label:t.id, nome:(_dc||t.produto||''), cor:_chartPal(ti), val:_avEficacia(study,lastAv,v,t.id,tm,mv,_metR)}); });
       /* Do melhor para o pior. É a leitura que o bioensaio pede primeiro, e a
          ordem de cadastro não a responde. Sem valor vai para o fim. */
-      bars.sort(function(a,b){ return (b.val==null?-1e9:b.val)-(a.val==null?-1e9:a.val); });
-      if(bars.length && _invAv[lastAv.id+'|'+v]) H+='<div class="res-title">'+esc(v)+' — ranking em '+esc(_momentoRotulo(lastAv))+'</div><div class="e-hint" style="margin:0 0 6px">Sem ranking: a testemunha passou do limite e a leitura precisa ser repetida.</div>';
+      /* "Diferença sobre a testemunha" com menor = melhor: o melhor é o mais negativo. */
+      var _asc=(_metR.metodo==='ganho' && !_mai);
+      bars.sort(function(a,b){ if(a.val==null) return 1; if(b.val==null) return -1; return _asc?(a.val-b.val):(b.val-a.val); });
+      if(_placaVar && v===_placaVar){}
+      else if(bars.length && _invAv[lastAv.id+'|'+v]) H+='<div class="res-title">'+esc(v)+' — ranking em '+esc(_momentoRotulo(lastAv))+'</div><div class="e-hint" style="margin:0 0 6px">Sem ranking: a testemunha passou do limite e a leitura precisa ser repetida.</div>';
       else if(bars.length && _metR.metodo!=='previa' && _metR.metodo!=='nenhum') H+='<div class="res-title">'+esc(v)+' · '+(_metR.metodo==='ganho'?'diferença sobre a testemunha (%)':_metR.metodo==='ht'?'eficácia de Henderson & Tilton':(_mai?(_avTipo(lastAv,v)==='numero'?'ganho sobre a testemunha':'eficácia de Abbott'):'% de controle'))+
         ' — ranking em '+esc(_momentoRotulo(lastAv))+'</div>'+_barsSvg(bars,_metR.metodo==='ganho');
     }
@@ -21785,6 +21894,23 @@ function _studyFinalizationReview(qid,s){
    resumo agrupado: "44 parcelas sem avaliação (8 DAT, 9 DAT, 10 DAT)" e
    "25 análises não calculadas — consumo foliar, consumo de isca…". Só muda o
    que se LÊ antes da senha: revisão e estatística assinadas continuam iguais. */
+/* As notas da revisão de fechamento, agrupadas: uma linha por estado da
+   estatística (com as variáveis sem repetir) e as demais como estão. A lista
+   crua tinha uma linha por avaliação × variável — 40 itens num estudo comum. */
+function _notasFinalizacao(qid,s,review,naTela){
+  var av={pendencias:[]}; try{ av=_bioestatSnapshotAvancado(qid,s); }catch(e){}
+  var nEst=Math.min((av.pendencias||[]).length, review.notes.length);
+  var porEstado={pendente:{n:0,vars:[]},erro:{n:0,vars:[]}};
+  (av.pendencias||[]).slice(0,nEst).forEach(function(p){
+    var e=porEstado[p.estado==='erro'?'erro':'pendente'], k=String(p.jobKey||''), v=k.indexOf('|')>=0?k.slice(k.indexOf('|')+1):k;
+    e.n++; if(!e.vars.some(function(x){ return x.toLowerCase()===v.toLowerCase(); })) e.vars.push(v);
+  });
+  var atRes=[];
+  if(porEstado.pendente.n) atRes.push(porEstado.pendente.n+' '+_nP(porEstado.pendente.n,'análise estatística não calculada','análises estatísticas não calculadas')+' — '+porEstado.pendente.vars.join(', ')+
+    (naTela?'. Calcule em Análise estatística, acima.':'. Para calcular antes de fechar: Cancelar → Estatística → Iniciar cálculos estatísticos.'));
+  if(porEstado.erro.n) atRes.push(porEstado.erro.n+' '+_nP(porEstado.erro.n,'análise','análises')+' com erro de cálculo — '+porEstado.erro.vars.join(', '));
+  return atRes.concat(review.notes.slice(nEst));
+}
 function _resumoFinalizacao(qid,s,prev,review){
   var cab='Serão congelados '+prev.itens.length+' '+_nP(prev.itens.length,'resultado','resultados')+' de estatística'+
           (prev.semAnalise.length?(' — '+prev.semAnalise.length+' '+_nP(prev.semAnalise.length,'avaliação','avaliações')+' ficam sem análise por falta de dado'):'')+'.\n\n';
@@ -21802,20 +21928,7 @@ function _resumoFinalizacao(qid,s,prev,review){
   var pendRes=grupos.length?grupos.map(function(g){
     return g.rot.length>1 ? (g.texto+' ('+g.rot.join(', ')+')') : (g.texto+(g.detalhe?(' ('+g.detalhe+')'):''));
   }):review.issues.slice();
-  /* Estatística: uma linha por estado, variáveis sem repetir. As notas de
-     estatística são as primeiras de review.notes, na ordem de avancado.pendencias. */
-  var av={pendencias:[]}; try{ av=_bioestatSnapshotAvancado(qid,s); }catch(e){}
-  var nEst=Math.min((av.pendencias||[]).length, review.notes.length);
-  var porEstado={pendente:{n:0,vars:[]},erro:{n:0,vars:[]}};
-  (av.pendencias||[]).slice(0,nEst).forEach(function(p){
-    var e=porEstado[p.estado==='erro'?'erro':'pendente'], k=String(p.jobKey||''), v=k.indexOf('|')>=0?k.slice(k.indexOf('|')+1):k;
-    e.n++; if(!e.vars.some(function(x){ return x.toLowerCase()===v.toLowerCase(); })) e.vars.push(v);
-  });
-  var atRes=[];
-  if(porEstado.pendente.n) atRes.push(porEstado.pendente.n+' '+_nP(porEstado.pendente.n,'análise estatística não calculada','análises estatísticas não calculadas')+' — '+porEstado.pendente.vars.join(', ')+
-    '. Para calcular antes de fechar: Cancelar → Estatística → Iniciar cálculos estatísticos.');
-  if(porEstado.erro.n) atRes.push(porEstado.erro.n+' '+_nP(porEstado.erro.n,'análise','análises')+' com erro de cálculo — '+porEstado.erro.vars.join(', '));
-  atRes=atRes.concat(review.notes.slice(nEst));
+  var atRes=_notasFinalizacao(qid,s,review,false);
   var resumo=cab+(pendRes.length?('PENDÊNCIAS:\n• '+pendRes.join('\n• ')+'\n\n'):'Checklist operacional completo.\n\n')+
              (atRes.length?('ATENÇÃO:\n• '+atRes.join('\n• ')+'\n\n'):'')+pe;
   return {resumo:resumo, detalhes:completo};
@@ -22020,10 +22133,13 @@ function registrarDesvio(qid,sid){
   if(_bloqueadoPorFinalizacao(qid,sid)) return;
   _formulario({titulo:'Registrar desvio', sub:'O que saiu do protocolo na execução. O protocolo continua valendo; o desvio fica registrado com data, autor e impacto.', ok:'Registrar desvio',
     campos:[{id:'desc', rotulo:'O que saiu do protocolo', tipo:'textarea', obrigatorio:true, dica:'Ex.: 2ª aplicação feita no dia 16 e não no 14, por chuva.'},
-            {id:'quando', rotulo:'Quando aconteceu', tipo:'date', valor:todayISO(), dica:'Em branco se não souber.'},
+            {id:'quando', rotulo:'Quando aconteceu', tipo:'date', valor:todayISO(), dica:'Apague a data se não souber.'},
             {id:'imp', rotulo:'Impacto no estudo', tipo:'textarea', dica:'Em branco = não avaliado. Ex.: nenhum sobre a eficácia — intervalo ficou dentro da janela do alvo.'}]},
     function(v){
       if(v.quando && v.quando>todayISO()) return 'A data do desvio ainda não chegou.';
+      var _norm=function(x){ return String(x||'').trim().replace(/\s+/g,' ').toLowerCase(); };
+      var _ja=((_estudoDe(qid,sid)||{}).desvios||[]).some(function(d){ return _norm(d.descricao)===_norm(v.desc) && String(d.data||'')===String(v.quando||''); });
+      if(_ja) return 'Este desvio já está registrado com a mesma data.';
       return _registrarDesvioGravar(qid,sid,v.desc,v.quando,v.imp);
     });
 }
@@ -22148,7 +22264,8 @@ function openAvalRecovery(){
     box.innerHTML='<div style="font-size:11px;color:var(--text-2);margin-bottom:6px">'+arr.length+' '+_nP(arr.length,'registro','registros')+' — mais recente primeiro</div>'+arr.slice(0,300).map(function(r){
       var d=new Date(r.ts||0), dt=isNaN(d)?'':_agFormatDateTime(d);
       return '<div style="border-bottom:1px solid var(--gp-line,#1f2c22);padding:7px 0;font-size:12px">'+
-        '<div style="color:var(--text);font-weight:700">'+esc(r.quadra||r.qid||'—')+' · '+esc(isoToBR(r.data)||r.data||'')+(r.tipo?' · '+esc(r.tipo):'')+'</div>'+
+        /* Sem o código do estudo, três "Lab. Fitopatologia QA · 13/12" não se distinguem. */
+        '<div style="color:var(--text);font-weight:700">'+esc(r.quadra||r.qid||'—')+(function(){ var c=r.codigo; if(!c){ try{ var st=((data[r.qid]||{}).estudos||[]).find(function(x){ return x&&x.id===r.sid; }); c=st&&(st.codigo||st.nome); }catch(e){} } return c?' · '+esc(c):''; })()+' · '+esc(isoToBR(r.data)||r.data||'')+(r.tipo?' · '+esc(r.tipo):'')+'</div>'+
         '<div style="color:var(--text-2);font-size:11px">'+_avjCells(r)+' '+_nP(_avjCells(r),'valor','valores')+' · '+esc(r.who||'—')+' · '+dt+'</div>'+
       '</div>';
     }).join('');
@@ -22252,7 +22369,7 @@ function saveAvaliacao(){
   _avBase=null; /* registrado: fechar o editor agora não registra de novo */
   save();
   /* rede de segurança no aparelho: registra a avaliação no diário (IndexedDB). Best-effort, nunca quebra o salvar. */
-  try{ journalAval({ ts:Date.now(), who:_currentUserName(), whoEmail:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'', qid:curV, quadra:(typeof quadraNome==='function'?quadraNome(curV):curV), sid:curSid, avid:av.id, data:av.data, tipo:av.tipo, bbch:av.bbch, variaveis:(av.variaveis||[]).slice(), notas:JSON.parse(JSON.stringify(av.notas||{})), notasMeta:JSON.parse(JSON.stringify(av.notasMeta||{})), motivo:_motivo, mudancas:(_mud&&_mud.length?_mud:null) }); }catch(e){}
+  try{ journalAval({ ts:Date.now(), who:_currentUserName(), whoEmail:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'', qid:curV, quadra:(typeof quadraNome==='function'?quadraNome(curV):curV), sid:curSid, codigo:(study&&(study.codigo||study.nome))||'', avid:av.id, data:av.data, tipo:av.tipo, bbch:av.bbch, variaveis:(av.variaveis||[]).slice(), notas:JSON.parse(JSON.stringify(av.notas||{})), notasMeta:JSON.parse(JSON.stringify(av.notasMeta||{})), motivo:_motivo, mudancas:(_mud&&_mud.length?_mud:null) }); }catch(e){}
   /* Etapa 3 Fase B: escrita dupla nas tabelas por-linha (só com flag _dualWrite; nunca quebra o save do blob) */
   _stxToast('✓ Avaliação salva!');
   /* #56: mortalidade acumulada que cai nesta leitura (ou na seguinte, se esta
@@ -22716,6 +22833,17 @@ function integridadeScan(){
         if(_nemP) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): '+_nemP+' '+_nP(_nemP,'amostra','amostras')+' de nematologia com datas fora de ordem, no futuro ou entregue sem leitura/resultado.'});
         var _mq=[]; try{ _mq=_mortalidadeQuedas(s); }catch(e){}
         if(_mq.length) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): mortalidade acumulada caiu '+_mq.length+' '+_nP(_mq.length,'vez','vezes')+' entre leituras (ex.: '+_mq[0].parcela+', '+_mq[0].variavel+': '+String(_mq[0].de).replace('.',',')+' em '+_momRot(_mq[0].avDe)+' → '+String(_mq[0].para).replace('.',',')+' em '+_momRot(_mq[0].avPara)+').'});
+        /* Avaliação assinada cujo conteúdo mudou depois: a assinatura não confere
+           mais. A tela da avaliação mostra; aqui o estudo inteiro é varrido. */
+        var _assQ=0, _nRepI=parseInt(s.numRepeticoes,10)||0, _foraRep=0;
+        (s.avaliacoes||[]).forEach(function(a){
+          if(a && a.carimbo && a.carimbo.assinatura && window.AssinaturaCore){
+            try{ var _c=AssinaturaCore.conferir(a.carimbo.assinatura,AssinaturaCore.conteudoAvaliacao(a)); if(!_c.ok) _assQ++; }catch(e){}
+          }
+          if(a && _nRepI>0) Object.keys(a.notas||{}).forEach(function(k){ var m=/R(\d+)$/.exec(k); if(m && parseInt(m[1],10)>_nRepI){ var l=a.notas[k]||{}; for(var v in l){ if(l[v]!=null&&String(l[v]).trim()!==''){ _foraRep++; break; } } } });
+        });
+        if(_assQ) out.push({sev:'alta',msg:'Estudo “'+cod+'” ('+loc+'): '+_assQ+' '+_nP(_assQ,'avaliação assinada mudou','avaliações assinadas mudaram')+' depois da assinatura — a assinatura não confere.'});
+        if(_foraRep) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): '+_foraRep+' '+_nP(_foraRep,'parcela lançada','parcelas lançadas')+' em repetição acima das '+_nRepI+' do estudo — fora de todas as contas.'});
         var orf={};
         (s.avaliacoes||[]).forEach(function(a){
           if(!a) return;
@@ -23123,6 +23251,8 @@ renderStudyCard=function(qid,study){
     if(_rs.fila) h+='<span>'+_rs.fila+' na fila</span>';
     h+='<span>'+(_rs.entregue||0)+' '+_nP(_rs.entregue||0,'entregue','entregues')+'</span>';
   }else{
+  /* Lab com as duas áreas: o cartão diz de qual é o estudo. */
+  try{ if(quadraLabMisto(qid)){ var _ar=estudoLabTipo(qid,study); h+='<span style="color:'+labTipoCor(_ar)+';font-weight:700">'+esc(_ar)+'</span>'; } }catch(e){}
   h+='<span>'+study.tratamentos.length+' trat. × '+study.numRepeticoes+' rep.</span>';
   /* Início real = 1ª aplicação registrada (como no dossiê); sem ela, a prevista. Uso 6. */
   var _ini=(study.aplicacoes||[]).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort()[0];
@@ -23405,9 +23535,10 @@ function _hojeGuiaParcela(e){
     if(!pend.length) return null;
     var nome=String(P.nomeParcela(pend[0].info)||'').replace(/^parcela /,'');
     var comecou=!!(e.ev.progresso && e.ev.progresso.started), n=pend.length;
+    var un=(typeof _ueNome==='function')?_ueNome(st,e.qid):'parcela', fem=(un!=='pote');
     return {parcela:pend[0].key, faltam:n,
-            texto:(comecou?((n>1?'Faltam ':'Falta ')+n+' parcela'+(n>1?'s':'')):(n+' parcela'+(n>1?'s':'')+' para avaliar'))+
-                  (nome?((comecou?' — a próxima é a ':' — começa pela ')+nome):'')+'.'};
+            texto:(comecou?((n>1?'Faltam ':'Falta ')+n+' '+un+(n>1?'s':'')):(n+' '+un+(n>1?'s':'')+' para avaliar'))+
+                  (nome?((comecou?(fem?' — a próxima é a ':' — o próximo é o '):(fem?' — começa pela ':' — começa pelo '))+nome):'')+'.'};
   }catch(err){ return null; }
 }
 
@@ -23442,7 +23573,9 @@ function renderTodayCard(e){
   h+=_btn;
   h+='</div>';
   h+='<div class="today-card-body" onclick="goToStudy(\''+_q+'\',\''+_sid+'\')">';
-  h+='<div class="today-card-quadra">'+esc(quadraNome(e.qid))+' · '+esc(studyCultura(e.study,q)||"—")+'</div>';
+  /* Laboratório não tem cultura: a "Soja" que aparecia ali vinha do padrão. */
+  var _hjLab=false; try{ _hjLab=isQuadraLab(e.qid); }catch(_e){}
+  h+='<div class="today-card-quadra">'+esc(quadraNome(e.qid))+(_hjLab?'':' · '+esc(studyCultura(e.study,q)||"—"))+'</div>';
   h+='<div class="today-card-estudo">'+esc(e.study.codigo||"(sem código)")+'</div>';
   h+='<div class="today-card-evt">'+esc(typeName)+'</div>';
   if(e.ev.progresso){var pr=e.ev.progresso;h+='<div class="today-card-evt">'+(pr.total?pr.filled+' de '+pr.total+' valores completos':'Definir as variáveis da avaliação')+'</div>';}

@@ -55,6 +55,7 @@ function pinoHtml(estudos,labTipo){
     quadraPonto:()=>[-21.1,-47.8],
     quadraNome:()=>'Lab. Entomologia',
     quadraLabTipo:qid=>((ctx.data[qid]||{}).labTipo||''),
+    quadraLabCorTipo:qid=>((ctx.data[qid]||{}).labTipo||''),
     estudosAtivos:qid=>((ctx.data[qid]||{}).estudos||[]).filter(s=>!estudoFinalizado(s)),
     editMode:false, editId:null, scoutingModeActive:false, _measure:null,
     _qLayer:{}, selectQuadra(){}, showD(){}, _touchQGEO(){}, saveQGEO(){}, save(){},

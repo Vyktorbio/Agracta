@@ -117,13 +117,23 @@ function comparison(s,rows){
 /* Medida (altura, produtividade: método 'ganho') e mortalidade ordenam do maior
    para o menor; dano e severidade, do menor. A altura saía "menor primeiro",
    com a testemunha mais baixa no topo do ranking. */
+/* Bancada (Potter): leitura com a testemunha acima do limite do protocolo não
+   sustenta eficácia — a página do estudo já a risca; aqui também. */
+function leituraInvalida(s,avId,variavel){
+ try{
+  if(!s||s.ambiente!=='laboratorio'||typeof w.bioensaioDados!=='function'||!w.BioensaioCore)return false;
+  var st=arr((w.data[s.qid]||{}).estudos).find(function(x){return x.id===s.sid;});if(!st)return false;
+  var ds=w.bioensaioDados(st,s.qid);if(!ds||ds.metodo!=='potter'||ds.vazio||(variavel&&ds.variavel!==variavel))return false;
+  return w.BioensaioCore.resumo(ds).leituras.some(function(L){return L.avId===avId&&L.validade&&L.validade.estado==='invalido';});
+ }catch(err){return false;}
+}
 function maiorPrimeiro(r){return !!r&&(r.sentido==='maior'||r.eficacia==='ganho');}
 function ranking(rows){
  var rs=rows.filter(function(r){return r.avaliacao===state.assessment;}).slice(),dir=rows.some(maiorPrimeiro)?-1:1;
  rs.sort(function(a,b){return dir*(a.media-b.media)||String(a.tratamento).localeCompare(String(b.tratamento));});
  if(!rs.length)return empty('Nenhum valor nesta avaliação.');
- var max=Math.max(1,...rs.map(function(r){return Math.abs(r.media);})),last=null,rank=0;
- return '<ol class="ep-ranking">'+rs.map(function(r,i){if(last!==r.media)rank=i+1;last=r.media;var t=tr(state.s,r.tratamento);return '<li><span class="ep-rank">'+rank+'</span><div class="ep-rank-main"><div><b>'+e(t.id)+' · '+e(t.produto)+'</b><strong>'+num(r.media,2)+' '+e(unit(r))+'</strong></div><div class="ep-track"><span style="width:'+Math.max(0,Math.abs(r.media)/max*100)+'%;background:'+color(state.s,r.tratamento)+'"></span></div><small>'+e(t.dose||(r.testemunha?'Sem aplicação':'Dose não informada'))+' · n = '+r.n+' · DP '+num(r.dp,2)+(r.testemunha?' · Testemunha':r.controle==null?'':' · Controle '+num(r.controle,1)+'%')+'</small></div></li>';}).join('')+'</ol><p class="con-note">Médias com o '+(dir===1?'menor':'maior')+' valor primeiro. A ordem não indica diferença estatística.'+(/^Faixas/i.test(state.s.desenho||'')?' Uma faixa por tratamento: n indica subamostras; DP descreve a variação entre os trechos.':'')+'</p>';
+ var max=Math.max(1,...rs.map(function(r){return Math.abs(r.media);})),last=null,rank=0,inval=leituraInvalida(state.s,state.assessment,rs[0].variavel);
+ return (inval?'<p class="con-note">Leitura inválida: a testemunha passou do limite do protocolo. A eficácia não vale; repita o teste.</p>':'')+'<ol class="ep-ranking">'+rs.map(function(r,i){if(last!==r.media)rank=i+1;last=r.media;var t=tr(state.s,r.tratamento);return '<li><span class="ep-rank">'+rank+'</span><div class="ep-rank-main"><div><b>'+e(t.id)+' · '+e(t.produto)+'</b><strong>'+num(r.media,2)+' '+e(unit(r))+'</strong></div><div class="ep-track"><span style="width:'+Math.max(0,Math.abs(r.media)/max*100)+'%;background:'+color(state.s,r.tratamento)+'"></span></div><small>'+e(t.dose||(r.testemunha?'Sem aplicação':'Dose não informada'))+' · n = '+r.n+' · DP '+num(r.dp,2)+(r.testemunha?' · Testemunha':(r.controle==null||inval)?'':' · Controle '+num(r.controle,1)+'%')+'</small></div></li>';}).join('')+'</ol><p class="con-note">Médias com o '+(dir===1?'menor':'maior')+' valor primeiro. A ordem não indica diferença estatística.'+(/^Faixas/i.test(state.s.desenho||'')?' Uma faixa por tratamento: n indica subamostras; DP descreve a variação entre os trechos.':'')+'</p>';
 }
 function referenceControl(){
  if(state.barMetric!=='controle')return '';
@@ -329,8 +339,9 @@ function destaques(st,s,reps){
    var t=tr(s,melhor.tratamento);
    /* Se o extremo for a própria testemunha, a fila diz isso em vez de chamar
       "melhor tratamento" o que não recebeu tratamento nenhum. */
-   h+=destaque(e(melhor.tratamento),t.testemunha?'Menor valor: a testemunha':'Melhor tratamento',
-     (t.produto||'')+' · '+num(melhor.media)+' '+unit(melhor)+' · '+quando+' · sem teste estatístico');
+   var inv=leituraInvalida(s,ultima.avaliacao,ultima.variavel);
+   h+=destaque(e(melhor.tratamento),t.testemunha?'Menor valor: a testemunha':(inv?'Maior valor':'Melhor tratamento'),
+     (t.produto||'')+' · '+num(melhor.media)+' '+unit(melhor)+' · '+quando+(inv?' · leitura inválida (testemunha acima do limite)':' · sem teste estatístico'));
   }
  }
  var avs=arr(st.avaliacoes);
@@ -376,7 +387,7 @@ function render(s,parts){
  if(!state||state.s.key!==s.key)state={s:s,variable:gs[0]&&gs[0].key,assessment:''};else{state.s=s;if(!gs.some(function(g){return g.key===state.variable;}))state.variable=gs[0]&&gs[0].key;}
  var larga=telaLarga();
  var avs=arr(st.avaliacoes),reps=Math.max(1,parseInt(st.numRepeticoes,10)||1),count=s.resultados.reduce(function(a,r){return a+r.n;},0),pct=avs.length?Math.round(w.AvaliacaoCore.estudo(st).concluidas/avs.length*100):0;
- var h='<div class="ep-page"><div class="ep-top">'+w.agConhecimento.bot('voltar','‹ Estudos e resultados')+w.agConhecimento.bot('original','Ficha operacional','data-key="'+e(s.key)+'"')+'</div><header class="ep-hero"><div><p class="ep-eyebrow">Dossiê experimental · '+(s.ambiente==='laboratorio'?'Laboratório':'Campo')+'</p><h2>'+e(s.codigo)+'</h2><p>'+e(s.cultura||'Cultura não informada')+' · '+e(s.alvo||'Alvo não informado')+'</p><p class="ep-location">'+e(s.local)+' / '+e(s.quadra)+'</p></div><div class="ep-progress"><span class="con-selo '+(s.finalizado?'finalizado':'em-execucao')+'">'+(s.finalizado?'Finalizado':'Em execução')+'</span><strong>'+pct+'<small>%</small></strong><span>das avaliações cadastradas concluídas</span><progress value="'+pct+'" max="100" aria-label="Preenchimento das avaliações">'+pct+'%</progress></div></header><div class="ep-stats">'+[['Tratamentos',s.tratamentos.length],['Repetições previstas',reps],['Avaliações',avs.length],['Valores registrados',count]].map(function(x){return '<div><strong>'+num(x[1])+'</strong><span>'+x[0]+'</span></div>';}).join('')+'</div>'+destaques(st,s,reps)+'<nav class="ep-nav" aria-label="Seções do estudo">'+(larga?[['campo','Ver no campo']]:[]).concat([['fotos','Slides e fotos'],['graficos','Gráficos'],['protocolo','Protocolo'],['resultados','Resultados'],['analises','Análise bioestatística e forense'],['brutos','Repetições'],['conducao','Linha do tempo'],['ambiente','Ambiente'],['contexto','Contexto'],['custos','Custos'],['historico','Histórico']]).map(function(x){return '<a href="#ep-'+x[0]+'" data-ep-scroll="ep-'+x[0]+'">'+x[1]+'</a>';}).join('')+'</nav>';
+ var h='<div class="ep-page"><div class="ep-top">'+w.agConhecimento.bot('voltar','‹ Estudos e resultados')+w.agConhecimento.bot('original','Ficha operacional','data-key="'+e(s.key)+'"')+'</div><header class="ep-hero"><div><p class="ep-eyebrow">Dossiê experimental · '+(s.ambiente==='laboratorio'?'Laboratório':'Campo')+'</p><h2>'+e(s.codigo)+'</h2><p>'+(s.ambiente==='laboratorio'?e([s.labTipo,s.alvo].filter(Boolean).join(' · ')||'Alvo não informado'):e(s.cultura||'Cultura não informada')+' · '+e(s.alvo||'Alvo não informado'))+'</p><p class="ep-location">'+e(s.local)+' / '+e(s.quadra)+'</p></div><div class="ep-progress"><span class="con-selo '+(s.finalizado?'finalizado':'em-execucao')+'">'+(s.finalizado?'Finalizado':'Em execução')+'</span><strong>'+pct+'<small>%</small></strong><span>das avaliações cadastradas concluídas</span><progress value="'+pct+'" max="100" aria-label="Preenchimento das avaliações">'+pct+'%</progress></div></header><div class="ep-stats">'+[['Tratamentos',s.tratamentos.length],['Repetições previstas',reps],['Avaliações',avs.length],['Valores registrados',count]].map(function(x){return '<div><strong>'+num(x[1])+'</strong><span>'+x[0]+'</span></div>';}).join('')+'</div>'+destaques(st,s,reps)+'<nav class="ep-nav" aria-label="Seções do estudo">'+(larga?[['campo','Ver no campo']]:[]).concat([['fotos','Slides e fotos'],['graficos','Gráficos'],['protocolo','Protocolo'],['resultados','Resultados'],['analises','Análise bioestatística e forense'],['brutos','Repetições'],['conducao','Linha do tempo'],['ambiente','Ambiente'],['contexto','Contexto'],['custos','Custos'],['historico','Histórico']]).map(function(x){return '<a href="#ep-'+x[0]+'" data-ep-scroll="ep-'+x[0]+'">'+x[1]+'</a>';}).join('')+'</nav>';
  /* A vista do campo abre junto com o dossiê SÓ em tela larga. No celular ela continua
     atrás do botão em Gráficos: o módulo pesa, e quem está no talhão não deve
     baixá-lo sem pedir. Por isso também não há dois botões — em tela larga o
