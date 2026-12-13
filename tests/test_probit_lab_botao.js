@@ -30,7 +30,7 @@ const lab = botoes(true), campo = botoes(false);
 assert.match(lab, /onclick="abrirProbit\('Q1'\)"[^>]*>\[curve\] Probit<\/button>/, 'laboratório: botão Probit com o ícone da curva (leva o laboratório, para abrir com os dados do estudo)');
 assert.doesNotMatch(botoes(true, 'Nematologia'), /abrirProbit/, 'Nematologia é fila de amostras: sem Probit');
 assert.doesNotMatch(lab, /ndviSerie/, 'laboratório continua sem NDVI (não tem polígono nem satélite)');
-assert.match(lab, /EDITAR LABORAT/, 'e o botão de editar o laboratório continua lá');
+assert.match(lab, /Editar laborat/, 'e o botão de editar o laboratório continua lá');
 assert.match(campo, /ndviSerie\('Q1'\)/, 'quadra de campo continua com o NDVI');
 assert.doesNotMatch(campo, /abrirProbit/, 'e não ganha o Probit: a ferramenta é da bancada');
 
