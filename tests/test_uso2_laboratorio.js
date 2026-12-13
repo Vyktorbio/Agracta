@@ -126,4 +126,6 @@ ok(/Condição inicial '\+\(_ueNome\(study,qid\)==='parcela'/.test(A) && /sala f
 ok(/box\.style\.display=_semVar\?'none':'';/.test(A), 'avaliação sem variável não mostra triagem "em dia"');
 ok(/if\(_labT==='Nematologia' && !\(\(d\.estudos\|\|\[\]\)\.length\)\) h\+=nemPainel\(id\);/.test(A) && /if\(_nem && _tt\)\{ var _pc=/.test(A), 'nematologia: uma lista de estudos, barra no cartão');
 ok(/\('Avaliação'\+\(e\.ev\.idx\?' '\+e\.ev\.idx:''\)/.test(A), 'agenda: cartão de avaliação com o número');
+ok(/if\(pts\.length>=2 && !\(_placaVar && v===_placaVar\)\)/.test(A), 'placa: sem segunda curva do diâmetro em Gráficos');
+ok(/Calcula a análise e a triagem forense com os dados lançados até agora\./.test(A) && !/<p>Roda junto com os cálculos estatísticos\.<\/p>/.test(A), 'análise: uma linha de dica, sem seção de triagem vazia');
 console.log('\n' + n + ' verificações ok');

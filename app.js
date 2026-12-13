@@ -15924,7 +15924,12 @@ function _bioestatIntegratedHtml(qid,sid,study){
   /* O motor pesado agora só inicia por ação explícita do técnico. */
   if(_bioSolicitado[key]!==sig && !(c&&c.sig===sig&&c.manual)){
     var fhtml='';_bioestatJobsForense(qid,study,jobs).forEach(function(j){var r=c&&c.sig===sig&&c.results&&c.results[j.jobKey];if(r)fhtml+=_bioestatForenseCard(j,r);});
-    return '<div class="sd-section"><div class="sd-section-title">Análise estatística</div>'+abrir+_bioBotaoCalcular(qid,sid)+'<p>Depois de mudar os dados, calcule de novo.</p></div><div class="sd-section"><div class="sd-section-title">Triagem forense automática</div>'+(fhtml||'<p>Roda junto com os cálculos estatísticos.</p>')+'</div>';
+    return '<div class="sd-section"><div class="sd-section-title">Análise estatística</div>'+abrir+_bioBotaoCalcular(qid,sid)+
+      /* Eram dois parágrafos soltos, em letra de título, numa seção cada:
+         "calcule de novo" antes do primeiro cálculo e uma "Triagem forense"
+         vazia. Uma linha diz o que o botão faz. */
+      '<div class="e-hint" style="margin:6px 0 0">Calcula a análise e a triagem forense com os dados lançados até agora.</div></div>'+
+      (fhtml?'<div class="sd-section"><div class="sd-section-title">Triagem forense automática</div>'+fhtml+'</div>':'');
   }
   var tot=(c&&c.sig===sig&&c.total)||(jobs.length+_bioestatJobsForense(qid,study,jobs).length), body='', fbody='';
   if(!c||c.sig!==sig){
@@ -21685,7 +21690,9 @@ function studyChartsHtml(study,qid){
     /* dizia "Severidade · progresso (severidade × tempo)" — o nome da variável
        duas vezes na mesma linha. O eixo já é ela; o título precisa dizer que
        isto é a variável AO LONGO DO TEMPO. */
-    if(pts.length>=2) H+='<div class="res-title">'+esc(v)+' · ao longo do tempo</div>'+_progressSvg(study,v,pts,test,ts);
+    /* Placa: o painel do crescimento micelial já traz a curva × dias, com a
+       borda da placa e os DAT certos. A segunda curva repetia os dados. */
+    if(pts.length>=2 && !(_placaVar && v===_placaVar)) H+='<div class="res-title">'+esc(v)+' · ao longo do tempo</div>'+_progressSvg(study,v,pts,test,ts);
   });
   if(!H) return '';
   return '<div class="sd-section"><div class="sd-section-title">Gráficos</div>'+H+'</div>';

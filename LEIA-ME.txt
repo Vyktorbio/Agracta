@@ -8,6 +8,8 @@ O QUE MUDOU
 - Trilha de auditoria: o detalhe da nota dizia "30.5"; agora "30,5", como no resumo.
 - Laboratorio de Nematologia: o painel mostrava os mesmos estudos duas vezes ("Fila de amostras" e "Estudos"). Agora uma lista so, com a barra de entregas no cartao de cada estudo.
 - Agenda: cartao de avaliacao com o numero ("Avaliacao 2"). Duas avaliacoes do mesmo estudo, uma atrasada e outra de hoje, apareciam como dois cartoes "Avaliacao" iguais.
+- Ficha do estudo: "Analise estatistica" tinha dois paragrafos soltos em letra grande ("Depois de mudar os dados, calcule de novo" antes de qualquer calculo) e uma secao "Triagem forense" vazia. Agora uma linha diz o que o botao faz; a triagem aparece quando tem resultado.
+- Placa: "Graficos" repetia a curva do diametro (com eixo 0d/4d) logo abaixo da curva de crescimento do painel. Saiu.
 - Avaliacao ainda sem variavel: nao mostra mais "Triagem imediata: sem alerta" nem "Triagem completa em dia" (nada foi conferido).
 - Bancada: "Condicao inicial dos potes/das placas", exemplos de desvio do laboratorio (sala fora da temperatura, pote perdido) e leitura dupla "os mesmos potes".
 
