@@ -1847,8 +1847,15 @@ function secRanking(x, y, w, alt){
   linhas.forEach((o, k)=>{
     const yy = topo + k*rowH, h = Math.max(6, rowH-9);
     const nome = (estado.idioma==="pt" ? o.tr.pt : o.tr.en) || o.tr.id;
-    let rot = `${o.tr.id} · ${nome}`;
+    /* A dose (e o método, quando varia) fica inteira: o que se corta é o nome.
+       Sem ela T2 e T3 saíam "Padrão comercial (protoco…" iguais. */
     const lim = Math.floor(rotW/6.0);
+    const dose = o.tr.testemunha ? "" : String(o.tr.doseTxt || "").trim();
+    const caudaDose = dose ? ` · ${dose}` : "";
+    let nm = String(nome);
+    const cabe = lim - `${o.tr.id} · `.length - caudaDose.length;
+    if(nm.length > cabe) nm = cabe > 4 ? nm.slice(0, cabe-1) + "…" : "";
+    let rot = nm ? `${o.tr.id} · ${nm}${caudaDose}` : `${o.tr.id}${caudaDose}`;
     if(rot.length > lim) rot = rot.slice(0, lim-1) + "…";
     s += txt(x + rotW - 8, yy + h/2 + 4, rot, {t:Math.min(11.5, rowH*0.42), a:"end", w:600, c:"#26312b"});
     const larguraBarra = Math.max(0.5, px(Math.max(0,o.v)) - esq);

@@ -70,6 +70,8 @@ ok(/if\(_pranchaMetVaria && !_tratSemAplicacao\(t\)\)/.test(app), 'testemunha se
 ok(/\{t:d\.doseBase, w:/.test(pr), 'tabela de resultados com coluna de dose');
 ok(/\(tr\.testemunha \? "—" : \(String\(tr\.doseTxt \|\| ""\)\.trim\(\) \|\| "—"\)\)/.test(pr), 'testemunha com "—" na dose');
 
+ok(/const caudaDose = dose \? ` · \$\{dose\}` : "";/.test(pr), 'ranking: dose inteira no rótulo, o nome é que encurta');
+
 console.log('\n4. Slide');
 ok(/String\(E\(\)\.titulo\|\|""\)\.trim\(\)===String\(ESTUDO\.codigo\|\|""\)\.trim\(\)/.test(pr), 'código não se repete no cabeçalho');
 ok(/INFORMAÇÃO CONFIDENCIAL/.test(pr) && /INFORMAÇÃO CONFIDENCIAL/.test(fp), 'confidencial em português');
