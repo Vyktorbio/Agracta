@@ -1486,10 +1486,9 @@
   window.agractaSyncExplicar=function(){
     var n=FB.pendingWrites||0,m=_motivo();
     if(m==='cota'){
-      alert('O servidor do Agracta (Firebase) recusou a gravação por COTA.\n\n'+
-        'No plano gratuito do Firebase há limite diário de leituras e de gravações (renova de madrugada, por volta das 4h de Brasília) e de 1 GB de armazenamento. Enquanto o limite não libera, nenhum aparelho consegue enviar — e por isso um aparelho não recebe o que o outro fez.\n\n'+
-        'Nada se perde: as '+n+' alterações estão guardadas neste aparelho e sobem sozinhas quando o servidor voltar a aceitar. Não limpe os dados do navegador.\n\n'+
-        'Para não parar mais: o administrador ativa o plano Blaze no console do Firebase (Uso e faturamento). Ele cobra só o que passar do gratuito.'+_detalheTecnico());
+      alert('O servidor recusou a gravação por COTA: o limite diário do plano gratuito acabou. Ele renova por volta das 4h.\n\n'+
+        'Nada se perde: as '+n+' alterações estão guardadas neste aparelho e sobem sozinhas depois. Não limpe os dados do navegador.\n\n'+
+        'Para não parar mais, o administrador pode ativar o plano Blaze no Firebase.'+_detalheTecnico());
       return;
     }
     if(m==='rede'){
@@ -2182,12 +2181,9 @@
     if(p.papel === 'admin' || isFirebaseAdminEmail(email)){ toast('Administrador não se apaga por aqui.'); return; }
     var quem = (p.nome || '') + (p.nome ? ' ' : '') + '<' + email + '>';
     if(!confirm('APAGAR o cadastro de ' + quem + '?\n\n' +
-      'O cadastro sai da lista e a pessoa deixa de conseguir entrar. O nome e o horário\n' +
-      'cadastrados se perdem: para ela voltar, é preciso cadastrar de novo.\n\n' +
-      'O que CONTINUA: as avaliações e aplicações que ela lançou, com o nome e o e-mail dela\n' +
-      'gravados em cada registro — a trilha de auditoria não é tocada.\n\n' +
-      'Se a intenção é só tirar o acesso de alguém que trabalhou no ensaio, use DESATIVAR:\n' +
-      'mantém o cadastro e dá para reativar depois.')) return;
+      'A pessoa deixa de entrar e, para voltar, precisa ser cadastrada de novo. ' +
+      'O que ela lançou continua com o nome dela: a trilha de auditoria não é tocada.\n\n' +
+      'Para só tirar o acesso, use DESATIVAR.')) return;
     /* Segunda pergunta, com o e-mail digitado: a primeira é fácil de confirmar no
        impulso, e esta lista é de gente — errar a linha apaga a pessoa errada. */
     var conf = prompt('Para confirmar, digite o e-mail que será apagado:\n\n' + email);

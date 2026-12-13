@@ -104,7 +104,7 @@
       field('speed','Velocidade (km/h)')+field('width','Espaçamento entre rotas (m)')+field('height','Altura de aplicação (m)')+
       field('minFlow','Vazão mínima (L/min)')+field('maxFlow','Vazão máxima (L/min)')+
       field('observedFlow','Vazão medida (L/min)')+
-      '<label class="calc-drone-check"><input id="calcDroneSwath" type="checkbox"'+(c.swathConfirmed?' checked':'')+' onchange="calcDroneSet(\'swathConfirmed\',this.checked)">Faixa validada nesta velocidade e altura</label></div><p class="calc-drone-note">O mínimo é a carga inicial total por tratamento, incluindo o volume morto. O excedente mantém a concentração e sobra no equipamento. A faixa precisa ser medida; aumentar a velocidade não comprova uma faixa maior.</p></details>';
+      '<label class="calc-drone-check"><input id="calcDroneSwath" type="checkbox"'+(c.swathConfirmed?' checked':'')+' onchange="calcDroneSet(\'swathConfirmed\',this.checked)">Faixa validada nesta velocidade e altura</label></div><p class="calc-drone-note">O mínimo é a carga inicial por tratamento, com o volume morto. A faixa de aplicação precisa ser medida.</p></details>';
   };
   window.calcDroneSetOpen=function(open){cfg().open=open;guardar();};
   window.calcDroneSummaryHtml=function(r){

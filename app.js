@@ -1213,7 +1213,7 @@ function measureGpsToggle(){
   }, function(err){
     /* Só a permissão negada encerra. Prazo esgotado ou sinal fraco são passageiros
        (celular no bolso, copa de árvore): o contorno continua e o painel avisa. */
-    if(err&&err.code===1){ alert('Não consegui acompanhar o GPS.\n'+_gpsErroTexto(err)); measureStopGps(); measureRenderPanel(); return; }
+    if(err&&err.code===1){ alert('Não foi possível acompanhar o GPS.\n'+_gpsErroTexto(err)); measureStopGps(); measureRenderPanel(); return; }
     _measure.semSinal=true; measureRenderPanel();
   },
   {enableHighAccuracy:true, timeout:15000, maximumAge:0});
@@ -2124,7 +2124,7 @@ function gerenciarLocais(){
       b.ids.map(function(id){ return linha(id, true); }).join('')+'</div>';
   }).join('');
   m.innerHTML='<div class="loc-box" style="position:relative"><button class="panel-x-tr" onclick="document.getElementById(\'locManage\').style.display=\'none\'" aria-label="Fechar" title="Fechar">✕</button><h3>'+ic('gear',16)+' Gerenciar locais</h3>'+
-    '<div style="font-size:11px;color:var(--gp-text-3,#8a948e);margin-bottom:8px">Excluir um local remove ele e as quadras dele. Com estudo dentro, pede a senha da conta; sem estudo, basta digitar o nome do local. Não dá pra excluir o último. Localidade junta locais já salvos (ex.: duas áreas da mesma fazenda) sem mexer nas quadras.</div>'+
+    '<div style="font-size:11px;color:var(--gp-text-3,#8a948e);margin-bottom:8px">Excluir um local apaga também as quadras dele. Localidade agrupa locais, como duas áreas da mesma fazenda.</div>'+
     '<button class="loc-btn loc-2nd" style="width:100%;flex:none;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:2px" onclick="abrirLocalidade(\'\')">'+ic('plus',15)+' Nova localidade</button>'+
     rows+
     '<div class="row" style="margin-top:12px"><button class="loc-btn loc-cancel" onclick="document.getElementById(\'locManage\').style.display=\'none\'">Fechar</button></div></div>';
@@ -2137,7 +2137,7 @@ function abrirNovoLocal(){
   _locPick=null;
   m.innerHTML='<div class="loc-box">'+
     '<h3>Novo local</h3>'+
-    '<div style="font-size:11px;color:var(--gp-text-2,#6a8a6a);margin-bottom:2px">Crie um local em qualquer lugar do mundo. Depois desenhe as quadras dele (já georreferenciadas).</div>'+
+    '<div style="font-size:11px;color:var(--gp-text-2,#6a8a6a);margin-bottom:2px">Depois de criar o local, desenhe as quadras no mapa.</div>'+
     '<label>Nome do local</label><input id="locNome" placeholder="Ex.: Fazenda Cordeirópolis" autocomplete="off">'+
     '<label>Buscar endereço / cidade</label>'+
     '<div class="row"><input id="locBusca" placeholder="Ex.: Cordeirópolis SP" autocomplete="off"><button class="loc-btn loc-2nd" style="flex:none;padding:10px 14px" onclick="geocodeGo()">Buscar</button></div>'+
@@ -2289,7 +2289,7 @@ function toggleMainMenu(){
     '<div class="mm-sep"></div>'+
     '<button onclick="closeMainMenu();exportData()">'+ic('save')+' Backup (arquivo)</button>'+
     '<button onclick="closeMainMenu();if(_papelPermite(\'restaurar\'))document.getElementById(\'imp\').click()">'+ic('download')+' Importar</button>'+
-    '<button onclick="closeMainMenu();openBackups()">'+ic('archive')+' Backups (restaurar)</button>'+
+    '<button onclick="closeMainMenu();openBackups()">'+ic('archive')+' Cópias de segurança</button>'+
     '<button onclick="closeMainMenu();openCloudHistory()">'+ic('refresh')+' Histórico da nuvem</button>'+
     '<button onclick="closeMainMenu();openAvalRecovery()">'+ic('save')+' Recuperação de avaliações</button>'+
     /* `openIntegridade` existia desde sempre e não tinha porta: a chamada automática
@@ -2497,7 +2497,7 @@ function labPontoGps(){
     if(m) m.textContent='Precisão de ±'+Math.round(b.acc)+' m — afinando…';
   }, function(b,err){
     if(!b){
-      alert('Não consegui o GPS.'+(err?'\n('+err+')':'')+'\n\nToque no mapa para marcar o laboratório.');
+      alert('GPS indisponível.'+(err?'\n('+err+')':'')+'\n\nToque no mapa para marcar o laboratório.');
       labPontoMapa(); return;
     }
     labFinalizar([b.lat,b.lng], 'GPS ±'+Math.round(b.acc)+' m');
@@ -3678,7 +3678,7 @@ function buildMascaraPanel(){
   var _cp=document.getElementById('climaPanel'); if(_cp) _cp.style.display='none';
   p.innerHTML='<div class="gr-head"><div class="gr-title">'+ic('contrast',14)+' MÁSCARA DAS QUADRAS</div>'+
       '<button class="gr-x" onclick="toggleMascara(false)" aria-label="Fechar" title="Fechar">×</button></div>'+
-    '<div class="masc-sub">Quanta tinta o app põe por cima do satélite. Fica guardado <b>neste aparelho</b>.</div>'+
+    '<div class="masc-sub">Cor por cima do satélite, dentro das quadras.</div>'+
     '<label class="gr-ctl"><span>Opacidade</span>'+
       '<input type="range" id="mascOpacRange" min="0" max="100" step="5" value="'+mascaraPct()+'" '+
       'oninput="mascaraSetOpacPct(this.value)" aria-label="Opacidade da máscara das quadras">'+
@@ -4434,7 +4434,7 @@ function croquiAncorarNoGps(){
       if(!melhor){
         _croquiEdit.gps=null;
         croquiEditRedraw();
-        alert(erro||'Não consegui uma posição.');
+        alert(erro||'Sem posição do GPS.');
         return;
       }
       /* O ponto vira a ÂNCORA — o canto da primeira parcela, onde a pessoa
@@ -5071,7 +5071,7 @@ function computeQuadraMeans(cb){
   if(!ndviIndex||!ndviDate){ falhou('Carregue um índice (NDVI/NDRE…) antes de medir as quadras.'); return; }
   if(!quadrasAtivas().length){ falhou('Nenhuma quadra visível para medir.'); return; }
   var bb=ndviBBoxMedida();
-  if(_bboxDegenerada(bb)){ falhou('Não consegui definir a área das quadras para medir (mapa sem dimensão ou quadras sem contorno).'); return; }
+  if(_bboxDegenerada(bb)){ falhou('Não foi possível definir a área das quadras para medir (mapa sem dimensão ou quadras sem contorno).'); return; }
   try{ ndviStatus('Medindo as quadras…','wait'); }catch(e){}
   var w=bb[0], s=bb[1], e=bb[2], n=bb[3];
   proxyFetch(NDVI_PROXY+'/index?index='+ndviIndex+'&date='+ndviDate+'&bbox='+bb.join(',')+'&width='+ndviPx(bb)+'&raw=1')
@@ -5079,7 +5079,7 @@ function computeQuadraMeans(cb){
    .then(function(blob){ if(!blob) throw new Error('resposta vazia do servidor NDVI');
      if(!atual()) return;
      var bu=URL.createObjectURL(blob), img=new Image();
-     img.onerror=function(){ try{ URL.revokeObjectURL(bu); }catch(er){} falhou('Não consegui ler a imagem bruta do índice.'); };
+     img.onerror=function(){ try{ URL.revokeObjectURL(bu); }catch(er){} falhou('Não foi possível ler a imagem bruta do índice.'); };
      img.onload=function(){
        if(!atual()){ URL.revokeObjectURL(bu); return; }
        try{
@@ -5101,7 +5101,7 @@ function computeQuadraMeans(cb){
              sum+=data[o]; cnt++; } }
            if(cnt>0) means[id]=(sum/cnt/255)*2-1;
          });
-         if(!Object.keys(means).length){ URL.revokeObjectURL(bu); falhou('Não consegui medir nenhuma quadra nessa imagem (sem pixel válido — nuvem ou recorte fora da área?).'); return; }
+         if(!Object.keys(means).length){ URL.revokeObjectURL(bu); falhou('Não foi possível medir nenhuma quadra nessa imagem (sem pixel válido — nuvem ou recorte fora da área?).'); return; }
          ndviMeans=means; renderNdviRank(); render();
          try{ ndviStatus(ndviIndex+' • '+ndviDate+' • '+Object.keys(means).length+' '+_nP(Object.keys(means).length,'quadra medida','quadras medidas'),'ok'); }catch(e){}
          URL.revokeObjectURL(bu);
@@ -5110,7 +5110,7 @@ function computeQuadraMeans(cb){
        }catch(err){ URL.revokeObjectURL(bu); falhou('Falhei ao medir as quadras: '+(err&&err.message||err)); return; }
      };
      img.src=bu;
-   }).catch(function(err){ falhou('Não consegui medir as quadras: '+(err&&err.message||err)); });
+   }).catch(function(err){ falhou('Não foi possível medir as quadras: '+(err&&err.message||err)); });
 }
 function renderNdviRank(){
   var el=document.getElementById('ndviRank'); if(!el) return;
@@ -5222,7 +5222,7 @@ function gpsBest(opts, onUpd, onEnd){
     if(done)return; done=true;
     try{navigator.geolocation.clearWatch(watch);}catch(e){}
     clearTimeout(timer);
-    if(onEnd)onEnd(best, best?null:(reason||ultimoErro||'não consegui uma posição a tempo'));
+    if(onEnd)onEnd(best, best?null:(reason||ultimoErro||'sem posição a tempo'));
   }
   try{
     watch=navigator.geolocation.watchPosition(function(p){
@@ -5280,7 +5280,7 @@ function locateMe(opts){
   }
   gpsBest({target:8, maxWait:9000, maxAcc:80}, function(b){ center(b,false); }, function(b,err){
     /* a mensagem agora vem pronta do gpsBest, dizendo a causa real */
-    if(!b){ if(!automatic){document.body.classList.remove('gps-manual-visible');alert('Não consegui o GPS.\n\n'+(err||'Sem posição disponível.'));} return; }
+    if(!b){ if(!automatic){document.body.classList.remove('gps-manual-visible');alert('GPS indisponível.\n\n'+(err||'Sem posição disponível.'));} return; }
     center(b,true);
   });
 }
@@ -6047,7 +6047,7 @@ function deleteNote(noteId){
       var done, archived=new Promise(function(resolve){done=resolve;});
       var local=safetyBackup('antes de excluir observação de campo',snap,done);
       return (local?Promise.resolve(true):archived).then(function(guardado){
-        if(!guardado)throw Error('Não consegui guardar a cópia de segurança.');
+        if(!guardado)throw Error('Não foi possível guardar a cópia de segurança.');
         var atual=NOTAS_CAMPO.findIndex(function(n){return n.id===noteId;});
         if(atual<0)return false;
         _delNotas[noteId]=_agoraTS();
@@ -6194,7 +6194,7 @@ function _climaMapCoord(){
 }
 function _climaMapKey(ll){return ll?((+ll[0]).toFixed(3)+'|'+(+ll[1]).toFixed(3)):'sem-coord';}
 function climaGps(){
-  try{locateMe();}catch(e){climaSay('Não consegui abrir o GPS.','err');}
+  try{locateMe();}catch(e){climaSay('Não foi possível abrir o GPS.','err');}
 }
 function climaLocalLoad(ll,fromGps){
   if(_climaTimer){ clearInterval(_climaTimer); _climaTimer=null; }
@@ -6219,7 +6219,7 @@ function climaLocalLoad(ll,fromGps){
     if(seq!==_climaPanelSeq) return;
     if(!j||j.error){ climaSay('Previsão indisponível: '+((j&&j.reason)||'erro'),'err'); return; }
     climaLocalRender(j, ll, fromGps);
-  }).catch(function(){ if(seq===_climaPanelSeq) climaSay('Sem internet pra previsão agora. (Open-Meteo precisa de conexão.)','err'); });
+  }).catch(function(){ if(seq===_climaPanelSeq) climaSay('Previsão indisponível sem internet.','err'); });
 }
 function climaLocalRender(j, ll, fromGps){
   var b=document.getElementById('climaBody'); if(!b) return;
@@ -6392,7 +6392,7 @@ function climaInit(){
   proxyFetch(CLIMA_PROXY+'/clima/estacoes').then(function(r){return r.json();}).then(function(arr){
     var p=document.getElementById('climaPanel');
     if(climaFonte!==fonteDaBusca||!p||p.style.display!=='block')return;
-    if(!Array.isArray(arr)){climaSay((arr&&arr.error)||'Não consegui listar as estações.','err');return;}
+    if(!Array.isArray(arr)){climaSay((arr&&arr.error)||'Não foi possível listar as estações.','err');return;}
     _climaStations=arr;climaMac=climaMatch(_climaMapCoord());buildClimaPanel();climaLoad();
   }).catch(function(){
     var p=document.getElementById('climaPanel');
@@ -7412,7 +7412,7 @@ async function downloadStudySinergista(qid,sid){
       mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     var nome=(s.codigo||'estudo').replace(/[^\w.-]+/g,'_')+'-Protocolo-Sinergista.xlsx';
     _sinergistaSaveBlob(blob,nome);_stxToast('✓ Protocolo Sinergista baixado com o layout original');
-  }catch(e){console.error(e);alert('Não consegui gerar o protocolo Sinergista: '+e.message);}
+  }catch(e){console.error(e);alert('Não foi possível gerar o protocolo Sinergista: '+e.message);}
 }
 function showStudyWorkbookFormats(qid,sid){
   var q=data[qid]||{},s=(q.estudos||[]).find(function(x){return x.id===sid;});if(!s)return;
@@ -7700,7 +7700,7 @@ async function downloadStudyWorkbook(qid,sid){
     var _pend=_aJobs.filter(function(j){return !(cache&&cache.results&&cache.results[j.jobKey]);}).length;
     var _errs=0; if(cache&&cache.results)Object.keys(cache.results).forEach(function(k){if(cache.results[k]&&cache.results[k].ok===false)_errs++;});
     _stxToast(_pend?'✓ Planilha baixada; estatística rápida incluída e '+_pend+' '+_nP(_pend,'triagem avançada identificada','triagens avançadas identificadas')+'':(_errs?'✓ Planilha baixada; revise '+_errs+' '+_nP(_errs,'resultado','resultados')+' com alerta':'✓ Planilha completa: dados + estatística + forense'));
-  }catch(e){console.error(e);alert('Não consegui gerar a planilha: '+e.message);}
+  }catch(e){console.error(e);alert('Não foi possível gerar a planilha: '+e.message);}
 }
 function studyExport(qid,sid){
   var q=data[qid]||{}; var s=(q.estudos||[]).find(function(x){return x.id===sid;}); if(!s) return;
@@ -9512,7 +9512,7 @@ function bancadaAvaliacaoHtml(st,vars){
   if(!_avCroquiOpen) return h+'</div>';
   h+='<div class="av-croqui-body">'+bancadaGradeHtml(st,b,{estado:estado,selecionado:_avCroquiKey,onclick:"avCroquiSelect('{KEY}')"});
   h+='<div class="av-croqui-legend"><span><i class="empty"></i> '+n.empty+' pendente'+(n.empty===1?'':'s')+'</span><span><i class="partial"></i> '+n.partial+' parcial</span><span><i class="done"></i> '+n.done+' concluído'+(n.done===1?'':'s')+'</span></div>'+
-     '<div class="av-croqui-hint">Posição dos potes na data desta avaliação. Toque no pote que está na sua frente para ir direto à nota dele.</div></div></div>';
+     '<div class="av-croqui-hint">Toque num pote para ir à nota dele.</div></div></div>';
   return h;
 }
 function closeStudyParcelas(){var o=document.getElementById('studyParcelasOvl');if(o)o.style.display='none';}
@@ -10284,14 +10284,14 @@ function _labRenderShell(){
 
   var campos='';
   if(_labTab==='campo'){
-    campos='<div class="calclab-src">Cada tratamento do estudo vira a receita do pote. A dose e a vazão vêm do cadastro; ajuste aqui se precisar.</div>'+
+    campos='<div class="calclab-src">A dose e a vazão vêm do cadastro do estudo.</div>'+
       '<div class="calc-grid">'+
       '<div class="calc-f"><span class="calc-lab">Volume do pote (mL)</span><input id="labVol" class="calc-inp" inputmode="decimal" value="'+esc(String(d.vol))+'" oninput="_labCompute()"></div>'+
       '<div class="calc-f"><span class="calc-lab">Vazão padrão (L/ha)</span><input id="labVazao" class="calc-inp" inputmode="decimal" value="'+esc(String(_labVazaoDefault()))+'" oninput="_labCompute()"></div>'+
       '<div class="calc-f"><span class="calc-lab">Densidade (g/mL)</span><input id="labDens" class="calc-inp" inputmode="decimal" placeholder="1,00" value="'+esc(d.dens)+'" oninput="_labCompute()"></div>'+
       '</div>';
   } else if(_labTab==='ppm'){
-    campos='<div class="calclab-src">Cada tratamento do estudo vira a receita do pote — a dose cadastrada É a concentração alvo em mg/L de ingrediente ativo (ppm neste módulo). Os tratamentos já são a curva de doses.</div>'+
+    campos='<div class="calclab-src">A dose de cada tratamento é a concentração alvo, em mg/L (ppm) de ingrediente ativo.</div>'+
       '<div class="calc-grid">'+
       '<div class="calc-f"><span class="calc-lab">Volume do pote (mL)</span><input id="labPpmVol" class="calc-inp" inputmode="decimal" value="'+esc(String(d.vol))+'" oninput="_labCompute()"></div>'+
       '<div class="calc-f full"><span class="calc-lab">Fonte do produto</span>'+_labFonteSel('labPpmFonte',d.fonte)+'</div>'+
@@ -10795,10 +10795,8 @@ function calcUnidadeDosePendenteHtml(study){
   var h='<div class="calc-card"><div class="calc-prep bad"><span>DECLARE A UNIDADE DA DOSE</span>'+
         '<b>'+esc(exemplos.join(' · '))+'</b>'+
         '<small>a dose está só com o número, e o estudo não diz de que unidade é</small></div>';
-  h+='<div class="calc-warn" style="margin:0 0 7px">Nada é calculado enquanto isto não for '+
-     'resolvido. Não é escolha de rótulo: em L/ha o motor prepara mil vezes mais produto que '+
-     'em g/ha, e como líquido em vez de sólido. As doses continuam como estão — o que se '+
-     'declara aqui é de que unidade elas são.</div>';
+  h+='<div class="calc-warn" style="margin:0 0 7px">Declare a unidade para liberar o cálculo. '+
+     'Entre L/ha e g/ha há mil vezes de diferença.</div>';
   h+='<div class="calc-actions" style="flex-wrap:wrap">';
   doseUnidades().forEach(function(u){
     h+='<button class="calc-close" onclick="calcConfirmarUnidadeDose(\''+u+'\')">'+esc(u)+'</button>';
@@ -11042,7 +11040,7 @@ function _calcCopy(){
   var study=_calcStudy(); if(!study) return;
   var txt=calcMemoriaTexto(calcMemoria(study, _calcConfigAtual()));
   if(!txt){ if(typeof _stxToast==='function') _stxToast('Nada a copiar.'); return; }
-  if(typeof _stxCopy==='function'){ _stxCopy(txt).then(function(ok){ if(typeof _stxToast==='function') _stxToast(ok?'✓ Copiado':'Não consegui copiar'); }); }
+  if(typeof _stxCopy==='function'){ _stxCopy(txt).then(function(ok){ if(typeof _stxToast==='function') _stxToast(ok?'✓ Copiado':'Não foi possível copiar'); }); }
   else { try{ navigator.clipboard.writeText(txt); alert('Copiado.'); }catch(e){ alert(txt); } }
 }
 
@@ -12645,7 +12643,7 @@ function calcBarraHtml(){
   if(pr.pressao) proc.push(pr.pressao);
   if(proc.length) h+='<div class="calc-barrahint">✓ Do protocolo: '+esc(proc.join(' · '))+' — confira e ajuste se preciso.</div>';
   try{ h+=perfilEquipOfertaHtml(b); }catch(e){}
-  if(pr.naoSuportado) h+='<div class="calc-warn">• O protocolo diz '+esc(pr.naoSuportado)+', que este motor calcula mas esta tela ainda não expõe. O que está aqui é barra/costal — não use estes números para aquele equipamento.</div>';
+  if(pr.naoSuportado) h+='<div class="calc-warn">• O protocolo diz '+esc(pr.naoSuportado)+'. Estes números são para barra ou costal: não use para esse equipamento.</div>';
 
   var alvo=(op&&op.requiredCollectionPerNozzleMl!=null&&isFinite(op.requiredCollectionPerNozzleMl))
     ? ('Meta por bico: '+f(op.requiredCollectionPerNozzleMl,1)+' mL em '+f(_calcNum(b.tempoS),0)+' s.')
@@ -13461,8 +13459,7 @@ function calcMemoriaBoxHtml(){
      '<button type="button" onclick="calcGravarMemoria()">Gravar nesta aplicação</button></div>';
   var jaTem=aps.filter(function(a){ return !!a.memoriaCalculo; }).length;
   h+='<div class="calc-memmsg">'+
-     (jaTem?(jaTem+' de '+aps.length+' '+_nP(aps.length,'aplicação','aplicações')+' já com cálculo gravado. '):'')+
-     'Fica guardado o que foi calculado, com quem calculou e a versão do motor.</div>';
+     (jaTem?(jaTem+' de '+aps.length+' '+_nP(aps.length,'aplicação','aplicações')+' com cálculo gravado.'):'Grave o cálculo na aplicação para guardar o preparo usado.')+'</div>';
   return h;
 }
 
@@ -13776,7 +13773,7 @@ function openBioestat(qid, sid, modo){
     payload.tipos[v]=_avTipo(av,v);payload.sentidos[v]=_avSentido(av,v)==='maior';
   });});
   try{ localStorage.setItem('agracta-bioestat-handoff', JSON.stringify(payload)); }
-  catch(e){ alert('Não consegui preparar os dados para a análise.'); return; }
+  catch(e){ alert('Não foi possível preparar os dados para a análise.'); return; }
   _openBioestatFrame(modo);
 }
 /* =================== GRÁFICOS DO ESTUDO — prancha de resultados ===================
@@ -14032,10 +14029,7 @@ function protocoloVerificaHtml(study, _pvQid){
   var h='<div class="lote-bloco"><div class="jan-t">Conferência do desenho</div>';
   if(conferir.length) h+='<div class="jan-cob">'+conferir.map(linha).join('')+'</div>';
   if(notas.length) h+='<div class="jan-det">'+notas.map(linha).join('')+'</div>';
-  /* A frase do rodapé é a doutrina, e ela precisa estar na tela: quem lê tem de
-     saber que isto não reprova nada. */
-  h+='<div class="jan-pe">'+esc(P.resumo(achados))+' · o app aponta, quem decide é você — '+
-     'ensaio experimental existe para sair do padrão</div>';
+  h+='<div class="jan-pe">'+esc(P.resumo(achados))+'</div>';
   return h+'</div>';
 }
 
@@ -14476,7 +14470,7 @@ function _pranchaPayload(qid, sid, variavel){
 function openPranchaEstudo(qid, sid, variavel){
   var p;
   try{ p=_pranchaPayload(qid, sid, variavel); }
-  catch(e){ alert('Não consegui montar a prancha: '+e.message); return; }
+  catch(e){ alert('Não foi possível montar a prancha: '+e.message); return; }
   if(p && p.erro){ alert(p.erro); return; }
   /* Abrir um gráfico é leitura, não assinatura: nunca interromper a prancha com
      um prompt inesperado. Se faltar nome, a folha continua honesta (não usa o
@@ -14494,7 +14488,7 @@ function openPranchaEstudo(qid, sid, variavel){
      parece completo e não é (o que vale relatório em BPL) */
   if(p && p.avisos && p.avisos.length && typeof _stxToast==='function') _stxToast('⚠ '+p.avisos.join(' · '));
   try{ localStorage.setItem('agracta-prancha-handoff', JSON.stringify(p)); }
-  catch(e){ alert('Não consegui preparar os dados da prancha.'); return; }
+  catch(e){ alert('Não foi possível preparar os dados da prancha.'); return; }
   _openPranchaFrame('prancha.html', 'Gráficos — '+(p.estudo.codigo||''));
 }
 
@@ -14629,7 +14623,7 @@ function openCroqui(){
   try{ p=_croquiPayload(); }catch(e){ p=null; }
   if(!p){ alert('Não há quadras desenhadas para montar o croqui.'); return; }
   try{ localStorage.setItem('agracta-croqui-handoff', JSON.stringify(p)); }
-  catch(e){ alert('Não consegui preparar os dados do croqui.'); return; }
+  catch(e){ alert('Não foi possível preparar os dados do croqui.'); return; }
   _openPranchaFrame('croqui.html', 'Croqui das quadras');
 }
 /* Overlay das pranchas — mesmo padrão do BioEstat, folha própria. */
@@ -14936,7 +14930,7 @@ function _bioestatSnapshotAvancado(qid,s){
   var sig=_bioestatSignature(s), c=_bioAutoCache[qid+'|'+s.id], results={}, jobs=_bioestatManifesto(qid,s);
   if(c&&c.sig===sig) jobs.forEach(function(j){if(c.results[j.jobKey])results[j.jobKey]=c.results[j.jobKey];});
   var pendencias=jobs.filter(function(j){return _bioestatEstadoResultado(results[j.jobKey])!=='calculado';}).map(function(j){return {jobKey:j.jobKey,estado:_bioestatEstadoResultado(results[j.jobKey]),motivo:(results[j.jobKey]||{}).erro||'Não calculado no fechamento'};});
-  var indisponiveis=_bioestatPendentes(qid,s).map(function(j){return {avId:j.avId||'',date:j.date||'',variavel:j.variavel,motivo:'Sem comparação automática: delineamento ou repetições insuficientes. Resultados descritivos preservados.'};});
+  var indisponiveis=_bioestatPendentes(qid,s).map(function(j){return {avId:j.avId||'',date:j.date||'',variavel:j.variavel,motivo:'Sem comparação estatística: faltam repetições ou delineamento. As médias continuam valendo.'};});
   return JSON.parse(JSON.stringify({versao:1,geradoEm:new Date().toISOString(),motor:MOTOR_CALCULO,assinatura:sig,jobs:jobs,results:results,pendencias:pendencias,indisponiveis:indisponiveis,completo:jobs.length>0&&!pendencias.length&&!indisponiveis.length}));
 }
 /* "Tentar de novo" recomeça também o MOTOR: a página nova esquece o Python que
@@ -16078,7 +16072,7 @@ function _impLerArquivo(file){
       var ws=wb.Sheets[wb.SheetNames[0]];
       var aoa=XLSX.utils.sheet_to_json(ws,{header:1,blankrows:false,defval:''});
       _impRun(aoa);
-    }catch(err){ alert('Não consegui ler o arquivo: '+(err.message||err)); }
+    }catch(err){ alert('Não foi possível ler o arquivo: '+(err.message||err)); }
   };
   fr.readAsArrayBuffer(file);
 }
@@ -16542,7 +16536,7 @@ function openStudyDetail(qid,sid,origem){
        '<div style="font-size:11px;color:var(--gp-text-3,#9a8);line-height:1.55;margin:9px 0 8px">Ao finalizar, você assina com a senha e o estudo fica <b>somente para leitura</b>.</div>'+
        (_papelPode('finalizar')
          ? '<button class="btn-sm" onclick="finalizarEstudo(\''+qid+'\',\''+sid+'\')">Finalizar estudo</button>'
-         : '<div class="pv-sem-papel">'+esc(_papelExigeTexto('finalizar')||'Finalizar pede outro papel.')+' Quem pode finalizar faz isso no aparelho dele.</div>');
+         : '<div class="pv-sem-papel">'+esc(_papelExigeTexto('finalizar')||'Finalizar pede outro papel.')+'</div>');
   }
   h+='</div>';
 
@@ -17120,11 +17114,11 @@ function applyStudyProtocol(parsed){
 function importStudyProtocolPaste(){
   var ta=document.getElementById('protoPaste'), text=ta?ta.value:'';
   if(!text.trim()){_stxToast('Cole a planilha começando em A1.');return;}
-  try{applyStudyProtocol(parseStudyProtocolRows(_protoRowsText(text),'conteúdo colado'));}catch(e){console.error(e);alert('Não consegui reconhecer este protocolo: '+e.message);}
+  try{applyStudyProtocol(parseStudyProtocolRows(_protoRowsText(text),'conteúdo colado'));}catch(e){console.error(e);alert('Não foi possível reconhecer este protocolo: '+e.message);}
 }
 function importStudyProtocolFile(inp){
   var file=inp&&inp.files&&inp.files[0]; if(!file)return;
-  _libXLSX().then(function(){ _importStudyProtocolLer(inp,file); },function(e){ alert('Não consegui ler a planilha: '+e.message); inp.value=''; });
+  _libXLSX().then(function(){ _importStudyProtocolLer(inp,file); },function(e){ alert('Não foi possível ler a planilha: '+e.message); inp.value=''; });
 }
 function _importStudyProtocolLer(inp,file){
   var rd=new FileReader();
@@ -17133,7 +17127,7 @@ function _importStudyProtocolLer(inp,file){
       var wb=XLSX.read(rd.result,{type:'array',cellDates:true,cellFormula:true});
       var ws=wb.Sheets[wb.SheetNames[0]], rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
       applyStudyProtocol(parseStudyProtocolRows(rows,file.name));
-    }catch(e){console.error(e);alert('Não consegui ler a planilha: '+e.message);}
+    }catch(e){console.error(e);alert('Não foi possível ler a planilha: '+e.message);}
     inp.value='';
   };
   rd.readAsArrayBuffer(file);
@@ -17400,7 +17394,7 @@ function renderStudyEditModal(){
   h+='<div class="se-step'+(studyEditStep===1?' is-active':'')+'" data-step="1">';
   h+='<div style="margin:0 0 14px;padding:14px;border:1px solid rgba(52,209,120,.25);border-radius:14px;background:var(--gp-s1,#141816)">'+
     '<div style="font-size:13px;font-weight:850;color:var(--gp-green,#34d178)">Protocolo da planilha</div>'+
-    '<div style="font-size:10px;color:var(--gp-text-3,#727c75);line-height:1.45;margin:3px 0 9px">Abra uma cópia do modelo ou copie a planilha inteira e cole abaixo. O Agracta preenche o que reconhecer; o restante continua manual.</div>'+
+    '<div style="font-size:10px;color:var(--gp-text-3,#727c75);line-height:1.45;margin:3px 0 9px">Abra o modelo preenchido ou cole a planilha abaixo. O que for reconhecido entra no estudo.</div>'+
     '<div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" onclick="document.getElementById(\'protoFile\').click()" style="background:var(--gp-green-deep,#1d7a44);color:#fff;border:1px solid rgba(255,255,255,.10);border-radius:10px;padding:9px 14px;font-weight:750;cursor:pointer">Abrir .xls/.xlsx</button>'+
     '<input id="protoFile" type="file" accept=".xls,.xlsx,.xlsm" onchange="importStudyProtocolFile(this)" style="display:none">'+
     '<button type="button" onclick="var x=document.getElementById(\'protoPasteBox\');x.style.display=x.style.display===\'none\'?\'block\':\'none\'" style="background:var(--gp-s2,#1a1f1c);color:var(--gp-text-2,#a7b0aa);border:1px solid var(--gp-line-2,rgba(255,255,255,.16));border-radius:10px;padding:9px 14px;font-weight:750;cursor:pointer">Copiar e colar</button></div>'+
@@ -17418,7 +17412,7 @@ function renderStudyEditModal(){
   var _lt=quadraLabTipo(curV), _tipos=(_lt&&TIPOS_POR_LAB[_lt])?TIPOS_POR_LAB[_lt].slice():TIPOS_ESTUDO.slice();
   if(s.tipoEstudo && _tipos.indexOf(s.tipoEstudo)<0) _tipos.push(s.tipoEstudo);
   _tipos.forEach(function(t){ h+='<option value="'+esc(t)+'"'+(t===s.tipoEstudo?' selected':'')+'>'+esc(t)+'</option>'; });
-  h+='</select><div class="e-hint">Não cria variáveis sozinho: ordena as sugestões do catálogo quando você toca em "+ coluna" na avaliação (nome, tipo, subamostras e N padrão já certos).</div></div>';
+  h+='</select><div class="e-hint">Põe primeiro as variáveis desse tipo de ensaio ao tocar em "+ coluna" na avaliação.</div></div>';
 
   h+='<div class="se-field"><label>Descrição / objetivo</label>';
   var _labD=false; try{ _labD=isQuadraLab(curV); }catch(e){}
@@ -17442,7 +17436,7 @@ function renderStudyEditModal(){
      '<span style="color:var(--gp-text-3,#8aa88a)">×</span>'+
      '<input type="text" inputmode="decimal" id="seParcelaLarg" value="'+(_pDim?String(_pDim.largura).replace('.',','):'')+'" placeholder="largura" style="width:110px">'+
      '<span style="color:var(--gp-text-3,#8aa88a)">m</span></div>'+
-     '<div class="e-hint">Usado pelo croqui no mapa, pela calculadora e pela planilha. O maior valor é tratado como o comprimento — o lado no sentido de quem planta e pulveriza.</div></div>';
+     '<div class="e-hint">O maior valor é o comprimento, no sentido do plantio.</div></div>';
   h+='</div><div class="se-step'+(studyEditStep===2?' is-active':'')+'" data-step="2">';
   var _execLoc=_studyPanelLocal(curV);
   h+='<div class="se-section-title">Primeira execução</div><div class="e-hint" style="margin:-2px 0 12px;padding:9px 10px;border:1px solid var(--gp-line,rgba(255,255,255,.09));border-radius:9px">Este protocolo será executado em <b>'+esc(_execLoc.nome)+'</b> · <b>'+esc(quadraNome(curV))+'</b>. Os campos abaixo caracterizam esta execução; o protocolo permanece identificado separadamente na etapa 1.</div>';
@@ -17471,7 +17465,7 @@ function renderStudyEditModal(){
   h+='</div>';
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Em branco, a figura usa o que está na quadra'+
      ((_q0.cultura||_q0.cultivar||_q0.plantio)?(' — hoje: '+[_q0.cultura,_q0.cultivar,(_q0.plantio?isoToBR(_plantioISO(_q0.plantio)):'')].filter(Boolean).join(' · ')):'')+
-     '. Preencha aqui só quando este estudo for diferente da quadra, ou quando a quadra estiver vazia.</div>';
+     '. Preencha só se este estudo for diferente.</div>';
 
   /* §7-bis. Na bancada isto não existe: o momento do tratamento é o "Dia do
      tratamento" logo abaixo, e deixar os dois no mesmo formulário criava duas
@@ -17606,9 +17600,9 @@ function renderStudyEditModal(){
       return '<option value="'+u+'"'+(u===_du?' selected':'')+'>'+u+'</option>';
     }).join('')+'</select></div>';
   h+='</div>';
-  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Sai impressa no rótulo dos tratamentos, no gráfico e na tabela. Cada tratamento pode ter a sua, no seletor ao lado da dose — T1 em mg/ha, T2 em g/ha e T3 em L/ha no mesmo protocolo. Esta aqui vale para quem ficou só com o número.</div>';
+  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Vale para os tratamentos sem unidade própria. Cada um pode ter a sua, ao lado da dose.</div>';
   if(typeof doseUnidadePendente==='function' && doseUnidadePendente(s)){
-    h+='<div class="se-warn" style="font-size:11px;margin:-4px 0 8px;color:var(--ag-warn,#d08a3a)">⚠ Há tratamento com a dose escrita só com o número e nenhuma unidade declarada. Enquanto ficar assim, o gráfico mostra o número sem unidade e a calculadora não prepara — ela pergunta. Não é chute que resolve: entre L/ha e g/ha há mil vezes de diferença.</div>';
+    h+='<div class="se-warn" style="font-size:11px;margin:-4px 0 8px;color:var(--ag-warn,#d08a3a)">⚠ Há dose sem unidade. Até declarar, o gráfico sai sem unidade e a calculadora não prepara.</div>';
   }
 
   /* Desenho experimental. Em faixas cada tratamento ocupa uma área própria,
@@ -17625,7 +17619,7 @@ function renderStudyEditModal(){
      '</select></div>';
   h+='<div id="seFaixasWrap"'+(_des==='faixas'?'':' style="display:none"')+'>';
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);line-height:1.55;margin:2px 0 8px;padding:8px 10px;border-radius:9px;background:var(--ag-warn-bg,#2a210c);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)">'+
-     '<b>Em faixas, cada tratamento aparece uma vez só.</b> Medir vinte pontos dentro da mesma faixa não cria vinte repetições — cria vinte medidas do mesmo pedaço de terra, e a diferença entre faixas carrega solo, declive e bordadura junto com o produto.<br><br>'+
+     '<b>Em faixas, cada tratamento aparece uma vez só.</b> Medir vários pontos na mesma faixa não cria repetições: são medidas do mesmo pedaço de terra.<br><br>'+
      'Os <b>treços são subamostras</b>: ajudam a descrever cada faixa, mas não replicam o tratamento.<br><br>'+
      'O app entrega médias e diferenças descritivas. Para testar tratamentos, planeje unidades independentes e randomizadas em cada bloco.</div>';
   /* Agrupado por LOCAL. Nome de quadra repete entre locais de propósito — existe
@@ -18776,7 +18770,7 @@ function _aplCondHtml(study, ap){
     return '<div class="se-field"><label>'+esc(f[1])+_aplCondTag(k,fo[k])+'</label>'+inp+'</div>';
   }
   var h='<div class="se-field"><label>Condições e execução</label>'+
-    '<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:0 0 6px">O que a estação trouxe entra marcado como "estação". Sem rede, digite o que mediu: fica como "medição manual".</div>';
+    '<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:0 0 6px">Sem rede, digite o que mediu; fica marcado como medição manual.</div>';
   /* Bancada não tem vento, céu nem bico: perguntar isso no laboratório era
      ruído (uso 2, #53). Fica sala, quem aplicou, o equipamento, a pressão e o
      depósito pesado. */
@@ -18921,7 +18915,7 @@ function openStudyEditAplicacao(aid){
      campo, preenche-o com a que marcar. */
   h+='<div class="se-field"><label>Hora de início</label><input type="time" id="aeHora" value="'+esc(ap.hora||(ap.inicio&&ap.inicio.hora)||'')+'"></div>';
   h+='</div>';
-  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">É a hora em que a pulverização começou. Em aplicação de outro dia, o clima carimbado é o da estação NAQUELE horário, não a média do dia.</div>';
+  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Hora em que a pulverização começou. O clima da estação é o desse horário.</div>';
   if(bbchList){
     h+=bbchAvisoHtml(studyCultura(study,q));
     var _sgA=(aid==="__new__"&&!ap.bbch)?bbchSugeridoQuadra(curV,study,ap.data||todayISO(),bbchList):null;
@@ -21197,7 +21191,7 @@ function avResultHtml(study, av){
       else { var _c=_avEficacia(study,av,v,t.id,tm,mv,_met); ctrl=(_c!=null)?((_gan&&_c>0?'+':'')+_r1t(_c)+'%'):'—'; }
       h+='<tr><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+(mv!=null?_r1t(mv):'—')+'</td><td>'+ctrl+'</td></tr>'; });
     h+='</tbody></table></div>';
-    if(_met.metodo==='previa') h+='<div class="e-hint" style="margin:2px 0 6px">Leitura antes da primeira aplicação: é a base da comparação, não resultado — por isso não há eficácia aqui.</div>';
+    if(_met.metodo==='previa') h+='<div class="e-hint" style="margin:2px 0 6px">Leitura prévia: base de comparação, sem eficácia.</div>';
     else if(_gan) h+='<div class="e-hint" style="margin:2px 0 6px">Medida, não dano: não há eficácia nem % de controle. A coluna diz quanto cada tratamento ficou acima (+) ou abaixo (−) da testemunha: (tratado − testemunha) ÷ testemunha × 100.</div>';
     else if(_met.metodo==='ht') h+='<div class="e-hint" style="margin:2px 0 6px">Eficácia de Henderson &amp; Tilton (1955): (1 − Ta·Cb ÷ Tb·Ca) × 100, com a contagem prévia de '+esc(isoToBR(_met.previa.data)||_met.previa.data||'')+' — desconta a população de partida de cada parcela e a variação da testemunha.</div>';
   });
@@ -21495,7 +21489,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
        (_okFx?'✓ ':'⚠ ')+'<b>Ensaio em faixas.</b> Cada linha da grade é um <b>treço</b> da faixa, não uma repetição solta. '+
        (_okFx
          ? ('Com '+_fx.blocos+' treços preenchidos em todos os tratamentos, esta avaliação gera estatística (blocos por posição).')
-         : ('Enquanto houver treço preenchido em apenas um ponto, a folha sai <b>sem p-valor</b>: medir mais pontos dentro da MESMA faixa não cria repetição. Preencha os mesmos treços em todas as faixas.'))+
+         : ('Preencha os mesmos treços em todas as faixas; até lá, a folha sai <b>sem p-valor</b>.'))+
        '</div>';
   }
   h+='<div class="se-field"><label>Notas por tratamento</label><div id="avGridWrap"></div></div>';
@@ -21975,7 +21969,7 @@ function openAvalRecovery(){
   m.style.display='flex';
   m.innerHTML='<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;max-width:520px;width:100%;padding:18px;box-sizing:border-box;color:var(--text);font:13px system-ui,sans-serif;margin:12px auto;box-shadow:0 20px 60px rgba(0,0,0,.7)">'+
     '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Recuperação de avaliações</b><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'avalRecModal\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
-    '<div style="font-size:11px;color:var(--text-2);margin-top:4px;line-height:1.5">Diário local deste aparelho (caixa-preta, independente da nuvem). Toda avaliação salva aqui fica registrada para recuperação.</div>'+
+    '<div style="font-size:11px;color:var(--text-2);margin-top:4px;line-height:1.5">Toda avaliação salva neste aparelho fica registrada aqui, mesmo sem nuvem.</div>'+
     '<div id="avalRecList" style="max-height:46vh;overflow-y:auto;margin-top:10px;border:1px solid var(--border);border-radius:10px;padding:8px;background:var(--surface-2)">Carregando…</div>'+
     '<button onclick="exportAvalJournal()" style="width:100%;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:9px;padding:11px;font-weight:800;margin-top:12px;cursor:pointer">Exportar diário (JSON)</button>'+
   '</div>';
@@ -22356,7 +22350,7 @@ function safetyApply(snap){
   if(!snap||!snap.data||typeof snap.data!=='object'||Array.isArray(snap.data))return false;
   if(!_papelPermiteMudanca(snap.data)) return false;
   if(!safetyBackup('antes de restaurar')){
-    alert('Não consegui guardar o estado atual neste aparelho — sem isso a restauração não teria volta.\n\n'+
+    alert('Não foi possível guardar o estado atual neste aparelho — sem isso a restauração não teria volta.\n\n'+
           'Exporte os dados (o botão de exportar está nesta mesma tela) e libere espaço antes de restaurar.');
     return false;
   }
@@ -22405,7 +22399,7 @@ function safetyApply(snap){
 function _chShell(inner){
   return '<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;max-width:480px;width:100%;padding:16px;box-sizing:border-box;color:var(--text);max-height:85vh;overflow:auto;font:13px system-ui,sans-serif">'+
     '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Histórico da nuvem</b><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'chModal\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
-    '<div style="font-size:11px;color:var(--text-2);margin-top:4px">Cada gravação guarda a versão anterior na nuvem. Restaurar guarda o estado atual antes — nada se perde.</div>'+
+    '<div style="font-size:11px;color:var(--text-2);margin-top:4px">Cada gravação guarda a versão anterior. Restaurar não apaga o estado atual.</div>'+
     inner+
     '<div style="margin-top:12px"><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'chModal\').style.display=\'none\'" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Fechar</button></div>'+
   '</div>';
@@ -22438,7 +22432,7 @@ function openCloudHistory(){
     }).join('');
     m.innerHTML=_chShell('<div style="font-size:11px;color:var(--text-2);margin-top:8px">Hora e autor são os do servidor. Estes registros não podem ser editados nem apagados pelo app.</div>'+html);
   }, function(e){
-    m.innerHTML=_chShell('<div style="color:var(--ag-warn);font-size:13px;margin-top:12px">Não consegui ler o histórico: '+esc((e&&e.message)||'rede')+'.</div>');
+    m.innerHTML=_chShell('<div style="color:var(--ag-warn);font-size:13px;margin-top:12px">Não foi possível ler o histórico: '+esc((e&&e.message)||'rede')+'.</div>');
   });
 }
 function cloudHistoryRestore(rev){
@@ -22452,7 +22446,7 @@ function cloudHistoryRestore(rev){
       if(!safetyApply(r.state)) return;
       var mm=document.getElementById('chModal'); if(mm) mm.style.display='none';
       alert('✓ Dados voltaram para antes da gravação '+rev+' e foram enviados para a nuvem.');
-    }, function(e){ alert('Não consegui montar a versão: '+((e&&e.message)||'rede')); });
+    }, function(e){ alert('Não foi possível montar a versão: '+((e&&e.message)||'rede')); });
   }, {title:'Confirmar restauração', ok:'Restaurar'});
 }
 /* ===================== VERIFICADOR DE INTEGRIDADE ===================== */
@@ -22581,7 +22575,7 @@ function openIntegridade(){
     : '<div style="text-align:center;color:var(--ag-ok);font-size:14px;margin:18px 0"><div style="font-size:30px;line-height:1">✓</div>Tudo certo — nenhuma inconsistência encontrada.</div>';
   m.innerHTML='<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;max-width:480px;width:100%;padding:16px;box-sizing:border-box;color:var(--text);max-height:85vh;overflow:auto;font:13px system-ui,sans-serif">'+
     '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Verificação de integridade</b><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'integModal\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
-    '<div style="font-size:11px;color:var(--text-2);margin-top:4px">Confere estudos, tratamentos, testemunha e vínculos. Não altera nada — só aponta o que revisar.'+(ig.length?(' <b style="color:var(--ag-warn)">'+ig.length+' '+_nP(ig.length,'aviso','avisos')+'.</b>'):'')+'</div>'+
+    '<div style="font-size:11px;color:var(--text-2);margin-top:4px">Aponta o que revisar em estudos, tratamentos, testemunha e vínculos.'+(ig.length?(' <b style="color:var(--ag-warn)">'+ig.length+' '+_nP(ig.length,'aviso','avisos')+'.</b>'):'')+'</div>'+
     body+
     '<div style="margin-top:12px"><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'integModal\').style.display=\'none\'" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Fechar</button></div>'+
   '</div>';
@@ -22620,7 +22614,7 @@ function openArmazenamento(){
     '<div style="font-size:12px;color:var(--text-2);margin-top:3px">'+img.rubricas.n+' '+_nP(img.rubricas.n,'rubrica','rubricas')+': '+_armMB(img.rubricas.chars)+
       (img.outras.n?(' · '+img.outras.n+' '+_nP(img.outras.n,'outra','outras')+' imagem(ns): '+_armMB(img.outras.chars)):'')+
       (fotosNoEstado?(' · fotos de notas ainda por migrar: '+_armMB(fotosNoEstado)):'')+
-      '<br>Rubricas novas já saem recortadas e reduzidas. As já feitas não são mexidas — assinatura feita não se altera.</div>'+
+      '</div>'+
     '<div style="margin-top:12px;font-weight:700">Banco do aparelho</div><div id="armIdb" style="font-size:12px;color:var(--text-2);margin-top:3px">medindo…</div>'+
     '<div style="margin-top:14px;display:flex;flex-direction:column;gap:7px">'+
       '<button onclick="armLimparCache()" '+(descartChars?'':'disabled ')+'style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Limpar cache descartável ('+_armMB(descartChars)+')</button>'+
@@ -22675,9 +22669,9 @@ function armFotosAntigas(){
     if(b) b.onclick=function(){
       if(!confirm('Apagar '+r.apagaveis.length+' '+_nP(r.apagaveis.length,'fatia','fatias')+' de foto do servidor?\n\nSó saem fotos que já estão salvas NESTE aparelho ou de notas excluídas. Não tem volta no servidor.')) return;
       _armMsg('Apagando…');
-      F.apagar(r.apagaveis).then(function(n){ _armMsg('✓ '+n+' '+_nP(n,'fatia apagada','fatias apagadas')+' do servidor.'); },function(e){ _armMsg('Não consegui apagar: '+esc((e&&e.message)||e)); });
+      F.apagar(r.apagaveis).then(function(n){ _armMsg('✓ '+n+' '+_nP(n,'fatia apagada','fatias apagadas')+' do servidor.'); },function(e){ _armMsg('Não foi possível apagar: '+esc((e&&e.message)||e)); });
     };
-  },function(e){ _armMsg('Não consegui ler o servidor: '+esc((e&&e.message)||e)); });
+  },function(e){ _armMsg('Não foi possível ler o servidor: '+esc((e&&e.message)||e)); });
   }
 var _safetyView=[];
 function safetyRestoreAt(i){
@@ -22709,10 +22703,10 @@ function _showBackups(list){
       '<div style="min-width:0"><div style="font-size:13px;color:var(--text);font-weight:600">'+dt.toLocaleString('pt-BR',(dt.getFullYear()===new Date().getFullYear())?{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' <span style="color:var(--text-2);font-weight:400">· '+esc(s.motivo||'')+'</span></div>'+
       '<div style="font-size:11px;color:var(--text-2)">'+c.quadras+' quadras · '+(c.itens||0)+' itens · '+c.estudos+' estudos · '+c.aplic+' aplic · '+c.aval+' aval</div></div>'+
       '<button onclick="safetyRestoreAt('+i+')" style="flex:none;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer">Restaurar</button></div>';
-  }).join('') : '<div style="color:var(--text-2);font-size:12px;margin-top:8px">Nenhum backup local ainda. São criados automaticamente antes de excluir/importar.</div>';
+  }).join('') : '<div style="color:var(--text-2);font-size:12px;margin-top:8px">Nenhuma cópia ainda. Elas são feitas antes de excluir ou importar.</div>';
   m.innerHTML='<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;max-width:470px;width:100%;padding:16px;box-sizing:border-box;color:var(--text);max-height:85vh;overflow:auto;font:13px system-ui,sans-serif">'+
-    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Backups locais</b><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'bkpModal\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
-    '<div style="font-size:11px;color:var(--text-2);margin-top:4px">Cópias automáticas antes de excluir/importar (só neste aparelho). Incluem as observações; mantenha também os arquivos das fotos salvos no aparelho. Restaurar guarda o estado atual antes — e não restaura se não conseguir guardar. Exporte uma cópia para recuperar em outro aparelho.</div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Cópias de segurança</b><button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\'bkpModal\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
+    '<div style="font-size:11px;color:var(--text-2);margin-top:4px">Feitas neste aparelho ao abrir o app e antes de excluir ou importar. As fotos não entram. Para outro aparelho, use Salvar cópia.</div>'+
     rows+
     '<div style="margin-top:12px"><button onclick="exportData()" style="width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Exportar tudo agora (arquivo)</button></div>'+
   '</div>';
@@ -22777,7 +22771,7 @@ function _libSob(global,src,reserva){
       el.onload=function(){ if(window[global]) ok(window[global]); else senao(); };
       el.onerror=senao; document.head.appendChild(el);
     }
-    function desiste(){ delete _libPromessas[global]; falha(new Error('Não consegui carregar a biblioteca ('+global+'). Confira a conexão e tente de novo.')); }
+    function desiste(){ delete _libPromessas[global]; falha(new Error('Não foi possível carregar a biblioteca ('+global+'). Confira a conexão e tente de novo.')); }
     add(src, reserva ? function(){ add(reserva, desiste); } : desiste);
   });
   return _libPromessas[global];
@@ -22863,7 +22857,7 @@ function importData(ev){
   var local=safetyBackup('antes de importar backup',null,done);
   return (local?Promise.resolve(true):archived).then(function(guardado){
   if(!guardado){
-    alert('Não consegui guardar o estado atual neste aparelho. Exporte uma cópia e libere espaço antes de importar.');
+    alert('Não foi possível guardar o estado atual neste aparelho. Exporte uma cópia e libere espaço antes de importar.');
     ev.target.value='';return;
   }
   var r=new FileReader();
@@ -24341,7 +24335,7 @@ function soloObsHtml(id){
     if(ob.nota) h+='<div class="solo-meta"><span>'+esc(ob.nota)+'</span></div>';
     if(ob.revisadoEm) h+='<div class="solo-meta"><span>Revisado depois do primeiro registro</span></div>';
   }else{
-    h+='<div class="solo-est">Nada registrado. O que for anotado aqui vence o mapa.</div>';
+    h+='<div class="solo-est">Nada registrado.</div>';
   }
   return h+'<div id="soloObsForm" class="solo-form" style="display:none"></div></div>';
 }
@@ -24426,7 +24420,7 @@ function janelaBlocoHtml(qid, sid, av){
     return '<div class="jan-linha">'+
       '<button class="jan-btn" onclick="janelaBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(av.id)+'\')">'+
       'Ambiente desde a aplicação de '+esc(isoToBR(ap.data)||ap.data)+'</button>'+
-      (estado==='erro'?'<span class="jan-erro">não consegui na última tentativa</span>':'')+'</div>';
+      (estado==='erro'?'<span class="jan-erro">falhou na última tentativa</span>':'')+'</div>';
   }
 
   var h='<div class="jan-bloco"><div class="jan-t">Ambiente entre a aplicação de '+
@@ -24512,7 +24506,7 @@ function consultarPos(qid, sid, ap, horas, forcar, cb){
           '&horas='+encodeURIComponent(h);
   proxyFetch(url).then(function(r){ return r.json(); }).then(function(d){
     if(seq!==_posSeq && _posEstado[chave]!=='buscando') return;
-    if(!d || d.error){ _posEstado[chave]='erro'; cb({erro:(d&&d.error)||'Não consegui ler a chuva depois da aplicação.'}); return; }
+    if(!d || d.error){ _posEstado[chave]='erro'; cb({erro:(d&&d.error)||'Não foi possível ler a chuva depois da aplicação.'}); return; }
     _posEstado[chave]=null;
     var p={
       data:ap.data, hora:(ap.hora||null), horas:d.horas,
@@ -24531,7 +24525,7 @@ function consultarPos(qid, sid, ap, horas, forcar, cb){
     cb(p);
   }).catch(function(){
     _posEstado[chave]='erro';
-    cb({erro:'Não consegui falar com o servidor de clima.'});
+    cb({erro:'Servidor de clima sem resposta.'});
   });
 }
 
@@ -24579,7 +24573,7 @@ function posBlocoHtml(qid, sid, ap){
     return '<div class="jan-linha">'+
       (_temEst?('<button class="jan-btn" onclick="posBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\')">'+
       'Choveu depois? (48 h)</button>'):'')+_pluvBtn+
-      (estado==='erro'?'<span class="jan-erro">não consegui na última tentativa</span>':'')+'</div>';
+      (estado==='erro'?'<span class="jan-erro">falhou na última tentativa</span>':'')+'</div>';
   }
 
   var lavou=(p.chuvaMm!=null && p.choveu && p.primeiraChuvaHoras!=null && p.primeiraChuvaHoras<=6);
@@ -25685,7 +25679,7 @@ function _agrofitCarregar(cb){
   }).catch(function(e){
     _agrofitCarregando=false;
     /* Sem rede e sem cache: dizer isso é melhor que um campo que não responde. */
-    _agrofitErro='Não consegui abrir o catálogo ('+(e&&e.message||'erro')+'). '+
+    _agrofitErro='Não foi possível abrir o catálogo ('+(e&&e.message||'erro')+'). '+
                  'Ele é baixado uma vez e depois funciona offline.';
     _agrofitPintaLista();
   });
@@ -26887,7 +26881,7 @@ function consultarJanela(qid, sid, av, forcar, cb){
           '&de='+encodeURIComponent(ap.data)+'&ate='+encodeURIComponent(av.data);
   proxyFetch(url).then(function(r){ return r.json(); }).then(function(d){
     if(seq!==_janelaSeq && _janelaEstado[chave]!=='buscando') return;
-    if(!d || d.error){ _janelaEstado[chave]='erro'; cb({erro:(d&&d.error)||'Não consegui montar a janela.'}); return; }
+    if(!d || d.error){ _janelaEstado[chave]='erro'; cb({erro:(d&&d.error)||'Não foi possível montar a janela.'}); return; }
     _janelaEstado[chave]=null;
     var j={
       de:ap.data, ate:av.data, aplicacao:ap.id,
@@ -26910,7 +26904,7 @@ function consultarJanela(qid, sid, av, forcar, cb){
     cb(j);
   }).catch(function(){
     _janelaEstado[chave]='erro';
-    cb({erro:'Não consegui falar com o servidor de clima.'});
+    cb({erro:'Servidor de clima sem resposta.'});
   });
 }
 
@@ -27004,7 +26998,7 @@ function soloAnaliseHtml(id){
         '<button class="solo-rf" onclick="soloNovaAnalise(\''+esc(id)+'\')">+ Lançar</button></div>';
 
   if(!lista.length){
-    h+='<div class="solo-est">Nenhuma análise lançada. É ela — e não o mapa — que embasa recomendação de adubação.</div>';
+    h+='<div class="solo-est">Nenhuma análise de solo lançada.</div>';
     return h+'<div id="soloAnForm" class="solo-form" style="display:none"></div></div>';
   }
 
@@ -27244,7 +27238,7 @@ function soloPacoteValidar(obj){
 }
 function soloPacoteCarregar(texto){
   var obj;
-  try{ obj=JSON.parse(texto); }catch(e){ return 'Não consegui ler o arquivo como JSON: '+(e&&e.message||e); }
+  try{ obj=JSON.parse(texto); }catch(e){ return 'Não foi possível ler o arquivo como JSON: '+(e&&e.message||e); }
   var erro=soloPacoteValidar(obj);
   if(erro) return erro;
   _soloPacote=obj;
@@ -27489,7 +27483,7 @@ function soloPacoteDoArquivo(input){
   var f=input&&input.files&&input.files[0]; if(!f) return;
   var fr=new FileReader();
   fr.onload=function(){ _soloPacoteAplica(String(fr.result||'')); };
-  fr.onerror=function(){ alert('Não consegui ler o arquivo.'); };
+  fr.onerror=function(){ alert('Não foi possível ler o arquivo.'); };
   fr.readAsText(f);
 }
 function soloPacoteDoTexto(){ _soloPacoteAplica(_soloVal('soloPacTexto')); }
@@ -27564,7 +27558,7 @@ function _msgRede(err, oque){
   var m=String((err&&err.message)||err||'');
   var semRede=(typeof navigator!=='undefined'&&navigator.onLine===false);
   if(semRede || /failed to fetch|networkerror|load failed|network request failed|err_internet|err_network/i.test(m))
-    return (semRede?'Sem internet':'Não consegui falar com o servidor')+(oque?(' — '+oque):'')+'. '+(semRede?'Tente de novo quando houver sinal.':'Confira a internet e tente de novo em instantes.');
+    return (semRede?'Sem internet':'Servidor sem resposta')+(oque?(' — '+oque):'')+'. '+(semRede?'Tente de novo quando houver sinal.':'Confira a internet e tente de novo em instantes.');
   return m||'Não foi possível concluir.';
 }
 window._msgRede=_msgRede;
@@ -27615,7 +27609,7 @@ function soloCarregarMapa(silencioso){
       var bu=URL.createObjectURL(blob), img=new Image();
       img.onerror=function(){
         try{ URL.revokeObjectURL(bu); }catch(er){}
-        _soloMapaFalhou('não consegui ler a imagem do mapa.',seq);
+        _soloMapaFalhou('a imagem do mapa não abriu.',seq);
       };
       img.onload=function(){
         if(seq!==_soloMapaSeq||!_soloMapaLigada){ try{ URL.revokeObjectURL(bu); }catch(er){} return; }

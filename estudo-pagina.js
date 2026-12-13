@@ -75,7 +75,7 @@ function groupedChart(s,rows,metric){
  function whyMissing(t,av,r){
   if(t.testemunha)return 'Testemunha de referência';
   if(!r)return 'Sem valor registrado para este tratamento nesta avaliação';
-  if(r.eficacia==='previa')return 'Leitura antes da 1ª aplicação (prévia): é a base da comparação, sem eficácia';
+  if(r.eficacia==='previa')return 'Leitura prévia: base de comparação, sem eficácia';
   var ref=rows.find(function(x){return x.avaliacao===av.avaliacao&&x.testemunha;});
   if(ganho)return ref?'Diferença indisponível: testemunha igual a zero':'Diferença indisponível: sem testemunha com valor nesta avaliação';
   if(!ref)return 'Abbott indisponível: sem testemunha com valor nesta avaliação';
@@ -108,7 +108,7 @@ function groupedChart(s,rows,metric){
  });
  svg+='</svg>';
  var ns=rows.map(function(r){return r.n;}),minN=Math.min(...ns),maxN=Math.max(...ns),faixas=/^Faixas/i.test(s.desenho||'');
- return '<figure class="ep-grouped"><div class="ep-legend ep-date-legend">'+evs.map(function(av,i){return '<span><i style="background:'+fill(i)+'"></i>'+e(label(av))+'</span>';}).join('')+'</div><div class="ep-group-scroll" tabindex="0" role="region" aria-label="'+e(title)+'; role para os lados para ver todos os tratamentos">'+svg+'</div><output class="ep-bar-detail" aria-live="polite">Toque em uma barra para ver os detalhes. Deslize o gráfico para os lados.</output><figcaption>'+(control?(ganho?'Medida, não dano: cada barra é quanto o tratamento ficou acima (+) ou abaixo (−) da testemunha da mesma avaliação. ':'Controle calculado com a testemunha da mesma avaliação. '):'Resultados registrados por tratamento em cada avaliação. ')+(minN===maxN?'n = '+minN:'n = '+minN+' a '+maxN)+' por resultado. '+(faixas?'Uma faixa por tratamento: n indica os trechos avaliados (subamostras). Cada barra mostra a média dos trechos disponíveis, não repetições independentes.':maxN===1?'Uma repetição: cada barra mostra o resultado individual.':'Com uma repetição, mostra o valor individual; com duas ou mais, a média dos valores disponíveis.')+' Figura descritiva, sem teste de médias. Ausências não são representadas como zero.'+(control?' Ref. = testemunha. — = sem correção válida.':'')+'</figcaption></figure>';
+ return '<figure class="ep-grouped"><div class="ep-legend ep-date-legend">'+evs.map(function(av,i){return '<span><i style="background:'+fill(i)+'"></i>'+e(label(av))+'</span>';}).join('')+'</div><div class="ep-group-scroll" tabindex="0" role="region" aria-label="'+e(title)+'; role para os lados para ver todos os tratamentos">'+svg+'</div><output class="ep-bar-detail" aria-live="polite">Toque em uma barra para ver os detalhes. Deslize o gráfico para os lados.</output><figcaption>'+(control?(ganho?'Cada barra é a diferença para a testemunha da mesma avaliação. ':'Controle calculado com a testemunha da mesma avaliação. '):'Resultado por tratamento em cada avaliação. ')+(minN===maxN?'n = '+minN:'n = '+minN+' a '+maxN)+' por resultado. '+(faixas?'Uma faixa por tratamento: n indica os trechos avaliados (subamostras). Cada barra mostra a média dos trechos disponíveis, não repetições independentes.':maxN===1?'Uma repetição: cada barra mostra o resultado individual.':'Cada barra é a média dos valores disponíveis.')+' Figura descritiva, sem teste de médias.'+(control?' Ref. = testemunha. — = sem correção válida.':'')+'</figcaption></figure>';
 }
 function comparison(s,rows){
  var gs=[];rows.forEach(function(r){var key=signature(r);if(!gs.some(function(g){return g.key===key;}))gs.push({key:key,r:r});});
@@ -123,7 +123,7 @@ function ranking(rows){
  rs.sort(function(a,b){return dir*(a.media-b.media)||String(a.tratamento).localeCompare(String(b.tratamento));});
  if(!rs.length)return empty('Nenhum valor nesta avaliação.');
  var max=Math.max(1,...rs.map(function(r){return Math.abs(r.media);})),last=null,rank=0;
- return '<ol class="ep-ranking">'+rs.map(function(r,i){if(last!==r.media)rank=i+1;last=r.media;var t=tr(state.s,r.tratamento);return '<li><span class="ep-rank">'+rank+'</span><div class="ep-rank-main"><div><b>'+e(t.id)+' · '+e(t.produto)+'</b><strong>'+num(r.media,2)+' '+e(unit(r))+'</strong></div><div class="ep-track"><span style="width:'+Math.max(0,Math.abs(r.media)/max*100)+'%;background:'+color(state.s,r.tratamento)+'"></span></div><small>'+e(t.dose||'Dose não informada')+' · n = '+r.n+' · DP '+num(r.dp,2)+(r.testemunha?' · Testemunha':r.controle==null?'':' · Controle '+num(r.controle,1)+'%')+'</small></div></li>';}).join('')+'</ol><p class="con-note">Ordem descritiva das médias: '+(dir===1?'menor':'maior')+' valor primeiro. Não representa diferença estatística. Barras mostram a magnitude; o valor mantém o sinal. Empates recebem a mesma posição.'+(/^Faixas/i.test(state.s.desenho||'')?' Uma faixa por tratamento: n indica subamostras; DP descreve a variação entre os trechos.':'')+'</p>';
+ return '<ol class="ep-ranking">'+rs.map(function(r,i){if(last!==r.media)rank=i+1;last=r.media;var t=tr(state.s,r.tratamento);return '<li><span class="ep-rank">'+rank+'</span><div class="ep-rank-main"><div><b>'+e(t.id)+' · '+e(t.produto)+'</b><strong>'+num(r.media,2)+' '+e(unit(r))+'</strong></div><div class="ep-track"><span style="width:'+Math.max(0,Math.abs(r.media)/max*100)+'%;background:'+color(state.s,r.tratamento)+'"></span></div><small>'+e(t.dose||'Dose não informada')+' · n = '+r.n+' · DP '+num(r.dp,2)+(r.testemunha?' · Testemunha':r.controle==null?'':' · Controle '+num(r.controle,1)+'%')+'</small></div></li>';}).join('')+'</ol><p class="con-note">Médias com o '+(dir===1?'menor':'maior')+' valor primeiro. A ordem não indica diferença estatística.'+(/^Faixas/i.test(state.s.desenho||'')?' Uma faixa por tratamento: n indica subamostras; DP descreve a variação entre os trechos.':'')+'</p>';
 }
 function referenceControl(){
  if(state.barMetric!=='controle')return '';
@@ -163,7 +163,7 @@ function charts(){
 }
 function rawTable(st,s){
  var rows=[];arr(st.avaliacoes).forEach(function(av,ai){if(state&&state.rawAv&&av.id!==state.rawAv)return;s.tratamentos.forEach(function(t){for(var rep=1;rep<=Math.max(1,parseInt(st.numRepeticoes,10)||1);rep++){arr(av.variaveis).forEach(function(v){var row={key:t.id+'R'+rep,tratId:t.id,rep:rep};var value=typeof w._avNota==='function'?w._avNota(av,row,v):((av.notas||{})[row.key]||{})[v];var val=C.numero(value);rows.push([e(date(av.data))+'<small>'+e(av.hora||'')+' · '+e(av.id||'av-'+ai)+'</small>',e(t.id)+' · '+e(t.produto),'R'+rep,e(v),val===null?'—':num(val)]);});}});});
- return (state&&state.rawAv?'<button class="con-btn" data-ep-source="">Mostrar todas as avaliações</button>':'')+(rows.length?table(['Avaliação','Tratamento','Repetição','Variável','Valor registrado'],rows)+ '<p class="con-note">— = sem valor numérico registrado; zero é uma observação válida. Valores exibidos na escala registrada, antes de transformações estatísticas.</p>':empty('Nenhuma avaliação cadastrada.'));
+ return (state&&state.rawAv?'<button class="con-btn" data-ep-source="">Mostrar todas as avaliações</button>':'')+(rows.length?table(['Avaliação','Tratamento','Repetição','Variável','Valor registrado'],rows)+ '<p class="con-note">— = sem valor. Valores na escala em que foram anotados.</p>':empty('Nenhuma avaliação cadastrada.'));
 }
 function storedStats(st,s){
  var snap=st.estatisticaFinal;if(!snap)return '';
@@ -220,7 +220,7 @@ function analyses(st,s){
  if(!s.finalizado&&typeof w._bioestatEnsureStudy==='function')setTimeout(function(){if(state&&state.s.key===s.key)w._bioestatEnsureStudy(s.qid,s.sid);},0);
  if(!a)return empty(s.finalizado?'Este fechamento antigo não preservou o relatório avançado. A estatística disponível continua na seção Resultados.':'Motor estatístico indisponível nesta versão.');
  a=protectedReport(a,st,s);
- html+='<p class="con-note">'+(s.finalizado?'Relatórios preservados no fechamento de '+date(a.geradoEm.slice(0,10))+'.':'Resultados atualizados conforme cada análise termina.')+' Uma repetição mantém o resultado e Abbott quando aplicável; comparações estatísticas dependem do delineamento e dos dados.</p>';
+ html+='<p class="con-note">'+(s.finalizado?'Relatórios preservados no fechamento de '+date(a.geradoEm.slice(0,10))+'.':'Cada resultado aparece quando a análise termina.')+'</p>';
  var count={calculado:0,pendente:0,erro:0};arr(a.jobs).forEach(function(j){var r=a.results[j.jobKey];count[!r?'pendente':r.ok===true?'calculado':'erro']++;});
  html+='<div class="ep-analysis-counts" role="status">'+count.calculado+(count.calculado===1?' calculado':' calculados')+' · '+count.pendente+(count.pendente===1?' pendente':' pendentes')+' · '+count.erro+' com erro · '+arr(a.indisponiveis).length+' sem comparação</div>';
  if(!s.finalizado&&count.erro&&!count.pendente)html+='<button class="con-btn" data-ep-action="retry">Tentar os cálculos novamente</button>';
@@ -229,7 +229,7 @@ function analyses(st,s){
   var r=a.results[j.jobKey], status=!r?'Pendente':r.ok===true?'Calculado':'Erro de cálculo', title=(j.modo==='forense'?'Triagem forense':j.modo==='tempo'?'Sobrevivência no tempo':'Estatística')+' · '+j.variavel+(j.date?' · '+date(j.date):'');
   html+='<article class="ep-analysis-card"><h4>'+e(title)+'</h4><p class="ep-analysis-status">'+status+'</p>';
   if(j.avId)html+='<button class="con-btn" data-ep-source="'+e(j.avId)+'">Ver repetições desta avaliação</button>';
-  if(!r)html+='<p>'+(s.finalizado?'Não estava calculado no fechamento.':'Use Iniciar cálculos estatísticos para análises. A triagem forense inicia automaticamente.')+'</p>';
+  if(!r)html+='<p>'+(s.finalizado?'Não estava calculado no fechamento.':'Toque em Iniciar cálculos estatísticos.')+'</p>';
   else if(r.ok!==true)html+='<p>'+e(r.erro||'O motor não retornou um relatório válido.')+'</p>';
   else{
    if(j.modo==='forense'){
@@ -252,7 +252,7 @@ function localForensics(st,s){
  arr(globalFindings).forEach(function(f){out.push({title:'Condução do estudo',f:f});});
  if(typeof w._forenseAchados==='function')arr(st.avaliacoes).concat(arr(st.aplicacoes)).forEach(function(av){arr(w._forenseAchados(av)).forEach(function(f){out.push({title:date(av.data),avId:arr(st.avaliacoes).includes(av)?av.id:null,f:f});});});
  out=protectedReport(out,st,s);
- return '<p>Conferências dos registros de campo. A triagem estatística aparece junto de cada análise acima. Os sinais pedem revisão e não comprovam fraude.</p>'+(out.length?out.map(function(x){return '<article class="ep-analysis-card"><h4>'+e(x.title)+'</h4><p>'+e(x.f.texto)+'</p>'+(x.avId?'<button class="con-btn" data-ep-source="'+e(x.avId)+'">Conferir valores desta avaliação</button>':'')+'</article>';}).join(''):empty('Nenhum alerta nas verificações locais disponíveis. Isso não indica que todos os testes forenses foram executados.'));
+ return '<p>Conferência dos registros de campo. Um sinal pede revisão; não prova erro.</p>'+(out.length?out.map(function(x){return '<article class="ep-analysis-card"><h4>'+e(x.title)+'</h4><p>'+e(x.f.texto)+'</p>'+(x.avId?'<button class="con-btn" data-ep-source="'+e(x.avId)+'">Conferir valores desta avaliação</button>':'')+'</article>';}).join(''):empty('Nenhum alerta nas verificações locais disponíveis. Isso não indica que todos os testes forenses foram executados.'));
 }
 /* Visitas de BBCH da QUADRA (acompanhamento da cultura) dentro do período do
    ensaio: do início (1ª aplicação, ou o início previsto) até o último evento, ou
@@ -327,7 +327,7 @@ function destaques(st,s,reps){
    /* Se o extremo for a própria testemunha, a fila diz isso em vez de chamar
       "melhor tratamento" o que não recebeu tratamento nenhum. */
    h+=destaque(e(melhor.tratamento),t.testemunha?'Menor valor: a testemunha':'Melhor tratamento',
-     (t.produto||'')+' · '+num(melhor.media)+' '+unit(melhor)+' · '+quando+' · extremo pelo sentido declarado, não teste');
+     (t.produto||'')+' · '+num(melhor.media)+' '+unit(melhor)+' · '+quando+' · sem teste estatístico');
   }
  }
  var avs=arr(st.avaliacoes);
@@ -379,7 +379,7 @@ function render(s,parts){
     baixá-lo sem pedir. Por isso também não há dois botões — em tela larga o
     de Gráficos some, aqui ele nem existe. */
  if(larga)h+=section('campo','Ver no campo','<div class="ep-campo-grid"><div id="ep-campo3d" class="ep-campo-host" aria-live="polite"><p class="con-empty">Montando a vista do campo…</p></div>'+croqui(st,s,reps)+'</div>');
- h+=section('fotos','Gráficos, slides e fotos','<p>Configure os gráficos e baixe as figuras e os slides deste estudo. As fotos das parcelas ficam na galeria exclusiva deste aparelho.</p><button type="button" class="con-btn" data-ep-action="charts">Gráficos e slides</button> <button type="button" class="con-btn" data-ep-action="report">Relatório completo e R</button> <button type="button" class="con-btn" data-ep-action="photos">Abrir galeria local e montar slides</button>');
+ h+=section('fotos','Gráficos, slides e fotos','<p>As fotos das parcelas ficam na galeria deste aparelho.</p><button type="button" class="con-btn" data-ep-action="charts">Gráficos e slides</button> <button type="button" class="con-btn" data-ep-action="report">Relatório completo e R</button> <button type="button" class="con-btn" data-ep-action="photos">Abrir galeria local e montar slides</button>');
  h+=section('graficos','Resultados em perspectiva','<div id="ep-charts-body">'+charts()+'</div>');
  var facts=fact('Início',inicioTexto(st,s))+fact('Delineamento',s.desenho)+fact('Método de aplicação',s.metodo)+fact('Cultivar',st.variedade||st.cultivar||p.cultivar)+fact('Aplicações previstas',st.numAplicacoes)+fact('Intervalo entre aplicações (dias)',st.intervaloDias)+fact('Parcela',medida(p.tamanhoParcela))+fact('Volume de calda',p.volumeCalda||p.volumeCaldaLHa&&p.volumeCaldaLHa+' L/ha'||(typeof w.volumeCaldaDoEstudo==='function'?w.volumeCaldaDoEstudo(st):''))+fact('Protocolo de origem',st.protocoloOrigem&&st.protocoloOrigem.nome);
  h+=section('protocolo','Protocolo e tratamentos',(st.descricao?'<p class="ep-description">'+e(st.descricao)+'</p>':'')+'<dl class="ep-facts">'+facts+'</dl>'+table(['Tratamento','Produto','Dose','Método','Referência'],s.tratamentos.map(function(t){var o=arr(st.tratamentos).filter(function(x){return x&&x.id===t.id;})[0];var ref=o&&typeof w.papelControleRotulo==='function'?w.papelControleRotulo(o):'';return [e(t.id),e(t.produto),e(t.dose||'Não informada'),e(t.metodo),ref?e(ref):t.testemunha?'Testemunha':'—'];})));
@@ -442,7 +442,7 @@ function render(s,parts){
     var css=document.createElement('link');css.rel='stylesheet';css.href='campo-3d.css?v=11';
     css.dataset.ag='campo-3d';document.head.appendChild(css);
    }
-   var js=document.createElement('script');js.src='campo-3d.js?v=18';
+   var js=document.createElement('script');js.src='campo-3d.js?v=19';
    js.onload=function(){w.abrirCampo3D?ok():falha(Error('O módulo carregou sem registrar a vista.'));};
    js.onerror=function(){campoCarregando=null;falha(Error('Não foi possível carregar a vista do campo. Sem conexão, ela só abre depois de ter sido aberta uma vez neste aparelho.'));};
    document.head.appendChild(js);

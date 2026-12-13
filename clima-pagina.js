@@ -274,8 +274,7 @@ function janela(){
       :vazio('Nenhuma hora das próximas 48 h atende aos limites.'))+
     '<p class="cp-fonte">Limites genéricos de recomendação: vento ≤ '+LIMITES.ventoMax+' km/h · UR entre '+LIMITES.urMin+' e '+LIMITES.urMax+
     ' % · temperatura entre '+LIMITES.tempMin+' e '+LIMITES.tempMax+' °C · sem chuva na hora. '+
-    'Esta é uma leitura da PREVISÃO, hora a hora. A janela declarada de um protocolo vive no estudo e vence estes limites; '+
-    'quem confere o declarado contra o ocorrido é a ficha do estudo, não esta página.</p></section>'+
+    'Leitura da previsão; a janela do protocolo, quando declarada, vale mais.</p></section>'+
     '<section class="cp-card"><h3>Hora a hora · 48 h</h3>'+rolar('<table class="cp-tab cp-horas"><thead><tr><th scope="col">Quando</th>'+
     '<th scope="col">Temp.</th><th scope="col">UR</th><th scope="col">Vento</th><th scope="col">Chuva</th><th scope="col">Situação</th></tr></thead><tbody>'+linhasH+'</tbody></table>')+'</section>';
 }
@@ -336,7 +335,7 @@ function abrir(op){
     try{ estado.estacao=(typeof w._climaStationForCoord==='function'&&estado.estacoes.length)?w._climaStationForCoord(ll):null; }catch(err){}
     if(!estado.agora)estado.erro='Sem conexão para o clima agora. A previsão e o histórico precisam de internet.';
     pintar();
-  }).catch(function(){ if(estado){estado.erro='Sem conexão para o clima agora. A previsão e o histórico precisam de internet; a janela de aplicação volta quando houver sinal.';pintar();} });
+  }).catch(function(){ if(estado){estado.erro='Clima indisponível sem internet.';pintar();} });
 }
 function fechar(){ var ov=d.getElementById('climaPaginaOvl'); if(ov)ov.hidden=true; estado=null; }
 

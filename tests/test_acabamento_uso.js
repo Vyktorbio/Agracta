@@ -43,7 +43,7 @@ ok(/'ainda não calculada'/.test(app), '"Não calculado no fechamento" vira "ain
 ok(/Recebido em '\+\s*esc\(isoToBR\(l\.recebidoEm\)/.test(app) && /validade '\+\(isoToBR\(l\.validade\)/.test(app), 'lote: datas em dd/mm/aaaa');
 ok(/APL registrada para a data ' \+ \(isoToBR\(ap\.data\)/.test(app), 'trilha nova da aplicação com data em BR');
 ok(/toque em Mapa \(barra de baixo\) → Editar quadras/.test(app) && !/toque em ☰ Menu → Editar quadras/.test(app), 'aviso de local criado aponta para Mapa (barra de baixo)');
-ok(/Não cria variáveis sozinho/.test(app), 'Tipo de estudo não promete o que não faz');
+ok(/Põe primeiro as variáveis desse tipo/.test(app), 'Tipo de estudo não promete o que não faz');
 
 console.log('\nResultados e dossiê');
 const integ = src('integracoes.js');

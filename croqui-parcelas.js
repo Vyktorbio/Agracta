@@ -47,7 +47,7 @@ function source(st,av,grid){
 }
 function layout(st){
  const pos=w.croquiPos(st);
- if(!pos)return {parcelas:[],problemas:['Posicione o croqui no mapa para ver a disposição física das parcelas.']};
+ if(!pos)return {parcelas:[],problemas:['Posicione o croqui no mapa para ver a disposição no campo.']};
  // As rotinas legadas normalizam o estudo. Só uma cópia entra na consulta.
  const copy=JSON.parse(JSON.stringify(st)),g=w.croquiGrade(copy,pos);
  const rows=w._avRowsForStudy(copy,false),seen=new Set();
@@ -167,7 +167,7 @@ function rowList(st,g){
   h+='<div class="pc-bloco"><span class="pc-bloco-rot">Bloco '+e(b.label)+(doModelo?'<small>em ordem T1→T'+b.rows.length+': bloco de identificação do modelo de randomização da casa</small>':emOrdem?'<small>em ordem T1→T'+b.rows.length+': confira se é o planejado</small>':'')+'</span>'+
    '<div class="pc-list">'+b.rows.map(r=>'<button type="button" data-pc-pick="'+e(r.key)+'" aria-label="'+e('Parcela '+(r.campo||r.label)+' · '+r.tratId+' · bloco '+b.label)+'"><b>'+e(r.campo||r.label)+'</b><small>'+e(r.tratId)+'</small></button>').join('')+'</div></div>';
  });
- return h+'<p class="pc-hint">Esquema sem escala'+(sorteado?', na ordem do sorteio de cada bloco':' — estudo sem randomização: ordem do cadastro')+'. Posicione o croqui no mapa para ver a disposição real.</p></div>';
+ return h+'<p class="pc-hint">Esquema sem escala'+(sorteado?', na ordem do sorteio de cada bloco':', na ordem do cadastro')+'.</p></div>';
 }
 function rowFor(st,key){return w._avRowsForStudy(JSON.parse(JSON.stringify(st)),false).find(r=>r.key===key);}
 function detail(st){

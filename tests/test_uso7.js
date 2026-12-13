@@ -40,7 +40,7 @@ let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};
   const med=new Function('return '+pr.match(/const _MEDIDAS = (\/[^\n]+\/i);/)[1])();
   ok(med.test('Percevejos/pano (nº)')&&med.test('Pulgões/planta')&&med.test('Plantas com dano (%)'),'contagem é medida');
   ok(!med.test('Mancha angular')&&!med.test('Ferrugem asiática'),'alvo de doença continua virando Severidade');
-  ok(/const USUF = PCT_VAR \? " \(%\)" : "";/.test(pr)&&!/eixoSev:`\$\{MED\.pt\} \(%\)`/.test(pr),'eixo só leva (%) quando a variável é %');
+  ok(/const USUF = \(PCT_VAR && /.test(pr)&&!/eixoSev:`\$\{MED\.pt\} \(%\)`/.test(pr),'eixo só leva (%) quando a variável é %');
   const ctx={};vm.createContext(ctx);
   vm.runInContext(fn(pr,'passoEixo')+';this.p=passoEixo;',ctx);
   ok(ctx.p(84)===10&&ctx.p(43)===5&&ctx.p(100)===10&&ctx.p(6)===1&&ctx.p(132)===20,'passo redondo');
