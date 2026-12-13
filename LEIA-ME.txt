@@ -1,3 +1,19 @@
+AGRACTA — PROCURAR MAIS FALHAS: DADO ASSINADO, LABORATORIO, TEXTOS (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Dado assinado protegido: tirar um tratamento com notas numa avaliacao assinada, ou reduzir as repeticoes com notas acima da nova R, e recusado ("reabra a avaliacao"). Antes apagava ou escondia notas assinadas sem rastro. Sem assinatura, pede confirmacao.
+- Randomizacao: com o estudo ja em execucao, nao liga nem desliga (mudaria o croqui das parcelas ja lancadas). Antes so desligar era barrado.
+- Verificacao de integridade: acusa avaliacao assinada que mudou depois da assinatura e parcela lancada numa repeticao acima das R do estudo.
+- Placa in vitro: o ranking generico do diametro nao repete o da placa; a dose mostra o produto quando o estudo tem mais de um. Ranking de "ganho" na ordem certa.
+- Inimigo natural com testemunha acima do limite: o dossie marca "leitura invalida" no destaque e no ranking, em vez de mostrar a eficacia.
+- Laboratorio sem "Cultura nao informada": cartao, titulo e dossie mostram o tipo do laboratorio e o alvo. Agenda de laboratorio sem a cultura; Hoje fala em pote/placa ("comeca pelo T1 rep. 1").
+- Desvio repetido (mesma descricao e data) e recusado.
+- Finalizacao: as notas da estatistica viram uma linha por situacao, no lugar de uma lista de 40 itens.
+- Recuperacao de avaliacoes: cada linha mostra o codigo do estudo; tres leituras do mesmo laboratorio no mesmo dia nao se distinguiam.
+
+VERIFICADO
+- No navegador (celular): placa de fitopatologia, desvio, agenda e Hoje de laboratorio, calculadora (estudo importado), remover tratamento e reduzir repeticoes com avaliacao assinada, dossie do inimigo natural, integridade com avaliacao adulterada (restaurada depois), recuperacao de avaliacoes, copia de seguranca exportada. Suite completa.
+
 AGRACTA — USAR O QUE AINDA NAO TINHA SIDO USADO (CANDIDATA)     13/12/2026
 
 O QUE MUDOU

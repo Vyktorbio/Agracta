@@ -66,4 +66,12 @@ ok(/function _nemRenderDepois\(\)\{ setTimeout\(_nemRender,0\); \}/.test(A), 'fi
 ok(/function _avTipoLeitura\(tipo\)/.test(A) && /onchange="_avTipoLeitura\(this\.value\)"/.test(A), 'leitura de colheita troca as colunas herdadas');
 ok(/else if\(a\.tipo==='numero'\) presets=\[\];/.test(A), 'medida livre sem atalhos de %');
 ok(/cols\.nome!=null && cols\.nome!==cols\.produto && \/\^\\d\+\$\/\.test\(v1\)/.test(A), 'importação: nº puro na coluna Tratamentos com produto noutra coluna');
+console.log('\nUso 13: guardas de dados assinados, integridade, desvio, recuperação');
+ok(/Este desvio já está registrado com a mesma data\./.test(A), 'desvio repetido (mesma descrição e data) é recusado');
+ok(/a randomização agora mudaria o croqui/.test(A), 'randomização não liga nem desliga com execução');
+ok(/a assinatura não confere/.test(A) && /AssinaturaCore\.conteudoAvaliacao\(a\)/.test(A), 'integridade confere a assinatura das avaliações');
+ok(/em repetição acima das .{0,12} do estudo — fora de todas as contas/.test(A), 'integridade acusa parcela acima das R');
+ok(/codigo:\(study&&\(study\.codigo\|\|study\.nome\)\)\|\|''/.test(A), 'recuperação de avaliações grava o código do estudo');
+ok(/function _notasFinalizacao\(/.test(A), 'notas da finalização agrupadas');
+ok(/function leituraInvalida\(/.test(fs.readFileSync('estudo-pagina.js', 'utf8')), 'dossiê marca leitura inválida');
 console.log('\n' + n + ' verificações ok');
