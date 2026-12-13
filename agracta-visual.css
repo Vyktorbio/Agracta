@@ -123,6 +123,12 @@
 html body :is(.ag-item-type,.sd-meta-lbl,.jan-t,.av-conc-t,.today-sum-l,.today-section-title,.nem-est-sit,.bio-fast-top>span,.agc-det-dia,.cp-tab thead th,.info-l,.se-field label,.fen-title,.ag-group-title,.ag-title,.today-card-badge){
   text-transform:none!important;letter-spacing:0!important}
 html body :is(.today-sum-l,.agc-det-dia,.sd-meta-lbl,.ag-item-type,.alvo-cab,.alvo-g,.nem-est-sit,.nem-tab th,.study-plan-grid span,.cp-tab thead th)::first-letter{text-transform:uppercase}
+/* Os mesmos rótulos nas janelas que o app.js estiliza por conta própria
+   (formulários, medição, banco de itens, croqui, ficha da avaliação). */
+html body :is(.auth-l,.av-ficha-k,.av-sub-f label,.calc-lab,.calc-met,.calc-mixh,.calc-t th,.croqui-eu-pe,.croqui-nums label,.croqui-title,
+  .delpwd-lab,.it-agf-selh b,.it-f label,.it-tag,.measure-kpi span,.measure-title,.panel-sobs){text-transform:none!important;letter-spacing:0!important}
+html body :is(.auth-l,.av-ficha-k,.av-sub-f label,.calc-lab,.calc-met,.calc-mixh,.calc-t th,.croqui-eu-pe,.croqui-nums label,.croqui-title,
+  .delpwd-lab,.it-agf-selh b,.it-f label,.it-tag,.measure-title,.panel-sobs)::first-letter{text-transform:uppercase}
 /* Siglas dos dias (SEG, TER) seguem em maiúsculas, mas sem espaçamento. */
 html body .hj-sigla{letter-spacing:0!important}
 
@@ -209,3 +215,22 @@ html body .con-acoes .con-mais{flex:0 0 auto!important;position:relative!importa
 html body .con-acoes .con-mais>summary{list-style:none!important;cursor:pointer!important;min-height:40px!important;min-width:40px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:1px solid var(--border,#e0e8e2)!important;border-radius:10px!important;font-size:18px!important;line-height:1!important;background:var(--surface,#fff)!important;color:var(--text-2,#486053)!important}
 html body .con-acoes .con-mais>summary::-webkit-details-marker{display:none}
 html body .con-acoes .con-mais[open]>.con-btn{position:absolute!important;right:0!important;bottom:calc(100% + 6px)!important;z-index:5!important;white-space:nowrap!important;min-width:max-content!important;flex:none!important;box-shadow:0 6px 18px rgba(0,0,0,.15)!important;background:var(--surface,#fff)!important}
+
+/* Seções recolhíveis: o triângulo do navegador (▶/▼) virava um enfeite de outro
+   sistema no menu e nos filtros. Uma seta discreta, à direita, igual em todas. */
+html body :is(.ag-menu-details,.con-filtro-caixa,.con-shell details:not(.con-mais))>summary{
+  list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+html body :is(.ag-menu-details,.con-filtro-caixa,.con-shell details:not(.con-mais))>summary::-webkit-details-marker{display:none}
+html body :is(.ag-menu-details,.con-filtro-caixa,.con-shell details:not(.con-mais))>summary::after{
+  content:'';flex:none;width:7px;height:7px;margin:0 6px 3px 0;border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:rotate(45deg);opacity:.5;transition:transform .15s}
+html body :is(.ag-menu-details,.con-filtro-caixa,.con-shell details:not(.con-mais))[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}
+html body .con-filtro-caixa>summary b{margin-right:auto}
+
+/* Botão de escolher arquivo: o do navegador ("Escolher arquivo") vinha cinza,
+   de outro sistema, no meio dos campos do app. */
+html body input[type=file]::file-selector-button{border:1px solid var(--gp-line,#d6d8dc);border-radius:10px;background:var(--gp-s3,#eeeef0);
+  color:var(--gp-text,inherit);font:600 13px var(--ag-font,system-ui);padding:8px 12px;margin-right:10px;cursor:pointer}
+/* Título das janelas de formulário (nota de campo e afins): era um rótulo
+   cinza de 11 px no lugar do título. */
+html body .edit-panel>.edit-title,html body .edit-panel .edit-head .edit-title{font:600 17px/1.25 var(--fonte-app,var(--ag-font,system-ui))!important;color:var(--gp-text)!important;letter-spacing:0!important;text-transform:none!important}

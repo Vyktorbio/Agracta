@@ -330,7 +330,7 @@ function acompHtml(qid){
   var d=data[qid]||{}, A=_acompCore();
   if(!A||(typeof isQuadraLab==='function'&&isQuadraLab(qid))) return '';
   var pIso=_plantioIsoQ(d.plantio), a=d.acomp||{}, ativo=!!a.ativo;
-  var h='<div class="acomp-wrap" id="acompBloco"><div class="acomp-head"><span class="acomp-t">ACOMPANHAMENTO DA CULTURA</span>'+
+  var h='<div class="acomp-wrap" id="acompBloco"><div class="acomp-head"><span class="acomp-t">Acompanhamento da cultura</span>'+
     '<label class="acomp-sw"><input type="checkbox" '+(ativo?'checked ':'')+(pIso?'':'disabled ')+'onchange="acompLigar(\''+esc(_avCroquiEscJs(qid))+'\',this.checked)"> Semanal</label></div>';
   if(!pIso){ return h+'<div class="acomp-nota">Informe a data de plantio da quadra para acompanhar a cultura.</div></div>'; }
   if(!ativo && !A.doCiclo(a,d.cultura,pIso).length){
@@ -1029,14 +1029,14 @@ function measureRenderPanel(){
   var pts=_measure.pts, st=measureStats(pts), gpsOn=!!_measure.gpsWatch, drawing=_measure.mode==='draw', shownPts=pts.length;
   p.className='measure-panel'+(drawing?' drawing':'');
   var readHtml=drawing
-    ? '<div class="measure-kpi main"><b>'+esc(fmtHa(st.area))+'</b><span>área</span></div>'+
-      '<div class="measure-kpi"><b>'+esc(fmtDist(st.perim))+'</b><span>perímetro</span></div>'+
-      '<div class="measure-kpi"><b>'+shownPts+'</b><span>pontos</span></div>'
-    : '<div class="measure-kpi main"><b>'+esc(fmtHa(st.area))+'</b><span>área</span></div>'+
+    ? '<div class="measure-kpi main"><b>'+esc(fmtHa(st.area))+'</b><span>Área</span></div>'+
+      '<div class="measure-kpi"><b>'+esc(fmtDist(st.perim))+'</b><span>Perímetro</span></div>'+
+      '<div class="measure-kpi"><b>'+shownPts+'</b><span>Pontos</span></div>'
+    : '<div class="measure-kpi main"><b>'+esc(fmtHa(st.area))+'</b><span>Área</span></div>'+
       '<div class="measure-kpi"><b>'+esc(fmtM2(st.area))+'</b><span>m²</span></div>'+
-      '<div class="measure-kpi"><b>'+esc(fmtDist(st.perim))+'</b><span>perímetro</span></div>'+
-      '<div class="measure-kpi"><b>'+shownPts+'</b><span>pontos</span></div>'+
-      '<div class="measure-kpi"><b>'+esc(gpsOn?'gps':'pausado')+'</b><span>modo</span></div>';
+      '<div class="measure-kpi"><b>'+esc(fmtDist(st.perim))+'</b><span>Perímetro</span></div>'+
+      '<div class="measure-kpi"><b>'+shownPts+'</b><span>Pontos</span></div>'+
+      '<div class="measure-kpi"><b>'+esc(gpsOn?'gps':'pausado')+'</b><span>Modo</span></div>';
   var actions=drawing
     ? '<button class="on" onclick="measureSetMode(null)">Concluir</button>'+
       '<button onclick="measureUndo()">Desfazer</button>'+
@@ -1384,7 +1384,7 @@ function buildGrPanel(){
   if(!p){ p=document.createElement('div'); p.id='grPanel'; p.className='gr-panel'; document.body.appendChild(p); }
   var rot=_gr?(_gr.ang*180/Math.PI).toFixed(1):0, w=_gr?Math.round(_gr.hw):320, h=_gr?Math.round(_gr.hh):220;
   p.innerHTML=
-    '<div class="gr-title">ALINHAR MAPA</div>'+
+    '<div class="gr-title">Alinhar mapa</div>'+
     '<div class="gr-hint">Arraste o <b>+</b> azul para <b>mover</b>. Use os controles para <b>girar</b> e ajustar <b>largura/altura</b> at&eacute; encaixar nos talh&otilde;es. A imagem nunca entorta &mdash; se bagun&ccedil;ar, clique <b>Resetar</b>.</div>'+
     '<label class="gr-ctl"><span>Girar</span><input type="range" min="-180" max="180" step="0.5" value="'+rot+'" oninput="setGrRot(this.value)"></label>'+
     '<label class="gr-ctl"><span>Largura</span><input type="range" min="50" max="1500" step="5" value="'+w+'" oninput="setGrW(this.value)"></label>'+
@@ -1397,7 +1397,7 @@ function showGrPanel(){
   var p=document.getElementById('grPanel');
   if(!p){
     p=document.createElement('div'); p.id='grPanel'; p.className='gr-panel';
-    p.innerHTML='<div class="gr-title">ALINHAR MAPA</div>'+
+    p.innerHTML='<div class="gr-title">Alinhar mapa</div>'+
       '<div class="gr-hint">Posicione o mapa sobre a fazenda (Plantec, SP-147). Arraste <b>NO</b>, <b>NE</b> e <b>SO</b> para girar e dimensionar, e o <b>&#10010;</b> central para mover tudo, at\u00e9 encaixar no sat\u00e9lite. Use a opacidade para conferir.</div>'+
       '<label class="gr-op">Opacidade <input type="range" min="0.15" max="1" step="0.05" value="0.6" oninput="setGrOpacity(this.value)"></label>'+
       '<div class="gr-btns"><button class="gr-ok" onclick="lockGeoref()">Travar e gerar quadras</button><button class="gr-cancel" onclick="cancelGeoref()">Cancelar</button></div>';
@@ -2619,7 +2619,7 @@ function buildEditPanel(){
   try{ if(document.getElementById('notasMapaPanel') && window.AgNotasLocal) AgNotasLocal.fechar(); }catch(e){}
   var p=document.getElementById('edPanel');
   if(!p){ p=document.createElement('div'); p.id='edPanel'; p.className='gr-panel'; document.body.appendChild(p); }
-  var html='<div class="gr-title">EDITAR QUADRAS</div>';
+  var html='<div class="gr-title">Editar quadras</div>';
   if(_labPick){
     html+='<div class="gr-hint">Toque no <b>mapa</b>, em cima do pr&eacute;dio do laborat&oacute;rio'+
       (_labPend?' <b>'+esc(_labPend.nome)+'</b>':'')+'. D&aacute; para arrastar o marcador depois.</div>'+
@@ -4626,7 +4626,7 @@ function toggleLegend(){ var p=document.getElementById("legendPanel"); if(p){ le
 function renderLeg(){
   if(!document.getElementById("legendPanel")) return;
   var cs={};var vals=Object.values(data);for(var i=0;i<vals.length;i++){var d=vals[i];if(d.cultura)cs[d.cultura]=(cs[d.cultura]||0)+1}
-  var h='<div class="lg-title">CULTURAS</div><div class="lg-crops">';
+  var h='<div class="lg-title">Culturas</div><div class="lg-crops">';
   var entries=Object.entries(cs).sort(function(a,b){return b[1]-a[1]});
   for(var i=0;i<entries.length;i++){
     var crop=entries[i][0],n=entries[i][1],c=gC(crop);
@@ -4635,7 +4635,7 @@ function renderLeg(){
   h+='</div><div class="lg-title" style="margin-top:10px">MARCADOR = EST\u00c1GIO</div><div class="lg-stages">';
   var stages=[{c:"#66bb6a",l:"Emerg\u00eancia"},{c:"#2e7d32",l:"Vegetativo"},{c:"#fdd835",l:"Flora\u00e7\u00e3o"},{c:"#ffb300",l:"Forma\u00e7\u00e3o"},{c:"#f57c00",l:"Enchimento"},{c:"#d84315",l:"Matura\u00e7\u00e3o"},{c:"#8d6e63",l:"Colheita"},{c:"#42a5f5",l:"Planejado"}];
   for(var i=0;i<stages.length;i++){h+='<span class="lg-stage"><span class="lg-bar" style="background:'+stages[i].c+'"></span>'+stages[i].l+'</span>'}
-  h+='</div><div style="margin-top:10px;font-size:8px;color:var(--gp-text-2,#555);letter-spacing:1.5px;font-weight:700">ESTUDOS</div>';
+  h+='</div><div style="margin-top:10px;font-size:8px;color:var(--gp-text-2,#555);letter-spacing:1.5px;font-weight:700">Estudos</div>';
   h+='<div style="font-size:8px;color:var(--gp-text-2,#888);margin-top:4px;line-height:1.5">• Badge verde: nº de estudos ativos<br>• Badge vermelho + anel pulsante: evento em 0–2 dias<br>• Clique na quadra para ver detalhes</div>';
   document.getElementById("legendPanel").innerHTML=h;
 }
@@ -6252,7 +6252,7 @@ function climaLocalRender(j, ll, fromGps){
   h+='<div class="clima-grid" style="margin-top:0">'+card(''+ic('sunrise',13)+'Nascer', hm(du.sunrise&&du.sunrise[0]),'')+card(''+ic('sunset',13)+'Pôr', hm(du.sunset&&du.sunset[0]),'')+
      (dlh!=null?'<div class="clima-card" style="grid-column:1/3"><div class="lab">'+ic('sun',13)+'Horas de luz</div><div class="val">'+dlh+'h'+(dlm?(' '+dlm+'min'):'')+'</div></div>':'')+'</div>';
   if(du.time&&du.time.length>1){
-    h+='<div class="clima-card" style="margin-top:7px"><div class="lab">PREVISÃO</div>'+
+    h+='<div class="clima-card" style="margin-top:7px"><div class="lab">Previsão</div>'+
        '<div style="display:grid;grid-template-columns:auto auto 1fr auto;gap:3px 10px;font-size:12px;margin-top:5px;align-items:center">';
     for(var i=1;i<Math.min(du.time.length,6);i++){
       var dt=new Date(du.time[i]+'T12:00:00');
@@ -7443,8 +7443,8 @@ function showStudyWorkbookFormats(qid,sid){
   var qa="'"+qid+"','"+sid+"'";
   m.innerHTML='<div class="ndvi-modal-box" style="max-width:620px">'+
    '<div class="ndvi-modal-top"><b>Planilhas — '+esc(s.codigo||'(sem código)')+'</b><button onclick="document.getElementById(\'stxWorkbookModal\').style.display=\'none\'">✕</button></div>'+
-   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:8px"><b>Modelo Agracta <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">ATUAL</span></b><div class="ndvi-status">Planilha completa com protocolo, clima, avaliações, Estatística e Forense. Até 7 tratamentos e 4 repetições.</div>'+(_agrNaoCabe?_aviso('Este estudo tem '+_nT+' '+_nP(_nT,'tratamento','tratamentos')+' e '+_nR+' '+_nP(_nR,'repetição','repetições')+': não cabe no arquivo. “Copiar modelo” e “Só dados” levam tudo.'):'')+botoes('downloadStudyWorkbook('+qa+')','copyStudyModelo('+qa+')','copyStudyDados('+qa+')',_agrNaoCabe,false)+'</div>'+
-   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:10px"><b>Protocolo Sinergista <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">NOVO</span></b><div class="ndvi-status">Layout em inglês do arquivo enviado, com a formatação e a logo originais. Até 9 tratamentos e 10 avaliações.</div>'+(_sinNaoCabe?_aviso('Este estudo tem '+_nT+' tratamentos: não cabe no protocolo Sinergista. Use o Modelo Agracta (“Copiar modelo”).'):'')+botoes('downloadStudySinergista('+qa+')','copyStudySinergistaModelo('+qa+')','copyStudySinergistaDados('+qa+')',false,_sinNaoCabe)+'</div>'+
+   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:8px"><b>Modelo Agracta <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">Atual</span></b><div class="ndvi-status">Planilha completa com protocolo, clima, avaliações, Estatística e Forense. Até 7 tratamentos e 4 repetições.</div>'+(_agrNaoCabe?_aviso('Este estudo tem '+_nT+' '+_nP(_nT,'tratamento','tratamentos')+' e '+_nR+' '+_nP(_nR,'repetição','repetições')+': não cabe no arquivo. “Copiar modelo” e “Só dados” levam tudo.'):'')+botoes('downloadStudyWorkbook('+qa+')','copyStudyModelo('+qa+')','copyStudyDados('+qa+')',_agrNaoCabe,false)+'</div>'+
+   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:10px"><b>Protocolo Sinergista <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">Novo</span></b><div class="ndvi-status">Layout em inglês do arquivo enviado, com a formatação e a logo originais. Até 9 tratamentos e 10 avaliações.</div>'+(_sinNaoCabe?_aviso('Este estudo tem '+_nT+' tratamentos: não cabe no protocolo Sinergista. Use o Modelo Agracta (“Copiar modelo”).'):'')+botoes('downloadStudySinergista('+qa+')','copyStudySinergistaModelo('+qa+')','copyStudySinergistaDados('+qa+')',false,_sinNaoCabe)+'</div>'+
    '<div class="gr-btns" style="margin-top:10px"><button class="gr-cancel" style="flex:1" onclick="document.getElementById(\'stxWorkbookModal\').style.display=\'none\'">Fechar</button></div></div>';
   m.style.display='flex';
 }
@@ -7765,21 +7765,21 @@ function showD(id){
       '<div><div class="panel-qlbl" style="color:'+_labC+'">LABORAT\u00d3RIO</div><div class="panel-qid">'+esc(quadraNome(id))+'</div></div>'+
       '<div class="panel-sbox" style="background:'+_labC+'15;border:1px solid '+_labC+'55;margin-right:36px"><div class="panel-scode" style="color:'+_labC+'">'+ic(labTipoIcone(_labT),20)+'</div><div class="panel-slbl" style="color:'+_labC+'">'+esc(_labT||'\u2014')+'</div></div></div>';
     h+='<div class="panel-body"><div class="info-grid">'+
-      '<div><div class="info-l">ESPECIALIDADE</div><div class="info-v" style="color:'+_labC+'">'+esc(_labT||'\u2014')+'</div></div>'+
-      '<div><div class="info-l">\u00c1REA</div><div class="info-v">Biologia</div></div>'+
+      '<div><div class="info-l">Especialidade</div><div class="info-v" style="color:'+_labC+'">'+esc(_labT||'\u2014')+'</div></div>'+
+      '<div><div class="info-l">\u00c1rea</div><div class="info-v">Biologia</div></div>'+
       /* Mesma conta do pino no mapa: em andamento. Somar os finalizados aqui
          punha o painel em contradição com a lista logo abaixo dele, que já
          conta só os vivos ("ESTUDOS (0)" embaixo de um "ESTUDOS 6"). */
-      '<div><div class="info-l">ESTUDOS</div><div class="info-v">'+((typeof estudosAtivos==='function')?estudosAtivos(id).length:(d.estudos||[]).length)+'</div></div>'+
+      '<div><div class="info-l">Estudos</div><div class="info-v">'+((typeof estudosAtivos==='function')?estudosAtivos(id).length:(d.estudos||[]).length)+'</div></div>'+
       '</div>';
     var _lp=quadraPonto(id)||ctr;
     if(_lp) h+='<div style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--gp-text-3,#727c75);border-top:1px solid var(--gp-line,rgba(255,255,255,.09));padding-top:10px">'+
       '<span title="Onde o laborat\u00f3rio est\u00e1 marcado no mapa">'+ic('pin',12)+' <b style="color:var(--gp-text,#e9ede9)">'+_lp[0].toFixed(5)+', '+_lp[1].toFixed(5)+'</b></span></div>';
     if(_labT==='Nematologia') h+=nemPainel(id);
   }else{
-  h='<div class="panel-header" style="position:relative;border-bottom:1px solid '+ac+'22"><button class="panel-x-tr" onclick="closeDetail()" aria-label="Fechar" title="Fechar">✕</button><div><div class="panel-qlbl" style="color:'+ac+'">QUADRA</div><div class="panel-qid">'+esc(quadraNome(id))+'</div></div><div class="panel-sbox" title="Estádio BBCH '+esc(_acompFonteTexto(st))+'" style="background:'+st.c+'15;border:1px solid '+st.c+'55;margin-right:36px"><div class="panel-scode" style="color:'+st.c+'">'+esc(st.s)+'</div><div class="panel-slbl" style="color:'+st.c+'">'+esc(st.l)+'</div>'+(st.fonte&&st.fonte!=='tabela'?'<div class="panel-sobs">campo</div>':'')+'</div></div>';
+  h='<div class="panel-header" style="position:relative;border-bottom:1px solid '+ac+'22"><button class="panel-x-tr" onclick="closeDetail()" aria-label="Fechar" title="Fechar">✕</button><div><div class="panel-qlbl" style="color:'+ac+'">Quadra</div><div class="panel-qid">'+esc(quadraNome(id))+'</div></div><div class="panel-sbox" title="Estádio BBCH '+esc(_acompFonteTexto(st))+'" style="background:'+st.c+'15;border:1px solid '+st.c+'55;margin-right:36px"><div class="panel-scode" style="color:'+st.c+'">'+esc(st.s)+'</div><div class="panel-slbl" style="color:'+st.c+'">'+esc(st.l)+'</div>'+(st.fonte&&st.fonte!=='tabela'?'<div class="panel-sobs">campo</div>':'')+'</div></div>';
 
-  h+='<div class="panel-body"><div class="info-grid"><div><div class="info-l">CULTURA</div><div class="info-v" style="color:'+ac+'">'+esc(d.cultura||"\u2014")+'</div></div><div><div class="info-l">CULTIVAR</div><div class="info-v">'+esc(d.cultivar||"\u2014")+'</div></div><div><div class="info-l">PLANTIO</div><div class="info-v">'+(pd?pd.toLocaleDateString("pt-BR"):"\u2014")+'</div></div><div><div class="info-l">DAP</div><div class="info-v" style="color:'+st.c+'">'+(dap!==null?(dap>=0?dap+" dias":"em "+Math.abs(dap)+"d"):"\u2014")+'</div></div><div><div class="info-l">\u00c1REA</div><div class="info-v">'+(aHa!=null?aHa.toFixed(2).replace('.',',')+" ha":d.area?String(d.area).replace('.',',')+" ha":"\u2014")+'</div></div><div><div class="info-l">EST\u00c1GIO</div><div class="info-v" style="color:'+st.c+'">'+esc(st.l)+'</div></div></div>';
+  h+='<div class="panel-body"><div class="info-grid"><div><div class="info-l">Cultura</div><div class="info-v" style="color:'+ac+'">'+esc(d.cultura||"\u2014")+'</div></div><div><div class="info-l">Cultivar</div><div class="info-v">'+esc(d.cultivar||"\u2014")+'</div></div><div><div class="info-l">Plantio</div><div class="info-v">'+(pd?pd.toLocaleDateString("pt-BR"):"\u2014")+'</div></div><div><div class="info-l">DAP</div><div class="info-v" style="color:'+st.c+'">'+(dap!==null?(dap>=0?dap+" dias":"em "+Math.abs(dap)+"d"):"\u2014")+'</div></div><div><div class="info-l">\u00c1rea</div><div class="info-v">'+(aHa!=null?aHa.toFixed(2).replace('.',',')+" ha":d.area?String(d.area).replace('.',',')+" ha":"\u2014")+'</div></div><div><div class="info-l">Est\u00e1gio</div><div class="info-v" style="color:'+st.c+'">'+esc(st.l)+'</div></div></div>';
 
   h+='<div style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--gp-text-3,#727c75);border-top:1px solid var(--gp-line,rgba(255,255,255,.09));padding-top:10px">'+
      '<span title="Área calculada do polígono">'+ic('ruler',12)+' <b style="color:var(--gp-text,#e9ede9)">'+(aHa!=null?aHa.toFixed(2).replace('.',',')+' ha':'—')+'</b> <span style="color:var(--gp-text-3,#727c75)">medida</span></span>'+
@@ -7789,7 +7789,7 @@ function showD(id){
   try{ h+=soloBlocoHtml(id); }catch(e){}
   var _cs=getCulturas(d);
   if(_cs.length>=2){
-    h+='<div class="cult-list"><div class="cult-list-t">CULTURAS ('+_cs.length+')</div>';
+    h+='<div class="cult-list"><div class="cult-list-t">Culturas ('+_cs.length+')</div>';
     _cs.forEach(function(c){
       var cdap=cDAP(c.plantio), cst=estadioQuadra(id,null,c.cultura,c.plantio), cc=gC(c.cultura);
       h+='<div class="cult-item"><span class="cult-dot" style="background:'+cc+'"></span>'+
@@ -7799,12 +7799,12 @@ function showD(id){
     });
     h+='</div>';
   }
-  if(dap!==null&&dap>=0)h+='<div class="prog-wrap"><div class="prog-top"><span class="prog-t">PROGRESSO</span><span class="prog-p">'+Math.round(prog)+'%</span></div><div class="prog-bar"><div class="prog-fill" style="width:'+prog+'%;background:linear-gradient(90deg,'+ac+','+st.c+')"></div></div></div>';
+  if(dap!==null&&dap>=0)h+='<div class="prog-wrap"><div class="prog-top"><span class="prog-t">Progresso</span><span class="prog-p">'+Math.round(prog)+'%</span></div><div class="prog-bar"><div class="prog-fill" style="width:'+prog+'%;background:linear-gradient(90deg,'+ac+','+st.c+')"></div></div></div>';
 
   /* Observado fora dos códigos da tabela (ex.: 65): acende a faixa que o contém. */
   var _fenAt=-1, _stN=parseInt(st.s,10);
   for(var _fi=0;_fi<t.length;_fi++){ if(t[_fi].m>=9999)continue; var _fn=parseInt(t[_fi].s,10); if(t[_fi].s===st.s || (isFinite(_stN)&&isFinite(_fn)&&_fn<=_stN)) _fenAt=_fi; }
-  h+='<div class="fen-wrap"><div class="fen-title">FENOLOGIA · ESCALA BBCH'+(st.fonte&&st.fonte!=='tabela'?' · <span class="fen-obs">CAMPO</span>':'')+'</div><div class="fen-row">';
+  h+='<div class="fen-wrap"><div class="fen-title">Fenologia · escala BBCH'+(st.fonte&&st.fonte!=='tabela'?' · <span class="fen-obs">campo</span>':'')+'</div><div class="fen-row">';
   for(var i=0;i<t.length;i++){if(t[i].m>=9999)continue;var a=(i===_fenAt);h+='<div class="fen-item"'+(a?' style="background:'+t[i].c+'22;border-color:'+t[i].c+'"':'')+'><div class="fen-code"'+(a?' style="color:'+t[i].c+'"':'')+'>'+esc(t[i].s)+'</div><div class="fen-dap"'+(a?' style="color:'+t[i].c+'"':'')+'>\u2264'+t[i].m+'d</div></div>'}
   h+='</div></div>';
   try{ h+=acompHtml(id); }catch(e){ console.warn('acompanhamento:',e); }
@@ -7819,7 +7819,7 @@ function showD(id){
   var _fim=_todos.filter(function(x){ return typeof estudoFinalizado==='function'&&estudoFinalizado(x); });
   var _vivos=_todos.filter(function(x){ return _fim.indexOf(x)<0; });
 
-  h+='<div class="studies-wrap"><div class="studies-head"><div class="studies-title">ESTUDOS ('+_vivos.length+')</div><span class="studies-adds"><button class="studies-add" onclick="openImportProtocolo(\''+id+'\')" title="Criar o estudo a partir das células copiadas de uma planilha de protocolo">Planilha</button><button class="studies-add" onclick="openStudyEdit(\''+id+'\',null)">+ Adicionar</button></span></div>';
+  h+='<div class="studies-wrap"><div class="studies-head"><div class="studies-title">Estudos ('+_vivos.length+')</div><span class="studies-adds"><button class="studies-add" onclick="openImportProtocolo(\''+id+'\')" title="Criar o estudo a partir das células copiadas de uma planilha de protocolo">Planilha</button><button class="studies-add" onclick="openStudyEdit(\''+id+'\',null)">+ Adicionar</button></span></div>';
 
   if(!_todos.length){
     h+='<div class="q-noest" style="font-size:10px;text-align:center;padding:14px;font-style:italic;border-radius:6px">Nenhum estudo cadastrado '+(isQuadraLab(id)?'neste laboratório':'nesta quadra')+'</div>';
@@ -9320,7 +9320,7 @@ function _studyWorkflowHtml(qid,sid,study){
   var _ret=estudoFinalizado(study)?null:pendRetomada(qid,study);
   if(_ret) focus={title:_ret.texto, text:_ret.detalhe, button:'Retomar',
                   onclick:"pendIr('"+q+"','"+s+"','avaliacao','"+_avCroquiEscJs(_ret.avId||'')+"','"+_avCroquiEscJs(_ret.parcela||'')+"')",
-                  marca:'CONTINUE DE ONDE PAROU'};
+                  marca:'Continue de onde parou'};
   else if(w.protocolo.state!=='complete')focus={title:'Complete o protocolo',text:w.protocolo.detail,button:'Editar protocolo',onclick:"openStudyEditV2('"+q+"','"+s+"')"};
   else if(w.planejamento.state!=='complete'&&typeof studyEhBancada==='function'&&studyEhBancada(qid))focus={title:'Complete o planejamento',text:w.planejamento.detail+' para montar a bancada.',button:'Editar planejamento',onclick:"openStudyEditV2('"+q+"','"+s+"')"};
   else if(w.planejamento.state!=='complete')focus={title:'Confira o planejamento',text:'Valide repetições, randomização e posição das parcelas antes de instalar.',button:'Ver croqui',onclick:"openStudyParcelas('"+q+"','"+s+"')"};
@@ -9331,7 +9331,7 @@ function _studyWorkflowHtml(qid,sid,study){
   else focus={title:'Monte e revise o dossiê',text:w.dossie.detail,button:'Ir para o dossiê',onclick:"studyGoStage('study-stage-dossie')"};
   var h='<div class="study-workflow" aria-label="Fluxo do estudo"><div class="study-workflow-rail">';
   w.stages.forEach(function(x,i){h+='<button type="button" class="study-workflow-step '+x.state+'" title="'+esc(x.label+' — '+x.detail)+'" onclick="studyGoStage(\''+x.anchor+'\')"><span class="study-workflow-n">'+(i+1)+'</span><span class="study-workflow-copy"><b>'+esc(x.label)+'</b><small>'+esc(x.detail)+'</small></span></button>';});
-  h+='</div><div class="study-focus'+(focus.marca?' retomar':'')+'"><div><span>'+esc(focus.marca||'PRÓXIMA AÇÃO')+'</span><b>'+esc(focus.title)+'</b><small>'+esc(focus.text||'')+'</small></div><button type="button" onclick="'+focus.onclick+'">'+esc(focus.button)+'</button></div></div>';
+  h+='</div><div class="study-focus'+(focus.marca?' retomar':'')+'"><div><span>'+esc(focus.marca||'Próxima ação')+'</span><b>'+esc(focus.title)+'</b><small>'+esc(focus.text||'')+'</small></div><button type="button" onclick="'+focus.onclick+'">'+esc(focus.button)+'</button></div></div>';
   return h;
 }
 /* ============ BANCADA: OS POTES DO LABORATÓRIO ============
@@ -9452,7 +9452,7 @@ function openBancada(qid,sid,ver){
   var av=_bancadaAvaliacaoDaVez(st), q=_avCroquiEscJs(qid), s=_avCroquiEscJs(sid);
   var ov=document.getElementById('studyParcelasOvl');
   if(!ov){ ov=document.createElement('div'); ov.id='studyParcelasOvl'; ov.className='study-parcelas-ovl'; ov.onclick=function(e){ if(e.target===ov) closeStudyParcelas(); }; document.body.appendChild(ov); }
-  var h='<div class="study-parcelas-box bancada-box"><div class="study-parcelas-head"><div><span>BANCADA DO LABORATÓRIO</span><b>'+esc(st.codigo||st.nome||st.id)+'</b><small>'+esc(quadraNome(qid))+' · '+b.potes.length+' potes · '+esc(_bancadaRotuloRotacao(b))+'</small></div><button type="button" onclick="closeStudyParcelas()" aria-label="Fechar bancada" title="Fechar">×</button></div>';
+  var h='<div class="study-parcelas-box bancada-box"><div class="study-parcelas-head"><div><span>Bancada do laboratório</span><b>'+esc(st.codigo||st.nome||st.id)+'</b><small>'+esc(quadraNome(qid))+' · '+b.potes.length+' potes · '+esc(_bancadaRotuloRotacao(b))+'</small></div><button type="button" onclick="closeStudyParcelas()" aria-label="Fechar bancada" title="Fechar">×</button></div>';
   h+='<div class="bancada-bar">';
   if(rs.length){
     h+='<label>Ver<select onchange="openBancada(\''+q+'\',\''+s+'\',this.value===\'\'?null:+this.value)"><option value="">Atual</option>'+
@@ -9527,7 +9527,7 @@ function openStudyParcelas(qid,sid){
   st=normalizeStudy(st);var rows=_avRowsForStudy(st,true),by={},ord=[];
   rows.forEach(function(r){var n=Number(r.rep)||1;if(!by[n]){by[n]=[];ord.push(n);}by[n].push(r);});
   var ov=document.getElementById('studyParcelasOvl');if(!ov){ov=document.createElement('div');ov.id='studyParcelasOvl';ov.className='study-parcelas-ovl';ov.onclick=function(e){if(e.target===ov)closeStudyParcelas();};document.body.appendChild(ov);}
-  var dim=(st.protocolo||{}).tamanhoParcela||'',h='<div class="study-parcelas-box"><div class="study-parcelas-head"><div><span>PLANEJAMENTO DE CAMPO</span><b>'+esc(st.codigo||st.nome||st.id)+'</b><small>'+esc(quadraNome(qid))+' · '+rows.length+' parcelas'+(dim?' · '+esc(_parcelaDimTexto(dim)):'')+'</small></div><button type="button" onclick="closeStudyParcelas()" aria-label="Fechar croqui" title="Fechar">×</button></div>';
+  var dim=(st.protocolo||{}).tamanhoParcela||'',h='<div class="study-parcelas-box"><div class="study-parcelas-head"><div><span>Planejamento de campo</span><b>'+esc(st.codigo||st.nome||st.id)+'</b><small>'+esc(quadraNome(qid))+' · '+rows.length+' parcelas'+(dim?' · '+esc(_parcelaDimTexto(dim)):'')+'</small></div><button type="button" onclick="closeStudyParcelas()" aria-label="Fechar croqui" title="Fechar">×</button></div>';
   h+='<div class="study-parcelas-note">Croqui operacional por bloco. A sequência segue '+(st.randomizado?'a ordem randomizada salva':'a ordem dos tratamentos; ative a randomização se este não for o plano de campo')+'.</div><div class="study-parcelas-grid">';
   ord.forEach(function(rep){var set=by[rep],cols=Math.min(Math.max(set.length,1),6);h+='<section><h4>Bloco / repetição '+esc(_repDisplay(rep))+'</h4><div class="av-croqui-grid" style="--croqui-cols:'+cols+'">';set.forEach(function(r){h+='<div class="av-croqui-parcela planned" title="'+esc((r.produto||'')+' · '+(r.campo||r.label||r.key))+'"><span class="n">'+esc(r.campo||r.label||r.key)+'</span><span class="p">'+esc(r.tratId)+(r.produto?' · '+esc(r.produto):'')+'</span></div>';});h+='</div></section>';});
   h+='</div><div class="study-parcelas-actions">'+(!estudoFinalizado(st)?'<button type="button" onclick="closeStudyParcelas();openRandomizacaoModal(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Conferir randomização</button>':'')+'<button type="button" class="secondary" onclick="closeStudyParcelas()">Fechar</button></div></div>';
@@ -9998,7 +9998,7 @@ function nemResumo(est){
    das amostras. É a resposta para "qual estudo já foi, qual está em andamento". */
 function nemPainel(qid){
   var ests=(data[qid]&&data[qid].estudos)||[];
-  var h='<div class="nem-wrap"><div class="nem-head"><span class="nem-title">FILA DE AMOSTRAS</span></div>';
+  var h='<div class="nem-wrap"><div class="nem-head"><span class="nem-title">Fila de amostras</span></div>';
   if(!ests.length){
     return h+'<div class="nem-vazio">Nenhum estudo ainda. Crie um estudo abaixo e registre as amostras que chegaram.</div></div>';
   }
@@ -10796,7 +10796,7 @@ function calcUnidadeDosePendenteHtml(study){
   var exemplos=(study.tratamentos||[]).filter(function(t){
     return t && !t.testemunha && doseSemUnidade(t.dose);
   }).slice(0,3).map(function(t){ return (t.produto||t.id||'?')+' = '+String(t.dose).trim(); });
-  var h='<div class="calc-card"><div class="calc-prep bad"><span>DECLARE A UNIDADE DA DOSE</span>'+
+  var h='<div class="calc-card"><div class="calc-prep bad"><span>Declare a unidade da dose</span>'+
         '<b>'+esc(exemplos.join(' · '))+'</b>'+
         '<small>a dose está só com o número, e o estudo não diz de que unidade é</small></div>';
   h+='<div class="calc-warn" style="margin:0 0 7px">Declare a unidade para liberar o cálculo. '+
@@ -10815,7 +10815,7 @@ function calcUnidadeDosePendenteHtml(study){
    resolvido não existe conta a mostrar, e mostrar uma seria voltar ao erro. */
 function calcVolumeAmbiguoHtml(amb){
   if(!amb||!amb.ambiguo) return '';
-  var h='<div class="calc-card"><div class="calc-prep bad"><span>CONFIRME O VOLUME</span>'+
+  var h='<div class="calc-card"><div class="calc-prep bad"><span>Confirme o volume</span>'+
         '<b>'+esc(amb.texto)+'</b><small>'+esc(amb.motivo||'')+'</small></div>';
   h+='<div class="calc-warn" style="margin:0 0 7px">Nada é calculado enquanto isto não for '+
      'resolvido. O texto acima continua guardado no protocolo — o que se confirma aqui é '+
@@ -12571,7 +12571,7 @@ function calcBarraSaidaHtml(){
       ? (pp.passadas+' passada'+(pp.passadas===1?'':'s')+' de '+f(_calcNum(_calcVal('calcLen')),2)+' m'+
          (pp.tempoPassadaS!=null?(' · '+f(pp.tempoPassadaS,2)+' s por passada'):'') )
       : (pp.percursoEquivalenteM!=null?('percurso equivalente '+f(pp.percursoEquivalenteM,2)+' m'):'faixa ainda não definida');
-    h+='<div class="calc-prep"><span>POR PARCELA</span><b>'+a(pp.caldaAlvoMl,'mL')+'</b><small>'+f(pp.areaM2,3)+' m² · '+esc(percurso)+
+    h+='<div class="calc-prep"><span>Por parcela</span><b>'+a(pp.caldaAlvoMl,'mL')+'</b><small>'+f(pp.areaM2,3)+' m² · '+esc(percurso)+
        (pp.tempoTotalS!=null&&!pp.passadas?(' · '+f(pp.tempoTotalS,2)+' s na velocidade informada'):'')+'</small></div>';
   }
   /* O mesmo número com dois significados. Entre bicos, o CV mede UNIFORMIDADE DA
@@ -13448,7 +13448,7 @@ function _calcMemSync(){
 
 function calcMemoriaBoxHtml(){
   var aps=calcAplicacoesDoEstudo();
-  var h='<div class="calc-memh">MEMÓRIA DE CÁLCULO</div>';
+  var h='<div class="calc-memh">Memória de cálculo</div>';
   if(!aps.length){
     return h+'<div class="calc-memmsg">O estudo ainda não tem aplicação cadastrada. '+
            'Crie a aplicação para poder gravar o cálculo nela.</div>';
@@ -22543,7 +22543,7 @@ function integridadeScan(){
 function _integToast(){ try{ var ig=integridadeScan(); if(ig.length){ var alta=ig.filter(function(x){return x.sev==='alta';}).length; _stxToast((alta?'⚠ ':'')+ig.length+' aviso'+(ig.length>1?'s':'')+' de integridade — veja no menu'); } }catch(e){} }
 function openIntegridade(){
   var ig=integridadeScan();
-  var sevcor={alta:'#ffb3a8',media:'#fbbf24',baixa:'#9ac49a'}, sevlab={alta:'CRÍTICO',media:'ATENÇÃO',baixa:'INFO'};
+  var sevcor={alta:'#ffb3a8',media:'#fbbf24',baixa:'#9ac49a'}, sevlab={alta:'Crítico',media:'Atenção',baixa:'Info'};
   var m=document.getElementById('integModal');
   if(!m){ m=document.createElement('div'); m.id='integModal'; m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:3300;display:flex;align-items:center;justify-content:center;padding:16px'; m.onclick=function(e){ if(e.target===m) m.style.display='none'; }; document.body.appendChild(m); }
   var body = ig.length ? ig.map(function(x){ return '<div style="border:1px solid var(--border);border-left:3px solid '+(sevcor[x.sev]||'var(--gp-line,#888)')+';border-radius:8px;padding:9px 11px;margin-top:7px"><div style="font-size:10px;font-weight:800;letter-spacing:.4px;color:'+(sevcor[x.sev]||'var(--gp-text-2,#888)')+'">'+(sevlab[x.sev]||'')+'</div><div style="font-size:13px;color:var(--text);margin-top:2px">'+esc(x.msg)+'</div></div>'; }).join('')
@@ -22676,7 +22676,7 @@ function _showBackups(list){
     var c=s.counts||_safetyCounts(s), dt=new Date(s.ts);
     return '<div style="border:1px solid var(--border);border-radius:9px;padding:9px 11px;margin-top:7px;display:flex;justify-content:space-between;align-items:center;gap:10px">'+
       '<div style="min-width:0"><div style="font-size:13px;color:var(--text);font-weight:600">'+dt.toLocaleString('pt-BR',(dt.getFullYear()===new Date().getFullYear())?{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' <span style="color:var(--text-2);font-weight:400">· '+esc(s.motivo||'')+'</span></div>'+
-      '<div style="font-size:11px;color:var(--text-2)">'+c.quadras+' quadras · '+(c.itens||0)+' itens · '+c.estudos+' estudos · '+c.aplic+' aplic · '+c.aval+' aval</div></div>'+
+      '<div style="font-size:11px;color:var(--text-2)">'+[[c.quadras,'quadra','quadras'],[c.itens||0,'item','itens'],[c.estudos,'estudo','estudos'],[c.aplic,'aplicação','aplicações'],[c.aval,'avaliação','avaliações']].map(function(x){ return (x[0]||0)+' '+_nP(x[0]||0,x[1],x[2]); }).join(' · ')+'</div></div>'+
       '<button onclick="safetyRestoreAt('+i+')" style="flex:none;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer">Restaurar</button></div>';
   }).join('') : '<div style="color:var(--text-2);font-size:12px;margin-top:8px">Nenhuma cópia ainda. Elas são feitas antes de excluir ou importar.</div>';
   m.innerHTML='<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;max-width:470px;width:100%;padding:16px;box-sizing:border-box;color:var(--text);max-height:85vh;overflow:auto;font:13px system-ui,sans-serif">'+
@@ -23778,7 +23778,7 @@ function _renderPerfisList(arr, disabledSet){
     var isAdm=p.papel==='admin';
     var off=!isAdm && !!disabledSet[(p.email||'').toLowerCase()];
     var badge='<span style="font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 6px;border-radius:6px;'+(isAdm?'background:var(--ag-warn-bg);color:var(--ag-warn);border:1px solid var(--ag-warn-line)':'background:var(--ag-ok-bg);color:var(--ag-ok);border:1px solid var(--ag-ok-line)')+'">'+(isAdm?'ADMIN':'TÉCNICO')+'</span>';
-    var offBadge= off?'<span style="font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 6px;border-radius:6px;background:var(--ag-err-bg);color:var(--ag-err);border:1px solid var(--ag-err-line,#6b1f1f);margin-right:6px">DESATIVADO</span>':'';
+    var offBadge= off?'<span style="font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 6px;border-radius:6px;background:var(--ag-err-bg);color:var(--ag-err);border:1px solid var(--ag-err-line,#6b1f1f);margin-right:6px">Desativado</span>':'';
     return '<div style="border-bottom:1px solid var(--gp-line,#1f2c22);padding:8px 0;'+(off?'opacity:.7':'')+'">'+
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:12px;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(p.email)+'</div><div style="white-space:nowrap">'+offBadge+badge+'</div></div>'+
       '<div style="display:flex;gap:6px;margin-top:6px">'+
@@ -24063,7 +24063,7 @@ function soloBlocoHtml(id){
   if(typeof isQuadraLab==='function' && isQuadraLab(id)) return '';
   _soloCss();
   var est=_soloEstado[id], s=soloDaQuadra(id);
-  var h='<div class="solo-box"><div class="solo-h"><b>SOLO</b>';
+  var h='<div class="solo-box"><div class="solo-h"><b>Solo</b>';
   if(!est || !est.erro) h+='<button class="solo-rf" onclick="soloAtualizar(\''+esc(id)+'\')">'+(s?'Reconsultar':'Consultar')+'</button>';
   h+='</div>';
 
@@ -24209,7 +24209,7 @@ function soloPropAtualizar(id){ consultarSoloPropriedades(id, null, true); }
 
 function soloPropHtml(id){
   var est=_soloPropEstado[id], pr=soloPropriedades(id);
-  var h='<div class="solo-sub"><div class="solo-h"><b>PROPRIEDADES ESTIMADAS</b>';
+  var h='<div class="solo-sub"><div class="solo-h"><b>Propriedades estimadas</b>';
   if(est!=='buscando') h+='<button class="solo-rf" onclick="soloPropAtualizar(\''+esc(id)+'\')">'+(pr?'Reconsultar':'Consultar')+'</button>';
   h+='</div>';
   if(est==='buscando') return h+'<div class="solo-est">Consultando propriedades…</div></div>';
@@ -24248,12 +24248,12 @@ function soloEditarObservado(id){
     return '<option value="'+esc(t)+'"'+(ob.textura===t?' selected':'')+'>'+esc(t||'—')+'</option>';
   }).join('');
   alvo.innerHTML=
-    '<div class="solo-f"><label>CLASSE OBSERVADA</label>'+
+    '<div class="solo-f"><label>Classe observada</label>'+
     '<input id="soloObsClasse" type="text" placeholder="ex.: Latossolo Vermelho" value="'+esc(ob.classe||'')+'"></div>'+
-    '<div class="solo-f"><label>TEXTURA</label><select id="soloObsTextura">'+opts+'</select></div>'+
-    '<div class="solo-f"><label>DATA DA OBSERVAÇÃO</label>'+
+    '<div class="solo-f"><label>Textura</label><select id="soloObsTextura">'+opts+'</select></div>'+
+    '<div class="solo-f"><label>Data da observação</label>'+
     '<input id="soloObsData" type="date" value="'+esc(ob.data||'')+'"></div>'+
-    '<div class="solo-f"><label>OBSERVAÇÃO</label>'+
+    '<div class="solo-f"><label>Observação</label>'+
     '<input id="soloObsNota" type="text" placeholder="trincheira, tradagem, laudo…" value="'+esc(ob.nota||'')+'"></div>'+
     '<div class="solo-fb"><button class="solo-ok" onclick="soloSalvarObservado(\''+esc(id)+'\')">Salvar</button>'+
     '<button class="solo-rf" onclick="soloCancelarObservado()">Cancelar</button>'+
@@ -24291,7 +24291,7 @@ function soloApagarObservado(id){
 }
 function soloObsHtml(id){
   var ob=soloObservado(id);
-  var h='<div class="solo-sub"><div class="solo-h"><b>OBSERVADO EM CAMPO</b>'+
+  var h='<div class="solo-sub"><div class="solo-h"><b>Observado em campo</b>'+
         '<button class="solo-rf" onclick="soloEditarObservado(\''+esc(id)+'\')">'+(ob&&ob.classe?'Editar':'Registrar')+'</button></div>';
   if(ob&&ob.classe){
     h+='<div class="solo-cl" style="font-size:12.5px"><span class="solo-dot" style="background:'+soloCor(_soloOrdemDe(ob.classe))+'"></span>'+esc(ob.classe)+'</div>';
@@ -25591,7 +25591,7 @@ function _itensPinta(){
        '<div><div class="it-nome">'+esc(it.nome||'(sem nome)')+(it.codigo?(' <span style="opacity:.6;font-weight:600">'+esc(it.codigo)+'</span>'):'')+'</div>'+
        '<div class="it-sub">'+esc([itemTipoRotulo(it.tipo), it.titular, it.formulacao].filter(Boolean).join(' · '))+
        (nd?(' · '+nd+' dose'+(nd===1?'':'s')):' · sem dose')+'</div></div>'+
-       '<span class="it-tag">'+esc(it.situacao||'')+'</span></div>';
+       '<span class="it-tag">'+esc(((ITEM_SITUACOES.find(function(x){return x[0]===it.situacao;})||[])[1])||it.situacao||'')+'</span></div>';
   });
   h+='</div></div>';
   o.innerHTML=h;
@@ -26962,7 +26962,7 @@ var _soloAnEdit=null;   /* id da análise em edição, ou 'nova' */
 
 function soloAnaliseHtml(id){
   var lista=soloAnalises(id), atual=lista[0]||null;
-  var h='<div class="solo-sub"><div class="solo-h"><b>ANÁLISE DE SOLO</b>'+
+  var h='<div class="solo-sub"><div class="solo-h"><b>Análise de solo</b>'+
         '<button class="solo-rf" onclick="soloNovaAnalise(\''+esc(id)+'\')">+ Lançar</button></div>';
 
   if(!lista.length){
@@ -27016,9 +27016,9 @@ function _soloAnFormPinta(id, a){
   var alvo=document.getElementById('soloAnForm'); if(!alvo) return;
   a=a||{};
   var r=a.resultados||{};
-  var h='<div class="solo-f"><label>DATA DA COLETA</label><input id="soloAnData" type="date" value="'+esc(a.data||'')+'"></div>'+
-        '<div class="solo-f"><label>LABORATÓRIO</label><input id="soloAnLab" type="text" value="'+esc(a.laboratorio||'')+'"></div>'+
-        '<div class="solo-f"><label>PROFUNDIDADE (CM)</label><input id="soloAnProf" type="number" inputmode="numeric" step="1" placeholder="20" value="'+esc(a.profundidade||'')+'"></div>'+
+  var h='<div class="solo-f"><label>Data da coleta</label><input id="soloAnData" type="date" value="'+esc(a.data||'')+'"></div>'+
+        '<div class="solo-f"><label>Laboratório</label><input id="soloAnLab" type="text" value="'+esc(a.laboratorio||'')+'"></div>'+
+        '<div class="solo-f"><label>Profundidade (cm)</label><input id="soloAnProf" type="number" inputmode="numeric" step="1" placeholder="20" value="'+esc(a.profundidade||'')+'"></div>'+
         '<div class="solo-grid">';
   SOLO_ANALISE_CAMPOS.forEach(function(c){
     h+='<div class="solo-f" style="margin:0"><label>'+esc(c.rot)+(c.un?' ('+esc(c.un)+')':'')+'</label>'+
@@ -27117,7 +27117,7 @@ function soloCalagemHtml(id){
   var a=soloAnaliseAtual(id);
   if(!a) return '';
   var ind=soloIndices(a.resultados);
-  var h='<div class="solo-sub"><div class="solo-h"><b>CALAGEM</b></div>';
+  var h='<div class="solo-sub"><div class="solo-h"><b>Calagem</b></div>';
   if(ind.T==null||ind.V==null){
     return h+'<div class="solo-est">Faltam Ca, Mg, K ou H+Al no laudo para calcular a CTC.</div></div>';
   }
@@ -27338,7 +27338,7 @@ var _soloRecMostra={};
 
 function soloRecomendacaoHtml(id){
   var a=soloAnaliseAtual(id);
-  var h='<div class="solo-sub"><div class="solo-h"><b>RECOMENDAÇÃO</b>'+
+  var h='<div class="solo-sub"><div class="solo-h"><b>Recomendação</b>'+
         '<button class="solo-rf" onclick="soloAbrirPacote()">'+(soloPacote()?'Trocar tabelas':'Carregar tabelas')+'</button></div>';
 
   if(!soloPacote()){
@@ -27358,8 +27358,8 @@ function soloRecomendacaoHtml(id){
   }).join('');
 
   h+='<div class="solo-grid">'+
-     '<div class="solo-f" style="margin:0"><label>CULTURA</label><select id="soloRecCult" onchange="soloRecalcular(\''+esc(id)+'\')">'+opts+'</select></div>'+
-     '<div class="solo-f" style="margin:0"><label>PRODUTIVIDADE ESPERADA</label><input id="soloRecProd" type="text" inputmode="decimal" value="'+esc(cfg.produtividade!=null?cfg.produtividade:'')+'" oninput="soloRecalcular(\''+esc(id)+'\')"></div>'+
+     '<div class="solo-f" style="margin:0"><label>Cultura</label><select id="soloRecCult" onchange="soloRecalcular(\''+esc(id)+'\')">'+opts+'</select></div>'+
+     '<div class="solo-f" style="margin:0"><label>Produtividade esperada</label><input id="soloRecProd" type="text" inputmode="decimal" value="'+esc(cfg.produtividade!=null?cfg.produtividade:'')+'" oninput="soloRecalcular(\''+esc(id)+'\')"></div>'+
      '</div>';
   h+='<div id="soloRecOut">'+soloRecSaidaHtml(id)+'</div>';
   h+='<div class="solo-meta" style="margin-top:6px"><span>Tabelas <b>'+esc(soloPacoteNome())+'</b></span></div>';
@@ -27439,7 +27439,7 @@ function soloAbrirPacote(){
   alvo.innerHTML=
     '<div class="solo-f"><label>ARQUIVO DE TABELAS (.json)</label>'+
     '<input id="soloPacFile" type="file" accept=".json,application/json" onchange="soloPacoteDoArquivo(this)"></div>'+
-    '<div class="solo-f"><label>OU COLE O CONTEÚDO</label>'+
+    '<div class="solo-f"><label>Ou cole o conteúdo</label>'+
     '<input id="soloPacTexto" type="text" placeholder=\'{"nome":"...","culturas":[...]}\'></div>'+
     '<div class="solo-fb"><button class="solo-ok" onclick="soloPacoteDoTexto()">Carregar</button>'+
     '<button class="solo-rf" onclick="soloAbrirPacote()">Fechar</button>'+

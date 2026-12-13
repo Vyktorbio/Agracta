@@ -96,3 +96,12 @@ html:not(.light) .cp-selo.ruim{background:#e4695c26;color:#f3a79e}
   .cp-svg{min-width:440px}
   .cp-tab th,.cp-tab td{padding:6px 8px;font-size:.8125rem}
 }
+/* Topo igual ao de Agenda e Resultados: título de 28 px, ✕ redondo, abas segmentadas. */
+.cp-head h1{font:500 28px/1.15 var(--fonte-app,Inter,system-ui,sans-serif);letter-spacing:0;margin:0 0 2px}
+.cp-head p.cp-local{font-size:13px}
+.cp-overlay nav.cp-seg{display:flex;flex-wrap:nowrap;gap:4px;padding:3px;margin:0 0 16px;border-radius:14px;background:var(--gp-s3,#eeeef0);overflow-x:auto;scrollbar-width:none}
+.cp-overlay nav.cp-seg::-webkit-scrollbar{display:none}
+.cp-seg button{flex:1 0 auto;cursor:pointer;border:0;border-radius:10px;padding:8px 12px;min-height:36px;background:transparent;white-space:nowrap;font:600 12.5px var(--ag-font,system-ui);color:var(--gp-text-2,#555860)}
+.cp-seg button.on{background:var(--gp-s1,#fff);color:var(--gp-text,#202124);box-shadow:0 1px 3px rgba(16,17,20,.14)}
+.cp-seg button:focus-visible{outline:2px solid var(--gp-text-2,#555860);outline-offset:1px}
+.cp-olho{letter-spacing:0!important}

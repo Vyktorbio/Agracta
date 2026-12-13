@@ -1,3 +1,17 @@
+AGRACTA — UMA VOZ SO NAS TELAS (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Rotulos sem maiusculas gritadas: ficha da quadra (Cultura, Plantio, Area, Solo, Observado em campo, Analise de solo, Recomendacao, Fenologia · escala BBCH, Estudos), pagina do estudo (Proxima acao, Continue de onde parou, Agenda do campo), laboratorio (Bancada do laboratorio, Fila de amostras), calculadora (Por parcela, Memoria de calculo), medicao, banco de itens (Registrado, Experimental, RET), verificacao de integridade (Atencao, Critico) e formularios.
+- Croqui das parcelas no tema escuro: era a unica janela branca no app escuro.
+- Clima com o mesmo topo de Agenda e Resultados: titulo, botao de fechar redondo e abas segmentadas; rotulos "Medido · estacao", "Previsto · modelo".
+- Secoes recolhiveis (Menu: Copias e recuperacao, Preferencias; Resultados: Filtrar e ordenar) com uma seta discreta a direita no lugar do triangulo do navegador.
+- Copias de seguranca por extenso: "5 aplicacoes · 11 avaliacoes" no lugar de "5 aplic · 11 aval".
+- Versao e diagnostico: a janela tem a altura do conteudo, nao a da tela inteira vazia.
+- Nota de campo: titulo de janela no lugar de um rotulo cinza pequeno; botao de escolher arquivo no estilo do app.
+
+VERIFICADO
+- Mais de 30 telas abertas no navegador, no tema escuro e no claro: menu, locais, banco de itens, copias, historico da nuvem, recuperacao de avaliacoes, armazenamento, integridade, assinatura, versao, indices, zonas, Landsat, solo, monitoramento, medicao, clima, croqui das quadras, quadra, editar quadra, estudo de campo, editar protocolo, estudo de laboratorio, nematologia, amostras, calculadora de laboratorio, aplicacao, avaliacao, croqui das parcelas, nota de campo, busca, Agenda e Resultados; suite completa.
+
 AGRACTA — HOJE E AGENDA NUMA TELA SO (CANDIDATA)     13/12/2026
 
 O QUE MUDOU

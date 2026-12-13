@@ -222,7 +222,7 @@ ESTUDO.finalizado=false;
 
 console.log('\n--- Caixa de gravação na tela ---');
 var box=ctx.calcMemoriaBoxHtml();
-ck(box.indexOf('MEMÓRIA DE CÁLCULO')>0,'a caixa se identifica');
+ck(box.indexOf('Memória de cálculo')>0,'a caixa se identifica');
 ck(box.indexOf('20/08/2026')>0,'lista as aplicações por data, em pt-BR');
 ck(box.indexOf('BBCH 65')>0,'com o BBCH, para não confundir duas do mesmo dia');
 ck(box.indexOf('✓')>0,'e marca a que já tem cálculo gravado');

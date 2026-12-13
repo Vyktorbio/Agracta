@@ -104,7 +104,7 @@ assert.match(rotulo(vivos),/<b[^>]*>1<\/b>/,'e um estudo em andamento continua c
 const FICHA=src.slice(src.indexOf("var _lab=isQuadraLab(id)"),
                       src.indexOf("/* ESTUDOS: EM ANDAMENTO PRIMEIRO"));
 assert.ok(FICHA.length>400,'achei a ficha da quadra dentro de showD');
-const LINHA=FICHA.split('\n').find(l=>l.indexOf('>ESTUDOS<')>=0);
+const LINHA=FICHA.split('\n').find(l=>l.indexOf('>Estudos<')>=0);
 assert.ok(LINHA,'achei a linha do contador de estudos do laboratório');
 assert.match(LINHA,/estudosAtivos\(id\)\.length/,
   'a ficha do laboratório conta os EM ANDAMENTO, a mesma conta do pino e da lista abaixo dela');

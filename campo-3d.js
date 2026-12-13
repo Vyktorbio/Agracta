@@ -543,7 +543,7 @@ function semVista(s,op,motivo){
   estado={s:s,st:null,vars:[],embutido:embutido,vivo:false,sel:null,alvos:[],
           foco:d.activeElement,semVista:true};
   ov.innerHTML='<section class="c3-shell"><header class="c3-head">'+
-    '<div><p class="c3-eyebrow">VER NO CAMPO</p>'+
+    '<div><p class="c3-eyebrow">Ver no campo</p>'+
     (embutido?'':'<h2>'+esc(s&&s.codigo||'')+'</h2>')+'</div>'+
     (embutido?'':'<button type="button" class="c3-btn" data-c3="fechar">Fechar ×</button>')+
     '</header><p class="c3-aviso">'+esc(motivo)+'</p></section>';
@@ -590,7 +590,7 @@ function pintar(){
   if(m.ordinal)avisos.push('Escala ordinal: o tempo avança em degraus, sem interpolar, e a AACPD não se aplica. O valor segue a escala declarada: '+esc(m.escala.porque)+'.');
 
   ov.innerHTML='<section class="c3-shell"><header class="c3-head">'+
-    '<div><p class="c3-eyebrow">VER NO CAMPO</p><h2>'+esc(s.codigo)+'</h2>'+
+    '<div><p class="c3-eyebrow">Ver no campo</p><h2>'+esc(s.codigo)+'</h2>'+
     '<p class="c3-sub">'+esc(s.cultura||'Sem cultura')+' · '+esc(s.alvo||'Sem alvo')+' · '+
     m.trats.length+' tratamentos × '+m.reps+' repetições</p></div>'+
     (estado.embutido?'':'<button type="button" class="c3-btn" data-c3="fechar">Fechar ×</button>')+'</header>'+

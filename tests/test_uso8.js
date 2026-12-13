@@ -96,7 +96,7 @@ let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};
   ok(/>‹ Anterior<\/button>/.test(app)&&/>Próximo ›<\/button>/.test(app)&&!/>‹ anterior</.test(app),'navegação da calculadora com maiúscula');
   ok(/>Calculadora<\/button>/.test(app)&&!/>Calc<\/button>/.test(app),'"Calculadora", não "Calc"');
   ok(/aria-label="Análise de resultados">Resultados<\/button>/.test(app),'"Resultados" com nome completo no aria-label');
-  ok(/esc\(focus\.marca\|\|'PRÓXIMA AÇÃO'\)/.test(app)&&!/title:'Próxima ação: /.test(app),'cartão sem "Próxima ação:" repetido');
+  ok(/esc\(focus\.marca\|\|'Próxima ação'\)/.test(app)&&!/title:'Próxima ação: /.test(app),'cartão sem "Próxima ação:" repetido');
   ok(/title:'Aplicação '\+next\.ev\.idx\+' de '\+next\.ev\.total/.test(app),'"Aplicação 2 de 3"');
   ok(/isQuadraLab\(r\.qid\)\)\?'Laboratório':''/.test(app),'quadra de laboratório na busca diz "Laboratório"');
 }
