@@ -81,13 +81,13 @@ const relatorio=()=>({schema:1,codigo:'E1',resultados:[],tratamentos:[],sourceRe
     await passo(20,()=>assertFails(commit(tec,tx=>tx.delete(ref(tec,'estudos_arquivo/R1')))));
     await passo(21,()=>assertSucceeds(commit(sup,tx=>tx.delete(ref(sup,'estudos_arquivo/R2')))));
 
-    /* Item 27: relatório do patrocinador. */
+    /* Item 27: o portal do patrocinador foi retirado (13/12/2026). clientPortals
+       caiu no "nega tudo": ninguém publica nem lê, nem o administrador. */
     const rep=(db,p)=>doc(db,'clientPortals/'+p+'/reports/E1');
-    await passo(22,()=>assertFails(setDoc(rep(tec,'P1'),relatorio())));          /* portal sem atualização automática */
-    await passo(23,()=>assertSucceeds(setDoc(rep(tec,'P2'),relatorio())));       /* atualização automática ligada */
-    await passo(24,()=>assertSucceeds(setDoc(rep(admin,'P1'),relatorio())));
-    await passo(25,()=>assertFails(runTransaction(tec,async tx=>tx.delete(rep(tec,'P2')))));
-    await passo(26,()=>assertSucceeds(runTransaction(admin,async tx=>tx.delete(rep(admin,'P2')))));
+    await passo(22,()=>assertFails(setDoc(rep(tec,'P2'),relatorio())));
+    await passo(23,()=>assertFails(setDoc(rep(admin,'P1'),relatorio())));
+    await passo(24,()=>assertFails(runTransaction(tec,async tx=>{await tx.get(rep(tec,'P2'));})));
+    await passo(25,()=>assertFails(runTransaction(admin,async tx=>{await tx.get(rep(admin,'P2'));})));
 
     /* Item 14: o registro de histórico tem a revisão da própria gravação. */
     const hist=(db,rev)=>({rev,colecao:'estudos',docId:'N1',acao:'alterar',anterior:null,em:serverTimestamp(),por:'tec@example.com'});

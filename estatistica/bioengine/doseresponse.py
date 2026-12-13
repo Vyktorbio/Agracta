@@ -155,7 +155,6 @@ def _mle_natural(x, y, n, link):
 
 C_MINIMO = 1e-3      # abaixo disto C está na fronteira: o modelo de 2 parâmetros vale
 G_LIMITE = 0.5       # Finney (1971): g ≥ 0,5 → os limites de Fieller ficam pouco úteis
-ALFA_HETEROGENEIDADE = 0.05
 
 
 def _cdf(link):
@@ -391,14 +390,17 @@ def analisar_dose_resposta(dose, y, n, controle_mort=None, log_dose=True,
     gl = int(len(ns_all) - k_par)
     h = pearson / gl if gl > 0 else float("nan")
     p_qui = float(stats.chi2.sf(pearson, gl)) if gl > 0 else None
-    # Finney (1971) e Robertson et al. (2007): a correção entra quando a
-    # heterogeneidade é SIGNIFICATIVA — h > 1 sozinho é esperado por acaso
-    heterogeneo = bool(gl > 0 and p_qui is not None and p_qui < ALFA_HETEROGENEIDADE)
+    # Como o PoloPlus (Robertson et al., 2007) e a tela probit do laboratório:
+    # com h = χ²/GL > 1 os limites são alargados por h e pela t de Student.
+    # (Antes só quando p(χ²) < 0,05, à Finney; com os mesmos dados a tela do
+    # laboratório e a análise do estudo davam limites diferentes. 13/12/2026.)
+    heterogeneo = bool(gl > 0 and np.isfinite(h) and h > 1)
     if heterogeneo:
         cov = cov * h
         tcrit = float(stats.t.ppf(1 - alfa / 2, gl))
-        avisos.append("Heterogeneidade significativa (χ²=%.2f, gl=%d, p=%.4f): os intervalos foram "
-                      "alargados pelo fator h=%.2f e pela distribuição t (Finney, 1971)." % (pearson, gl, p_qui, h))
+        avisos.append("Heterogeneidade h=%.2f (χ²=%.2f, gl=%d, p=%.4f): os intervalos foram alargados "
+                      "pelo fator h e pela distribuição t, como no PoloPlus (Robertson et al., 2007)."
+                      % (h, pearson, gl, p_qui))
     else:
         tcrit = float(stats.norm.ppf(1 - alfa / 2))
 
@@ -522,7 +524,7 @@ def analisar_dose_resposta(dose, y, n, controle_mort=None, log_dose=True,
         "p_qui_quadrado": p_qui,
         "heterogeneidade_h": float(h) if gl > 0 else None,
         "heterogeneo": bool(heterogeneo),
-        "criterio_heterogeneidade": "p(χ²) < 0,05 (Finney, 1971)",
+        "criterio_heterogeneidade": "χ²/GL > 1 (PoloPlus; Robertson et al., 2007)",
         "criterio_ic": "t de Student (g.l.) por heterogeneidade" if heterogeneo
                        else "normal (z)",
         "doses_letais": letais,

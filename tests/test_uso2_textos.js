@@ -58,9 +58,8 @@ ok(/r\.eficacia==='previa'\?' · prévia'/.test(ep),'prévia na legenda do gráf
 const ig=fs.readFileSync(__dirname+'/../integracoes.js','utf8');
 ok(/Testemunha sem produto não é produto/.test(ig)&&/return \{ids:\[\],nome:/.test(ig),'testemunha fora de Produtos');
 ok(/atualizadoEm:isoTimestamp\(ultimaMudanca\(st\)\)/.test(ig),'"Atualizado há" conta avaliação e aplicação');
-ok(/Prévia \(antes da 1ª aplicação\)/.test(ig)&&/Prévia \(antes da 1ª aplicação\)/.test(fs.readFileSync(__dirname+'/../cliente.js','utf8')),'prévia nas tabelas do dossiê e do portal');
+ok(/Prévia \(antes da 1ª aplicação\)/.test(ig),'prévia nas tabelas do dossiê');
 const K=require('../vendor/conhecimento-core.js');
-ok(K.relatorioCliente({codigo:'E',tratamentos:[{id:'T1'}],resultados:[{tratamento:'T1',n:1,media:1,eficacia:'previa'}]}).resultados[0].eficacia==='previa','portal recebe a marca da prévia');
 
 /* #64 Fontes sem id interno no texto da opção */
 const fo2=fs.readFileSync(__dirname+'/../integracoes-fontes.js','utf8');

@@ -54,13 +54,11 @@ const aud=c.studyAudpcHtml(st);
 ok(aud.indexOf(ALT)<0,'altura fora da AACPD');
 ok(aud.indexOf('Severidade')>=0,'severidade continua na AACPD');
 
-/* 6. Página do estudo, relatório e portal do cliente */
+/* 6. Página do estudo e relatório (o portal do cliente foi retirado) */
 const ep=fs.readFileSync('estudo-pagina.js','utf8'), rc=fs.readFileSync('vendor/relatorio-core.js','utf8'),
-      cl=fs.readFileSync('cliente.js','utf8'), cc=fs.readFileSync('vendor/conhecimento-core.js','utf8');
+      cc=fs.readFileSync('vendor/conhecimento-core.js','utf8');
 ok(/function rotuloControle\(rows\)\{return ehGanho\(rows\)\?'Diferença sobre a testemunha \(%\)'/.test(ep),'página do estudo: rótulo do gráfico');
 ok(/r\.eficacia==='ganho'\?\(ref\.media>0\?/.test(ep),'trocar a testemunha recalcula a diferença, não o Abbott');
 ok(/r\.eficacia==='ganho'\?\(r\.controle>0\?'\+':''\)\+brNum\(r\.controle,1\)\+'% sobre a testemunha'/.test(rc),'relatório: diferença sobre a testemunha');
-ok(/ref\.eficacia==='ganho'\?'Diferença sobre a testemunha':'Controle'/.test(cl),'portal do cliente: cabeçalho certo');
-ok(/r\.eficacia==='previa'\|\|r\.eficacia==='ganho'\)x\.eficacia=r\.eficacia/.test(cc),'projeção do cliente leva o método');
 
 console.log('test_medida_resultado: '+n+' verificações ok');

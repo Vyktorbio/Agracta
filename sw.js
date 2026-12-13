@@ -2,7 +2,7 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v437';
+var CACHE = 'agracta-app-v438';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
   './runtime-status.js?v=5',
@@ -23,12 +23,12 @@ var ASSETS = [
   './campo-3d.js?v=18', './campo-3d.css?v=11', './campo-3d-exportar.js?v=6', './vendor/mp4-muxer.js?v=1', './campo-3d-realista.js?v=5', './vendor/three-agracta.min.js?v=1',
   './vendor/drone-core.js?v=2', './calculadora-drone.js?v=4',
   './', './index.html',
-  './integracoes.css?v=8', './integracoes.js?v=23', './integracoes-fontes.js?v=5', './integracoes-clientes.js?v=3',
-  './vendor/avaliacao-core.js?v=5', './vendor/pendencias-core.js?v=2', './vendor/agenda-core.js?v=3', './vendor/conhecimento-core.js?v=3', './vendor/mascara-core.js?v=5', './vendor/croqui-campo-core.js?v=4', './vendor/fontes-core.js?v=1', './vendor/portal-core.js?v=1',
-  './cliente.html', './cliente.js?v=4',
+  './integracoes.css?v=8', './integracoes.js?v=24', './integracoes-fontes.js?v=5',
+  './vendor/avaliacao-core.js?v=5', './vendor/pendencias-core.js?v=2', './vendor/agenda-core.js?v=3', './vendor/conhecimento-core.js?v=4', './vendor/mascara-core.js?v=5', './vendor/croqui-campo-core.js?v=4', './vendor/fontes-core.js?v=1',
+ 
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
-  './styles.css?v=57', './theme-2026.css?v=18', './ui-campo.css?v=22', './app.js?v=277',
+  './styles.css?v=57', './theme-2026.css?v=18', './ui-campo.css?v=22', './app.js?v=278',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=5',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './eventos-app.js?v=7', './trilha-formal.js?v=5',
   './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=3',
@@ -38,7 +38,7 @@ var ASSETS = [
   './vendor/quadras-default.js?v=2', './vendor/biocalc-campo-core.js?v=9', './vendor/aplicacao-core.js?v=2', './vendor/nutricao-core.js', './vendor/concordancia-core.js', './vendor/dose-core.js?v=8', './vendor/consumo-core.js', './vendor/protocolo-core.js?v=2', './vendor/protocolo-vivo-core.js?v=2', './vendor/versoes-core.js?v=3', './vendor/campo-inteligente-core.js?v=2', './campo-inteligente.js?v=3', './vendor/fotos-notas-core.js?v=1', './vendor/arena-core.js?v=3', './vendor/bioensaio-core.js?v=4', './vendor/armazenamento-core.js?v=2', './vendor/agrofit-core.js?v=2', './vendor/ativos-en-core.js?v=1', './vendor/bbch-core.js?v=2', './vendor/janela-core.js?v=1', './vendor/acompanhamento-core.js?v=1', './vendor/historico-core.js?v=1', './data/agrofit.json?v=2', './data/agrofit-culturas.json?v=2', './vendor/biocalc-lab-core.js?v=5', './vendor/xlsx.full.min.js', './vendor/jszip.min.js',
   './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js',
   './vendor/firebase-firestore-compat.js', './firebase-config.js', './firebase-sync.js?v=42',
-  './acesso-horario.js?v=9', './vendor/papeis-core.js?v=2', './papeis-app.js?v=6', './ui-campo.js?v=32', './voltar.js?v=3', './alvos-catalogo.js?v=2',
+  './acesso-horario.js?v=9', './vendor/papeis-core.js?v=2', './papeis-app.js?v=6', './ui-campo.js?v=33', './voltar.js?v=3', './alvos-catalogo.js?v=2',
   './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=23', './p2p-sync.js?v=5',
   /* Núcleo estatístico auditado + as pranchas de figura do relatório */
   './estatistica.js?v=3', './croqui.html', './prancha.html',
@@ -47,7 +47,7 @@ var ASSETS = [
   /* Análise probit da bancada (botão Probit na ficha do laboratório) */
   './probit.html', './probit.js?v=2', './probit.css?v=5', './vendor/probit-core.js?v=2',
   /* Shell do BioEstat embutido (estatística). Pyodide pesado fica em cache próprio (runtime, 1º uso). */
-  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-28', './estatistica/styles.css?v=bioensaio-auditoria-24',
+  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-29', './estatistica/styles.css?v=bioensaio-auditoria-24',
   './estatistica/exemplos.js?v=bioensaio-auditoria-24', './estatistica/motor-worker.js?v=bioensaio-auditoria-24',
   './estatistica/manifest.webmanifest?v=bioensaio-auditoria-24', './estatistica/lib/xlsx.full.min.js',
   './estatistica/pyodide/pyodide.js',
@@ -150,7 +150,7 @@ self.addEventListener('fetch', function(e){
      que grava a resposta na chave './index.html' — ou seja, abrir a prancha
      sobrescrevia o app no cache. Rede primeiro, cache só como reserva offline,
      cada uma na sua própria chave. */
-  if(/\/(prancha|croqui|cliente|galeria-local|relatorio-local|probit)\.html$/.test(u.pathname)){
+  if(/\/(prancha|croqui|galeria-local|relatorio-local|probit)\.html$/.test(u.pathname)){
     var chave = u.origin + u.pathname;
     e.respondWith(redeComPrazo(e,
       fetch(e.request).then(function(resp){

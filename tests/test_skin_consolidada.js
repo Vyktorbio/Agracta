@@ -25,7 +25,7 @@
 const assert = require('node:assert/strict'), fs = require('fs');
 const ler = f => fs.readFileSync(f, 'utf8');
 
-const PAGINAS = ['index.html', 'cliente.html', 'croqui.html', 'prancha.html', 'probit.html',
+const PAGINAS = ['index.html', 'croqui.html', 'prancha.html', 'probit.html',
   'galeria-local.html', 'relatorio-local.html', 'estatistica/index.html'];
 
 /* ------------------------------------------- 1. a camada antiga saiu ----- */
