@@ -1,3 +1,15 @@
+AGRACTA — PLACA: INIBICAO E DOSE NOS RESULTADOS (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Resultados e dossie da placa in vitro: o diametro da colonia saia como "Controle -12,6%" (diferenca sobre a testemunha), enquanto o painel da bancada dava "Inibicao 15%" para a mesma placa. Agora os dois mostram a inibicao do crescimento micelial, com o disco descontado (Vincent, 1947). Vale tambem para a tabela da avaliacao e a planilha.
+- Doses digitadas com ponto ("0.1 ppm") saem com virgula ("0,1 ppm") na ficha, nos Resultados, no dossie e no painel da placa.
+- Dossie da placa: "Placas" e "Volume de meio" no lugar de "Parcelas" e "Volume do pote"; "As mesmas placas na posicao da bancada".
+- Calculadora do laboratorio: "Volume de meio (mL)" na placa; estudos de Nematologia nao aparecem mais na lista.
+- Trilha de auditoria: o detalhe da nota dizia "30.5"; agora "30,5", como no resumo.
+
+VERIFICADO
+- No navegador (celular): FIT-MX-2026 (placa, 5 tratamentos, 20 placas) na ficha, na calculadora, em Resultados e no dossie; a inibicao bate com a bancada (15%; 45,4%; 81,2%; 96,1%). Suite completa.
+
 AGRACTA — BUSCA E RELATORIO DO LABORATORIO (CANDIDATA)     13/12/2026
 
 O QUE MUDOU

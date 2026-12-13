@@ -108,4 +108,18 @@ ok(/var _labHit=false; try\{ _labHit=!!\(q&&isQuadraLab\(qid\)&&normStr\(quadraL
 const RC = fs.readFileSync('vendor/relatorio-core.js', 'utf8');
 ok(/lab\?\['Área do laboratório',s\.labTipo\]:\['Cultura',s\.cultura\]/.test(RC) && /\[lab\?'Laboratório':'Quadra',s\.quadra\]/.test(RC), 'relatório de laboratório sem "Cultura" e "Quadra"');
 ok(/if\(bm==='placa'\) return 'Meio envenenado';/.test(ig), 'método do tratamento na bancada: meio envenenado, Potter, grânulos');
+console.log('\nPlaca: dose brasileira e inibição igual à da bancada');
+ok(c.doseTextoDe({}, '0.1') === '0,1', 'sem unidade: número com vírgula');
+ok(/function _doseVirgula\(s\)/.test(A) && /doseTexto:\(typeof _doseVirgula==='function'\?_doseVirgula\(t\.dose\|\|''\)/.test(A), 'painel da placa recebe a dose com vírgula');
+if (c.BioensaioCore || (c.window && c.window.BioensaioCore)) {
+  const stP = { tipoEstudo: 'Fungo in vitro', tratamentos: [{ id: 'T1' }, { id: 'T2' }], avaliacoes: [] };
+  const avP = { id: 'a', variaveis: ['Diâmetro da colônia (mm)'], tipos: { 'Diâmetro da colônia (mm)': 'numero' }, varcfg: {} };
+  const met = c._avMetodoEficacia(stP, avP, 'Diâmetro da colônia (mm)');
+  ok(met.metodo === 'inibicao', 'diâmetro da colônia: inibição, não "diferença sobre a testemunha"');
+  ok(Math.abs(c._avEficacia(stP, avP, 'Diâmetro da colônia (mm)', 'T2', 30.875, 27, met) - 15) < 0.1, 'inibição sobre o crescimento (Ø − disco): 15%, igual ao painel');
+} else ok(/metodo:'inibicao'/.test(A), 'diâmetro da colônia: inibição');
+const EP = fs.readFileSync('estudo-pagina.js', 'utf8');
+ok(/r\.eficacia==='inibicao'\?\(ref\.media-\(r\.discoMm\|\|0\)>0/.test(EP) && /' · Inibição '/.test(EP), 'dossiê: inibição com o disco descontado');
+ok(/'As mesmas placas na posição da bancada\.'/.test(EP) && /'Placas':'Potes'/.test(EP) && /'Volume de meio':'Volume do pote'/.test(EP), 'dossiê fala de placas e meio');
+ok(/quadraLabTipo\(qid\)==='Nematologia'\) return;/.test(A) && /'Volume de meio \(mL\)':'Volume do pote \(mL\)';/.test(A), 'calc lab: sem nematologia, volume de meio na placa');
 console.log('\n' + n + ' verificações ok');
