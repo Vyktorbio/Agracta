@@ -1,3 +1,16 @@
+AGRACTA — TEXTOS MAIS CURTOS (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Textos de ajuda reescritos para dizer so o necessario, sem citacao de autor e ano na tela. As referencias continuam nos laudos e relatorios, que e o lugar delas.
+- Probit e logit: titulo, dica dos dados, opcoes e avisos sem "PoloPlus" em toda parte; a validacao contra o livro continua na aba Validacao.
+- Analise do estudo (dose-resposta): avisos de heterogeneidade, g, desenho e testemunha sem citacoes.
+- Estudo: eficacia de Abbott, analise estatistica, triagem forense, protocolo, desvio, finalizar e trilha formal com uma frase cada.
+- Laboratorio: arenas, validade da testemunha, crescimento micelial e classes sem citacoes.
+- Ficha da quadra: "pacote de tabelas ... fora do repositorio" virou "Nenhuma tabela de recomendacao carregada"; BBCH semanal em uma frase.
+
+VERIFICADO
+- Telas usadas no navegador e textos longos levantados de novo; tests/test_textos_enxutos.js, suite completa.
+
 AGRACTA — SEM PORTAL DO PATROCINADOR; HETEROGENEIDADE COMO O POLOPLUS (CANDIDATA)     13/12/2026
 
 O QUE MUDOU

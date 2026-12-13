@@ -89,13 +89,13 @@
   function chips(p) {
     var c = [];
     if (p.beta < 0) c.push(['bad', 'Inclinação negativa']);
-    if (!p.slopeSignificant) c.push(['bad', 'Inclinação não significativa (t = ' + fmt(p.tBeta, 2) + '): o PoloPlus manda excluir este conjunto']);
+    if (!p.slopeSignificant) c.push(['bad', 'Inclinação não significativa (t = ' + fmt(p.tBeta, 2) + '): curva pouco confiável']);
     else c.push(['ok', 'Inclinação significativa (t = ' + fmt(p.tBeta, 2) + ')']);
     if (p.df > 0) c.push(p.pChi2 < 0.05 ? ['warn', 'Falta de ajuste: χ² P = ' + fmtP(p.pChi2)] : ['ok', 'Ajuste adequado: χ² P = ' + fmtP(p.pChi2)]);
     else c.push(['warn', 'Sem graus de liberdade para testar o ajuste']);
-    if (p.hetUsed) c.push(['info', 'Limites corrigidos: t com ' + p.df + ' GL e variância × ' + fmt(p.het, 2)]);
-    if (p.estNatural) c.push(['info', 'Resposta natural estimada: ' + fmt(p.C * 100, 1) + '%']);
-    if (p.ld.some(function (L) { return L.limits[0.95].lower == null; })) c.push(['warn', 'Algum limite de 95% omitido (g > 0,5)']);
+    if (p.hetUsed) c.push(['info', 'Limites alargados pela heterogeneidade (h = ' + fmt(p.het, 2) + ')']);
+    if (p.estNatural) c.push(['info', 'Mortalidade da testemunha estimada: ' + fmt(p.C * 100, 1) + '%']);
+    if (p.ld.some(function (L) { return L.limits[0.95].lower == null; })) c.push(['warn', 'Limite omitido: a curva é imprecisa demais (g > 0,5)']);
     return c.map(function (x) { return '<span class="chip ' + x[0] + '">' + esc(x[1]) + '</span>'; }).join('');
   }
 
@@ -126,7 +126,7 @@
     }
 
     if (R.ratios && R.ratios.length && R.ratios[0].rows.length) {
-      h += '<div><h2>Razões de dose letal</h2><p class="hint">Razão = DL de ' + esc(R.ratios[0].ref) + ' ÷ DL da preparação. Há diferença quando o intervalo não inclui 1 (teste da razão, Wheeler et al. 2006). Limites a ±' + num(o.ratioZ) + ' EP.</p><div class="tbl"><table><thead><tr><th>Preparação</th>' +
+      h += '<div><h2>Razões de dose letal</h2><p class="hint">Razão = DL de ' + esc(R.ratios[0].ref) + ' ÷ DL de cada preparação. Diferem quando o intervalo não inclui 1.</p><div class="tbl"><table><thead><tr><th>Preparação</th>' +
         R.ratios.map(function (L) { return '<th>' + ldLabel(L.level) + '</th>'; }).join('') + '</tr></thead><tbody>';
       R.ratios[0].rows.forEach(function (_, j) {
         h += '<tr><td class="txt">' + esc(R.ratios[0].rows[j].name) + '</td>' + R.ratios.map(function (L) {
@@ -148,7 +148,7 @@
       h += '<h3>Doses letais e limites fiduciais</h3><div class="tbl"><table><thead><tr><th>DL</th><th>Dose</th>' +
         lev.map(function (l) { return '<th>' + Math.round(l * 100) + '% inf.</th><th>' + Math.round(l * 100) + '% sup.</th>'; }).join('') + '</tr></thead><tbody>';
       p.ld.forEach(function (L) { h += '<tr><td class="txt">' + ldLabel(L.level) + '</td><td>' + fmtDose(L.dose) + '</td>' + lev.map(function (l) { return '<td>' + fmtDose(L.limits[l].lower) + '</td><td>' + fmtDose(L.limits[l].upper) + '</td>'; }).join('') + '</tr>'; });
-      h += '</tbody></table></div><p class="hint">g (95%) = ' + fmt(p.ld[0].limits[0.95].g) + '. Limite com g &gt; 0,5 não é mostrado, como no PoloPlus.</p>';
+      h += '</tbody></table></div>';
       h += '<h3>Qui-quadrado de aderência</h3><div class="tbl"><table><thead><tr><th>Dose</th><th>n</th><th>r</th><th>Esperado</th><th>Resíduo</th><th>Probab.</th><th>Resíduo padr.</th></tr></thead><tbody>';
       p.table.forEach(function (r) {
         h += '<tr' + (Math.abs(r.stdResid) > 2 ? ' class="flag"' : '') + '><td' + (r.isCtrl ? ' class="txt"' : '') + '>' + (r.isCtrl ? 'Testemunha' : fmtDose(r.dose)) + '</td><td>' + r.n + '</td><td>' + r.r + '</td><td>' + fmt(r.expected, 2) + '</td><td>' + fmt(r.residual) + '</td><td>' + fmt(r.p) + '</td><td>' + fmt(r.stdResid) + '</td></tr>';
@@ -218,7 +218,7 @@
     var o = R.options, L = [], linha = new Array(73).join('-');
     var pad = function (s, n) { s = String(s); while (s.length < n) s = ' ' + s; return s; };
     var padE = function (s, n) { s = String(s); while (s.length < n) s += ' '; return s; };
-    L.push('Agracta · análise probit/logit (Robertson et al. 2007 / PoloPlus)', 'Data: ' + new Date().toLocaleString('pt-BR'));
+    L.push('Agracta · probit e logit', 'Data: ' + new Date().toLocaleString('pt-BR'));
     if (R.title) L.push(R.title);
     L.push('Número de preparações: ' + R.preps.length, 'Número de grupos de dose: ' + R.nDoseGroups, 'Modelo: ' + (o.model === 'probit' ? 'Probit' : 'Logit'),
       'Resposta natural como parâmetro: ' + (o.natural ? 'sim' : 'não'), 'Doses convertidas para log10: ' + (o.logDose ? 'sim' : 'não'), 'DLs: ' + o.lds.map(num).join(' '), linha);
@@ -263,9 +263,8 @@
   function pintarValidacao() {
     var v = E.validate(), h = '';
     h += '<div class="vsum"><span class="badge ' + (v.passed ? 'ok' : 'bad') + '">' + (v.passed ? 'Aprovado' : 'Reprovado') + '</span><span class="mono">' + v.checks.length + ' verificações · ' + v.nIdentical + ' idênticas · ' + (v.checks.length - v.nIdentical) + ' dentro da tolerância</span></div>';
-    h += '<div class="note"><p>Este autoteste roda o motor, neste aparelho, sobre os dados do capítulo 4 de Robertson, Russell, Preisler &amp; Savin, <i>Bioassays with Arthropods</i>, 2ª ed. (2007), e compara cada número com a saída do PoloPlus 1.0 impressa nas figuras 4.7 e 4.8: parâmetros, matriz de covariância, qui-quadrado, doses letais com limites de 90% e 95%, testes de igualdade e paralelismo e razões de dose letal.</p>' +
-      '<p>Critério: o valor calculado, arredondado como no livro, é igual ao impresso. Admite-se diferença de uma unidade no último dígito, compatível com a precisão simples do PoloPlus.</p></div>';
-    h += '<div class="tbl"><table><thead><tr><th>Item</th><th>Calculado</th><th>PoloPlus</th><th>Resultado</th></tr></thead><tbody>';
+    h += '<p class="hint">Recalcula aqui o exemplo do capítulo 4 de Robertson et al. (2007) e compara cada número com o publicado.</p>';
+    h += '<div class="tbl"><table><thead><tr><th>Item</th><th>Calculado</th><th>Publicado</th><th>Resultado</th></tr></thead><tbody>';
     v.checks.forEach(function (c) {
       var peq = function (x) { return Math.abs(x) < 0.01 && x !== 0; };
       var got = c.ref == null ? (c.got == null ? 'omitido' : fmtSig(c.got)) : (peq(c.ref) ? c.got.toExponential(5).replace('.', ',') : c.got.toFixed(c.dec === 0 && Number.isInteger(c.got) ? 0 : c.dec + 3).replace('.', ','));
