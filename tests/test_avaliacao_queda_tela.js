@@ -49,13 +49,14 @@ let gravacoes = 0; w._avPersistNow = () => { gravacoes++; }; const avisos = []; 
 w.AvaliacaoCore = require('../vendor/avaliacao-core.js');
 ['_nP', '_avDerSuf', '_avNota', '_avCellHtml', '_avFichaHtml', 'renderAvGrid', '_avAutoRows', '_avAutoSteps', '_avStepVal', '_avAutoState', 'renderAvAutoBox',
  '_avRefAtual', '_avComoAvaliacao', '_avAcumula', '_avFmtNum', 'avAcumulaCol', '_avMarcarQuedas', 'avTriagemImediata',
- '_avGradeAberta', '_avDuplaAberta', 'avForenseCompletaAgendar', '_avFcResumo', 'avForenseCompletaPintar', 'avForenseCompletaStatus', '_ueNome'].forEach((x) => w.eval(fn(x)));
+ '_avGradeAberta', '_avDuplaAberta', 'avForenseCompletaAgendar', '_avFcResumo', 'avForenseCompletaPintar', 'avForenseCompletaStatus', '_ueNome', '_bioTempoRealPedir'].forEach((x) => w.eval(fn(x)));
 /* o motor, de mentira: a grade só PEDE e MOSTRA */
 let sig = 'sigA'; const pedidos = [];
 w._bioestatSignature = () => sig;
 w._bioestatJobsForense = () => [{ jobKey: '__forense__|Severidade', variavel: 'Severidade', datas: 2 }];
 w._bioestatStatusTexto = () => ({ txt: 'Abrindo o motor estatístico no aparelho…', sub: '' });
 w._bioestatEnsureStudy = (q, s) => pedidos.push(q + '|' + s);
+w.eval('var _bioTempoRealT={}, _bioSolicitado={};'); w._bioSolicitadoGravar = () => {}; w._estudoDe = () => w.st; w.estudoFinalizado = () => false; w._bioestatRefreshOpen = () => {};
 w.avDupla = () => false;
 const espera = (ms) => new Promise((r) => setTimeout(r, ms || 5));
 const celula = (k, v) => d.querySelector('.av-table [data-t="' + k + '"][data-v="' + v + '"]');
@@ -107,12 +108,12 @@ const triagem = () => d.getElementById('avForenseLive').textContent.replace(/\s+
   /* ---- 5. a triagem forense completa, ao vivo ---- */
   w.renderAvGrid();
   await espera(700);
-  ok(pedidos.length===0,'abrir a grade não inicia o motor pesado');
-  const executar=d.querySelector('#avForenseLive button');
-  ok(executar&&/Executar triagem completa/.test(executar.textContent),'triagem completa disponível sob solicitação');
-  w.eval(executar.getAttribute('onclick'));
+  ok(pedidos.length===0,'o motor não dispara a cada nota: espera a digitação parar');
+  ok(!d.querySelector('#avForenseLive button'),'sem botão "Executar triagem completa": é em tempo real');
+  ok(/Severidade: calculando/.test(triagem()) && !/Ainda não executada/.test(triagem()),'diz que está calculando: '+triagem().slice(-260));
+  await espera(2200);
+  ok(pedidos[pedidos.length-1]==='Q1|S1','1,5 s depois da última nota, a triagem completa é pedida sozinha');
   w._bioAutoCache['Q1|S1']={sig:'sigA',status:'loading',results:{}};w.avForenseCompletaPintar();
-  ok(pedidos[pedidos.length-1]==='Q1|S1','o botão solicita o motor');
   ok(/Severidade: calculando/.test(triagem()) && /Insetos mortos: começa quando houver ao menos 2 tratamentos/.test(triagem()), 'enquanto calcula, diz; variável sem dado suficiente diz o que falta');
   w._bioAutoCache['Q1|S1'] = { sig: 'sigA', status: 'ready', results: { '__forense__|Severidade': { ok: true, veredito: { flags: 1, watches: 0, cobertura_suficiente: true },
     achados: [{ nome: 'Duplicatas', severidade: 'flag', leitura: '3 pares idênticos' }, { nome: 'Dígito final', severidade: 'na', leitura: 'inconclusivo' }] } } };
@@ -122,7 +123,7 @@ const triagem = () => d.getElementById('avForenseLive').textContent.replace(/\s+
   /* dado novo: a assinatura muda; o resultado velho fica, marcado, até o novo chegar */
   sig = 'sigB'; w._bioAutoCache['Q1|S1'] = { sig: 'sigB', status: 'loading', results: {} };
   w.avForenseCompletaPintar();
-  ok(/Duplicatas/.test(triagem()) && /antes da última alteração; execute novamente/.test(triagem()), 'recalculando: o último resultado continua à vista, marcado');
+  ok(/Duplicatas/.test(triagem()) && /antes da última nota; recalculando/.test(triagem()), 'recalculando: o último resultado continua à vista, marcado');
   ok(/Abrindo o motor estatístico/.test(triagem()), 'com a linha de status do motor');
   /* digitar reagenda: o motor só é chamado quando a pessoa para */
   const antes = pedidos.length;

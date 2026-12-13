@@ -9276,6 +9276,12 @@ function _studyRandomOk(study){
   return pronto();
 }
 
+/* "Conferido" dizia que estava tudo certo enquanto a revisão, logo abaixo, dizia
+   "Protocolo não foi aprovado no app". Completo é uma coisa; aprovado é outra. */
+function _protocoloStatusCurto(study){
+  var pv=null; try{ pv=window.ProtocoloVivoCore?ProtocoloVivoCore.info(study):null; }catch(e){}
+  return (pv&&pv.aprovado)?('Aprovado · v'+pv.versao):'Completo · não aprovado';
+}
 /* O painel do estudo é uma jornada, não uma pilha de cartões. Estes estados são
    derivados do próprio registro e nunca criam uma segunda fonte de verdade. */
 function _studyWorkflow(qid,study){
@@ -9289,7 +9295,7 @@ function _studyWorkflow(qid,study){
      continua precisando do produto. */
   if(tr.some(function(t){return !(t.id===test||(t.testemunha&&t.papelControle!=='positivo'))&&!String(t.produto||'').trim();}))faltas.push('produto');
   if(tr.some(function(t){return t.id!==test&&!t.testemunha&&!String(t.dose||'').trim();}))faltas.push('dose');
-  var protocolo={id:'protocolo',label:'Protocolo',anchor:'study-stage-protocolo',state:faltas.length?'attention':'complete',detail:faltas.length?('Falta '+faltas.join(', ')):'Conferido'};
+  var protocolo={id:'protocolo',label:'Protocolo',anchor:'study-stage-protocolo',state:faltas.length?'attention':'complete',detail:faltas.length?('Falta '+faltas.join(', ')):_protocoloStatusCurto(study)};
   var reps=Math.max(0,parseInt(study.numRepeticoes)||0), nparcelas=tr.length*reps;
   var randomOk=_studyRandomOk(study);
   /* Laboratório não tem croqui: tem bancada, e a posição dos potes é rodízio,
@@ -11951,10 +11957,26 @@ function studyMetodosVariam(study, qid){
   if(!study || !study.metodoPorTratamento) return false;
   var vistos={}, n=0;
   (study.tratamentos||[]).forEach(function(t){
+    if(_tratSemAplicacao(t)) return;
     var m=tratMetodo(study, qid, t);
     if(!vistos[m]){ vistos[m]=1; n++; }
   });
   return n>1;
+}
+/* Testemunha sem dose não é pulverizada: não tem método a mostrar. */
+function _tratSemAplicacao(t){
+  if(!t || !t.testemunha) return false;
+  if(Array.isArray(t.componentes) && t.componentes.length) return false;
+  var n=parseFloat(String(t.dose==null?'':t.dose).replace(',','.'));
+  return !(n>0);
+}
+/* Os métodos que o estudo de fato usa, na ordem do catálogo: "Drone + Costal
+   pressurizado a CO₂". Vazio quando não há métodos por tratamento. */
+function studyMetodosUsados(study, qid){
+  if(!study || !study.metodoPorTratamento) return [];
+  var vistos={};
+  (study.tratamentos||[]).forEach(function(t){ if(!_tratSemAplicacao(t)) vistos[tratMetodo(study, qid, t)]=1; });
+  return aplicMetodosDe(qid).filter(function(m){ return vistos[m]; });
 }
 
 
@@ -12733,7 +12755,7 @@ function aplicacaoHerancaHtml(study, qid, ap){
 
   h+='<div class="ap-her">';
   trats.forEach(function(t){
-    var tm=(variam&&typeof tratMetodo==='function')?tratMetodo(study,qid,t):null;
+    var tm=(variam&&typeof tratMetodo==='function'&&!(typeof _tratSemAplicacao==='function'&&_tratSemAplicacao(t)))?tratMetodo(study,qid,t):null;
     h+='<div class="ap-her-r"><span>'+esc(t.id)+(t.produto?' · '+esc(t.produto):'')+
        (tm?' <span class="calc-met">'+esc(APLIC_METODOS_CURTO[tm]||tm)+'</span>':'')+'</span>'+
        '<b>'+esc(t.dose||'—')+'</b></div>';
@@ -12745,13 +12767,18 @@ function aplicacaoHerancaHtml(study, qid, ap){
   if(!calcConfigCompleta(cfg)){
     h+='<div class="calc-warn">⚠ Falta '+
        esc([(cfg.parcelaComprimento>0&&cfg.parcelaLargura>0)?null:'o tamanho da parcela',
-            (cfg.volumeCaldaLHa>0)?null:'o volume de calda'].filter(Boolean).join(' e '))+
+            (cfg.volumeCaldaLHa>0||cfg.volumesPorTratamento)?null:'o volume de calda'].filter(Boolean).join(' e '))+
        ' no protocolo do estudo. Sem isso a aplicação é salva, mas sem memória de cálculo.</div>';
   }else if(ap && ap.memoriaCalculo){
     h+='<div class="calc-ok">✓ Esta aplicação já tem memória de cálculo'+
        ((ap.memoriaCalculo.origem==='conferida')?' conferida na calculadora':' derivada do estudo')+'.</div>';
   }else{
-    h+='<div class="e-hint" style="margin:2px 0 0">A memória de cálculo é gravada ao salvar. Para uma conferida, grave pela calculadora.</div>';
+    /* A configuração de voo (carga mínima, vazão, faixa) só existe na calculadora.
+       Sem ela a memória automática dos tratamentos de drone sai com pendência. */
+    var _temDrone=trats.some(function(t){ return !(typeof _tratSemAplicacao==='function'&&_tratSemAplicacao(t)) && typeof tratMetodo==='function' && tratMetodo(study,qid,t)==='drone'; });
+    h+='<div class="e-hint" style="margin:2px 0 0">'+(_temDrone
+      ? 'A memória de cálculo é gravada ao salvar. Nos tratamentos de drone ela fica pendente até a configuração de voo ser conferida: grave pela calculadora.'
+      : 'A memória de cálculo é gravada ao salvar. Para uma conferida, grave pela calculadora.')+'</div>';
   }
   return h;
 }
@@ -12950,6 +12977,9 @@ function calcConfigDoEstudo(study, qid){
     parcelaLargura:(p?p.largura:0),
     parcelas:Math.max(1,parseInt(study.numRepeticoes)||1),
     volumeCaldaLHa:(resolvido&&resolvido.ambiguo?0:pv>0?pv:(uniforme?vols[0]:0)),
+    /* Drone a 10 L/ha e costal a 150 L/ha no mesmo estudo: não há volume geral,
+       e não precisa haver — cada tratamento aplicado declarou o seu. */
+    volumesPorTratamento:_calcVolumesPorTratamento(study, pv),
     volumeMortoMl:Math.max(0,_numBR(study.volumeMorto,0)),
     frascos:Math.max(1,Math.round(_numBR(study.numFrascos,1))||1),
     capacidadeFrascoL:Math.max(0,_numBR(study.capacidadeFrasco,0)),
@@ -12962,7 +12992,21 @@ function calcConfigDoEstudo(study, qid){
    a área da parcela é o que transforma dose/ha em mililitro de frasco. Recusar aqui é
    melhor que gravar uma memória de zeros com cara de registro. */
 function calcConfigCompleta(cfg){
-  return !!(cfg && cfg.parcelaComprimento>0 && cfg.parcelaLargura>0 && cfg.volumeCaldaLHa>0);
+  return !!(cfg && cfg.parcelaComprimento>0 && cfg.parcelaLargura>0 && (cfg.volumeCaldaLHa>0 || cfg.volumesPorTratamento));
+}
+/* Todo tratamento que leva calda tem volume próprio, sem ambiguidade? A
+   testemunha sem dose não leva calda e não conta. */
+function _calcVolumesPorTratamento(study, volDef){
+  var trats=(study&&study.tratamentos)||[], n=0;
+  for(var i=0;i<trats.length;i++){
+    var t=trats[i]||{};
+    if(t.testemunha && !(_calcNum(t.dose)>0)) continue;
+    var r=(typeof calcVolumeDoTratamento==='function')?calcVolumeDoTratamento(t,volDef):null;
+    var v=r?(r.ambiguo?0:r.valor):_calcNum(t.volume);
+    if(!(v>0)) return false;
+    n++;
+  }
+  return n>0;
 }
 
 /* A memória automática da aplicação. Derivada do estudo, marcada como derivada, e
@@ -14653,6 +14697,26 @@ function iniciarCalculosEstatisticos(qid,sid){
  _bioSolicitado[qid+'|'+sid]=_bioestatSignature(s);_bioSolicitadoGravar();
  _bioestatEnsureStudy(qid,sid);_bioestatRefreshOpen(_bioAutoCache[qid+'|'+sid]);
 }
+/* TEMPO REAL. O cálculo pesado esperava o toque em "Iniciar cálculos
+   estatísticos" e, a cada nota nova, o pedido caducava e o botão voltava.
+   Agora o estudo em andamento recalcula sozinho quando o dado muda: a ficha
+   pede ao abrir/repintar, e a avaliação pede 1,5 s depois da última nota
+   (sem isso cada "Salvar e próximo" largaria uma rodada inteira no motor).
+   Estudo finalizado não recalcula: vale o que foi assinado. */
+var _bioTempoRealT={};
+function _bioTempoRealPedir(qid,sid,espera){
+ var key=qid+'|'+sid;
+ if(_bioTempoRealT[key]) clearTimeout(_bioTempoRealT[key]);
+ _bioTempoRealT[key]=setTimeout(function(){
+  delete _bioTempoRealT[key];
+  var s=_estudoDe(qid,sid); if(!s||estudoFinalizado(s)) return;
+  var sig=_bioestatSignature(s), c=_bioAutoCache[key];
+  if(c&&c.sig===sig&&c.manual) return;
+  _bioSolicitado[key]=sig; _bioSolicitadoGravar();
+  _bioestatEnsureStudy(qid,sid); _bioestatRefreshOpen(_bioAutoCache[key]);
+  try{ if(typeof avForenseCompletaPintar==='function') avForenseCompletaPintar(); }catch(e){}
+ }, espera==null?1500:espera);
+}
 function _bioBotaoCalcular(qid,sid){return '<button type="button" class="btn-sm" onclick="iniciarCalculosEstatisticos('+esc(JSON.stringify(qid))+','+esc(JSON.stringify(sid))+')">Iniciar cálculos estatísticos</button>';}
 function _bioestatJobs(qid,study){
   var jobs=[];
@@ -15617,7 +15681,11 @@ function _bioestatIntegratedHtml(qid,sid,study){
       abrir+_pendHtml+'</div>';
   }
   var key=qid+'|'+sid, sig=_bioestatSignature(study), c=_bioAutoCache[key];
-  /* O motor pesado agora só inicia por ação explícita do técnico. */
+  /* Estudo em andamento: o pedido é automático (tempo real). O botão fica só
+     para o finalizado, que não recalcula sozinho. */
+  if(_bioSolicitado[key]!==sig && !(c&&c.sig===sig&&c.manual) && !estudoFinalizado(study)){
+    _bioSolicitado[key]=sig; _bioSolicitadoGravar();
+  }
   if(_bioSolicitado[key]!==sig && !(c&&c.sig===sig&&c.manual)){
     var fhtml='';_bioestatJobsForense(qid,study,jobs).forEach(function(j){var r=c&&c.sig===sig&&c.results&&c.results[j.jobKey];if(r)fhtml+=_bioestatForenseCard(j,r);});
     return '<div class="sd-section"><div class="sd-section-title">Análise estatística</div>'+abrir+_bioBotaoCalcular(qid,sid)+
@@ -18665,7 +18733,9 @@ function _aplCondInicial(study, ap){
     var eq=(study.protocolo&&study.protocolo.equipamento)||'';
     /* Torre de Potter só no bioensaio de Potter: a placa (meio envenenado) e a
        folha destacada não passam pela torre. */
-    if(!eq){ try{ var _bm=isQuadraLab(curV)?bioensaioMetodo(study,curV):''; if(!isQuadraLab(curV)||_bm==='potter'||_bm==='granulado') eq=APLIC_METODOS[studyMetodo(study,curV)]||''; }catch(e){} }
+    if(!eq){ try{ var _usados=(!isQuadraLab(curV)&&typeof studyMetodosUsados==='function')?studyMetodosUsados(study,curV):[];
+      if(_usados.length) eq=_usados.map(function(m){ return APLIC_METODOS[m]; }).join(' + ');
+      else{ var _bm=isQuadraLab(curV)?bioensaioMetodo(study,curV):''; if(!isQuadraLab(curV)||_bm==='potter'||_bm==='granulado') eq=APLIC_METODOS[studyMetodo(study,curV)]||''; } }catch(e){} }
     if(eq){ vals.equipamento=eq; fonte.equipamento='protocolo'; }
   }
   /* O clima marcado no ▶ Iniciar é o do momento da aplicação. */
@@ -27967,6 +28037,9 @@ function avForenseCompletaPintar(){
  else{try{jobs=_bioestatJobsForense(curV,st);}catch(e){}_avFcJobs={sig:key+'|'+sig,jobs:jobs};}
  var porVar={};jobs.forEach(function(j){porVar[j.variavel]=j;});
  var aguarda=0,itens=[],pendente=false,falha=false,rodando=!!(c&&c.sig===sig&&c.status==='loading');
+ /* tempo real: dado novo sem cálculo é pedido sozinho, então já é "calculando" */
+ var _pedir=!!(jobs.length&&(!c||c.sig!==sig||c.status==='empty'));
+ if(_pedir) rodando=true;
  (_avGrid.variaveis||[]).forEach(function(v){
   var j=porVar[v];
   if(!j){itens.push('<li><b>'+esc(v)+'</b>: começa quando houver ao menos 2 tratamentos com 2 repetições lançados.</li>');return;}
@@ -27975,12 +28048,12 @@ function avForenseCompletaPintar(){
   if(!r){pendente=true;r=_avFcUltimo[key+'|'+v]||null;velho=!!r;}
   if(!r){if(!rodando){aguarda++;return;}itens.push('<li><b>'+esc(v)+'</b>: calculando…</li>');return;}
   if(!r.ok){falha=true;itens.push('<li><b>'+esc(v)+'</b>: não rodou — '+esc(r.erro||'motor indisponível')+'</li>');return;}
-  itens.push('<li>'+_avFcResumo(v,j,r)+(velho?' <i>(antes da última alteração; execute novamente)</i>':'')+'</li>');
+  itens.push('<li>'+_avFcResumo(v,j,r)+(velho?' <i>(antes da última nota; recalculando)</i>':'')+'</li>');
  });
  var acao='';
  var alvo=esc(JSON.stringify(curV))+','+esc(JSON.stringify(curSid));
  if(falha||(c&&c.sig===sig&&c.status==='erro')) acao='<button type="button" onclick="_bioestatRepetir('+alvo+')">Tentar novamente</button>';
- else if(jobs.length&&(!c||c.sig!==sig||c.status==='empty')) acao='<button type="button" onclick="_bioestatEnsureStudy('+alvo+');avForenseCompletaPintar()">Executar triagem completa</button>';
+ else if(_pedir) _bioTempoRealPedir(curV,curSid);
  el.innerHTML='<b>Triagem forense completa</b>'+
   /* Nada pedido ainda: uma linha ("Ainda não executada") no lugar de "aguarda solicitação" repetido por variável. */
   (itens.length?'<ul>'+itens.join('')+'</ul>':' ')+'<small data-fc-status></small>'+
@@ -27995,7 +28068,7 @@ function avForenseCompletaStatus(pendente){
  try{if(c&&c.status==='loading')t=_bioestatStatusTexto(key);}catch(e){}
  s.textContent=t?(t.txt+(t.sub?' '+t.sub:'')):(c&&c.status==='loading'
   ?'Análise completa em andamento no aparelho…'
-  :pendente?'Ainda não executada.'
+  :pendente?'Recalcula sozinha com as notas lançadas.'
   :'Triagem completa em dia. Sinal é indício para conferir, não prova de erro.');
 }
 
