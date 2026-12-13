@@ -8758,7 +8758,7 @@ function reabrirAvaliacao(aid){
   var _eu=String((typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'').trim().toLowerCase();
   var _proprio=!!(_ass&&_eu&&_ass===_eu);
   if(!_papelPermite('corrigir',{proprio:_proprio})) return;
-  var motivo=(window.prompt('Esta avaliação está ASSINADA.\nPara editar (exigência BPL), descreva o MOTIVO da alteração:')||'').trim();
+  var motivo=(window.prompt('Esta avaliação está assinada.\nPara editar, escreva o motivo da alteração (fica na trilha BPL):')||'').trim();
   if(!motivo){ if(typeof _stxToast==='function')_stxToast('Reabertura cancelada — o motivo é obrigatório.'); return; }
   _avReopen={ avid:aid, motivo:motivo, by:((typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||''), byNome:_currentUserName(), ts:Date.now(), assinante:_ass, proprio:_proprio };
   openStudyEditAvaliacao(aid, null, true);
@@ -9236,6 +9236,23 @@ function nextEventV2(study){
   return null;
 }
 
+/* A próxima AÇÃO do estudo: aplicação atrasada vem antes de qualquer data
+   futura. nextEventV2 pula o que venceu há mais de um dia, e o estudo com as
+   três aplicações vencidas e não registradas mandava "Abrir avaliação" de uma
+   data que só chega daqui a dias. Avaliação vencida não entra aqui: uma data
+   pulada não trava o resto do estudo, a aplicação sim. */
+function nextAcaoV2(study){
+  try{
+    var evs=studyEventsV2(study), now=today0();
+    for(var i=0;i<evs.length;i++){
+      var e=evs[i]; if(e.type!=='apl'||e.realizada) continue;
+      var d=daysBetween(now,e.date); if(d<-1) return {ev:e,diff:d};
+      break;
+    }
+  }catch(err){}
+  return nextEventV2(study);
+}
+
 /* ============ RENDER DO PAINEL DE ESTUDO (tela cheia) ============ */
 
 /* UMA resposta para "o croqui está pronto?", usada pela etapa Planejamento e
@@ -9312,7 +9329,7 @@ function studyGoStage(id){
   try{el.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){el.scrollIntoView();}
 }
 function _studyWorkflowHtml(qid,sid,study){
-  var w=_studyWorkflow(qid,study), q=_avCroquiEscJs(qid), s=_avCroquiEscJs(sid), next=nextEventV2(study), focus={};
+  var w=_studyWorkflow(qid,study), q=_avCroquiEscJs(qid), s=_avCroquiEscJs(sid), next=(typeof nextAcaoV2==='function'?nextAcaoV2:nextEventV2)(study), focus={};
   /* CONTINUAR DE ONDE PAROU vem antes de tudo, e só existe quando há leitura
      COMEÇADA e não terminada. Quem largou a prancheta no meio da parcela 23 não
      quer saber da próxima melhor ação: quer voltar para a parcela 23. Estudo que
@@ -10374,7 +10391,7 @@ function _labCompute(){
       if(mem.erro)throw new Error(mem.erro);
       box.innerHTML=mem.tratamentos.map(function(t){
         var head='<div class="calc-cardh"><span class="calc-tname">'+esc(t.id)+(t.produto?' · '+esc(t.produto):'')+
-          (t.testemunha?' ('+esc(papelControleCurto(t))+')':'')+'</span><span>'+esc(t.dose==null?'':t.dose)+((ppm && !/[a-zA-Zµ%]/.test(String(t.dose==null?'':t.dose)))?' mg/L':'')+'</span></div>';
+          (t.testemunha?' ('+esc(papelControleCurto(t))+')':'')+'</span><span>'+esc(t.dose==null?'':t.dose)+((ppm && String(t.dose==null?'':t.dose).trim() && !/[a-zA-Zµ%]/.test(String(t.dose)))?' mg/L':'')+'</span></div>';
         var body='';
         if(t.semPreparo)body='<div class="calc-kv"><span>Testemunha sem aplicação</span><b>não preparar</b></div>';
         else if(t.erro)body='<div class="calc-terr">⚠ '+esc(t.erro)+'</div>';
@@ -11388,7 +11405,7 @@ function _arenaLinhaSvg(serie, trats, test, rotuloY){
       h+='<circle cx="'+X(p.dia).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="3.2" fill="'+col+'" stroke="#fff" stroke-width="1.5">'+
          '<title>'+esc(t.id+(t.produto?' · '+t.produto:'')+' — '+(p.rotulo||('D'+_fmtMom(p.dia)))+': '+_arenaBR(p.y,1)+'%')+'</title></circle>';
     });
-    leg+='<span style="display:inline-flex;align-items:center;gap:4px;margin:0 8px 2px 0;font-size:10px;color:var(--gp-text,#26312b)"><span style="width:12px;height:3px;background:'+col+';display:inline-block;border-radius:2px"></span>'+esc(t.id)+(t.id===test?' (testemunha)':'')+'</span>';
+    leg+='<span style="display:inline-flex;align-items:center;gap:4px;margin:0 8px 2px 0;font-size:10px;color:var(--gp-text,#26312b)"><span'+(t.id===test?' class="ag-chart-test"':'')+' style="width:12px;height:3px;background:'+col+';display:inline-block;border-radius:2px"></span>'+esc(t.id)+(t.id===test?' (testemunha)':'')+'</span>';
   });
   return h+'</svg><div style="margin:4px 0 2px;line-height:1.8">'+leg+'</div>';
 }
@@ -14133,7 +14150,8 @@ function _forenseDominio(av){
       else if(cfg.tipo==='escala' && cfg.escalaModo==='nota' && n>cfg.escalaMax) m='acima do máximo da escala ('+cfg.escalaMax+')';
       else if(cfg.tipo==='escala' && cfg.escalaModo==='nota' && n<(cfg.escalaMin||0)) m='abaixo do mínimo da escala ('+cfg.escalaMin+')';
       else if(cfg.tipo==='escala' && cfg.escalaModo!=='nota' && n>100) m='índice acima de 100%';
-      else if(cfg.tipo==='contagem' && Math.abs(n-Math.round(n))>1e-9) m='contagem fracionada';
+      /* Com sub-amostras a nota da parcela é a MÉDIA: 11,5 de (12+11)/2 é a conta certa, não erro. */
+      else if(cfg.tipo==='contagem' && !((parseInt(cfg.sub,10)||1)>1) && Math.abs(n-Math.round(n))>1e-9) m='contagem fracionada';
       if(!m) return;
       var ch=v+'|'+m;
       fora[ch]=fora[ch]||{v:v, m:m, n:0};
@@ -14657,17 +14675,29 @@ function _probitTextoDoEstudo(qid, study){
     var n=_numBR(p.n,NaN), N=_numBR(p.N,NaN); if(!isFinite(n)||!isFinite(N)||N<=0) return;
     var o=porT[p.tratId]||(porT[p.tratId]={n:0,N:0}); o.n+=n; o.N+=N;
   });
-  var linhas=[], prod='';
+  /* Uma curva por PRODUTO. Antes tudo o que tinha dose entrava na mesma
+     curva: num estudo com a escada do AGX e, ao lado, o padrão a 50 ppm e dois
+     experimentais a 100 ppm, esses três viravam pontos da curva do AGX e a
+     CL50 saía errada. Produto com uma dose só não forma curva e fica de fora. */
+  var test=null, grupos={}, ordem=[];
   ds.tratamentos.forEach(function(t){
     var o=porT[t.id]; if(!o) return;
-    var d=t.testemunha?0:t.dose; if(d==null||!isFinite(d)) return;
-    if(!t.testemunha && !prod) prod=t.nome||'';
-    linhas.push({d:d, txt:String(d).replace('.',',')+' '+o.N+' '+o.n});
+    if(t.testemunha){ test=o; return; }
+    var d=t.dose; if(d==null||!isFinite(d)||!(d>0)) return;
+    var nome=String(t.nome||'Produto').trim()||'Produto', k=nome.toLowerCase();
+    if(!grupos[k]){ grupos[k]={nome:nome, linhas:[]}; ordem.push(k); }
+    grupos[k].linhas.push({d:d, txt:String(d).replace('.',',')+' '+o.N+' '+o.n});
   });
-  if(linhas.filter(function(x){ return x.d>0; }).length<2) return '';
-  linhas.sort(function(a,b){ return a.d-b.d; });
-  var un=(ds.serie&&ds.serie.unidade)||'';
-  return '='+(study.codigo||study.id)+' · '+L.rotulo+(un?' ('+un+')':'')+'\n*'+(prod||'Produto')+'\n'+linhas.map(function(x){ return x.txt; }).join('\n');
+  var blocos=ordem.map(function(k){ return grupos[k]; }).filter(function(g){
+    var niv={}; g.linhas.forEach(function(x){ niv[x.d]=1; }); return Object.keys(niv).length>=2;
+  });
+  if(!blocos.length) return '';
+  var un=(ds.serie&&ds.serie.unidade)||(study.doseModo==='ppm'?'ppm':(study.doseUnidade||''));
+  return '='+(study.codigo||study.id)+' · '+L.rotulo+(un?' ('+un+')':'')+'\n'+blocos.map(function(g){
+    var ls=g.linhas.slice().sort(function(a,b){ return a.d-b.d; }).map(function(x){ return x.txt; });
+    if(test) ls.unshift('0 '+test.N+' '+test.n);
+    return '*'+g.nome+'\n'+ls.join('\n');
+  }).join('\n');
 }
 function abrirProbit(qid){
   var txt='';
@@ -16219,7 +16249,7 @@ function openStudyDetail(qid,sid){
   if(quadraLabTipo(qid)==='Nematologia') return _nemEstudoDetalhe(qid,sid,study);
 
   var studyCrop=studyCultura(study,q), studyVar=studyVariedade(study,q);
-  var ne=nextEventV2(study);
+  var ne=(typeof nextAcaoV2==="function"?nextAcaoV2:nextEventV2)(study);
 
   /* Estudo finalizado é somente-leitura: o que escreve some da tela, e o que
      sobrou de escrita ainda passa por _bloqueadoPorFinalizacao antes de gravar. */
@@ -16311,7 +16341,7 @@ function openStudyDetail(qid,sid){
   /* Próximo evento — estudo finalizado não tem próximo: ele acabou. */
   if(ne && !_fin){
     var cls=ne.diff<=0?"urgent":(ne.diff<=3?"soon":"normal");
-    var lbl=ne.diff===0?"HOJE":(ne.diff<0?"ATRASADO "+Math.abs(ne.diff)+"d":"em "+ne.diff+"d");
+    var lbl=ne.diff===0?"hoje":(ne.diff<0?"atrasada "+Math.abs(ne.diff)+"d":"em "+ne.diff+"d");
     var tipo=ne.ev.type==='apl'?("Aplicação "+ne.ev.idx+"/"+ne.ev.total):("Avaliação"+(ne.ev.tipo?" — "+ne.ev.tipo:""));
     h+='<div class="sd-next '+cls+'">';
     h+='<div class="sd-next-lbl">Próxima atividade</div>';
@@ -17569,7 +17599,7 @@ function renderStudyEditModal(){
   h+='</div>';
   if(!_lab) h+='<div class="se-feriados" id="seAvalFeriados" data-ini="seAvalInicio" data-int="seAvalInt" data-num="seAvalNum" data-tipo="Avaliação">'+_seFeriadosTexto(s.avalInicio,s.avalIntervalo||7,s.avalNum||0,'Avaliação')+'</div>';
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">'+(_lab
-     ? 'Escreva os momentos separados por vírgula, na unidade escolhida acima — ex.: '+(_emH?'2, 12, 24, 36, 72':'1, 3, 7')+'. O app cria uma avaliação para cada um, já com data, hora e o momento em '+(_emH?'HAT':'DAT')+' preenchidos.<br><b>Precisa misturar?</b> Ponha o sufixo: <b>2h, 1d, 2d, 3d</b> lê o choque a 2 horas e depois um por dia. Meia hora se escreve com ponto (0.5h) — a vírgula aqui separa um momento do outro.<br>Duas leituras no mesmo dia deixam de se engolir, porque a chave é o momento, não a data.'
+     ? 'Separados por vírgula — ex.: '+(_emH?'2, 24, 48':'1, 3, 7')+'. Cada momento vira uma avaliação com data e hora. Para misturar unidades, use o sufixo: <b>2h, 1d, 3d</b> (meia hora: 0.5h).'
      : 'Ex.: de 7 em 7, 6 avaliações → o app cria as datas (aparecem na agenda e no estudo). Nº = 0 não gera. Cada data fica editável depois. Se em branco, usa a data da 1ª aplicação.')+'</div>';
 
   /* Como a dose é definida. Só o laboratório pode ser em ppm — ensaio de campo
@@ -17662,7 +17692,7 @@ function renderStudyEditModal(){
        '<div class="e-hint">Ligue só quando for verdade — ex.: T1 e T2 de drone, T3 de trator no mesmo estudo. Desligado, todos usam o método acima e a tela não repete o rótulo em cada tratamento.</div></div>';
   }
 
-  h+='<div class="e-hint" style="margin:2px 0 9px">Marque <b>Testemunha</b> nos tratamentos-controle abaixo (pode mais de uma: ex. testemunha + padrão). A <b>1ª marcada</b> é a base do % de controle e da AUDPC — use a sem aplicação.</div>';
+  h+='<div class="e-hint" style="margin:2px 0 9px">Marque <b>Testemunha</b> nos controles. A primeira marcada, a sem aplicação, é a base do % de controle'+(isQuadraLab(curV)?'':' e da AUDPC')+'.</div>';
   h+='<div id="seTratList">';
   if(s.tratamentos.length===0){
     h+='<div class="se-empty">Nenhum tratamento. Clique em + para adicionar.</div>';
@@ -19681,6 +19711,7 @@ function _avCss(){ if(document.getElementById('avCss'))return; var s=document.cr
   '.avcol-type{flex:1;display:flex;flex-direction:column;gap:2px;background:var(--surface-2,#0a110a);border:1px solid var(--border,#2a3a2a);color:var(--text,#eaf3ed);border-radius:9px;padding:9px;font-size:13px;font-weight:700;cursor:pointer;text-align:center}'+
   '.avcol-type small{font-weight:400;font-size:10px;color:var(--text-3,#8aa88a)}'+
   '.avcol-type.on{border-color:var(--skin-selection);background:var(--skin-selection);color:var(--skin-selection-ink)}'+
+  '.avcol-type.on small{color:inherit;opacity:.75}'+
   '.avcol-btns{display:flex;gap:8px;margin-top:14px}'+
   '.avcol-ok{flex:1;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:9px;padding:11px;font-weight:700;font-size:14px;cursor:pointer}'+
   '.avcol-cancel{background:#222;color:#bbb;border:none;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer}'+
@@ -19819,6 +19850,9 @@ function _avRefreshDer(){
 }
 function avValidateCell(inp){
   var v=inp.getAttribute('data-v'), t=inp.getAttribute('data-t'), b=inp.getAttribute('data-b');
+  if(!v && inp.getAttribute && inp.getAttribute('data-auto-v')){
+    v=inp.getAttribute('data-auto-v'); t=inp.getAttribute('data-auto-t'); b=inp.getAttribute('data-auto-b')||b;
+  }
   if(!v) {
     var a= (typeof _avAutoState === 'function') ? _avAutoState() : null;
     if(a){ v=a.v; t=a.row.key; if(!b && a.campo) b=a.campo; }
@@ -19877,10 +19911,12 @@ function avParcelaPerdida(key){
   var _fs=document.getElementById('avFs'); if(_fs&&_fs.disabled){ _stxToast('Avaliação travada. Destrave para editar.'); return; }
   var row=_avRowsForStudy(st,false).find(function(r){return r.key===key;}); if(!row) return;
   var ref=_avRefPerda().data;
-  var nome=(row.parcela?('parcela '+row.parcela+' · '):'')+row.tratId+' · rep '+(row.repDisplay||_repDisplay(row.rep));
-  _formulario({titulo:'Parcela perdida', sub:nome+'. A partir da data abaixo ela sai das pendências e entra na análise como dado ausente. As leituras de antes continuam valendo.', ok:'Marcar como perdida',
-    campos:[{id:'motivo',rotulo:'Motivo',obrigatorio:true,placeholder:'ex.: pisoteada pelo trator, alagamento, falha de estande'},
-            {id:'desde',rotulo:'Perdida desde',tipo:'date',obrigatorio:true,valor:ref,dica:'Normalmente a data desta avaliação.'}]},
+  /* Na bancada a unidade é o pote, e trator e estande não têm o que fazer lá. */
+  var _lab=false; try{ _lab=isQuadraLab(curV); }catch(e){}
+  var nome=(row.parcela?((_lab?'pote ':'parcela ')+row.parcela+' · '):'')+row.tratId+' · rep '+(row.repDisplay||_repDisplay(row.rep));
+  _formulario({titulo:_lab?'Pote perdido':'Parcela perdida', sub:nome+'. A partir da data abaixo '+(_lab?'ele':'ela')+' sai das pendências e entra na análise como dado ausente. As leituras de antes continuam valendo.', ok:_lab?'Marcar como perdido':'Marcar como perdida',
+    campos:[{id:'motivo',rotulo:'Motivo',obrigatorio:true,placeholder:_lab?'ex.: pote tombado, fuga dos insetos, contaminação':'ex.: pisoteada pelo trator, alagamento, falha de estande'},
+            {id:'desde',rotulo:_lab?'Perdido desde':'Perdida desde',tipo:'date',obrigatorio:true,valor:ref,dica:'Normalmente a data desta avaliação.'}]},
     function(v){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(v.desde)) return 'Informe a data.';
       if(v.desde<=ref && _avRowTemLeitura(key)) return 'Esta parcela tem leituras nesta avaliação. Apague-as antes ou use uma data posterior a '+isoToBR(ref)+'.';
@@ -19899,7 +19935,7 @@ function avParcelaPerdida(key){
       try{ save(); }catch(e){}
       if(_avAuto.on){ var stp=_avAutoSteps(); if(_avAuto.pos>=stp.length) _avAuto.pos=Math.max(0,stp.length-1); }
       renderAvGrid();
-      _stxToast('Parcela marcada como perdida desde '+isoToBR(v.desde)+'.');
+      _stxToast((_lab?'Pote marcado como perdido':'Parcela marcada como perdida')+' desde '+isoToBR(v.desde)+'.');
     });
 }
 function avParcelaRecuperar(key){
@@ -20435,7 +20471,7 @@ function _avPersistNow(){
     if(typeof _avSyncInputs==='function') _avSyncInputs();
     av.variaveis=(_avGrid.variaveis||[]).slice(); av.tipos=_avGrid.tipos; av.notasMeta=_avGrid.meta||{};
     var _q2=(typeof avQuemAtivo==='function')?avQuemAtivo():null;
-    if(typeof avDupla==='function' && avDupla(av) && _q2){ avAvaliadores(av)[_q2].notas=_avGrid.notas; avConsolidar(av); }
+    if(typeof avDupla==='function' && avDupla(av) && _q2){ avAvaliadores(av)[_q2].notas=_avGrid.notas; avAvaliadores(av)[_q2].bruto=_avGrid.bruto||{}; avConsolidar(av); }
     else av.notas=_avGrid.notas;
     av.varcfg=_avGrid.varcfg||{}; av.bruto=_avGrid.bruto||{}; /* config e dado bruto das sub-amostras/razão */
     if(typeof avTriagemImediata==='function')avTriagemImediata();
@@ -20489,10 +20525,14 @@ function renderAvAutoBox(){
   var locLabel=(a.row.parcela?('Parcela '+a.row.parcela):(a.row.campo||a.row.label||a.row.tratId+_repDisplay(a.row.rep)));
   var rowInfo=a.row.tratId+' · rep '+(a.row.repDisplay||_repDisplay(a.row.rep));
   var enterK='onkeydown="if(event.key===\'Enter\'){event.preventDefault();avAutoStep(1);}"';
+  /* O campo leva a célula DELE. Sem isto, o blur que chega depois de "Salvar e
+     próximo" (o campo some da tela com o foco dentro) conferia e gravava o valor
+     na parcela SEGUINTE: o Stand 12 virava "Incidência: n (12) maior que N". */
+  var celAttr=' data-auto-v="'+esc(a.v)+'" data-auto-t="'+esc(a.row.key)+'"'+(a.campo?' data-auto-b="'+esc(a.campo)+'"':'');
   var conta=(a.tipo==='contagem'||a.tipo==='escala'||a.tipo==='razao');
   var input=conta
-    ? '<div class="av-auto-count"><button type="button" onclick="avAutoBump(-1)">−</button><input id="avAutoInput" class="av-auto-input" value="'+esc(val)+'" inputmode="numeric" oninput="avAutoWrite(this.value)" '+enterK+' onblur="avValidateCell(this)"><button type="button" onclick="avAutoBump(1)">+</button></div>'
-    : '<input id="avAutoInput" class="av-auto-input" value="'+esc(val)+'" inputmode="decimal" oninput="avAutoWrite(this.value)" '+enterK+' onblur="avValidateCell(this)" placeholder="'+esc(_avPlaceholder(a.cfg,a.v))+'">';
+    ? '<div class="av-auto-count"><button type="button" onclick="avAutoBump(-1)">−</button><input id="avAutoInput" class="av-auto-input"'+celAttr+' value="'+esc(val)+'" inputmode="numeric" oninput="avAutoWrite(this.value)" '+enterK+' onblur="avValidateCell(this)"><button type="button" onclick="avAutoBump(1)">+</button></div>'
+    : '<input id="avAutoInput" class="av-auto-input"'+celAttr+' value="'+esc(val)+'" inputmode="decimal" oninput="avAutoWrite(this.value)" '+enterK+' onblur="avValidateCell(this)" placeholder="'+esc(_avPlaceholder(a.cfg,a.v))+'">';
   /* razão: o passo é o "n"; o N fica ao lado, já preenchido com o padrão do estudo */
   if(a.tipo==='razao'){
     var celR=(_avGrid.bruto[a.row.key]||{})[a.v]||{};
@@ -20525,7 +20565,7 @@ function renderAvAutoBox(){
     /* leitura abaixo da anterior: dito aqui, embaixo do campo, por _avMarcarQuedas */
     '<div id="avAutoQueda" class="av-queda-msg" role="status" aria-live="polite"></div>'+
     '<button type="button" class="av-photo-btn" data-av-photo-auto="1">Fotografar esta parcela</button>'+
-    '<button type="button" class="av-perda-btn" onclick="avParcelaPerdida(\''+esc(String(a.row.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')">Parcela perdida…</button>'+
+    '<button type="button" class="av-perda-btn" onclick="avParcelaPerdida(\''+esc(String(a.row.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')">'+((function(){ try{ return isQuadraLab(curV); }catch(e){ return false; } })()?'Pote perdido…':'Parcela perdida…')+'</button>'+
     '<div class="av-auto-presets">'+presetHtml+'</div>'+
     '<div class="av-auto-nav"><button type="button" onclick="avAutoStep(-1)">‹ Anterior</button><button type="button" onclick="avAutoStep(1)">'+(_avAuto.pos>=a.total-1?'Concluir ✓':'Salvar e próximo ›')+'</button></div>'+
   '</div>';
@@ -20555,8 +20595,11 @@ function avAutoWrite(val){
     _avEspelhar({value:gravado,getAttribute:function(k){return k==='data-t'?a.row.key:k==='data-v'?a.v:k==='data-b'?a.campo:null;}});
     _avRefreshDer();
     _avPersistNow();
+    return gravado;
   }
-  else _avSetCell(a.row.key,a.v,val);
+  _avSetCell(a.row.key,a.v,val);
+  var c=((_avGrid.notas||{})[a.row.key]||{})[a.v];
+  return c==null?'':String(c);
 }
 function avAutoBump(delta){
   var a=_avAutoState(); if(!a)return;
@@ -20589,8 +20632,17 @@ function avAutoPreset(val){
   setTimeout(function(){ var i=document.getElementById('avAutoInput'); if(i){ i.focus(); i.select&&i.select(); } },60);
 }
 function avAutoStep(delta){
-  var cur=document.getElementById('avAutoInput'); if(cur) avAutoWrite(cur.value);
+  var cur=document.getElementById('avAutoInput'), _dig=cur?String(cur.value).trim():'', _grav=null;
+  if(cur) _grav=avAutoWrite(cur.value);
   var a=_avAutoState(); if(!a)return;
+  /* Valor recusado (n maior que N, nota fora da escala, texto) não é gravado.
+     Seguir adiante deixava a parcela em branco sem ninguém perceber: o aviso
+     aparecia e a tela já estava na próxima. Fica aqui até corrigir. */
+  if(delta>0 && _dig!=='' && (_grav===''||_grav==null)){
+    if(document.activeElement===cur) avValidateCell(cur);
+    setTimeout(function(){ var i=document.getElementById('avAutoInput'); if(i){ i.focus(); i.select&&i.select(); } },60);
+    return;
+  }
   if(delta>0 && !_avAutoConfereSaida(a)) return;
   /* último passo: em vez de ficar parado, leva ao botão de salvar */
   if(delta>0 && _avAuto.pos>=a.total-1){ renderAvGrid(); var sv=document.querySelector('.se-actions .btn-save'); if(sv){ sv.scrollIntoView({block:'center',behavior:'smooth'}); sv.focus(); } return; }
@@ -20615,7 +20667,7 @@ function avAddCol(){
   m.innerHTML='<div class="avcol-box">'+
     '<div class="avcol-title">Nova coluna de avaliação</div>'+
     '<label class="avcol-lab">Nome da variável <span class="avcol-lab-dim">— doença, praga, daninha ou medida</span></label>'+
-    '<input id="avColNome" class="avcol-inp" placeholder="ex.: Ferrugem, Severidade, Stand" autocomplete="off" oninput="_alvoRender();_avColSugereTipo()" onfocus="_alvoRender()" onkeydown="if(event.key===\'Enter\')avColConfirm()">'+
+    '<input id="avColNome" class="avcol-inp" placeholder="ex.: Ferrugem, Severidade, Stand" autocomplete="off" oninput="_alvoRender();_avColSugereTipo();_avColLerOpts();_avColOptsRender()" onfocus="_alvoRender()" onkeydown="if(event.key===\'Enter\')avColConfirm()">'+
     '<div id="avColAlvos" class="alvo-lista"></div>'+
     '<label class="avcol-lab">Como você vai lançar?</label>'+
     '<div class="avcol-types">'+
@@ -20674,7 +20726,8 @@ function _avColOptsRender(){
        '<option value="menor"'+(o.sentido!=='maior'?' selected':'')+'>o MENOR valor — dano, severidade, incidência</option>'+
        '<option value="maior"'+(o.sentido==='maior'?' selected':'')+'>o MAIOR valor — produtividade, mortalidade, eficácia</option>'+
      '</select>';
-  if(o.sentido==='maior') h+=(t==='numero')
+  var _nmCol=(document.getElementById('avColNome')||{}).value||'';
+  if(o.sentido==='maior') h+=(t==='numero'||_avEhMedidaLivre(_nmCol))
     ?'<div class="avcol-note">A testemunha é a <b>menor</b>: o resultado sai como <b>ganho sobre a testemunha</b> — (tratado − testemunha) / testemunha.</div>'
     :'<div class="avcol-note">A testemunha é a <b>menor</b>: o % de controle sai pela <b>mortalidade corrigida de Abbott</b> — (tratado − testemunha) / (100 − testemunha).</div>';
   if(t==='razao') h+='<div class="avcol-note">Lança <b>n</b> (mortos/afetados) e <b>N</b> (avaliados) — o % sai sozinho. O N padrão já vem preenchido em toda parcela; só mude onde tiver fugido.</div>';
@@ -21118,7 +21171,9 @@ function _statPreviaTxt(p){
 }
 function _avEhMedida(av, v){
   var t=_avTipo(av,v);
-  return t==='numero' || (t==='pct' && typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(v));
+  /* Contagem com nome de medida (estande, stand, peso) também: Abbott parte de uma
+     escala até 100, e (13 − 12) / (100 − 12) daria 1,1% para um estande 8% maior. */
+  return t==='numero' || ((t==='pct'||t==='contagem') && typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(v));
 }
 /* Diferença percentual sobre a testemunha, com sinal: +12 = 12% acima. */
 function _avGanho(tm, mv){
@@ -21238,7 +21293,7 @@ function studyAudpcHtml(study){
   if(!h) return '';
   return '<div class="sd-section"><div class="sd-section-title">AUDPC / progresso no tempo <span style="font-weight:400;color:var(--gp-text-3,#8a948e)">(● testemunha)</span></div>'+h+'</div>';
 }
-function _chartPal(i){ var p=['#1f8a52','#2f85c9','#d69431','#9b59b6','#e0566b','#16a085','#c0392b','#2c3e50','#f39c12','#27ae60','#8e44ad','#d35400']; return p[i%p.length]; }
+function _chartPal(i){ var p=['#1f8a52','#2f85c9','#d69431','#9b59b6','#e0566b','#16a085','#c0392b','#5b7fa6','#f39c12','#27ae60','#8e44ad','#d35400']; return p[i%p.length]; }
 /* Ranking do melhor para o pior, barra horizontal de 0 a 100% — o formato do
    plot_rank do pipeline de bioensaio. A ordem de cadastro dos tratamentos não
    responde a primeira pergunta que se faz a um ensaio ("qual funcionou melhor?");
@@ -21257,10 +21312,10 @@ function _barsSvg(bars, livre){
     return r.length>_lim ? r.slice(0,_lim-1)+'…' : r;
   };
   var _maxCh=bars.reduce(function(m,b){ return Math.max(m,_rot(b).length); },0);
-  var lblW=Math.min(190, Math.max(76, Math.round(_maxCh*5.6)+6));
+  var lblW=Math.min(190, Math.max(76, Math.round(_maxCh*6.3)+6));
   var barX=lblW+4,barW=W-barX-46;
   if(barW<90){ barW=90; W=barX+barW+46; }
-  var h='<svg width="100%" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="xMinYMin meet" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;max-width:420px;margin-top:2px">';
+  var h='<svg class="ag-chart" width="100%" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="xMinYMin meet" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;max-width:420px;margin-top:2px">';
   /* grade de 0 a 100%: sem ela a barra mais longa vira "100%" aos olhos, seja
      ela 42% ou 97% — comparar entre figuras exige a escala fixa */
   [0,20,40,60,80,100].forEach(function(t){
@@ -21280,14 +21335,14 @@ function _barsSvg(bars, livre){
 function _barsSvgLivre(bars){
   var W=360,rowH=26,pad=8,n=bars.length,eixoH=16,Hh=n*rowH+pad*2+eixoH;
   var rot=function(b){ var r=(b.nome&&b.nome!==b.label)?(b.label+' · '+b.nome):b.label; return r.length>26?r.slice(0,25)+'…':r; };
-  var lblW=Math.min(190,Math.max(76,Math.round(bars.reduce(function(m,b){return Math.max(m,rot(b).length);},0)*5.6)+6));
+  var lblW=Math.min(190,Math.max(76,Math.round(bars.reduce(function(m,b){return Math.max(m,rot(b).length);},0)*6.3)+6));
   var barX=lblW+4, barW=Math.max(90,W-barX-52); W=barX+barW+52;
   var vals=bars.map(function(b){return b.val;}).filter(function(v){return v!=null&&isFinite(v);});
   var lo=Math.min(0,Math.min.apply(null,vals.concat([0]))), hi=Math.max(0,Math.max.apply(null,vals.concat([0])));
   var passo=[1,2,5,10,20,25,50,100,200,500].find(function(p){ return (hi-lo)/p<=5; })||1000;
   lo=Math.floor(lo/passo)*passo; hi=Math.ceil(hi/passo)*passo; if(hi===lo) hi=lo+passo;
   var X=function(v){ return barX+barW*(v-lo)/(hi-lo); }, f=function(v){ return (v>0?'+':'')+String(Math.round(v*10)/10).replace('.',','); };
-  var h='<svg width="100%" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="xMinYMin meet" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;max-width:420px;margin-top:2px">';
+  var h='<svg class="ag-chart" width="100%" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="xMinYMin meet" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;max-width:420px;margin-top:2px">';
   for(var t=lo;t<=hi+1e-9;t+=passo){ var gx=X(t);
     h+='<line x1="'+gx.toFixed(1)+'" y1="'+pad+'" x2="'+gx.toFixed(1)+'" y2="'+(pad+n*rowH)+'" stroke="'+(Math.abs(t)<1e-9?'#9aa8a0':'#eef2ee')+'" stroke-width="1"/>'+
        '<text x="'+gx.toFixed(1)+'" y="'+(pad+n*rowH+12)+'" font-size="9" text-anchor="middle" fill="#8a948e">'+f(t)+'%</text>'; }
@@ -21305,7 +21360,7 @@ function _progressSvg(study,v,avs,test,ts){
   /* % e índice de escala param em 100 no eixo — nunca 105. */
   var _tp=_avTipo(avs[avs.length-1],v); if((_tp==='pct'&&!_avEhMedida(avs[avs.length-1],v))||_tp==='escala'){ mx=Math.min(100,Math.max(5,Math.ceil(mx/5)*5)); }
   function X(d){ return pad+(W-2*pad)*(d/maxD); } function Y(y){ return Hh-pad-(Hh-2*pad)*(Math.min(y,mx)/mx); }
-  var h='<svg width="100%" viewBox="0 0 '+W+' '+Hh+'" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;margin-top:2px">';
+  var h='<svg class="ag-chart" width="100%" viewBox="0 0 '+W+' '+Hh+'" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;margin-top:2px">';
   h+='<line x1="'+pad+'" y1="'+(Hh-pad)+'" x2="'+(W-pad)+'" y2="'+(Hh-pad)+'" stroke="#cdd6cf"/><line x1="'+pad+'" y1="'+pad+'" x2="'+pad+'" y2="'+(Hh-pad)+'" stroke="#cdd6cf"/>';
   h+='<text x="4" y="'+(pad+4)+'" font-size="9" fill="#8a948e">'+Math.round(mx)+'</text><text x="8" y="'+(Hh-pad)+'" font-size="9" fill="#8a948e">0</text>';
   h+='<text x="'+pad+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e">'+days[0]+'d</text><text x="'+(W-pad)+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e" text-anchor="end">'+maxD+'d</text>';
@@ -21314,7 +21369,7 @@ function _progressSvg(study,v,avs,test,ts){
     if(!pp.length)return; var d=pp.map(function(p,k){return (k?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' ');
     h+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+(t.id===test?2.6:1.8)+'"'+(t.id===test?' stroke-dasharray="5 3"':'')+'/>';
     pp.forEach(function(p){ h+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2.4" fill="'+col+'"/>'; });
-    leg+='<span style="display:inline-flex;align-items:center;gap:4px;margin:0 8px 2px 0;font-size:10px;color:var(--gp-text,#26312b)"><span style="width:12px;height:3px;background:'+col+';display:inline-block;border-radius:2px"></span>'+esc(t.id)+(t.id===test?' (test.)':'')+'</span>'; });
+    leg+='<span style="display:inline-flex;align-items:center;gap:4px;margin:0 8px 2px 0;font-size:10px;color:var(--gp-text,#26312b)"><span'+(t.id===test?' class="ag-chart-test"':'')+' style="width:12px;height:3px;background:'+col+';display:inline-block;border-radius:2px"></span>'+esc(t.id)+(t.id===test?' (test.)':'')+'</span>'; });
   return h+'</svg><div style="margin:4px 0 2px;line-height:1.8">'+leg+'</div>';
 }
 /* Como chamar o momento da avaliação num título: "24 HAT" quando ela declara o
@@ -21399,6 +21454,11 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   /* §10 — em leitura dupla a grade carrega a leitura de QUEM está com a prancheta.
      É aqui que o cegamento acontece: os valores do outro avaliador nem entram no
      rascunho, então não há o que escurecer nem o que esconder na pintura. */
+  try{ if(typeof avDupla==='function' && avDupla(av)){
+    if(av.id!==_avQuemDe) avSetQuem(null);
+    if(!avQuemAtivo()) avSetQuem(_avQuemPadrao(study,av));
+    _avQuemDe=av.id;
+  } }catch(e){}
   var _notasDaVez=(typeof avNotasVisiveis==='function')?avNotasVisiveis(av):(av.notas||{});
   _avGrid={
     variaveis:avVars,
@@ -21406,7 +21466,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
     tipos:avTipos,
     meta:JSON.parse(JSON.stringify(av.notasMeta||{})),
     varcfg:avCfg,
-    bruto:JSON.parse(JSON.stringify(av.bruto||{}))
+    bruto:JSON.parse(JSON.stringify(((typeof avBrutoVisivel==='function')?avBrutoVisivel(av):av.bruto)||{}))
   };
   _avHerdarN(study, av, _avGrid);
   try{ bioensaioPadraoN(study, curV, _avGrid); }catch(e){}
@@ -21458,7 +21518,11 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
      porque é ela que decide qual leitura a grade carrega. */
   try{ h+=avDuplaHtml(study, av); }catch(e){}
   h+='<div class="se-field"><label>Tipo de avaliação</label><select id="vTipo"><option value="">—</option>';
-  TIPOS_AVALIACAO.forEach(function(t){
+  /* Bancada não tem stand, altura nem produção: no lab a lista fica só com o
+     que uma leitura de bancada mede (o tipo já gravado continua visível). */
+  var _tiposAv=TIPOS_AVALIACAO;
+  try{ if(isQuadraLab(curV)) _tiposAv=TIPOS_AVALIACAO.filter(function(t){ return ['Incidência','Severidade','População de insetos','Eficácia','Outro'].indexOf(t)>=0 || t===av.tipo; }); }catch(e){}
+  _tiposAv.forEach(function(t){
     h+='<option value="'+esc(t)+'"'+(t===av.tipo?' selected':'')+'>'+esc(t)+'</option>';
   });
   h+='</select></div>';
@@ -22040,6 +22104,7 @@ function saveAvaliacao(){
   var _quem=(typeof avQuemAtivo==='function')?avQuemAtivo():null;
   if(typeof avDupla==='function' && avDupla(av) && _quem){
     avAvaliadores(av)[_quem].notas=_avGrid.notas;
+    avAvaliadores(av)[_quem].bruto=_avGrid.bruto||{};
     avConsolidar(av);
   }else{
     av.notas=_avGrid.notas;
@@ -25303,11 +25368,10 @@ function histTratHtml(t, cultura){
     if(!r.resolvido){
       /* Nome que a tabela ISO não conhece casou por texto literal. Dizer isso é
          a diferença entre "não achei mais nada" e "não sei procurar direito". */
-      h+='<br><span style="color:var(--ag-warn,#fbbf24)">Busca por texto: <b>'+esc(r.rotulo)+
-         '</b> não está na tabela de nomes ISO, então outra grafia do mesmo ativo não seria encontrada.</span>';
+      h+='<br><span style="color:var(--ag-warn,#fbbf24)">Achado pelo nome escrito: fora da tabela de nomes ISO, outra grafia escapa.</span>';
     }
     if(r.naCultura===0 && cultura){
-      h+='<br><span style="color:var(--gp-text-3,#9fb1a5)">Nunca usado em '+esc(cultura)+' — os ensaios abaixo são de outra cultura.</span>';
+      h+='<br><span style="color:var(--gp-text-3,#9fb1a5)">Nunca usado em '+esc(cultura)+'.</span>';
     }
     h+=' <button type="button" class="btn-sm" data-ag-conhecimento-busca="'+esc(r.rotulo)+'">Consultar resultados</button>';
     if(aberto) h+=_histListaHtml(r);
@@ -26632,8 +26696,31 @@ function avAvaliadores(av){
   AV_AVALIADORES.forEach(function(k){
     if(!av.avaliadores[k]) av.avaliadores[k]={nome:'', notas:{}};
     if(!av.avaliadores[k].notas) av.avaliadores[k].notas={};
+    if(!av.avaliadores[k].bruto) av.avaliadores[k].bruto={};
   });
   return av.avaliadores;
+}
+/* O dado BRUTO (sub-amostras, n/N, notas de escala) também é de UM avaliador.
+   Antes ele era um só para os dois: B abria a grade e via as sub-amostras de A
+   já preenchidas — o cegamento caía — e o que B digitava apagava o bruto de A. */
+function avBrutoVisivel(av){
+  if(!avDupla(av)) return (av&&av.bruto)||{};
+  var q=avQuemAtivo(); if(!q) return (av&&av.bruto)||{};
+  return avAvaliadores(av)[q].bruto;
+}
+/* Quem pega a prancheta ao REABRIR uma avaliação de leitura dupla. Sem ninguém
+   escolhido a grade escrevia na visão consolidada, e o que se digitava sumia ao
+   tocar em A ou B (uma leitura inteira de A perdida assim). Continua quem não
+   terminou: A primeiro, depois B; com as duas completas, abre a consolidação. */
+var _avQuemDe=null;
+function _avQuemPadrao(study,av){
+  var n=0; try{ n=_avRowsForStudy(study,false).length; }catch(e){}
+  function cheio(k){ var m=avAvaliadores(av)[k].notas||{}, c=0;
+    Object.keys(m).forEach(function(key){ var r=m[key]||{}; if(Object.keys(r).some(function(v){ return r[v]!=null&&String(r[v]).trim()!==''; })) c++; });
+    return n>0 && c>=n; }
+  if(!cheio('A')) return 'A';
+  if(!cheio('B')) return 'B';
+  return null;
 }
 /* Quem está com a prancheta agora. Vazio = visão consolidada, que só se abre depois
    de as duas leituras existirem. */
@@ -26698,31 +26785,50 @@ function avEscalaDaVariavel(av, v){
 /* Ligar/desligar a leitura dupla. Desligar NÃO apaga o que os dois já leram: o dado
    fica guardado e volta se religar. Apagar leitura de campo por causa de um toque
    numa chave seria imperdoável. */
+/* Ligar a leitura dupla ou trocar de avaliador REABRE o formulário. Sem isto a
+   data, a hora e a observação que a pessoa acabou de digitar voltavam ao que
+   estava gravado (a data de 13/12 voltava para 18/12, a hora sumia). */
+var _AV_CAB=['vData','vMomVal','vMomUn','vHora','vTipo','vBBCH','vObs'];
+function _avCabGuardar(){ var o={}; _AV_CAB.forEach(function(id){ var el=document.getElementById(id); if(el) o[id]=el.value; }); return o; }
+function _avCabRestaurar(o){ if(!o) return; _AV_CAB.forEach(function(id){ var el=document.getElementById(id); if(el && o[id]!=null && el.value!==o[id]){ el.value=o[id]; try{ el.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} } }); }
+/* Tira o foco do campo da grade ANTES de trocar quem lê. O campo que some da
+   tela com o foco dentro dispara o blur depois, com a grade já do outro
+   avaliador — e a gravação automática lia a tabela antiga e punha o valor de A
+   na leitura de B ("Desfolha 13" de A aparecia na grade de B). */
+function _avSoltarFoco(){ try{ var ae=document.activeElement, p=document.getElementById('eePnl'); if(ae&&p&&p.contains(ae)&&ae.blur) ae.blur(); }catch(e){} }
 function avToggleDupla(){
   var av=_avEditando(); if(!av) return;
+  _avSoltarFoco();
+  try{ _avSyncInputs(); }catch(e){}
   av.duplaLeitura=!av.duplaLeitura;
   if(av.duplaLeitura){
     avAvaliadores(av);
     /* A primeira leitura já feita vira a de A: ela existe e é de alguém. */
     if(!Object.keys(av.avaliadores.A.notas).length && av.notas && Object.keys(av.notas).length){
       av.avaliadores.A.notas=JSON.parse(JSON.stringify(av.notas));
+      if(!Object.keys(av.avaliadores.A.bruto||{}).length && av.bruto) av.avaliadores.A.bruto=JSON.parse(JSON.stringify(av.bruto));
     }
     avSetQuem('A');
   }else{
     avSetQuem(null);
   }
   try{ save(); }catch(e){}
+  var _cab=_avCabGuardar();
   openStudyEditAvaliacao(av.id);
+  _avCabRestaurar(_cab);
 }
 function avTrocarQuem(k){
   var av=_avEditando(); if(!av) return;
+  _avSoltarFoco();
   /* Salva o que está na tela ANTES de trocar, senão a leitura de A se perde ao
      passar a prancheta para B. */
   try{ _avSyncInputs(); }catch(e){}
   var atual=avQuemAtivo();
-  if(atual && avDupla(av)){ avAvaliadores(av)[atual].notas=JSON.parse(JSON.stringify(_avGrid.notas||{})); avConsolidar(av); try{ save(); }catch(e){} }
+  if(atual && avDupla(av)){ avAvaliadores(av)[atual].notas=JSON.parse(JSON.stringify(_avGrid.notas||{})); avAvaliadores(av)[atual].bruto=JSON.parse(JSON.stringify(_avGrid.bruto||{})); avConsolidar(av); try{ save(); }catch(e){} }
   avSetQuem(k);
+  var _cab=_avCabGuardar();
   openStudyEditAvaliacao(av.id);
+  _avCabRestaurar(_cab);
 }
 function avNomeAvaliador(k, nome){
   var av=_avEditando(); if(!av) return;
@@ -27751,7 +27857,9 @@ function avTriagemImediata(inp){
   var xs=rows.filter(function(r){return !AvaliacaoCore.naoAplicavel(_avGrid,r,v);}).map(function(r){return {row:r,n:AvaliacaoCore.numero(_avNota(_avGrid,r,v))};}).filter(function(x){return x.n!==null;});
   if(xs.length<5)return;
   var sorted=xs.map(function(x){return x.n;}).sort(function(a,b){return a-b;}),med=sorted[Math.floor(sorted.length/2)],dev=sorted.map(function(n){return Math.abs(n-med);}).sort(function(a,b){return a-b;}),mad=dev[Math.floor(dev.length/2)];
-  if(mad>0)xs.forEach(function(x){if(Math.abs(x.n-med)>6*mad)alerts.push(v+' · '+x.row.key+': '+x.n+' destoa do conjunto; confira (pode ser efeito real do tratamento).');});
+  if(mad>0){var fora=xs.filter(function(x){return Math.abs(x.n-med)>6*mad;}).map(function(x){return (x.row.label||x.row.key)+' '+(typeof _avFmtNum==='function'?_avFmtNum(x.n):x.n);});
+   /* Uma frase por variável, não uma por parcela: com a testemunha inteira fora do conjunto eram quatro frases iguais. */
+   if(fora.length)alerts.push(v+': '+fora.join(', ')+(fora.length===1?' destoa':' destoam')+' do conjunto. Confira; pode ser efeito do tratamento.');}
  });
  /* As quedas vão primeiro: são o erro mais provável de digitação no campo. */
  var qs=[];try{qs=_avMarcarQuedas();}catch(e){}
@@ -27832,14 +27940,14 @@ function avForenseCompletaPintar(){
  if(_avFcJobs.sig===key+'|'+sig)jobs=_avFcJobs.jobs;
  else{try{jobs=_bioestatJobsForense(curV,st);}catch(e){}_avFcJobs={sig:key+'|'+sig,jobs:jobs};}
  var porVar={};jobs.forEach(function(j){porVar[j.variavel]=j;});
- var itens=[],pendente=false,falha=false,rodando=!!(c&&c.sig===sig&&c.status==='loading');
+ var aguarda=0,itens=[],pendente=false,falha=false,rodando=!!(c&&c.sig===sig&&c.status==='loading');
  (_avGrid.variaveis||[]).forEach(function(v){
   var j=porVar[v];
   if(!j){itens.push('<li><b>'+esc(v)+'</b>: começa quando houver ao menos 2 tratamentos com 2 repetições lançados.</li>');return;}
   var r=(c&&c.sig===sig&&c.results)?c.results[j.jobKey]:null,velho=false;
   if(r&&r.ok)_avFcUltimo[key+'|'+v]=r;
   if(!r){pendente=true;r=_avFcUltimo[key+'|'+v]||null;velho=!!r;}
-  if(!r){itens.push('<li><b>'+esc(v)+'</b>: '+(rodando?'calculando…':'aguarda solicitação')+'</li>');return;}
+  if(!r){if(!rodando){aguarda++;return;}itens.push('<li><b>'+esc(v)+'</b>: calculando…</li>');return;}
   if(!r.ok){falha=true;itens.push('<li><b>'+esc(v)+'</b>: não rodou — '+esc(r.erro||'motor indisponível')+'</li>');return;}
   itens.push('<li>'+_avFcResumo(v,j,r)+(velho?' <i>(antes da última alteração; execute novamente)</i>':'')+'</li>');
  });
@@ -27848,7 +27956,8 @@ function avForenseCompletaPintar(){
  if(falha||(c&&c.sig===sig&&c.status==='erro')) acao='<button type="button" onclick="_bioestatRepetir('+alvo+')">Tentar novamente</button>';
  else if(jobs.length&&(!c||c.sig!==sig||c.status==='empty')) acao='<button type="button" onclick="_bioestatEnsureStudy('+alvo+');avForenseCompletaPintar()">Executar triagem completa</button>';
  el.innerHTML='<b>Triagem forense completa</b>'+
-  '<ul>'+itens.join('')+'</ul><small data-fc-status></small>'+
+  /* Nada pedido ainda: uma linha ("Ainda não executada") no lugar de "aguarda solicitação" repetido por variável. */
+  (itens.length?'<ul>'+itens.join('')+'</ul>':' ')+'<small data-fc-status></small>'+
   acao;
  avForenseCompletaStatus(pendente);
 }

@@ -1,3 +1,20 @@
+AGRACTA — ESTUDO DE 12 TRATAMENTOS NO CAMPO E NO LABORATORIO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Modo automatico da avaliacao: o valor digitado ia para a parcela seguinte quando o campo perdia o foco depois do avanco. Saia "Incidencia: n (12) maior que N (10)" sem ninguem ter digitado 12. Agora cada campo leva a propria parcela.
+- Valor recusado (n maior que N, nota fora da escala) segura a tela na mesma parcela. Antes o aviso aparecia e a tela ja estava na proxima, com a parcela em branco.
+- Leitura dupla: a data, a hora e as observacoes digitadas nao se perdem ao ligar a leitura dupla ou ao trocar de avaliador; a leitura bruta (subamostras) de cada avaliador fica separada; ao reabrir, a avaliacao volta no avaliador que ainda nao terminou.
+- Proxima acao do estudo: aplicacao atrasada vem antes da avaliacao; "atrasada 3d" e "hoje" em minusculas.
+- Probit do laboratorio: uma curva por produto. Num estudo com a escada do AGX e, ao lado, o padrao a 50 ppm e dois experimentais a 100 ppm, esses tres entravam como pontos da curva do AGX e a CL50 saia errada.
+- Pagina do estudo de laboratorio: o protocolo mostra dia do tratamento, unidade experimental e volume do pote, no lugar de intervalo entre aplicacoes, calda e parcela; duas leituras no mesmo dia (72 e 96 HAT) tem rotulos diferentes; testemunha sem "Dose nao informada"; "Ver na bancada".
+- Laboratorio: "Pote perdido" (com exemplos de bancada) no lugar de "Parcela perdida... pisoteada pelo trator"; o tipo da avaliacao nao oferece Stand, Altura nem Producao; a dica da testemunha nao fala em AUDPC.
+- Graficos legiveis no tema escuro (texto, eixos, legenda da testemunha); rotulo "T10 · ..." nao e mais cortado.
+- Stand (contagem de plantas) e Altura saem como diferenca sobre a testemunha, nao como controle de Abbott; contagem media de subamostras nao acusa "contagem fracionada".
+- Textos mais curtos: triagem agrupada por variavel; triagem forense conta o que aguarda em vez de listar; historico do produto no tratamento em uma linha; programacao de momentos do laboratorio; motivo para reabrir avaliacao assinada.
+
+VERIFICADO
+- No navegador (celular): estudo de campo com 12 tratamentos x 4 repeticoes e 6 variaveis (1056 lancamentos por avaliacao), 4 avaliacoes completas e assinadas, uma reaberta e editada, leitura dupla com dois avaliadores; estudo de laboratorio com 12 tratamentos (escada de 7 doses, padrao e experimentais), 5 leituras de 2 a 96 HAT, pote perdido, n acima de N, calculadora, Resultados e Probit; suite completa.
+
 AGRACTA — USO DE VERDADE: AVALIAR, APLICAR, VER RESULTADO (CANDIDATA)     13/12/2026
 
 O QUE MUDOU

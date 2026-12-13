@@ -2,7 +2,7 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v444';
+var CACHE = 'agracta-app-v445';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
   './runtime-status.js?v=6',
@@ -12,10 +12,10 @@ var ASSETS = [
   './interface-neutra.css?v=12', './clima-pagina.css?v=8', './clima-pagina.js?v=7',
   './relatorio-estudo.js?v=2', './relatorio-local.html', './relatorio-local.js?v=5', './relatorio-local.css?v=2', './vendor/relatorio-core.js?v=6', './vendor/relatorio-docx.js?v=2',
   './galeria-fotos.js?v=10', './fotos-estudo.js?v=5', './fotos-estudo.css?v=5', './vendor/fotos-core.js?v=3', './vendor/colonia-core.js?v=1', './colonia-medida.js?v=3', './galeria-local.html', './galeria-local.js?v=10', './galeria-local.css?v=4', './vendor/fotos-store.js?v=1', './vendor/fotos-pptx.js?v=3',
-  './croqui-parcelas.js?v=14', './mapa-medir.js?v=5', './notas-local.js?v=6', './croqui-livre.js?v=5', './mapa-inicio.js?v=8', './cores-padrao.css?v=5', './agracta-visual.css?v=9', './croqui-parcelas.css?v=8',
+  './croqui-parcelas.js?v=14', './mapa-medir.js?v=5', './notas-local.js?v=6', './croqui-livre.js?v=5', './mapa-inicio.js?v=8', './cores-padrao.css?v=5', './agracta-visual.css?v=10', './croqui-parcelas.css?v=8',
   './profundidade.css?v=5',
   './aplicacoes-recolhiveis.js?v=2', './protocolo-vivo.css?v=1',
-  './estudo-figuras.js?v=3', './estudo-pagina.js?v=44', './estudo-pagina.css?v=18',
+  './estudo-figuras.js?v=3', './estudo-pagina.js?v=45', './estudo-pagina.css?v=18',
   /* Vista do campo em 3D: carregada sob demanda pelo estudo-pagina.js, nunca
      no index.html. Fica no pre-cache para abrir offline sem pesar o arranque.
      Sem aspas neste comentario: o portao le strings entre aspas como se fossem
@@ -28,7 +28,7 @@ var ASSETS = [
  
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
-  './styles.css?v=58', './theme-2026.css?v=18', './ui-campo.css?v=23', './app.js?v=283',
+  './styles.css?v=58', './theme-2026.css?v=18', './ui-campo.css?v=23', './app.js?v=284',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=6',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './eventos-app.js?v=7', './trilha-formal.js?v=7',
   './vendor/eppo-core.js?v=1', './data/eppo.json?v=1', './conhecimento-canonico.js?v=5',
