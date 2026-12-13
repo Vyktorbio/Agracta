@@ -74,6 +74,7 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync('app.js', 'utf8'), context, {filename: 'app.js'});
 
 
+require('./papel-fixture.cjs')(context,'diretor');
 var falhas = 0, passes = 0;
 function check(ok, nome){
   if(ok){ passes++; console.log('  ok    ' + nome); }

@@ -103,6 +103,13 @@ assert(rebuilt.data.Q1.estudos[0].avaliacoes[0].notas.T1.sev === 12, 'lançament
 assert(rebuilt.data.Q1.estudos[0].aplicacoes[0].id === 'P1', 'aplicação não voltou');
 assert(rebuilt.data.Q1.estudos[0].randomizacao[1][0] === 3, 'matriz não voltou');
 assert(rebuilt.qgeo.Q1[1][1] === -47.51, 'geometria não voltou');
+/* Migração: a nota nova sem autoria não foi lançada por quem fez a antiga. */
+var misto=JSON.parse(JSON.stringify(flat)), doc=Object.values(misto.avaliacoes)[0];
+delete doc.notasMeta.T1.sev;
+misto.lancamentos.velha={avaliacaoKey:doc.key,parcela:'T1',variavel:'sev',valor:88,meta:{por:'outra@x.com'}};
+var unida=context.AgractaFirebase.buildState(misto,{rev:7}).data.Q1.estudos[0].avaliacoes[0];
+assert(unida.notas.T1.sev===12 && !unida.notasMeta.T1.sev,'lançamento legado não pode assinar nota posterior');
+
 /* A foto da nota mora no aparelho (14a publicação): nunca sobe. */
 assert(Object.keys(flat.media).length === 0, 'foto da nota não pode ir para a coleção media');
 assert(JSON.stringify(flat.notas_campo).indexOf(photo) < 0, 'foto da nota não pode ir dentro da nota');

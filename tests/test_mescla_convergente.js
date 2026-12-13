@@ -104,5 +104,29 @@ const t=ctx._agoraTS(); ck(Math.abs(t-(Date.now()+3600000))<2000,'desvio de 1 h 
 ctx.window={agAcessoRelogio:()=>{throw new Error('x');}};
 ck(Math.abs(ctx._agoraTS()-Date.now())<2000,'sem relógio conferido: hora do aparelho');
 
+/* Concorrência em uma mesma parcela. O segundo aparelho também alterou
+   a configuração da coluna. Nem o valor nem seu autor podem ficar alternando. */
+function leitura(n,por,ts,tipo){
+  return {id:'v',_ts:ts,variaveis:['Sev'],tipos:{Sev:tipo},varcfg:{Sev:{tipo}},
+    notas:{T1:{Sev:n}},notasMeta:{T1:{Sev:{por,ts}}}};
+}
+const ana=leitura('10','ana@x.com',100,'pct'), bia=leitura('20','bia@x.com',100,'numero');
+r=convergente('mesmo instante',ctx._mergeAval,ana,bia);
+ck(r.notas.T1.Sev==='10' && r.notasMeta.T1.Sev.por==='ana@x.com' && r.tipos.Sev==='pct',
+   'empate mantém nota, autora e tipo já sincronizados');
+r=ctx._mergeAval(ana,leitura('30','bia@x.com',200,'numero'));
+ck(r.tipos.Sev==='numero' && r.varcfg.Sev.tipo==='numero','configuração mais nova vence a cópia antiga');
+const semNota=c(bia); delete semNota.notas.T1.Sev; semNota.notasMeta.T1.Sev.ts=300;
+r=ctx._mergeAval(ana,semNota);
+ck(r.notas.T1.Sev==='10' && r.notasMeta.T1.Sev.por==='ana@x.com','metadado sem valor não transfere autoria');
+const assinada={id:'v',_ts:1,carimbo:{rubrica:'a',rubricaPor:'ana@x.com',assinatura:{por:'ana@x.com'},gps:{lat:1}}};
+const aberta={id:'v',_ts:2,carimbo:{rubrica:null,rubricaPor:null,assinatura:null}};
+for(const [a,b] of [[assinada,aberta],[aberta,assinada]]){
+  r=ctx._mergeAval(a,b);
+  ck(r.carimbo.gps && !r.carimbo.rubrica && !r.carimbo.assinatura && !r.carimbo.rubricaPor,
+    'reabertura invalida assinatura nos dois sentidos e conserva GPS');
+}
+r=ctx._mergeAval(assinada,{id:'v',_ts:3,carimbo:{rubrica:'b',rubricaPor:'bia@x.com'}});
+ck(!r.carimbo.assinatura && r.carimbo.rubricaPor==='bia@x.com','não mistura assinatura antiga com rubrica nova');
 console.log('\n'+(f?f+' FALHA(S)':p+' verificações, nenhuma falha.'));
 process.exit(f?1:0);

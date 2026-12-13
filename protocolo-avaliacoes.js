@@ -33,6 +33,7 @@ w.openProtocoloAvaliacoes=function(qid,sid){
 };
 function render(){
  var s=estudo(),h='<h2>Protocolo · avaliações e controles</h2><p>Vazio = pendente · 0 = resultado medido · — = não se aplica. As regras são explícitas, para qualquer alvo.</p>';
+ if(w.contextoDeCampo)h=w.contextoDeCampo(ctx.qid,s)+h;
  h+='<h3>Papel dos tratamentos</h3>';
  s.tratamentos.forEach(function(t){h+=campo(esc(t.id+' · '+t.produto),'<select data-role="'+esc(t.id)+'">'+Object.keys(papeis).map(function(k){return option(k,papeis[k],ctx.roles[t.id]||t.papelControle||(t.testemunha?'sem_intervencao':'experimental'));}).join('')+'</select>');});
  h+='<h3>Variáveis</h3><div id="paVars">';

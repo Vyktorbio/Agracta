@@ -439,7 +439,7 @@
     var old=trustedDevice()||{};
     var t={
       v:TRUST_VERSION,uid:String(user.uid),email:String(user.email).trim().toLowerCase(),
-      name:String(nome||user.displayName||old.name||'').trim(),authenticatedAt:Date.now()
+      name:String(nome||user.displayName||(trustedForUser(user)&&old.name)||'').trim(),authenticatedAt:Date.now()
     };
     try{localStorage.setItem(TRUST_KEY,JSON.stringify(t));}catch(e){return null;}
     return t;
@@ -515,8 +515,35 @@
     setTimeout(addOfflineButton,0);
   };
 
-  function onFirebaseUser(user){
+  /* Uma promessa de uma sessão não pode validar ou gravar pela seguinte,
+     mesmo se a mesma conta entrar de novo antes da resposta. */
+  function conferirSessao(sessao){
+    if(sessao!==FB.sessao)throw new Error('Sessão encerrada');
+  }
+  function trocarSessao(user){
+    var anterior=FB.user;
+    FB.sessao={};
     FB.user=user;
+    if(!anterior)return;
+    if(FB.unsub){try{FB.unsub();}catch(e){}FB.unsub=null;}
+    clearTimeout(window._fbPullTimer);clearTimeout(FB.timer);clearTimeout(FB.retryTimer);
+    FB.timer=FB.retryTimer=FB.pullPromise=FB.pushPromise=FB.queuedState=FB.writePlan=null;
+    FB.pushing=FB.pulling=FB.lerDepois=window._cloudSavingActive=false;
+    FB.pendingWrites=0;FB.revAvisado='';FB.recusaTentada=0;
+    window._agractaLeituraOk=0;
+    if(!user||user.uid!==anterior.uid||user.email!==anterior.email){
+      if(user && window._unsavedChanges && anterior.email){
+        try{localStorage.setItem(PENDENTE_DE_KEY,anterior.email.toLowerCase());}catch(e){}
+      }
+      if(user && !trustedForUser(user)){
+        try{localStorage.removeItem(TRUST_KEY);}catch(e){}
+      }
+      apagarCacheRemoto();
+    }
+  }
+  function onFirebaseUser(user){
+    trocarSessao(user);
+    var sessao=FB.sessao;
     window._authUser=user?{
       id:user.uid,uid:user.uid,email:user.email||'',email_verified:!!user.emailVerified,
       displayName:user.displayName||'',name:user.displayName||''
@@ -536,7 +563,7 @@
       try{
         var email=String(user.email||'').toLowerCase().trim();
         if(email&&FB.db) FB.db.doc(ROOT).collection('members').doc(email).get().then(function(doc){
-          if(!doc||!doc.exists)return;
+          if(sessao!==FB.sessao||!doc||!doc.exists)return;
           var m=doc.data()||{}, nome=String(m.nome||'').trim();
           if(nome&&window._authUser){window._authUser.displayName=nome;window._authUser.name=nome;}
           var arr=window._perfisCache||[];
@@ -553,7 +580,9 @@
   window._saveOwnDisplayName=function(nome){
     nome=String(nome||'').trim();
     if(!nome||!FB.user||typeof FB.user.updateProfile!=='function')return Promise.resolve(false);
+    var sessao=FB.sessao;
     return FB.user.updateProfile({displayName:nome}).then(function(){
+      if(sessao!==FB.sessao)return false;
       if(window._authUser){window._authUser.displayName=nome;window._authUser.name=nome;}
       return true;
     }).catch(function(){return false;});
@@ -571,7 +600,7 @@
       if(user)onFirebaseUser(user);
       else{
         if(FB.user)_registrarLogin('sessão do Firebase encerrada no aparelho');
-        FB.user=null;window._authUser=null;
+        trocarSessao(null);window._authUser=null;
         /* O modo local continua disponível no botão, mas a tela de login precisa
            aparecer para que o usuário consiga retomar a sincronização. */
         showAuthGate();
@@ -621,10 +650,8 @@
     if(FB.unsub){try{FB.unsub();}catch(_e){}FB.unsub=null;}
     checkpointPut(localState(),true).catch(checkpointFalhou);
     try{localStorage.removeItem(TRUST_KEY);}catch(e){}
-    /* A cópia do servidor guardada para a leitura incremental é deste login. */
-    apagarCacheRemoto();
     if(FB.auth)FB.auth.signOut();
-    FB.user=null;window._authUser=null;
+    trocarSessao(null);window._authUser=null;
     showAuthGate();
   }
   /* Entrou outra pessoa num aparelho com pendência de quem saiu: avisa. */
@@ -861,7 +888,9 @@
       var r=flat.lancamentos[k],a=avs[r.avaliacaoKey];
       if(!a)return;
       var row=(a.notas[r.parcela]=a.notas[r.parcela]||{});
-      if(!Object.prototype.hasOwnProperty.call(row,r.variavel))row[r.variavel]=r.valor;
+      /* O valor e a autoria são um único lançamento. */
+      if(Object.prototype.hasOwnProperty.call(row,r.variavel))return;
+      row[r.variavel]=r.valor;
       if(r.meta){
         var mrow=(a.notasMeta[r.parcela]=a.notasMeta[r.parcela]||{});
         if(!mrow[r.variavel])mrow[r.variavel]=clone(r.meta);
@@ -1018,11 +1047,14 @@
   }
   async function readRemote(force){
     if(!firebaseInit()||!FB.user)throw new Error('sem login');
+    var sessao=FB.sessao;
     FB.pulling=true;
     try{
       await carregarCacheRemoto();
+      conferirSessao(sessao);
       for(var attempt=0;attempt<5;attempt++){
         var root=await _comPrazo(FB.db.doc(ROOT).get({source:'server'}),12000);
+        conferirSessao(sessao);
         var meta=root.exists?root.data():{};
         /* A raiz é barata; só relê as coleções quando a versão mudou. O carimbo
            também detecta os revs repetidos publicados por clientes antigos. */
@@ -1040,6 +1072,7 @@
           flat={};COLLECTIONS.forEach(function(c,i){flat[c]=all[i]||{};});
         }
         var end=await _comPrazo(FB.db.doc(ROOT).get({source:'server'}),12000);
+        conferirSessao(sessao);
         if(remoteToken(meta)!==remoteToken(end.exists?end.data():{}))continue;
         var r={flat:flat,meta:meta,state:buildState(flat,meta)};
         rememberRemote(r);
@@ -1049,7 +1082,7 @@
         return r;
       }
       throw syncConflict();
-    }finally{FB.pulling=false;}
+    }finally{if(sessao===FB.sessao)FB.pulling=false;}
   }
   function sameWritable(a,b){
     return COLLECTIONS_GRAVACAO.every(function(c){return stable(a[c]||{})===stable(b[c]||{});});
@@ -1093,8 +1126,11 @@
     return ops;
   }
   async function writeReconciled(st){
+    var sessao=FB.sessao;
     for(var attempt=0;attempt<6;attempt++){
+      conferirSessao(sessao);
       var r=await readRemote(attempt>0);
+      conferirSessao(sessao);
       var merged=typeof cloudMerge==='function'?cloudMerge(st,r.state):st;
       var next=splitState(merged),newRev=(Number(r.meta.rev)||0)+1;
       /* DOCUMENTO GRANDE DEMAIS FICA DE FORA, O RESTO SOBE. O Firestore recusa
@@ -1125,6 +1161,7 @@
              avançou a raiz, relê e refaz o merge antes de tentar novamente. */
           await FB.db.runTransaction(async function(tx){
             var root=await tx.get(FB.db.doc(ROOT)),meta=root.exists?root.data():{};
+            conferirSessao(sessao);
             if(fi===0&&!confirmado){if(remoteToken(meta)!==remoteToken(curMeta))throw syncConflict();}
             else if(confirmado){if(remoteToken(meta)!==remoteToken(curMeta))throw syncConflict();}
             else{if(Number(meta.rev||0)!==Number(curMeta.rev||0)||(meta.writeId||'')!==(curMeta.writeId||''))throw syncConflict();}
@@ -1137,6 +1174,7 @@
               schema:2
             },{merge:true});
           });
+          conferirSessao(sessao);
           newRev=fatiaRev;lastWriteId=writeId;
           curMeta={rev:fatiaRev,writeId:writeId,syncProtocol:3,schema:2};confirmado=false;
           FB.myWrites=FB.myWrites||{};FB.myWrites[writeId]=1;
@@ -1155,9 +1193,10 @@
         salvarCacheRemoto();
         try{
           var confirmed=await _comPrazo(FB.db.doc(ROOT).get({source:'server'}),12000),cm=confirmed.exists?confirmed.data():{};
+          if(sessao!==FB.sessao)return;
           if(cm.rev===newRev&&cm.writeId===lastWriteId)FB.remoteToken=remoteToken(cm);
           else FB.lerDepois=true;
-        }catch(_e){FB.lerDepois=true;}
+        }catch(_e){if(sessao===FB.sessao)FB.lerDepois=true;}
         return {state:merged,flat:next,rev:newRev,written:true};
       }catch(e){
         if(e.code==='agracta/conflict')continue;
@@ -1183,26 +1222,30 @@
       });
     }
     if(FB.pushing){FB.queuedState=st;return FB.pushPromise||Promise.resolve(false);}
+    var sessao=FB.sessao;
     FB.pushing=true;window._cloudSavingActive=true;
     FB.writePlan=null;
     /* Os prazos avisam sem liberar um segundo envio. A leitura de colegas
        continua disponível durante uma conexão lenta. */
     var watchdog=setTimeout(function(){
-      if(FB.pushing){
+      if(sessao===FB.sessao && FB.pushing){
         window._cloudSavingActive=false;
         if(!FB.espera)FB.espera={desde:Date.now()};
         window._syncParado=true;_pintaEspera();
       }
     },15000);
     var parado=setTimeout(function(){
-      if(FB.pushing){window._cloudSavingActive=false;setUnsavedChanges(true);_entraEmEspera();}
+      if(sessao===FB.sessao && FB.pushing){window._cloudSavingActive=false;setUnsavedChanges(true);_entraEmEspera();}
     },90000);
     function settled(){
-      clearTimeout(watchdog);clearTimeout(parado);_saiDaEspera();
+      clearTimeout(watchdog);clearTimeout(parado);
+      if(sessao!==FB.sessao)return;
+      _saiDaEspera();
       FB.pushing=false;window._cloudSavingActive=false;FB.pushPromise=null;
     }
     FB.pushPromise=writeReconciled(st).then(function(result){
       settled();
+      if(sessao!==FB.sessao)return false;
       /* Inclui a leitura estacionada durante uma edição e tudo o que foi
          digitado enquanto a transação aguardava. Mantém também fotos locais. */
       var latest=stateForCommit()||FB.queuedState||st;FB.queuedState=null;
@@ -1228,7 +1271,9 @@
       }
       return true;
     }).catch(function(e){
-      settled();setUnsavedChanges(true);
+      settled();
+      if(sessao!==FB.sessao)return false;
+      setUnsavedChanges(true);
       console.error('[Agracta Firebase] gravação:',e);
       var cod=(e&&(e.code||e.name))||'erro',plan=FB.writePlan||{ops:[],next:null};
       var grandeDemais=cod==='invalid-argument'?_documentoGrandeDemais(plan.next):null;
@@ -1688,7 +1733,9 @@
     if(!FB.user){showAuthGate();return Promise.resolve(false);}
     if(FB.pullPromise)return FB.pullPromise;
     cloudBadge('saving');
+    var sessao=FB.sessao;
     var pulling=readRemote().then(async function(r){
+      if(sessao!==FB.sessao)return false;
       /* Só um login que também conseguiu ler o workspace autoriza a futura
          entrada offline. Conta inativa/sem permissão não transforma o aparelho
          em confiável apenas por existir no Firebase Auth. */
@@ -1718,6 +1765,7 @@
       try{window.dispatchEvent(new CustomEvent('agracta:cloud-ready'));}catch(_e){}
       return true;
     }).catch(function(e){
+      if(sessao!==FB.sessao)return false;
       cloudBadge('offline','=⌁ usando dados do aparelho · sem sincronização');
       console.error('[Agracta Firebase] leitura:',e);
       if(e && (e.code==='permission-denied' || /permission|insufficient/i.test(String((e&&e.message)||e)))){
@@ -1797,7 +1845,8 @@
   };
   window.cloudStart=function(){
     if(!FB.user){startLocal('— entre para sincronizar');return;}
-    cloudPull().then(function(){cloudSubscribe();});
+    var sessao=FB.sessao;
+    cloudPull().then(function(){if(sessao===FB.sessao)cloudSubscribe();});
     if(!window.__firebaseNet){
       window.__firebaseNet=true;
       window.addEventListener('online',function(){cloudResync();});

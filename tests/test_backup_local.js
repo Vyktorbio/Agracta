@@ -70,6 +70,7 @@ function aparelho(opts){
     _cloudReplace:false, cota:c=>{cota=c;}, alertas, caixa };
   ctx.window=ctx; ctx.globalThis=ctx;
   vm.createContext(ctx);
+  require('./papel-fixture.cjs')(ctx,'supervisor');
   vm.runInContext([pega('safetySnap'),pega('_safetyCounts'),pega('safetyList'),
                    pega('safetyBackup'),pega('_restoreGeneration'),pega('_markStateRestored'),pega('_papelPermiteMudanca'),pega('safetyApply')].join('\n'),ctx);
   return ctx;
