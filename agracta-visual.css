@@ -5,18 +5,8 @@
  * (espaço, cor, ícone, texto, tipo, layout, detalhe, movimento) aplicado na
  * tela inteira.
  *
- * A direção:
- *   Produto     caderno de campo de quem conduz ensaio agrícola sob BPL.
- *   Caráter     exato, rastreável, feito para o sol.
- *   Mundo       prancheta, etiqueta de parcela, mapa de satélite. A moldura é
- *               grafite neutro; a cor mora no conteúdo (quadras no mapa,
- *               croqui por tratamento, gráficos).
- *   Destaque    o verde da marca (o quadrado cheio do ícone, #37d684). No
- *               claro ele escurece para #178048, que segura texto branco
- *               (4,98:1); no escuro fica o verde vivo com texto escuro (9,5:1).
- *               O azul royal da antiga skin saiu: o app tinha duas marcas.
- *   Assinatura  a parcela cheia do ícone: um quadradinho verde que marca o que
- *               já foi feito (.ag-parcela-feita).
+ * O tema de campo reserva o dourado para a seleção e o verde para ações.
+ * O mapa, os gráficos e o conteúdo exportado conservam as cores dos dados.
  *
  * As CORES (rampa grafite e verde) moram nos tokens de interface-neutra.css;
  * a FONTE em tipografia.css. Aqui ficam só as regras de acabamento. Regra
@@ -29,7 +19,7 @@
  * tools/css-sobrepostas.cjs: ao mexer aqui, rode-o e apague o que ficou morto.
  */
 :root{
-  --raio-controle:10px; --raio-cartao:14px; --raio-painel:18px;
+  --raio-controle:12px; --raio-cartao:16px; --raio-painel:22px;
   --curva:cubic-bezier(.22,1,.36,1);
 }
 
@@ -148,9 +138,16 @@ html body .today-card-guia{color:var(--marca-tinta)!important;font-weight:500!im
 /* Selo do cartão (APL / AV): texto quieto num degrau de superfície. */
 html body .today-card-badge,html body .today-card-badge:is(.apl,.eval){background:var(--gp-s3)!important;color:var(--gp-text-2)!important;font:600 11px/1.4 var(--fonte-app)!important;border-radius:6px!important}
 
-/* Botão principal: a ação de cada tela. Chumbo com texto branco no claro,
-   quase branco com texto escuro no escuro — no escuro ele sumia no fundo.
-   Sem sombra verde e sem pular no hover: só a superfície muda. */
+/* Ações do aplicativo. Não altera a paleta dos gráficos. */
+body{
+  --acao-bg:#006342; --acao-hover:#004a32; --acao-ink:#fff;
+  --campo-pinheiro:#003d29; --campo-sol:#ffcf27; --campo-icone:#086343;
+  --campo-titulo:#102a21; --campo-suave:#e6f4ec;
+}
+html:not(.light) body{
+  --acao-bg:#08734f; --acao-hover:#065a40;
+  --campo-icone:#91e5b3; --campo-titulo:#f6f7f8; --campo-suave:#18392e;
+}
 html body :is(.studies-add,.sd-add,.se-add-trat,.btn-save,.today-card-quick,.gr-ok,.e-save,.p-btn-edit,.study-focus button,.study-plan-actions button,.study-dossier-actions button,.study-parcelas-actions button){
   min-height:44px!important;background:var(--acao-bg)!important;background-image:none!important;color:var(--acao-ink)!important;
   border:1px solid transparent!important;border-radius:var(--raio-controle)!important;box-shadow:none!important;
@@ -209,3 +206,233 @@ html body .con-acoes .con-mais{flex:0 0 auto!important;position:relative!importa
 html body .con-acoes .con-mais>summary{list-style:none!important;cursor:pointer!important;min-height:40px!important;min-width:40px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:1px solid var(--border,#e0e8e2)!important;border-radius:10px!important;font-size:18px!important;line-height:1!important;background:var(--surface,#fff)!important;color:var(--text-2,#486053)!important}
 html body .con-acoes .con-mais>summary::-webkit-details-marker{display:none}
 html body .con-acoes .con-mais[open]>.con-btn{position:absolute!important;right:0!important;bottom:calc(100% + 6px)!important;z-index:5!important;white-space:nowrap!important;min-width:max-content!important;flex:none!important;box-shadow:0 6px 18px rgba(0,0,0,.15)!important;background:var(--surface,#fff)!important}
+
+@media screen {
+  /* Entrada: marca existente, lavoura vetorial no rodapé e rolagem com teclado. */
+  html body #authGate{
+    overflow-y:auto; flex-direction:column; justify-content:flex-start;
+    padding:calc(24px + env(safe-area-inset-top)) 18px max(12vh,64px)!important;
+    background:var(--bg) url("lavoura.svg") center bottom / max(100%,600px) auto no-repeat!important;
+  }
+  #authGate .auth-box{
+    width:min(100%,410px)!important; max-width:none!important; margin:auto; flex:none;
+    border:0!important; border-radius:22px!important; box-sizing:border-box;
+    padding:clamp(23px,4vw,36px)!important; color:var(--gp-text)!important;
+  }
+  #authGate .auth-logo,#agMenuDrawer .ag-dw-head h2{
+    display:flex; align-items:center; gap:10px; color:var(--campo-titulo)!important;
+  }
+  #authGate .auth-logo::before{width:62px!important;height:62px!important;margin-bottom:8px!important}
+  #authGate .auth-logo{
+    justify-content:center; font:650 38px/1.15 var(--fonte-app)!important;
+    letter-spacing:-1.5px!important; border-bottom:1px solid var(--gp-line); padding-bottom:24px;
+  }
+  #authGate .auth-logo::before,#agMenuDrawer .ag-dw-head h2::before{
+    content:""; width:1.2em; height:1.2em;
+    background:url("icon-192.png?v=3") center/contain no-repeat;
+  }
+  #authGate .auth-sub{text-align:left;line-height:1.4!important}
+  #authGate .auth-title{
+    text-align:left; color:var(--campo-titulo)!important;
+    font:700 26px/1.2 var(--fonte-app)!important;
+  }
+  #authGate :is(.auth-sub,.auth-foot){color:var(--gp-text-2)!important;font-size:14px!important}
+  #authGate .auth-l{color:var(--gp-text)!important;font-size:14px!important}
+  #authGate .auth-i{
+    background:var(--gp-s1)!important; color:var(--gp-text)!important;
+    border-color:var(--gp-line-2)!important; font-size:16px!important;
+  }
+  #authGate .auth-i::placeholder{color:var(--gp-text-3)}
+  #authGate .auth-btn{background:var(--acao-bg)!important;color:white!important;font-size:17px!important}
+  #authGate .auth-btn:hover{background:var(--acao-hover)!important}
+  #authGate #authOfflineBtn{background:var(--campo-suave)!important;color:var(--campo-icone)!important}
+  #authGate .auth-err{color:var(--ag-err,#b72d35)!important}
+  @media(max-width:520px){
+    #authGate .auth-box{background:transparent!important;box-shadow:none!important;padding:12px 4px!important}
+  }
+
+  /* Seis atalhos. O texto mais longo ganha uma coluna maior nas telas estreitas. */
+  html body .top-bar .top-bar-right{
+    background:var(--campo-pinheiro)!important; border:1px solid #ffffff30!important;
+    border-radius:21px!important; box-shadow:0 5px 16px #001e1638!important;
+    bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+    height:62px!important; padding:4px!important; box-sizing:border-box;
+  }
+  html body .top-bar-right button.btn-sm{
+    background:transparent!important; color:white!important; border:0!important;
+    border-radius:16px!important; box-shadow:none!important;
+  }
+  html body .top-bar-right .btn-sm :is(.tb-nav-label,.ic){color:inherit!important}
+  html body .top-bar-right .btn-sm .ic{width:21px!important;height:21px!important}
+  html body .top-bar-right .btn-sm:focus-visible{outline:2px solid white!important;outline-offset:-3px!important}
+  @media(hover:hover){
+    html body .top-bar-right button.btn-sm:hover{background:#ffffff20!important}
+  }
+  body:not(:has(.agenda-panel.open,.ag-drawer.on,.today-overlay.open,.search-overlay.open,.con-overlay:not([hidden]),.sd-overlay.open)) #agToolsBtn,
+  body:has(#agDrawer.on) #agToolsBtn,
+  body:has(#agMenuDrawer.on) #agMenuBtn,
+  body:has(.agenda-panel.open):not(:has(.ag-drawer.on)) #btnAgenda,
+  body:has(.today-overlay.open) .top-bar-right .btn-today,
+  body:has(.search-overlay.open) .top-bar-right .btn-search,
+  body:has(.con-overlay:not([hidden]),.sd-overlay.open) .top-bar-right .btn-studies,
+  html body .top-bar-right button.btn-sm:active{
+    background:var(--campo-sol)!important;color:#132519!important;
+  }
+  @media(max-width:720px){
+    html body .top-bar .top-bar-right{
+      left:calc(8px + env(safe-area-inset-left))!important;
+      right:calc(8px + env(safe-area-inset-right))!important;
+      width:auto!important; gap:0!important; overflow:visible!important;
+    }
+    html body .top-bar-right button.btn-sm{padding:2px!important;min-width:0!important;flex:1 1 0!important}
+    html body .top-bar-right button.btn-studies{flex-grow:1.45!important}
+    html body .top-bar-right .tb-nav-label{font:600 clamp(10px,2.85vw,12px)/1.15 var(--fonte-app)!important}
+  }
+
+  /* Painéis e formulários */
+  html body :is(.ag-dw-head h2,.today-title,.con-head h1,.ag-title,.se-head h3){
+    font:650 clamp(22px,5vw,29px)/1.18 var(--fonte-app)!important;
+    color:var(--campo-titulo)!important;letter-spacing:-.025em!important;
+  }
+  html body :is(.sd-codigo,.ep-page h2,.ep-section h3,.agc-det-t){
+    color:var(--campo-titulo)!important;font-weight:700!important;letter-spacing:-.015em!important;
+  }
+  html body .ag-drawer .ag-row:not(.on) .ag-ic{color:var(--campo-icone)!important}
+  html body .ag-drawer .ag-row .ag-lbl{font-size:16px;font-weight:600}
+  html body .ag-drawer .ag-sub{font-size:13px;line-height:1.4;font-weight:400}
+  html body .ag-drawer .ag-sec-t{font-size:15px;line-height:1.35;font-weight:600}
+  html body .ag-menu-details>summary{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 6px;list-style:none;font-size:16px;font-weight:600;
+  }
+  .ag-menu-details>summary::-webkit-details-marker{display:none}
+  .ag-menu-details>summary::after{
+    content:"";width:8px;height:8px;border:solid currentColor;border-width:0 1.8px 1.8px 0;
+    transform:rotate(45deg);margin:0 6px 4px;
+  }
+  .ag-menu-details[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+  html body .ag-menu-details[open]>summary{color:var(--campo-icone)!important}
+  html body :is(.se-panel,.edit-panel,.search-wrap,.calc-box,.panel,.sd-overlay) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),textarea,select):focus{
+    border-color:var(--campo-icone)!important;box-shadow:0 0 0 3px var(--campo-suave)!important;
+  }
+  html body .se-actions .btn-save,html body .edit-panel .e-save{
+    min-height:48px!important;font-size:16px!important;
+    background:var(--acao-bg)!important;color:var(--acao-ink)!important;
+  }
+
+  /* Linha de tempo: as datas já registradas continuam sendo a referência. */
+  #agendaPanel .agc-mes{font-size:18px;font-weight:650}
+  #agendaPanel .agc-dia.sel,.today-overlay .hj-dia.hoje{
+    background:var(--campo-sol)!important;color:#132519!important;border-color:transparent!important;
+  }
+  #agendaPanel .agc-dia.sel .agc-n,.today-overlay .hj-dia.hoje :is(.hj-sigla,.hj-n){
+    background:transparent!important;color:#132519!important;font-weight:700!important;
+  }
+  #agendaPanel .ag-item{
+    position:relative; margin:0 0 0 8px!important; padding:12px 6px 14px 21px!important;
+    background:transparent!important; box-shadow:none!important;
+    border:0!important; border-radius:0!important;
+  }
+  #agendaPanel .ag-item::before,#agendaPanel .ag-item::after{
+    content:"";position:absolute;pointer-events:none;
+  }
+  #agendaPanel .ag-item::before{top:0;bottom:0;left:0;width:2px;background:var(--campo-icone);opacity:.4}
+  #agendaPanel .ag-item::after{
+    top:17px;left:-5px;width:8px;height:8px;border:2px solid var(--campo-icone);
+    box-sizing:content-box;border-radius:2px;transform:skewY(-8deg);background:var(--gp-s1);
+  }
+  #agendaPanel .ag-item.ag-feito::after{background:var(--campo-icone)}
+  #agendaPanel .ag-item.overdue::after{border-color:var(--ag-err)}
+  #agendaPanel .ag-item-name{font:650 16px/1.4 var(--fonte-app)!important;color:var(--campo-titulo)!important}
+  #agendaPanel .ag-item :is(.ag-item-type,.ag-item-date){font-size:13px!important}
+  #agendaPanel .ag-item:not(.overdue,.today) :is(.ag-item-type,.ag-item-date){color:var(--campo-icone)!important}
+  #agendaPanel .ag-group-title{color:var(--gp-text-2)!important;font-size:13px!important;border:0!important}
+
+  /* Realce discreto. Os interruptores mantêm um estado próprio. */
+  html body .ag-drawer .ag-row.on{
+    background:var(--campo-suave)!important;border-color:transparent!important;
+    color:var(--gp-text)!important;
+  }
+  html body .ag-drawer .ag-row.on :is(.ag-sub,.ag-ic){color:var(--campo-icone)!important}
+  html body .ag-drawer .ag-row.on .ag-chk{background:var(--acao-bg)!important}
+  html body .ag-drawer .ag-row.on .ag-chk::after{background:#fff!important}
+  html body .ag-drawer .ag-dw-head h2{font-size:22px!important}
+  html body .ag-drawer .ag-dw-body{padding-top:8px}
+  #agendaPanel .ag-item-qid{font-size:13px!important;color:var(--gp-text-2)!important}
+  #agendaPanel .ag-item:hover{background:var(--gp-s2)!important}
+  #agendaPanel .ag-title{margin-bottom:16px!important}
+  #agendaPanel .agc-det-t{font-size:16px}
+  html body .top-bar #climaChip{
+    background:#003d29f5!important;border-radius:20px!important;
+    padding:8px 13px!important; text-shadow:none!important;
+  }
+  html body .top-bar #climaChip:hover{opacity:1!important;background:#00563b!important}
+  @media(max-width:720px){
+    html body #agendaPanel{
+      bottom:calc(78px + env(safe-area-inset-bottom,0px))!important;
+      max-height:calc(100dvh - 155px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+    }
+    html body:has(#agendaPanel.open) #cloudBadge.cloud-badge{
+      bottom:calc(78px + env(safe-area-inset-bottom))!important;
+    }
+    html body:has(#cloudBadge[style*="display: block"]) #agendaPanel.open{
+      bottom:calc(120px + env(safe-area-inset-bottom))!important;
+      padding-bottom:20px!important;
+    }
+    html body #todayOvl{bottom:calc(78px + env(safe-area-inset-bottom))!important}
+  }
+
+  #eePnl :is(#aplIniBtn,#aplFimBtn),#sdPnl [data-protomenu]{
+    background:var(--gp-s2)!important;color:var(--campo-titulo)!important;
+    border:1px solid var(--gp-line)!important;min-height:40px!important;
+    border-radius:10px!important;font-variant-emoji:text;
+  }
+  #eePnl :is(#aplIniBtn,#aplFimBtn):disabled{opacity:.62}
+  #eePnl .av-auto-box{border-color:var(--gp-line-2)!important}
+  #eePnl .av-auto-input:focus{outline:2px solid var(--campo-icone)!important}
+  #agendaPanel .ag-item.ag-dispensado{opacity:.75}
+  #agendaPanel .ag-item.ag-dispensado::before{background:var(--gp-text-3)}
+  #agendaPanel .ag-modo button{min-height:40px}
+  #agendaPanel .ag-modo button.on{color:var(--campo-icone)}
+  #agendaPanel .ag-item-top{min-height:22px}
+  #agendaPanel .ag-item-type{line-height:1.45}
+
+  /* Ficha: um único bloco com medidas alinhadas, sem alterar as figuras. */
+  #conhecimentoOvl .con-head p{letter-spacing:.06em;color:var(--campo-icone)}
+  #conhecimentoOvl .con-btn.ativo{
+    color:var(--campo-icone)!important;background:var(--campo-suave)!important;
+    border-color:var(--campo-icone)!important;
+  }
+  #conhecimentoOvl .con-btn.primary{color:white!important;background:var(--acao-bg)!important}
+  #conhecimentoOvl .ep-hero{
+    background:transparent;border:0;border-radius:0;padding:8px 0 14px;gap:16px;
+  }
+  #conhecimentoOvl .ep-hero h2{margin:6px 0;font-size:clamp(24px,4vw,36px)}
+  #conhecimentoOvl .ep-hero p{margin:5px 0}
+  #conhecimentoOvl .ep-progress{gap:6px}
+  #conhecimentoOvl .ep-progress>strong{font-size:32px;color:var(--campo-titulo)}
+  #conhecimentoOvl .ep-stats{
+    gap:1px;background:var(--border);margin:8px 0 20px;
+    border-block:1px solid var(--border);
+  }
+  #conhecimentoOvl .ep-stats>div{
+    padding:14px 12px;background:var(--bg);border:0;border-radius:0;
+  }
+  #conhecimentoOvl .ep-stats strong{font-size:25px;color:var(--campo-titulo)}
+  #sdPnl .sd-meta{
+    background:transparent!important;box-shadow:none!important;border:0!important;
+    padding:0 4px!important;
+  }
+  #sdPnl .sd-meta-item{border-bottom:1px solid var(--gp-line)!important}
+  html body :is(.sd-section-title,.se-section-title){
+    font-size:16px!important;letter-spacing:0!important;color:var(--campo-titulo)!important;
+  }
+  html body :is(.sd-meta-item,.av-cell,.ag-item-date,.se-field input){font-variant-numeric:tabular-nums}
+  @media(prefers-reduced-motion:no-preference){
+    .ag-menu-details>summary::after{transition:transform .16s var(--curva)}
+    #agendaPanel.open .ag-item,.ag-menu-details[open]>.ag-row,.se-panel .se-head{
+      animation:campo-entrada .18s var(--curva);
+    }
+    @keyframes campo-entrada{from{opacity:.6;transform:translateY(4px)}}
+  }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 160" fill="none" stroke="#269360" stroke-width="1.5">
+  <defs>
+    <path id="h" d="M0 73Q112 16 288 61T610 45Q730 0 810 18"/>
+    <path id="linha" d="M-8 100Q164 36 423 109T842 110"/>
+    <clipPath id="alto"><path d="M0 0H800V123Q584 150 423 109Q164 36 0 97Z"/></clipPath>
+  </defs>
+  <g clip-path="url(#alto)" opacity=".6">
+    <use href="#h"/><use href="#h" y="6"/><use href="#h" y="13"/><use href="#h" y="21"/>
+    <use href="#h" y="30"/><use href="#h" y="40"/><use href="#h" y="51"/><use href="#h" y="63"/>
+    <use href="#h" y="76"/><use href="#h" y="90"/>
+  </g>
+  <use href="#linha"/><use href="#linha" y="7"/><use href="#linha" y="16"/>
+  <use href="#linha" y="27"/><use href="#linha" y="40"/><use href="#linha" y="55"/><use href="#linha" y="72"/><use href="#linha" y="91"/>
+</svg>

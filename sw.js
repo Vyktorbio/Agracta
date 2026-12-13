@@ -2,17 +2,17 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v436';
+var CACHE = 'agracta-app-v437';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
-  './runtime-status.js?v=4',
+  './runtime-status.js?v=5',
   './tipografia.css?v=4',
   './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=4',
   './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=5', './protocolo-menu.js?v=7', './protocolo-avaliacoes.css?v=2',
   './interface-neutra.css?v=12', './clima-pagina.css?v=7', './clima-pagina.js?v=5',
   './relatorio-estudo.js?v=2', './relatorio-local.html', './relatorio-local.js?v=4', './relatorio-local.css?v=2', './vendor/relatorio-core.js?v=6', './vendor/relatorio-docx.js?v=2',
   './galeria-fotos.js?v=10', './fotos-estudo.js?v=4', './fotos-estudo.css?v=5', './vendor/fotos-core.js?v=3', './vendor/colonia-core.js?v=1', './colonia-medida.js?v=3', './galeria-local.html', './galeria-local.js?v=10', './galeria-local.css?v=4', './vendor/fotos-store.js?v=1', './vendor/fotos-pptx.js?v=3',
-  './croqui-parcelas.js?v=12', './mapa-medir.js?v=5', './notas-local.js?v=6', './croqui-livre.js?v=5', './mapa-inicio.js?v=8', './cores-padrao.css?v=5', './agracta-visual.css?v=7', './croqui-parcelas.css?v=7',
+  './croqui-parcelas.js?v=12', './mapa-medir.js?v=5', './notas-local.js?v=6', './croqui-livre.js?v=5', './mapa-inicio.js?v=8', './cores-padrao.css?v=5', './agracta-visual.css?v=8', './lavoura.svg', './croqui-parcelas.css?v=7',
   './profundidade.css?v=5',
   './aplicacoes-recolhiveis.js?v=2', './protocolo-vivo.css?v=1',
   './estudo-figuras.js?v=2', './estudo-pagina.js?v=40', './estudo-pagina.css?v=18',
@@ -39,7 +39,7 @@ var ASSETS = [
   './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js',
   './vendor/firebase-firestore-compat.js', './firebase-config.js', './firebase-sync.js?v=41',
   './acesso-horario.js?v=9', './vendor/papeis-core.js?v=2', './papeis-app.js?v=5', './ui-campo.js?v=32', './voltar.js?v=3', './alvos-catalogo.js?v=2',
-  './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=22', './p2p-sync.js?v=5',
+  './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=23', './p2p-sync.js?v=5',
   /* Núcleo estatístico auditado + as pranchas de figura do relatório */
   './estatistica.js?v=3', './croqui.html', './prancha.html',
   './fontes/plex.css?v=1', './fontes/IBMPlexSans.woff2', './fontes/IBMPlexSansCondensed-400.woff2', './fontes/IBMPlexSansCondensed-500.woff2', './fontes/IBMPlexSansCondensed-600.woff2',
