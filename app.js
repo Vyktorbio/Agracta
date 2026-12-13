@@ -1537,6 +1537,12 @@ function quadraLabRotulo(id){ return quadraLabTipos(id).join(' e '); }
 function estudoLabTipo(qid, st){
   var ts=quadraLabTipos(qid);
   if(ts.length>1 && st && ts.indexOf(st.labArea)>=0) return st.labArea;
+  /* Sem área gravada (estudo importado da planilha): o tipo de estudo que só
+     existe numa das áreas diz qual é ("Fungo in vitro" é Fitopatologia). */
+  if(ts.length>1 && st && st.tipoEstudo && typeof TIPOS_POR_LAB!=='undefined'){
+    var so=ts.filter(function(t){ return (TIPOS_POR_LAB[t]||[]).indexOf(st.tipoEstudo)>=0; });
+    if(so.length===1) return so[0];
+  }
   return quadraLabTipo(qid);
 }
 /* Cor e desenho do lab misto: o verde e o microscópio de lab genérico. */
@@ -12963,7 +12969,8 @@ function aplicacaoHerancaLabHtml(study, qid, ap){
              (cfg.fonteTipo!=='puro'&&cfg.fonteValor?(' '+cfg.fonteValor):''));
   if(_calcNum(cfg.pureza)>0) linha.push('pureza '+cfg.pureza+'%');
   linha.push(cfg.doseModo==='ppm'?'dose em ppm':'dose de campo convertida para o pote');
-  linha.push('Torre de Potter');
+  var _bmH=''; try{ _bmH=bioensaioMetodo(study,qid); }catch(e){}
+  if(_bmH==='placa') linha.push('meio envenenado'); else if(_bmH==='potter') linha.push('Torre de Potter');
   h+='<div class="e-hint" style="margin:2px 0 6px">'+esc(linha.join(' · '))+'</div>';
 
   h+='<div class="ap-her">';
@@ -18835,14 +18842,16 @@ function _aplDur(ap){ try{ if(ap&&ap.inicio&&ap.fim&&ap.inicio.ts&&ap.fim.ts){ v
 function _aplRenderClimaBox(){
   var box=document.getElementById('aplClimaBox'); if(!box) return; var ap=_aplAtual();
   var _hoje=(typeof todayISO==='function')?todayISO():'';
-  function ln(rot,o){ if(!o) return '<div style="color:var(--text-3,#8aa88a)">'+rot+': —</div>'; var cl=o.clima||{};
+  var _labIF=false; try{ _labIF=isQuadraLab(curV); }catch(e){}
+  /* na bancada o clima da estação não descreve a sala: só a hora */
+  function ln(rot,o){ if(!o) return '<div style="color:var(--text-3,#8aa88a)">'+rot+': —</div>'; var cl=_labIF?{}:(o.clima||{});
     /* Dia junto quando não é hoje — sem ele, "08:14" de uma aplicação de ontem
        se lê como sendo de hoje, que é exatamente a confusão que se quer evitar. */
     var _d=(o.data&&o.data!==_hoje)?(((typeof isoToBR==='function'&&isoToBR(o.data))||o.data)+' '):'';
     return '<div><b style="color:var(--accent,#37d684)">'+rot+'</b> '+esc(_d+(o.hora||''))+(cl.temp!=null?' · '+String(cl.temp).replace('.',',')+'°C':'')+(cl.umidade!=null?' · '+Math.round(cl.umidade)+'%UR':'')+(cl.vento!=null?' · vento '+String(cl.vento).replace('.',',')+'km/h':'')+(cl.fonte==='manual'?' <span style="font-size:11px;opacity:.7">(medição manual)</span>':'')+(cl.clima_falhou?' <span style="color:var(--ag-warn,#fbbf24);font-size:11px">'+(rot==='Início'?'(sem rede — condições iniciais nos campos abaixo)':'(sem clima — só horário)')+'</span>':'')+'</div>'; }
   var dur=_aplDur(ap);
   /* Nada marcado ainda: uma linha só diz o que os botões fazem. */
-  if(!(ap&&(ap.inicio||ap.fim))){ box.innerHTML='<div style="color:var(--text-3,#8aa88a)">Toque em Iniciar e Terminar na hora: a hora e o clima de cada momento ficam gravados.</div>'; return; }
+  if(!(ap&&(ap.inicio||ap.fim))){ box.innerHTML='<div style="color:var(--text-3,#8aa88a)">'+(_labIF?'Toque em Iniciar e Terminar na hora: a hora de cada momento fica gravada.':'Toque em Iniciar e Terminar na hora: a hora e o clima de cada momento ficam gravados.')+'</div>'; return; }
   box.innerHTML=ln('Início',ap&&ap.inicio)+ln('Fim',ap&&ap.fim)+(dur?('<div style="margin-top:4px;color:var(--accent,#37d684)">⏱ Tempo de aplicação: <b>'+dur+'</b></div>'):'');
 }
 function aplMarcarClima(qual){
@@ -18951,11 +18960,14 @@ function _aplCondInicial(study, ap){
   ['aplicador','equipamento','bicos','pressao'].forEach(function(k){ if(ant&&ant.condicoes[k]){ vals[k]=ant.condicoes[k]; fonte[k]='anterior'; } });
   if(!vals.equipamento){
     var eq=(study.protocolo&&study.protocolo.equipamento)||'';
-    if(!eq){ try{ eq=APLIC_METODOS[studyMetodo(study,curV)]||''; }catch(e){} }
+    /* Torre de Potter só no bioensaio de Potter: a placa (meio envenenado) e a
+       folha destacada não passam pela torre. */
+    if(!eq){ try{ var _bm=isQuadraLab(curV)?bioensaioMetodo(study,curV):''; if(!isQuadraLab(curV)||_bm==='potter'||_bm==='granulado') eq=APLIC_METODOS[studyMetodo(study,curV)]||''; }catch(e){} }
     if(eq){ vals.equipamento=eq; fonte.equipamento='protocolo'; }
   }
   /* O clima marcado no ▶ Iniciar é o do momento da aplicação. */
   var ci=ap&&ap.inicio&&ap.inicio.clima;
+  try{ if(isQuadraLab(curV)) ci=null; }catch(e){}   /* bancada: a sala, não a estação */
   if(ci&&!ci.clima_falhou){
     if(ci.temp!=null){ vals.temp=Math.round(ci.temp*10)/10; fonte.temp=_aplFonteClima(ci); }
     if(ci.umidade!=null){ vals.umidade=Math.round(ci.umidade); fonte.umidade=_aplFonteClima(ci); }
@@ -18983,7 +18995,9 @@ function _aplCondHtml(study, ap){
   if(_lab){
     h+='<div class="se-row">'+campo(APL_COND_CAMPOS[0])+campo(APL_COND_CAMPOS[1])+'</div>';
     h+='<div class="se-row">'+campo(APL_COND_CAMPOS[5])+campo(APL_COND_CAMPOS[6])+'</div>';
-    h+='<div class="se-row">'+campo(APL_COND_CAMPOS[8])+campo(APL_COND_CAMPOS[9])+'</div>';
+    /* pressão e depósito pesado são da Torre de Potter */
+    var _bmC=''; try{ _bmC=bioensaioMetodo(study,curV); }catch(e){}
+    if(_bmC==='potter') h+='<div class="se-row">'+campo(APL_COND_CAMPOS[8])+campo(APL_COND_CAMPOS[9])+'</div>';
     return h+'</div>';
   }
   h+='<div class="se-row">'+campo(APL_COND_CAMPOS[0])+campo(APL_COND_CAMPOS[1])+'</div>';
@@ -19119,7 +19133,7 @@ function openStudyEditAplicacao(aid){
      campo, preenche-o com a que marcar. */
   h+='<div class="se-field"><label>Hora de início</label><input type="time" id="aeHora" value="'+esc(ap.hora||(ap.inicio&&ap.inicio.hora)||'')+'"></div>';
   h+='</div>';
-  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Hora em que a pulverização começou. O clima da estação é o desse horário.</div>';
+  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">'+(isQuadraLab(curV)?'Hora em que o tratamento começou.':'Hora em que a pulverização começou. O clima da estação é o desse horário.')+'</div>';
   if(bbchList){
     h+=bbchAvisoHtml(studyCultura(study,q));
     var _sgA=(aid==="__new__"&&!ap.bbch)?bbchSugeridoQuadra(curV,study,ap.data||todayISO(),bbchList):null;
@@ -19153,6 +19167,10 @@ function openStudyEditAplicacao(aid){
   _carimboClima(curV, function(cl){
     /* Clima chegou: refaz a conferência agora com temperatura, UR e vento. */
     try{ _janelaRepinta(study, ap, cl); }catch(e){}
+    /* Laboratório: a temperatura e a UR são as da sala, não as da estação lá
+       fora. Preencher com o clima do campo gravava um dado falso como medição. */
+    var _labAp=false; try{ _labAp=isQuadraLab(curV); }catch(e){}
+    if(_labAp){ var _elW=document.getElementById('aeWeatherAlert'); if(_elW) _elW.innerHTML=''; return; }
     /* O clima "de agora" só descreve a aplicação se ela é de hoje. */
     try{ var _hj=(typeof todayISO==='function')?todayISO():''; if(cl && (!ap.data || ap.data===_hj) && !(ap.inicio&&ap.inicio.clima&&!ap.inicio.clima.clima_falhou)) _aplCondPreencherClima(cl); }catch(e){}
     var el = document.getElementById('aeWeatherAlert');
