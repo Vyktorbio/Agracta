@@ -23696,8 +23696,12 @@ function renderSearchResults(query){
     if(!q) score=1;
     if(q&&normStr(quadraNome(qid)).indexOf(q)>=0){score+=10;matches.push("quadra")}
     if(q&&normStr(getCulturas(d).map(function(c){return c.cultura;}).join(" ")).indexOf(q)>=0){score+=5;matches.push("cultura")}
+    /* Especialidade do laboratório: "fitopatologia" achava só o lab que tinha
+       a palavra no nome; o misto e os estudos dele ficavam de fora. */
+    var _labHit=false; try{ _labHit=!!(q&&isQuadraLab(qid)&&normStr(quadraLabRotulo(qid)).indexOf(q)>=0); }catch(e){}
     if(q&&normStr(getCulturas(d).map(function(c){return c.cultivar;}).join(" ")).indexOf(q)>=0){score+=3;matches.push("cultivar")}
-    if(score>0) results.push({qid:qid,d:d,matches:matches,score:score,type:"quadra"});
+    /* o lab aparece; os estudos dele entram só pela área de cada um (abaixo) */
+    if(score>0||_labHit) results.push({qid:qid,d:d,matches:_labHit?matches.concat("laboratório"):matches,score:score+(_labHit?4:0),type:"quadra"});
     (d.estudos||[]).forEach(function(s){
       s=normalizeStudy(s);
       var trat=(s.tratamentos||[]).map(function(t){return [t.id,t.produto,t.dose,t.volume,t.obs].join(' ');}).join(' ');
@@ -23706,7 +23710,8 @@ function renderSearchResults(query){
       var _loc=''; try{ var _l=LOCAIS&&QLOCAL&&LOCAIS[QLOCAL[qid]]; _loc=(_l&&_l.nome)||''; }catch(e){}
       var _pes=[]; try{ (s.aplicacoes||[]).forEach(function(a){ var c=a&&a.condicoes; if(c&&c.aplicador) _pes.push(c.aplicador); }); (s.audit||[]).forEach(function(e){ if(e&&e.user) _pes.push(e.user); }); if(s.responsavel) _pes.push(s.responsavel); if(s.protocolo&&s.protocolo.diretor) _pes.push(s.protocolo.diretor); }catch(e){}
       var _datas=[]; try{ [s.dataInicio].concat((s.aplicacoes||[]).map(function(a){return a&&a.data;}),(s.avaliacoes||[]).map(function(a){return a&&a.data;})).forEach(function(d){ if(d){ _datas.push(isoToBR(d)); } }); }catch(e){}
-      var stxt=[s.codigo,s.nome,s.descricao,s.tipo,s.tipoEstudo,s.alvo,s.alvoSci,(s.protocolo||{}).alvo,quadraNome(qid),_loc,trat,_pes.join(' '),_datas.join(' ')].join(' ');
+      var _area=''; try{ if(isQuadraLab(qid)) _area=estudoLabTipo(qid,s)||''; }catch(e){}
+      var stxt=[s.codigo,s.nome,s.descricao,s.tipo,s.tipoEstudo,_area,s.alvo,s.alvoSci,(s.protocolo||{}).alvo,quadraNome(qid),_loc,trat,_pes.join(' '),_datas.join(' ')].join(' ');
       var hit=!q || normStr(stxt).indexOf(q)>=0 || score>0;
       if(hit){
         results.push({qid:qid,d:d,s:s,matches:["estudo"],score:score+(q&&normStr(stxt).indexOf(q)>=0?8:0),type:"estudo"});

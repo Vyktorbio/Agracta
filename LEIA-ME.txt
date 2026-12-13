@@ -1,3 +1,12 @@
+AGRACTA — BUSCA E RELATORIO DO LABORATORIO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Busca: "Fitopatologia" ou "Entomologia" acha o laboratorio pela especialidade e cada estudo pela area. Antes so achava o lab com a palavra no nome; os estudos de Fitopatologia de um lab misto ficavam de fora.
+- Relatorio completo de estudo de laboratorio: "Laboratorio" e "Area do laboratorio" no lugar de "Quadra" e "Cultura: Nao registrado"; "Unidades e repeticoes" no lugar de "Parcelas"; metodo do tratamento "Meio envenenado", "Torre de Potter" ou "Granulos" no lugar de "Laboratorio".
+
+VERIFICADO
+- No navegador (celular): busca por area com lab misto; relatorio completo (previa) do estudo de placa; folha destacada de Fitopatologia no lab misto. Suite completa.
+
 AGRACTA — PLACA IN VITRO DE PONTA A PONTA E LAB MISTO EM USO (CANDIDATA)     13/12/2026
 
 O QUE MUDOU

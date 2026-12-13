@@ -103,4 +103,9 @@ ok(/if\(_bmC==='potter'\) h\+='<div class="se-row">'\+campo\(APL_COND_CAMPOS\[8\
 ok(/if\(_labAp\)\{ var _elW=/.test(A) && /if\(isQuadraLab\(curV\)\) ci=null;/.test(A), 'bancada: temperatura e UR não vêm da estação lá fora');
 ok(/estudoLabTipo\(curV,study\)==='Fitopatologia'\)\?\['Incidência','Severidade','Eficácia','Outro'\]/.test(A), 'fitopatologia sem "População de insetos"');
 ok(/var _tLbl=function\(t\)\{ if\(!_keysDose\) return String\(t\);/.test(A), 'curva de dose: tratamento em número brasileiro');
+console.log('\nBusca e relatório do laboratório');
+ok(/var _labHit=false; try\{ _labHit=!!\(q&&isQuadraLab\(qid\)&&normStr\(quadraLabRotulo\(qid\)\)/.test(A) && /s\.tipoEstudo,_area,s\.alvo/.test(A), 'busca acha a área do lab e dos estudos');
+const RC = fs.readFileSync('vendor/relatorio-core.js', 'utf8');
+ok(/lab\?\['Área do laboratório',s\.labTipo\]:\['Cultura',s\.cultura\]/.test(RC) && /\[lab\?'Laboratório':'Quadra',s\.quadra\]/.test(RC), 'relatório de laboratório sem "Cultura" e "Quadra"');
+ok(/if\(bm==='placa'\) return 'Meio envenenado';/.test(ig), 'método do tratamento na bancada: meio envenenado, Potter, grânulos');
 console.log('\n' + n + ' verificações ok');

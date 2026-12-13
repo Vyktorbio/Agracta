@@ -36,6 +36,13 @@ function _unNome(v,tipo){
     var m=st.metodoAplicacao;
     if(st.metodoPorTratamento&&t&&t.aplicacao&&t.aplicacao.metodo)m=t.aplicacao.metodo;
     if(!m&&st.protocolo&&st.protocolo.equipamento)m=st.protocolo.equipamento;
+    /* Bancada: "Laboratório" não diz como o produto chegou ao organismo. */
+    if(typeof w.isQuadraLab==='function'&&w.isQuadraLab(qid)&&typeof w.bioensaioMetodo==='function'){
+      var bm=''; try{ bm=w.bioensaioMetodo(st,qid); }catch(_e){}
+      if(bm==='placa') return 'Meio envenenado';
+      if(bm==='potter') return 'Torre de Potter';
+      if(bm==='granulado') return 'Grânulos';
+    }
     return ({tractor:'Trator / sider',co2:'Costal CO₂',drone:'Drone',atomizer:'Atomizador',lab:'Laboratório'})[m]||m||'Não informado';
   }
   function identidades(t,qid,sid,ctx){
