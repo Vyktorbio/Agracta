@@ -88,9 +88,9 @@ card=w._bioestatResumoCard({variavel:'Resposta',date:'2026-09-09'},rel);
 assert.doesNotMatch(card,/CV residual/);
 // Confirmar um volume ambíguo deve atualizar também o campo preservado.
 estudos.s3={...estudos.s2,id:'s3',protocolo:{volumeCalda:'1,5 L água (TOTAL 3,0 L/ha)'}};
-w._calcPick('Q1|s3');assert.match(html(),/CONFIRME O VOLUME/);
+w._calcPick('Q1|s3');assert.match(html(),/Confirme o volume/);
 w.calcConfirmarVolume(3);
 near(w._calcConfigAtual().volumeCaldaLHa,3);
-assert.match(html(),/PREPARAR/);assert.doesNotMatch(html(),/CONFIRME O VOLUME/);
+assert.match(html(),/PREPARAR/);assert.doesNotMatch(html(),/Confirme o volume/);
 dom.window.close();
 console.log('Integração: receita na tela e na memória, métodos distintos, troca de estudo e validade da calibração conferidos.');

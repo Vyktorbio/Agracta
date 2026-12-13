@@ -102,7 +102,7 @@ ck(/0,2 g\/ha|0,2\s*g\/ha/.test(tela.replace(/&nbsp;/g,' ')),'a dose do segundo 
 console.log('\n--- Sem estudo declarando nada, a calculadora pergunta (não herda) ---');
 ESTUDO.doseUnidade='';
 var semDecl=pinta();
-ck(/DECLARE A UNIDADE DA DOSE/.test(semDecl),
+ck(/Declare a unidade da dose/.test(semDecl),
    'texto de mistura com um componente sem unidade e estudo sem declaração: a pergunta volta');
 ck(!/1,1 mg|1,1 mL/.test(semDecl),'e nada é calculado enquanto a pergunta estiver aberta');
 ESTUDO.doseUnidade='g/ha';

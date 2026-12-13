@@ -80,7 +80,7 @@ const SECAO=src.slice(src.indexOf('/* ESTUDOS: EM ANDAMENTO PRIMEIRO'),
                       src.indexOf('/* NDVI é satélite sobre polígono'));
 assert.ok(SECAO.length>400,'achei a seção de estudos da ficha da quadra');
 
-assert.match(SECAO,/ESTUDOS \('\+_vivos\.length\+'\)/,
+assert.match(SECAO,/Estudos \('\+_vivos\.length\+'\)/,
   'o título conta os EM ANDAMENTO — era o total, e o total não responde a pergunta de quem abre a ficha');
 assert.match(SECAO,/_vivos\.forEach\(function\(study\)\{ h\+=renderStudyCard/,
   'a lista de cima é só a dos que estão rodando');

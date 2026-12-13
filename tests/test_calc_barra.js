@@ -147,7 +147,7 @@ eq(pco2.passadas,1,'faixa de 1 m fecha a largura com uma passada');
 perto(pco2.tempoPassadaS,1.6,1e-9,'percurso de 0,8 m a 1,8 km/h leva 1,6 s');
 ctx._calcBarra=bco2; ctx._calcBarraAberta=true;
 ck(/COSTAL CO₂ E CALIBRAÇÃO/.test(ctx.calcBarraHtml()),'a seção se identifica como costal CO₂, não como trator');
-ck(/POR PARCELA/.test(ctx.calcBarraSaidaHtml())&&/16 mL/.test(ctx.calcBarraSaidaHtml()),
+ck(/Por parcela/.test(ctx.calcBarraSaidaHtml())&&/16 mL/.test(ctx.calcBarraSaidaHtml()),
    'a saída mostra o volume operacional por parcela');
 ctx._calcBarraAberta=false; campos.calcLen='5'; campos.calcWid='2';
 

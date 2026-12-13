@@ -199,7 +199,7 @@ function visao(){
   var tmed=(dd.temperature_2m_mean||[]).slice(0,30), urmed=(dd.relative_humidity_2m_mean||[]).slice(0,30);
   var js=janelas(estado.horas), livre=js.length?js[0]:null;
   return '<div class="cp-linha">'+
-    '<section class="cp-card cp-agora"><p class="cp-olho">'+(estado.estacao?'MEDIDO · ESTAÇÃO '+e(estado.estacao.name||''):'PREVISTO · MODELO OPEN-METEO')+'</p>'+
+    '<section class="cp-card cp-agora"><p class="cp-olho">'+(estado.estacao?'Medido · estação '+e(estado.estacao.name||''):'Previsto · modelo Open-Meteo')+'</p>'+
       '<strong class="cp-temp">'+n(a.temperature_2m,1)+'<small>°C</small></strong>'+
       '<div class="cp-mini">'+
         cartao('Umidade relativa',n(a.relative_humidity_2m,0),'%')+
@@ -236,7 +236,7 @@ function previsao(){
   var horas=estado.horas.slice(0,24).map(function(h){
     return '<tr><th scope="row">'+e(hora(h.t))+'</th><td>'+n(h.temp,0)+' °C</td><td>'+n(h.ur,0)+' %</td><td>'+n(h.vento,0)+' km/h</td><td>'+n(h.chuva,1)+' mm</td></tr>';
   }).join('');
-  return '<section class="cp-card"><h3>Sete dias</h3><p class="cp-olho">PREVISTO · MODELO</p>'+
+  return '<section class="cp-card"><h3>Sete dias</h3><p class="cp-olho">Previsto · modelo</p>'+
     rolar('<table class="cp-tab"><thead><tr><th scope="col">Dia</th><th scope="col">Mín / Máx</th><th scope="col">Chuva</th><th scope="col">Prob.</th></tr></thead><tbody>'+linhas7+'</tbody></table>')+'</section>'+
     '<section class="cp-card"><h3>Próximas 24 horas</h3>'+
     rolar('<table class="cp-tab"><thead><tr><th scope="col">Hora</th><th scope="col">Temp.</th><th scope="col">UR</th><th scope="col">Vento</th><th scope="col">Chuva</th></tr></thead><tbody>'+horas+'</tbody></table>')+'</section>';
@@ -249,7 +249,7 @@ function historico(){
     return '<tr><th scope="row">'+e(dia(x))+'</th><td>'+n(dd.temperature_2m_min[i],1)+'</td><td>'+n(dd.temperature_2m_max[i],1)+'</td>'+
       '<td>'+n(dd.relative_humidity_2m_mean[i],0)+'</td><td>'+n(dd.precipitation_sum[i],1)+'</td></tr>';
   }).join('');
-  return '<p class="cp-olho">REANÁLISE · MODELO, PARA TRÁS NO TEMPO</p>'+
+  return '<p class="cp-olho">Reanálise · modelo, para trás no tempo</p>'+
     '<section class="cp-card"><h3>Temperatura · máxima e mínima</h3>'+
       linhas(t,[{nome:'Máx',cor:c.quente,vals:(dd.temperature_2m_max||[]).slice(0,30)},
                 {nome:'Mín',cor:c.frio,vals:(dd.temperature_2m_min||[]).slice(0,30)}],'°C','Temperatura máxima e mínima diária dos últimos 30 dias')+'</section>'+
@@ -290,7 +290,7 @@ function estacoes(){
       '<td>'+(km==null?'—':e(n(km,1))+' km')+'</td>'+
       '<td>'+(estado.estacao&&estado.estacao.mac===s.mac?'<span class="cp-selo ok">em uso</span>':'')+'</td></tr>';
   }).join('');
-  return '<section class="cp-card"><h3>Estações Ecowitt</h3><p class="cp-olho">MEDIDO · SENSOR EM CAMPO</p>'+
+  return '<section class="cp-card"><h3>Estações Ecowitt</h3><p class="cp-olho">Medido · sensor em campo</p>'+
     rolar('<table class="cp-tab"><thead><tr><th scope="col">Estação</th><th scope="col">Coordenada</th><th scope="col">Distância</th><th scope="col"></th></tr></thead><tbody>'+linhasE+'</tbody></table>')+
     '<p class="cp-fonte">A estação em uso é a mais próxima do centro do mapa. Fora do raio dela, o clima exibido passa a ser do modelo.</p></section>';
 }
@@ -300,11 +300,13 @@ function pintar(){
   var corpo=estado.erro?vazio(estado.erro)
     :(!estado.agora?'<p class="cp-vazio">Buscando clima…</p>'
     :{visao:visao,previsao:previsao,historico:historico,janela:janela,estacoes:estacoes}[estado.aba]());
-  ov.innerHTML='<section class="cp-shell"><header class="cp-head"><div><p>AGRACTA</p><h1>Clima</h1>'+
+  /* Mesmo topo de Agenda e Resultados: título, local embaixo, ✕ redondo e as
+     seções em abas segmentadas. */
+  ov.innerHTML='<section class="cp-shell"><header class="cp-head"><div><h1>Clima</h1>'+
       '<p class="cp-local">'+e(estado.local||'Local ativo')+(estado.ll?' · '+e(n(estado.ll[0],4)+', '+n(estado.ll[1],4)):'')+'</p></div>'+
-      '<button type="button" class="con-btn" data-cp="fechar">Fechar ×</button></header>'+
-    '<nav aria-label="Seções do clima">'+ABAS.map(function(a){
-      return '<button type="button" class="con-btn'+(estado.aba===a[0]?' ativo':'')+'" data-cp="aba" data-aba="'+a[0]+'" aria-current="'+(estado.aba===a[0]?'page':'false')+'">'+a[1]+'</button>';
+      '<button type="button" class="ag-close cp-x" data-cp="fechar" aria-label="Fechar o clima" title="Fechar">✕</button></header>'+
+    '<nav class="cp-seg" aria-label="Seções do clima">'+ABAS.map(function(a){
+      return '<button type="button" class="'+(estado.aba===a[0]?'on':'')+'" data-cp="aba" data-aba="'+a[0]+'" aria-current="'+(estado.aba===a[0]?'page':'false')+'">'+a[1]+'</button>';
     }).join('')+'</nav><main>'+corpo+'</main></section>';
 }
 
