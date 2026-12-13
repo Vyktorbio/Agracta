@@ -48,7 +48,7 @@ function lineChart(rows){
   svg+='<path d="'+path+'" fill="none" stroke="'+color(s,t.id)+'" stroke-width="3"'+(t.testemunha?' stroke-dasharray="7 5"':'')+'/>';
   points.filter(Boolean).forEach(function(r){var title=t.id+' · '+t.produto+' · '+label(r)+' · média '+num(r.media)+' '+unit(r)+' · n='+r.n;svg+='<circle cx="'+x(stamp(r))+'" cy="'+y(r.media)+'" r="5" fill="'+color(s,t.id)+'" stroke="var(--surface,#fff)" stroke-width="2" tabindex="0" aria-label="'+e(title)+'"><title>'+e(title)+'</title></circle>';});
  });
- svg+='</svg><div class="ep-legend">'+s.tratamentos.filter(function(t){return dated.some(function(r){return r.tratamento===t.id;});}).map(function(t){return '<span><i style="background:'+color(s,t.id)+'"></i>'+e(t.id)+' · '+e(t.produto)+(t.testemunha?' (testemunha)':'')+'</span>';}).join('')+'</div>';
+ svg+='</svg><div class="ep-legend">'+s.tratamentos.filter(function(t){return dated.some(function(r){return r.tratamento===t.id;});}).map(function(t){return '<span><i style="background:'+color(s,t.id)+'"></i>'+e(t.id)+' · '+e(t.produto)+(t.testemunha&&!/testemunha/i.test(t.produto||'')?' (testemunha)':'')+'</span>';}).join('')+'</div>';
  if(dated.length<rows.length)svg+='<p class="con-note">Resultados sem data permanecem nas tabelas e no ranking, mas não entram na curva.</p>';
  return svg;
 }
@@ -159,10 +159,10 @@ function figureActions(kind){
 function charts(){
  var gs=groups(state.s);if(!gs.length)return empty('Ainda não há resultados numéricos. Os gráficos aparecerão aqui após o registro das avaliações.');
  var rows=selected(),evs=evaluations(rows);if(!evs.some(function(r){return r.avaliacao===state.assessment;}))state.assessment=evs[evs.length-1].avaliacao;
- return '<div class="ep-controls"><label>Variável<select data-ep="variable">'+gs.map(function(g){return '<option value="'+e(g.key)+'"'+(g.key===state.variable?' selected':'')+'>'+e(g.r.variavel)+' · '+e(unit(g.r)||tipoRot(g.r))+' · '+(maiorPrimeiro(g.r)?'maior primeiro':'menor primeiro')+'</option>';}).join('')+'</select></label><label>Avaliação do ranking<select data-ep="assessment">'+evs.map(function(r){return '<option value="'+e(r.avaliacao)+'"'+(r.avaliacao===state.assessment?' selected':'')+'>'+e(label(r))+'</option>';}).join('')+'</select></label><label>Barras por data<select data-ep="barMetric"><option value="media"'+(state.barMetric!=='controle'?' selected':'')+'>Resultado registrado</option><option value="controle"'+(state.barMetric==='controle'?' selected':'')+'>'+e(rotuloControle(rows))+'</option></select></label>'+referenceControl()+'</div><article class="ep-chart ep-comparison"><p class="ep-eyebrow">Todas as avaliações</p><h4>'+e(state.barMetric==='controle'?rotuloControle(rows):rows[0].variavel)+' por tratamento e data</h4>'+groupedChart(state.s,rows,state.barMetric)+figureActions('barras')+'</article><div class="ep-charts"><article class="ep-chart"><p class="ep-eyebrow">Evolução do ensaio</p><h4>'+e(rows[0].variavel)+' por data</h4>'+lineChart(rows)+figureActions('evolucao')+campoBotao(rows)+'</article><article class="ep-chart"><p class="ep-eyebrow">Comparação dos tratamentos</p><h4>Ranking · '+e(rows[0].variavel)+'</h4><p class="ep-caption">'+e(label(evs.find(function(r){return r.avaliacao===state.assessment;})))+'</p>'+ranking(rows)+figureActions('ranking')+'</article></div>';
+ return '<div class="ep-controls"><label>Variável<select data-ep="variable">'+gs.map(function(g){return '<option value="'+e(g.key)+'"'+(g.key===state.variable?' selected':'')+'>'+e(g.r.variavel)+(function(u){return u&&String(g.r.variavel).indexOf('('+u+')')>=0?'':' · '+e(u);})(unit(g.r)||tipoRot(g.r))+' · '+(maiorPrimeiro(g.r)?'maior primeiro':'menor primeiro')+'</option>';}).join('')+'</select></label><label>Avaliação do ranking<select data-ep="assessment">'+evs.map(function(r){return '<option value="'+e(r.avaliacao)+'"'+(r.avaliacao===state.assessment?' selected':'')+'>'+e(label(r))+'</option>';}).join('')+'</select></label><label>Barras por data<select data-ep="barMetric"><option value="media"'+(state.barMetric!=='controle'?' selected':'')+'>Resultado registrado</option><option value="controle"'+(state.barMetric==='controle'?' selected':'')+'>'+e(rotuloControle(rows))+'</option></select></label>'+referenceControl()+'</div><article class="ep-chart ep-comparison"><p class="ep-eyebrow">Todas as avaliações</p><h4>'+e(state.barMetric==='controle'?rotuloControle(rows):rows[0].variavel)+' por tratamento e data</h4>'+groupedChart(state.s,rows,state.barMetric)+figureActions('barras')+'</article><div class="ep-charts"><article class="ep-chart"><p class="ep-eyebrow">Evolução do ensaio</p><h4>'+e(rows[0].variavel)+' por data</h4>'+lineChart(rows)+figureActions('evolucao')+campoBotao(rows)+'</article><article class="ep-chart"><p class="ep-eyebrow">Comparação dos tratamentos</p><h4>Ranking · '+e(rows[0].variavel)+'</h4><p class="ep-caption">'+e(label(evs.find(function(r){return r.avaliacao===state.assessment;})))+'</p>'+ranking(rows)+figureActions('ranking')+'</article></div>';
 }
 function rawTable(st,s){
- var rows=[];arr(st.avaliacoes).forEach(function(av,ai){if(state&&state.rawAv&&av.id!==state.rawAv)return;s.tratamentos.forEach(function(t){for(var rep=1;rep<=Math.max(1,parseInt(st.numRepeticoes,10)||1);rep++){arr(av.variaveis).forEach(function(v){var row={key:t.id+'R'+rep,tratId:t.id,rep:rep};var value=typeof w._avNota==='function'?w._avNota(av,row,v):((av.notas||{})[row.key]||{})[v];var val=C.numero(value);rows.push([e(date(av.data))+'<small>'+e(av.hora||'')+' · '+e(av.id||'av-'+ai)+'</small>',e(t.id)+' · '+e(t.produto),'R'+rep,e(v),val===null?'—':num(val)]);});}});});
+ var rows=[];arr(st.avaliacoes).forEach(function(av,ai){if(state&&state.rawAv&&av.id!==state.rawAv)return;s.tratamentos.forEach(function(t){for(var rep=1;rep<=Math.max(1,parseInt(st.numRepeticoes,10)||1);rep++){arr(av.variaveis).forEach(function(v){var row={key:t.id+'R'+rep,tratId:t.id,rep:rep};var value=typeof w._avNota==='function'?w._avNota(av,row,v):((av.notas||{})[row.key]||{})[v];var val=C.numero(value);rows.push([e(date(av.data))+(av.hora?'<small>'+e(av.hora)+'</small>':''),e(t.id)+' · '+e(t.produto),'R'+rep,e(v),val===null?'—':num(val)]);});}});});
  return (state&&state.rawAv?'<button class="con-btn" data-ep-source="">Mostrar todas as avaliações</button>':'')+(rows.length?table(['Avaliação','Tratamento','Repetição','Variável','Valor registrado'],rows)+ '<p class="con-note">— = sem valor. Valores na escala em que foram anotados.</p>':empty('Nenhuma avaliação cadastrada.'));
 }
 function storedStats(st,s){
@@ -360,7 +360,7 @@ function croqui(st,s,reps){
    }).join('')+'</div>';
  }).join('');
  var legenda=s.tratamentos.map(function(t){
-  return '<span><i style="background:'+color(s,t.id)+'"></i>'+e(t.id+' · '+t.produto)+(t.testemunha?' (testemunha)':'')+'</span>';
+  return '<span><i style="background:'+color(s,t.id)+'"></i>'+e(t.id+' · '+t.produto)+(t.testemunha&&!/testemunha/i.test(t.produto||'')?' (testemunha)':'')+'</span>';
  }).join('');
  return '<aside class="ep-croqui"><h4>Croqui do experimento</h4>'+grade+
   '<div class="ep-croqui-legenda">'+legenda+'</div>'+
@@ -439,10 +439,10 @@ function render(s,parts){
   if(campoCarregando)return campoCarregando;
   campoCarregando=new Promise(function(ok,falha){
    if(!document.querySelector('link[data-ag="campo-3d"]')){
-    var css=document.createElement('link');css.rel='stylesheet';css.href='campo-3d.css?v=11';
+    var css=document.createElement('link');css.rel='stylesheet';css.href='campo-3d.css?v=12';
     css.dataset.ag='campo-3d';document.head.appendChild(css);
    }
-   var js=document.createElement('script');js.src='campo-3d.js?v=20';
+   var js=document.createElement('script');js.src='campo-3d.js?v=21';
    js.onload=function(){w.abrirCampo3D?ok():falha(Error('O módulo carregou sem registrar a vista.'));};
    js.onerror=function(){campoCarregando=null;falha(Error('Não foi possível carregar a vista do campo. Sem conexão, ela só abre depois de ter sido aberta uma vez neste aparelho.'));};
    document.head.appendChild(js);

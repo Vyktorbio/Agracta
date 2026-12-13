@@ -234,3 +234,13 @@ html body input[type=file]::file-selector-button{border:1px solid var(--gp-line,
 /* Título das janelas de formulário (nota de campo e afins): era um rótulo
    cinza de 11 px no lugar do título. */
 html body .edit-panel>.edit-title,html body .edit-panel .edit-head .edit-title{font:600 17px/1.25 var(--fonte-app,var(--ag-font,system-ui))!important;color:var(--gp-text)!important;letter-spacing:0!important;text-transform:none!important}
+
+/* Lançamento automático: nome da variável em cima, campo de valor embaixo (no celular a coluna estreita quebrava o nome palavra por palavra) */
+.av-auto-card{grid-template-columns:1fr!important}
+.av-auto-main{font-size:20px!important;line-height:1.2!important;font-weight:800!important}
+.av-auto-card>.av-auto-input{width:100%!important}
+.av-auto-count{width:100%}
+.av-auto-count .av-auto-input{flex:1;width:auto!important;min-width:0}
+
+/* Cartão de resultado imediato: o título usava verde-escuro fixo e sumia no tema escuro */
+.bio-fast-top{color:var(--text)!important}
