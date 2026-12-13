@@ -98,4 +98,16 @@ ok(/!\(c&&c\.sig===sig&&c\.manual\) && !estudoFinalizado\(study\)\)\{\n    _bioS
 ok(/else if\(_pedir\) _bioTempoRealPedir\(curV,curSid\);/.test(app), 'grade da avaliação pede a triagem completa sozinha');
 ok(!/Executar triagem completa/.test(app), 'sem botão "Executar triagem completa"');
 
+console.log('Cartão forense e protocolo no tema escuro');
+const card = fatia('function _bioestatForenseCard(');
+ok(/var\(--ag-'\+_k\+'-bg\)/.test(card) && !/#f7fbf8|#fff7f7|#fffdf3/.test(card), 'cartão da triagem forense usa as cores do tema (era branco fixo)');
+ok(/pv-rascunho"><b>Não aprovado<\/b>/.test(app), 'seção Protocolo diz "Não aprovado", como o menu e a ficha');
+
+console.log('Laboratório de mortalidade');
+ok(/if\(x && isQuadraLab\(curV\) && x\.value\)\{ workingStudy\.dataInicio=x\.value; workingStudy\.numAplicacoes=1; \}/.test(app), 'bancada: o Dia do tratamento vira a data da aplicação (a ficha pedia avaliar antes de aplicar)');
+ok(/if\(isQuadraLab\(qid\)\) _rotApl1='Tratamento'/.test(app), 'ficha da bancada diz "Tratamento", não "1ª aplicação"');
+ok(/_bancadaP\?\(d\.datas\+' '\+_nP\(d\.datas,'leitura','leituras'\)\+\(d\.datas>1\?' · curva no tempo':''\)\)/.test(app), 'folha de gráficos da bancada sem "AACPD"');
+
+ok(/_pTxt\(pf\(p\)\)\+\(p<\.05/.test(app) && /'log-rank '\+_pTxt\(pf\(lr\.p\)\)/.test(app), 'selo do cartão diz "p<0,001", não "p=<0,001"');
+
 console.log('\n' + n + ' ok');

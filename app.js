@@ -15491,7 +15491,7 @@ function _bioestatResumoCard(job,rel,qid,sid){
   /* ω² parcial: a fração da variação que o termo explica, descontado o acaso */
   var comOmega=(a.tabela_anova||[]).some(function(r){ return r.omega2_parcial!=null; });
   var anova=(a.tabela_anova||[]).map(function(r){ return '<tr><td class="av-tname">'+esc(r.fonte)+'</td><td>'+(r.gl!=null?r.gl:'—')+'</td><td>'+nf(r.sq,2)+'</td><td>'+nf(r.qm,3)+'</td><td>'+(r.F!=null?nf(r.F,1):'—')+'</td><td>'+pf(r.p)+'</td>'+(comOmega?'<td>'+(r.omega2_parcial!=null?nf(r.omega2_parcial,2):'—')+'</td>':'')+'</tr>'; }).join('');
-  var statTxt=p==null?'modelo calculado':('p='+pf(p)+(p<.05?' · significativo':' · ns'));
+  var statTxt=p==null?'modelo calculado':(_pTxt(pf(p))+(p<.05?' · significativo':' · ns'));
   var transf=a.transformacao? (typeof a.transformacao==='string'?a.transformacao:(a.transformacao.nome||a.transformacao.tipo||'aplicada')) : null;
   /* Pressuposto NÃO TESTADO não é pressuposto REPROVADO. Antes o ✗ aparecia
      sozinho nas rotas que nem chegam a testar normalidade (dose-resposta, GLM),
@@ -15534,7 +15534,7 @@ function _bioestatTempoCard(job,rel,qid,sid){
       '<td style="color:var(--gp-text-2,#7a877f)">'+(c.mortes==null?'—':(c.mortes+'/'+c.n))+'</td>'+
       '<td><b style="color:var(--marca-tinta,#1f6f43)">'+esc(letras[c.tratamento]||'—')+'</b></td></tr>';
   }).join('');
-  var statTxt=lr&&lr.p!=null?('log-rank p='+pf(lr.p)+(lr.significativo?' · significativo':' · ns')):'curva ajustada';
+  var statTxt=lr&&lr.p!=null?('log-rank '+_pTxt(pf(lr.p))+(lr.significativo?' · significativo':' · ns')):'curva ajustada';
   var meta=[];
   if(rel.controle) meta.push('controle '+esc(String(rel.controle)));
   if(rel.correcao) meta.push('correção '+esc(String(rel.correcao)));
@@ -15639,7 +15639,10 @@ function _bioestatForenseCard(job,rel){
   if(!rel||!rel.ok) return _bioestatResumoCard(job,rel);
   var v=rel.veredito||{}, flags=v.flags||0, watches=v.watches||0;
   var achados=(rel.achados||[]).filter(function(a){ return a.severidade && a.severidade!=='clear' && a.severidade!=='ok'; });
-  var cor=flags?'#a33':(watches?'#8a6d12':'#1f6f43'), bd=flags?'#edc8c8':(watches?'#ece2b8':'#d9e5dc'), bg=flags?'#fff7f7':(watches?'#fffdf3':'#f7fbf8'), chipbg=flags?'#f3dede':(watches?'#f1ead0':'#e1f3e8');
+  /* Cores do tema (cores-padrao.css): o cartão era branco fixo e acendia no
+     tema escuro. */
+  var _k=flags?'err':(watches?'warn':'ok');
+  var cor='var(--ag-'+_k+')', bd='var(--ag-'+_k+'-line)', bg='var(--ag-'+_k+'-bg)', chipbg='var(--ag-'+_k+'-bg)';
   var rot=(!v.cobertura_suficiente||achados.some(function(a){return a.executado===false;}))?'Triagem parcial / inconclusiva':flags?(flags+' '+_nP(flags,'sinal forte','sinais fortes')+''):(watches?(watches+' atenção'):'sem anomalias');
   var lis=achados.map(function(a){ return '<li style="margin:2px 0"><b>'+esc(a.nome)+'</b>'+(a.leitura?' — '+esc(a.leitura):(a.estatistica?' — '+esc(a.estatistica):''))+'</li>'; }).join('');
   return '<div style="padding:9px 11px;border:1px solid '+bd+';background:'+bg+';border-radius:9px;margin-top:7px">'+
@@ -15748,10 +15751,12 @@ function _bioestatIntegratedHtml(qid,sid,study){
      estudo com alvos diferentes (Mancha angular + Cercospora) só gerava a primeira. */
   var _diag=[]; try{ _diag=_pranchaDiag(qid,sid); }catch(e){}
   var _btnPrancha='';
+  /* Bancada não tem área sob a curva de doença: é curva de mortalidade no tempo. */
+  var _bancadaP=false; try{ _bancadaP=isQuadraLab(qid); }catch(e){}
   if(_diag.length){
     var _linhas=_diag.map(function(d){
       var det=d.ok
-        ? (d.datas+' data'+(d.datas>1?'s':'')+(d.datas>1?' · curva + AACPD':' · uma data')+(d.parciais?(' · '+d.parciais+' '+_nP(d.parciais,'incompleta','incompletas')+' de fora'):'')+(d.descritivo?(d.faixa?' · faixa única: descritivo, sem teste':' · 1 repetição: descritivo, sem teste'):''))
+        ? ((_bancadaP?(d.datas+' '+_nP(d.datas,'leitura','leituras')+(d.datas>1?' · curva no tempo':'')):(d.datas+' data'+(d.datas>1?'s':'')+(d.datas>1?' · curva + AACPD':' · uma data')))+(d.parciais?(' · '+d.parciais+' '+_nP(d.parciais,'incompleta','incompletas')+' de fora'):'')+(d.descritivo?(d.faixa?' · faixa única: descritivo, sem teste':' · 1 repetição: descritivo, sem teste'):''))
         : d.motivo;
       if(!d.ok) return '<div style="padding:8px 10px;border:1px dashed var(--gp-line,#d8dfd9);border-radius:8px;margin-top:5px;color:var(--gp-text-3,#8a948e);font-size:11px">'+
         '<b style="color:var(--gp-text-2,#6d7a72)">'+esc(d.variavel)+'</b> — '+esc(det)+'</div>';
@@ -16159,7 +16164,8 @@ function openStudyDetail(qid,sid,origem){
      mesmo com a APL 1 registrada em outro dia. */
   var _apl1=(study.aplicacoes||[]).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort()[0]||'';
   if(_apl1||study.dataInicio){
-    h+='<div class="sd-meta-item"><span class="sd-meta-lbl">1ª aplicação</span><span>'+esc(isoToBR(_apl1||study.dataInicio))+(_apl1?'':' <small>(prevista)</small>')+'</span></div>';
+    var _rotApl1='1ª aplicação'; try{ if(isQuadraLab(qid)) _rotApl1='Tratamento'; }catch(e){}
+    h+='<div class="sd-meta-item"><span class="sd-meta-lbl">'+_rotApl1+'</span><span>'+esc(isoToBR(_apl1||study.dataInicio))+(_apl1?'':' <small>(prevista)</small>')+'</span></div>';
   }
   h+='<div class="sd-meta-item"><span class="sd-meta-lbl">Delineamento</span><span>'+study.tratamentos.length+' trat. × '+study.numRepeticoes+' rep. = '+(study.tratamentos.length*study.numRepeticoes)+' '+_ueNome(study,qid,true)+(study.randomizado?' · randomizado':'')+'</span></div>';
   if(study.numAplicacoes>1){
@@ -17909,6 +17915,9 @@ function syncStudyInputs(){
   x=el("seRandomizado"); if(x) workingStudy.randomizado=!!x.checked;
   /* testemunha agora vem dos checkboxes por tratamento (studyTestemunha deriva a referência) */
   x=el("seAvalInicio"); if(x) workingStudy.avalInicio=x.value;
+  /* Bancada: o Dia do tratamento É a aplicação. Sem isto a aplicação ficava sem
+     data e a ficha mandava avaliar às 24 h de um tratamento nunca registrado. */
+  if(x && isQuadraLab(curV) && x.value){ workingStudy.dataInicio=x.value; workingStudy.numAplicacoes=1; }
   /* os campos de horas e de dias não coexistem na tela: só lê o que está lá,
      senão trocar de contagem apagaria o que já estava programado no outro modo */
   x=el("seAvalUnid"); if(x) workingStudy.avalUnidade=(x.value==='horas'?'horas':'dias');
@@ -21857,7 +21866,7 @@ function protocoloVivoHtml(qid,sid,study){
   var inf=PV.info(study), fin=estudoFinalizado(study);
   var h='<div class="sd-section" id="study-protocolo-vivo"><div class="sd-section-title">Protocolo</div>';
   if(!inf.aprovado){
-    h+='<div class="pv-card pv-rascunho"><b>Rascunho</b><span>Depois de aprovado, mudanças no protocolo viram emenda com motivo.</span></div>';
+    h+='<div class="pv-card pv-rascunho"><b>Não aprovado</b><span>Depois de aprovado, mudanças no protocolo viram emenda com motivo.</span></div>';
     if(!fin) h+=_papelPode('aprovar')
       ? '<button class="btn-sm" onclick="aprovarProtocolo(\''+qid+'\',\''+sid+'\')">Aprovar protocolo</button>'
       : '<div class="pv-sem-papel">'+esc(_papelExigeTexto('aprovar')||'Aprovar pede outro papel.')+'</div>';
