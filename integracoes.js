@@ -85,7 +85,7 @@ function _unNome(v,tipo){
     var out={key:C.chave(qid,st.id),qid:qid,sid:st.id,codigo:st.codigo||st.nome||st.id,
       cultura:st.cultura||q.cultura||'',alvo:st.alvo||p.alvo||'',tipoEstudo:st.tipoEstudo||'',
       local:loc&&loc.nome||'Sem local',quadra:typeof w.quadraNome==='function'?w.quadraNome(qid):qid,
-      ambiente:lab?'laboratorio':'campo',labTipo:lab?(q.labTipo||''):'',amostras:Array.isArray(st.amostras)?st.amostras.length:0,inicio:st.dataInicio||'',finalizado:!!(st.finalizacao&&st.finalizacao.em),
+      ambiente:lab?'laboratorio':'campo',labTipo:lab?(((typeof w.estudoLabTipo==='function')&&w.estudoLabTipo(qid,st))||q.labTipo||''):'',amostras:Array.isArray(st.amostras)?st.amostras.length:0,inicio:st.dataInicio||'',finalizado:!!(st.finalizacao&&st.finalizacao.em),
       finalizadoEm:(st.finalizacao&&st.finalizacao.em)||'',finalizadoPor:(st.finalizacao&&(st.finalizacao.nome||st.finalizacao.por))||'',
       desenho:st.desenho==='faixas'?'Faixas / unidades registradas':st.desenho==='dbc'?'Blocos ao acaso':st.desenho==='dic'?'Inteiramente casualizado':'Não informado',metodo:metodo(st,qid),
       tratamentos:[],resultados:[],aplicacoes:[],consumos:[],integracoes:st.integracoes||null,

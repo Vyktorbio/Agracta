@@ -1518,16 +1518,57 @@ function quadraLabTipo(id){
   return LAB_TIPOS.indexOf(d.labTipo)>=0?d.labTipo:'';
 }
 function labTipoCor(t){ return LAB_CORES[t]||'#21a86b'; }
+/* Entomologia e Fitopatologia podem dividir o mesmo laboratório (mesma bancada,
+   mesma equipe). Aí a quadra guarda labTipos com as duas, e cada estudo diz a
+   sua área em labArea. labTipo continua sendo a primeira (aparelhos antigos e
+   estudos sem área seguem nela). Nematologia não combina: lá o registro é fila
+   de amostras, não ensaio. */
+var LAB_MISTO='Entomologia+Fitopatologia', LAB_COMBINAVEIS=['Entomologia','Fitopatologia'];
+function quadraLabTipos(id){
+  var d=(typeof data!=='undefined'&&data[id])||{}, t=quadraLabTipo(id);
+  var arr=Array.isArray(d.labTipos)?d.labTipos:[];
+  if(LAB_COMBINAVEIS.indexOf(t)>=0 && LAB_COMBINAVEIS.every(function(x){ return arr.indexOf(x)>=0; })) return LAB_COMBINAVEIS.slice();
+  return t?[t]:[];
+}
+function quadraLabMisto(id){ return quadraLabTipos(id).length>1; }
+/* Para o mapa e os cartões: "Entomologia e Fitopatologia" ou a especialidade. */
+function quadraLabRotulo(id){ return quadraLabTipos(id).join(' e '); }
+/* A especialidade que vale para um estudo: a área dele num lab misto. */
+function estudoLabTipo(qid, st){
+  var ts=quadraLabTipos(qid);
+  if(ts.length>1 && st && ts.indexOf(st.labArea)>=0) return st.labArea;
+  return quadraLabTipo(qid);
+}
+/* Cor e desenho do lab misto: o verde e o microscópio de lab genérico. */
+function quadraLabCorTipo(id){ return quadraLabMisto(id)?'':quadraLabTipo(id); }
 /* O desenho da especialidade. Quadra de laboratório sem especialidade marcada
    volta ao microscópio, que é o que ela é: um laboratório, ainda sem dizer de
    quê. Mesma escolha que labTipoCor faz com o verde. */
 var LAB_ICONES={Entomologia:'frasco', Fitopatologia:'leaf', Nematologia:'nematode'};
 function labTipoIcone(t){ return LAB_ICONES[t]||'ciliado'; }
+function labTipoNome(t){ return t===LAB_MISTO?'Entomologia e Fitopatologia':t; }
 function setQuadraLabTipo(id,tipo){
   if(!data[id]||!isQuadraLab(id)) return false;
-  if(LAB_TIPOS.indexOf(tipo)<0) return false;
-  if(data[id].labTipo===tipo) return true;
-  data[id].labTipo=tipo;
+  var misto=(tipo===LAB_MISTO);
+  if(!misto && LAB_TIPOS.indexOf(tipo)<0) return false;
+  var d=data[id], antes=quadraLabTipos(id);
+  if(misto ? antes.length>1 : (antes.length===1 && antes[0]===tipo)) return true;
+  var ests=(d.estudos||[]).filter(function(x){ return x && !x.excluido; });
+  if(misto && d.labTipo==='Nematologia' && ests.length){ alert('Este laboratório tem estudos de Nematologia (fila de amostras). Para ter Entomologia e Fitopatologia juntas, crie outro laboratório.'); return false; }
+  if(misto){
+    /* Os estudos que já existem são da especialidade de antes: ficam marcados nela. */
+    var prim=(LAB_COMBINAVEIS.indexOf(d.labTipo)>=0)?d.labTipo:'Entomologia';
+    ests.forEach(function(x){ if(LAB_COMBINAVEIS.indexOf(x.labArea)<0) x.labArea=prim; });
+    d.labTipo=prim; d.labTipos=LAB_COMBINAVEIS.slice();
+  }else{
+    /* Saindo do misto: estudo da outra área mudaria de protocolo sem ninguém ver. */
+    var fora=ests.filter(function(x){ return estudoLabTipo(id,x)!==tipo; });
+    if(fora.length && antes.length>1){
+      alert(fora.length+' '+(fora.length>1?'estudos são':'estudo é')+' de '+estudoLabTipo(id,fora[0])+' ('+fora.slice(0,3).map(function(x){ return x.codigo||x.id; }).join(', ')+(fora.length>3?'…':'')+').\n\nO laboratório continua com as duas áreas.');
+      return false;
+    }
+    d.labTipo=tipo; delete d.labTipos;
+  }
   _touchQGEO(id); saveQGEO(); save();
   return true;
 }
@@ -2434,12 +2475,13 @@ function novaQuadraLabTipo(){
     Fitopatologia:'Fungos in vitro (crescimento micelial) e in vivo (severidade, incidência).',
     Nematologia:'Fila de amostras: entrada, extração, leitura e entrega — por número de estudo.'
   };
+  desc[LAB_MISTO]='As duas áreas no mesmo laboratório. Cada estudo diz se é de inseto ou de fungo.';
   ov.innerHTML='<div class="calc-box" style="max-width:380px">'+
     '<div class="calc-top"><div class="calc-title">Qual laboratório?</div><button class="calc-x" onclick="fecharNovaQuadraTipo()" aria-label="Fechar">×</button></div>'+
     '<div class="calc-sub">Área de Biologia</div>'+
-    '<div class="qtipo-opts">'+LAB_TIPOS.map(function(t){
+    '<div class="qtipo-opts">'+['Entomologia','Fitopatologia',LAB_MISTO,'Nematologia'].map(function(t){
       return '<button class="qtipo-op" onclick="fecharNovaQuadraTipo();criarQuadraLab(\''+t+'\')">'+
-        '<div class="qtipo-ico" style="color:'+labTipoCor(t)+'">'+ic(labTipoIcone(t),22)+'</div><div><div class="qtipo-t">'+t+'</div>'+
+        '<div class="qtipo-ico" style="color:'+labTipoCor(t)+'">'+ic(labTipoIcone(t),22)+'</div><div><div class="qtipo-t">'+labTipoNome(t)+'</div>'+
         '<div class="qtipo-d">'+desc[t]+'</div></div></button>';
     }).join('')+'</div>'+
     '<div class="calc-actions"><button class="calc-close" onclick="novaQuadraTipo()">Voltar</button></div>'+
@@ -2456,8 +2498,8 @@ function fecharNovaQuadraTipo(){ var o=document.getElementById('qtipoOvl'); if(o
 var _labPend=null, _labPick=false;
 function criarQuadraLab(labTipo){
   if(!editMode) return;
-  if(LAB_TIPOS.indexOf(labTipo)<0) labTipo='';
-  var nome=prompt('Nome do laboratório:', labTipo?('Lab. '+labTipo):'Laboratório');
+  if(LAB_TIPOS.indexOf(labTipo)<0 && labTipo!==LAB_MISTO) labTipo='';
+  var nome=prompt('Nome do laboratório:', (labTipo&&labTipo!==LAB_MISTO)?('Lab. '+labTipo):'Laboratório');
   if(nome===null) return; nome=String(nome).trim(); if(!nome) return;
   ensureLocais(); ensureQGEO();
   var dup=quadrasDoLocal(localAtivo).some(function(q){ return quadraNome(q).toLowerCase()===nome.toLowerCase(); });
@@ -2473,7 +2515,7 @@ function labOndeFica(){
     ov.onclick=function(e){ if(e.target===ov) fecharNovaQuadraTipo(); }; document.body.appendChild(ov); }
   ov.innerHTML='<div class="calc-box" style="max-width:380px">'+
     '<div class="calc-top"><div class="calc-title">Onde fica o laboratório?</div><button class="calc-x" onclick="labCancelar()" aria-label="Fechar">×</button></div>'+
-    '<div class="calc-sub">'+esc(_labPend.nome)+(_labPend.labTipo?' · '+esc(_labPend.labTipo):'')+'</div>'+
+    '<div class="calc-sub">'+esc(_labPend.nome)+(_labPend.labTipo?' · '+esc(labTipoNome(_labPend.labTipo)):'')+'</div>'+
     '<div class="qtipo-opts">'+
       '<button class="qtipo-op" onclick="labPontoGps()">'+
         '<div class="qtipo-ico">'+ic('pin',22)+'</div><div><div class="qtipo-t">Usar meu GPS</div>'+
@@ -2522,7 +2564,8 @@ function labFinalizar(ponto, origem){
   QLOCAL[id]=localAtivo; _touchQLocal(id);
   QNOME[id]=p.nome; _touchQNome(id);
   data[id]={cultura:'',cultivar:'',plantio:'',area:null,estudos:[],
-            tipo:'lab', labTipo:p.labTipo, ponto:ponto};
+            tipo:'lab', labTipo:(p.labTipo===LAB_MISTO?'Entomologia':p.labTipo), ponto:ponto};
+  if(p.labTipo===LAB_MISTO) data[id].labTipos=LAB_COMBINAVEIS.slice();
   _touchQGEO(id); /* carimbo: quadra nova vence aparelho zerado no merge */
   saveQGEO(); saveQLocal(); saveQNome(); save();
   endDraw(); editId=id; render(); buildEditPanel();
@@ -2532,7 +2575,7 @@ function labFinalizar(ponto, origem){
      não existe em laboratório — ele cobria o mapa e escondia o marcador novo. */
   /* Texto de alert() é texto puro: aqui não cabe o SVG do ícone, e descrever
      o desenho ("como o tubo de ensaio") era justamente o que amarrava a frase ao emoji. */
-  alert('Laboratório "'+p.nome+'"'+(p.labTipo?' ('+p.labTipo+')':'')+' criado ('+origem+').\n\nO mapa foi centralizado no marcador dele. Em modo de edição dá para arrastar o marcador.');
+  alert('Laboratório "'+p.nome+'"'+(p.labTipo?' ('+labTipoNome(p.labTipo)+')':'')+' criado ('+origem+').\n\nO mapa foi centralizado no marcador dele. Em modo de edição dá para arrastar o marcador.');
 }
 
 function startDrawQuadra(){
@@ -2643,10 +2686,10 @@ function buildEditPanel(){
         '<button class="gr-tipo-op'+(_lab?'':' on')+'" onclick="trocarTipoQuadra(\'campo\')">'+ic('map',13)+' Campo</button>'+
         '<button class="gr-tipo-op'+(_lab?' on':'')+'" onclick="trocarTipoQuadra(\'lab\')">'+ic('ciliado',13)+' Laborat&oacute;rio</button></div>'+
       (_lab?('<div class="gr-tipo"><span class="gr-tipo-lbl">Lab</span>'+
-        LAB_TIPOS.map(function(t){
-          var on=(quadraLabTipo(editId)===t);
+        ['Entomologia','Fitopatologia',LAB_MISTO,'Nematologia'].map(function(t){
+          var on=(t===LAB_MISTO)?quadraLabMisto(editId):(!quadraLabMisto(editId)&&quadraLabTipo(editId)===t);
           return '<button class="gr-tipo-op'+(on?' on':'')+'"'+(on?' style="background:'+labTipoCor(t)+';border-color:'+labTipoCor(t)+';color:#fff"':'')+
-                 ' onclick="trocarLabTipo(\''+t+'\')">'+t+'</button>';
+                 ' onclick="trocarLabTipo(\''+t+'\')">'+(t===LAB_MISTO?'As duas':t)+'</button>';
         }).join('')+'</div>'):'')+
       '<div class="gr-btns"><button class="gr-ok" onclick="novaQuadraTipo()">&#43; Nova</button>'+((_geoUndo[editId]||[]).length?'<button class="gr-cancel" onclick="geoDesfazer()">&#8630; Desfazer ('+_geoUndo[editId].length+')</button>':'')+'<button class="gr-reset" onclick="deleteQuadra()">Excluir</button><button class="gr-cancel" onclick="toggleQuadraEdit()">Concluir</button></div>';
   } else {
@@ -3494,11 +3537,11 @@ function renderQuadraLab(id){
      laboratório era igual ao outro. Quem tem três no mesmo local tinha de
      tocar em cada um para saber qual era qual. Lab sem especialidade fica no
      verde de sempre, que é o que labTipoCor devolve quando não há tipo. */
-  var _c=labTipoCor(quadraLabTipo(id));
+  var _c=labTipoCor(quadraLabCorTipo(id));
   var m=LF.marker(ll,{
     draggable:!!editMode, zIndexOffset:900,
     icon:LF.divIcon({className:'lab-pin'+(isEd?' on':''),
-      html:'<div class="lab-pin-b" style="color:'+_c+'">'+ic(labTipoIcone(quadraLabTipo(id)),22)+'</div>'+
+      html:'<div class="lab-pin-b" style="color:'+_c+'">'+ic(labTipoIcone(quadraLabCorTipo(id)),22)+'</div>'+
            '<div class="lab-pin-t">'+esc(quadraNome(id))+(n?' <b style="color:'+_c+'">'+n+'</b>':'')+'</div>',
       iconSize:[0,0], iconAnchor:[13,13]})
   }).addTo(_qLayer);
@@ -7761,14 +7804,14 @@ function showD(id){
   /* LABORATÓRIO: nada de cultura, DAP, área, progresso ou fenologia BBCH —
      não há planta plantada aqui. No lugar entra a especialidade do lab e,
      na Nematologia, a fila de amostras. */
-  var _lab=isQuadraLab(id), _labT=quadraLabTipo(id), _labC=labTipoCor(_labT);
+  var _lab=isQuadraLab(id), _labT=quadraLabCorTipo(id), _labC=labTipoCor(_labT);
   var h;
   if(_lab){
     h='<div class="panel-header" style="position:relative;border-bottom:1px solid '+_labC+'22"><button class="panel-x-tr" onclick="closeDetail()" aria-label="Fechar" title="Fechar">\u2715</button>'+
       '<div><div class="panel-qlbl" style="color:'+_labC+'">LABORAT\u00d3RIO</div><div class="panel-qid">'+esc(quadraNome(id))+'</div></div>'+
-      '<div class="panel-sbox" style="background:'+_labC+'15;border:1px solid '+_labC+'55;margin-right:36px"><div class="panel-scode" style="color:'+_labC+'">'+ic(labTipoIcone(_labT),20)+'</div><div class="panel-slbl" style="color:'+_labC+'">'+esc(_labT||'\u2014')+'</div></div></div>';
+      '<div class="panel-sbox" style="background:'+_labC+'15;border:1px solid '+_labC+'55;margin-right:36px"><div class="panel-scode" style="color:'+_labC+'">'+ic(labTipoIcone(_labT),20)+'</div><div class="panel-slbl" style="color:'+_labC+'">'+esc(quadraLabRotulo(id)||'\u2014')+'</div></div></div>';
     h+='<div class="panel-body"><div class="info-grid">'+
-      '<div><div class="info-l">Especialidade</div><div class="info-v" style="color:'+_labC+'">'+esc(_labT||'\u2014')+'</div></div>'+
+      '<div><div class="info-l">Especialidade</div><div class="info-v" style="color:'+_labC+'">'+esc(quadraLabRotulo(id)||'\u2014')+'</div></div>'+
       '<div><div class="info-l">\u00c1rea</div><div class="info-v">Biologia</div></div>'+
       /* Mesma conta do pino no mapa: em andamento. Somar os finalizados aqui
          punha o painel em contradição com a lista logo abaixo dele, que já
@@ -7971,7 +8014,7 @@ function openE(id){
     '<label class="e-lbl">Local</label><select id="eqloc" class="e-inp">'+locOpts+'</select>'+
     (_lab
       ? '<label class="e-lbl">Especialidade</label><select id="eqlabtipo" class="e-inp">'+
-          LAB_TIPOS.map(function(t){ return '<option value="'+t+'"'+(quadraLabTipo(id)===t?' selected':'')+'>'+t+'</option>'; }).join('')+
+          ['Entomologia','Fitopatologia',LAB_MISTO,'Nematologia'].map(function(t){ var on=(t===LAB_MISTO)?quadraLabMisto(id):(!quadraLabMisto(id)&&quadraLabTipo(id)===t); return '<option value="'+t+'"'+(on?' selected':'')+'>'+labTipoNome(t)+'</option>'; }).join('')+
         '</select>'
       : '<label class="e-lbl">Culturas</label><div id="ecRows"></div>'+
         '<button type="button" class="e-add-cult" onclick="ecAddRow()">+ Adicionar cultura</button>'+
@@ -8032,8 +8075,8 @@ function saveE(){
     data[curE].tipo='lab';
     data[curE].ponto=prev.ponto;
     var selLT=document.getElementById('eqlabtipo');
-    var novoLT=selLT?selLT.value:prev.labTipo;
-    data[curE].labTipo=(LAB_TIPOS.indexOf(novoLT)>=0)?novoLT:prev.labTipo;
+    var novoLT=selLT?selLT.value:'';
+    if(novoLT) setQuadraLabTipo(curE,novoLT);
   }
   save();
   closeEdit();render();renderLeg();updateAgendaBadge();
@@ -11468,7 +11511,7 @@ function bioensaioMetodo(study, qid){
      destacada e o fungo in vivo medem doença (severidade, lesões): herdar o
      protocolo de mortalidade pedia "critério de morte" e "organismos por arena"
      para um fungo. Lá só a placa in vitro tem protocolo próprio. */
-  try{ if(m==='potter' && lab && quadraLabTipo(qid)==='Fitopatologia') m=''; }catch(e){}
+  try{ if(m==='potter' && lab && estudoLabTipo(qid,study)==='Fitopatologia') m=''; }catch(e){}
   return m;
 }
 function bioensaioProt(study, qid){
@@ -14453,7 +14496,7 @@ function _pranchaPayload(qid, sid, variavel){
          pelo sentido da variável, e por isso um bioensaio saía intitulado "curva
          de progresso da doença". Quem sabe é a quadra. */
       contexto:((typeof isQuadraLab==='function' && isQuadraLab(qid))?'lab':'campo'),
-      labTipo:((typeof quadraLabTipo==='function' && quadraLabTipo(qid))||''),
+      labTipo:((typeof estudoLabTipo==='function' && estudoLabTipo(qid,s))||''),
       /* a contagem do tempo que o estudo declarou (horas na bancada) */
       tempoUnidade:(s.avalUnidade==='horas'?'horas':'dias'),
       /* N e sub: quantos INDIVÍDUOS a parcela tem. Num bioensaio "n = 4" são os
@@ -16342,7 +16385,7 @@ function openStudyDetail(qid,sid){
   h+='<div class="sd-meta">';
   /* Laboratório não tem planta plantada: mostra a especialidade no lugar da cultura. */
   h+= isQuadraLab(qid)
-    ? '<div class="sd-meta-item"><span class="sd-meta-lbl">Laboratório</span><span>'+esc(quadraLabTipo(qid)||"—")+'</span></div>'
+    ? '<div class="sd-meta-item"><span class="sd-meta-lbl">Laboratório</span><span>'+esc(estudoLabTipo(qid,study)||"—")+'</span></div>'
     : '<div class="sd-meta-item"><span class="sd-meta-lbl">Cultura do estudo</span><span>'+esc(studyCrop||"—")+(studyVar?" · "+esc(studyVar):"")+'</span></div>';
   /* A data REAL da 1ª aplicação manda; a planejada só aparece enquanto não há
      registro (e dita como prevista). Antes o cabeçalho mostrava a planejada
@@ -17488,10 +17531,18 @@ function renderStudyEditModal(){
   h+='<input type="text" id="seCodigo" value="'+esc(s.codigo)+'" placeholder="EST-2026-0847" class="se-codigo-input"></div>';
 
 
+  if(quadraLabMisto(curV)){
+    /* Lab com as duas áreas: a área decide os tipos, o método e o alvo. Com
+       avaliação lançada não troca mais (mudaria o protocolo do que já foi lido). */
+    var _area=estudoLabTipo(curV,s), _travaA=(s.avaliacoes||[]).length>0;
+    h+='<div class="se-field"><label>Área</label><select id="seLabArea"'+(_travaA?' disabled':'')+' onchange="seTrocarLabArea(this.value)">'+
+      LAB_COMBINAVEIS.map(function(t){ return '<option value="'+t+'"'+(t===_area?' selected':'')+'>'+t+'</option>'; }).join('')+
+      '</select>'+(_travaA?'<div class="e-hint">Com avaliação lançada, a área não muda.</div>':'')+'</div>';
+  }
   h+='<div class="se-field"><label>Tipo de estudo</label><select id="seTipoEstudo"><option value="">—</option>';
   /* numa quadra de lab, oferece só os tipos daquela especialidade (mais o que já
      estiver gravado, para não sumir com o valor de um estudo antigo) */
-  var _lt=quadraLabTipo(curV), _tipos=(_lt&&TIPOS_POR_LAB[_lt])?TIPOS_POR_LAB[_lt].slice():TIPOS_ESTUDO.slice();
+  var _lt=estudoLabTipo(curV,s), _tipos=(_lt&&TIPOS_POR_LAB[_lt])?TIPOS_POR_LAB[_lt].slice():TIPOS_ESTUDO.slice();
   if(s.tipoEstudo && _tipos.indexOf(s.tipoEstudo)<0) _tipos.push(s.tipoEstudo);
   _tipos.forEach(function(t){ h+='<option value="'+esc(t)+'"'+(t===s.tipoEstudo?' selected':'')+'>'+esc(t)+'</option>'; });
   h+='</select><div class="e-hint">Põe primeiro as variáveis desse tipo de ensaio ao tocar em "+ coluna" na avaliação.</div></div>';
@@ -17532,7 +17583,7 @@ function renderStudyEditModal(){
   var _q0 = data[curV] || {};
   h+='<div class="se-section-title">Identificação (vai no rodapé das figuras)</div>';
   h+='<div class="se-row">';
-  var _labI=false, _labT=''; try{ _labI=isQuadraLab(curV); _labT=quadraLabTipo(curV)||''; }catch(e){}
+  var _labI=false, _labT=''; try{ _labI=isQuadraLab(curV); _labT=estudoLabTipo(curV,s)||''; }catch(e){}
   /* O catálogo de alvos (alvos-catalogo.js) já sabe o binômio: o campo sugere
      pelo nome usado no campo e escolher um preenche o nome científico. */
   var _alvDl=''; try{ if(typeof window.alvosBuscar==='function'){ var _cAl=s.cultura||_q0.cultura||''; var _ch=window.alvosCultura&&window.alvosCultura(_cAl); var _base=_ch?window.ALVOS_POR_CULTURA[_ch]:window.ALVOS_TODOS; _alvDl='<datalist id="seAlvoDl">'+(_base||[]).slice(0,300).map(function(a){ return '<option value="'+esc(a.comum)+'">'+esc(a.cientifico)+'</option>'; }).join('')+'</datalist>'; } }catch(e){}
@@ -17723,7 +17774,7 @@ function renderStudyEditModal(){
     /* Bancada: todo estudo nascia DBC. Com potes que rodam na bancada sob
        condição controlada, o DIC costuma ser o delineamento do protocolo (uso 2, #51). */
     h+='<div class="se-section-title">Delineamento</div>';
-    h+='<div class="se-field"><label>Como '+((typeof quadraLabTipo==='function'&&quadraLabTipo(curV)==='Fitopatologia')?(s.tipoEstudo==='Fungo in vitro'?'as placas são casualizadas':'as unidades são casualizadas'):'os potes são casualizados')+'</label><select id="seDesenho" onchange="_seDesenhoSync()">'+
+    h+='<div class="se-field"><label>Como '+((typeof estudoLabTipo==='function'&&estudoLabTipo(curV,s)==='Fitopatologia')?(s.tipoEstudo==='Fungo in vitro'?'as placas são casualizadas':'as unidades são casualizadas'):'os potes são casualizados')+'</label><select id="seDesenho" onchange="_seDesenhoSync()">'+
        '<option value="dbc"'+(_des!=='dic'?' selected':'')+'>Blocos ao acaso (DBC) — cada repetição é um bloco</option>'+
        '<option value="dic"'+(_des==='dic'?' selected':'')+'>Inteiramente casualizado (DIC) — sem blocos</option>'+
        '</select><div class="e-hint">A análise segue o que estiver aqui: no DIC o motor não desconta efeito de bloco.</div></div>';
@@ -17744,7 +17795,7 @@ function renderStudyEditModal(){
   var _mets=aplicMetodosDe(curV), _metStudy=studyMetodo(s, curV);
   /* Fitopatologia não usa grânulo em arena; e no fungo in vitro o produto vai
      no meio de cultura — Torre de Potter ali era opção sem sentido. */
-  var _fito=(typeof quadraLabTipo==='function'&&quadraLabTipo(curV)==='Fitopatologia');
+  var _fito=(typeof estudoLabTipo==='function'&&estudoLabTipo(curV,s)==='Fitopatologia');
   if(_fito) _mets=_mets.filter(function(k){ return k!=='granulado'; });
   h+='<div class="se-section-title">Método de aplicação</div>';
   if(_fito && s.tipoEstudo==='Fungo in vitro'){
@@ -18395,6 +18446,14 @@ function seTratDoseDigitada(inp){
    da lista de tratamentos e se perdiam a cada redesenho (trocar o método,
    "+ Item / adjuvante", escolher item/dose/lote). As quatro etapas ficam no DOM
    (só escondidas), então ler tudo é seguro com o painel aberto. */
+function seTrocarLabArea(v){
+  if(!workingStudy || LAB_COMBINAVEIS.indexOf(v)<0) return;
+  try{ _seSyncTudo(); }catch(e){}
+  workingStudy.labArea=v;
+  /* tipo de estudo da outra área não serve aqui */
+  if(workingStudy.tipoEstudo && (TIPOS_POR_LAB[v]||[]).indexOf(workingStudy.tipoEstudo)<0) workingStudy.tipoEstudo='';
+  renderStudyEditModal();
+}
 function _seSyncTudo(){
   /* seParcelaComp só existe no cadastro completo: no de nematologia ele falta, e
      syncStudyInputs leria "parcela vazia" e apagaria a medida. */
@@ -18554,6 +18613,8 @@ function saveStudyV2(){
   var s=workingStudy;
 
   if(!s.codigo){alert("O código do estudo é obrigatório.");return;}
+  /* Lab misto: a área fica gravada no estudo (a tela mostra a primeira por padrão). */
+  try{ if(quadraLabMisto(curV)){ var _selA=document.getElementById('seLabArea'); s.labArea=(_selA&&!_selA.disabled&&LAB_COMBINAVEIS.indexOf(_selA.value)>=0)?_selA.value:estudoLabTipo(curV,s); } }catch(e){}
 
   /* Menos repetições com dado lançado nas que saem: as notas ficavam guardadas
      mas fora de toda conta, sem aviso. Assinadas, não pode; senão, pergunta. */
@@ -23190,6 +23251,8 @@ renderStudyCard=function(qid,study){
     if(_rs.fila) h+='<span>'+_rs.fila+' na fila</span>';
     h+='<span>'+(_rs.entregue||0)+' '+_nP(_rs.entregue||0,'entregue','entregues')+'</span>';
   }else{
+  /* Lab com as duas áreas: o cartão diz de qual é o estudo. */
+  try{ if(quadraLabMisto(qid)){ var _ar=estudoLabTipo(qid,study); h+='<span style="color:'+labTipoCor(_ar)+';font-weight:700">'+esc(_ar)+'</span>'; } }catch(e){}
   h+='<span>'+study.tratamentos.length+' trat. × '+study.numRepeticoes+' rep.</span>';
   /* Início real = 1ª aplicação registrada (como no dossiê); sem ela, a prevista. Uso 6. */
   var _ini=(study.aplicacoes||[]).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort()[0];

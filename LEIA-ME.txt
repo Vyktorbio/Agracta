@@ -1,6 +1,7 @@
 AGRACTA — PROCURAR MAIS FALHAS: DADO ASSINADO, LABORATORIO, TEXTOS (CANDIDATA)     13/12/2026
 
 O QUE MUDOU
+- Laboratorio com Entomologia e Fitopatologia juntas: ao criar ou editar o laboratorio ha a opcao "Entomologia e Fitopatologia". Cada estudo escolhe a sua area no cadastro, e a area decide os tipos de estudo, o metodo de aplicacao e o alvo sugerido. O cartao do estudo mostra a area. Os estudos que ja existiam ficam na area de antes. Com avaliacao lancada a area nao muda. Voltar a uma area so e recusado se houver estudo da outra. Nematologia continua separada (fila de amostras).
 - Dado assinado protegido: tirar um tratamento com notas numa avaliacao assinada, ou reduzir as repeticoes com notas acima da nova R, e recusado ("reabra a avaliacao"). Antes apagava ou escondia notas assinadas sem rastro. Sem assinatura, pede confirmacao.
 - Randomizacao: com o estudo ja em execucao, nao liga nem desliga (mudaria o croqui das parcelas ja lancadas). Antes so desligar era barrado.
 - Verificacao de integridade: acusa avaliacao assinada que mudou depois da assinatura e parcela lancada numa repeticao acima das R do estudo.
@@ -12,7 +13,7 @@ O QUE MUDOU
 - Recuperacao de avaliacoes: cada linha mostra o codigo do estudo; tres leituras do mesmo laboratorio no mesmo dia nao se distinguiam.
 
 VERIFICADO
-- No navegador (celular): placa de fitopatologia, desvio, agenda e Hoje de laboratorio, calculadora (estudo importado), remover tratamento e reduzir repeticoes com avaliacao assinada, dossie do inimigo natural, integridade com avaliacao adulterada (restaurada depois), recuperacao de avaliacoes, copia de seguranca exportada. Suite completa.
+- No navegador (celular): laboratorio de Entomologia virando misto, estudo de Fitopatologia criado nele (placa, meio envenenado), painel e cartoes; placa de fitopatologia, desvio, agenda e Hoje de laboratorio, calculadora (estudo importado), remover tratamento e reduzir repeticoes com avaliacao assinada, dossie do inimigo natural, integridade com avaliacao adulterada (restaurada depois), recuperacao de avaliacoes, copia de seguranca exportada. Suite completa.
 
 AGRACTA — USAR O QUE AINDA NAO TINHA SIDO USADO (CANDIDATA)     13/12/2026
 

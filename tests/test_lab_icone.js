@@ -229,6 +229,7 @@ function pino(labTipo,estudos){
     quadraPonto:()=>[-21.1,-47.8],
     quadraNome:()=>'Lab. Um',
     quadraLabTipo:qid=>((ctx.data[qid]||{}).labTipo||''),
+    quadraLabCorTipo:qid=>((ctx.data[qid]||{}).labTipo||''),
     estudosAtivos:qid=>((ctx.data[qid]||{}).estudos||[]),
     editMode:false, editId:null, scoutingModeActive:false, _measure:null,
     _qLayer:{}, selectQuadra(){}, showD(){}, _touchQGEO(){}, saveQGEO(){}, save(){},
@@ -306,7 +307,7 @@ assert.ok(!/background:(currentColor|rgba\(10,15,13)/.test(BLOCO),
 assert.ok(!/\.lab-pin-b::after/.test(BLOCO),'nem o bico, que só fazia sentido pendurado na caixa');
 assert.match(CAIXA,/filter:drop-shadow\(/,
   'o halo é drop-shadow, que acompanha o traço — sem ele o contorno some no satélite');
-assert.match(src,/ic\(labTipoIcone\(quadraLabTipo\(id\)\),22\)/,
+assert.match(src,/ic\(labTipoIcone\(quadraLabCorTipo\(id\)\),22\)/,
   'sem caixa o ícone é o pino inteiro, e sai no tamanho de um pino (22px)');
 assert.match(BLOCO,/\.lab-pin\.on \.lab-pin-b\{color:#ffce00!important/,
   'em modo de edição o ícone fica amarelo, como os pontos que se arrastam nas quadras');
