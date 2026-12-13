@@ -26,6 +26,12 @@ ok(dg.falta.some(f => /produto/.test(f.txt) && f.etapa === 3) && dg.falta.some(f
 delete st.protocolo; delete st.dataInicio;
 dg = M.diagnostico('Q', st);
 ok(dg.aviso.some(f => /tamanho da parcela/.test(f.txt) && f.etapa === 1) && dg.aviso.some(f => /1ª aplicação/.test(f.txt) && f.etapa === 2), 'avisos com a etapa certa');
+ctx.isQuadraLab = q => q === 'Lab';
+dg = M.diagnostico('Lab', st);
+ok(!dg.aviso.some(f => /tamanho da parcela/.test(f.txt)), 'laboratório: sem aviso de parcela de campo');
+ok(!/<dt>Parcela<\/dt>/.test(M.html('Lab', st)) && /<dt>Parcela<\/dt>/.test(M.html('Q', st)), 'laboratório: a identificação não pede parcela');
+ok(/Não aprovado/.test(M.html('Q', st)) && !/Rascunho/.test(M.html('Q', st)), 'protocolo sem aprovação diz "Não aprovado"');
+delete ctx.isQuadraLab;
 const r = M.resumo('Q', st);
 ok(r.tratamentos[0].papel === 'Testemunha (controle negativo)' && r.parcelas === 12 && r.croqui === 'não posicionado', 'resumo: papéis, parcelas e croqui');
 const antes = JSON.stringify(st);

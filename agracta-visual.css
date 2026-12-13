@@ -576,6 +576,11 @@ html.light #estudosCampo{--paper:#f5f7f8;--tile:#fff;--edge:#dae2e3;--tone:#1020
 #sdPnl .study-plan-grid b{display:block;margin-top:5px;font-size:15px!important;line-height:1.35;overflow-wrap:anywhere}
 #sdPnl .study-plan-actions{gap:8px!important;display:flex!important;flex-wrap:wrap}
 #sdPnl .study-plan-actions button{min-height:44px;border-radius:10px!important}
+/* Tela larga: o código do estudo fica numa linha; os botões quebram para baixo quando não couberem. */
+@media(min-width:721px){
+  #sdPnl .sd-codigo{flex:1 0 auto!important;white-space:nowrap;overflow-wrap:normal}
+  #sdPnl .sd-actions{flex-wrap:wrap;justify-content:flex-end;gap:6px}
+}
 @media(max-width:720px){
   #sdPnl .sd-header{position:static!important;display:flex!important;align-items:center!important;gap:8px!important;padding:9px 0!important}
   #sdPnl .sd-back{order:0!important}

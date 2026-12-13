@@ -52,7 +52,10 @@ const TRANSFORMACOES = {
  * Y[i][j] = observação do tratamento i no bloco j (matriz completa).
  * Devolve as somas de quadrados, quadrados médios, F e CV%.
  */
-function anovaDBC(Y) {
+function anovaDBC(Y, opt) {
+  /* opt.dic: inteiramente casualizado. A coluna j continua sendo a repetição,
+     mas não há bloco a descontar: a variação entre repetições fica no resíduo. */
+  const dic = !!(opt && opt.dic);
   const k = Y.length;
   if (k < 2) throw new Error("anovaDBC: precisa de ao menos 2 tratamentos");
   const r = Y[0].length;
@@ -68,23 +71,23 @@ function anovaDBC(Y) {
 
   const SQtotal = soma(todos.map(y => (y - G) ** 2));
   const SQtrat  = r * soma(mT.map(m => (m - G) ** 2));
-  const SQbloco = k * soma(mB.map(m => (m - G) ** 2));
+  const SQbloco = dic ? 0 : k * soma(mB.map(m => (m - G) ** 2));
   const SQerro = Math.max(0, SQtotal - SQtrat - SQbloco);
 
-  const glTrat = k - 1, glBloco = r - 1, glErro = (k - 1) * (r - 1);
-  const QMtrat = SQtrat / glTrat, QMbloco = SQbloco / glBloco, QMerro = SQerro / glErro;
+  const glTrat = k - 1, glBloco = dic ? 0 : r - 1, glErro = dic ? k * (r - 1) : (k - 1) * (r - 1);
+  const QMtrat = SQtrat / glTrat, QMbloco = dic ? null : SQbloco / glBloco, QMerro = SQerro / glErro;
   const semResiduo = SQtotal <= 0 || SQerro <= SQtotal*1e-9;
 
   return {
-    k, r, N, G, mediasTrat: mT, mediasBloco: mB,
+    k, r, N, G, mediasTrat: mT, mediasBloco: mB, dic,
     SQtrat, SQbloco, SQerro, SQtotal,
     glTrat, glBloco, glErro, glTotal: N - 1,
     QMtrat, QMbloco, QMerro,
     semResiduo,
     F: semResiduo ? null : QMtrat / QMerro,
-    Fbloco: semResiduo ? null : QMbloco / QMerro,
+    Fbloco: (semResiduo || dic) ? null : QMbloco / QMerro,
     p: semResiduo ? null : pF(QMtrat / QMerro, glTrat, glErro),
-    pBloco: semResiduo ? null : pF(QMbloco / QMerro, glBloco, glErro),
+    pBloco: (semResiduo || dic) ? null : pF(QMbloco / QMerro, glBloco, glErro),
     CV: semResiduo || G===0 ? null : 100 * Math.sqrt(QMerro) / Math.abs(G)
   };
 }
@@ -315,7 +318,7 @@ function analisar(cfg) {
 
   /* ANOVA na escala transformada */
   const f = TRANSFORMACOES[transf].f;
-  const anova = anovaDBC(AACPD.map(bl => bl.map(f)));
+  const anova = anovaDBC(AACPD.map(bl => bl.map(f)), { dic: !!cfg.dic });
   const dms = anova.semResiduo ? null : dmsTukey(anova.QMerro, anova.r, anova.k, anova.glErro);
   const letras = anova.semResiduo ? tratamentos.map(()=>"") : letrasTukey(anova.mediasTrat, dms, menosEhMelhor);
 

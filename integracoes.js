@@ -92,7 +92,7 @@ function _unNome(v,tipo){
     var out={key:C.chave(qid,st.id),qid:qid,sid:st.id,codigo:st.codigo||st.nome||st.id,
       cultura:st.cultura||q.cultura||'',alvo:st.alvo||p.alvo||'',tipoEstudo:st.tipoEstudo||'',
       local:loc&&loc.nome||'Sem local',quadra:typeof w.quadraNome==='function'?w.quadraNome(qid):qid,
-      ambiente:lab?'laboratorio':'campo',labTipo:lab?(((typeof w.estudoLabTipo==='function')&&w.estudoLabTipo(qid,st))||q.labTipo||''):'',amostras:Array.isArray(st.amostras)?st.amostras.length:0,inicio:st.dataInicio||'',finalizado:!!(st.finalizacao&&st.finalizacao.em),
+      ambiente:lab?'laboratorio':'campo',labTipo:lab?String(st.tipoEstudo||''):'',amostras:Array.isArray(st.amostras)?st.amostras.length:0,inicio:st.dataInicio||'',finalizado:!!(st.finalizacao&&st.finalizacao.em),
       finalizadoEm:(st.finalizacao&&st.finalizacao.em)||'',finalizadoPor:(st.finalizacao&&(st.finalizacao.nome||st.finalizacao.por))||'',
       desenho:st.desenho==='faixas'?'Faixas / unidades registradas':st.desenho==='dbc'?'Blocos ao acaso':st.desenho==='dic'?'Inteiramente casualizado':'Não informado',metodo:metodo(st,qid),
       tratamentos:[],resultados:[],aplicacoes:[],consumos:[],integracoes:st.integracoes||null,
@@ -312,18 +312,17 @@ function _unNome(v,tipo){
   function cartaoGrande(s){
     var st=situacao(s), pr=progresso(s), cli=clienteDe(s);
     /* Laboratório: o cartão dizia "24 parcelas" (são potes), "Cultura não
-       informada" e não dizia qual laboratório. Nematologia é fila de amostras. */
-    var lab=s.ambiente==='laboratorio', nem=lab&&s.labTipo==='Nematologia';
-    var linhas=[lab?(s.quadra+(s.labTipo?' · '+s.labTipo:'')):'',rotulo(s.local),cli,(function(){ /* Início real = 1ª aplicação registrada, como no dossiê; sem ela, a data planejada, dita como tal. Uso 6. */ var ds=lista(s.aplicacoes).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort(); return ds.length?'Início em '+dataBR(ds[0]):(s.inicio?'Início previsto em '+dataBR(s.inicio):''); })()].filter(Boolean);
+       informada" e não dizia qual laboratório. A faixa diz o ensaio. */
+    var lab=s.ambiente==='laboratorio';
+    var linhas=[lab?s.quadra:'',rotulo(s.local),cli,(function(){ /* Início real = 1ª aplicação registrada, como no dossiê; sem ela, a data planejada, dita como tal. Uso 6. */ var ds=lista(s.aplicacoes).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort(); return ds.length?'Início em '+dataBR(ds[0]):(s.inicio?'Início previsto em '+dataBR(s.inicio):''); })()].filter(Boolean);
     return '<article class="con-cartao">'+
       '<div class="con-cartao-faixa" style="--tom:'+tomDaCultura(s.cultura)+'">'+
         '<span class="con-cultura">'+e(rotulo(s.cultura)||(lab?('Laboratório'+(s.labTipo?' · '+s.labTipo:'')):'Cultura não informada'))+'</span>'+
         '<span class="con-selo '+st.chave+'">'+e(st.rot)+'</span></div>'+
-      bot('estudo','<b>'+e(rotulo(s.codigo)||s.sid)+'</b><span>'+e(rotulo(s.alvo)||(nem?'Fila de amostras':'Alvo não informado'))+'</span>'+
+      bot('estudo','<b>'+e(rotulo(s.codigo)||s.sid)+'</b><span>'+e(rotulo(s.alvo)||'Alvo não informado')+'</span>'+
         '<small>'+linhas.map(e).join('<br>')+'</small>','data-key="'+e(s.key)+'"','cartao-corpo')+
       '<div class="con-medidas">'+
-        (nem?'<div><b>'+s.amostras+'</b><span>amostra'+(s.amostras===1?'':'s')+'</span></div>'
-            :'<div><b>'+(s.tratamentos.length*s.repeticoes)+'</b><span>'+(lab?(s.tipoEstudo==='Fungo in vitro'?'placas':'potes'):'parcelas')+'</span></div>')+
+        '<div><b>'+(s.tratamentos.length*s.repeticoes)+'</b><span>'+(lab?(s.tipoEstudo==='Fungo in vitro'?'placas':'potes'):'parcelas')+'</span></div>'+
         (pr.total?'<div><b>'+pr.feitas+' de '+pr.total+'</b><span>avaliações concluídas</span></div>':'<div><span>Sem avaliações cadastradas</span></div>')+
         faisca(s)+'</div>'+
       (pr.total?'<div class="con-barra" role="img" aria-label="'+pr.pct+'% das avaliações cadastradas estão completas">'+
@@ -371,7 +370,7 @@ function _unNome(v,tipo){
       return '<h3>'+titulo+'</h3>'+(grupo.length?'<ul class="con-agenda">'+grupo.slice(0,8).map(function(x){
         var quando=x.dias<0?'atrasada '+Math.abs(x.dias)+' d':x.dias===0?'hoje':'em '+x.dias+' d';
         return '<li'+(x.dias<0?' class="atrasada"':'')+'>'+bot('avaliacao',
-          '<b>'+e(rotulo(x.s.codigo)||x.s.sid)+'</b><span>'+e(rotulo(x.s.cultura))+' · '+dataBR(x.av.data)+'</span>',
+          '<b>'+e(rotulo(x.s.codigo)||x.s.sid)+'</b><span>'+e([rotulo(x.s.ambiente==='laboratorio'?(x.s.labTipo||'Laboratório'):x.s.cultura),dataBR(x.av.data)].filter(Boolean).join(' · '))+'</span>',
           'data-key="'+e(x.s.key)+'" data-av="'+e(x.av.id)+'"','link')+'<em>'+e(quando)+'</em></li>';
       }).join('')+'</ul>'+(grupo.length>8?'<p class="con-note">e mais '+(grupo.length-8)+' '+restante+'</p>':''):
       '<p class="con-note">'+nenhuma+'</p>');

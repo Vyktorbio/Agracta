@@ -15,8 +15,8 @@
 <script>(function(){try{var n=navigator,ios=/iP(hone|od|ad)/.test(n.userAgent||'')||(n.platform==='MacIntel'&&n.maxTouchPoints>1);if(!ios)return;document.documentElement.classList.add('ios');var m=document.querySelector('meta[name="viewport"]');if(m&&!/maximum-scale/.test(m.content))m.content+=', maximum-scale=1';}catch(e){}})();</script>
 <title>Agracta</title>
 <script src="runtime-status.js?v=10"></script>
-<link rel="stylesheet" href="styles.css?v=58">
-<link rel="stylesheet" href="integracoes.css?v=10">
+<link rel="stylesheet" href="styles.css?v=59">
+<link rel="stylesheet" href="integracoes.css?v=11">
 <link rel="stylesheet" href="estudo-pagina.css?v=18">
 <link rel="stylesheet" href="croqui-parcelas.css?v=8">
 <link rel="stylesheet" href="fotos-estudo.css?v=5">
@@ -139,9 +139,19 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 </div>
 </div>
 
-<script src="vendor/leaflet.js"></script>
-<script src="vendor/leaflet-rotate.js"></script>
-<script src="vendor/Leaflet.ImageOverlay.Rotated.js"></script>
+<!-- MAPA. Com um carregador AMD na página (extensão do navegador, por exemplo), o
+     Leaflet se registra nele e não cria window.L: o app não abria ("Can't find
+     variable: L"). O define fica escondido só enquanto os três carregam. -->
+<script>(function(w){if(typeof w.define==='function'&&w.define.amd){w.__agAmd=w.define;w.define=undefined;}})(window);</script>
+<script src="vendor/leaflet.js?v=2"></script>
+<script src="vendor/leaflet-rotate.js?v=2"></script>
+<script src="vendor/Leaflet.ImageOverlay.Rotated.js?v=2"></script>
+<!-- Sem L mesmo assim (cópia guardada estragada): limpa o cache do app e recarrega uma vez. -->
+<script>(function(w){if(w.__agAmd){w.define=w.__agAmd;try{delete w.__agAmd;}catch(e){w.__agAmd=undefined;}}
+var K='agracta-leaflet-recarga';try{if(w.L){w.sessionStorage.removeItem(K);return;}if(w.sessionStorage.getItem(K))return;w.sessionStorage.setItem(K,'1');}catch(e){return;}
+var fim=function(){w.location.reload();};
+if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return /^agracta-app-v/.test(k);}).map(function(k){return w.caches.delete(k);}));}).then(fim,fim);else fim();
+})(window);</script>
 <script src="vendor/quadras-default.js?v=2"></script>
 <script src="vendor/biocalc-campo-core.js?v=9"></script>
 <script src="vendor/aplicacao-core.js?v=2"></script>
@@ -175,14 +185,14 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 <script src="vendor/biocalc-lab-core.js?v=5"></script>
 <script>window.LF=window.L;/* Leaflet alias: o app reusa 'L' para rótulos */</script>
 <script src="alvos-catalogo.js?v=2"></script>
-<script src="app.js?v=290"></script>
+<script src="app.js?v=293"></script>
 <script src="aplicacoes-recolhiveis.js?v=2"></script>
 <link rel="stylesheet" href="protocolo-vivo.css?v=1">
 <link rel="stylesheet" href="protocolo-avaliacoes.css?v=2">
 <link rel="stylesheet" href="cores-padrao.css?v=5">
-<link rel="stylesheet" href="agracta-visual.css?v=12">
+<link rel="stylesheet" href="agracta-visual.css?v=13">
 <script src="protocolo-avaliacoes.js?v=6"></script>
-<script src="protocolo-menu.js?v=7"></script>
+<script src="protocolo-menu.js?v=8"></script>
 <script src="vendor/observacao-core.js?v=1"></script>
 <script src="vendor/eventos-core.js?v=3"></script>
 <script src="vendor/assinatura-core.js?v=2"></script>
@@ -203,11 +213,11 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 <script src="acesso-horario.js?v=9"></script>
 <script src="papeis-app.js?v=6"></script>
 <script src="ui-campo.js?v=34"></script>
-<script src="estudos-campo.js?v=4"></script>
+<script src="estudos-campo.js?v=6"></script>
 <script src="voltar.js?v=4"></script>
 <script src="vendor/satelites-core.js?v=2"></script>
 <script src="satelites.js?v=6"></script>
-<script src="integracoes.js?v=32"></script>
+<script src="integracoes.js?v=34"></script>
 <script src="conhecimento-canonico.js?v=5"></script>
 <script src="estudo-figuras.js?v=3"></script>
 <script src="estudo-pagina.js?v=48"></script>

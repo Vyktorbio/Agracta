@@ -23,7 +23,7 @@ ok(/_nP\(_avFut,'avaliação','avaliações'\)\+' com leitura lançada e data fu
 /* Excluir estudo segue o papel, como Aprovar e Finalizar */
 const sd=fn(app,'_sdExcluirEstudoHtml');
 ok(/_papelPode\('excluir'\)/.test(sd)&&/_papelExigeTexto\('excluir'\)/.test(sd),'sem papel: texto no lugar do botão');
-ok((app.match(/h\+=_sdExcluirEstudoHtml\(qid,sid\)/g)||[]).length===2&&!/onclick="confirmDeleteStudy\([^)]*\)">Excluir estudo<\/button><\/div>';\s*\n(?!\})/.test(app.replace(sd,'')),'os dois botões de excluir usam o mesmo filtro');
+ok((app.match(/h\+=_sdExcluirEstudoHtml\(qid,sid\)/g)||[]).length===1&&!/onclick="confirmDeleteStudy\([^)]*\)">Excluir estudo<\/button><\/div>';\s*\n(?!\})/.test(app.replace(sd,'')),'os dois botões de excluir usam o mesmo filtro');
 
 /* Restaurar cópia (menu ativo, ui-campo) checa o papel antes do seletor de arquivo */
 ok(/agImportar = function\(\)\{[\s\S]{0,400}_papelPermite\('restaurar'\)\) return;/.test(ui),'agImportar respeita o papel');
@@ -39,8 +39,6 @@ ok(/trat-sem-vol/.test(app)&&/\.trat-sem-vol \.trat-head,\.trat-sem-vol \.trat-r
 ok(/classList\.toggle\('se-ppm'/.test(app)&&/#seOvl\.se-ppm input\[data-f="volume"\]/.test(css),'editor em ppm esconde volume e veículo');
 ok(/"Testemunha":"—"/.test(app),'testemunha sem produto aparece como Testemunha');
 
-/* Nematologia: a situação diz o problema */
-ok(/pr=nemProblemas\(a\);[\s\S]{0,120}⚠ /.test(app),'página da nematologia mostra ⚠ do problema');
 
 /* Textos */
 ok(/\(av===1\?'avaliação':'avaliações'\)/.test(app)&&/\(itens\.length===1\?'avaliação':'avaliações'\)/.test(ci),'1 avaliação no singular');

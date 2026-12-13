@@ -23,7 +23,8 @@
     return '<span class="ec-image" aria-hidden="true" style="--x:'+i%3*50+'%;--y:'+Math.floor(i/3)*50+'%"></span>';
   }
   function areaOuCultura(qid,s){
-    return isQuadraLab(qid)?(estudoLabTipo(qid,s)||'Laboratório'):studyCultura(s,data[qid]||{});
+    /* Laboratório: o ensaio (Mortalidade, Fungo in vitro...) no lugar da cultura. */
+    return isQuadraLab(qid)?(s.tipoEstudo||'Laboratório'):studyCultura(s,data[qid]||{});
   }
   // A mesma identificação acompanha o estudo nas telas de coleta.
   w.contextoDeCampo=function(qid,s,ficha){
@@ -58,7 +59,7 @@
       '<span class="ec-details"><strong>'+html(r.code)+' · '+html(r.crop)+'</strong>'+
       '<span class="ec-line">'+ic(lab?labTipoIcone(r.crop):'pin',15)+html(r.field)+'</span>'+
       (r.target?'<span class="ec-line">'+ic('leaf',15)+html(r.target)+'</span>':'')+
-      '<span class="ec-progress">'+(r.total?r.completed+' de '+r.total+' avaliações':'Sem avaliações')+
+      '<span class="ec-progress">'+(r.total?r.completed+' de '+r.total+' '+(r.total===1?'avaliação':'avaliações'):'Sem avaliações')+
       (r.total?'<b>'+pct+'%</b>':'')+'</span><span class="ec-bar"><i style="width:'+pct+'%"></i></span></span></button>';
   }
   function summary(){
@@ -120,7 +121,7 @@
       close();
       if(row){
         openStudyDetail(id,row.id,previous);
-      }else openStudyEdit(id,null);
+      }else{ w._origemNovoEstudo=previous; openStudyEdit(id,null); }
       return;
     }
     close();

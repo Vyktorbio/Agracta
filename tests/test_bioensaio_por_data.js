@@ -40,6 +40,7 @@ function monta(sentido, SEV, DAA){
     'var SEV = ' + JSON.stringify(SEV) + ';\n' +
     'var DAA = ' + JSON.stringify(DAA) + ';\n' +
     'var BLOCOS = [1,2,3,4];\n' +
+    'var DIC = false;\n' +
     'var TRAT = ' + JSON.stringify(SEV.map(function(_,i){ return {id:'T'+(i+1), testemunha:i===0}; })) + ';\n' +
     'var SENT = "' + sentido + '";\n' +
     'var MENOS_MELHOR = (SENT !== "maior");\n' +

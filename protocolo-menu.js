@@ -52,7 +52,9 @@
     if (tr.some(function (t) { return !(t.id === test || (t.testemunha && t.papelControle !== 'positivo')) && !txt(t.produto, ''); })) falta.push({ txt: 'produto de algum tratamento', etapa: 3 });
     if (tr.some(function (t) { return t.id !== test && !t.testemunha && !txt(t.dose, ''); })) falta.push({ txt: 'dose de algum tratamento', etapa: 3 });
     if (!tr.some(function (t) { return t.testemunha; })) aviso.push({ txt: 'nenhum tratamento marcado como Testemunha (o % de controle usa o 1º)', etapa: 3 });
-    if (!txt((st.protocolo || {}).tamanhoParcela, '')) aviso.push({ txt: 'tamanho da parcela (o croqui de grade precisa)', etapa: 1 });
+    /* Laboratório trabalha com potes/placas: não há parcela de campo para medir. */
+    var lab = typeof w.isQuadraLab === 'function' && w.isQuadraLab(qid);
+    if (!lab && !txt((st.protocolo || {}).tamanhoParcela, '')) aviso.push({ txt: 'tamanho da parcela (o croqui de grade precisa)', etapa: 1 });
     if (!txt(st.dataInicio, '')) aviso.push({ txt: 'data da 1ª aplicação (DAA e agenda dependem dela)', etapa: 2 });
     if (!(parseInt(st.numRepeticoes, 10) > 0)) falta.push({ txt: 'repetições', etapa: 3 });
     testemunhaConflitos(st).forEach(function (c) { aviso.push({ txt: c, papel: true }); });
@@ -116,10 +118,11 @@
   }
   function html(qid, st) {
     var r = resumo(qid, st), dg = diagnostico(qid, st), fin = r.finalizado;
+    var lab = typeof w.isQuadraLab === 'function' && w.isQuadraLab(qid);
     var h = '<div class="pm-head"><div><h2>Protocolo · ' + esc(r.codigo) +
-      (r.aprovado ? '<span class="pm-chip pm-ok">Aprovado · v' + esc(r.versao) + '</span>' : '<span class="pm-chip pm-warn">Rascunho</span>') +
+      (r.aprovado ? '<span class="pm-chip pm-ok">Aprovado · v' + esc(r.versao) + '</span>' : '<span class="pm-chip pm-warn">Não aprovado</span>') +
       (fin ? '<span class="pm-chip pm-err">Finalizado</span>' : '') + '</h2>' +
-      '<p>Tudo do protocolo num lugar só. Cada botão abre o editor certo; nada é gravado nesta tela.</p></div>' +
+      '</div>' +
       '<button class="pm-x" data-pm="fechar" aria-label="Fechar">×</button></div><div class="pm-body">';
     if (dg.falta.length || dg.aviso.length) {
       h += '<div class="pm-falta"><b>' + (dg.falta.length ? 'Falta para o protocolo ficar completo' : 'Vale conferir') + '</b><ul>' +
@@ -131,8 +134,8 @@
       '<dt>Código</dt><dd>' + esc(r.codigo) + '</dd><dt>Tipo de estudo</dt><dd>' + esc(r.tipo) + '</dd>' +
       (r.objetivo ? '<dt>Objetivo</dt><dd>' + esc(r.objetivo) + '</dd>' : '') +
       '<dt>Cultura · alvo</dt><dd>' + esc([r.cultura || 'cultura da quadra', r.alvo || 'sem alvo'].join(' · ')) + '</dd>' +
-      '<dt>Parcela</dt><dd>' + esc(r.parcela ? medida(r.parcela) : 'não informada') + '</dd></dl>' +
-      botoes([['etapa1', 'Editar identificação e parcela', true], ['etapa2', 'Cultura, alvo e execução'], ['importar', 'Importar de planilha']], fin) + '</section>';
+      (lab ? '' : '<dt>Parcela</dt><dd>' + esc(r.parcela ? medida(r.parcela) : 'não informada') + '</dd>') + '</dl>' +
+      botoes([['etapa1', lab ? 'Editar identificação' : 'Editar identificação e parcela', true], ['etapa2', 'Cultura, alvo e execução'], ['importar', 'Importar de planilha']], fin) + '</section>';
 
     h += '<section class="pm-sec"><h3>2. Tratamentos, doses e papéis</h3><table class="pm-tab"><tr><th>Trat.</th><th>Produto</th><th>Dose</th><th>Papel</th></tr>' +
       r.tratamentos.map(function (t) { return '<tr><td><b>' + esc(t.id) + '</b></td><td>' + esc(t.produto) + '</td><td>' + esc(t.dose || '—') + '</td><td>' + esc(t.papel) + (t.testemunha ? ' ✓' : '') + '</td></tr>'; }).join('') +
@@ -205,8 +208,8 @@
     } catch (e) { try { console.warn('[protocolo-menu]', k, e); } catch (x) {} }
   }
 
-  /* Botão "Protocolo" na ficha do estudo, ao lado do antigo
-     "Protocolo: avaliações e controles" (que continua lá). */
+  /* Botão "Protocolo" na ficha do estudo. Ocupa o lugar do antigo
+     "Protocolo: avaliações e controles", que fica escondido (o menu já o abre). */
   function injetar() {
     var antigos = d.querySelectorAll('button[onclick*="openProtocoloAvaliacoes"]');
     Array.prototype.forEach.call(antigos, function (b) {
@@ -214,10 +217,11 @@
       var m = /openProtocoloAvaliacoes\(([^,]+),([^)]+)\)/.exec(b.getAttribute('onclick') || ''); if (!m) return;
       var qid, sid; try { qid = JSON.parse(m[1].replace(/&quot;/g, '"')); sid = JSON.parse(m[2].replace(/&quot;/g, '"')); } catch (e) { return; }
       var nb = d.createElement('button'); nb.type = 'button'; nb.className = b.className || 'btn-sm';
-      nb.setAttribute('data-protomenu', '1'); nb.textContent = 'Protocolo (tudo)';
-      nb.style.cssText = 'font-weight:800;margin-right:6px';
+      nb.setAttribute('data-protomenu', '1'); nb.textContent = 'Protocolo';
       nb.addEventListener('click', function () { abrir(qid, sid); });
       b.parentNode.insertBefore(nb, b);
+      /* Um botão só: "Variáveis, escalas e aplicabilidade" já está dentro do menu. */
+      b.style.setProperty('display', 'none', 'important');
     });
   }
   var _agendado = false;

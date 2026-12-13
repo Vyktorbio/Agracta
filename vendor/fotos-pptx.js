@@ -117,8 +117,14 @@ function slideXml(png_cx, png_cy, meta){
   if(meta.titulo){ sp += _texto(6,"Titulo", esq, y, larg, 0.6, [{t:meta.titulo, tam:32, negrito:true, cor:"3F3F3F"}]); y += 0.75; }
   if(meta.subtitulo){ sp += _texto(7,"Subtitulo", esq, y, larg, 0.35, [{t:meta.subtitulo, tam:15, negrito:true, cor:"C86A08"}]); y += 0.5; }
 
+  /* O rodapé de datas de um estudo longo (7 aplicações, 8 avaliações) quebra em
+     duas ou três linhas e caía por cima da linha de baixo. A altura dele é
+     estimada (~118 caracteres por linha a 11 pt nesta largura) e a figura
+     cede o espaço. */
+  const _linhasR2 = meta.rodape2 ? Math.max(1, Math.ceil(String(meta.rodape2).length / 118)) : 0;
+  const _rodapeA = (meta.rodape1 ? 0.26 : 0) + _linhasR2 * 0.21 + (meta.rodape2 ? 0.09 : 0) + (meta.confidencial ? 0.3 : 0);
   /* a imagem cabe na área livre mantendo a proporção */
-  const topo = y + 0.1, dispA = 4.55, dispL = larg;
+  const topo = y + 0.1, dispA = Math.min(4.55, A - 0.2 - _rodapeA - 0.12 - topo), dispL = larg;
   let iw = dispL, ih = iw * png_cy / png_cx;
   if(ih > dispA){ ih = dispA; iw = ih * png_cx / png_cy; }
   sp += _imagem(8, esq + (dispL - iw)/2, topo, iw, ih);
@@ -130,7 +136,7 @@ function slideXml(png_cx, png_cy, meta){
       [Array.isArray(meta.rodape1) ? {runs:meta.rodape1, tam:11, cor:"595959"} : {t:meta.rodape1, tam:11, cor:"595959"}]);
     yr += 0.26;
   }
-  if(meta.rodape2){ sp += _texto(10,"Rodape2", esq, yr, larg, 0.3, [{t:meta.rodape2, tam:11, cor:"595959"}]); yr += 0.3; }
+  if(meta.rodape2){ sp += _texto(10,"Rodape2", esq, yr, larg, 0.21*_linhasR2, [{t:meta.rodape2, tam:11, cor:"595959"}]); yr += 0.21*_linhasR2 + 0.09; }
   if(meta.confidencial)
     sp += _texto(11,"Conf", esq, yr, larg, 0.3, [{t:meta.confidencial, tam:11, cor:"7F7F7F", esp:300, algn:"ctr"}]);
 
@@ -295,7 +301,7 @@ function fotoSlide(images,n,meta,page,total){
     sp+=_texto(11+i*3,'Tratamento '+(i+1),b.x,b.y+b.photoH+.02,b.w,b.capH-.26,cap.lines.map(t=>({t,tam:cap.font,negrito:true,algn:'ctr'}))).replace('<a:spAutoFit/>','<a:normAutofit/>');
     sp+=_texto(12+i*3,'Parcela e data '+(i+1),b.x,b.y+b.h-.25,b.w,.24,[{t:p.detail,tam:9,algn:'ctr'}]).replace('<a:spAutoFit/>','<a:normAutofit/>');
   });
-  sp+=_texto(100,'Rodapé',.8,7.12,11.7,.23,[{t:'CONFIDENTIAL INFORMATION     '+page+' / '+total,tam:10,cor:'808080',algn:'ctr'}]);
+  sp+=_texto(100,'Rodapé',.8,7.12,11.7,.23,[{t:'INFORMAÇÃO CONFIDENCIAL     '+page+' / '+total,tam:10,cor:'808080',algn:'ctr'}]);
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld '+_NS+'>'+_ARVORE_VAZIA.replace('</p:spTree>',sp+'</p:spTree>')+'<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
 }
 function partesFotos(images,n,meta){

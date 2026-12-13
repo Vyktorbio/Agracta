@@ -63,7 +63,6 @@ c.data.Q1.estudos.push(Object.assign({}, st, { plantio: 'semana que vem', aplica
 const ig = c.integridadeScan().map(x => x.msg).join('\n');
 ok(/não é uma data/.test(ig), 'plantio em texto');
 ok(/data futura/.test(ig), 'aplicação com data futura');
-ok(/nematologia/.test(ig), 'amostra de nematologia fora de ordem');
 ok(/mortalidade acumulada caiu 1 vez/.test(ig), 'mortalidade caindo');
 c.data.Q1.estudos[0] = Object.assign({}, st, { plantio: '2026-10-01', avaliacoes: [], aplicacoes: [{ id: 'p1', data: '2026-09-01' }] });
 ok(/antes do plantio \(01\/10\/2026\)/.test(c.integridadeScan().map(x => x.msg).join('\n')), 'aplicação antes do plantio, com plantio ISO');

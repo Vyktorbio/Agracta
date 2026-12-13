@@ -22,6 +22,8 @@
  *
  */
 
+/* Agracta: sem Leaflet (falhou ao carregar), não derruba a página; o index.html recarrega. */
+if (typeof L !== 'undefined') {
 L.ImageOverlay.Rotated = L.ImageOverlay.extend({
 
 	initialize: function (image, topleft, topright, bottomleft, options) {
@@ -187,3 +189,5 @@ L.ImageOverlay.Rotated = L.ImageOverlay.extend({
 L.imageOverlay.rotated = function(imgSrc, topleft, topright, bottomleft, options) {
 	return new L.ImageOverlay.Rotated(imgSrc, topleft, topright, bottomleft, options);
 };
+
+}

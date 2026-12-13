@@ -1,3 +1,50 @@
+AGRACTA — DRONE E COSTAL NO MESMO ESTUDO, ESTATISTICA EM TEMPO REAL, SLIDES (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Drone e costal no mesmo estudo: cada tratamento usa o volume de calda do seu metodo; a configuracao nao fica mais "incompleta" por falta de volume geral. A testemunha sem dose nao recebe selo de metodo. "Equipamento" da aplicacao lista os metodos usados ("Costal pressurizado a CO2 + Drone").
+- Estatistica e triagem forense em tempo real: enquanto o estudo nao esta finalizado, a analise roda sozinha alguns segundos depois de cada nota lancada. Sem o botao "Executar triagem completa". No estudo finalizado o botao continua.
+- Cartao da triagem forense com as cores do tema (era branco no tema escuro).
+- Ficha: "Protocolo · Aprovado · vN" ou "Completo · nao aprovado", no lugar de "Conferido".
+- Bancada: a data do tratamento gravada no estudo conta como a aplicacao (a proxima acao pedia avaliacao antes da aplicacao). A ficha diz "Tratamento" no laboratorio. O cartao da folha de graficos diz "N leituras · curva no tempo" (nao "AACPD").
+- Versao 453 (a 452 do PR 270 pode ja estar no ar).
+- p muito pequeno sai "p<0,001" (antes "p=<0,001").
+- Folha de graficos e slides:
+  - drone e costal distinguiveis no grafico e na tabela ("0,5 L/ha · drone", "0,5 L/ha · costal CO2");
+  - tabela de resultados com coluna de dose (T2 a T7 do mesmo produto saiam iguais);
+  - estudo em DIC analisado como DIC (antes a prancha usava blocos ao acaso e mostrava linha de Blocos);
+  - o codigo do estudo nao se repete no cabecalho quando o estudo nao tem nome;
+  - rodape longo do slide nao cobre mais a figura; "INFORMACAO CONFIDENCIAL" em portugues.
+
+VERIFICADO
+- No navegador: estudo de campo com 8 tratamentos (drone e costal), 7 aplicacoes e 8 avaliacoes; bioensaio de mortalidade com probit e log-rank; estatistica e forense rodando sozinhas; todas as vistas exportadas em PPTX, PNG e SVG e abertas no LibreOffice. Suite completa.
+
+AGRACTA — LABORATORIO UNICO, SEM NEMATOLOGIA (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Laboratorio e um so: nao se escolhe mais Entomologia ou Fitopatologia ao criar, nem "Especialidade" ao editar. O painel diz "Laboratorio".
+- No estudo de laboratorio, "Tipo de estudo" e uma lista so com o ensaio: Mortalidade, Moluscicida em arena, Folha destacada (mortalidade ou severidade), Fungo in vitro (crescimento micelial), Fungo in vivo (severidade), Outro. As variaveis sugeridas seguem o ensaio escolhido. Com avaliacoes lancadas o ensaio nao troca.
+- Nematologia saiu (fila de amostras, entregas, painel e conferencia de integridade).
+- Catalogo, Resultados e relatorio mostram o ensaio ("Mortalidade") no lugar da disciplina.
+- Mapa: o laboratorio e um circulo verde com o icone e o nome numa etiqueta ao lado, com o numero de estudos.
+
+VERIFICADO
+- No navegador (celular): mapa, painel do laboratorio, novo estudo no laboratorio (lista de ensaios), catalogo. Suite completa.
+
+AGRACTA — CATALOGO E FICHA DO ESTUDO EM USO (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- URGENTE: a 451 nao abria em alguns aparelhos ("ReferenceError: Can't find variable: L" em Leaflet.ImageOverlay.Rotated.js). Com um carregador AMD na pagina (extensao do navegador, por exemplo), o Leaflet se registra nele e nao cria o mapa. Agora o define fica escondido enquanto o mapa carrega; os tres arquivos do mapa tem versao nova (a copia guardada antiga nao e mais usada); e, se ainda assim faltar o mapa, o app limpa o proprio cache e recarrega uma vez.
+- Catalogo Estudos, Nematologia: o estudo com amostras entregues aparecia "Planejado · Sem avaliacoes". Agora anda pelas amostras ("Em andamento · 1 de 4 amostras entregues").
+- Catalogo: "Novo estudo" aberto pelo catalogo volta ao catalogo (com a busca e os filtros) ao cancelar; ao salvar, a ficha nova abre com "‹ Estudos". Antes caia no mapa vazio. O formulario se chama "Novo estudo", como o botao.
+- Ficha do estudo no computador: o codigo quebrava em duas linhas espremido pelos botoes. Agora fica numa linha e os botoes descem.
+- Ficha do estudo: um botao "Protocolo" no lugar de "Protocolo (tudo)" + "Protocolo: avaliacoes e controles" (o segundo ja esta dentro do primeiro).
+- Ficha do estudo: "Proxima acao · Avaliacao" e logo abaixo "Proxima atividade · Avaliacao" com a mesma data. Fica so a primeira.
+- Menu do protocolo: "Nao aprovado" no lugar de "Rascunho" (a ficha diz Protocolo conferido); no laboratorio nao pede mais tamanho de parcela; sem o paragrafo de explicacao no topo.
+- Resultados no tema escuro: o cartao "Com avaliacao atrasada" tinha fundo rosa-claro com o texto claro quase invisivel. O selo "Em execucao" quebrava em duas linhas nos cartoes de laboratorio. Em "Proximas avaliacoes", estudo de laboratorio aparecia como "· 13/12/2026"; agora "Fitopatologia · 13/12/2026".
+
+VERIFICADO
+- No navegador (celular e computador): catalogo (busca, filtros, barra de baixo), novo estudo cancelado e salvo a partir do catalogo, ficha de campo e de laboratorio, menu do protocolo. Suite completa.
+
 AGRACTA — VISUAL NOVO (CATALOGO DE ESTUDOS) INTEGRADO A 450 (CANDIDATA)     13/12/2026
 
 O QUE MUDOU
