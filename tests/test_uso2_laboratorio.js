@@ -45,6 +45,12 @@ c.bioensaioDados = () => ({ metodo: 'potter', serie: { unidade: 'ppm' }, leitura
   tratamentos: [{ id: 'T1', testemunha: true, nome: 'Testemunha' }, { id: 'T2', dose: 0.5, nome: 'AGX' }, { id: 'T3', dose: 2, nome: 'AGX' }] });
 const txt = c._probitTextoDoEstudo('Lab', { codigo: 'EST-1' });
 ok(/^=EST-1 · 72 HAT \(ppm\)\n\*AGX\n0 20 1\n0,5 20 9\n2 10 9$/.test(txt), 'formato PoloPlus: dose, testados, mortos (somando repetições)');
+c.bioensaioDados = () => ({ metodo: 'potter', serie: null, leituras: [{ rotulo: '96 HAT', parcelas: [
+  { tratId: 'T1', n: 0, N: 10 }, { tratId: 'T2', n: 3, N: 10 }, { tratId: 'T3', n: 8, N: 10 }, { tratId: 'T4', n: 10, N: 10 }, { tratId: 'T5', n: 4, N: 10 }] }],
+  tratamentos: [{ id: 'T1', testemunha: true, nome: 'Testemunha' }, { id: 'T2', dose: 1, nome: 'AGX' }, { id: 'T3', dose: 10, nome: 'AGX' },
+    { id: 'T4', dose: 50, nome: 'Padrão' }, { id: 'T5', dose: 100, nome: 'Produto B' }] });
+const mix = c._probitTextoDoEstudo('Lab', { codigo: 'EST-2', doseModo: 'ppm' });
+ok(mix === '=EST-2 · 96 HAT (ppm)\n*AGX\n0 10 0\n1 10 3\n10 10 8', 'produto de dose única não entra na curva de outro produto');
 
 console.log('\n#62 cartão de laboratório');
 const ig = fs.readFileSync('integracoes.js', 'utf8');

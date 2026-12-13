@@ -244,3 +244,12 @@ html body .edit-panel>.edit-title,html body .edit-panel .edit-head .edit-title{f
 
 /* Cartão de resultado imediato: o título usava verde-escuro fixo e sumia no tema escuro */
 .bio-fast-top{color:var(--text)!important}
+
+/* Gráficos do estudo (ranking e curva) no tema escuro: o SVG tinha texto e grade em cores fixas de tema claro */
+html:not(.light) svg.ag-chart text[fill="#26312b"]{fill:#e6ebe8}
+html:not(.light) svg.ag-chart text[fill="#8a948e"]{fill:#9aa59f}
+html:not(.light) svg.ag-chart line[stroke="#eef2ee"]{stroke:rgba(255,255,255,.08)}
+html:not(.light) svg.ag-chart line[stroke="#c9d4cc"],html:not(.light) svg.ag-chart line[stroke="#cdd6cf"],html:not(.light) svg.ag-chart line[stroke="#9aa8a0"]{stroke:rgba(255,255,255,.3)}
+html:not(.light) svg.ag-chart path[stroke="#222"]{stroke:#e6ebe8}
+html:not(.light) svg.ag-chart circle[fill="#222"]{fill:#e6ebe8}
+html:not(.light) .ag-chart-test{background:#e6ebe8!important}
