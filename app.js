@@ -10292,7 +10292,8 @@ function _labStudy(){
 function _labStudies(){
   var out=[]; try{ ensureLocais(); }catch(e){}
   Object.keys(data||{}).forEach(function(qid){
-    if(qid==='__config'||!isQuadraLab(qid)) return;
+    /* Nematologia é fila de amostras: não há calda nem dose para preparar. */
+    if(qid==='__config'||!isQuadraLab(qid)||quadraLabTipo(qid)==='Nematologia') return;
     ((data[qid]&&data[qid].estudos)||[]).forEach(function(s){
       out.push({qid:qid, sid:s.id, label:quadraNome(qid)+' · '+(s.codigo||s.nome||s.id)+' ('+(((s.tratamentos)||[]).length)+'t)'});
     });
@@ -10358,6 +10359,8 @@ function _labRenderShell(){
      outra coisa: preparo de tanque, não tem a ver com os tratamentos deste estudo. */
   var _modo=(s&&s.doseModo==='ppm')?'ppm':'campo';
   if(_labTab!=='ia') _labTab=_modo;
+  /* placa: o produto vai no meio de cultura, não num pote */
+  var _labVolRot=(s&&s.tipoEstudo==='Fungo in vitro')?'Volume de meio (mL)':'Volume do pote (mL)';
   var renderKey=(_labSel?_labSel.qid+'|'+_labSel.sid:'avulso')+'|'+_labTab;
   var T=[[_modo, _modo==='ppm'?'Receita do ensaio (ppm)':'Receita do ensaio (dose de campo)'],
          ['ia','Ajuste de i.a.']];
@@ -10369,14 +10372,14 @@ function _labRenderShell(){
   if(_labTab==='campo'){
     campos='<div class="calclab-src">A dose e a vazão vêm do cadastro do estudo.</div>'+
       '<div class="calc-grid">'+
-      '<div class="calc-f"><span class="calc-lab">Volume do pote (mL)</span><input id="labVol" class="calc-inp" inputmode="decimal" value="'+esc(String(d.vol))+'" oninput="_labCompute()"></div>'+
+      '<div class="calc-f"><span class="calc-lab">'+_labVolRot+'</span><input id="labVol" class="calc-inp" inputmode="decimal" value="'+esc(String(d.vol))+'" oninput="_labCompute()"></div>'+
       '<div class="calc-f"><span class="calc-lab">Vazão padrão (L/ha)</span><input id="labVazao" class="calc-inp" inputmode="decimal" value="'+esc(String(_labVazaoDefault()))+'" oninput="_labCompute()"></div>'+
       '<div class="calc-f"><span class="calc-lab">Densidade (g/mL)</span><input id="labDens" class="calc-inp" inputmode="decimal" placeholder="1,00" value="'+esc(d.dens)+'" oninput="_labCompute()"></div>'+
       '</div>';
   } else if(_labTab==='ppm'){
     campos='<div class="calclab-src">A dose de cada tratamento é a concentração alvo, em mg/L (ppm) de ingrediente ativo.</div>'+
       '<div class="calc-grid">'+
-      '<div class="calc-f"><span class="calc-lab">Volume do pote (mL)</span><input id="labPpmVol" class="calc-inp" inputmode="decimal" value="'+esc(String(d.vol))+'" oninput="_labCompute()"></div>'+
+      '<div class="calc-f"><span class="calc-lab">'+_labVolRot+'</span><input id="labPpmVol" class="calc-inp" inputmode="decimal" value="'+esc(String(d.vol))+'" oninput="_labCompute()"></div>'+
       '<div class="calc-f full"><span class="calc-lab">Fonte do produto</span>'+_labFonteSel('labPpmFonte',d.fonte)+'</div>'+
       '<div class="calc-f"><span class="calc-lab">Valor da fonte</span><input id="labPpmValor" class="calc-inp" inputmode="decimal" placeholder="340" value="'+esc(d.valor)+'" oninput="_labCompute()"></div>'+
       '<div class="calc-f"><span class="calc-lab">Pureza do reagente puro (%)</span><input id="labPpmPureza" class="calc-inp" inputmode="decimal" placeholder="100" value="'+esc(d.pureza)+'" oninput="_labCompute()"></div>'+
@@ -18714,7 +18717,7 @@ function saveStudyV2(){
     if(_numBR(old.numFrascos,1) !== s.numFrascos) changes.push('Frascos/preparo: ' + _numBR(old.numFrascos,1) + ' -> ' + s.numFrascos);
     if(_numBR(old.capacidadeFrasco,0) !== s.capacidadeFrasco) changes.push('Capacidade do frasco (L): ' + _numBR(old.capacidadeFrasco,0) + ' -> ' + s.capacidadeFrasco);
     /* preparo no laboratório entra na mesma trilha de auditoria BPL */
-    if(_numBR(old.labVolumeMl,50) !== s.labVolumeMl) changes.push('Volume do pote (mL): ' + _numBR(old.labVolumeMl,50) + ' -> ' + s.labVolumeMl);
+    if(_numBR(old.labVolumeMl,50) !== s.labVolumeMl) changes.push((s.tipoEstudo==='Fungo in vitro'?'Volume de meio (mL): ':'Volume do pote (mL): ') + _numBR(old.labVolumeMl,50) + ' -> ' + s.labVolumeMl);
     if(JSON.stringify(old.arena||{}) !== JSON.stringify(s.arena||{})) changes.push('Unidade experimental (arena): ' + (arenaResumoTexto(old)||'—') + ' -> ' + (arenaResumoTexto(s)||'—'));
     if(JSON.stringify(old.bioensaio||{}) !== JSON.stringify(s.bioensaio||{})){
       var _bioAntes='—', _bioDepois='—';
