@@ -195,7 +195,7 @@ function _unNome(v,tipo){
     var rodape=s.finalizado
       ? 'Finalizado em '+dataHoraBR(s.finalizadoEm)+(s.finalizadoPor?' por '+e(s.finalizadoPor):'')
       : e(s.local)+' · '+(s.ambiente==='laboratorio'?'Laboratório':'Campo')+' · '+s.resultados.length+(s.resultados.length===1?' resultado':' resultados');
-    return bot('estudo','<b>'+e(s.codigo)+'</b><span>'+e(s.cultura||'Cultura não informada')+' · '+e(s.alvo||'Alvo não informado')+'</span>'+selo(s)+
+    return bot('estudo','<b>'+e(s.codigo)+'</b><span>'+e(s.ambiente==='laboratorio'?(['Laboratório'+(s.labTipo?' · '+s.labTipo:''),s.alvo].filter(Boolean).join(' · ')):(s.cultura||'Cultura não informada')+' · '+(s.alvo||'Alvo não informado'))+'</span>'+selo(s)+
       '<small>'+rodape+'</small>','data-key="'+e(s.key)+'"','card');
   }
   /* Nenhuma destas acoes escreve daqui: cada uma chama a mesma funcao do
@@ -521,7 +521,7 @@ function _unNome(v,tipo){
        função e não deixa pista de por quê nem do que fazer. */
     return bot('voltar','‹ Resultados')+
       '<p class="con-empty">Ficha reduzida, sem gráficos: o dossiê completo deste estudo não carregou neste aparelho. Nada foi perdido. '+
-      'Feche o app e abra de novo <b>com conexão</b>.</p>'+'<div class="con-titulo"><div><h2>'+e(s.codigo)+'</h2><p>'+e(s.cultura||'Cultura não informada')+' · '+e(s.alvo||'Alvo não informado')+' · '+e(s.local)+' · '+e(s.quadra)+'</p></div>'+bot('original','Abrir estudo','data-key="'+e(s.key)+'"')+'</div><p class="con-note">'+e(s.desenho)+' · '+e(s.metodo)+' · '+(s.finalizado?'Finalizado':'Em execução')+'</p>'+tabela(C.resultados([s],{}))+
+      'Feche o app e abra de novo <b>com conexão</b>.</p>'+'<div class="con-titulo"><div><h2>'+e(s.codigo)+'</h2><p>'+e(s.ambiente==='laboratorio'?(['Laboratório'+(s.labTipo?' · '+s.labTipo:''),s.alvo].filter(Boolean).join(' · ')):(s.cultura||'Cultura não informada')+' · '+(s.alvo||'Alvo não informado'))+' · '+e(s.local)+' · '+e(s.quadra)+'</p></div>'+bot('original','Abrir estudo','data-key="'+e(s.key)+'"')+'</div><p class="con-note">'+e(s.desenho)+' · '+e(s.metodo)+' · '+(s.finalizado?'Finalizado':'Em execução')+'</p>'+tabela(C.resultados([s],{}))+
       contextoHtml(s)+integracoesHtml(s)+custosHtml(s);
   }
   function pintar(){

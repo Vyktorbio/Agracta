@@ -11826,6 +11826,12 @@ function _bioChip(txt, cor){
   var c={ok:['#e8f5ec','#1f6f43'],alerta:['#fff6e0','#8a6d18'],erro:['#fdeaea','#a33']}[cor||'ok'];
   return '<span style="display:inline-block;margin:0 5px 4px 0;padding:2px 7px;border-radius:999px;font-size:10.5px;background:'+c[0]+';color:'+c[1]+'">'+txt+'</span>';
 }
+/* Mais de um produto no ensaio: a dose sozinha ("10") não diz de quem é. */
+function _bioDoseCel(trats, t){
+  var nomes={}; (trats||[]).forEach(function(x){ if(x&&x.nome&&!x.testemunha) nomes[x.nome]=1; });
+  var multi=Object.keys(nomes).length>1;
+  return esc(t.doseTexto||'')+(multi&&t.nome&&!t.testemunha?' <small style="color:var(--gp-text-3,#8a948e)">'+esc(t.nome)+'</small>':'');
+}
 function _bioPainelPotter(qid, sid, study, ds, R, refs){
   var H='', test=ds.testemunha, trats=ds.tratamentos;
   if(R.deposito && R.deposito.mgCm2!=null){
@@ -11849,7 +11855,7 @@ function _bioPainelPotter(qid, sid, study, ds, R, refs){
   if(R.prot.categoria==='inimigo') H+='<th>IOBC<br><small style="font-weight:400">'+esc(R.final?R.final.rotulo:'')+'</small></th>';
   H+='</tr></thead><tbody>';
   trats.forEach(function(t){
-    H+='<tr'+(t.id===test?' style="font-weight:700"':'')+'><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+esc(t.doseTexto||'')+'</td>';
+    H+='<tr'+(t.id===test?' style="font-weight:700"':'')+'><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+_bioDoseCel(trats,t)+'</td>';
     R.leituras.forEach(function(L){
       var l=L.linhas.filter(function(x){ return x.tratId===t.id; })[0]||{};
       var inval=(L.validade.estado==='invalido');
@@ -11925,7 +11931,7 @@ function _bioPainelPlaca(qid, sid, study, ds, R, refs){
     H+='<div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>Dose</th><th>Ø médio (mm)</th><th>Crescimento (mm)</th><th>Inibição</th><th>IVCM</th><th>Taxa radial</th></tr></thead><tbody>';
     trats.forEach(function(t){
       var l=F.linhas.filter(function(x){ return x.tratId===t.id; })[0]||{}, pt=R.porTratamento[t.id]||{};
-      H+='<tr'+(t.id===test?' style="font-weight:700"':'')+'><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+esc(t.doseTexto||'')+'</td>'+
+      H+='<tr'+(t.id===test?' style="font-weight:700"':'')+'><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+_bioDoseCel(trats,t)+'</td>'+
         '<td>'+_bioBR(l.diametro,1)+(l.dpDiametro!=null?' <small style="color:var(--gp-text-2,#7a877f)">± '+_bioBR(l.dpDiametro,1)+'</small>':'')+'</td>'+
         '<td>'+_bioBR(l.crescimento,1)+'</td><td>'+(t.id===test?'—':(l.inibicao==null?'—':_bioBR(l.inibicao,1)+'%'))+'</td>'+
         '<td>'+_bioBR(pt.ivcm,2)+'</td><td>'+(pt.taxa?_bioBR(pt.taxa.mmDia,2)+' mm/dia':'—')+'</td></tr>';
@@ -16604,7 +16610,7 @@ function openStudyDetail(qid,sid){
        (_closeReview.ok?'<span>Aplicações, avaliações e notas estão completas.</span>'
                        :(_closePend.length?('<span class="pend-cab">'+_closePend.length+' pendência'+(_closePend.length===1?'':'s')+' — toque para ir ao registro</span>'+pendListaHtml(qid,sid,_closePend))
                                           :('<ul>'+_closeReview.issues.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>')))+
-       (_closeReview.notes.length?'<small>'+esc(_closeReview.notes.join(' · '))+'</small>':'')+'</div>'+
+       (_closeReview.notes.length?'<small>'+_notasFinalizacao(qid,study,_closeReview,true).map(esc).join('<br>')+'</small>':'')+'</div>'+
        '<div style="font-size:11px;color:var(--gp-text-3,#9a8);line-height:1.55;margin:9px 0 8px">Ao finalizar, você assina com a senha e o estudo fica <b>somente para leitura</b>.</div>'+
        (_papelPode('finalizar')
          ? '<button class="btn-sm" onclick="finalizarEstudo(\''+qid+'\',\''+sid+'\')">Finalizar estudo</button>'
@@ -17982,10 +17988,25 @@ function removeTrat(idx){
   /* Apagar tratamento com dado de campo lançado é destrutivo e irreversível —
      não pode acontecer por toque errado num "×" ao lado do nome. */
   var perde=removido?_notasDoTrat(workingStudy, removido):0;
+  /* Avaliação assinada com nota deste tratamento: apagar aqui mudaria o
+     conteúdo assinado sem motivo registrado (a assinatura deixaria de conferir
+     em silêncio). O caminho é reabrir a avaliação, que pede o motivo. */
+  if(perde>0){
+    var _ass=[];
+    (workingStudy.avaliacoes||[]).slice().sort(function(a,b){ return String(a.data||'').localeCompare(String(b.data||'')); }).forEach(function(a,i){
+      if(!(a&&a.carimbo&&a.carimbo.rubrica)) return;
+      if(_notasDoTrat({avaliacoes:[a]}, removido)>0) _ass.push('AV '+(i+1)+(a.data?' ('+isoToBR(a.data)+')':''));
+    });
+    if(_ass.length){
+      alert('O tratamento '+removido+' tem notas em '+_nP(_ass.length,'avaliação assinada','avaliações assinadas')+': '+_ass.join(', ')+'.\n\n'+
+            'Apagar o tratamento mudaria o que foi assinado. Reabra '+(_ass.length===1?'essa avaliação':'essas avaliações')+' (pede o motivo), apague as notas dele e assine de novo. Nada foi alterado.');
+      return;
+    }
+  }
   if(perde>0){
     var nome=(alvo.produto||removido||'').toString();
     if(!confirm('O tratamento '+removido+(nome&&nome!==removido?(' ('+nome+')'):'')+
-                ' tem '+perde+' nota'+(perde===1?'':'s')+' de campo lançada'+(perde===1?'':'s')+'.\n\n'+
+                ' tem '+perde+' nota'+(perde===1?'':'s')+' lançada'+(perde===1?'':'s')+'.\n\n'+
                 'Apagar o tratamento APAGA essas notas. Não há como desfazer.\n\nApagar mesmo assim?')) return;
   }
   workingStudy.tratamentos.splice(idx,1);
@@ -18531,6 +18552,25 @@ function saveStudyV2(){
   var s=workingStudy;
 
   if(!s.codigo){alert("O código do estudo é obrigatório.");return;}
+
+  /* Menos repetições com dado lançado nas que saem: as notas ficavam guardadas
+     mas fora de toda conta, sem aviso. Assinadas, não pode; senão, pergunta. */
+  var _nRep=parseInt(s.numRepeticoes,10)||0, _forasRep=0, _forasAss=[];
+  if(_nRep>0) (s.avaliacoes||[]).slice().sort(function(a,b){ return String(a.data||'').localeCompare(String(b.data||'')); }).forEach(function(a,i){
+    var nAv=0;
+    Object.keys((a&&a.notas)||{}).forEach(function(k){
+      var m=/R(\d+)$/.exec(k); if(!m || parseInt(m[1],10)<=_nRep) return;
+      var linha=a.notas[k]||{}; for(var v in linha){ if(linha[v]!=null && String(linha[v]).trim()!==''){ nAv++; break; } }
+    });
+    _forasRep+=nAv;
+    if(nAv && a.carimbo && a.carimbo.rubrica) _forasAss.push('AV '+(i+1)+(a.data?' ('+isoToBR(a.data)+')':''));
+  });
+  if(_forasAss.length){
+    alert('Com '+_nRep+' '+_nP(_nRep,'repetição','repetições')+', saem da conta notas de '+_nP(_forasAss.length,'avaliação assinada','avaliações assinadas')+': '+_forasAss.join(', ')+'.\n\n'+
+          'Para reduzir, reabra '+(_forasAss.length===1?'essa avaliação':'essas avaliações')+' (pede o motivo) e apague as notas '+'acima da repetição '+_nRep+'. Nada foi salvo.');
+    return;
+  }
+  if(_forasRep && !confirm('Com '+_nRep+' '+_nP(_nRep,'repetição','repetições')+', '+_forasRep+' '+_nP(_forasRep,'parcela lançada fica','parcelas lançadas ficam')+' fora de todas as contas.\n\nSalvar assim mesmo?')) return;
 
   /* Capacidade acima do que cabe no equipamento do método: quase sempre a unidade
      trocada. Pergunta antes de gravar; a Calc só avisava depois. */
@@ -21493,9 +21533,12 @@ function _momentoRotulo(av){
 function studyChartsHtml(study,qid){
   /* Bancada (Potter): leitura com a testemunha acima do limite não ranqueia —
      a tabela do bioensaio já risca essa eficácia. */
-  var _invAv={};
+  var _invAv={}, _placaVar=null;
   if(qid){ try{ if(isQuadraLab(qid)){ var _ds=bioensaioDados(study,qid);
-    if(_ds&&_ds.metodo==='potter'&&!_ds.vazio) BioensaioCore.resumo(_ds).leituras.forEach(function(L){ if(L.validade&&L.validade.estado==='invalido') _invAv[L.avId+'|'+_ds.variavel]=1; }); } }catch(e){} }
+    if(_ds&&_ds.metodo==='potter'&&!_ds.vazio) BioensaioCore.resumo(_ds).leituras.forEach(function(L){ if(L.validade&&L.validade.estado==='invalido') _invAv[L.avId+'|'+_ds.variavel]=1; });
+    /* Placa: o painel do ensaio já ranqueia pela inibição (crescimento sem o
+       disco). Um segundo ranking do diâmetro dava outro número para a mesma coisa. */
+    if(_ds&&_ds.metodo==='placa') _placaVar=_ds.variavel; } }catch(e){} }
   var avsR=study.avaliacoes.slice().filter(function(a){return a.data&&a.variaveis&&a.variaveis.length;}).sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
   if(!avsR.length) return '';
   var vars={}; avsR.forEach(function(a){ (a.variaveis||[]).forEach(function(v){ vars[v]=1; }); });
@@ -21511,8 +21554,11 @@ function studyChartsHtml(study,qid){
         bars.push({label:t.id, nome:(_dc||t.produto||''), cor:_chartPal(ti), val:_avEficacia(study,lastAv,v,t.id,tm,mv,_metR)}); });
       /* Do melhor para o pior. É a leitura que o bioensaio pede primeiro, e a
          ordem de cadastro não a responde. Sem valor vai para o fim. */
-      bars.sort(function(a,b){ return (b.val==null?-1e9:b.val)-(a.val==null?-1e9:a.val); });
-      if(bars.length && _invAv[lastAv.id+'|'+v]) H+='<div class="res-title">'+esc(v)+' — ranking em '+esc(_momentoRotulo(lastAv))+'</div><div class="e-hint" style="margin:0 0 6px">Sem ranking: a testemunha passou do limite e a leitura precisa ser repetida.</div>';
+      /* "Diferença sobre a testemunha" com menor = melhor: o melhor é o mais negativo. */
+      var _asc=(_metR.metodo==='ganho' && !_mai);
+      bars.sort(function(a,b){ if(a.val==null) return 1; if(b.val==null) return -1; return _asc?(a.val-b.val):(b.val-a.val); });
+      if(_placaVar && v===_placaVar){}
+      else if(bars.length && _invAv[lastAv.id+'|'+v]) H+='<div class="res-title">'+esc(v)+' — ranking em '+esc(_momentoRotulo(lastAv))+'</div><div class="e-hint" style="margin:0 0 6px">Sem ranking: a testemunha passou do limite e a leitura precisa ser repetida.</div>';
       else if(bars.length && _metR.metodo!=='previa' && _metR.metodo!=='nenhum') H+='<div class="res-title">'+esc(v)+' · '+(_metR.metodo==='ganho'?'diferença sobre a testemunha (%)':_metR.metodo==='ht'?'eficácia de Henderson & Tilton':(_mai?(_avTipo(lastAv,v)==='numero'?'ganho sobre a testemunha':'eficácia de Abbott'):'% de controle'))+
         ' — ranking em '+esc(_momentoRotulo(lastAv))+'</div>'+_barsSvg(bars,_metR.metodo==='ganho');
     }
@@ -21785,6 +21831,23 @@ function _studyFinalizationReview(qid,s){
    resumo agrupado: "44 parcelas sem avaliação (8 DAT, 9 DAT, 10 DAT)" e
    "25 análises não calculadas — consumo foliar, consumo de isca…". Só muda o
    que se LÊ antes da senha: revisão e estatística assinadas continuam iguais. */
+/* As notas da revisão de fechamento, agrupadas: uma linha por estado da
+   estatística (com as variáveis sem repetir) e as demais como estão. A lista
+   crua tinha uma linha por avaliação × variável — 40 itens num estudo comum. */
+function _notasFinalizacao(qid,s,review,naTela){
+  var av={pendencias:[]}; try{ av=_bioestatSnapshotAvancado(qid,s); }catch(e){}
+  var nEst=Math.min((av.pendencias||[]).length, review.notes.length);
+  var porEstado={pendente:{n:0,vars:[]},erro:{n:0,vars:[]}};
+  (av.pendencias||[]).slice(0,nEst).forEach(function(p){
+    var e=porEstado[p.estado==='erro'?'erro':'pendente'], k=String(p.jobKey||''), v=k.indexOf('|')>=0?k.slice(k.indexOf('|')+1):k;
+    e.n++; if(!e.vars.some(function(x){ return x.toLowerCase()===v.toLowerCase(); })) e.vars.push(v);
+  });
+  var atRes=[];
+  if(porEstado.pendente.n) atRes.push(porEstado.pendente.n+' '+_nP(porEstado.pendente.n,'análise estatística não calculada','análises estatísticas não calculadas')+' — '+porEstado.pendente.vars.join(', ')+
+    (naTela?'. Calcule em Análise estatística, acima.':'. Para calcular antes de fechar: Cancelar → Estatística → Iniciar cálculos estatísticos.'));
+  if(porEstado.erro.n) atRes.push(porEstado.erro.n+' '+_nP(porEstado.erro.n,'análise','análises')+' com erro de cálculo — '+porEstado.erro.vars.join(', '));
+  return atRes.concat(review.notes.slice(nEst));
+}
 function _resumoFinalizacao(qid,s,prev,review){
   var cab='Serão congelados '+prev.itens.length+' '+_nP(prev.itens.length,'resultado','resultados')+' de estatística'+
           (prev.semAnalise.length?(' — '+prev.semAnalise.length+' '+_nP(prev.semAnalise.length,'avaliação','avaliações')+' ficam sem análise por falta de dado'):'')+'.\n\n';
@@ -21802,20 +21865,7 @@ function _resumoFinalizacao(qid,s,prev,review){
   var pendRes=grupos.length?grupos.map(function(g){
     return g.rot.length>1 ? (g.texto+' ('+g.rot.join(', ')+')') : (g.texto+(g.detalhe?(' ('+g.detalhe+')'):''));
   }):review.issues.slice();
-  /* Estatística: uma linha por estado, variáveis sem repetir. As notas de
-     estatística são as primeiras de review.notes, na ordem de avancado.pendencias. */
-  var av={pendencias:[]}; try{ av=_bioestatSnapshotAvancado(qid,s); }catch(e){}
-  var nEst=Math.min((av.pendencias||[]).length, review.notes.length);
-  var porEstado={pendente:{n:0,vars:[]},erro:{n:0,vars:[]}};
-  (av.pendencias||[]).slice(0,nEst).forEach(function(p){
-    var e=porEstado[p.estado==='erro'?'erro':'pendente'], k=String(p.jobKey||''), v=k.indexOf('|')>=0?k.slice(k.indexOf('|')+1):k;
-    e.n++; if(!e.vars.some(function(x){ return x.toLowerCase()===v.toLowerCase(); })) e.vars.push(v);
-  });
-  var atRes=[];
-  if(porEstado.pendente.n) atRes.push(porEstado.pendente.n+' '+_nP(porEstado.pendente.n,'análise estatística não calculada','análises estatísticas não calculadas')+' — '+porEstado.pendente.vars.join(', ')+
-    '. Para calcular antes de fechar: Cancelar → Estatística → Iniciar cálculos estatísticos.');
-  if(porEstado.erro.n) atRes.push(porEstado.erro.n+' '+_nP(porEstado.erro.n,'análise','análises')+' com erro de cálculo — '+porEstado.erro.vars.join(', '));
-  atRes=atRes.concat(review.notes.slice(nEst));
+  var atRes=_notasFinalizacao(qid,s,review,false);
   var resumo=cab+(pendRes.length?('PENDÊNCIAS:\n• '+pendRes.join('\n• ')+'\n\n'):'Checklist operacional completo.\n\n')+
              (atRes.length?('ATENÇÃO:\n• '+atRes.join('\n• ')+'\n\n'):'')+pe;
   return {resumo:resumo, detalhes:completo};
@@ -22020,10 +22070,13 @@ function registrarDesvio(qid,sid){
   if(_bloqueadoPorFinalizacao(qid,sid)) return;
   _formulario({titulo:'Registrar desvio', sub:'O que saiu do protocolo na execução. O protocolo continua valendo; o desvio fica registrado com data, autor e impacto.', ok:'Registrar desvio',
     campos:[{id:'desc', rotulo:'O que saiu do protocolo', tipo:'textarea', obrigatorio:true, dica:'Ex.: 2ª aplicação feita no dia 16 e não no 14, por chuva.'},
-            {id:'quando', rotulo:'Quando aconteceu', tipo:'date', valor:todayISO(), dica:'Em branco se não souber.'},
+            {id:'quando', rotulo:'Quando aconteceu', tipo:'date', valor:todayISO(), dica:'Apague a data se não souber.'},
             {id:'imp', rotulo:'Impacto no estudo', tipo:'textarea', dica:'Em branco = não avaliado. Ex.: nenhum sobre a eficácia — intervalo ficou dentro da janela do alvo.'}]},
     function(v){
       if(v.quando && v.quando>todayISO()) return 'A data do desvio ainda não chegou.';
+      var _norm=function(x){ return String(x||'').trim().replace(/\s+/g,' ').toLowerCase(); };
+      var _ja=((_estudoDe(qid,sid)||{}).desvios||[]).some(function(d){ return _norm(d.descricao)===_norm(v.desc) && String(d.data||'')===String(v.quando||''); });
+      if(_ja) return 'Este desvio já está registrado com a mesma data.';
       return _registrarDesvioGravar(qid,sid,v.desc,v.quando,v.imp);
     });
 }
@@ -23405,9 +23458,10 @@ function _hojeGuiaParcela(e){
     if(!pend.length) return null;
     var nome=String(P.nomeParcela(pend[0].info)||'').replace(/^parcela /,'');
     var comecou=!!(e.ev.progresso && e.ev.progresso.started), n=pend.length;
+    var un=(typeof _ueNome==='function')?_ueNome(st,e.qid):'parcela', fem=(un!=='pote');
     return {parcela:pend[0].key, faltam:n,
-            texto:(comecou?((n>1?'Faltam ':'Falta ')+n+' parcela'+(n>1?'s':'')):(n+' parcela'+(n>1?'s':'')+' para avaliar'))+
-                  (nome?((comecou?' — a próxima é a ':' — começa pela ')+nome):'')+'.'};
+            texto:(comecou?((n>1?'Faltam ':'Falta ')+n+' '+un+(n>1?'s':'')):(n+' '+un+(n>1?'s':'')+' para avaliar'))+
+                  (nome?((comecou?(fem?' — a próxima é a ':' — o próximo é o '):(fem?' — começa pela ':' — começa pelo '))+nome):'')+'.'};
   }catch(err){ return null; }
 }
 
@@ -23442,7 +23496,9 @@ function renderTodayCard(e){
   h+=_btn;
   h+='</div>';
   h+='<div class="today-card-body" onclick="goToStudy(\''+_q+'\',\''+_sid+'\')">';
-  h+='<div class="today-card-quadra">'+esc(quadraNome(e.qid))+' · '+esc(studyCultura(e.study,q)||"—")+'</div>';
+  /* Laboratório não tem cultura: a "Soja" que aparecia ali vinha do padrão. */
+  var _hjLab=false; try{ _hjLab=isQuadraLab(e.qid); }catch(_e){}
+  h+='<div class="today-card-quadra">'+esc(quadraNome(e.qid))+(_hjLab?'':' · '+esc(studyCultura(e.study,q)||"—"))+'</div>';
   h+='<div class="today-card-estudo">'+esc(e.study.codigo||"(sem código)")+'</div>';
   h+='<div class="today-card-evt">'+esc(typeName)+'</div>';
   if(e.ev.progresso){var pr=e.ev.progresso;h+='<div class="today-card-evt">'+(pr.total?pr.filled+' de '+pr.total+' valores completos':'Definir as variáveis da avaliação')+'</div>';}
