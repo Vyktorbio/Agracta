@@ -109,7 +109,7 @@
           linha('agRowGirar', IC.bussola, 'Girar o mapa',
                 'Abre a régua de giro no rodapé', 'agRotBar(true)')+
           linha('agRowMasc', IC.contraste, 'Opacidade da máscara',
-                'Quanta tinta o app põe por cima do satélite', 'agMascBar(true)')+
+                'Cor por cima do satélite', 'agMascBar(true)')+
           linha('agRowHa', IC.quadrado, 'Quadrado de 1 hectare',
                 'Referência de 100 × 100 m no centro', 'agAcao(\'toggleHaRef\')')+
           linha('agRowEditar', IC.lapis, 'Editar quadras',
@@ -122,28 +122,28 @@
           linha('agRowNdvi', IC.folha, 'Índices de vegetação',
                 'Sentinel-2 · abre na data mais recente', 'agLigarIndices()', true)+
           linha('agRowZonas', IC.camadas, 'Colorir quadras por valor',
-                'Zonamento a partir do índice ativo', 'agZonas()', true)+
+                'Pelo índice ligado no mapa', 'agZonas()', true)+
           linha('agRowLandsat', IC.termometro, 'Temperatura da superfície',
                 'Landsat 8 e 9 · °C, grade de 30 m', 'agSateliteAbrir(\'landsat\')', true)+
           linha('agRowSmap', IC.gota, 'Umidade do solo',
                 'SMAP · mapa regional de 9 km', 'agSateliteAbrir(\'smap\')', true)+
           linha('agRowFirms', IC.chama, 'Focos de calor',
-                'NASA FIRMS · três satélites VIIRS · distância às quadras', 'agSateliteAbrir(\'firms\')', true)+
+                'Detectados por satélite, com a distância às quadras', 'agSateliteAbrir(\'firms\')', true)+
           linha('agRowSolo', IC.solo, 'Mapa de solos',
                 'Levantamento pedológico da Embrapa', 'agAcao(\'toggleSoloLayer\')', true)+
           linha('agRowSoloRec', IC.quadrado, 'Recortar pelas quadras',
-                'Opcional · começa desligado e mostra solo só nos polígonos', 'agSoloRecorte()', true)+
+                'Mostra o solo só dentro das quadras', 'agSoloRecorte()', true)+
         '</div>'+
         '<div class="ag-sec">'+
           '<div class="ag-sec-t">Campo</div>'+
           linha('agRowNota', IC.pino, 'Registrar observação', 'Nota de campo georreferenciada', 'agAcao(\'toggleScoutingMode\')')+
           linha('agRowMedir', IC.regua, 'Medir área', 'No mapa ou caminhando com o GPS', 'agAcao(\'toggleMeasure\')')+
-          linha('agRowGps', IC.gps, 'Minha localização', 'Bolinha azul no mapa · toque de novo para apagar', 'agGps()', true)+
+          linha('agRowGps', IC.gps, 'Minha localização', 'Toque de novo para esconder', 'agGps()', true)+
         '</div>'+
         '<div class="ag-sec">'+
           '<div class="ag-sec-t">Consultar</div>'+
           linha('agRowClima', IC.clima, 'Clima do local', 'Estação Ecowitt · atualiza a cada 5 min', 'agAcao(\'toggleClima\')')+
-          linha('agRowCroqui', IC.croqui, 'Croqui das quadras', 'Folha vetorial para o relatório', 'agAcao(\'openCroqui\')')+
+          linha('agRowCroqui', IC.croqui, 'Croqui das quadras', 'Desenho das quadras para o relatório', 'agAcao(\'openCroqui\')')+
         '</div>'+
       '</div>';
     document.body.appendChild(d);
@@ -318,7 +318,7 @@
     if(!box) return;
     if(!_datas.length){
       box.innerHTML = '<div style="font:550 11px var(--ag-font,system-ui);color:var(--gp-text-3,#7f9085);padding:8px 2px">'+
-        'Sem lista de datas — os ajustes têm um campo para digitar uma.</div>';
+        'Datas indisponíveis. Digite uma data nos ajustes.</div>';
       return;
     }
     box.innerHTML = _datas.slice(0,24).map(function(d, i){
@@ -437,7 +437,7 @@
           ndviStatus('Sem conexão com a internet no momento.', 'err');
         else
           /* sem resposta não prova servidor dormindo: pode ser a rede caindo */
-          ndviStatus('Não consegui falar com o servidor de imagens. Sem internet, tente quando houver sinal; com sinal, ele pode estar acordando — tente de novo em ~1 min.', 'err');
+          ndviStatus('Servidor de imagens sem resposta. Tente de novo em 1 minuto.', 'err');
       });
   }
 
@@ -899,7 +899,7 @@
       '</div><details class="ag-sec ag-menu-details"><summary>Cópias e recuperação</summary>'+
         linha(I.baixar, 'Salvar cópia', 'Arquivo com os dados do Agracta', 'agMenuAcao(\'exportData\')')+
         linha(I.subir, 'Importar arquivo', 'Restaura de um backup .json', 'agImportar()')+
-        linha(I.caixa, 'Backups (restaurar)', 'Pontos de restauração guardados', 'agMenuAcao(\'openBackups\')')+
+        linha(I.caixa, 'Cópias de segurança', 'Voltar a um ponto anterior', 'agMenuAcao(\'openBackups\')')+
         linha(I.nuvem, 'Histórico da nuvem', 'Versões sincronizadas', 'agMenuAcao(\'openCloudHistory\')')+
         linha(I.recarregar, 'Recuperação de avaliações', 'Resgata lançamentos perdidos', 'agMenuAcao(\'openAvalRecovery\')')+
         /* As duas existiam só no menu antigo (app.js), que esta gaveta substituiu:

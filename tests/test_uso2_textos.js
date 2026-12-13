@@ -84,7 +84,7 @@ const vbr=new Function(app.match(/function _vBR\(v\)\{[^\n]+/)[0]+';return _vBR;
 ok(vbr('5.7')==='5,7'&&vbr('10')==='10'&&vbr('—')==='—','média das subamostras com vírgula');
 /* Prompts e mensagens (#22–#24, #44–#46) */
 const mr=new Function('navigator',app.match(/function _msgRede\(err, oque\)\{[\s\S]*?\n\}/)[0]+';return _msgRede;')({onLine:true});
-ok(/^Não consegui falar com o servidor — mapa de solo\./.test(mr(new TypeError('Failed to fetch'),'mapa de solo')),'"Failed to fetch" vira frase');
+ok(/^Servidor sem resposta — mapa de solo\./.test(mr(new TypeError('Failed to fetch'),'mapa de solo')),'"Failed to fetch" vira frase');
 ok(/^function _formulario\(o, onOk\)/m.test(app)&&/^function _registrarDesvioGravar\(/m.test(app),'desvio por formulário, não prompt()');
 ok(!/[^.\w]prompt\(/.test(app.match(/function seEscadaAbrir\(\)\{[\s\S]*?\n\}/)[0].replace(/\/\*[\s\S]*?\*\//g,'')),'escada de doses sem prompt()');
 const pa=fs.readFileSync(__dirname+'/../protocolo-avaliacoes.js','utf8');

@@ -183,7 +183,7 @@ function _unNome(v,tipo){
     if(!linhas.length)return vazio('Nenhum resultado lançado para esta seleção.');
     return '<div class="con-scroll"><table><caption>Resultados por estudo, avaliação e tratamento</caption><thead><tr><th>Estudo / tratamento</th><th>Produto e dose</th><th>Avaliação</th><th>n</th><th>Média</th><th>DP</th><th>Controle / eficácia</th></tr></thead><tbody>'+linhas.map(function(r){
       return '<tr><td>'+bot('estudo',e(r.codigo),'data-key="'+e(r.estudo)+'"','link')+'<small>'+e(r.tratamento)+' · '+e(r.local)+'</small></td><td>'+e(r.produto)+'<small>'+e(r.dose)+' · '+e(r.metodo)+'</small></td><td>'+e(r.variavel)+'<small>'+dataBR(r.data)+(r.eficacia==='previa'?' · Prévia (antes da 1ª aplicação)':r.momento?' · '+e(r.momento):' · momento não declarado')+'</small></td><td>'+n(r.n)+'</td><td>'+n(r.media,2)+(r.unidade?' '+e(r.unidade):'')+'</td><td>'+n(r.dp,2)+'</td><td>'+(r.testemunha?'Testemunha':r.controle==null?'—':n(r.controle,1)+'%')+'</td></tr>';
-    }).join('')+'</tbody></table></div><p class="con-note">n = unidades com valor registrado. DP = desvio-padrão dessas unidades, não intervalo de confiança. Faixas e subamostras exigem conferir o delineamento. O controle usa a testemunha marcada ou a referência selecionada no estudo; resultados de estudos distintos não são combinados.</p>';
+    }).join('')+'</tbody></table></div><p class="con-note">n = unidades com valor. DP = desvio-padrão. O controle é calculado contra a testemunha de cada estudo.</p>';
   }
   function dataHoraBR(x){var d=new Date(x);return x&&Number.isFinite(d.getTime())?d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'data não registrada';}
   function selo(s){
@@ -453,7 +453,7 @@ function _unNome(v,tipo){
           return bot('estado',e(p[1])+' <b>'+conta(p[0])+'</b>','data-estado="'+p[0]+'" aria-pressed="'+(view.estadoEstudo===p[0])+'"',view.estadoEstudo===p[0]?'ativo':'');
         }).join('')+'</div>'+
         grade+
-        '<p class="con-note">Progresso conta avaliação LANÇADA, não cadastrada. Atrasada é avaliação com data no passado e nenhuma nota — o calendário contra o registro, não opinião. Finalizar congela a estatística; reabrir exige motivo; um estudo finalizado só sai depois de reaberto. As três ações pedem senha e ficam na trilha de auditoria.</p>'+
+        '<p class="con-note">O progresso conta avaliações lançadas. Atrasada é a avaliação com data passada e sem nota.</p>'+
       '</div>'+
       '<aside class="con-lado">'+resumoGeral(todos)+proximasAvaliacoes(todos)+atividadeRecente(todos)+'</aside>'+
       '</div>';
@@ -483,7 +483,7 @@ function _unNome(v,tipo){
     if(s.ambiente==='campo'){
       var solo=s.solo||{},a=C.soloNoInicio(solo.analises,s.inicio),cart=solo.cartografico||{},r=a&&a.resultados||{};
       h+='<h3>Solo e histórico da área</h3>'+(a?'<p>Laudo de '+dataBR(a.data)+' · '+e(a.laboratorio||'Laboratório não informado')+' · '+e(a.profundidade==null?'Não informada':a.profundidade)+' cm</p><div class="con-fatos">'+Object.keys(r).map(function(k){return '<span><b>'+e((lista(w.SOLO_ANALISE_CAMPOS).find(function(c){return c.k===k;})||{}).rot||k)+'</b> '+n(C.numero(r[k]))+' '+e((lista(w.SOLO_ANALISE_CAMPOS).find(function(c){return c.k===k;})||{}).un||'')+'</span>';}).join('')+'</div>':vazio('Sem análise de solo datada até o início deste estudo.'))+
-        (cart.classe?'<p>Classe cartográfica: '+e(cart.classe)+'</p>':'')+'<p class="con-note">A análise de solo é da área e da profundidade coletada. O mapa pedológico não substitui o laudo nem mede diferenças entre parcelas.</p>';
+        (cart.classe?'<p>Classe cartográfica: '+e(cart.classe)+'</p>':'')+'<p class="con-note">A análise vale para a área e a profundidade coletadas.</p>';
       var anteriores=acervo.estudos.filter(function(x){return x.qid===s.qid&&x.key!==s.key&&x.inicio&&s.inicio&&x.inicio<=s.inicio;});
       if(anteriores.length)h+='<h4>Estudos anteriores na mesma área</h4>'+listaEstudos(anteriores);
     }
@@ -491,7 +491,7 @@ function _unNome(v,tipo){
   }
   var campos=[['projeto','Projeto / linha de pesquisa'],['cliente','Patrocinador do estudo'],['materialBiologico','População, espécie ou isolado'],['origemBiologica','Origem do material biológico'],['loteBiologico','Lote / geração / passagem'],['metodoLaboratorio','Método de laboratório']];
   function integracoesHtml(s){
-    var es=C.estado(s.integracoes),h='<h3>Ligação entre laboratório e campo</h3><p>Use o mesmo projeto nos estudos que pertencem à mesma investigação. Produto e alvo já ligam o histórico automaticamente.</p><form id="conCampos" class="con-form">';
+    var es=C.estado(s.integracoes),h='<h3>Ligação entre laboratório e campo</h3><p>Estudos da mesma investigação usam o mesmo projeto.</p><form id="conCampos" class="con-form">';
     campos.forEach(function(p){h+='<label>'+p[1]+'<input name="'+p[0]+'" value="'+e(es.campos[p[0]]||'')+'"'+(s.finalizado?' disabled':'')+'></label>';});
     h+='</form>'+(s.finalizado?'<p class="con-note">Estudo finalizado: o contexto registrado está em leitura.</p>':bot('salvarCampos','Salvar contexto','data-key="'+e(s.key)+'"'));
     var outros=es.campos.projeto?C.selecionar(acervo,{projeto:es.campos.projeto}).filter(function(x){return x.key!==s.key;}):[];
@@ -506,7 +506,7 @@ function _unNome(v,tipo){
       });
     }
     if(c.linhas.length)h+='<div class="con-scroll"><table><thead><tr><th>Origem</th><th>Quantidade</th><th>Preço unitário</th><th>Total</th><th>Ação</th></tr></thead><tbody>'+c.linhas.map(function(r){return '<tr><td>'+e(r.descricao)+'<small>'+e(r.categoria)+(r.origem?' · '+e(r.origem):'')+(r.lote?' · lote '+e(r.lote):'')+(r.tratamento?' · '+e(r.tratamento):'')+'</small></td><td>'+n(r.quantidade)+' '+e(r.unidade||'')+'</td><td>'+dinheiro(r.preco)+'</td><td>'+dinheiro(r.valor)+'</td><td>'+(s.finalizado?'':r.origem?bot('preco','Informar preço','data-key="'+e(s.key)+'" data-consumo="'+e(r.id)+'"'):bot('estornar','Estornar','data-key="'+e(s.key)+'" data-evento="'+e(r.id)+'"'))+'</td></tr>';}).join('')+'</tbody></table></div>';
-    h+='<p class="con-note">Produtos usam as quantidades efetivamente baixadas dos lotes. Preço ausente não é custo zero. Horas de equipe e equipamento são lançadas separadamente; estimativas não alteram o estoque.</p>';
+    h+='<p class="con-note">Custo pelas quantidades baixadas dos lotes. Sem preço, o custo fica em aberto.</p>';
     if(!s.finalizado)h+='<details><summary>Adicionar horas ou despesa</summary><form id="conCusto" class="con-form"><label>Categoria<select name="categoria"><option>Equipe</option><option>Equipamento</option><option>Serviço</option><option>Outro</option></select></label><label>Descrição<input name="descricao" required maxlength="200"></label><label>Quantidade<input name="quantidade" inputmode="decimal" value="1" required></label><label>Unidade<input name="unidade" placeholder="hora, análise, diária…" required></label><label>Valor por unidade (R$)<input name="valorUnitario" inputmode="decimal" required></label><label>Data<input type="date" name="data" required value="'+e(typeof w.todayISO==='function'?w.todayISO():'')+'"></label></form>'+bot('salvarCusto','Registrar custo','data-key="'+e(s.key)+'"')+'</details>';
     return h;
   }

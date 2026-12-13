@@ -7,6 +7,10 @@ O QUE MUDOU
 - Estudo: eficacia de Abbott, analise estatistica, triagem forense, protocolo, desvio, finalizar e trilha formal com uma frase cada.
 - Laboratorio: arenas, validade da testemunha, crescimento micelial e classes sem citacoes.
 - Ficha da quadra: "pacote de tabelas ... fora do repositorio" virou "Nenhuma tabela de recomendacao carregada"; BBCH semanal em uma frase.
+- O app inteiro numa voz so: mensagens impessoais ("Nao foi possivel ler a planilha", "GPS indisponivel") no lugar de "Nao consegui...".
+- Avisos que explicavam o bastidor viraram uma frase: locais, copias de seguranca (nome unico no menu e na tela), historico da nuvem, recuperacao de avaliacoes, armazenamento, integridade, camadas de satelite (Landsat, SMAP, focos de calor), ferramentas do mapa, ficha da quadra, aplicacao, calculadora de laboratorio, croqui, dossie e Resultados.
+- Saiu "o app aponta, quem decide e voce" e frases parecidas; o ranking diz "sem teste estatistico" em vez de "extremo pelo sentido declarado".
+- Alertas longos encurtados: cota do servidor e apagar cadastro de pessoa.
 
 VERIFICADO
 - Telas usadas no navegador e textos longos levantados de novo; tests/test_textos_enxutos.js, suite completa.

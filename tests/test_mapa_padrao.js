@@ -25,9 +25,9 @@ ck(src.indexOf('try{ autoLocateOnOpen(); }catch(e){}')>=0,
    uma linha foi acrescentada dentro do if, sem que o comportamento mudasse. */
 var _gps = src.slice(src.indexOf('function locateMe('));
 _gps = _gps.slice(0, _gps.indexOf('\nfunction '));
-var _alertas = _gps.split('Não consegui o GPS.').length - 1;
+var _alertas = _gps.split('GPS indisponível.').length - 1;
 ck(_alertas > 0, 'locateMe ainda avisa quando o GPS falha a pedido');
-ck(/if\(!automatic\)\s*\{?[^}]*alert\('Não consegui o GPS\./.test(_gps),
+ck(/if\(!automatic\)\s*\{?[^}]*alert\('GPS indisponível\./.test(_gps),
   'falha do GPS automático mantém o Local sem alerta intrusivo');
 
 console.log('\n'+(f?f+' FALHA(S)':p+' verificações, nenhuma falha.'));

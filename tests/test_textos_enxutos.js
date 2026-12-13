@@ -19,6 +19,11 @@ ok(!/\(Finney, 1971\)|Wheeler et al|Edgington et al\., 1971\)\. S/.test(ea),'dic
 for(const t of ['margin:3px 0 0">Mortalidade = mortos','Kaplan &amp; Meier, 1958','Grover &amp; Moore','fora do repositório','Os cálculos estatísticos iniciam por este botão','Finalizar pede senha e assinatura eletrônica (SHA-256)','Desvio é quando a EXECUÇÃO','como no PoloPlus"'])
   ok(app.indexOf(t)<0,'app.js sem "'+t+'"');
 ok(!/passam a aparecer aqui/.test(tf),'trilha formal vazia em uma frase');
+/* o app inteiro: voz impessoal e sem explicação de bastidor */
+const todos=fs.readdirSync('.').filter(x=>/\.js$/.test(x)).map(x=>semComent(fs.readFileSync(x,'utf8'))).join('\n');
+ok(!/[Nn]ão consegui /.test(todos),'nenhuma mensagem em primeira pessoa ("Não consegui…")');
+for(const t of ['quem decide é você','vence o mapa','e não o mapa','caixa-preta','Quanta tinta','qualquer lugar do mundo','NAQUELE horário','vira a receita do pote','Progresso conta avaliação LANÇADA','Preço ausente não é custo zero','não comprovam fraude','confere com o próprio código SHA-256','Produto L4','Detecções VIIRS','Open-Meteo precisa','Backups (restaurar)'])
+  ok(todos.indexOf(t)<0,'app sem "'+t+'"');
 /* laudos mantêm as referências */
 ok(/EDGINGTON, L\. V\./.test(app)||/Edgington et al\., 1971/.test(app),'laudo continua citando as referências');
 console.log('\n'+n+' verificações ok');
