@@ -66,7 +66,7 @@ function resposta(corpo,o){ o=o||{};
   sw.rede(null); const off=await sw.navegar('/');
   ck(off&&off.corpo==='APP','sem rede, a navegação abre o app guardado');
 
-  for(const pagina of ['prancha','croqui','cliente','galeria-local','relatorio-local','probit']){
+  for(const pagina of ['prancha','croqui','galeria-local','relatorio-local','probit']){
     const caminho='/'+pagina+'.html';
     sw.rede(resposta(pagina)); await sw.navegar(caminho+'?estudo=1');
     for(const opcoes of [{redirected:true},{status:404},{type:'cors'}]){

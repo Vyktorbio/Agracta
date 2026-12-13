@@ -140,39 +140,7 @@
     if(s.ambiente==='laboratorio'&&!estado(s.integracoes).campos.materialBiologico)r.push('Material biológico não identificado');
     return r;
   }
-  function textoSeguro(v,max){return texto(v).slice(0,max||500);}
-  function climaPublico(c){
-    if(!c)return null;
-    var x={};['fonte','data','hora'].forEach(function(k){if(c[k]!=null)x[k]=textoSeguro(c[k],100);});
-    ['temp','ur','vento','chuva','vpd','defasagem_s'].forEach(function(k){var n=numero(c[k]);if(n!==null)x[k]=n;});
-    x.histor=c.histor===true;x.instante=c.instante===true;
-    return x;
-  }
-  function posPublico(p){
-    if(!p)return null;
-    var x={};['horas','chuvaMm','primeiraChuvaHoras','coberturaPct'].forEach(function(k){x[k]=numero(p[k]);});
-    x.completa=p.completa===true;x.horaConhecida=p.horaConhecida===true;x.fonte=textoSeguro(p.fonte,100);return x;
-  }
-  function relatorioCliente(s){
-    // Projeção por lista permitida. Nunca JSON do estudo, custos, usuários,
-    // notas internas, documentos de outros clientes ou coordenadas da fazenda.
-    var linhas=resultados([s],{}).map(function(r){
-      var x={};['avaliacao','tratamento','produto','dose','variavel','unidade','momento','data','hora','metodo'].forEach(function(k){x[k]=textoSeguro(r[k]);});
-      ['n','media','dp','controle'].forEach(function(k){x[k]=numero(r[k]);});
-      x.testemunha=r.testemunha===true;if(r.eficacia==='previa'||r.eficacia==='ganho')x.eficacia=r.eficacia;return x;
-    });
-    return {
-      schema:1,codigo:textoSeguro(s.codigo),cultura:textoSeguro(s.cultura),alvo:textoSeguro(s.alvo),
-      ambiente:textoSeguro(s.ambiente),local:textoSeguro(s.local),inicio:textoSeguro(s.inicio),desenho:textoSeguro(s.desenho),
-      finalizado:s.finalizado===true,
-      tratamentos:lista(s.tratamentos).map(function(t){return {id:textoSeguro(t.id),produto:textoSeguro(t.produto),dose:textoSeguro(t.dose),metodo:textoSeguro(t.metodo),testemunha:t.testemunha===true};}),
-      resultados:linhas,
-      ambienteEventos:ambiente(s).map(function(a){return {tipo:a.tipo,data:textoSeguro(a.data),hora:textoSeguro(a.hora),momento:textoSeguro(a.momento),clima:climaPublico(a.clima),pos:posPublico(a.pos)};}),
-      pendencias:pendencias(s),atualizadoEm:textoSeguro(s.atualizadoEm),
-      nota:'Resultados descritivos por avaliação e tratamento. DP indica a dispersão das unidades registradas; não é intervalo de confiança. Estudos distintos não foram combinados.'
-    };
-  }
-  var API={VERSION:'1.0.0',lista:lista,texto:texto,normal:normal,numero:numero,chave:chave,resumo:resumo,merge:merge,estado:estado,custo:custo,agruparCustos:agruparCustos,construir:construir,selecionar:selecionar,resultados:resultados,ambiente:ambiente,soloNoInicio:soloNoInicio,pendencias:pendencias,relatorioCliente:relatorioCliente};
+  var API={VERSION:'1.0.0',lista:lista,texto:texto,normal:normal,numero:numero,chave:chave,resumo:resumo,merge:merge,estado:estado,custo:custo,agruparCustos:agruparCustos,construir:construir,selecionar:selecionar,resultados:resultados,ambiente:ambiente,soloNoInicio:soloNoInicio,pendencias:pendencias};
   if(typeof module!=='undefined'&&module.exports)module.exports=API;
   if(root)root.ConhecimentoCore=API;
 })(typeof window!=='undefined'?window:null);

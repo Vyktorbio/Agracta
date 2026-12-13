@@ -527,18 +527,6 @@ function _unNome(v,tipo){
   }
   function pintar(){
     var ov=document.getElementById('conhecimentoOvl');if(!ov||ov.hidden)return;
-    /* PATROCINADORES TÊM TELA PRÓPRIA. A consulta do patrocinador (quem de fora
-       vê quais resultados) é administração de acesso, não leitura de resultado:
-       a porta mora no Menu › Administração, ao lado do Painel Admin, e a tela
-       abre aqui sem as abas do Conhecimento. "Patrocinador" é o termo da BPL
-       para quem encomenda o estudo; a chave interna continua 'clientes'. */
-    if(view.aba==='clientes'){
-      var corpo=w.agClientesHtml?w.agClientesHtml(acervo):null;
-      ov.setAttribute('aria-label','Patrocinadores');
-      ov.innerHTML='<section class="con-shell"><header class="con-head"><div><p>AGRACTA · ADMINISTRAÇÃO</p><h1>Patrocinadores</h1></div>'+bot('fechar','Fechar ×')+'</header><p id="conhecimentoAviso" role="status" aria-live="polite"></p><main>'+
-        (corpo===null?vazio('A tela dos patrocinadores não carregou neste aparelho. Abra o Agracta de novo com conexão.'):corpo||vazio('Só o administrador gerencia o que os patrocinadores consultam.'))+'</main></section>';
-      return;
-    }
     ov.setAttribute('aria-label','Análise de resultados');
     var abas=[['produtos','Produtos e ativos'],['alvos','Alvos'],['projetos','Projetos'],['estudos','Estudos'],['fontes','Fontes']];
     /* Abas de outros módulos (ex.: conhecimento-canonico.js) entram aqui sem que
@@ -598,7 +586,6 @@ function _unNome(v,tipo){
       adicionar(key,[{tipo:'preco',chave:consumo.id,valor:pr,unidade:consumo.unidade}]);return;
     }
     if(a==='estornar'){if(w.confirm('Estornar este custo? O registro original permanecerá no histórico.'))adicionar(key,[{tipo:'estorno',alvo:b.dataset.evento}]);return;}
-    if(a.indexOf('cliente')===0&&w.agClientesAcao)return w.agClientesAcao(a,b,acervo);
     if(a.indexOf('fonte')===0&&w.agFontesAcao)return w.agFontesAcao(a,b);
     var dono=lista(w.agConhecimentoAbas).find(function(x){return x&&x.acao&&a.indexOf(x.id)===0;});if(dono)return dono.acao(a,b);
   }
@@ -625,6 +612,5 @@ function _unNome(v,tipo){
       if(!xs.length)return;var first=xs[0],last=xs[xs.length-1];if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus();}else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}}
   });
   w.abrirConhecimento=abrir;
-  w.abrirPatrocinadores=function(){abrir({aba:'clientes'});};
   w.agConhecimento={construir:construir,projetar:projetar,pintar:pintar,adicionar:adicionar,esc:e,numero:n,dinheiro:dinheiro,msg:msg,bot:bot};
 })(window);

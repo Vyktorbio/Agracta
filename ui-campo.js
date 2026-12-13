@@ -917,9 +917,6 @@
       '</details>'+
       (adm ? '<details class="ag-sec ag-menu-details"><summary>Administração</summary>'+
         linha(I.engrenagem, 'Painel Admin', 'Técnicos, horários e acessos', 'agMenuAcao(\'openAdminPanel\')')+
-        /* Morava como aba "Clientes" do Conhecimento. É acesso de quem é de fora
-           (o patrocinador, como diz a BPL), então fica ao lado do acesso da equipe. */
-        linha(I.pessoas, 'Patrocinadores', 'Que resultados cada patrocinador consulta', 'agMenuAcao(\'abrirPatrocinadores\')')+
         linha(I.escudo, 'Conformidade &amp; ISMS', 'Registro de segurança da informação', 'agMenuAcao(\'openComplianceISMS\')')+
       '</details>' : '')+
       '<div class="ag-sec">'+

@@ -1,3 +1,17 @@
+AGRACTA — SEM PORTAL DO PATROCINADOR; HETEROGENEIDADE COMO O POLOPLUS (CANDIDATA)     13/12/2026
+
+O QUE MUDOU
+- Portal do patrocinador retirado, a pedido. Sairam a pagina de consulta de fora (cliente.html), a tela Menu > Administracao > Patrocinadores, a publicacao automatica dos resultados para o portal e as regras do banco que davam acesso a quem e de fora (a colecao clientPortals agora nega tudo). O campo "Patrocinador do estudo" na ficha continua: e dado do estudo.
+- Analise do estudo (dose-resposta): os limites passam a ser alargados pela heterogeneidade sempre que qui-quadrado/GL passa de 1, como o PoloPlus e a tela probit do laboratorio. Antes so quando o qui-quadrado era significativo (p < 0,05). Com os mesmos dados, as duas telas agora dao os mesmos limites. Resultados guardados sao refeitos (motor agracta-25).
+
+PARA FAZER FORA DO APP
+- Publicar as regras: firebase deploy --only firestore:rules (ou o fluxo "Regras do banco — publicar" do CI). Ate la, quem ja tinha o link do portal ainda le os resultados publicados.
+- Se quiser, apagar a colecao clientPortals no console do Firebase (os dados antigos ficam la, mas sem acesso).
+
+VERIFICADO
+- Probit e logit: os dois motores conferidos lado a lado nos 30 conjuntos de dados; limites iguais.
+- tests/test_sem_portal.js, tests/motor_doseresposta.py atualizado, suite completa.
+
 AGRACTA — PROBIT E LOGIT CONFERIDOS (CANDIDATA)     13/12/2026
 
 O QUE FOI CONFERIDO
