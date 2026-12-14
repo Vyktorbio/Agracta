@@ -1,7 +1,7 @@
 (function(w,d,n){
   'use strict';
   if(!n.serviceWorker) return;
-  var swUrl='sw.js?v=466', reg=null, waiting=null, reloadAfterActivate=false, hadController=!!n.serviceWorker.controller, panel=null;
+  var swUrl='sw.js?v=467', reg=null, waiting=null, reloadAfterActivate=false, hadController=!!n.serviceWorker.controller, panel=null;
   function closePanel(){ if(panel&&panel.parentNode) panel.parentNode.removeChild(panel); panel=null; }
   function show(message, actions){
     if(!panel){
@@ -34,13 +34,45 @@
       {label:'Depois',run:closePanel}
     ]);
   }
+  /* O "ativar" vai para o worker que está em espera AGORA, não para o que
+     estava quando o aviso apareceu: se outro terminou de baixar nesse
+     meio-tempo, o antigo foi descartado e a mensagem se perdia, deixando o
+     aviso "Aplicando atualização…" parado para sempre. Recarrega quando o
+     worker fica ativo (além do controllerchange) e, passado o prazo sem
+     resposta, devolve os botões em vez de ficar esperando. */
+  var PRAZO_ATIVAR_MS=10000, prazoAtivar=null;
+  function reloadOnce(){
+    if(!reloadAfterActivate) return;
+    reloadAfterActivate=false;
+    if(prazoAtivar){clearTimeout(prazoAtivar);prazoAtivar=null;}
+    w.location.reload();
+  }
+  function stuck(){
+    prazoAtivar=null;
+    if(!reloadAfterActivate) return;
+    reloadAfterActivate=false;
+    show('A atualização está demorando para aplicar. Recarregue a página para usar a versão nova.',[
+      {label:'Recarregar',primary:true,run:function(){w.location.reload();}},
+      {label:'Tentar novamente',run:applyWaiting}
+    ]);
+  }
   function applyWaiting(){
-    var worker=waiting||(reg&&reg.waiting);
-    if(!worker){ checkNow(); return; }
+    var worker=(reg&&reg.waiting)||waiting;
+    if(!worker||worker.state==='redundant'){ checkNow(); return; }
     waiting=worker; reloadAfterActivate=true;
     show('Aplicando atualização… Aguarde alguns segundos.',[]);
+    worker.addEventListener('statechange',function(){
+      if(worker.state==='activated') reloadOnce();
+      else if(worker.state==='redundant'&&reloadAfterActivate){
+        reloadAfterActivate=false;
+        if(prazoAtivar){clearTimeout(prazoAtivar);prazoAtivar=null;}
+        checkNow();
+      }
+    });
+    if(prazoAtivar) clearTimeout(prazoAtivar);
+    prazoAtivar=setTimeout(stuck,PRAZO_ATIVAR_MS);
     try{ worker.postMessage({type:'AGR_ACTIVATE_UPDATE'}); }
-    catch(e){ reloadAfterActivate=false; failed(); }
+    catch(e){ reloadAfterActivate=false; if(prazoAtivar){clearTimeout(prazoAtivar);prazoAtivar=null;} failed(); }
   }
   function observe(r){
     reg=r;
@@ -73,7 +105,7 @@
     checkNow();
   };
   n.serviceWorker.addEventListener('controllerchange',function(){
-    if(reloadAfterActivate){reloadAfterActivate=false;w.location.reload();return;}
+    if(reloadAfterActivate){reloadOnce();return;}
     if(!hadController){hadController=true;return;}
     if(reg&&reg.waiting)ready(reg);
   });
