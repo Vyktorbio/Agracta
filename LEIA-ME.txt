@@ -1,3 +1,15 @@
+AGRACTA — DRONE X COSTAL NAO E DUPLICATA, POTES DISTINTOS, AGENDA (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Conferencia do desenho: "Os tratamentos T2, T3 tem exatamente a mesma receita e dose" aparecia para o mesmo produto aplicado por drone e por costal. Metodo de aplicacao e volume de calda agora contam: so e duplicata quando tudo e igual.
+- Ranking de % de controle na pagina do estudo: com drone e costal no mesmo estudo, o rotulo diz o metodo ("T3 · 0,5 L/ha · costal CO2", "T2 · 0,5 L/ha · drone").
+- Bancada: potes com a mesma dose de produtos diferentes (Metaldeido 10 kg/ha e Fosfato ferrico 10 kg/ha) saiam iguais ("10 kg/ha"). Agora o nome do produto vem na frente.
+- Agenda: o "© Google" do mapa aparecia no canto da agenda, ao lado da barra de baixo.
+- Versao 456.
+
+VERIFICADO
+- No navegador: pagina do estudo de campo (drone + costal) sem o aviso falso e com o metodo no ranking; avaliacao de bancada aberta pela agenda com os potes distintos; agenda sem o credito do mapa. Suite completa.
+
 AGRACTA — PREPARO EM QUADROS, MISTURA COM PARENTESES, MAPA (CANDIDATA)     14/12/2026
 
 O QUE MUDOU
