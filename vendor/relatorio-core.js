@@ -80,7 +80,12 @@ function inicioReal(st){const ds=A(st.aplicacoes).map(a=>txt(a&&a.data)).filter(
 function pTxt(p){const n=typeof p==='number'?p:number(p);if(n==null)return '';return n<0.001?'<0,001':brNum(n,3);}
 function estatLegivel(st,an){
  const out=[],jobs=A(an&&an.jobs),res=(an&&an.results)||{},usados={};
- const fonte=f=>({F1:'Tratamento',bloco:'Bloco',Residual:'Resíduo'}[f]||f);
+ /* Quadrado latino (linha, coluna) e parcela subdividida (erro a, erro b; F1 e
+    F2 com os nomes que o estudo deu aos dois fatores). */
+ const fs=st&&st.desenho==='subdividida'?(st.fatoresSub||{}):null,nA=fs&&txt(fs.a)||'Parcela principal',nB=fs&&txt(fs.b)||'Subparcela';
+ const fonte=f=>(fs?{F1:nA,F2:nB,'F1:F2':nA+' × '+nB,bloco:'Bloco','Erro a':'Erro a (bloco × '+nA+')','Erro b':'Erro b'}:{})[f]
+   ||({F1:'Tratamento',bloco:'Bloco',linha:'Linha',coluna:'Coluna',Residual:'Resíduo'}[f]||f);
+ const cvTxt=a=>a.cv_a_percent!=null&&a.cv_b_percent!=null?'a: '+brNum(a.cv_a_percent,1)+' · b: '+brNum(a.cv_b_percent,1):(a.cv_percent==null?'—':brNum(a.cv_percent,1));
  const comAnova=jobs.filter(j=>{const r=res[j.jobKey];return r&&r.ok&&r.analise&&A(r.analise.tabela_anova).length;});
  if(comAnova.length){
   comAnova.forEach(j=>usados[j.jobKey]=1);
@@ -88,7 +93,7 @@ function estatLegivel(st,an){
    rows:[].concat(...comAnova.map(j=>A(res[j.jobKey].analise.tabela_anova).map(l=>[jobRotulo(st,j),fonte(l.fonte),txt(l.gl),brNum(l.sq,4),brNum(l.qm,4),l.F==null?'':brNum(l.F,2),l.p==null?'':pTxt(l.p)])))});
   out.push({title:'Pressupostos e transformação',headers:['Avaliação','Análise','Transformação','CV (%)','Normalidade dos resíduos','Homogeneidade'],
    rows:comAnova.map(j=>{const a=res[j.jobKey].analise,nm=a.normalidade||{},h=a.homogeneidade||{};
-    return [jobRotulo(st,j),txt(a.tipo_analise),txt(a.transformacao)||'Nenhuma',a.cv_percent==null?'—':brNum(a.cv_percent,1),
+    return [jobRotulo(st,j),txt(a.tipo_analise),txt(a.transformacao)||'Nenhuma',cvTxt(a),
      nm.teste?nm.teste+' p='+pTxt(nm.p):'—',h.teste?h.teste+' p='+pTxt(h.p):'—'];})});
   const linhas=[];comAnova.forEach(j=>{const cm=res[j.jobKey].comparacao_medias||{},tk=cm.tukey||{},sk=cm.scott_knott||{},base=tk.medias_exibicao?tk:sk;
    const ids=A(base.ordem).length?A(base.ordem):Object.keys(base.medias_exibicao||{});
@@ -96,7 +101,8 @@ function estatLegivel(st,an){
   /* Tukey é o padrão; a coluna de Scott-Knott só entra quando algum resultado
      a tem (escolhido na análise, ou estudo calculado antes da 4.7.2). */
   const comSK=linhas.some(l=>l[4]!=='');
-  if(linhas.length)out.push({title:'Médias e agrupamentos',text:'Médias na escala original. Letras iguais na mesma avaliação não diferem (α = 0,05); o teste roda na escala da análise.',headers:['Avaliação','Tratamento','Média','Tukey'].concat(comSK?['Scott-Knott']:[]),rows:comSK?linhas:linhas.map(l=>l.slice(0,4))});
+  const notaSub=comAnova.map(j=>((res[j.jobKey].comparacao_medias||{}).subdividida||{}).nota).find(Boolean);
+  if(linhas.length)out.push({title:'Médias e agrupamentos',text:'Médias na escala original. Letras iguais na mesma avaliação não diferem (α = 0,05); o teste roda na escala da análise.'+(notaSub?' Parcelas subdivididas: '+notaSub:''),headers:['Avaliação','Tratamento','Média','Tukey'].concat(comSK?['Scott-Knott']:[]),rows:comSK?linhas:linhas.map(l=>l.slice(0,4))});
  }
  const probit=jobs.filter(j=>{const r=res[j.jobKey];return r&&r.ok&&r.analise&&A(r.analise.doses_letais).length;});
  if(probit.length){probit.forEach(j=>usados[j.jobKey]=1);
