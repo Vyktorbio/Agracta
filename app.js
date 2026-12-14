@@ -4690,6 +4690,7 @@ function _agAbrirQuadro(){
   if(o){ o.classList.add("open"); o.classList.add("ag-quadro"); }
   if(p) p.classList.add("open");
   renderAgenda();
+  if(window.agNavegacao)window.agNavegacao(o,1,closeToday,true);
   try{ if(o) o.scrollTop=0; }catch(e){}
 }
 /* O cabeçalho das três abas: título, data, fechar e as abas. */
@@ -23303,6 +23304,7 @@ function openToday(){
   o.classList.remove("ag-quadro");
   renderToday();
   o.classList.add("open");
+  if(window.agNavegacao)window.agNavegacao(o,1,closeToday,true);
   try{ o.scrollTop=0; }catch(e){}
 }
 
@@ -23609,7 +23611,9 @@ function quickRegisterAvaliacao(qid,sid,tipoSugerido,avid,parcela){
 /* ============ BUSCA ============ */
 
 function openSearch(){
-  document.getElementById("searchOvl").classList.add("open");
+  var host=document.getElementById("searchOvl");
+  host.classList.add("open");
+  if(window.agNavegacao)window.agNavegacao(host,-1,closeSearch,true);
   setTimeout(function(){
     var inp=document.getElementById("searchInput");
     if(inp)inp.focus();
@@ -23814,6 +23818,17 @@ function injectTopbarButtons(){
   auxiliares.id='ec-tools';
   auxiliares.appendChild(btnBusca);
   tbr.parentNode.appendChild(auxiliares);
+  var clima=document.createElement('button');
+  clima.id='ec-weather';
+  clima.className='btn-sm';
+  clima.innerHTML=ic('weather',18)+'<span class="tb-nav-label">Clima</span>';
+  clima.onclick=function(){if(typeof abrirClimaPagina==='function')abrirClimaPagina();else toggleClima();};
+  tbr.appendChild(clima);
+  var paisagem=document.createElement('div');
+  paisagem.className='ec-scene';
+  paisagem.setAttribute('aria-hidden','true');
+  paisagem.innerHTML='<span class="ec-image" style="--x:0%;--y:100%"></span>';
+  tbr.appendChild(paisagem);
   tbr.appendChild(catalogo);
   tbr.appendChild(btnConhec);
 }

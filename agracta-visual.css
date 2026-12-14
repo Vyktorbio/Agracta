@@ -436,7 +436,8 @@ html body .con-acoes .con-mais[open]>.con-btn{position:absolute!important;right:
 html body .top-bar-right #btnAgenda{order:1!important}
 html body .top-bar-right #ec-launch{order:2!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 html body .top-bar-right #agResultados{order:3!important}
-html body .top-bar-right #agMenuBtn{order:4!important}
+html body .top-bar-right #agMenuBtn{order:5!important}
+html body .top-bar-right #ec-weather{order:4!important;display:none!important}
 #ec-tools{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;gap:4px;pointer-events:auto;background:#073d31;border-radius:17px;padding:2px}
 html body #ec-tools button.btn-sm{position:relative;display:flex!important;align-items:center;justify-content:center;width:42px!important;height:42px!important;color:white!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
 #ec-tools .tb-nav-label,html body #ec-tools button::before{display:none!important}
@@ -454,12 +455,12 @@ html.light #estudosCampo{--paper:#f5f7f8;--tile:#fff;--edge:#dae2e3;--tone:#1020
 #estudosCampo button:focus-visible{outline:3px solid #259bd1;outline-offset:-3px}
 #estudosCampo .ic{flex:none;color:inherit}
 #estudosCampo :is(h1,h2,h3,p){margin:0;color:inherit;line-height:1.3}
-#estudosCampo nav{position:sticky;top:0;flex:0 0 clamp(170px,15vw,238px);background:#10191c;padding:26px 14px 0;display:flex;flex-direction:column;color:#fff;gap:6px;overflow:auto}
-#estudosCampo nav strong{font-size:25px;display:flex;align-items:center;gap:9px;letter-spacing:-1px;margin:0 0 24px 8px}
-#estudosCampo nav img{width:33px}
-#estudosCampo nav button{border-radius:9px;padding:0 15px;gap:15px;font-weight:550;min-height:46px}
-#estudosCampo nav button:hover{background:#ffffff16}
-#estudosCampo nav [aria-current]{background:#096441}
+:is(#estudosCampo,.ag-drawer,.con-overlay,.today-overlay,.search-overlay) .ec-navigation{position:sticky;top:0;flex:0 0 clamp(170px,15vw,238px);background:#10191c;padding:26px 14px 0;display:flex;flex-direction:column;color:#fff;gap:6px;overflow:auto}
+:is(#estudosCampo,.ag-drawer,.con-overlay,.today-overlay,.search-overlay) .ec-navigation strong{font-size:25px;display:flex;align-items:center;gap:9px;letter-spacing:-1px;margin:0 0 24px 8px}
+:is(#estudosCampo,.ag-drawer,.con-overlay,.today-overlay,.search-overlay) .ec-navigation img{width:33px}
+:is(#estudosCampo,.ag-drawer,.con-overlay,.today-overlay,.search-overlay) .ec-navigation button{border-radius:9px;padding:0 15px;gap:15px;font-weight:550;min-height:46px}
+:is(#estudosCampo,.ag-drawer,.con-overlay,.today-overlay,.search-overlay) .ec-navigation button:hover{background:#ffffff16}
+:is(#estudosCampo,.ag-drawer,.con-overlay,.today-overlay,.search-overlay) .ec-navigation [aria-current]{background:#096441}
 .ec-scene,.ec-cover{isolation:isolate;overflow:hidden;position:relative;display:block}
 .ec-scene{margin:auto -14px 0;height:37vh;flex-shrink:0;mask-image:linear-gradient(transparent,black 62%)}
 .ec-image{position:absolute;inset:0;z-index:-1;background:url(culturas.webp) var(--x) var(--y)/300% 300%}
@@ -519,7 +520,7 @@ html.light #estudosCampo{--paper:#f5f7f8;--tile:#fff;--edge:#dae2e3;--tone:#1020
 @media(max-width:940px){
   .ec-body{flex-direction:column;padding:18px 16px calc(110px + env(safe-area-inset-bottom))}
   #ec-side{width:100%}
-  #estudosCampo nav{position:fixed;inset:auto 8px calc(8px + env(safe-area-inset-bottom));height:64px;flex-direction:row;z-index:1;gap:0;padding:4px;border-radius:20px;background:#073d31;box-shadow:0 4px 12px #0003}
+  #estudosCampo .ec-navigation{position:fixed;inset:auto 8px calc(8px + env(safe-area-inset-bottom));height:64px;flex-direction:row;z-index:1;gap:0;padding:4px;border-radius:20px;background:#073d31;box-shadow:0 4px 12px #0003}
   #estudosCampo nav :is(strong,.ec-scene,[data-nav="4"]){display:none}
   #estudosCampo nav button{flex:1;flex-direction:column;justify-content:center;padding:0;gap:4px;font-size:clamp(10px,2.9vw,12px);border-radius:16px}
   #estudosCampo nav [aria-current]{background:#ffd332;color:#182917}
@@ -646,6 +647,7 @@ html body #paModal{background:var(--gp-s1)!important;color:var(--gp-text)!import
   #paModal .pa-actions button{padding:9px;font-size:13px}
 }
 
+.top-bar-right .ec-scene{display:none}
 /* Mapa: preserva a área de desenho e os controles nativos do Leaflet. */
 html body #agDrawer .ag-dw-head{
   background:linear-gradient(90deg,#062d25f7,#082d23a1),url(culturas.webp) 0 97% / 300% auto;
@@ -660,31 +662,37 @@ html body #agDrawer .ag-dw-head button{color:white!important;background:#08241f8
 html body #ec-tools button.btn-sm{min-width:42px!important;order:0!important}
 @media(min-width:941px) and (min-height:620px){
   html body .top-bar .top-bar-right{
-    left:16px!important;right:auto!important;top:50%!important;bottom:auto!important;
-    transform:translateY(-50%)!important;background:#101a1cf7!important;
-    width:164px!important;height:auto!important;flex-direction:column!important;
-    padding:12px 9px!important;gap:5px!important;align-items:stretch!important;
+    left:0!important;right:auto!important;top:0!important;bottom:0!important;
+    justify-content:flex-start!important;border:0!important;border-radius:0!important;
+    overflow-y:auto!important;box-shadow:none!important;
+    transform:none!important;background:#10191c!important;
+    width:var(--ec-rail)!important;height:100dvh!important;flex-direction:column!important;
+    padding:26px 14px 0!important;gap:6px!important;align-items:stretch!important;
   }
   html body .top-bar .top-bar-right::before{
-    content:"Agracta";background:url(icon-192.png?v=3) 8px center / 29px no-repeat;
-    color:#fff;font:700 20px/48px var(--fonte-app,system-ui);padding-left:43px;letter-spacing:-.6px;
-    border-bottom:1px solid #ffffff22;margin-bottom:6px;
+    content:"Agracta";background:url(icon-192.png?v=3) 8px center / 33px no-repeat;
+    color:#fff;font:700 25px/36px var(--fonte-app,system-ui);padding-left:50px;letter-spacing:-1px;
+    margin-bottom:24px;
   }
+  html body .top-bar .top-bar-right #ec-weather{display:flex!important}
+  html body .top-bar .top-bar-right #agToolsBtn{background:#096441!important;color:white!important}
+  html body .top-bar .top-bar-right .ec-scene{order:6;display:block;width:calc(100% + 28px);pointer-events:none}
+  body:not(.map-full) #map{left:var(--ec-rail);width:calc(100% - var(--ec-rail))}
   html body .top-bar .top-bar-right button.btn-sm{
     flex-direction:row!important;justify-content:flex-start!important;width:100%!important;
-    height:46px!important;padding:0 13px!important;border-radius:10px!important;gap:12px!important;
+    height:46px!important;padding:0 15px!important;border-radius:9px!important;gap:15px!important;flex:none!important;
   }
   html body .top-bar .top-bar-right button .tb-nav-label{font-size:14px!important}
   html body #ec-tools{padding:4px;gap:4px;border-radius:15px}
   html body #ec-tools button.btn-sm{width:auto!important;gap:8px!important;padding:0 13px!important}
   html body #ec-tools button .tb-nav-label{display:block!important;font-size:14px!important}
   html body #ec-tools button:hover{background:#ffffff25!important}
-  html body .top-bar #localChip{display:flex!important;position:fixed!important;top:12px!important;left:16px!important;pointer-events:auto;
+  html body .top-bar #localChip{display:flex!important;position:fixed!important;top:12px!important;left:calc(var(--ec-rail) + 16px)!important;pointer-events:auto;
     align-items:center;gap:9px;max-width:320px;height:46px!important;padding:0 15px!important;
     background:var(--gp-s1)!important;color:var(--gp-text)!important;box-shadow:0 3px 18px #0002;border-radius:14px!important}
   html body .top-bar #localChip b{font-size:15px!important;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
   html body .top-bar #localChip .sub{flex:none;color:var(--gp-text-2)!important}
-  html body .top-bar #climaChip{top:60px!important;left:5px!important}
+  html body .top-bar #climaChip{top:60px!important;left:calc(var(--ec-rail) + 5px)!important}
 }
 
 /* O desenho mantém a escala de cores original das parcelas. */
@@ -732,3 +740,108 @@ html:not(.light) svg.ag-chart line[stroke="#c9d4cc"],html:not(.light) svg.ag-cha
 html:not(.light) svg.ag-chart path[stroke="#222"]{stroke:#e6ebe8}
 html:not(.light) svg.ag-chart circle[fill="#222"]{fill:#e6ebe8}
 html:not(.light) .ag-chart-test{background:#e6ebe8!important}
+
+/* Painel de Resultados no catálogo do local ativo. */
+#estudosCampo #ec-side{width:clamp(270px,23vw,320px);min-width:0}
+#estudosCampo #ec-side h3{margin:22px 0 10px}
+#estudosCampo #ec-side h3:first-child{margin-top:0}
+#ec-side .con-resumo>div{background:var(--tile);border-color:var(--edge)}
+#ec-side .con-resumo>div.alerta{border-color:#c95846}
+#ec-side .con-agenda li{border-color:var(--edge)}
+#estudosCampo #ec-side .con-agenda button{display:block;padding:2px 0;border:0;min-width:0;flex:1;line-height:1.45}
+#ec-side .con-agenda button b{overflow:hidden;text-overflow:ellipsis}
+#ec-side .con-agenda em,#ec-side .con-agenda span,#ec-side .con-resumo span{color:var(--secondary)}
+#ec-side .con-agenda li.atrasada em{color:var(--ag-err)}
+#estudosCampo #ec-side .con-note{font-size:14px;color:var(--secondary)}
+@media(min-width:941px){
+  #ec-side{position:sticky;top:16px;align-self:flex-start;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+}
+@media(max-width:940px){#estudosCampo #ec-side{width:100%}}
+
+/* Uma navegação para as páginas do desktop. As ferramentas continuam sobre o mapa. */
+body{--ec-rail:clamp(170px,15vw,238px)}
+body :is(#agMenuDrawer,#conhecimentoOvl,#climaPaginaOvl,#todayOvl,#searchOvl)>.ec-navigation,
+body .ec-context{display:none}
+@media screen and (min-width:941px){
+  body :is(#agMenuDrawer,#conhecimentoOvl,#climaPaginaOvl,#todayOvl,#searchOvl)>.ec-navigation{
+    position:fixed;inset:0 auto 0 0;width:var(--ec-rail);display:flex;box-sizing:border-box;
+    font:14px/1.45 var(--fonte-app,system-ui);flex-wrap:nowrap;z-index:3;margin:0;
+  }
+  body .ec-navigation button[data-nav]{
+    display:flex;align-items:center;text-align:left;justify-content:flex-start;
+    color:white;border:0;background:transparent;font:550 14px/1.4 var(--fonte-app,system-ui);
+    cursor:pointer;box-shadow:none;flex:none;letter-spacing:normal;text-transform:none;
+  }
+  body .ec-navigation button[data-nav]:focus-visible{outline:2px solid white;outline-offset:-3px}
+  body .ec-navigation button[data-nav]:hover{background:#ffffff16}
+  body .ec-navigation button[data-nav][aria-current]{background:#096441!important}
+  body .ec-navigation .ic{flex:none}
+  body .ec-navigation .ec-scene{height:min(37vh,max(0px,100dvh - 400px))}
+  html body :is(#conhecimentoOvl,#climaPaginaOvl,#searchOvl,#todayOvl){
+    padding-left:calc(var(--ec-rail) + 2.1vw)!important;padding-right:2.1vw!important;
+    padding-top:24px!important;box-sizing:border-box;background:var(--gp-bg,#161819)!important;
+  }
+  html.light body :is(#conhecimentoOvl,#climaPaginaOvl,#searchOvl,#todayOvl){background:#f5f7f8!important}
+  #conhecimentoOvl .con-shell,#climaPaginaOvl .cp-shell{max-width:1500px}
+  #conhecimentoOvl .con-lado{max-height:calc(100dvh - 40px);overflow:auto;scrollbar-width:thin}
+  #conhecimentoOvl .con-pagina{grid-template-columns:minmax(0,1fr) clamp(255px,22vw,320px)}
+  #conhecimentoOvl .con-seg{max-width:100%}
+  html body :is(#todayOvl,#searchOvl).open{
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,23vw,320px);
+    gap:2.1vw;align-items:start;justify-content:center;overflow-y:auto;
+  }
+  html body #todayOvl :is(#todayPnl,#agendaPanel),html body #searchOvl .search-wrap{
+    grid-column:1;grid-row:1;width:100%;max-width:100%!important;
+    padding:0 0 42px!important;box-sizing:border-box;margin:0!important;
+  }
+  #todayOvl .today-title{font-size:29px;letter-spacing:-.7px}
+  #searchOvl .search-wrap{height:calc(100dvh - 24px)}
+  #searchOvl .search-box{border-radius:14px;box-shadow:none;border:1px solid var(--gp-line)}
+  body .ec-context{display:block;grid-column:2;grid-row:1;position:sticky;top:0;
+    color:var(--gp-text);font:14px/1.45 var(--fonte-app,system-ui);min-width:0;
+    max-height:calc(100dvh - 48px);overflow:auto;scrollbar-width:thin}
+  .ec-context .ec-place{margin:0 0 12px;color:var(--gp-text-2);font-size:13px;overflow-wrap:anywhere}
+  .ec-context h3{font-size:16px;margin:22px 0 10px;letter-spacing:-.3px}
+  .ec-context .ec-place+h3{margin-top:0}
+  .ec-context .con-resumo>div{min-width:0;overflow-wrap:anywhere;background:var(--gp-s1);border-color:var(--gp-line)}
+  .ec-context .con-agenda button.link{padding:0;min-width:0;text-align:left;overflow-wrap:anywhere;color:inherit}
+  .ec-context .con-agenda em{flex:none}
+  .ec-context .con-agenda li.atrasada em,.ec-context .con-resumo .alerta strong{color:var(--ag-err)}
+  .ec-context .con-note{font-size:14px}
+  html body #agMenuDrawer{
+    width:100%;border:0;padding:0 2.1vw 0 calc(var(--ec-rail) + 2.1vw);
+    background:var(--gp-bg,#161819);backdrop-filter:none;box-shadow:none;
+  }
+  html.light body #agMenuDrawer{background:#f5f7f8}
+  html body #agMenuDrawer.on{transform:none!important;border-radius:0!important;box-shadow:none!important}
+  #agMenuDrawer .ag-dw-head{padding:20px 0 16px;border:0;background:transparent}
+  #agMenuDrawer .ag-dw-head h2::before{display:none!important}
+  #agMenuDrawer .ag-dw-head h2{font-size:29px!important;letter-spacing:-.7px!important}
+  #agMenuBody{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);
+    padding:0 2px 50px;gap:16px;align-content:start;align-items:start}
+  #agMenuBody .ag-sec{border:1px solid var(--gp-line);background:var(--gp-s1);padding:14px;border-radius:14px;margin:0;min-width:0}
+  #agMenuBody>div.ag-sec{grid-column:1;align-self:start}
+  #agMenuBody>.ag-settings{grid-column:2;grid-row:1/4;display:grid;gap:12px;min-width:0}
+  #agMenuBody{grid-template-rows:auto auto 1fr}
+  #agMenuBody .ag-sec-t{font-size:16px;letter-spacing:normal;text-transform:none;color:var(--gp-text)}
+  #agMenuBody .ag-ic{background:var(--campo-suave);color:var(--campo-icone)}
+  #agMenuBody .ag-row{border-radius:10px}
+  #agMenuBody .ag-row:hover{background:var(--gp-s2)}
+  #agDrawer .ag-sec{padding:12px;border:1px solid var(--gp-line);border-radius:14px;background:var(--gp-s1);margin-bottom:14px}
+  #agDrawer .ag-sec-t{padding:4px 0 8px}
+  #searchOvl .search-wrap::before{content:"Buscar";font:700 29px/1.25 var(--fonte-app,system-ui);color:var(--gp-text);letter-spacing:-.7px;margin:0 0 16px}
+  /* As leituras e a janela de aplicação ficam ao lado dos gráficos. */
+  #climaPaginaOvl main:has(>.cp-linha .cp-agora){
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,24vw,350px);gap:16px;align-items:start;
+  }
+  #climaPaginaOvl .cp-linha:has(.cp-agora){display:contents}
+  #climaPaginaOvl .cp-linha .cp-agora{grid-column:2;grid-row:1}
+  #climaPaginaOvl main:has(.cp-agora) .cp-card{margin:0;height:100%;box-sizing:border-box}
+  #climaPaginaOvl .cp-agora .cp-mini{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #climaPaginaOvl .cp-agora .cp-num{padding:11px 9px;overflow-wrap:anywhere}
+  #climaPaginaOvl .cp-janela-resumo{grid-column:2;grid-row:2}
+  #climaPaginaOvl main:has(.cp-agora)>.cp-card:not(.cp-janela-resumo){grid-column:1}
+  #climaPaginaOvl .cp-linha:has(.cp-agora)>.cp-card:not(.cp-agora){grid-column:1;grid-row:1}
+
+}
+@media print{body .ec-navigation,body .ec-context{display:none!important}}

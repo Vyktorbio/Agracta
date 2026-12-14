@@ -9,8 +9,8 @@
   const links=[
     // Os mesmos ícones da barra do mapa: a barra não muda de cara ao abrir o catálogo.
     ['camadas','Mapa',()=>{}],['calendar','Agenda',()=>openToday()],
-    ['leaf','Estudos',null],['sheet','Resultados',()=>byId('agResultados').click()],
-    ['weather','Clima',()=>{if(byId('climaPanel')?.style.display!=='block')toggleClima();}],
+    ['leaf','Estudos',()=>open()],['sheet','Resultados',()=>byId('agResultados').click()],
+    ['weather','Clima',()=>typeof w.abrirClimaPagina==='function'?w.abrirClimaPagina():toggleClima()],
     ['menu','Menu',()=>byId('agMenuBtn').click()]
   ];
   let root,rows=[],local,quadras=[],filtered=[];
@@ -37,16 +37,24 @@
     return '<div class="fc-context'+(ficha?' fc-banner':'')+'"><span class="fc-photo">'+tag+
       '</span><div><strong>'+details.map(html).join(' · ')+'</strong>'+extra+'</div></div>';
   };
-  function record(qid,s){
+  function panelRecord(qid,s){
     const crop=areaOuCultura(qid,s)||'Sem cultura';
-    const year=String(s.dataInicio||'').match(/\b(?:19|20)\d{2}\b/)?.[0]||'Sem data';
     const done=estudoFinalizado(s), evaluations=s.avaliacoes||[];
-    const completed=evaluations.filter(a=>AvaliacaoCore.avaliacao(s,a).complete).length;
+    const avaliacoes=evaluations.map(a=>({id:a.id,data:a.data,completa:AvaliacaoCore.avaliacao(s,a).complete}));
+    const atualizadoEm=w.agConhecimento?.ultimaMudanca?.(s);
+    return {qid,id:s.id,code:s.codigo||s.nome||s.id,crop,target:s.alvo||s.alvoSci||s.descricao||'',
+      avaliacoes,finalizado:done,atualizadoEm:atualizadoEm?new Date(atualizadoEm).getTime():0};
+  }
+  function record(qid,s){
+    const base=panelRecord(qid,s);
+    const {code,crop,target,avaliacoes,finalizado:done}=base;
+    const field=quadraNome(qid);
+    const year=String(s.dataInicio||'').match(/\b(?:19|20)\d{2}\b/)?.[0]||'Sem data';
+    const completed=avaliacoes.filter(a=>a.completa).length;
     const events=done?[]:studyEventsV2(s).filter(e=>!e.realizada&&!_agEstaDispensado(s,e));
     const due=events.some(e=>daysBetween(today0(),e.date)<0);
     const status=done?'Concluído':due?'Atrasado':(completed||s.aplicacoes?.length)?'Em andamento':'Planejado';
-    const code=s.codigo||s.nome||s.id, field=quadraNome(qid), target=s.alvo||s.alvoSci||s.descricao||'';
-    return {qid,id:s.id,code,crop,field,target,year,status,completed,total:evaluations.length,
+    return {...base,field,year,status,completed,total:avaliacoes.length,
       upcoming:events.filter(e=>e.type==='eval'&&daysBetween(today0(),e.date)>=0),
       search:norm([code,crop,field,target,s.variedade].join(' '))};
   }
@@ -62,7 +70,19 @@
       '<span class="ec-progress">'+(r.total?r.completed+' de '+r.total+' '+(r.total===1?'avaliação':'avaliações'):'Sem avaliações')+
       (r.total?'<b>'+pct+'%</b>':'')+'</span><span class="ec-bar"><i style="width:'+pct+'%"></i></span></span></button>';
   }
+  function panel(items){
+    const studies=items.map((r,i)=>({
+        key:String(i),codigo:r.code,cultura:r.crop,alvo:r.target,finalizado:r.finalizado,
+        avaliacoes:r.avaliacoes,atualizadoEm:r.atualizadoEm?new Date(r.atualizadoEm).toISOString():''
+      }));
+      return w.agConhecimento.painelEstudos(studies);
+  }
   function summary(){
+    // Mesmo painel de Resultados, restrito ao local e aos filtros do catálogo.
+    // Não calcula estatísticas nem carrega o acervo completo a cada tecla.
+    if(w.agConhecimento?.painelEstudos){
+      return panel(filtered)+'<button data-action="agenda">Abrir agenda ›</button>';
+    }
     const count=status=>filtered.filter(r=>r.status===status).length;
     const upcoming=filtered.flatMap((r,i)=>r.upcoming.map(e=>({i,r,date:e.date}))).sort((a,b)=>a.date-b.date);
     const stats=[['Estudos',filtered.length,'sheet'],['Em andamento',count('Em andamento'),'curve'],
@@ -111,11 +131,19 @@
     if(d.action==='cancel')return byId('ec-picker').close();
     if(d.action==='new')return choose();
     if(d.nav==='2'){root.scrollTop=0;return;}
-    const row=filtered[d.study],qid=quadras[d.field];
+    const row=filtered[d.study??d.key],qid=quadras[d.field];
     if(row||qid){
       const id=qid||row.qid;
       if(local!==localAtivo||!quadrasAtivas().includes(id)||(row&&!data[id]?.estudos?.some(s=>s.id===row.id))){
         close();open();_stxToast('A lista mudou. Selecione novamente.');return;
+      }
+      if(row&&d.con==='avaliacao'&&d.av){
+        const atual=data[id].estudos.find(s=>s.id===row.id);
+        const av=atual.avaliacoes?.find(a=>String(a.id)===d.av);
+        if(!av){
+          refresh();_stxToast('A avaliação mudou. Confira a lista atualizada.');return;
+        }
+        close();quickRegisterAvaliacao(id,row.id,'',av.id);return;
       }
       const previous=remember();
       close();
@@ -128,6 +156,67 @@
     if(d.action==='agenda')toggleAgenda();
     else if(d.nav)links[d.nav][2]();
   }
+  // A navegação permanece dentro de cada janela, inclusive para quem usa Tab.
+  function navigation(active){
+    return '<nav class="ec-navigation" aria-label="Navegação"><strong><img src="icon-192.png?v=3" alt="">Agracta</strong>'+
+      links.map(([icon,name],i)=>'<button type="button" data-nav="'+i+'" '+(i===active?'aria-current="page"':'')+'>'+ic(icon,21)+name+'</button>').join('')+
+      '<div class="ec-scene">'+banner(6)+'</div></nav>';
+  }
+  const wide=w.matchMedia?.('(min-width: 941px)');
+  function localPanel(host,leave){
+    if(!wide?.matches||!w.agConhecimento?.painelEstudos)return;
+    const place=localAtivo;
+    const items=quadrasAtivas().flatMap(qid=>(data[qid]?.estudos||[]).filter(Boolean).map(s=>panelRecord(qid,s)));
+    let side=host.querySelector('.ec-context');
+    if(!side){
+      side=document.createElement('aside');
+      side.className='ec-context';
+      side.setAttribute('aria-label','Estudos do local ativo');
+      host.appendChild(side);
+    }
+    side.innerHTML='<p class="ec-place">'+html(LOCAIS[place]?.nome||'Local ativo')+'</p>'+panel(items);
+    side.onclick=ev=>{
+      const b=ev.target.closest('[data-key]');
+      if(!b)return;
+      const r=items[b.dataset.key];
+      const current=r&&place===localAtivo&&quadrasAtivas().includes(r.qid)&&data[r.qid]?.estudos?.find(s=>s.id===r.id);
+      const av=current&&b.dataset.av&&current.avaliacoes?.find(a=>String(a.id)===b.dataset.av);
+      if(!current||(b.dataset.av&&!av)){
+        localPanel(host,leave);
+        _stxToast('Os dados mudaram. Confira o painel atualizado.');return;
+      }
+      leave();
+      if(av)quickRegisterAvaliacao(r.qid,r.id,'',av.id);
+      else openStudyDetail(r.qid,r.id);
+    };
+  }
+  function mount(host,active,leave,context){
+    if(!host)return;
+    if(!host.querySelector('.ec-navigation')){
+      host.insertAdjacentHTML('beforeend',navigation(active));
+      host.querySelector('.ec-navigation').onclick=ev=>{
+        const b=ev.target.closest('[data-nav]');
+        if(!b)return;
+        const dest=Number(b.dataset.nav);
+        if(dest===active){host.scrollTop=0;return;}
+        leave();
+        links[dest][2]();
+      };
+    }
+    if(context){
+      host.ecRefresh=()=>localPanel(host,leave);
+      host.ecRefresh();
+    }
+  }
+  function updatePanels(){
+    for(const id of ['todayOvl','searchOvl']){
+      const host=byId(id);
+      if(host?.classList.contains('open'))host.ecRefresh?.();
+    }
+  }
+  wide?.addEventListener?.('change',updatePanels);
+  w.addEventListener('agracta:cloud-ready',updatePanels);
+  w.agNavegacao=mount;
   function open(previous){
     if(root)return;
     if(byId('todayOvl')?.classList.contains('open'))closeToday();
@@ -137,9 +226,7 @@
     const filters=[['crop','Cultura ou área'],['year','Ano de início'],['status','Situação']];
     root=document.createElement('div');
     root.id='estudosCampo';root.className='open';
-    root.innerHTML='<nav aria-label="Navegação"><strong><img src="icon-192.png?v=3" alt="">Agracta</strong>'+
-      links.map(([icon,name],i)=>'<button data-nav="'+i+'" '+(i===2?'aria-current="page"':'')+'>'+ic(icon,21)+name+'</button>').join('')+
-      '<div class="ec-scene">'+banner(6)+'</div></nav><div class="ec-page"><div class="ec-head"><strong><img src="icon-192.png?v=3" alt="">Agracta</strong>'+
+    root.innerHTML=navigation(2)+'<div class="ec-page"><div class="ec-head"><strong><img src="icon-192.png?v=3" alt="">Agracta</strong>'+
       '<label>'+ic('search',19)+'<input id="ec-search" type="search" placeholder="Buscar estudo, alvo, quadra ou área" aria-label="Buscar estudos"></label>'+
       '<button data-action="theme" aria-label="Alternar tema">'+ic('contrast',20)+'</button></div>'+
       '<div class="ec-body"><div class="ec-content"><div class="ec-title"><div><h1>Estudos</h1><span>'+html(LOCAIS[local]?.nome||'Local ativo')+'</span></div>'+

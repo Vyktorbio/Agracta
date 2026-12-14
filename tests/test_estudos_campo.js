@@ -18,6 +18,7 @@ Object.assign(w,{
 });
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
 w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event("close"));};
+w.matchMedia=()=>({matches:true,addEventListener(){}});
 w.eval(fs.readFileSync('estudos-campo.js','utf8'));
 w.openSearch=()=>{};
 w.openToday=()=>$('#todayOvl').classList.add('open');
@@ -89,6 +90,55 @@ assert.ok($('.ec-card .fc-lab'));
 assert.equal($('.ec-card .ec-image'),null);
 assert.match($('.ec-card strong').textContent,/Fungo in vitro/);
 assert.doesNotMatch($('.ec-card').textContent,/Fitopatologia|Entomologia|Nematologia/);
+w.fecharEstudosCampo();
+// Painel compartilhado com Resultados, limitado aos estudos filtrados.
+w.ConhecimentoCore=require('../vendor/conhecimento-core.js');
+w.eval(fs.readFileSync('integracoes.js','utf8'));
+const dia=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+w.quadrasAtivas=()=>['Q'];
+w.data.Q.estudos=[
+  {...study,id:'a',codigo:'Primeiro',avaliacoes:[{id:'v1',data:dia(-1)}]},
+  {...study,id:'b',codigo:'Segundo',_ts:Date.now(),avaliacoes:[
+    {id:'v2',data:dia(7)},{id:'v3',data:dia(8)},{id:'v4',data:dia(-2),ok:true}
+  ]}
+];
+w.quickRegisterAvaliacao=(...args)=>opened=args;
+open();
+const resumo=()=>Array.from(d.querySelectorAll('#ec-side .con-resumo strong'),el=>el.textContent);
+assert.deepEqual(resumo(),['2','1','1','0']);
+input('#ec-search','Segundo');
+assert.deepEqual(resumo(),['1','0','1','0']);
+assert.equal($('#ec-side [data-con=estudo] b').textContent,'Segundo');
+$('#ec-side [data-av=v2]').click();
+assert.deepEqual(opened,['Q','b','','v2']);
+open();
+w.data.Q.estudos[0].avaliacoes=[];
+$('#ec-side [data-av=v1]').click();
+assert.equal($('#ec-side [data-av=v1]'),null);
+assert.deepEqual(opened,['Q','b','','v2']);
+w.fecharEstudosCampo();
+// Agenda: reabrir não duplica a barra. A sincronização invalida atalhos antigos.
+const host=$('#todayOvl');
+w.openToday();
+for(let n=0;n<2;n++)w.agNavegacao(host,1,w.closeToday,true);
+assert.equal(host.querySelectorAll('.ec-navigation button').length,6);
+assert.equal(host.querySelector('[aria-current=page]').textContent,'Agenda');
+assert.equal(host.querySelectorAll('.ec-context').length,1);
+opened=null;
+w.data.Q.estudos[1].avaliacoes[0].id='nova';
+host.querySelector('[data-av=v2]').click();
+assert.equal(opened,null);
+assert.ok($('#todayOvl.open'));
+w.data.Q.estudos[1].avaliacoes[0].id='atual';
+w.dispatchEvent(new w.Event('agracta:cloud-ready'));
+assert.equal(host.querySelector('[data-av=nova]'),null);
+host.querySelector('[data-av=atual]').click();
+assert.deepEqual(opened,['Q','b','','atual']);
+assert.ok(!$('#todayOvl.open'));
+w.openToday();
+host.querySelector('[data-nav="2"]').click();
+assert.ok(!$('#todayOvl.open'));
+assert.ok($('#estudosCampo'));
 w.fecharEstudosCampo();w.close();
 /* Novo estudo aberto pelo catálogo: cancelar ou salvar volta ao catálogo. */
 {const app=require('fs').readFileSync(require('path').join(__dirname,'..','app.js'),'utf8');

@@ -435,6 +435,10 @@ function _unNome(v,tipo){
            (!f.local||rotulo(s.local)===f.local)&&(!f.cliente||clienteDe(s)===f.cliente);
   }
 
+  function painelEstudos(todos){
+    return resumoGeral(todos)+proximasAvaliacoes(todos)+atividadeRecente(todos);
+  }
+
   function abaEstudos(){
     var todos=lista(acervo.estudos);
     var conta=function(k){return todos.filter(function(s){return noEstado(s,k)&&passaFiltro(s);}).length;};
@@ -462,7 +466,7 @@ function _unNome(v,tipo){
         grade+
         '<p class="con-note">O progresso conta avaliações lançadas. Atrasada é a avaliação com data passada e sem nota.</p>'+
       '</div>'+
-      '<aside class="con-lado">'+resumoGeral(todos)+proximasAvaliacoes(todos)+atividadeRecente(todos)+'</aside>'+
+      '<aside class="con-lado">'+painelEstudos(todos)+'</aside>'+
       '</div>';
   }
   function selecao(){
@@ -549,6 +553,7 @@ function _unNome(v,tipo){
     ov.innerHTML='<section class="con-shell"><header class="con-head"><h1>Resultados</h1><button type="button" class="ag-close con-x" data-con="fechar" aria-label="Fechar Resultados" title="Fechar">✕</button></header>'+
       seg(abas,'Análise de resultados')+(emConsulta?seg(consultas,'Consultas','con-seg-sub'):'')+'<p id="conhecimentoAviso" role="status" aria-live="polite"></p><main>'+
       (view.estudo?ficha():extra?extra.html(acervo):view.aba==='estudos'?abaEstudos():view.aba==='fontes'?(w.agFontesHtml?w.agFontesHtml():vazio('Fontes indisponíveis.')):selecao())+'</main></section>';
+    if(w.agNavegacao)w.agNavegacao(ov,3,fechar);
   }
   function adicionar(key,eventos){
     var s=achar(key);if(!s)throw Error('Estudo não encontrado.');
@@ -633,5 +638,5 @@ function _unNome(v,tipo){
       if(!xs.length)return;var first=xs[0],last=xs[xs.length-1];if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus();}else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}}
   });
   w.abrirConhecimento=abrir;
-  w.agConhecimento={construir:construir,projetar:projetar,pintar:pintar,adicionar:adicionar,esc:e,numero:n,dinheiro:dinheiro,msg:msg,bot:bot};
+  w.agConhecimento={painelEstudos:painelEstudos,ultimaMudanca:ultimaMudanca,construir:construir,projetar:projetar,pintar:pintar,adicionar:adicionar,esc:e,numero:n,dinheiro:dinheiro,msg:msg,bot:bot};
 })(window);
