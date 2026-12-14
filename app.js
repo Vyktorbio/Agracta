@@ -8713,6 +8713,66 @@ function _avDiffCells(oldN, newN){
    evento formal. _avBase guarda o estado de quando o editor abriu; o Salvar e o
    fechar sem salvar comparam contra ele. */
 var _avBase=null;
+/* A BASE TAMBÉM FICA NO APARELHO. Só em memória, ela sumia numa recarga, numa
+   queda do app ou na bateria acabando — e o que a gravação automática já tinha
+   posto na avaliação nunca entrava na trilha (uso real 14/12/2026: 6 notas
+   lançadas antes de recarregar ficaram fora do histórico). Agora cada base é
+   guardada por avaliação, com a aba que a abriu; na próxima abertura do app
+   (ou da mesma avaliação) o que ficou pendente entra na trilha, em nome de
+   quem lançou. Uma aba viva renova o "vivo" enquanto edita; a que fecha marca
+   "fechada" — assim outra aba aberta não registra a edição de uma colega. */
+var _AV_TRILHA_KEY='agracta-av-trilha-pendente';
+var _avAba=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+var _AV_TRILHA_VIVO_MS=90000;
+function _avPendLer(){
+  try{ var o=JSON.parse(localStorage.getItem(_AV_TRILHA_KEY)||'{}'); return (o&&typeof o==='object'&&!Array.isArray(o))?o:{}; }catch(e){ return {}; }
+}
+function _avPendGravar(o){
+  try{ if(Object.keys(o).length) localStorage.setItem(_AV_TRILHA_KEY, JSON.stringify(o)); else localStorage.removeItem(_AV_TRILHA_KEY); }catch(e){}
+}
+function _avBaseGuardar(b){
+  if(!b||!b.avid) return;
+  var o=_avPendLer(), em=(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'';
+  var reab=(_avReopen && _avReopen.avid===b.avid)?_avReopen:null;
+  o[b.avid]={ base:b, aba:_avAba, vivo:Date.now(), fechada:false,
+              user:String(_currentUserName()||'').trim(), por:em||null, reab:reab };
+  _avPendGravar(o);
+}
+function _avBaseSoltar(avid){
+  var o=_avPendLer();
+  if(o[avid] && o[avid].aba===_avAba){ delete o[avid]; _avPendGravar(o); }
+}
+/* Esta aba ainda edita: renova o "vivo" (ou desfaz o "fechada" de uma volta do
+   segundo plano). */
+function _avPendMarcar(fechada){
+  var o=_avPendLer(), mudou=false;
+  Object.keys(o).forEach(function(k){ var e=o[k]; if(e&&e.aba===_avAba){ e.vivo=Date.now(); e.fechada=!!fechada; mudou=true; } });
+  if(mudou) _avPendGravar(o);
+}
+/* Registra na trilha as edições que outra sessão deste aparelho deixou sem
+   registro. soAvid: a avaliação que está abrindo agora — a pendência dela é
+   resolvida antes, mesmo que a outra aba pareça viva (é o app reaberto logo
+   depois de ser fechado à força), para a nova base não engolir o que veio
+   antes. */
+function _avTrilhaRecuperar(soAvid){
+  var o=_avPendLer(), agora=Date.now(), n=0;
+  Object.keys(o).forEach(function(avid){
+    var e=o[avid];
+    if(!e||!e.base){ delete o[avid]; _avPendGravar(o); return; }
+    if(e.aba===_avAba) return;
+    if(!(e.fechada || (agora-(e.vivo||0))>_AV_TRILHA_VIVO_MS || avid===soAvid)) return;
+    delete o[avid]; _avPendGravar(o); /* sai antes: um erro aqui não repete a entrada */
+    try{ if(_avTrilhaPendente(e.base, e)) n++; }catch(_e){}
+  });
+  return n;
+}
+if(typeof window!=='undefined' && !window.__avTrilhaEv){
+  window.__avTrilhaEv=true;
+  window.addEventListener('pagehide',function(){ _avPendMarcar(true); });
+  window.addEventListener('pageshow',function(ev){ if(ev&&ev.persisted) _avPendMarcar(false); });
+  window.addEventListener('agracta:cloud-ready',function(){ try{ if(_avTrilhaRecuperar()&&typeof cloudSave==='function') cloudSave(); }catch(e){} });
+  setInterval(function(){ if(_avBase) _avPendMarcar(false); }, 30000);
+}
 function _avBaseDe(av, nova, qid, sid){
   function cl(x){ return x==null?x:JSON.parse(JSON.stringify(x)); }
   return { avid:av.id, qid:qid, sid:sid, nova:!!nova,
@@ -8765,8 +8825,10 @@ function _avTrilhaResumo(base, av){
    gravação automática já pôs o dado na avaliação. Ele entra na trilha do mesmo
    jeito — e, se era uma avaliação ASSINADA reaberta, a assinatura deixa de
    valer, como no Salvar. Sem mudança, não registra nada. */
-function _avTrilhaPendente(){
-  var b=_avBase; _avBase=null;
+function _avTrilhaPendente(baseExt, pend){
+  var b;
+  if(baseExt){ b=baseExt; }
+  else{ b=_avBase; _avBase=null; if(b) _avBaseSoltar(b.avid); }
   if(!b) return false;
   try{
     var q=data[b.qid], study=q&&(q.estudos||[]).find(function(s){return s.id===b.sid;});
@@ -8774,11 +8836,19 @@ function _avTrilhaPendente(){
     if(!av) return false;   /* rascunho que nunca chegou a ser gravado */
     var r=_avTrilhaResumo(b, av);
     if(!r.mudou || (b.nova && !r.total)) return false;
-    var reab=(_avReopen && _avReopen.avid===av.id)?_avReopen:null;
+    var reab=pend ? ((pend.reab&&pend.reab.avid===av.id)?pend.reab:null)
+                  : ((_avReopen && _avReopen.avid===av.id)?_avReopen:null);
     if(reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
-    logStudyAuditInObject(study, r.acao, 'Fechada sem tocar em Salvar (gravação automática): '+r.details,
-      { mudancas:(r.mudancas&&r.mudancas.length?r.mudancas.slice(0,80):null), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:reab?reab.motivo:null });
-    if(reab) _avReopen=null;
+    var extra={ mudancas:(r.mudancas&&r.mudancas.length?r.mudancas.slice(0,80):null), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:reab?reab.motivo:null };
+    var texto='Fechada sem tocar em Salvar (gravação automática): ';
+    if(pend){
+      /* Quem lançou foi quem abriu o editor, não quem abriu o app agora. */
+      texto='Edição interrompida sem Salvar (app recarregado, fechado ou sem bateria; gravação automática): ';
+      if(pend.user||pend.por){ extra.user=pend.user||'Não identificado'; extra.por=pend.por||null; extra.autenticado=!!pend.por; }
+      if(pend.vivo) extra.interrompidaEm=new Date(pend.vivo).toISOString();
+    }
+    logStudyAuditInObject(study, r.acao, texto+r.details, extra);
+    if(reab && !pend) _avReopen=null;
     av._ts=_agoraTS();
     save();
     return true;
@@ -20565,6 +20635,7 @@ function _avGravaLocal(){
     window._agractaLocalSavedAt=savedAt;
     try{localStorage.setItem(AGR_LOCAL_STATE_TS_KEY,String(savedAt));}catch(e){}
   }
+  if(_avBase) _avPendMarcar(false);
   /* Mesmo contrato de save(): o cofre recebe a edição ainda com a grade
      aberta, inclusive se a quota do armazenamento rápido acabou. Sem isso,
      fechar o processo antes de pagehide podia perder o último lançamento. */
@@ -21673,7 +21744,11 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
      gravação automática já pôs no estudo) mantêm a base de antes. Outra
      avaliação abrindo por cima: o que ficou da anterior vai para a trilha. */
   if(_avBase && _avBase.avid!==av.id) _avTrilhaPendente();
-  if(!_avBase) _avBase=_avBaseDe(av, aid==="__new__", curV, curSid);
+  if(!_avBase){
+    try{ _avTrilhaRecuperar(av.id); }catch(e){} /* o que ficou de uma sessão interrompida entra antes */
+    _avBase=_avBaseDe(av, aid==="__new__", curV, curSid);
+    _avBaseGuardar(_avBase);
+  }
   /* Avaliações da mesma série medem, em geral, o mesmo conjunto de variáveis.
      Herdamos somente o ESQUEMA da leitura anterior — nunca os valores — para
      evitar recriar “Ferrugem”, tipo e escala em toda data da agenda. */
@@ -22397,6 +22472,7 @@ function saveAvaliacao(){
   /* editar avaliação ASSINADA invalida a assinatura → exige NOVA (exigência BPL) */
   if(_reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
   logStudyAuditInObject(study, action, details, { mudancas:(_mud&&_mud.length?_mud.slice(0,80):null), total_mudancas:(_mud?_mud.length:_res.total), motivo:_motivo });
+  if(_avBase) _avBaseSoltar(_avBase.avid);
   _avBase=null; /* registrado: fechar o editor agora não registra de novo */
   save();
   /* rede de segurança no aparelho: registra a avaliação no diário (IndexedDB). Best-effort, nunca quebra o salvar. */
