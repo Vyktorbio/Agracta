@@ -144,4 +144,20 @@ assert.equal(cctx._calcDetalhe,true,'o detalhe aberto da calculadora é lido na 
 assert.equal(cctx._calcSel,null,'nenhum estudo escolhido ao carregar');
 assert.deepEqual(Object.keys(cctx.APLIC_METODOS),['tractor','co2','drone','atomizer','lab','granulado'],'o catálogo de métodos continua o mesmo');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens e calculadora rodam sozinhos OK.');
+/* Equipamento e barra carregam sozinhos: na carga só definem constantes e
+   funções, sem ler o aparelho; a barra começa fechada e vazia. */
+assert.ok(arquivos.indexOf('modulos/equipamento.js')>arquivos.indexOf('modulos/calc-aplicacao.js'),'o equipamento carrega depois da calculadora');
+let lidas6=0;
+const qctx={Object,Array,Math,JSON,Date,String,Number,RegExp,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas6++;return null;},setItem:()=>{}}};
+qctx.window=qctx; vm.createContext(qctx);
+vm.runInContext(fs.readFileSync('modulos/equipamento.js','utf8'),qctx);
+for(const fn of ['_perfisEquip','perfilEquipGravar','perfilEquipUsar','perfilEquipOfertaHtml','_parseBicos','calcBarraTaxa','calcBarraOperacao','calcBarraParcela','calcBarraAvisos','calcBarraResumo','calcBarraHtml','calcBarraCfg'])
+  assert.equal(typeof qctx[fn],'function',fn+' existe em modulos/equipamento.js');
+assert.equal(lidas6,0,'o equipamento não lê o aparelho ao carregar');
+assert.equal(qctx.PERFIL_EQUIP_KEY,'agracta-perfil-equip-v1','a chave dos perfis continua a mesma');
+assert.deepEqual(Object.keys(qctx.CALC_BARRA_EQUIP),['tractor','co2'],'as duas máquinas da barra continuam as mesmas');
+assert.equal(qctx._calcBarra,null,'nenhuma barra aberta ao carregar');
+assert.equal(qctx._calcBarraAberta,false,'a barra começa fechada');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora e equipamento rodam sozinhos OK.');
