@@ -1,3 +1,18 @@
+AGRACTA — EXPORTAR O ENSAIO PARA O ARM (475)     14/12/2026
+
+O QUE MUDOU
+- Estudo > Planilhas tem um cartao novo, "ARM (GDM)", com o botao "Baixar para o ARM". Sai uma planilha .xlsx para levar o ensaio ao ARM.
+- Por que nao e .ede: o formato EDE nao e publico. O ARM monta o EDE a partir de tabelas de definicao internas, e a propria GDM chama o EDE de formato obsoleto. O que a GDM documenta e colar dados de planilha nas avaliacoes, casando pela coluna Plot.
+- Abas: Leia-me (passo a passo), Colar no ARM (Plot, Trt e uma coluna por avaliacao x variavel), Cabecalhos (data, BBCH, Rating Type e unidade sugeridos, codigos EPPO da cultura e do alvo), Parcelas (randomizacao), Tratamentos, Aplicacoes e Ensaio.
+- Plot no padrao do ARM: 101, 102... na repeticao 1, 201... na 2, na ordem do campo. O codigo de campo do Agracta vai junto na aba Parcelas.
+- Rating Type so e sugerido nos casos claros (severidade PESSEV, incidencia PESINC, controle CONTRO, fitotoxicidade PHYGEN). Parcela sem nota sai em branco, nunca zero.
+- Vale para DBC, DIC, faixas, quadrado latino e parcela subdividida. Sem limite de tratamentos ou repeticoes.
+- Versao 475.
+
+VERIFICADO
+- tests/test_exportar_arm.js (43 verificacoes): numeracao, cada nota na parcela certa, ordem das colunas e dos cabecalhos, datas, codigos EPPO, quadrado latino, subdividida e o arquivo aberto de volta.
+- conferir.sh com o motor estatistico: PODE SUBIR.
+
 AGRACTA — AVISO NEUTRO QUANDO A TESTEMUNHA TEM AACPD ZERO (474)     14/12/2026
 
 O QUE MUDOU

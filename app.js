@@ -7538,6 +7538,8 @@ function showStudyWorkbookFormats(qid,sid){
    '<div class="ndvi-modal-top"><b>Planilhas — '+esc(s.codigo||'(sem código)')+'</b><button onclick="document.getElementById(\'stxWorkbookModal\').style.display=\'none\'">✕</button></div>'+
    '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:8px"><b>Modelo Agracta <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">Atual</span></b><div class="ndvi-status">Planilha completa com protocolo, clima, avaliações, Estatística e Forense. Até 7 tratamentos e 4 repetições.</div>'+(_agrNaoCabe?_aviso('Este estudo tem '+_nT+' '+_nP(_nT,'tratamento','tratamentos')+' e '+_nR+' '+_nP(_nR,'repetição','repetições')+': não cabe no arquivo. “Copiar modelo” e “Só dados” levam tudo.'):'')+botoes('downloadStudyWorkbook('+qa+')','copyStudyModelo('+qa+')','copyStudyDados('+qa+')',_agrNaoCabe,false)+'</div>'+
    '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:10px"><b>Protocolo Sinergista <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">Novo</span></b><div class="ndvi-status">Layout em inglês do arquivo enviado, com a formatação e a logo originais. Até 9 tratamentos e 10 avaliações.</div>'+(_sinNaoCabe?_aviso('Este estudo tem '+_nT+' tratamentos: não cabe no protocolo Sinergista. Use o Modelo Agracta (“Copiar modelo”).'):'')+botoes('downloadStudySinergista('+qa+')','copyStudySinergistaModelo('+qa+')','copyStudySinergistaDados('+qa+')',false,_sinNaoCabe)+'</div>'+
+   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:10px"><b>ARM (GDM) <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">Novo</span></b><div class="ndvi-status">Planilha para colar no ARM pela coluna Plot: notas, cabeçalhos, randomização, tratamentos e aplicações. Sem limite de tratamentos.</div>'+
+   '<div class="gr-btns" style="margin-top:8px"><button class="ndvi-ix" style="flex:1" onclick="downloadStudyARM('+qa+')">'+ic('download',13)+' Baixar para o ARM</button></div></div>'+
    '<div class="gr-btns" style="margin-top:10px"><button class="gr-cancel" style="flex:1" onclick="document.getElementById(\'stxWorkbookModal\').style.display=\'none\'">Fechar</button></div></div>';
   m.style.display='flex';
 }
@@ -7806,6 +7808,68 @@ async function downloadStudyWorkbook(qid,sid){
     var _errs=0; if(cache&&cache.results)Object.keys(cache.results).forEach(function(k){if(cache.results[k]&&cache.results[k].ok===false)_errs++;});
     _stxToast(_pend?'✓ Planilha baixada; estatística rápida incluída e '+_pend+' '+_nP(_pend,'triagem avançada identificada','triagens avançadas identificadas')+'':(_errs?'✓ Planilha baixada; revise '+_errs+' '+_nP(_errs,'resultado','resultados')+' com alerta':'✓ Planilha completa: dados + estatística + forense'));
   }catch(e){console.error(e);alert('Não foi possível gerar a planilha: '+e.message);}
+}
+/* ============ EXPORTAR PARA O ARM (GDM Solutions) ============
+   O EDE não tem formato público (ver vendor/arm-core.js). Sai uma planilha no
+   jeito que o ARM recebe: colar pela coluna Plot. Aqui só se LÊ o estudo e se
+   entrega ao motor; o motor decide numeração, abas e sugestões. */
+function _armEntrada(qid,s,eppo){
+  var q=data[qid]||{}, p=s.protocolo||{}, loc=(typeof LOCAIS!=='undefined'&&typeof QLOCAL!=='undefined'&&LOCAIS&&QLOCAL&&LOCAIS[QLOCAL[qid]])||{}, lx=loc.extras||loc||{};
+  var ctr=null; try{ ctr=quadraCenter(qid); }catch(e){}
+  var cultura=studyCultura(s,q)||p.cultura||'', alvoSci=String(s.alvoSci||'').trim(), alvo=String(s.alvo||p.alvo||'').trim();
+  var ef=function(n,t){ try{ return (eppo&&n)?(eppo(n,t)||''):''; }catch(e){ return ''; } };
+  var rows=_avRowsForStudy(s,true), testIds={};
+  (s.tratamentos||[]).forEach(function(t){ if(t&&t.testemunha) testIds[t.id]=1; });
+  var tst=studyTestemunha(s); if(tst) testIds[tst]=1;
+  var resp=String(p.tecnico||p.diretor||'').trim();
+  if(resp && typeof _identidadeEhEmail==='function' && _identidadeEhEmail(resp)) resp='';
+  return {
+    estudo:{codigo:s.codigo||'', titulo:s.objetivo||s.descricao||'', cultura:cultura, culturaEppo:ef(cultura,'cultura'),
+      variedade:studyVariedade(s,q)||p.cultivar||'', alvo:alvo, alvoSci:alvoSci, alvoEppo:ef(alvoSci,'alvo')||ef(alvo,'alvo'),
+      desenho:s.desenho, reps:s.numRepeticoes, plantio:studyPlantio(s,q)||p.plantio||'', local:p.estacao||loc.nome||quadraNome(qid),
+      municipio:p.municipio||lx.municipio||'', uf:p.uf||lx.uf||'', latitude:p.latitude||(ctr&&ctr[0]), longitude:p.longitude||(ctr&&ctr[1]),
+      tamanhoParcela:p.tamanhoParcela||'', responsavel:resp, fatorA:(s.fatoresSub||{}).a, fatorB:(s.fatoresSub||{}).b,
+      doseUnidade:s.doseUnidade||'', hoje:todayISO()},
+    tratamentos:(s.tratamentos||[]).map(function(t,i){ return {num:i+1, id:t.id, produto:t.produto, ingredienteAtivo:t.ingredienteAtivo,
+      concentracao:t.concentracao, dose:t.dose, testemunha:!!testIds[t.id], nivelA:t.nivelA, nivelB:t.nivelB}; }),
+    parcelas:rows.map(function(r){ var o=null; try{ o=(s.randomizado?(ensureStudyRandomizacao(s).ordem||[]):[]).find(function(x){ return x.tratId===r.tratId&&(parseInt(x.rep)||1)===r.rep; }); }catch(e){}
+      return {key:r.key, tratId:r.tratId, tratNum:r.tratNum, rep:r.rep, campo:r.campo, colQL:o&&o.colQL!=null?o.colQL:null, parcelaPrincipal:o&&o.parcelaPrincipal!=null?o.parcelaPrincipal:null}; }),
+    avaliacoes:(s.avaliacoes||[]).map(function(a){
+      var prev=false; try{ prev=_avEhPrevia(s,a); }catch(e){}
+      return {data:a.data||'', bbch:a.bbch||'', momento:a.momento||null, previa:prev,
+        variaveis:(a.variaveis||[]).map(function(v){
+          var cfg={}; try{ cfg=_avCfg(a,v); }catch(e){}
+          var vals={}; rows.forEach(function(r){ vals[r.key]=_avNota(a,r,v,s); });
+          return {nome:v, tipo:cfg.tipo||'pct', escalaMin:cfg.escalaMin, escalaMax:cfg.escalaMax, escalaModo:cfg.escalaModo, escalaNome:cfg.escalaNome, N:cfg.N, sub:cfg.sub, valores:vals};
+        })};
+    }),
+    aplicacoes:(s.aplicacoes||[]).map(function(a){ var c={}; try{ c=_aplClimaIni(a)||{}; }catch(e){}
+      return {data:a.data||'', bbch:a.bbch||'', horaInicio:(a.inicio&&a.inicio.hora)||'', horaFim:(a.fim&&a.fim.hora)||'', temp:c.temp, umidade:c.umidade, vento:c.vento}; })
+  };
+}
+function _armWorkbook(res){
+  var wb=XLSX.utils.book_new();
+  res.abas.forEach(function(aba){
+    var ws=XLSX.utils.aoa_to_sheet(aba.aoa), ncol=0;
+    aba.aoa.forEach(function(l){ if(l.length>ncol) ncol=l.length; });
+    var cols=[]; for(var c=0;c<ncol;c++){ var mx=8; for(var r=0;r<Math.min(aba.aoa.length,300);r++){ var x=aba.aoa[r][c]; mx=Math.max(mx,String(x==null?'':(typeof x==='object'?'00/00/0000':x)).length); } cols.push({wch:Math.min(mx+2,aba.nome==='Leia-me'?140:44)}); }
+    ws['!cols']=cols;
+    XLSX.utils.book_append_sheet(wb,ws,aba.nome);
+  });
+  return wb;
+}
+async function downloadStudyARM(qid,sid){
+  try{
+    await _libXLSX();
+    var q=data[qid]||{}, s=(q.estudos||[]).find(function(x){return x.id===sid;}); if(!s)throw new Error('Estudo não encontrado.');
+    if(typeof ArmCore==='undefined')throw new Error('O módulo do ARM não carregou. Atualize o app e tente de novo.');
+    s=normalizeStudy(s);
+    var eppo=null; try{ if(window.EppoCore) eppo=await EppoCore.carregar(); }catch(e){}
+    var res=ArmCore.montar(_armEntrada(qid,s,eppo));
+    var nome=(s.codigo||'estudo').replace(/[^\w.-]+/g,'_')+'-ARM.xlsx';
+    XLSX.writeFile(_armWorkbook(res),nome,{bookType:'xlsx'});
+    _stxToast('Planilha para o ARM baixada: '+res.colunas+' '+_nP(res.colunas,'coluna de avaliação','colunas de avaliação')+(res.avisos.length?'; veja os avisos no Leia-me':''));
+  }catch(e){console.error(e);alert('Não foi possível gerar a planilha do ARM: '+e.message);}
 }
 function studyExport(qid,sid){
   var q=data[qid]||{}; var s=(q.estudos||[]).find(function(x){return x.id===sid;}); if(!s) return;
