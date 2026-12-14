@@ -2307,6 +2307,7 @@ function toggleMainMenu(){
        hora em que algo parece errado. */
     '<button onclick="closeMainMenu();openIntegridade()">'+ic('search')+' Verificação de integridade</button>'+
     '<button onclick="closeMainMenu();openArmazenamento()">'+ic('archive')+' Armazenamento do aparelho</button>'+
+    '<button onclick="closeMainMenu();if(typeof abrirFotosDrive===\'function\')abrirFotosDrive()">'+ic('archive')+' Fotos no Google Drive</button>'+
     (adm?'<button onclick="closeMainMenu();openAdminPanel()">'+ic('gear')+' Painel Admin</button>':'')+
     (adm?'<button onclick="closeMainMenu();openComplianceISMS()">'+ic('archive')+' Conformidade &amp; ISMS</button>':'')+
     (_authUser?('<div class="mm-sep"></div><div class="mm-user">'+(_menuNome?('<b>'+esc(_menuNome)+'</b><br>'):'')+esc(_authUser.email||'')+'</div><button onclick="doLogout()">'+ic('logout')+' Sair</button>'):'');
@@ -23267,9 +23268,21 @@ function importData(ev){
   }
   var r=new FileReader();
   r.onload=function(e){
+    var lido;
+    try{ lido=JSON.parse(e.target.result); }
+    catch(err){ alert('Arquivo inválido: '+err.message); ev.target.value=''; return; }
+    /* Backup automático do banco (473): vem cifrado. Abre com a senha do
+       backup e vira o mesmo formato do backup do aparelho. */
+    if(lido && lido._agractaBackupBanco){
+      _abrirBackupDoBanco(lido).then(function(imp){ if(imp) aplicar(imp); else ev.target.value=''; },
+        function(err){ alert(err.message); ev.target.value=''; });
+      return;
+    }
+    aplicar(lido);
+  };
+  function aplicar(imported){
     var applyingBefore=window._cloudApplying;
     try{
-      var imported=JSON.parse(e.target.result);
       var previous=_restoreGeneration(cloudState());
       var dd, qq=null, gg=null, ll=null, ql=null, qn=null, rz=null;
       if(imported && imported._iracema){ dd=imported.data||{}; qq=imported.qgeo||null; gg=imported.georef||null; ll=imported.locais||null; ql=imported.qlocal||null; qn=imported.qnome||null; rz=imported.randomizacoes||null; }
@@ -23322,12 +23335,60 @@ function importData(ev){
       save();
       try{ if(_map && _geo && typeof geoBounds==='function') _map.fitBounds(geoBounds(_geo)); }catch(_e){}
       render();updateAgendaBadge();
-      alert('Backup importado com sucesso'+((qq||gg)?' (incluindo alinhamento e quadras).':' (apenas dados).'));
+      alert('Backup importado com sucesso'+(imported._doBanco?' (cópia do banco de '+_dataBR(imported._doBanco.criadoEm)+').':(qq||gg)?' (incluindo alinhamento e quadras).':' (apenas dados).'));
     }catch(err){alert('Arquivo inválido: '+err.message)}
     finally{window._cloudApplying=applyingBefore;}
     ev.target.value='';
-  };
+  }
   r.readAsText(f);
+  });
+}
+function _dataBR(iso){ var m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?m[3]+'/'+m[2]+'/'+m[1]:String(iso||''); }
+/* Pede a senha do backup do banco numa janela própria (campo de senha, nada
+   aparece na tela). Devolve a senha ou null se a pessoa cancelar. */
+function _pedirSenhaBackup(criadoEm, erro){
+  return new Promise(function(fim){
+    if(typeof deletePasswordCss==='function') deletePasswordCss();
+    var m=document.getElementById('backupSenhaModal');
+    if(!m){ m=document.createElement('div'); m.id='backupSenhaModal'; m.className='delpwd-ovl'; document.body.appendChild(m); }
+    m.style.display='flex';
+    m.innerHTML='<div class="delpwd-box">'+
+      '<div class="delpwd-title">Abrir backup do banco</div>'+
+      '<div class="delpwd-sub">Cópia automática de '+esc(_dataBR(criadoEm))+'. Ela vem protegida pela senha do backup (não é a senha da sua conta).</div>'+
+      '<label class="delpwd-lab">Senha do backup</label><input id="backupSenhaInput" class="delpwd-inp" type="password" autocomplete="off">'+
+      '<div class="delpwd-err">'+esc(erro||'')+'</div>'+
+      '<div class="delpwd-actions"><button id="backupSenhaOk" class="delpwd-ok">Abrir</button><button id="backupSenhaNao" class="delpwd-cancel">Cancelar</button></div>'+
+    '</div>';
+    var inp=document.getElementById('backupSenhaInput');
+    function sai(v){ m.style.display='none'; m.innerHTML=''; fim(v); }
+    document.getElementById('backupSenhaOk').onclick=function(){ sai(inp.value||null); };
+    document.getElementById('backupSenhaNao').onclick=function(){ sai(null); };
+    inp.onkeydown=function(k){ if(k.key==='Enter') sai(inp.value||null); };
+    setTimeout(function(){ try{ inp.focus(); }catch(_e){} },60);
+  });
+}
+/* Decifra o backup automático e monta o estado do aparelho com a mesma
+   função que a sincronização usa (firebase-sync.js). Senha errada: pede de
+   novo, até a pessoa cancelar. */
+function _abrirBackupDoBanco(arq){
+  var cfg=window.AGRACTA_FIREBASE_CONFIG||{};
+  if(arq.projeto && cfg.projectId && arq.projeto!==cfg.projectId)
+    return Promise.reject(new Error('Este backup é de outro banco ('+arq.projeto+'). Nada foi alterado.'));
+  return _libSob('BackupCripto','./backup-cripto.js?v=1').then(function(C){
+    function tenta(erro){
+      return _pedirSenhaBackup(arq.criadoEm, erro).then(function(senha){
+        if(!senha) return null;
+        return C.decifrar(arq, senha).catch(function(e){ return tenta(e.message); });
+      });
+    }
+    return tenta('');
+  }).then(function(c){
+    if(!c) return null;
+    if(typeof window.agractaEstadoDoBanco!=='function')
+      throw new Error('A parte do app que monta a cópia do banco não carregou. Recarregue o Agracta e tente de novo. Nada foi alterado.');
+    var st=window.agractaEstadoDoBanco(c.colecoes||{},{rev:c.rev});
+    return Object.assign({_iracema:true,version:6,exported:String(c.criadoEm||'').slice(0,10),
+      _doBanco:{rev:c.rev,criadoEm:c.criadoEm}},st);
   });
 }
 

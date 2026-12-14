@@ -205,17 +205,41 @@ service cloud.firestore {
        nota — até de estudo finalizado — sem deixar rastro.
        A regra do histórico garante que um registro com esse formato de id
        descreve exatamente esse documento nessa revisão.
-       Cada existsAfter conta no limite de 20 get/exists distintos por
+       Cada consulta ao registro conta no limite de 20 get/exists distintos por
        transação; o app manda no máximo LIMITE_TRILHA_POR_ENVIO (12) destes
        documentos por envio. Mesma lista de COLECOES_TRILHA do versoes-core.js
        (tests/test_trilha_obrigatoria.js confere as duas). */
     function trilhaObrigatoria(collection) {
       return collection in ['estudos', 'estudos_arquivo', 'aplicacoes', 'avaliacoes'];
     }
-    function comTrilha(collection, document) {
+    /* O registro também precisa DIZER a verdade sobre o que acontece com o
+       documento (lacuna L2, 14/12/2026). Sem Cloud Functions (plano Blaze) o
+       servidor não escreve o histórico sozinho, mas confere o que dá para
+       conferir sem ler o documento de novo:
+       - alterar um documento que existe pede registro "alterar" COM o anterior
+         (ou marcado grande demais); um registro "criar", de anterior nulo,
+         esconderia o conteúdo sobrescrito;
+       - apagar pede registro "apagar" com o anterior;
+       - criar aceita "criar" (anterior nulo) ou "alterar" (o aparelho achava
+         que o documento existia, por exemplo apagado pelo console).
+       getAfter no lugar do existsAfter: o mesmo documento, a mesma conta no
+       limite de 20 por transação. O conteúdo do anterior é conferido fora do
+       aparelho pela auditoria do backup diário (tools/backup-banco.cjs), que
+       refaz o estado do dia anterior pelo histórico e compara com a cópia. */
+    function registroTrilha(collection, document) {
+      return getAfter(/databases/$(database)/documents/workspaces/agracta/historico/$(
+               string(getAfter(workspacePath()).data.rev) + '~' + collection + '~' + document));
+    }
+    function registroDiz(h, acoes) {
+      return h != null
+        && h.data.acao in acoes
+        && (h.data.acao == 'criar'
+              ? h.data.get('anterior', null) == null
+              : (h.data.get('anterior', null) != null || h.data.get('grande', false) == true));
+    }
+    function comTrilha(collection, document, acoes) {
       return !trilhaObrigatoria(collection)
-        || existsAfter(/databases/$(database)/documents/workspaces/agracta/historico/$(
-             string(getAfter(workspacePath()).data.rev) + '~' + collection + '~' + document));
+        || registroDiz(registroTrilha(collection, document), acoes);
     }
     /* Coleções que a regra genérica NÃO pode gravar: cada uma tem a sua. */
     function gravavelPelaRegraGenerica(collection) {
@@ -339,10 +363,10 @@ service cloud.firestore {
           && (collection != 'config' || restauracaoPermitida())
           /* O arquivo de finalizações é registro: cria-se, não se reescreve. */
           && (collection != 'estudos_arquivo' || resource == null || pode('excluir'))
-          && comTrilha(collection, document);
+          && comTrilha(collection, document, resource == null ? ['criar', 'alterar'] : ['alterar']);
         allow delete: if gravavelPelaRegraGenerica(collection) && canUseAgracta() && atomicWorkspaceCommit()
           && (!(collection in ['estudos', 'aplicacoes', 'avaliacoes', 'estudos_arquivo']) || pode('excluir'))
-          && comTrilha(collection, document);
+          && comTrilha(collection, document, ['apagar']);
       }
     }
 

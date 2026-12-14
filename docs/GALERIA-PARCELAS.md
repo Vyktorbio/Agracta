@@ -8,6 +8,8 @@ Escolha tratamento, repetição e data antes de fotografar ou importar. A identi
 
 As fotos permanecem neste navegador, neste aparelho e nesta conta. Limpar os dados do navegador, usar uma janela temporária ou perder o aparelho pode apagar a galeria. O download não remove os registros; a exclusão exige uma ação explícita.
 
+Para ter uma cópia fora do aparelho, cada pessoa pode ligar no Menu ☰ → **Fotos no Google Drive** (desligado por padrão). As fotos vão do aparelho direto para o Google Drive da própria pessoa, na pasta `Agracta - fotos/<código do estudo>`; o servidor do Agracta não recebe as fotos. O envio é pelo botão "Enviar fotos pendentes" e não apaga nada.
+
 ## Ordem dos slides
 
 A escolha fica na tela dos slides (Montar apresentação → Ordem dos slides) e começa em **T1, T2, T3… (todas as repetições de cada)**, para qualquer foto: tirada em sequência, uma a uma ou importada. As fotos em sequência são tiradas andando pelo campo, na ordem sorteada das parcelas (101 = T3 R1, 102 = T1 R1…); os slides não seguem essa ordem, seguem a do protocolo, que é como quem lê o relatório compara.

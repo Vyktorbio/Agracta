@@ -284,14 +284,14 @@ decisão: corrigir, mitigar por procedimento, ou aceitar com justificativa.
 | # | Lacuna | Risco | Mitigação atual | Ação proposta | Decisão / prazo |
 |---|---|---|---|---|---|
 | L1 | **Papéis: parte fica só na tela.** Desde a 36ª publicação o banco confere finalizar, reabrir, aprovar, emendar e excluir. Corrigir avaliação assinada e restaurar versão são conferidos só pela tela: uma nota lançada offline por um colega pode chegar ao servidor depois da assinatura sem que ninguém esteja corrigindo nada, e o banco não distingue os dois casos — recusar travaria a sincronização daquele aparelho. Um app antigo ou adulterado conseguiria corrigir sem o papel. E papel rebaixado com o aparelho sem rede: a tela usa o último papel lido, o banco recusa, e a sincronização daquele aparelho para até o papel voltar (ver LEIA-ME, 36ª) | M | a correção exige motivo e vira evento `observacao.corrigida` com o papel do autor e o exigido; a assinatura antiga deixa de conferir | Separar no banco a nota lançada da nota corrigida (exige a observação canônica gravada por célula) | `[ PREENCHER ]` |
-| L2 | O registro em `historico/` é escrito pelo app. Um cliente fora do app, com credencial válida, conseguiria gravar dado sem deixar o anterior | M | só membros ativos gravam; revisão atômica | Função no servidor copiando o anterior (exige plano Blaze), ou regra que exija o registro na mesma transação | `[ PREENCHER ]` |
+| L2 | ~~O registro em `historico/` é escrito pelo app; um cliente fora do app conseguiria gravar sem deixar o anterior~~ **Fechada na 473ª publicação.** O banco recusa gravar ou apagar estudo, arquivo de estudo, aplicação ou avaliação sem, na mesma transação, o registro em `historico/` com a ação certa (`criar`, `alterar`, `apagar`) e o anterior (inteiro, parcial ou marcado como grande demais). Teste no emulador: `tests/test_trilha_obrigatoria.js`. Resta: as demais coleções (locais, quadras, itens) seguem com o registro escrito só pelo app | B | regra no banco; revisão atômica; conferência do histórico a cada backup (apêndice B) | Estender às demais coleções quando houver motivo | `[ PREENCHER ]` |
 | L3 | Só cinco tipos de ação viram evento formal. As demais ficam na trilha do estudo (escrita pelo aparelho) e no histórico | M | o histórico guarda o anterior de tudo | Ampliar os tipos de evento conforme o uso | `[ PREENCHER ]` |
 | L4 | Assinar avaliação é um toque, sem senha (escolha do laboratório). Finalizar, aprovar, reabrir, excluir e restaurar pedem senha | M | login individual; janela de horário; sessão por pessoa | Decidir se a assinatura da avaliação também pede senha | `[ PREENCHER ]` |
 | L5 | Carimbos por célula (`_ts`) usam o relógio do aparelho. A hora oficial é a do servidor, no histórico e nos eventos | B | IQ-08 (hora automática); hora do servidor no histórico | Dizer no POP que a hora oficial é a do histórico | `[ PREENCHER ]` |
-| L6 | Backup do banco depende do plano do Firebase. Sem backup agendado, a cópia fora do Firebase é o arquivo exportado à mão | A | histórico no servidor; cofre no aparelho; export JSON | Rotina de export com responsável e local segregado, ou backup agendado (Blaze) | `[ PREENCHER ]` |
+| L6 | ~~Backup do banco depende do plano do Firebase~~ **Mitigada na 473ª publicação.** Uma rotina diária no GitHub Actions lê o banco inteiro (só leitura, conta de serviço própria), cifra com senha (AES-256-GCM) e guarda o arquivo por 90 dias fora do Firebase, sem plano pago. A cada cópia confere se o histórico explica todas as mudanças desde a anterior. Resta: o arquivo fica no GitHub (repositório público: o arquivo cifrado pode ser baixado por qualquer pessoa, só a senha abre); a senha é de uma pessoa; a rotina para se o repositório ficar 60 dias sem atividade | M | backup diário cifrado; conferência do histórico; export à mão continua | Configurar o apêndice B; arquivar cópias mensais em local da GQ; teste de restauração | `[ PREENCHER ]` |
 | L7 | O administrador fixo usa conta pessoal (machadovictorchaves@gmail.com) | M | — | Conta institucional; trocar exige publicar as regras | `[ PREENCHER ]` |
 | L8 | ~~As regras do banco são publicadas à mão; nada confere que o publicado é o do repositório~~ **Fechada na 38ª publicação.** Merge que muda o `firestore.rules` roda os testes no emulador, espera aprovação no ambiente `regras-producao` e publica pela API, conferindo a leitura de volta e guardando registro. Conferência semanal só de leitura avisa se o que está no ar desviar. Resta: o registro do CI expira em 90 dias (baixar e arquivar) e a aprovação é de uma pessoa | B | aprovação obrigatória; conferência semanal; IQ-04 | Arquivar cada `registro-regras.json` no dossiê da GQ | `[ PREENCHER ]` |
-| L9 | Fotos de parcela ficam só no aparelho que fotografou, por decisão de produto reafirmada em 06/11/2026; os metadados seguem sincronizando | A, se foto for dado bruto | slides e originais exportáveis | Definir no POP se foto é dado bruto e, se for, quando e onde arquivar | `[ PREENCHER ]` |
+| L9 | Fotos de parcela ficam no aparelho que fotografou, por decisão de produto reafirmada em 06/11/2026 e em 14/12/2026 (não sobrecarregar o servidor). **Desde a 473ª publicação** cada pessoa pode ligar, no próprio aparelho, uma cópia das fotos para o seu Google Drive (desligada por padrão; o servidor do Agracta não recebe as fotos). Os metadados seguem sincronizando | A, se foto for dado bruto | slides e originais exportáveis; cópia opcional no Google Drive (apêndice C) | Definir no POP se foto é dado bruto e, se for, se a cópia no Drive é obrigatória | `[ PREENCHER ]` |
 | L10 | Validação ainda não executada | A | — | Executar IQ/OQ/PQ deste documento | `[ PREENCHER ]` |
 
 ---
@@ -420,10 +420,89 @@ motivo e arquivar o `--registro` gerado.
 
 ---
 
+## Apêndice B — Backup automático do banco: configuração
+
+Feito uma vez, por quem administra o projeto Firebase e o repositório. Sem os
+passos 1 e 2 a rotina "Backup do banco" roda, avisa que não está configurada e
+não faz nada.
+
+1. **Conta de serviço só de leitura** (Console do Google Cloud do projeto
+   `agracta-vyktorbio` → IAM e administrador → Contas de serviço → Criar):
+   nome `agracta-backup-leitura`, papel **Leitor do Cloud Datastore**
+   (`roles/datastore.viewer`). Ela lê o banco e não grava nada. Chaves →
+   Adicionar chave → JSON; o arquivo baixado é a credencial: não vai para o
+   repositório nem para e-mail, e é apagado do computador depois do passo 2.
+2. **Segredos do repositório** (Settings → Secrets and variables → Actions →
+   Repository secrets):
+   - `FIREBASE_BACKUP_LEITURA` = conteúdo do JSON do passo 1;
+   - `AGRACTA_BACKUP_SENHA` = uma senha de 16 caracteres ou mais, guardada fora
+     do computador (cofre de senhas ou envelope lacrado na GQ). **Sem ela o
+     backup não abre: perder a senha é perder as cópias.**
+3. **Primeira cópia**: Actions → "Backup do banco" → Run workflow →
+   `completo`. Ao terminar, o resumo mostra quantos documentos de cada coleção
+   foram copiados e se o histórico conferiu; o arquivo fica no artefato
+   `backup-banco`.
+
+**Como funciona:** todo dia às 03h41 (horário de Brasília) a rotina conta os
+documentos antes de ler (para nunca passar da cota grátis de 50 mil leituras por
+dia; o limite padrão é 15 mil), lê tudo, cifra com a senha (PBKDF2 + AES-256-GCM)
+e guarda por 90 dias. O histórico é lido inteiro no dia 1º de cada mês e, nos
+outros dias, só o que é novo desde a cópia anterior. A cada cópia, a rotina
+reconstrói o estado anterior a partir do histórico e confere com a cópia de
+ontem: se alguma mudança não estiver no histórico, a rotina fica vermelha (o
+arquivo é guardado mesmo assim).
+
+**O resumo público mostra só totais.** O conteúdo só existe cifrado. Como o
+repositório é público, qualquer pessoa com conta no GitHub consegue baixar o
+arquivo cifrado; sem a senha ele não abre.
+
+**Restaurar:** baixar o artefato, abrir o app como quem tem o papel de
+restaurar → Menu ☰ → **Importar** → escolher o `agracta-banco-AAAA-MM-DD.json` →
+digitar a senha. O app recria os dados (locais, estudos, avaliações e o resto).
+Histórico, membros, eventos e política não são recriados pela tela: ficam no
+arquivo e podem ser lidos com
+`AGRACTA_BACKUP_SENHA=… node tools/backup-banco.cjs abrir arquivo.json --saida legivel.json`.
+
+**Atenção:** o GitHub desliga rotinas agendadas de repositórios sem atividade há
+60 dias. Se isso acontecer, Actions → "Backup do banco" → Enable workflow.
+
+**Arquivo da GQ:** baixar a cópia do dia 1º de cada mês e guardar em local
+segregado, porque o GitHub apaga cada artefato após 90 dias.
+
+---
+
+## Apêndice C — Cópia das fotos no Google Drive: configuração
+
+A cópia é opcional e cada pessoa liga no próprio aparelho (Menu ☰ → **Fotos no
+Google Drive**). As fotos vão do aparelho direto para o Google Drive da própria
+pessoa, na pasta `Agracta - fotos/<código do estudo>`; o servidor do Agracta não
+recebe nenhuma foto. O app só enxerga os arquivos que ele mesmo criou no Drive
+(permissão `drive.file`).
+
+Feito uma vez, por quem administra o projeto do Google Cloud:
+
+1. Console do Google Cloud do projeto `agracta-vyktorbio` → APIs e serviços →
+   Biblioteca → **Google Drive API** → Ativar.
+2. APIs e serviços → Tela de permissão OAuth: tipo **Externo**, nome "Agracta",
+   adicionar o escopo `.../auth/drive.file` (não sensível) e **Publicar o app**
+   (sem isso só contas de teste conseguem ligar).
+3. APIs e serviços → Credenciais → Criar credenciais → ID do cliente OAuth →
+   **Aplicativo da Web**, com origem JavaScript autorizada
+   `https://agracta.com.br`.
+4. Colocar o ID do cliente em `firebase-config.js`
+   (`window.AGRACTA_GOOGLE_DRIVE_CLIENT_ID`) e publicar. Sem o ID a tela mostra
+   que o recurso ainda não foi configurado e o interruptor fica desligado.
+
+O envio é manual (botão "Enviar fotos pendentes"), lembra quais fotos já subiram
+e não apaga nada do aparelho nem do Drive.
+
+---
+
 ## Histórico deste documento
 
 | Versão | Data | Alteração |
 |---|---|---|
+| 2.7 | 14/12/2026 | 473ª publicação: L2 fechada (o banco exige o registro do histórico para estudos, arquivo, aplicações e avaliações), L6 mitigada (backup diário cifrado com conferência do histórico, apêndice B), L9 com cópia opcional das fotos no Google Drive de cada pessoa (apêndice C) |
 | 1.0 | 14/06/2026 | Emissão inicial (Supabase) |
 | 2.5 | 18/10/2026 | Mudança normal de interface: download direto de PNG/SVG dos gráficos de barras, evolução e ranking (`tests/test_estudo_figuras.js`, `tests/test_estudo_pagina.js`). Exporta a projeção cegada, incluindo a área fora da rolagem, sem alterar dados ou cálculos. Preserva a prancha em faixas da 39ª publicação. OQ automática registrada por `tools/registro-oq.sh`. |
 | 2.4 | 18/10/2026 | URS-14: `tests/test_prancha_faixas.js` na matriz. Ensaio em faixas passa a ter folha de gráficos, descritiva: cada tratamento entra com a média dos treços lidos (subamostras), nunca com os treços como blocos; sem ANOVA, letras nem barra de erro. Mudança normal (`app.js` na montagem da folha, `prancha.html`): OQ automática |

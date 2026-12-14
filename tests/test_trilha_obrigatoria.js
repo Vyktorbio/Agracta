@@ -16,8 +16,8 @@ const regras=fs.readFileSync('firestore.rules','utf8');
 const m=/function trilhaObrigatoria\(collection\)\s*\{\s*return collection in \[([^\]]*)\]/.exec(regras);
 ok(m,'firestore.rules tem trilhaObrigatoria()');
 eq(m[1].split(',').map(s=>s.trim().replace(/'/g,'')).sort(),V.COLECOES_TRILHA.slice().sort(),'mesma lista de coleções nas regras e no motor');
-ok(/comTrilha\(collection, document\);\s*allow delete/.test(regras),'criar e alterar exigem a trilha');
-ok(/pode\('excluir'\)\)\s*&& comTrilha\(collection, document\);/.test(regras),'apagar exige a trilha');
+ok(/comTrilha\(collection, document, resource == null \? \['criar', 'alterar'\] : \['alterar'\]\);\s*allow delete/.test(regras),'criar e alterar exigem a trilha, com a ação certa');
+ok(/pode\('excluir'\)\)\s*&& comTrilha\(collection, document, \['apagar'\]\);/.test(regras),'apagar exige a trilha de apagar');
 ok(new RegExp("LIMITE_TRILHA_POR_ENVIO \\("+V.LIMITE_TRILHA_POR_ENVIO+"\\)").test(regras),'o comentário das regras cita o limite em vigor');
 
 /* O id é o que a regra procura: string(rev) + '~' + coleção + '~' + id. */
