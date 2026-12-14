@@ -1,3 +1,15 @@
+AGRACTA — RELATORIO WORD LEGIVEL (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Relatorio completo (Word, PDF, Markdown): a estatistica saia como o resultado do motor despejado campo a campo ("Resultados > AV 1 > analise > tabela anova > 1 > F"), cerca de 8 mil linhas. Agora vem em quadros: analise de variancia (GL, SQ, QM, F, p), pressupostos e transformacao, medias com letras de Tukey e Scott-Knott, dose-resposta (CL50 e CL90 com IC 95%) e triagem forense (veredito e testes). O que nao tem quadro proprio continua como registro completo. O pacote para R segue com tudo.
+- O anexo nao repete mais o historico (ja tem secao propria) nem as notas das parcelas (ja em "Dados individuais das parcelas").
+- Estudo de campo com 8 avaliacoes: de 939 para 258 paginas. Bioensaio: de 222 para 143.
+- Testemunha sem aplicacao aparecia com metodo "Costal CO2" no relatorio; agora "—". Testemunha "0 ppm" sai sem dose.
+- Versao 454.
+
+VERIFICADO
+- No navegador: relatorio do estudo de campo (drone + costal) e do bioensaio de mortalidade gerados, baixados em Word, Markdown e R e abertos no LibreOffice. Suite completa.
+
 AGRACTA — DRONE E COSTAL NO MESMO ESTUDO, ESTATISTICA EM TEMPO REAL, SLIDES (CANDIDATA)     13/12/2026
 
 O QUE MUDOU
