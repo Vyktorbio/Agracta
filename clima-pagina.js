@@ -44,11 +44,14 @@ function cores(){ return d.documentElement.classList.contains('light')?COR.claro
 
 function e(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+/* A tela é em português; o arquivo exportado sai no idioma escolhido ao lado
+   dos botões. LG só muda enquanto o gráfico do arquivo é desenhado. */
+var LG='pt',MES_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function n(v,dec){
   if(v==null||v===''||!isFinite(Number(v)))return '—';
-  return Number(v).toFixed(dec==null?1:dec).replace('.',',');
+  var s=Number(v).toFixed(dec==null?1:dec);return LG==='en'?s:s.replace('.',',');
 }
-function dia(iso){ return /^\d{4}-\d{2}-\d{2}/.test(iso||'')?iso.slice(8,10)+'/'+iso.slice(5,7):'—'; }
+function dia(iso){ if(!/^\d{4}-\d{2}-\d{2}/.test(iso||''))return '—'; return LG==='en'?MES_EN[+iso.slice(5,7)-1]+' '+(+iso.slice(8,10)):iso.slice(8,10)+'/'+iso.slice(5,7); }
 function hora(iso){ var t=String(iso||'').split('T')[1]||''; return t.slice(0,5); }
 function soma(xs){ return xs.reduce(function(a,b){return a+(isFinite(b)?b:0);},0); }
 function media(xs){ var v=xs.filter(function(x){return isFinite(x);}); return v.length?soma(v)/v.length:null; }
@@ -267,32 +270,50 @@ function previsao(){
 }
 /* Os gráficos do histórico, por chave: a tela usa as cores do tema; a
    exportação pede de novo com as do tema claro, porque sai em fundo branco. */
+var TXT={
+  pt:{temp:'Temperatura máxima e mínima diária',max:'Máxima (°C)',min:'Mínima (°C)',tempA:'Temperatura máxima e mínima diária dos últimos 30 dias',
+      ur:'Umidade relativa média diária',urL:'UR média (%)',urA:'Umidade relativa média diária dos últimos 30 dias',
+      chuva:'Precipitação diária',chuvaL:'Chuva diária (mm)',chuvaA:'Precipitação diária dos últimos 30 dias, em milímetros',
+      periodo:function(a,b,y){return 'de '+a+' a '+b+'/'+y;},
+      fonte:'Reanálise do modelo Open-Meteo para esta coordenada — não é a medição do que ocorreu na quadra.'},
+  en:{temp:'Daily maximum and minimum temperature',max:'Maximum (°C)',min:'Minimum (°C)',tempA:'Daily maximum and minimum temperature over the last 30 days',
+      ur:'Daily mean relative humidity',urL:'Mean RH (%)',urA:'Daily mean relative humidity over the last 30 days',
+      chuva:'Daily precipitation',chuvaL:'Daily rain (mm)',chuvaA:'Daily precipitation over the last 30 days, in millimetres',
+      periodo:function(a,b,y){return a+' to '+b+', '+y;},
+      fonte:'Open-Meteo model reanalysis for this coordinate — not a measurement of what happened in the field.'}
+};
 function graf(chave,c){
-  var dd=(estado.passado&&estado.passado.daily)||{},t=(dd.time||[]).slice(0,30),f=function(k){return (dd[k]||[]).slice(0,30);};
-  if(chave==='temp')return {titulo:'Temperatura máxima e mínima diária',legenda:[{nome:'Máxima (°C)',cor:c.quente},{nome:'Mínima (°C)',cor:c.frio}],
-    html:linhas(t,[{nome:'Máx',cor:c.quente,vals:f('temperature_2m_max')},{nome:'Mín',cor:c.frio,vals:f('temperature_2m_min')}],'°C','Temperatura máxima e mínima diária dos últimos 30 dias')};
-  if(chave==='ur')return {titulo:'Umidade relativa média diária',legenda:[{nome:'UR média (%)',cor:c.umidade}],
-    html:linhas(t,[{nome:'UR',cor:c.umidade,vals:f('relative_humidity_2m_mean')}],'%','Umidade relativa média diária dos últimos 30 dias')};
-  return {titulo:'Precipitação diária',legenda:[{nome:'Chuva diária (mm)',cor:c.frio}],
-    html:barras(t,f('precipitation_sum'),c.frio,'mm','Precipitação diária dos últimos 30 dias, em milímetros')};
+  var T=TXT[LG],dd=(estado.passado&&estado.passado.daily)||{},t=(dd.time||[]).slice(0,30),f=function(k){return (dd[k]||[]).slice(0,30);};
+  if(chave==='temp')return {titulo:T.temp,legenda:[{nome:T.max,cor:c.quente},{nome:T.min,cor:c.frio}],
+    html:linhas(t,[{nome:'Máx',cor:c.quente,vals:f('temperature_2m_max')},{nome:'Mín',cor:c.frio,vals:f('temperature_2m_min')}],'°C',T.tempA)};
+  if(chave==='ur')return {titulo:T.ur,legenda:[{nome:T.urL,cor:c.umidade}],
+    html:linhas(t,[{nome:'UR',cor:c.umidade,vals:f('relative_humidity_2m_mean')}],'%',T.urA)};
+  return {titulo:T.chuva,legenda:[{nome:T.chuvaL,cor:c.frio}],
+    html:barras(t,f('precipitation_sum'),c.frio,'mm',T.chuvaA)};
 }
 function acoes(chave){
   var b=function(f,t){return '<button type="button" class="con-btn" data-cp="exp" data-graf="'+chave+'" data-fmt="'+f+'">'+t+'</button>';};
-  return '<div class="cp-exportar">'+b('png','PNG')+b('pptx','PowerPoint')+b('pdf','PDF')+'<span role="status" aria-live="polite"></span></div>';
+  var l=function(v,t,nome){var on=(estado.expLang||'pt')===v;return '<button type="button" data-cp="lang" data-lang="'+v+'" aria-pressed="'+on+'" title="'+nome+'">'+t+'</button>';};
+  return '<div class="cp-exportar"><span class="cp-lang" role="group" aria-label="Idioma do arquivo">'+l('pt','PT','Arquivo em português')+l('en','EN','File in English')+'</span>'+
+    b('png','PNG')+b('pptx','PowerPoint')+b('pdf','PDF')+'<span role="status" aria-live="polite"></span></div>';
 }
-var NOTA_FONTE='Reanálise do modelo Open-Meteo para esta coordenada — não é a medição do que ocorreu na quadra.';
 function exportarGraf(b){
   var caixa=b.closest('.cp-exportar'),status=caixa&&caixa.querySelector('[role="status"]'),botoes=caixa?Array.from(caixa.querySelectorAll('button')):[];
-  var fmt=b.dataset.fmt,g=graf(b.dataset.graf,COR.claro),tmp=d.createElement('div');tmp.innerHTML=g.html;
-  var svg=tmp.querySelector('svg'),t=(((estado.passado||{}).daily||{}).time||[]).slice(0,30);
+  var fmt=b.dataset.fmt,lg=estado.expLang==='en'?'en':'pt',g,sub,nota,tmp=d.createElement('div');
+  var t=(((estado.passado||{}).daily||{}).time||[]).slice(0,30);
+  LG=lg;
+  try{
+    g=graf(b.dataset.graf,COR.claro);tmp.innerHTML=g.html;nota=TXT[lg].fonte;
+    var periodo=t.length?TXT[lg].periodo(dia(t[0]),dia(t[t.length-1]),t[t.length-1].slice(0,4)):'';
+    sub=[estado.local,estado.ll?n(estado.ll[0],4)+(lg==='en'?', ':'; ')+n(estado.ll[1],4):'',periodo].filter(Boolean).join(' · ');
+  }finally{LG='pt';}
+  var svg=tmp.querySelector('svg');
   if(!svg||!w.AgractaFiguras){ if(status)status.textContent='Este gráfico ainda não tem dados para exportar.'; return; }
-  var periodo=t.length?'de '+dia(t[0])+' a '+dia(t[t.length-1])+'/'+t[t.length-1].slice(0,4):'';
-  var sub=[estado.local,estado.ll?n(estado.ll[0],4)+'; '+n(estado.ll[1],4):'',periodo].filter(Boolean).join(' · ');
   var pag=fmt==='pptx'||fmt==='pdf';
-  var fig=w.AgractaFiguras.deSvg(svg,{titulo:g.titulo,subtitulo:sub,legenda:g.legenda,notas:pag?[]:[NOTA_FONTE],semCabecalho:pag});
+  var fig=w.AgractaFiguras.deSvg(svg,{titulo:g.titulo,subtitulo:sub,legenda:g.legenda,notas:pag?[]:[nota],semCabecalho:pag});
   botoes.forEach(function(x){x.disabled=true;}); if(status)status.textContent='Preparando o arquivo…';
   Promise.resolve().then(function(){
-    return w.AgractaFiguras.exportar(fig,'Agracta-clima-'+b.dataset.graf+'-'+(t.length?t[t.length-1]:''),fmt,{titulo:g.titulo,subtitulo:sub,rodape:[NOTA_FONTE]});
+    return w.AgractaFiguras.exportar(fig,'Agracta-clima-'+b.dataset.graf+'-'+lg+'-'+(t.length?t[t.length-1]:''),fmt,{titulo:g.titulo,subtitulo:sub,rodape:[nota],idioma:lg});
   }).then(function(){ if(status)status.textContent='Arquivo pronto. Download iniciado.'; })
     .catch(function(err){ if(status)status.textContent=(err&&err.message)||'Não foi possível gerar o arquivo.'; })
     .finally(function(){ botoes.forEach(function(x){x.disabled=false;}); });
@@ -398,6 +419,8 @@ d.addEventListener('click',function(ev){
   if(!b||!estado)return;
   if(b.dataset.cp==='fechar')return fechar();
   if(b.dataset.cp==='exp')return exportarGraf(b);
+  if(b.dataset.cp==='lang'){ estado.expLang=b.dataset.lang;
+    d.querySelectorAll('#climaPaginaOvl [data-cp="lang"]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.lang===estado.expLang));}); return; }
   if(b.dataset.cp==='aba'){ estado.aba=b.dataset.aba; pintar(); var ov=d.getElementById('climaPaginaOvl'); if(ov)ov.scrollTop=0; }
 });
 d.addEventListener('keydown',function(ev){

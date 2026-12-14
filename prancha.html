@@ -76,6 +76,7 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
 .campo span{font-family:var(--cond);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase}
 .campo input{font:inherit;font-size:13px;color:var(--tinta);background:var(--folha);
   border:1px solid var(--linha);border-radius:4px;padding:7px 9px}
+.campo select{font:inherit;font-size:13px;color:var(--tinta);background:var(--folha);border:1px solid var(--linha-forte);border-radius:4px;padding:7px 8px;min-height:36px}
 .campo input:focus{outline:2px solid var(--realce);outline-offset:1px;border-color:var(--realce)}
 </style>
 <link rel="stylesheet" href="tipografia.css?v=4">
@@ -120,6 +121,8 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
         <label class="opt"><input type="radio" name="vista" value="sev-curva"><span class="marcador"></span>Severidade — curva de progresso</label>
         <label class="opt"><input type="radio" name="vista" value="sev-paineis"><span class="marcador"></span>Severidade — um painel por tratamento</label>
         <label class="opt"><input type="radio" name="vista" value="plantec"><span class="marcador"></span>Severidade por data — barras verticais</label>
+        <label class="opt"><input type="radio" name="vista" value="clima-res"><span class="marcador"></span>Clima — resultado em barras, chuva em linha</label>
+        <label class="opt"><input type="radio" name="vista" value="clima-chuva"><span class="marcador"></span>Clima — chuva em barras, resultado em linha</label>
       </div>
       <p class="dica">A curva e os painéis mostram a AACPD como área sombreada.</p>
 
@@ -141,6 +144,17 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
         <label class="opt"><input type="radio" name="base" value="aacpd"><span class="marcador"></span>Sobre a AACPD do ensaio inteiro</label>
       </div>
       <p class="dica" id="dica-base"></p>
+    </div>
+
+    <div class="grupo" id="grupo-clima" style="display:none">
+      <h2>4 · Clima</h2>
+      <label class="campo"><span>Série da correlação</span><select id="g-clima-serie"></select></label>
+      <h2 style="margin-top:16px">O que mostrar</h2>
+      <div class="opcoes" id="g-clima-el">
+        <label class="opt ativo"><input type="checkbox" data-cl="temp" checked><span class="marcador"></span>Temperatura média (na folha da chuva em barras)</label>
+        <label class="opt ativo"><input type="checkbox" data-cl="tabela" checked><span class="marcador"></span>Tabela de correlação</label>
+      </div>
+      <p class="dica">Clima da reanálise Open-Meteo no centro da quadra. Precisa de internet.</p>
     </div>
 
     <div class="grupo" id="grupo-bv">
@@ -290,6 +304,7 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
 <div class="aviso" id="aviso"></div>
 
 <script src="estatistica.js?v=4"></script>
+<script src="vendor/clima-correlacao-core.js?v=1"></script>
 <script>
 /* =====================================================================
    1. DELINEAMENTO E DADOS
@@ -397,6 +412,7 @@ let BLOCOS = FATOR_BLOCO.map((_,i)=> i+1);
    handoff a página segue com a demonstração acima — assim ela continua
    abrindo sozinha, para desenhar o layout sem depender do app. */
 let SEM_TESTEMUNHA = false;
+let VISTA_INICIAL = null;
 (function(){
   let h = null;
   try{ h = JSON.parse(localStorage.getItem("agracta-prancha-handoff")||"null"); }catch(e){}
@@ -416,6 +432,7 @@ let SEM_TESTEMUNHA = false;
   /* O estudo não marcou testemunha: a referência é o 1º tratamento, e isso
      precisa ser dito — eficácia sobre uma referência escolhida por omissão. */
   if(h.semTestemunha) SEM_TESTEMUNHA = true;
+  if(typeof h.vista === "string") VISTA_INICIAL = h.vista;
   if(h.bpl && typeof h.bpl === "object"){
     BPL = Object.assign({autor:"", finalizado:false, finalizadoEm:null, registros:[], achadosEstudo:[], trilha:[]}, h.bpl);
     if(!Array.isArray(BPL.registros)) BPL.registros = [];
@@ -1073,6 +1090,7 @@ function tituloDaVista(){
     /* contagem ou medida não é porcentagem: "Porcentagem de altura (cm)" */
     : (estado.idioma==="pt" ? `${MED.pt} por data` : `${MED.en} by date`);
   if(estado.vista === "tabela")  return String(d.tituloTab);
+  if(ehClima())                  return titulosClima();
   if(estado.vista === "estatistica") return estado.idioma==="pt" ? "Estatística completa" : "Full statistics";
   if(estado.vista === "bpl")     return estado.idioma==="pt" ? "Trilha BPL e auditoria forense" : "GLP trail and forensic audit";
   return String(E().titulo || ESTUDO.codigo);
@@ -2436,6 +2454,308 @@ function secPlantecRodape(x, y, w){
   return { svg:s, h:h };
 }
 
+/* ===================== CLIMA DO PERÍODO =====================
+   Duas folhas de campo que cruzam o clima com as avaliações, no mesmo eixo
+   de tempo: (a) chuva diária em barras e o resultado em linha; (b) o
+   resultado em barras por avaliação e a chuva acumulada do intervalo em
+   linha. Embaixo, a correlação (Pearson e Spearman) entre o clima de cada
+   intervalo e quanto a série escolhida variou nele. O clima é a reanálise
+   Open-Meteo no centro da quadra; sem internet a folha diz isso. */
+const CLIMA = {estado:"nada", dias:null, per:null, serie:null, temp:1, tabela:1};
+const _isoOk = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v||""));
+const _isoMais = (iso,d) => new Date(Date.parse(iso+"T12:00:00Z")+d*864e5).toISOString().slice(0,10);
+const ehClima = () => estado.vista === "clima-chuva" || estado.vista === "clima-res";
+function climaDisponivel(){
+  return !LAB && Array.isArray(ESTUDO.ll) && ESTUDO.ll.length === 2
+    && (AVALIACOES||[]).filter(a=> a && a.data && _isoOk(a.data.en)).length >= 2;
+}
+function climaPeriodo(){
+  const datas = (AVALIACOES||[]).map(a=> a && a.data && a.data.en).filter(_isoOk).sort();
+  if(!datas.length) return null;
+  const aps = (APLICACOES||[]).map(a=> a && a.data && a.data.en).filter(_isoOk).sort();
+  let ini = _isoMais(datas[0], -7); if(aps.length && aps[0] < ini) ini = aps[0];
+  const hoje = _isoOk(ESTUDO.data && ESTUDO.data.en) ? ESTUDO.data.en : new Date().toISOString().slice(0,10);
+  let fim = datas[datas.length-1]; if(fim > hoje) fim = hoje;
+  return ini <= fim ? {ini, fim, aplicacoes:aps.filter(a=> a >= ini && a <= fim)} : null;
+}
+/* Arquivo (ERA5) até 6 dias atrás; os últimos dias vêm do modelo de previsão. */
+function climaBuscar(){
+  /* só busca uma vez; depois de uma falha, tenta de novo quando a folha é escolhida outra vez */
+  if(CLIMA.estado !== "nada") return;
+  const per = climaPeriodo(), ll = ESTUDO.ll;
+  if(!per){ CLIMA.estado = "erro"; return; }
+  CLIMA.per = per; CLIMA.estado = "buscando";
+  const base = `latitude=${(+ll[0]).toFixed(4)}&longitude=${(+ll[1]).toFixed(4)}`
+    + "&daily=precipitation_sum,temperature_2m_mean,relative_humidity_2m_mean&timezone=America%2FSao_Paulo";
+  const hoje = _isoOk(ESTUDO.data && ESTUDO.data.en) ? ESTUDO.data.en : new Date().toISOString().slice(0,10);
+  const corte = _isoMais(hoje, -6), ped = [];
+  if(per.ini <= corte) ped.push(`https://archive-api.open-meteo.com/v1/archive?${base}&start_date=${per.ini}&end_date=${per.fim < corte ? per.fim : corte}`);
+  if(per.fim > corte) ped.push(`https://api.open-meteo.com/v1/forecast?${base}&start_date=${per.ini > corte ? per.ini : _isoMais(corte,1)}&end_date=${per.fim}`);
+  Promise.all(ped.map(u=> fetch(u).then(r=>{ if(!r.ok) throw Error(r.status); return r.json(); }))).then(js=>{
+    const por = {};
+    js.forEach(j=>{ const d = (j && j.daily) || {};
+      (d.time||[]).forEach((t,i)=>{ por[t] = {data:t,
+        chuva: d.precipitation_sum ? d.precipitation_sum[i] : null,
+        tmed: d.temperature_2m_mean ? d.temperature_2m_mean[i] : null,
+        urmed: d.relative_humidity_2m_mean ? d.relative_humidity_2m_mean[i] : null}; }); });
+    CLIMA.dias = Object.keys(por).sort().map(k=>por[k]);
+    CLIMA.estado = CLIMA.dias.length ? "ok" : "erro";
+  }).catch(()=>{ CLIMA.estado = "erro"; })
+    .then(()=>{ if(ehClima()) render(); });
+}
+/* a série da correlação: a testemunha, a não ser que o painel diga outra */
+function climaSerieIdx(){
+  const i = TRAT.findIndex(tr=> tr.id === CLIMA.serie);
+  if(i >= 0) return i;
+  const k = TRAT.findIndex(tr=> tr.testemunha);
+  return k >= 0 ? k : 0;
+}
+const CLIMA_VAR = {
+  chuva:     {pt:"Chuva acumulada (mm)", en:"Accumulated rain (mm)"},
+  diasChuva: {pt:"Dias com chuva (≥ 1 mm)", en:"Rainy days (≥ 1 mm)"},
+  tmed:      {pt:"Temperatura média (°C)", en:"Mean temperature (°C)"},
+  urmed:     {pt:"Umidade relativa média (%)", en:"Mean relative humidity (%)"}
+};
+const _MES_EN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const dataCurta = iso => estado.idioma === "pt"
+  ? `${iso.slice(8,10)}/${iso.slice(5,7)}` : `${_MES_EN[+iso.slice(5,7)-1]} ${+iso.slice(8,10)}`;
+const dataLonga = iso => estado.idioma === "pt"
+  ? `${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}` : iso;
+/* chuva de (ini, fim] somada dos dias do período */
+function chuvaEntre(ini, fim){
+  let s = 0, n = 0;
+  (CLIMA.dias||[]).forEach(d=>{ if(d.data > ini && d.data <= fim && Number.isFinite(d.chuva)){ s += d.chuva; n++; } });
+  return n ? s : null;
+}
+/* chuva acumulada até cada avaliação: desde a anterior; na 1ª, os 7 dias antes */
+function chuvaPorAvaliacao(){
+  const ds = (AVALIACOES||[]).map(a=> a && a.data ? a.data.en : null);
+  return ds.map((d,i)=>{
+    if(!_isoOk(d)) return null;
+    let ant = null; for(let k=i-1;k>=0;k--) if(_isoOk(ds[k])){ ant = ds[k]; break; }
+    return chuvaEntre(ant || _isoMais(d,-7), d);
+  });
+}
+function climaCorrelacao(){
+  const C = window.ClimaCorrelacao, ti = climaSerieIdx();
+  if(!C || CLIMA.estado !== "ok" || !TRAT[ti]) return null;
+  const pontos = (AVALIACOES||[]).map((a,di)=> ({data: a && a.data ? a.data.en : null, valor: mSEV[ti][di]}))
+    .filter(p=> _isoOk(p.data) && p.data <= CLIMA.per.fim && Number.isFinite(p.valor));
+  const ints = C.intervalos(CLIMA.dias, pontos);
+  return {ti, ints, cs: C.correlacoes(ints), n: ints.filter(i=>i.completo).length, desiguais: C.desiguais(ints)};
+}
+const fmtR = v => v == null ? "—" : fmt(v,2).replace("-","−");
+const fmtP = v => v == null ? "—" : v < 0.001 ? (estado.idioma==="pt" ? "< 0,001" : "< 0.001") : fmt(v,3);
+function forcaR(r){
+  const a = Math.abs(r), pt = estado.idioma === "pt";
+  return a < 0.3 ? (pt?"fraca":"weak") : a < 0.7 ? (pt?"moderada":"moderate") : (pt?"forte":"strong");
+}
+/* mensagem no lugar do gráfico enquanto não há dado */
+function climaAviso(x, y, w, h){
+  const pt = estado.idioma === "pt";
+  const m = CLIMA.estado === "erro"
+    ? (pt ? "Sem conexão com a Open-Meteo: o clima do período precisa de internet. Com sinal, escolha esta folha de novo."
+          : "No connection to Open-Meteo: the weather for the period needs internet. When online, choose this sheet again.")
+    : (pt ? "Buscando o clima do período…" : "Fetching the weather for the period…");
+  return {svg: `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f6f7f5" stroke="${LINHA}"/>`
+             + txt(x+w/2, y+h/2+5, m, {t:14, a:"middle", c:GRAF}), h};
+}
+function _legClima(x, y, w, extras){
+  /* itens do clima à esquerda, tratamentos em seguida, quebrando linha */
+  let s = "", lx = x, ly = y + 10;
+  const itens = extras.concat(TRAT.map(tr=> ({cor:tr.cor, rot:`${tr.id} · ${nome(tr)}`, tipo:"q"})));
+  itens.forEach(it=>{
+    const larg = 22 + Math.min(it.rot.length, 48)*5.9 + 18;
+    if(lx + larg > x + w && lx > x){ lx = x; ly += 20; }
+    if(it.tipo === "l") s += `<line x1="${lx}" y1="${ly-4}" x2="${lx+14}" y2="${ly-4}" stroke="${it.cor}" stroke-width="2.4"${it.tr?` stroke-dasharray="${it.tr}"`:""}/>`
+      + (it.ponto ? `<circle cx="${lx+7}" cy="${ly-4}" r="3.4" fill="${it.cor}"/>` : "");
+    else s += `<rect x="${lx}" y="${ly-10}" width="12" height="12" fill="${it.cor}"/>`;
+    const r = it.rot.length > 48 ? it.rot.slice(0,47)+"…" : it.rot;
+    s += txt(lx+20, ly+1, r, {t:11, c:"#333333"});
+    lx += larg;
+  });
+  return {svg:s, h: ly - y + 14};
+}
+const _AZUL = "#2f85c9", _LARANJA = "#c2410c";
+/* passo redondo (1, 2, 5 × 10^k) que cabe em v — o eixo da chuva não é o da
+   variável: não para em 100 e não depende da escala escolhida no painel */
+function _passoRedondo(v){
+  v = Math.max(1e-9, v); const p = Math.pow(10, Math.floor(Math.log10(v)));
+  return [1,2,5,10].map(k=>k*p).find(k=> k >= v - 1e-9);
+}
+/* (a) chuva diária em barras + temperatura; embaixo, o resultado em linhas */
+function secClimaChuva(x, y, w){
+  const pt = estado.idioma === "pt", per = CLIMA.per;
+  if(CLIMA.estado !== "ok") return climaAviso(x, y, w, 360);
+  let s = "";
+  const leg = _legClima(x, y, w, [{cor:_AZUL, rot: pt?"Chuva diária (mm)":"Daily rain (mm)"}]
+    .concat(CLIMA.temp ? [{cor:_LARANJA, rot: pt?"Temperatura média (°C)":"Mean temperature (°C)", tipo:"l"}] : []));
+  s += leg.svg;
+  const esq = x + 56, dir = x + w - (CLIMA.temp ? 44 : 6), larg = dir - esq;
+  const t0 = Date.parse(per.ini+"T12:00:00Z"), t1 = Date.parse(per.fim+"T12:00:00Z"), span = Math.max(864e5, t1-t0);
+  const px = iso => esq + (Date.parse(iso+"T12:00:00Z") - t0)/span*larg;
+  const nd = Math.round(span/864e5) + 1, bw = Math.max(1.5, larg/nd - 1.2);
+  /* painel de cima: chuva */
+  const a0 = y + leg.h + 28, a1 = a0 + 130;
+  const chs = CLIMA.dias.map(d=> Number(d.chuva)||0);
+  const stR = _passoRedondo(Math.max(5, ...chs)/4), nR = Math.max(1, Math.ceil(Math.max(5, ...chs)/stR - 1e-9));
+  const topoR = stR*nR;
+  const pyR = v => a1 - (v/topoR)*(a1-a0);
+  for(let i=0;i<=nR;i++){ const v = topoR*i/nR;
+    s += `<line x1="${esq}" y1="${pyR(v).toFixed(1)}" x2="${dir}" y2="${pyR(v).toFixed(1)}" stroke="#DDDDDD" stroke-width="0.8"/>`;
+    s += txt(esq-8, pyR(v)+4, fmtEixo(v), {t:11, a:"end", c:"#555555"}); }
+  CLIMA.dias.forEach(d=>{ const v = Number(d.chuva)||0; if(v <= 0) return;
+    const h = Math.max(1.2, a1 - pyR(v));
+    s += `<rect x="${(px(d.data)-bw/2).toFixed(1)}" y="${(a1-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${_AZUL}"/>`; });
+  s += `<g transform="translate(${x+14},${(a0+a1)/2}) rotate(-90)">` + txt(0,0, pt?"Chuva (mm)":"Rain (mm)", {t:12, a:"middle", c:"#444444"}) + `</g>`;
+  if(CLIMA.temp){
+    const ts = CLIMA.dias.map(d=>d.tmed).filter(Number.isFinite);
+    let lo = ts.length ? Math.floor(Math.min(...ts)/5)*5 : 15, hi = ts.length ? Math.ceil(Math.max(...ts)/5)*5 : 30;
+    if(hi <= lo) hi = lo + 5;
+    const pyT = v => a1 - (v-lo)/(hi-lo)*(a1-a0);
+    let p = "", seg = false;
+    CLIMA.dias.forEach(d=>{ if(!Number.isFinite(d.tmed)){ seg = false; return; }
+      p += `${seg?" L ":" M "}${px(d.data).toFixed(1)} ${pyT(d.tmed).toFixed(1)}`; seg = true; });
+    s += `<path d="${p}" fill="none" stroke="${_LARANJA}" stroke-width="2"/>`;
+    for(let v=lo; v<=hi; v+=5) s += txt(dir+6, pyT(v)+4, `${fmt(v,0)}°`, {t:11, c:_LARANJA});
+  }
+  /* painel de baixo: o resultado */
+  const b0 = a1 + 34, b1 = b0 + 210;
+  const vals = mSEV.flat().filter(Number.isFinite);
+  const topo = tetoEixo(Math.max(0, ...vals), passoEixo(Math.max(0, ...vals)));
+  const nB = Math.max(1, Math.round(topo/passoEixo(topo)));
+  const pyB = v => b1 - (Math.min(v,topo)/topo)*(b1-b0);
+  for(let i=0;i<=nB;i++){ const v = topo*i/nB;
+    s += `<line x1="${esq}" y1="${pyB(v).toFixed(1)}" x2="${dir}" y2="${pyB(v).toFixed(1)}" stroke="#DDDDDD" stroke-width="0.8"/>`;
+    s += txt(esq-8, pyB(v)+4, fmtEixo(v), {t:11, a:"end", c:"#555555"}); }
+  s += `<g transform="translate(${x+14},${(b0+b1)/2}) rotate(-90)">`
+     + txt(0,0, pt?`${MED.pt}${USUF}`:`${MED.en}${USUF}`, {t:12, a:"middle", c:"#444444"}) + `</g>`;
+  /* aplicações atravessam os dois painéis */
+  per.aplicacoes.forEach((a,k)=>{ const xa = px(a).toFixed(1);
+    s += `<line x1="${xa}" y1="${a0-22}" x2="${xa}" y2="${b1}" stroke="#7a857f" stroke-width="1" stroke-dasharray="3 4"/>`;
+    s += txt(+xa+3, a0-12, `A${k+1}`, {t:10.5, c:"#555555"}); });
+  const ds = (AVALIACOES||[]).map(a=> a && a.data ? a.data.en : null);
+  TRAT.forEach((tr,ti)=>{
+    const pts = ds.map((d,di)=> _isoOk(d) && d <= per.fim && Number.isFinite(mSEV[ti][di]) ? [px(d), pyB(mSEV[ti][di])] : null).filter(Boolean);
+    if(!pts.length) return;
+    s += `<polyline points="${pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}" fill="none" stroke="${tr.cor}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    pts.forEach(p=>{ s += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="${tr.cor}" stroke="#fff" stroke-width="1.2"/>`; });
+  });
+  s += `<line x1="${esq}" y1="${b1}" x2="${dir}" y2="${b1}" stroke="#BBBBBB" stroke-width="1"/>`;
+  /* datas: até 8 marcas espalhadas pelo período */
+  const nt = Math.min(8, nd);
+  for(let k=0;k<nt;k++){ const di = _isoMais(per.ini, Math.round(k*(nd-1)/Math.max(1,nt-1)));
+    s += `<line x1="${px(di).toFixed(1)}" y1="${b1}" x2="${px(di).toFixed(1)}" y2="${b1+5}" stroke="#555555"/>`;
+    s += txt(px(di), b1+19, dataCurta(di), {t:11, a:"middle", c:"#555555"}); }
+  return {svg:s, h: b1 + 26 - y};
+}
+/* (b) o resultado em barras por avaliação; a chuva do intervalo em linha */
+function secClimaRes(x, y, w){
+  const pt = estado.idioma === "pt";
+  if(CLIMA.estado !== "ok") return climaAviso(x, y, w, 360);
+  let s = "";
+  const leg = _legClima(x, y, w, [{cor:_AZUL, rot: pt?"Chuva desde a avaliação anterior (mm)":"Rain since the previous assessment (mm)", tipo:"l", ponto:1}]);
+  s += leg.svg;
+  const ds = (AVALIACOES||[]).map(a=> a && a.data ? a.data.en : null);
+  const idx = ds.map((d,i)=> _isoOk(d) && d <= CLIMA.per.fim ? i : -1).filter(i=> i >= 0);
+  const chv = chuvaPorAvaliacao();
+  const esq = x + 56, dir = x + w - 48, larg = dir - esq;
+  const g0 = y + leg.h + 22, g1 = g0 + 300;
+  const vals = mSEV.flat().filter(Number.isFinite);
+  const topo = tetoEixo(Math.max(0, ...vals), passoEixo(Math.max(0, ...vals)));
+  const nB = Math.max(1, Math.round(topo/passoEixo(topo)));
+  const py = v => g1 - (Math.min(v,topo)/topo)*(g1-g0);
+  const cs = idx.map(i=>chv[i]).filter(Number.isFinite);
+  /* o eixo da direita divide a altura nas mesmas marcas do da esquerda */
+  const topoR = _passoRedondo(Math.max(5, ...cs)/nB) * nB;
+  const pyR = v => g1 - (v/topoR)*(g1-g0);
+  for(let i=0;i<=nB;i++){ const v = topo*i/nB;
+    s += `<line x1="${esq}" y1="${py(v).toFixed(1)}" x2="${dir}" y2="${py(v).toFixed(1)}" stroke="#DDDDDD" stroke-width="0.8"/>`;
+    s += txt(esq-8, py(v)+4, fmtEixo(v), {t:11, a:"end", c:"#555555"});
+    s += txt(dir+8, g1 - (i/nB)*(g1-g0) + 4, fmtEixo(topoR*i/nB), {t:11, c:_AZUL}); }
+  s += `<g transform="translate(${x+14},${(g0+g1)/2}) rotate(-90)">`
+     + txt(0,0, pt?`${MED.pt}${USUF}`:`${MED.en}${USUF}`, {t:12, a:"middle", c:"#444444"}) + `</g>`;
+  s += `<g transform="translate(${x+w-6},${(g0+g1)/2}) rotate(90)">`
+     + txt(0,0, pt?"Chuva no intervalo (mm)":"Rain in the interval (mm)", {t:12, a:"middle", c:_AZUL}) + `</g>`;
+  const passo = larg / Math.max(1, idx.length), nT = TRAT.length;
+  const lb = Math.min(34, (0.78*passo)/nT);
+  const pontos = [];
+  idx.forEach((di,k)=>{
+    const c = esq + passo*(k+0.5);
+    TRAT.forEach((tr,ti)=>{
+      const v = mSEV[ti][di]; if(!Number.isFinite(v)) return;
+      const bx = c + (ti - (nT-1)/2)*lb - lb*0.45, by = py(v), bh = g1 - by;
+      if(bh > 0) s += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(lb*0.9).toFixed(1)}" height="${bh.toFixed(1)}" fill="${tr.cor}"/>`;
+    });
+    s += txt(c, g1+18, dataCurta(ds[di]), {t:11.5, w:600, a:"middle", c:"#333333"});
+    s += txt(c, g1+33, rotMom(di), {t:10.5, a:"middle", c:"#7a857f"});
+    if(Number.isFinite(chv[di])) pontos.push([c, pyR(chv[di]), chv[di]]);
+  });
+  s += `<line x1="${esq}" y1="${g1}" x2="${dir}" y2="${g1}" stroke="#BBBBBB" stroke-width="1"/>`;
+  if(pontos.length){
+    s += `<polyline points="${pontos.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}" fill="none" stroke="${_AZUL}" stroke-width="2.6" stroke-linejoin="round"/>`;
+    pontos.forEach(p=>{
+      s += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="5" fill="${_AZUL}" stroke="#fff" stroke-width="1.5"/>`;
+      s += `<rect x="${(p[0]-22).toFixed(1)}" y="${(p[1]-25).toFixed(1)}" width="44" height="16" rx="3" fill="#fff" fill-opacity=".85"/>`;
+      s += txt(p[0], p[1]-13, `${fmt(p[2],0)} mm`, {t:11, w:600, a:"middle", c:_AZUL});
+    });
+  }
+  return {svg:s, h: g1 + 40 - y};
+}
+/* a tabela de correlação, nos dois idiomas */
+function secClimaCorr(x, y, w){
+  const pt = estado.idioma === "pt", k = climaCorrelacao();
+  if(!k) return {svg:"", h:0};
+  let s = "", cy = y;
+  s += secTitulo(x, cy, w, pt ? "CORRELAÇÃO COM O CLIMA DO INTERVALO" : "CORRELATION WITH WEATHER IN THE INTERVAL"); cy += 30;
+  const tr = TRAT[k.ti];
+  s += txt(x, cy, pt
+    ? `Série: ${tr.id} · ${nome(tr)} — variação da média entre avaliações consecutivas · ${k.n} ${k.n===1?"intervalo":"intervalos"}`
+    : `Series: ${tr.id} · ${nome(tr)} — change in the mean between consecutive assessments · ${k.n} ${k.n===1?"interval":"intervals"}`, {t:12, c:GRAF});
+  cy += 14;
+  if(k.n < 3){
+    s += txt(x, cy+14, pt
+      ? `Para correlacionar são precisos ao menos 3 intervalos (4 avaliações com data); há ${k.n}.`
+      : `At least 3 intervals (4 dated assessments) are needed to correlate; there ${k.n===1?"is":"are"} ${k.n}.`, {t:12.5});
+    return {svg:s, h: cy + 26 - y};
+  }
+  const cols = [{t: pt?"Clima no intervalo":"Weather in the interval", w:w*0.40},
+    {t:"Pearson r", w:w*0.15, a:"right"}, {t:"p", w:w*0.15, a:"right"},
+    {t:"Spearman ρ", w:w*0.15, a:"right"}, {t:"p", w:w*0.15, a:"right"}];
+  const linhas = k.cs.map(c=> [CLIMA_VAR[c.chave][estado.idioma], fmtR(c.pearson.r), fmtP(c.pearson.p), fmtR(c.spearman.r), fmtP(c.spearman.p)]);
+  const tb = tabela(x, cy, cols, linhas); s += tb.svg; cy += tb.h + 18;
+  const notas = [];
+  const forte = k.cs.filter(c=> c.pearson.r != null).sort((a,b)=> Math.abs(b.pearson.r) - Math.abs(a.pearson.r))[0];
+  if(forte){
+    const r = forte.pearson.r, sig = forte.pearson.p != null && forte.pearson.p < 0.05;
+    notas.push(pt
+      ? `Maior associação: ${CLIMA_VAR[forte.chave].pt.replace(/ \(.*\)$/,"").toLowerCase()}, correlação ${forcaR(r)} e ${r>0?"positiva":"negativa"}${sig?" (p < 0,05)":" (não significativa a 5%)"}.`
+      : `Strongest association: ${CLIMA_VAR[forte.chave].en.replace(/ \(.*\)$/,"").toLowerCase()}, ${forcaR(r)} ${r>0?"positive":"negative"} correlation${sig?" (p < 0.05)":" (not significant at 5%)"}.`);
+  }
+  if(k.n < 5) notas.push(pt ? `Com ${k.n} intervalos o r é indicativo; o p não sustenta conclusão.`
+                            : `With ${k.n} intervals r is indicative only; p does not support a conclusion.`);
+  if(k.desiguais) notas.push(pt ? "Os intervalos têm tamanhos bem diferentes: a chuva acumulada de um intervalo longo pesa mais."
+                                : "Intervals differ widely in length: accumulated rain weighs more in a long interval.");
+  notas.forEach(n=>{ s += txt(x, cy, n, {t:12}); cy += 18; });
+  return {svg:s, h: cy - y};
+}
+function secClimaFonte(x, y, w){
+  const pt = estado.idioma === "pt", per = CLIMA.per;
+  const ll = (ESTUDO.ll || [0,0]).map(v=> fmt(v,3).replace("-","−"));
+  const l1 = pt
+    ? `Clima: reanálise Open-Meteo (ERA5) no centro da quadra (${ll[0]}; ${ll[1]}), ${per?dataLonga(per.ini)+" a "+dataLonga(per.fim):""}. Não é medição na parcela.`
+    : `Weather: Open-Meteo reanalysis (ERA5) at the block centre (${ll[0]}, ${ll[1]}), ${per?dataLonga(per.ini)+" to "+dataLonga(per.fim):""}. Not measured in the plot.`;
+  const l2 = pt ? "Correlação não é causa: o intervalo também carrega a idade da cultura e as aplicações."
+                : "Correlation is not causation: each interval also carries crop age and the applications.";
+  return {svg: rule(x,y,w,0.8) + txt(x, y+18, l1, {t:11, c:GRAF}) + txt(x, y+34, l2, {t:11, c:GRAF}), h:42};
+}
+function titulosClima(){
+  const pt = estado.idioma === "pt";
+  return estado.vista === "clima-chuva"
+    ? (pt ? `Chuva, temperatura e ${MEDl.pt} no período` : `Rain, temperature and ${MEDl.en} over the period`)
+    : (pt ? `${MED.pt} por avaliação e chuva no intervalo` : `${MED.en} by assessment and rain in the interval`);
+}
+
 /* --- composição das vistas --- */
 function prancha(){
   const d = t();
@@ -2486,6 +2806,21 @@ function prancha(){
     let hr = 0;
     if(estado.sv.rodape){ const rod = secRodape(M, cy, w); s += rod.svg; hr = rod.h; }
     H = cy + hr + 20;
+  }
+  else if(ehClima()){
+    W = 1180; w = W - 2*M; cy = M;
+    climaBuscar();
+    const cab = secCabecalho(M, cy, w); s += cab.svg; cy += cab.h + 10;
+    s += secTitulo(M, cy, w, tituloDaVista().toUpperCase()); cy += 26;
+    s += txt(M, cy, subtituloTexto(), {t:13, w:600, c:"#C86A08"}); cy += 22;
+    const g = estado.vista === "clima-chuva" ? secClimaChuva(M, cy, w) : secClimaRes(M, cy, w);
+    s += g.svg; cy += g.h + 22;
+    if(CLIMA.estado === "ok"){
+      if(CLIMA.tabela){ const c = secClimaCorr(M, cy, w*0.72); if(c.h){ s += c.svg; cy += c.h + 10; } }
+      const f = secClimaFonte(M, cy, w); s += f.svg; cy += f.h + 8;
+    }
+    const rod = secRodape(M, cy, w); s += rod.svg;
+    H = cy + rod.h + 18;
   }
   else if(estado.vista === "plantec"){
     W = 1180; w = W - 2*M; cy = M;
@@ -2714,6 +3049,18 @@ function legendaTexto(){
     return {rot:`${pt?"Tabela":"Table"} 1`, txt:(pt
       ? `Rastreabilidade do estudo ${ESTUDO.codigo}: ${nR} registro(s) com carimbo de data do evento, data de digitação, localização, clima e assinatura, e ${nT} alteração(ões) na trilha de auditoria.`
       : `Traceability of study ${ESTUDO.codigo}: ${nR} record(s) stamped with event date, entry date, location, weather and signature, and ${nT} change(s) in the audit trail.`)};
+  }
+  if(ehClima()){
+    const pt = estado.idioma==="pt", k = climaCorrelacao(), tr = k ? TRAT[k.ti] : null;
+    const serie = tr ? (pt ? ` A correlação usa ${tr.id} (${nome(tr)}): a variação da média entre avaliações consecutivas contra o clima do mesmo intervalo, por Pearson e Spearman.`
+                           : ` The correlation uses ${tr.id} (${nome(tr)}): the change in the mean between consecutive assessments against the weather in the same interval, by Pearson and Spearman.`) : "";
+    const fonte = pt ? " Clima: reanálise Open-Meteo no centro da quadra." : " Weather: Open-Meteo reanalysis at the block centre.";
+    return {rot:`${d.figura} 1`, txt:(estado.vista==="clima-chuva"
+      ? (pt ? `Chuva diária (barras) e temperatura média (linha laranja) no período do estudo ${ESTUDO.codigo}; embaixo, ${MEDl.pt} média por tratamento em cada avaliação. As linhas tracejadas marcam as aplicações.`
+            : `Daily rain (bars) and mean temperature (orange line) over the period of study ${ESTUDO.codigo}; below, mean ${MEDl.en} by treatment at each assessment. Dashed lines mark the applications.`)
+      : (pt ? `${MED.pt} média por tratamento em cada avaliação (barras) e chuva acumulada desde a avaliação anterior (linha azul), estudo ${ESTUDO.codigo}. Na primeira avaliação, a chuva é a dos 7 dias anteriores.`
+            : `Mean ${MEDl.en} by treatment at each assessment (bars) and rain accumulated since the previous assessment (blue line), study ${ESTUDO.codigo}. For the first assessment, rain covers the previous 7 days.`))
+      + serie + fonte};
   }
   if(estado.vista==="barras"){
     const B = estado.bv;
@@ -3095,6 +3442,8 @@ function sincronizaPainelPl(){
     if(o) o.style.display = (rank && k !== "subtitulo") ? "none" : "";
   });
   grupoSev.style.display = modoSev() ? "" : "none";
+  const gCl = document.getElementById("grupo-clima");
+  if(gCl) gCl.style.display = ehClima() ? "" : "none";
   /* "uma barra por avaliação" só existe para a severidade: a eficácia de Abbott
      sai da AACPD do ensaio inteiro, então é um número por tratamento. */
   /* "Só a última / uma barra por avaliação" ficava escondido em tudo que não
@@ -3479,7 +3828,9 @@ function _sincVista(){
 ["g-vista","g-vista-tab"].forEach(id=>{
   const g = document.getElementById(id); if(!g) return;
   g.addEventListener("change", ev=>{
-    estado.vista = ev.target.value; _sincVista(); sincronizaPainelPl(); render();
+    estado.vista = ev.target.value;
+    if(ehClima() && CLIMA.estado === "erro") CLIMA.estado = "nada";
+    _sincVista(); sincronizaPainelPl(); render();
   });
 });
 document.getElementById("g-patamar").addEventListener("change", ev=>{
@@ -3610,6 +3961,29 @@ document.getElementById("btn-legenda").addEventListener("click", async ()=>{
 _rotulaPainel();
 _montaPainelDados();
 _sincCascata();
+(function _painelClima(){
+  const ok = climaDisponivel();
+  ["clima-res","clima-chuva"].forEach(v=>{
+    const i = document.querySelector(`#g-vista input[value="${v}"]`), o = i && i.closest(".opt");
+    if(o) o.style.display = ok ? "" : "none";
+  });
+  const sel = document.getElementById("g-clima-serie");
+  if(ok && sel){
+    const k = _TRAT0.findIndex(tr=> tr.testemunha);
+    CLIMA.serie = (_TRAT0[k >= 0 ? k : 0] || {}).id || null;
+    sel.innerHTML = _TRAT0.map(tr=> `<option value="${esc(tr.id)}"${tr.id===CLIMA.serie?" selected":""}>${esc(tr.id+" · "+tr.pt)}${tr.testemunha && !/testemunha/i.test(tr.pt) ? " (testemunha)" : ""}</option>`).join("");
+    sel.addEventListener("change", ()=>{ CLIMA.serie = sel.value; render(); });
+    document.getElementById("g-clima-el").addEventListener("change", ev=>{
+      const c = ev.target.dataset.cl; if(!c) return;
+      CLIMA[c] = ev.target.checked ? 1 : 0; sinc(ev.currentTarget, "opt"); render();
+    });
+  }
+  /* o dossiê pode abrir a prancha já numa folha (ex.: a do clima) */
+  const alvo = VISTA_INICIAL && document.querySelector(`#g-vista input[value="${VISTA_INICIAL}"], #g-vista-tab input[value="${VISTA_INICIAL}"]`);
+  if(alvo && alvo.closest(".opt").style.display !== "none"){
+    estado.vista = VISTA_INICIAL; alvo.checked = true; _sincVista(); sincronizaPainelPl();
+  }
+})();
 render();
 _sincCascata();   /* a dica cita a avaliação em foco, que só existe depois da análise */
 </script>

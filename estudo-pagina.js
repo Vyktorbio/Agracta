@@ -164,9 +164,11 @@ function campoBotao(rows){
    ' data-ep-variavel="'+e(rows[0].variavel)+'" data-ep-avaliacao="'+e(state.assessment||'')+'">'+(state.s.ambiente==='laboratorio'?'Ver na bancada':'Ver no campo')+'</button>'+
    '<span class="ep-campo-dica">'+(state.s.ambiente==='laboratorio'?(state.s.tipoEstudo==='Fungo in vitro'?'As mesmas placas na posição da bancada.':'Os mesmos potes na posição da bancada.'):'As mesmas parcelas na posição da grade, com o tempo em dias após a aplicação.')+'</span></p>';
 }
+/* Exportar mora na prancha (Gráficos e slides): lá a figura sai em português ou
+   inglês, em SVG, PNG ou slide. O botão abre a prancha já na folha equivalente. */
+var VISTA_PRANCHA={barras:'plantec',evolucao:'sev-curva',ranking:'ranking',clima:'clima-res'};
 function figureActions(kind){
- var b=function(f,t){return '<button type="button" class="con-btn" data-ep-action="figure" data-ep-kind="'+kind+'" data-ep-format="'+f+'">'+t+'</button>';};
- return '<div class="ep-figure-actions">'+b('png','PNG')+b('svg','SVG')+b('pptx','PowerPoint')+b('pdf','PDF')+'<span role="status" aria-live="polite"></span></div>';
+ return '<div class="ep-figure-actions"><button type="button" class="con-btn" data-ep-action="charts" data-ep-vista="'+VISTA_PRANCHA[kind]+'">Exportar em português ou inglês</button></div>';
 }
 /* ---- Clima e avaliações --------------------------------------------------
    Chuva e temperatura do período do ensaio (reanálise Open-Meteo no centro da
@@ -542,19 +544,8 @@ function render(s,parts){
  var b=ev.target.closest&&ev.target.closest('#conhecimentoOvl [data-ep-action],#conhecimentoOvl [data-ep-source]');if(!b||!state)return;
  var s=state.s,st=arr((w.data[s.qid]||{}).estudos).find(function(x){return x.id===s.sid;});if(!st)return;
  if(b.hasAttribute('data-ep-source')){state.rawAv=b.dataset.epSource;var box=document.getElementById('ep-raw-body');box.innerHTML=rawTable(st,s);box.scrollIntoView({block:'start'});return;}
- if(b.dataset.epAction==='figure'){
-  var card=b.closest('.ep-chart'),actions=card.querySelector('.ep-figure-actions'),status=actions.querySelector('[role="status"]');
-  var buttons=Array.from(actions.querySelectorAll('button')),rs=selected();
-  var meta={estudo:s.codigo,periodo:b.dataset.epKind==='evolucao'?evaluations(rs).filter(function(r){return stamp(r)!==null;}).map(label).join('; '):'',variavel:rs.length?rs[0].variavel:'resultado',tipo:b.dataset.epKind+(b.dataset.epKind==='barras'&&state.barMetric==='controle'?'-eficacia':''),avaliacao:b.dataset.epKind==='ranking'?state.assessment:'',faixas:st.desenho==='faixas',referencia:b.dataset.epKind==='barras'&&state.barMetric==='controle'&&state.reference?tr(s,state.reference).id+' · '+tr(s,state.reference).produto:''};
-  buttons.forEach(function(btn){btn.disabled=true;});status.textContent='Preparando o arquivo…';
-  Promise.resolve().then(function(){
-   if(!w.AgractaFiguras)throw Error('O módulo de imagens não carregou. Reabra o Agracta e tente novamente.');
-   return w.AgractaFiguras.baixar(card,meta,b.dataset.epFormat);
-  }).then(function(){status.textContent='Arquivo pronto. Download iniciado.';}).catch(function(err){status.textContent=err.message||'Não foi possível baixar a imagem.';}).finally(function(){buttons.forEach(function(btn){btn.disabled=false;});});
-  return;
- }
  if(b.dataset.epAction==='charts'&&typeof w.openPranchaEstudo==='function'){
-  var rows=selected();w.openPranchaEstudo(s.qid,s.sid,rows.length?rows[0].variavel:undefined);
+  var rows=selected();w.openPranchaEstudo(s.qid,s.sid,rows.length?rows[0].variavel:undefined,b.dataset.epVista||undefined);
   var ov=document.getElementById('prOvl');if(ov)ov.style.zIndex='4001';
  }
  if(b.dataset.epAction==='report'&&typeof w.abrirRelatorioEstudo==='function')w.abrirRelatorioEstudo(exportContext(st,w.agConhecimento.projetar(s.qid,st,w.data[s.qid])));

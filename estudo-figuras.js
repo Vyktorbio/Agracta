@@ -167,7 +167,7 @@ function rasterizar(fig,tipo){
   img.src=url;
  });
 }
-function dataHoje(){var d=new Date();return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear();}
+function dataHoje(lg){var d=new Date(),dd=('0'+d.getDate()).slice(-2),mm=('0'+(d.getMonth()+1)).slice(-2);return lg==='en'?d.getFullYear()+'-'+mm+'-'+dd:dd+'/'+mm+'/'+d.getFullYear();}
 /* Qualquer figura pronta ({svg,width,height}) sai como SVG ou PNG. Usado
    pelos gráficos do estudo e pelo croqui das parcelas. */
 /* Slides e PDF carregam só quando pedidos: a abertura do app não baixa o
@@ -186,7 +186,7 @@ async function exportar(fig,nome,formato,pag){
  nome=nomeArquivo(nome);pag=pag||{};
  if(formato==='svg'){salvar(new Blob([fig.svg],{type:'image/svg+xml;charset=utf-8'}),nome+'.svg');return;}
  if(formato==='png'){var r=await rasterizar(fig,'image/png');salvar(r.blob,nome+'.png');return;}
- var rodape=(pag.rodape||[]).concat(['Agracta · '+dataHoje()]);
+ var rodape=(pag.rodape||[]).concat(['Agracta · '+dataHoje(pag.idioma)]);
  if(formato==='pptx'){
   var X=await modulo('FotosPptx');
   var p=await rasterizar(fig,'image/png');
