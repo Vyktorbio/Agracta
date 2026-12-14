@@ -1,3 +1,12 @@
+AGRACTA — X DO CLIMA NO MESMO LUGAR DAS OUTRAS TELAS (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Pagina do clima: o X de fechar ficava 2 px mais no canto que o de Resultados (recuo proprio de 14 px no celular) e, em tela larga, 10 px mais para dentro. Agora o recuo, a largura e a altura do X sao os mesmos de Resultados.
+- Versao 461.
+
+VERIFICADO
+- No navegador, medindo o X e o titulo de Clima e de Resultados em celular, tablet e tela larga (1280 px): mesma posicao nos tres. Testes do clima e conferir.
+
 AGRACTA — CLIMA NA APLICACAO SEGUE A DATA DA TELA (CANDIDATA)     14/12/2026
 
 O QUE MUDOU
