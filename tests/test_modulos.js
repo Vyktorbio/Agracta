@@ -81,4 +81,19 @@ assert.ok(!/^var SOLO_PROXY\s*=/m.test(fs.readFileSync('modulos/solo.js','utf8')
 const app=fs.readFileSync('app.js','utf8');
 assert.ok(app.indexOf('var SOLO_PROXY=NDVI_PROXY;')>app.indexOf('var NDVI_PROXY='),'SOLO_PROXY vem depois de NDVI_PROXY');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base e solo rodam sozinhos OK.');
+/* Nuvem e mescla carregam sozinhas e antes do firebase-sync.js, que as chama.
+   Na carga só leem o localStorage: a edição pendente e as lápides de quadra/local. */
+assert.ok(arquivos.indexOf('modulos/sync-mescla.js')>=0,'nuvem e mescla estão no index.html');
+assert.ok(idx.indexOf('modulos/sync-mescla.js')<idx.indexOf('firebase-sync.js'),'a mescla carrega antes do firebase-sync.js');
+const g2={'iracema-unsaved':'true','iracema-delq-v1':'{"Q9":1}'};
+const mctx={Object,Array,Math,JSON,Date,String,Number,RegExp,parseFloat,isNaN,
+  localStorage:{getItem:k=>(k in g2?g2[k]:null),setItem:(k,v)=>{g2[k]=String(v);}}};
+mctx.window=mctx; vm.createContext(mctx);
+vm.runInContext(fs.readFileSync('modulos/sync-mescla.js','utf8'),mctx);
+for(const fn of ['cloudState','cloudBadge','cloudApply','cloudMerge','_mergeAval','_mergeStudy','_mergeAplicacao','_mergeTrilha','saveDelTombs'])
+  assert.equal(typeof mctx[fn],'function',fn+' existe em modulos/sync-mescla.js');
+assert.equal(mctx._unsavedChanges,true,'a edição pendente do aparelho é lida na carga');
+assert.deepEqual(JSON.parse(JSON.stringify(mctx._delQuadras)),{Q9:1},'as lápides de quadra são lidas na carga');
+assert.equal(mctx._cloudApplying,false,'nada está sendo aplicado ao carregar');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo e mescla rodam sozinhos OK.');
