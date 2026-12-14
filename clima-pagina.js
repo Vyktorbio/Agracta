@@ -381,6 +381,7 @@ function pintar(){
     '<nav class="cp-seg" aria-label="Seções do clima">'+ABAS.map(function(a){
       return '<button type="button" class="'+(estado.aba===a[0]?'on':'')+'" data-cp="aba" data-aba="'+a[0]+'" aria-current="'+(estado.aba===a[0]?'page':'false')+'">'+a[1]+'</button>';
     }).join('')+'</nav><main>'+corpo+'</main></section>';
+  if(w.agNavegacao)w.agNavegacao(ov,4,fechar);
 }
 
 function abrir(op){

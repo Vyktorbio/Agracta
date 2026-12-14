@@ -6,7 +6,14 @@ const code=fs.readFileSync('runtime-status.js','utf8');
 const V=(fs.readFileSync('sw.js','utf8').match(/agracta-app-v(\d+)/)||[])[1];
 assert.ok(V&&code.includes("VERSION='"+V+"'"),'runtime-status.js VERSION igual ao CACHE do sw.js (v'+V+')');
 function boot(previous){const dom=new JSDOM('<button id="agracta-version"></button><input id="medida" value="12,5">',{url:'https://agracta.test',runScripts:'outside-only'});const w=dom.window;if(previous)w.sessionStorage.setItem('agracta-runtime-session',JSON.stringify(previous));w.eval(code);w.document.dispatchEvent(new w.Event('DOMContentLoaded'));return w;}
-const w=boot();assert.equal(w.document.getElementById('agracta-version').textContent,'v'+V);
+const label=V.slice(0,-2)+'.'+V.slice(-2,-1)+'.'+V.slice(-1);
+const w=boot();
+assert.equal(w.AgractaRuntime.version,V);
+assert.equal(w.AgractaRuntime.displayVersion,label);
+assert.equal(w.document.getElementById('agracta-version').textContent,'v'+label);
+assert.equal(JSON.parse(w.sessionStorage.getItem('agracta-runtime-session')).version,V);
+assert.ok(fs.readFileSync('ui-campo.js','utf8').includes('AgractaRuntime.displayVersion'));
+
 assert.equal(w.document.getElementById('agracta-runtime-notice'),null);
 w.dispatchEvent(new w.ErrorEvent('error',{message:'Falha de cálculo',filename:'https://agracta.test/app.js?v=236',lineno:12}));
 assert.match(w.document.getElementById('agracta-runtime-notice').textContent,/Falha de cálculo/);
@@ -15,7 +22,9 @@ const rejection=new w.Event('unhandledrejection');rejection.reason=new Error('Fa
 assert.match(w.document.getElementById('agracta-runtime-notice').textContent,/Falhou ao salvar/);
 for(let i=0;i<40;i++)w.AgractaRuntime.report('erro','falha '+i,'app.js');
 assert.equal(JSON.parse(w.sessionStorage.getItem('agracta-runtime-errors')).length,20,'registro limitado');
-w.AgractaRuntime.showDetails();assert.match(w.document.querySelector('textarea').value,new RegExp('Agracta v'+V));
+w.AgractaRuntime.showDetails();assert.ok(w.document.querySelector('textarea').value.startsWith('Agracta v'+label+'\n'));
+assert.ok(w.document.querySelector('textarea').value.includes(' | v'+label+' | '));
+assert.ok(w.document.querySelector('h2').textContent.endsWith('v'+label));
 w.dispatchEvent(new w.Event('pagehide'));assert.equal(JSON.parse(w.sessionStorage.getItem('agracta-runtime-session')).state,'closed');
 const clean=boot({version:'391',state:'closed'});assert.equal(clean.document.getElementById('agracta-runtime-notice'),null);
 const interrupted=boot({version:'391',state:'active'});assert.match(interrupted.document.getElementById('agracta-runtime-notice').textContent,/sessão anterior/);

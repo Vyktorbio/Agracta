@@ -865,7 +865,7 @@
   window.agMenuAcao = chamar;
 
   function versaoApp(){
-    var v = window.AgractaRuntime && window.AgractaRuntime.version;
+    var v = window.AgractaRuntime && (window.AgractaRuntime.displayVersion || window.AgractaRuntime.version);
     return v ? 'Agracta v' + e_(v) + ' · falhas registradas nesta aba' : 'Falhas registradas nesta aba';
   }
 
@@ -942,7 +942,7 @@
     d.id = 'agMenuDrawer'; d.className = 'ag-drawer';
     d.setAttribute('role','dialog'); d.setAttribute('aria-label','Menu');
     d.innerHTML =
-      '<div class="ag-dw-head"><h2>Agracta</h2>'+
+      '<div class="ag-dw-head"><h2>Menu</h2>'+
         '<button class="ag-dw-x" onclick="agMenu(false)" aria-label="Fechar">'+svg(I.x,20)+'</button></div>'+
       '<div class="ag-dw-body" id="agMenuBody"></div>';
     document.body.appendChild(d);
@@ -953,7 +953,15 @@
     var d = $('agMenuDrawer'), bg = $('agMenuBg'), b = $('agMenuBtn');
     var vai = (abrir === undefined) ? !d.classList.contains('on') : !!abrir;
     if(vai){
-      $('agMenuBody').innerHTML = corpo();
+      var body=$('agMenuBody');
+      body.innerHTML = corpo();
+      // As seções expansíveis ocupam uma coluna independente no desktop.
+      var settings=document.createElement('div');
+      settings.className='ag-settings';
+      var groups=body.querySelectorAll('details.ag-menu-details');
+      body.insertBefore(settings,groups[0]);
+      groups.forEach(function(group){settings.appendChild(group);});
+      if(window.agNavegacao)window.agNavegacao(d,5,function(){agMenu(false);});
       /* a gaveta do mapa e a do menu não convivem */
       try{ if(window.agToggleDrawer) window.agToggleDrawer(false); }catch(e){}
     }
