@@ -1,3 +1,15 @@
+AGRACTA — AVISO DE ATUALIZACAO TRAVADO E CLIMA DA JANELA DO PROTOCOLO (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Aviso de versao nova: ao tocar em Atualizar, o aviso podia ficar parado em "Atualizando..." sem recarregar. Agora a pagina recarrega sozinha quando a versao nova assume; se em 10 segundos nada acontecer, o aviso diz "A atualizacao esta demorando para aplicar. Recarregue a pagina para usar a versao nova." com os botoes Recarregar e Tentar novamente.
+- Janela do protocolo na aplicacao: a conferencia usava o clima da estacao de agora mesmo para uma aplicacao de outro dia, e ignorava a temperatura, umidade e vento digitados a mao. Agora o que foi digitado vale primeiro; o clima da estacao so entra quando a data da aplicacao e hoje; no laboratorio nao entra. Mudar a data ou o clima digitado refaz a conferencia na hora.
+- A primeira aplicacao do estudo nao acusa mais lacuna de intervalo entre aplicacoes (nao ha anterior). O registro guardado continua com a janela declarada no protocolo.
+- Versao 467.
+
+VERIFICADO
+- tests/test_janela_clima_data.js (17 verificacoes): clima digitado vence, estacao so para hoje, laboratorio sem estacao, o caso visto em uso (26 graus em 30/11 sem desvio nem lacuna de intervalo), primeira e segunda aplicacao, janela declarada intacta.
+- tests/test_janela_protocolo.js e tests/test_agenda_aplicacao_janela.js passam. Suite completa e conferir.
+
 AGRACTA — NUMERO DA VERSAO PRESO NA ANTERIOR (CANDIDATA)     14/12/2026
 
 O QUE MUDOU

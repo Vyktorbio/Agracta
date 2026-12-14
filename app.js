@@ -17256,17 +17256,60 @@ function _janelaIntervalo(study, ap, dataTexto){
 }
 /* Pinta o confronto. Devolve '' quando não há janela declarada — silêncio é o
    comportamento de quem não pediu conferência. */
+/* É a primeira aplicação do estudo? Só quando a data é válida e nenhuma outra
+   aplicação registrada vem antes dela. Sem data não se sabe — aí continua
+   lacuna. */
+function _janelaEhPrimeira(study, ap, dataTexto){
+  var d=null; try{ d=pD(isoToBR(dataTexto))||pD(dataTexto); }catch(e){}
+  if(!d||isNaN(d)) return false;
+  return !((study||{}).aplicacoes||[]).some(function(a){
+    if(!a||a.id===((ap||{}).id)) return false;
+    var ad=null; try{ ad=pD(isoToBR(a.data))||pD(a.data); }catch(e){}
+    return ad && !isNaN(ad) && ad<d;
+  });
+}
+/* Na primeira aplicação não existe "intervalo desde a anterior": cobrar isso
+   gerava a lacuna "não registrado" em todo estudo novo. A janela GRAVADA segue
+   a do protocolo; só a conferência deixa o intervalo de fora. */
+function _janelaParaConferir(jan, study, ap, dataTexto){
+  if(!jan||!_janelaEhPrimeira(study, ap, dataTexto)) return jan;
+  var c={}; Object.keys(jan).forEach(function(k){ if(k!=='intervaloMin'&&k!=='intervaloMax') c[k]=jan[k]; });
+  return c;
+}
+/* O clima que descreve ESTA aplicação. O que a pessoa digitou nas condições
+   vale primeiro. O clima da estação (que é o de agora) só entra quando a
+   aplicação é de hoje e nada foi digitado — antes, uma aplicação lançada com
+   data passada era conferida e gravada com o clima do momento do lançamento.
+   No laboratório a estação lá fora nunca descreve a sala. */
+function _janelaClimaEfetivo(ap, climaEstacao, dataTexto, hojeISO, manual, ehLab){
+  if(manual && (manual.temp!=null || manual.umidade!=null || manual.vento!=null)){
+    return {fonte:'manual', temp:(manual.temp!=null?manual.temp:null), umidade:(manual.umidade!=null?manual.umidade:null), vento:(manual.vento!=null?manual.vento:null)};
+  }
+  if(!climaEstacao || ehLab) return null;
+  var d=String(dataTexto||'');
+  if(d && hojeISO && d!==hojeISO) return null;
+  return climaEstacao;
+}
+function _janelaClimaDaTela(ap, clima, dataTexto){
+  var manual=null; try{ manual=_aplCondLer(); }catch(e){}
+  if(!manual && !document.getElementById('aeCond_temp')) manual=(ap&&ap.condicoes)||null;
+  var hoje=''; try{ hoje=(typeof todayISO==='function')?todayISO():''; }catch(e){}
+  var lab=false; try{ lab=isQuadraLab(curV); }catch(e){}
+  return _janelaClimaEfetivo(ap, clima, dataTexto, hoje, manual, lab);
+}
 function janelaConfereHtml(study, ap, clima){
   var J=(typeof window!=='undefined')?window.JanelaCore:null;
   var jan=_janelaDoEstudo(study);
   if(!J||!jan) return '';
   function val(id){ var e=document.getElementById(id); return e?e.value:''; }
+  var _dt=val('aeData') || (ap&&ap.data) || '';
+  clima=_janelaClimaDaTela(ap, clima, _dt);
   var obs={
     bbch: val('aeBBCH') || (ap&&ap.bbch) || '',
-    intervaloDias: _janelaIntervalo(study, ap, val('aeData') || (ap&&ap.data) || ''),
+    intervaloDias: _janelaIntervalo(study, ap, _dt),
     temp:(clima&&clima.temp), ur:(clima&&clima.umidade), vento:(clima&&clima.vento)
   };
-  var r=J.verificar(jan, obs);
+  var r=J.verificar(_janelaParaConferir(jan, study, ap, _dt), obs);
   var cor = r.desvios.length ? ['#2a210c','#6b531b','#ffd98a']
           : (r.lacunas.length ? ['#101c26','#2b4c66','#a9d3f0']
                               : ['#0f1d14','#245a36','#9fe0b6']);
@@ -17317,12 +17360,14 @@ function janelaRegistro(study, ap, clima){
   var jan=_janelaDoEstudo(study);
   if(!J||!jan) return null;
   function val(id){ var e=document.getElementById(id); return e?e.value:''; }
+  var _dt=val('aeData') || (ap&&ap.data) || '';
+  clima=_janelaClimaDaTela(ap, clima, _dt);
   var obs={
     bbch: val('aeBBCH') || (ap&&ap.bbch) || '',
-    intervaloDias: _janelaIntervalo(study, ap, val('aeData') || (ap&&ap.data) || ''),
+    intervaloDias: _janelaIntervalo(study, ap, _dt),
     temp:(clima&&clima.temp), ur:(clima&&clima.umidade), vento:(clima&&clima.vento)
   };
-  var r=J.verificar(jan, obs);
+  var r=J.verificar(_janelaParaConferir(jan, study, ap, _dt), obs);
   var jusEl=document.getElementById('aeJanelaJus');
   return {
     janela:jan, observado:obs, dentro:r.dentro,
@@ -18918,6 +18963,8 @@ function _aplCondManual(el){
   el.setAttribute('data-fonte', String(el.value||'').trim()?'manual':'');
   var k=String(el.id||'').replace('aeCond_',''), t=document.getElementById('aeCondF_'+k);
   if(t) t.textContent=String(el.value||'').trim()?(' · '+APL_FONTE_ROT.manual):'';
+  /* Temperatura, UR e vento digitados mudam a conferência da janela. */
+  if(k==='temp'||k==='umidade'||k==='vento'){ try{ _janelaAoMudar(); }catch(e){} }
 }
 /* Clima chegou depois de a folha abrir: preenche só o que ainda está vazio. */
 function _aplCondPreencherClima(cl){
@@ -19124,6 +19171,8 @@ function _aplDataMudou(){
   if(!lab && d===hoje && window._aplClimaAgora && !(ap&&ap.inicio&&ap.inicio.clima&&!ap.inicio.clima.clima_falhou)){
     try{ _aplCondPreencherClima(window._aplClimaAgora); }catch(e){}
   }
+  /* A data decide se o clima de agora vale e qual é o intervalo: reconfere. */
+  try{ _janelaAoMudar(); }catch(e){}
 }
 
 /* ===================== AUTO-CARIMBO (data/hora + GPS + clima + NDVI no registro) ===================== */
