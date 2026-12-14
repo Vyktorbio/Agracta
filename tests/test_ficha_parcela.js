@@ -16,6 +16,9 @@ w._avStudy=()=>({id:'S'});w._avRowsForStudy=()=>rows;
 const selecionadas=[];w.avCroquiSelect=k=>{selecionadas.push(k);w.eval('_avCroquiKey='+JSON.stringify(k));};
 let persistidos=0;w._avPersistNow=()=>persistidos++;w._stxToast=()=>{};w._avWriteBruto=(t,v,b,val)=>val;w._avRefreshDer=()=>{};
 ['_avEhMedidaLivre','_avTetoPct','_avPlaceholder','_avCellHtml','_avFichaHtml','avFichaIr','_avEspelhar','_avLerDigitado','avValidateCell'].forEach(n=>w.eval(fn(n)));
+/* O ouvinte de topo da ficha (espelho e Enter) mora no app.js desde a 489; as funções, em modulos/avaliacao.js. */
+function ouvinte(marca){const i=source.indexOf(marca);assert(i>=0,marca);return source.slice(i,source.indexOf('\n}\n',i)+2);}
+w.eval(ouvinte('if(!window.__avFichaEv){'));
 const wrap=d.getElementById('avGridWrap');
 const pinta=()=>{wrap.innerHTML=w._avFichaHtml(rows,w._avGrid.variaveis)+'<table class="av-table"><tr><td>'+w._avCellHtml(rows[1],'Severidade')+'</td></tr></table>';};
 

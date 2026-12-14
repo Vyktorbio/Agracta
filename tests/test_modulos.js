@@ -172,4 +172,22 @@ for(const fn of ['_calcConfigAtual','aplicacaoHerancaHtml','aplicacaoHerancaLabH
   assert.equal(typeof apctx[fn],'function',fn+' existe em modulos/aplicacao-memoria.js');
 assert.equal(lidas7,0,'a memória de cálculo não lê o aparelho ao carregar');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento e memória de cálculo rodam sozinhos OK.');
+/* A tela de avaliação carrega sozinha: na carga só define constantes, estado
+   vazio e funções, sem ler o aparelho. Os ouvintes de topo da avaliação
+   continuam no app.js. */
+assert.ok(arquivos.indexOf('modulos/avaliacao.js')>arquivos.indexOf('modulos/aplicacao-memoria.js'),'a avaliação carrega depois da memória de cálculo');
+let lidas8=0;
+const avctx={Object,Array,Math,JSON,Date,String,Number,RegExp,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas8++;return null;},setItem:()=>{}}};
+avctx.window=avctx; vm.createContext(avctx);
+vm.runInContext(fs.readFileSync('modulos/avaliacao.js','utf8'),avctx);
+for(const fn of ['_avTipo','renderAvGrid','_avGravaLocal','_avGravaLocalJa','_avPersistNow','openStudyEditAvaliacao'])
+  assert.equal(typeof avctx[fn],'function',fn+' existe em modulos/avaliacao.js');
+assert.equal(lidas8,0,'a avaliação não lê o aparelho ao carregar');
+assert.deepEqual(Object.keys(avctx.AV_TIPOS),['pct','numero','contagem','razao','escala'],'os tipos de variável continuam os mesmos');
+assert.equal(avctx._avGravaTimer,null,'nenhuma gravação pendente ao carregar');
+assert.deepEqual(JSON.parse(JSON.stringify(avctx._avGrid)),{variaveis:[],notas:{},tipos:{},meta:{},varcfg:{},bruto:{}},'a grade começa vazia');
+const appFonte=fs.readFileSync('app.js','utf8');
+assert.ok(appFonte.indexOf('if(!window.__avFichaEv)')>=0&&appFonte.indexOf('!window.__avGravaEv')>=0,'os ouvintes de topo da avaliação ficam no app.js');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo e avaliação rodam sozinhos OK.');
