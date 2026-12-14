@@ -111,4 +111,12 @@ const ct = { projection: { codigo: 'X', tratamentos: [{ id: 'T1', produto: 'Águ
 const dz = C.sections(ct, C.data(ct)).find(s => s.title === 'Tratamentos e protocolo').rows.map(r => r[2]);
 ok(dz[0] === '—' && dz[1] === '0 ppm', 'testemunha com "0 ppm" vira "—"; tratamento com 0 ppm fica');
 
+console.log('\n6. Tukey é o padrão: Scott-Knott só com letras');
+const soTukey = JSON.parse(JSON.stringify(context));
+delete soTukey.analysis.results['a1|Cercosporiose'].comparacao_medias.scott_knott;
+const mdT = C.sections(soTukey, C.data(soTukey)).find(s => s.title === 'Médias e agrupamentos');
+ok(mdT && mdT.headers.join('|') === 'Avaliação|Tratamento|Média|Tukey', 'sem Scott-Knott calculado, só a coluna de Tukey');
+ok(mdT.rows.every(r => r.length === 4) && mdT.rows[0][3] === 'a', 'linhas com a letra de Tukey e sem coluna vazia');
+ok(md.headers.join('|') === 'Avaliação|Tratamento|Média|Tukey|Scott-Knott', 'estudo antigo com Scott-Knott guardado mantém as duas colunas');
+
 console.log('\n' + n + ' ok');

@@ -1,3 +1,17 @@
+AGRACTA — TUKEY COMO PADRAO, SCOTT-KNOTT COMO ALTERNATIVA (472)     14/12/2026
+
+O QUE MUDOU
+- A comparacao de medias usa Tukey (pedido pelo MAPA). Scott-Knott so roda quando a pessoa escolhe em "Teste de medias", nas abas Geral e Tempo da Estatistica.
+- A aba Tempo nao troca mais sozinha para Scott-Knott acima de 6 tratamentos. Os calculos automaticos do app tambem seguem Tukey.
+- O relatorio em Word mostra so a coluna Tukey. A coluna Scott-Knott aparece apenas quando o estudo tem letras de Scott-Knott salvas.
+- Scott-Knott escolhido com dados desbalanceados nao e calculado; o aviso explica e ficam os contrastes das medias ajustadas.
+- Estudos finalizados mantem o resultado salvo. Estudos abertos recalculam (motor agracta-27). Pacotes de auditoria antigos que trazem o limiar de Scott-Knott reproduzem o mesmo resultado.
+- Versao 472 (sobe o cache e a versao do motor para os aparelhos buscarem o Python novo).
+
+VERIFICADO
+- tests/motor_posteste_padrao.py (padrao Tukey, Scott-Knott escolhido, nome desconhecido recusado, desbalanceado sem Scott-Knott, aba Tempo e limiar antigo); falha no motor da 471.
+- tests/test_relatorio_estatistica.js (coluna Scott-Knott so com letras) e conferir.sh --pull-request.
+
 AGRACTA — ESTATISTICA E PROBIT COM O VISUAL DO AGRACTA (471)     14/12/2026
 
 O QUE MUDOU

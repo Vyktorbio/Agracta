@@ -5,7 +5,7 @@ const ARQ_ENGINE = ["__init__.py","detect.py","diagnostics.py","doseresponse.py"
                     "posthoc.py","anova.py","glmcount.py","contrastes.py","mistos.py","equivalencia.py",
                     "dosecontinua.py","poder.py","decide.py","tempo.py",
                     "validacao.py","forense.py","efeito.py"];
-const APP_VERSION = "bioensaio-auditoria-24";
+const APP_VERSION = "bioensaio-auditoria-25";
 const ENGINE_VERSION = APP_VERSION;
 const SW_CACHE_VERSION = "bioensaio-v65-interface";
 const AUDIT_FORMAT = "BioEnsaio audit package v2";
@@ -1642,7 +1642,7 @@ function rotaGeral(papeis, tipo){
     return {titulo:"GLM de contagem", descricao:"Usar Poisson e trocar para binomial negativa se houver sobredispersão.", chips:["Poisson","sobredispersão"]};
   }
   if(["continua","proporcao"].includes(tipo) && fatores){
-    return {titulo:"ANOVA + pós-teste", descricao:"Checar pressupostos, transformar se necessário e comparar médias.", chips:["ANOVA","Tukey/Scott-Knott"]};
+    return {titulo:"ANOVA + pós-teste", descricao:"Checar pressupostos, transformar se necessário e comparar médias.", chips:["ANOVA",$('#opt-posteste')?.value==='scott_knott'?"Scott-Knott":"Tukey"]};
   }
   return {titulo:"Descritiva", descricao:"Sem fator/tratamento suficiente; apresentar estatística descritiva e normalidade.", chips:["resumo"]};
 }
@@ -2474,19 +2474,34 @@ async function executarAutoteste(){
       {resposta:"severidade", fatores:["tratamento"], tipo_resposta:"proporcao"},
       {alfa:0.05, tipo_resposta:"proporcao"},
     );
+    const relProporcaoSK = await rodarPythonComDados(
+      "_run_web",
+      dadosProporcao,
+      {resposta:"severidade", fatores:["tratamento"], tipo_resposta:"proporcao"},
+      {alfa:0.05, tipo_resposta:"proporcao", posteste:"scott_knott"},
+    );
     const transformacaoProporcao = relProporcao?.analise?.transformacao || "";
     checkAutoteste(
       checks,
-      !!relProporcao.ok &&
+      !!relProporcao.ok && !!relProporcaoSK.ok &&
         transformacaoProporcao === "arcsen√ (proporção 0–100)" &&
         relProporcao?.comparacao_medias?.tukey?.escala_teste === transformacaoProporcao &&
-        relProporcao?.comparacao_medias?.scott_knott?.escala_teste === transformacaoProporcao,
+        relProporcaoSK?.comparacao_medias?.scott_knott?.escala_teste === transformacaoProporcao,
       "Regressão: transformação de proporção",
-      "ANOVA, Tukey e Scott-Knott usaram arco-seno da raiz na escala 0–100.",
+      "ANOVA, Tukey e Scott-Knott (quando escolhido) usaram arco-seno da raiz na escala 0–100.",
       "A rota percentual não propagou a transformação por toda a análise.",
       `${transformacaoProporcao || relProporcao?.erro || "sem transformação"} · `+
         `Tukey=${relProporcao?.comparacao_medias?.tukey?.escala_teste || "—"} · `+
-        `SK=${relProporcao?.comparacao_medias?.scott_knott?.escala_teste || "—"}`,
+        `SK=${relProporcaoSK?.comparacao_medias?.scott_knott?.escala_teste || "—"}`,
+    );
+    checkAutoteste(
+      checks,
+      relProporcao?.posteste === "tukey" && !relProporcao?.comparacao_medias?.scott_knott &&
+        relProporcaoSK?.posteste === "scott_knott" && Object.keys(relProporcaoSK?.comparacao_medias || {})[0] === "scott_knott",
+      "Teste de médias padrão",
+      "Tukey é o padrão; Scott-Knott só sai quando escolhido, e aí vem primeiro.",
+      "O teste de médias não seguiu a escolha (Tukey padrão, Scott-Knott só quando pedido).",
+      `padrão=${relProporcao?.posteste || "—"} · escolhido=${relProporcaoSK?.posteste || "—"}`,
     );
 
     const relForense = await rodarPythonComDados(
@@ -2670,7 +2685,7 @@ function anexarTrilhaAuditoria(out, rel){
   });
 }
 ["#opt-modelo","#opt-comparacao","#opt-testemunha","#opt-tipo","#opt-alfa","#opt-unidade","#opt-niveis","#opt-controle","#opt-logdose",
-	 "#opt-controle-neg","#opt-sk","#opt-alfa-tempo","#opt-ctrlmax",
+	 "#opt-controle-neg","#opt-posteste","#opt-posteste-tempo","#opt-alfa-tempo","#opt-ctrlmax",
 	 "#opt-alfa-valid","#opt-horwitz-c","#opt-robustez","#opt-valid-branco",
    "#opt-crit-r2","#opt-crit-rec-min","#opt-crit-rec-max","#opt-crit-cv-max","#opt-crit-horrat-min","#opt-crit-horrat-max"].forEach(sel=>{
   const node=$(sel);
@@ -2737,6 +2752,8 @@ async function executarAnalise(){
   const opcoes = { alfa: parseFloat($("#opt-alfa").value), log_dose: $("#opt-logdose").checked };
   opcoes.modelo=$('#opt-modelo').value;
   opcoes.comparacao=$('#opt-comparacao').value;
+  /* Tukey é o padrão (é o que o MAPA pede); Scott-Knott só quando escolhido. */
+  opcoes.posteste=$('#opt-posteste')?.value||'tukey';
   const pedeReferencia=['controle','equivalencia','nao_inferioridade'].includes(opcoes.comparacao);
   if(pedeReferencia)opcoes.controle=$('#opt-testemunha').value;
   /* Em "todos entre si", a testemunha marcada não muda o teste: só acrescenta,
@@ -2781,7 +2798,7 @@ async function analisarTempo(){
   if(falta.length){ avisar("Defina as colunas: "+falta.join(", ")); return; }
   const opcoes = {
     alfa: parseFloat($("#opt-alfa-tempo").value),
-    sk_threshold: parseInt($("#opt-sk").value),
+    posteste: $("#opt-posteste-tempo")?.value || "tukey",
     ctrl_mort_max: parseFloat(($("#opt-ctrlmax").value||"20").replace(",",".")) || 20,
   };
   const cn = $("#opt-controle-neg").value; if(cn) opcoes.controle_neg = cn;
@@ -3136,7 +3153,12 @@ function renderComparacoes(out, cm, descritiva){
   const medias={}, erros={};
   (descritiva||[]).forEach(d=>{ medias[d.tratamento]=d.media; if(d.ep!=null) erros[d.tratamento]=d.ep; });
   let principal=true;
-  ["equivalencia","controle","misto","ajustadas","tukey","scott_knott","dunn"].forEach(metodo=>{
+  /* Scott-Knott só aparece quando foi escolhido, e aí vem na frente; o Tukey
+     fica logo abaixo como referência. Resultado antigo, que trazia os dois sem
+     escolha, continua com o Tukey na frente. */
+  const ordemMetodos=["equivalencia","controle","misto","ajustadas","tukey","scott_knott","dunn"];
+  if(cm.scott_knott?.escolhido){ ordemMetodos.splice(ordemMetodos.indexOf("scott_knott"),1); ordemMetodos.splice(ordemMetodos.indexOf("ajustadas"),0,"scott_knott"); }
+  ordemMetodos.forEach(metodo=>{
     const r=cm[metodo]; if(!r) return;
     const ordem = r.ordem || Object.keys(r.letras);
     const valores = r.medias_exibicao || r.medias || r.medianas || medias;
@@ -3276,6 +3298,9 @@ function atualizarCamposComparacao(){
   const lbl=$('#lbl-margem'), dica=$('#dica-margem');
   if(lbl) lbl.hidden=!equiv;
   if(dica) dica.hidden=!equiv;
+  /* O teste de médias só vale para "todos entre si". */
+  const lp=$('#lbl-posteste');
+  if(lp) lp.hidden=!!v&&v!=='todos';
 }
 function _plOpcoes(){
   const tipo=$('#pl-var-tipo').value, v=parseFloat($('#pl-var').value);
@@ -4221,6 +4246,10 @@ function __agractaHandoff(payload){
            concentrações vai para a curva de dose (CE50), não para a ANOVA. */
         $('#opt-modelo').value=(payload.modelo==='curva' && papeis && papeis.dose) ? 'curva' : 'auto';
         $('#opt-comparacao').value='todos';
+        /* O Agracta usa Tukey, a menos que o pedido traga outro teste. */
+        _setSel('opt-posteste', payload.posteste==='scott_knott'?'scott_knott':'tukey');
+        _setSel('opt-posteste-tempo', payload.posteste==='scott_knott'?'scott_knott':'tukey');
+        if(typeof atualizarCamposComparacao==='function') atualizarCamposComparacao();
         $('#opt-testemunha').value=payload.controle||'';
         /* A natureza registrada tem precedência sobre adivinhar pela aparência
            dos números: uma contagem pequena não vira medida contínua. */

@@ -4,7 +4,8 @@ Orquestrador de decisão — o "cérebro" do app.
 Recebe os dados e os papéis das colunas (resposta, dose, fator(es),
 bloco, n_total), DECIDE qual análise é adequada e devolve um relatório
 unificado com: detecção, justificativa da decisão, descritiva,
-diagnósticos, modelo escolhido e comparação de médias (Tukey + Scott-Knott).
+diagnósticos, modelo escolhido e comparação de médias (Tukey por padrão;
+Scott-Knott só quando escolhido em opcoes["posteste"]).
 
 Contrato de entrada
 -------------------
@@ -17,7 +18,8 @@ papeis : dict  com chaves possíveis:
            "dose"     : nome da coluna (opcional)
            "fatores"  : lista de nomes de colunas categóricas (opcional)
            "bloco"    : nome da coluna (opcional)
-opcoes : dict  {"alfa":0.05, "log_dose":True, "controle_mort":None}
+opcoes : dict  {"alfa":0.05, "log_dose":True, "controle_mort":None,
+                "posteste":"tukey" | "scott_knott"}
 """
 
 from __future__ import annotations
@@ -26,6 +28,24 @@ import numpy as np
 
 from . import detect, diagnostics as diag, doseresponse, anova as anova_mod, glmcount
 from . import posthoc, contrastes, mistos, equivalencia, dosecontinua, efeito
+
+
+# Pós-teste da comparação de todos entre si. Tukey é o padrão porque é o que o
+# MAPA pede nos laudos de eficácia; Scott-Knott fica como alternativa que a
+# pessoa escolhe por nome, e nunca entra sozinho no resultado. Antes o motor
+# devolvia os dois sempre, e o relatório punha as duas colunas de letras lado a
+# lado, deixando para quem lia escolher qual valia.
+POSTESTES = ("tukey", "scott_knott")
+
+
+def _posteste(opcoes):
+    v = str((opcoes or {}).get("posteste") or "tukey").strip().lower().replace("-", "_")
+    if v in ("sk", "scottknott"):
+        v = "scott_knott"
+    if v not in POSTESTES:
+        raise ValueError("Pós-teste desconhecido: " + str((opcoes or {}).get("posteste"))
+                         + ". Use Tukey (padrão) ou Scott-Knott.")
+    return v
 
 
 def _col(dados, nome):
@@ -454,8 +474,10 @@ def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
         relatorio['comparacao_medias']={'controle':cmp}
         return relatorio
 
-    # comparação de médias: SEMPRE Tukey + Scott-Knott (paramétrico);
+    # comparação de médias: Tukey (padrão) ou Scott-Knott, quando escolhido;
     # Dunn quando não-paramétrico for indicado.
+    posteste = _posteste(opcoes)
+    relatorio["posteste"] = posteste
     medias = {d["tratamento"]: d["media"] for d in relatorio["descritiva"]}
     reps = {d["tratamento"]: d["n"] for d in relatorio["descritiva"]}
     valores_modelo = np.asarray(res_anova["_resp_modelo"], float)
@@ -482,17 +504,22 @@ def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
             comparacoes['tukey' if tukey['balanceado'] else 'ajustadas'] = tukey
         except Exception as e:
             avisos.append(f"Tukey falhou: {e}")
-        try:
-            if not comparacoes.get('tukey', {}).get('balanceado'):
-                raise ValueError('Usar os contrastes de médias ajustadas para dados desbalanceados.')
-            sk = posthoc.scott_knott(
-                medias_modelo, reps, res_anova["mse"], res_anova["df_erro"], alfa,
-                maior_melhor)
-            sk["medias_exibicao"] = medias
-            sk["escala_teste"] = res_anova["escala_usada"]
-            comparacoes["scott_knott"] = sk
-        except Exception as e:
-            avisos.append(f"Scott-Knott falhou: {e}")
+        if posteste == "scott_knott":
+            try:
+                if not comparacoes.get('tukey', {}).get('balanceado'):
+                    raise ValueError('Scott-Knott pede dados balanceados; ficaram os contrastes '
+                                     'das médias ajustadas.')
+                sk = posthoc.scott_knott(
+                    medias_modelo, reps, res_anova["mse"], res_anova["df_erro"], alfa,
+                    maior_melhor)
+                sk["medias_exibicao"] = medias
+                sk["escala_teste"] = res_anova["escala_usada"]
+                sk["escolhido"] = True
+                # O escolhido vem primeiro: quem lê o resultado pega a primeira
+                # comparação. O Tukey continua junto, como referência.
+                comparacoes = {"scott_knott": sk, **comparacoes}
+            except Exception as e:
+                avisos.append(f"Scott-Knott não calculado: {e}")
 
     if res_anova["kruskal"] is not None:
         try:
@@ -509,6 +536,7 @@ def analisar(dados,papeis,opcoes=None):
     try:
         if not 0<float(opcoes.get('alfa',.05))<1:
             raise ValueError('O nível de significância deve estar entre zero e um.')
+        _posteste(opcoes)
         if opcoes.get('comparacao')=='controle' and not str(opcoes.get('controle') or '').strip():
             raise ValueError('Escolha a testemunha/controle antes de analisar.')
         equiv = opcoes.get('comparacao') in ('equivalencia','nao_inferioridade')

@@ -6,12 +6,14 @@ Entrada (papéis das colunas):
     tratamento, tempo, n_total, n_vivos  (obrigatórios)
     repeticao, item_teste                (recomendados)
 Opções:
-    alfa (0.05), sk_threshold (6), controle_neg (rótulo do controle negativo),
-    ctrl_mort_max (20), ctrl_estab_min (80)
+    alfa (0.05), posteste ("tukey" | "scott_knott"; padrão Tukey),
+    controle_neg (rótulo do controle negativo), ctrl_mort_max (20),
+    ctrl_estab_min (80). sk_threshold (Scott-Knott acima de N tratamentos) só
+    vale quando posteste não vem: é como as análises antigas foram pedidas.
 
 Entrega: mortalidade %, correção de controle (Abbott/Schneider-Orelli quando a
 base inicial é uniforme; Henderson-Tilton quando não é), eficácia, letras de
-comparação por tempo (Scott-Knott se nº de tratamentos > limiar, senão Tukey;
+comparação por tempo (Tukey por padrão; Scott-Knott quando escolhido;
 Kruskal-Wallis se violar pressupostos), rankings, Kaplan-Meier (LT50/LT90
 interpolados + log-rank), QA/QC e modelos (GLM binomial Trat×Tempo com erro
 robusto por cluster; beta-regressão da eficácia).
@@ -54,7 +56,32 @@ def _label_tempo(v, u):
 # --------------------------------------------------------------------------- #
 # Decisão estatística por tempo: letras de comparação
 # --------------------------------------------------------------------------- #
-def _decisao_letras(valores, grupos, alfa=0.05, sk_threshold=6):
+# Tukey é o padrão (é o que o MAPA pede). Antes, acima de 6 tratamentos o
+# motor trocava sozinho para Scott-Knott. Agora Scott-Knott só entra quando é
+# escolhido. Um pedido antigo que traga sk_threshold (pacote de auditoria
+# refeito) continua dando o mesmo resultado de antes.
+SEMPRE_TUKEY = 10 ** 9
+
+
+def _limiar_sk(opcoes):
+    opcoes = opcoes or {}
+    pt = opcoes.get("posteste")
+    if pt not in (None, ""):
+        v = str(pt).strip().lower().replace("-", "_")
+        if v in ("sk", "scottknott"):
+            v = "scott_knott"
+        if v == "scott_knott":
+            return 0, "scott_knott"
+        if v == "tukey":
+            return SEMPRE_TUKEY, "tukey"
+        raise ValueError("Pós-teste desconhecido: " + str(pt) + ". Use Tukey (padrão) ou Scott-Knott.")
+    if opcoes.get("sk_threshold") not in (None, ""):
+        lim = int(opcoes["sk_threshold"])
+        return lim, ("scott_knott" if lim <= 0 else "tukey" if lim >= 999 else "limiar")
+    return SEMPRE_TUKEY, "tukey"
+
+
+def _decisao_letras(valores, grupos, alfa=0.05, sk_threshold=SEMPRE_TUKEY):
     valores = np.asarray(valores, float)
     grupos = np.asarray([str(g) for g in grupos])
     m = ~np.isnan(valores)
@@ -314,7 +341,10 @@ def _modelos(df, controle):
 def analisar_tempo(dados, papeis, opcoes=None):
     opcoes = opcoes or {}
     alfa = float(opcoes.get("alfa", 0.05))
-    sk_threshold = int(opcoes.get("sk_threshold", 6))
+    try:
+        sk_threshold, posteste = _limiar_sk(opcoes)
+    except ValueError as e:
+        return {"ok": False, "erro": str(e)}
     ctrl_mort_max = float(opcoes.get("ctrl_mort_max", 20))
     ctrl_estab_min = float(opcoes.get("ctrl_estab_min", 80))
     avisos = []
@@ -473,6 +503,7 @@ def analisar_tempo(dados, papeis, opcoes=None):
         "n_tratamentos": len(trat_levels),
         "tempos": [float(t) for t in tempos],
         "tratamentos": trat_levels,
+        "posteste": posteste,
         "letras_mortalidade": letras_mort,
         "letras_eficacia": letras_efic,
         "rankings": rankings,
