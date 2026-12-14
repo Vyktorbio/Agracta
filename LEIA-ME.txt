@@ -1,3 +1,13 @@
+AGRACTA — NUMERO DA VERSAO PRESO NA ANTERIOR (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Depois de atualizar, o Menu seguia mostrando "v463" com a 464 no ar. O arquivo que guarda o numero (runtime-status.js) tinha sempre o mesmo endereco (?v=10); na atualizacao o navegador devolvia a copia que tinha guardado e ela ficava presa no cache da versao nova.
+- O endereco do runtime-status.js agora leva o numero da versao, e o pre-cache da atualizacao busca todos os arquivos direto na rede (cache:'reload'), nunca na copia guardada do navegador.
+- Versao 465.
+
+VERIFICADO
+- tests/test_runtime_status.js confere que o endereco acompanha a versao e que o pre-cache usa cache:'reload'. Suite completa e conferir.
+
 AGRACTA — GRAFICOS DE CLIMA NA PRANCHA, EM PORTUGUES E INGLES (CANDIDATA)     14/12/2026
 
 O QUE MUDOU

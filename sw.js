@@ -2,10 +2,10 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v464';
+var CACHE = 'agracta-app-v465';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
-  './estudos-campo.js?v=6', './culturas.webp', './lavoura.svg', './runtime-status.js?v=10',
+  './estudos-campo.js?v=6', './culturas.webp', './lavoura.svg', './runtime-status.js?v=465',
   './tipografia.css?v=4',
   './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=5',
   './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=6', './protocolo-menu.js?v=8', './protocolo-avaliacoes.css?v=2',
@@ -62,7 +62,11 @@ var ASSETS = [
 self.addEventListener('install', function(e){
   /* Um portal de Wi-Fi pode redirecionar também durante a atualização.
      addAll é atômico: se houver redirecionamento, a versão ativa continua disponível. */
-  var pedidos = ASSETS.map(function(url){ return new Request(url, {redirect:'error'}); });
+  /* cache:'reload' — a cópia do pré-cache vem SEMPRE da rede. Sem isso o
+     navegador podia entregar a cópia que ele guardou (o Pages manda guardar
+     10 min) e um arquivo de mesmo endereço, como o runtime-status.js, ficava
+     preso na versão anterior dentro do cache da versão nova. */
+  var pedidos = ASSETS.map(function(url){ return new Request(url, {redirect:'error', cache:'reload'}); });
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(pedidos); }).then(function(){
     /* Primeira instalação assume o cliente atual. Em atualizações, espera o técnico aplicar. */
     if(!self.registration.active) return self.skipWaiting();
