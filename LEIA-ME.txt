@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 11: LABORATORIO (BANCADA, ARENA E BIOENSAIOS) EM ARQUIVO PROPRIO (490)     14/12/2026
+
+O QUE MUDOU
+- O que e proprio do ensaio de laboratorio sai do app.js para modulos/laboratorio.js (cerca de 1.240 linhas), sem mudar o corpo de nenhuma funcao: a bancada (potes, rotacoes e grade), a arena em que cada pote e uma parcela, a condicao inicial das parcelas (D0), os graficos da arena e os bioensaios de bancada (Potter e placa) com o painel, as curvas e o texto do laudo.
+- As pendencias do estudo e o ensaio em faixas, que ficavam entre a bancada e a arena, continuam no app.js: sao da edicao do estudo.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 4.9.0 (490).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/laboratorio.js carrega sozinho, depois da avaliacao e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma das 3 variaveis do laboratorio era tocada antes do lugar onde era declarada no app.js.
+- Testes de bancada, arena, D0 e bioensaio rodam contra o codigo juntado (modulos + app.js).
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 10: TELA DE AVALIACAO EM ARQUIVO PROPRIO (489)     14/12/2026
 
 O QUE MUDOU
