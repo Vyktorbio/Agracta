@@ -90,12 +90,17 @@ a lista de cadastros ativos contra a equipe atual e registra (IQ-06 da validaç�
 3. **Cofre no aparelho:** cópia local para trabalhar offline; menu ☰ →
    **Recuperação de avaliações** mostra o que está guardado ali.
 4. **Arquivo exportado:** Menu ☰ → **Backup (arquivo)** gera um JSON com tudo.
-5. **Backup agendado do Firestore:** `[ PREENCHER: existe? depende do plano — IQ-07 ]`
+5. **Backup agendado do Firestore:** desde a 473ª publicação, rotina diária no
+   GitHub Actions ("Backup do banco"), cifrada com senha e guardada por 90 dias,
+   sem plano pago. Configuração e restauração: `docs/VALIDACAO-SISTEMA.md`,
+   apêndice B. Guardião da senha: `[ PREENCHER: nome ]`
 
 **Rotina:** `[ PREENCHER: frequência do export (ex.: semanal e a cada estudo
 finalizado), responsável, local segregado fora do Firebase, retenção ]`
 
-**Fotos de parcela** ficam no aparelho que fotografou e não sobem para a nuvem.
+**Fotos de parcela** ficam no aparelho que fotografou e não sobem para o
+servidor do Agracta. Cada pessoa pode ligar, no próprio aparelho, uma cópia
+para o seu Google Drive (Menu ☰ → Fotos no Google Drive; apêndice C).
 `[ PREENCHER: se foto é dado bruto, quando exportar ("Slides e originais") e
 onde arquivar — lacuna L9 ]`
 

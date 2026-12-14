@@ -1490,6 +1490,12 @@
       _pintaEspera();
     });
   }
+  /* BACKUP AUTOMATICO DO BANCO (473). O arquivo diario do GitHub Actions
+     (tools/backup-banco.cjs) guarda as colecoes do Firestore como estao no
+     servidor. Para importar no app, a mesma montagem que a sincronizacao usa
+     transforma as colecoes no estado do aparelho: o que volta e exatamente o
+     que um aparelho veria ao ler o banco naquela revisao. */
+  window.agractaEstadoDoBanco=function(colecoes,meta){return buildState(colecoes||{},meta||{});};
   /* Toque no selo com o envio parado: explica o motivo e, quando o problema e
      deste aparelho (o servidor responde e o envio nao anda), oferece recarregar.
      Nada se perde: o app sobe de novo a partir do cofre, rele a nuvem, mescla e
