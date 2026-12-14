@@ -16,7 +16,8 @@ let r=null, erro=null;
 try{ r=Est.analisar({tratamentos:['T1','T2','T3'],blocos:[1,2,3],tempos:[7,14],lancamentos:lanc,testemunha:'T1',transformacao:'sqrt'}); }catch(e){ erro=e; }
 ck(!erro, 'analisar não lança com a AACPD da testemunha em zero'+(erro?' ('+erro.message+')':''));
 ck(r && r.eficacia.every(e=>e===null), 'eficácia fica nula em todos');
-ck(r && /AACPD zero/.test(r.semEficacia||''), 'e o motivo vem junto');
+ck(r && r.semEficacia==='AACPD da testemunha igual a zero. Não é possível calcular a eficácia de Abbott.', 'e o motivo vem junto');
+ck(r && !/doen/i.test(r.semEficacia||''), 'mensagem neutra: fitotoxicidade em 0% não vira "testemunha sem doença"');
 ck(r && r.anova && r.letras.length===3, 'a ANOVA e as letras continuam');
 r=Est.analisar({tratamentos:['T1','T2','T3'],blocos:[1,2,3],tempos:[7,14],
   lancamentos:lanc.map(l=>Object.assign({},l,{valor:l.trat==='T1'?20+l.bloco:l.valor})),testemunha:'T1',transformacao:'sqrt'});
