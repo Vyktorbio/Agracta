@@ -1099,10 +1099,16 @@
         reg.em=window.firebase.firestore.FieldValue.serverTimestamp();
         reg.por=FB.user.email||'';reg.porNome=String(porNome).slice(0,120);
         if(w.op.bytes==null)w.op.bytes=w.op.data?V.bytes(w.op.data):64;
-        ops.push(w.op,{type:'set',ref:collectionRef('historico').doc(),data:reg});
+        /* Id previsível (bug 14): o banco exige este registro, no mesmo envio,
+           para estudos, avaliações, aplicações e o arquivo de finalizações. O
+           `rev` muda por fatia; writeReconciled refaz o id junto com ele. */
+        var refHist=typeof V.idRegistro==='function'?collectionRef('historico').doc(V.idRegistro(rev,m.colecao,m.docId)):collectionRef('historico').doc();
+        ops.push(w.op,{type:'set',ref:refHist,data:reg,historico:true});
         var opHist=ops[ops.length-1];
         opHist.bytes=reg.anterior?V.bytes(reg.anterior)+256:256;
-        pares.push([w.op,opHist]);
+        var par=[w.op,opHist];
+        if(typeof V.trilhaObrigatoria==='function'&&V.trilhaObrigatoria(m.colecao))par.trilha=true;
+        pares.push(par);
       });
     }else{
       COLLECTIONS_GRAVACAO.forEach(function(c){
@@ -1155,7 +1161,12 @@
           var ops=fatias[fi],fatiaRev=(Number(curMeta.rev)||0)+1;
           var writeId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
           ops.forEach(function(o){
-            if(o&&o.type==='set'&&o.data&&o.data.rev!=null&&o.data.colecao&&o.data.acao)o.data.rev=fatiaRev;
+            if(o&&o.type==='set'&&o.data&&o.data.rev!=null&&o.data.colecao&&o.data.acao){
+              o.data.rev=fatiaRev;
+              /* O id do registro leva a revisão da fatia: é o que a regra procura. */
+              if(o.historico&&V&&typeof V.idRegistro==='function')
+                o.ref=collectionRef('historico').doc(V.idRegistro(fatiaRev,o.data.colecao,o.data.docId));
+            }
           });
           /* Dados, histórico e revisão são uma única gravação por lote. Se outro aparelho
              avançou a raiz, relê e refaz o merge antes de tentar novamente. */

@@ -6,11 +6,12 @@
 const fs=require('node:fs');
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
 const {doc,setDoc,getDoc,getDocs,collection,updateDoc,deleteDoc,runTransaction,serverTimestamp,Timestamp}=require('firebase/firestore');
+const {registrar,comTrilha}=require('./trilha-fixture.cjs');
 let writeId=0;
 function workspaceCommit(db,write){
   return runTransaction(db,async tx=>{
     const root=doc(db,'workspaces/agracta'),snap=await tx.get(root),rev=snap.data().rev+1;
-    write(tx,rev);
+    write(comTrilha(db,tx,rev),rev);
     tx.set(root,{rev,syncProtocol:3,writeId:'historico-test-'+(++writeId),updatedAt:serverTimestamp()},{merge:true});
   });
 }
@@ -18,7 +19,7 @@ function workspaceCommit(db,write){
   const env=await initializeTestEnvironment({projectId:'demo-agracta-integracoes',firestore:{host:'127.0.0.1',port:8088,rules:fs.readFileSync('firestore.rules','utf8')}});
   try{
     await env.clearFirestore();
-    const cx=(id,email)=>env.authenticatedContext(id,{email,email_verified:true}).firestore();
+    const cx=(id,email)=>registrar(env.authenticatedContext(id,{email,email_verified:true}).firestore(),email);
     const admin=cx('admin','machadovictorchaves@gmail.com'),staff=cx('staff','tecnico@example.com'),
           fora=cx('fora','estranho@example.com'),anon=env.unauthenticatedContext().firestore();
     await env.withSecurityRulesDisabled(async ctx=>{

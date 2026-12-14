@@ -1,3 +1,20 @@
+AGRACTA — TODA MUDANCA DE NOTA FICA NO HISTORICO (BUG 14) (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Bug 14: o tecnico conseguia mudar a nota de uma avaliacao (inclusive em estudo finalizado) sem que nada ficasse no historico. O app sempre grava o registro junto, mas as regras do banco nao exigiam; um app antigo, um erro no meio do envio ou uma gravacao feita por fora passava sem trilha.
+- Agora as regras do banco so aceitam criar, mudar ou apagar estudos, estudos arquivados, aplicacoes e avaliacoes se, na mesma gravacao, existir o registro do historico daquele documento, com o numero da revisao, a colecao e o id no nome do registro. Registro de outro documento, de outra revisao ou com nome aleatorio nao vale.
+- O app passa a dar ao registro do historico esse nome previsivel e divide envios grandes em partes de no maximo 12 documentos com trilha, para nao passar do limite de consultas do banco por gravacao.
+- Versao 468.
+
+PUBLICACAO DAS REGRAS (IMPORTANTE)
+- O merge nao publica as regras. Publicar so DEPOIS que os aparelhos estiverem na 468 (abrir o app duas vezes em cada um): um app antigo grava o historico com nome aleatorio e teria notas, estudos e aplicacoes recusados pela regra nova.
+- O app 468 funciona com as regras antigas e com as novas.
+
+VERIFICADO
+- tests/trilha-rules.cjs (emulador): reproduz o bug (nas regras antigas o tecnico muda a nota sem registro; nas novas e recusado) e confere 20 casos: criar, mudar e apagar sem trilha, registro de outro documento, outra colecao, outra revisao, nome aleatorio, registro reescrito, colecao sem trilha (locais), envio cheio de 12.
+- tests/sync-firestore.cjs: tecnico envia 30 avaliacoes; todas chegam, cada uma com seu registro de nome previsivel, em partes de no maximo 12.
+- tests/test_trilha_obrigatoria.js (17 verificacoes) e os demais testes das regras, ajustados para gravar a trilha. Suite completa e conferir.
+
 AGRACTA — AVISO DE ATUALIZACAO TRAVADO E CLIMA DA JANELA DO PROTOCOLO (CANDIDATA)     14/12/2026
 
 O QUE MUDOU
