@@ -12804,7 +12804,7 @@ function aplicacaoHerancaHtml(study, qid, ap){
     var tm=(variam&&typeof tratMetodo==='function'&&!(typeof _tratSemAplicacao==='function'&&_tratSemAplicacao(t)))?tratMetodo(study,qid,t):null;
     h+='<div class="ap-her-r"><span>'+esc(t.id)+(t.produto?' · '+esc(t.produto):'')+
        (tm?' <span class="calc-met">'+esc(APLIC_METODOS_CURTO[tm]||tm)+'</span>':'')+'</span>'+
-       '<b>'+esc(t.dose||'—')+'</b></div>';
+       '<b>'+esc(_doseComUnidade(study,t.dose))+'</b></div>';
   });
   h+='</div>';
 
@@ -12822,9 +12822,16 @@ function aplicacaoHerancaHtml(study, qid, ap){
     /* A configuração de voo (carga mínima, vazão, faixa) só existe na calculadora.
        Sem ela a memória automática dos tratamentos de drone sai com pendência. */
     var _temDrone=trats.some(function(t){ return !(typeof _tratSemAplicacao==='function'&&_tratSemAplicacao(t)) && typeof tratMetodo==='function' && tratMetodo(study,qid,t)==='drone'; });
-    h+='<div class="e-hint" style="margin:2px 0 0">'+(_temDrone
-      ? 'A memória de cálculo é gravada ao salvar. Nos tratamentos de drone ela fica pendente até a configuração de voo ser conferida: grave pela calculadora.'
-      : 'A memória de cálculo é gravada ao salvar. Para uma conferida, grave pela calculadora.')+'</div>';
+    /* Com a configuração de voo já digitada para este estudo, a memória dos
+       tratamentos de drone sai calculada; sem ela, sai sem liberar — e o
+       relatório mostraria "carga mínima não confirmada" sem ninguém ter sido avisado. */
+    var _cm=(cfg.drone||{}).minimumOperatingMl;
+    if(_temDrone && (_cm==null||String(_cm).trim()===''))
+      h+='<div class="calc-warn">⚠ O drone deste estudo ainda não tem configuração de voo. Preencha em Calculadora › Drone (carga mínima, tanque, velocidade, faixa); sem isso os tratamentos de drone ficam sem preparo liberado.</div>';
+    else
+      h+='<div class="e-hint" style="margin:2px 0 0">'+(_temDrone
+        ? 'A memória de cálculo é gravada ao salvar, com a configuração de voo deste estudo. Vazão e faixa do dia se conferem na calculadora.'
+        : 'A memória de cálculo é gravada ao salvar. Para uma conferida, grave pela calculadora.')+'</div>';
   }
   return h;
 }
@@ -13008,6 +13015,12 @@ function calcMemoriaLab(study, cfg){
    estava declarado; memória CONFERIDA é a que alguém olhou na calculadora e mandou
    gravar. As duas valem, mas não são a mesma coisa, e um registro BPL que não
    distinguisse as duas estaria afirmando uma conferência que não houve. ============= */
+/* "0,5" sozinho não diz se é L/ha ou kg/ha: a lista da aplicação mostra a dose
+   como a tabela do estudo mostra. */
+function _doseComUnidade(study,d){
+  if(d==null||!String(d).trim()) return '—';
+  try{ return (typeof doseTextoDe==='function'&&doseTextoDe(study,d))||String(d); }catch(e){ return String(d); }
+}
 function calcConfigDoEstudo(study, qid){
   if(!study) return null;
   var p=(typeof _parseParcelaDim==='function')?_parseParcelaDim((study.protocolo||{}).tamanhoParcela):null;
@@ -13030,6 +13043,7 @@ function calcConfigDoEstudo(study, qid){
     frascos:Math.max(1,Math.round(_numBR(study.numFrascos,1))||1),
     capacidadeFrascoL:Math.max(0,_numBR(study.capacidadeFrasco,0)),
     qid:(qid||null),
+    drone:(typeof calcDroneConfigDe==='function'?calcDroneConfigDe(qid,study.id):{}),
     origem:'estudo'
   };
 }
@@ -15539,9 +15553,14 @@ function _bioestatResumoCard(job,rel,qid,sid){
      número brasileiro, e a dose zero é a testemunha. */
   var _keysDose=order.length>1 && order.every(function(k){ return /^\d+(\.\d+)?$/.test(String(k)); });
   var _tLbl=function(t){ if(!_keysDose) return String(t); var v=parseFloat(t); return v===0?'Testemunha':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:4}); };
+  /* Nota de 0 a 1 com uma casa saía "0,8" para todos e erro "±0": a casa
+     decimal acompanha a escala da variável, como na prévia imediata. */
+  var _maxM=0; order.forEach(function(t){ var d=desc[t]||{}, v=(valsObj&&valsObj[t]!=null)?valsObj[t]:d.media; if(v!=null&&isFinite(v)) _maxM=Math.max(_maxM,Math.abs(v)); });
+  var _casasM=_maxM<10?2:1;
+  var _casasE=function(e){ var a=Math.abs(e); return a>0&&a<0.1?3:(a<10?2:1); };
   var rows=''; order.forEach(function(t){ var d=desc[t]||{}, val=(valsObj&&valsObj[t]!=null)?valsObj[t]:d.media;
     var erro=glm?null:ajustada?(cmp.erros_padrao||{})[t]:d.dp;
-    rows+='<tr><td class="av-tname">'+esc(_tLbl(t))+'</td><td>'+nf(val,1)+'</td><td style="color:var(--gp-text-2,#7a877f)">'+(erro!=null?('±'+nf(erro,1)):'—')+'</td>'+(_pvR?'':'<td><b style="color:var(--marca-tinta,#1f6f43)">'+esc(letras[t]||'—')+'</b></td>')+(comRel?'<td>'+relCel(t)+'</td>':'')+'</tr>'; });
+    rows+='<tr><td class="av-tname">'+esc(_tLbl(t))+'</td><td>'+nf(val,_casasM)+'</td><td style="color:var(--gp-text-2,#7a877f)">'+(erro!=null?('±'+nf(erro,_casasE(erro))):'—')+'</td>'+(_pvR?'':'<td><b style="color:var(--marca-tinta,#1f6f43)">'+esc(letras[t]||'—')+'</b></td>')+(comRel?'<td>'+relCel(t)+'</td>':'')+'</tr>'; });
   var relNota=comRel?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:2px">vs test.: quanto cada tratamento difere da testemunha ('+esc(refT)+'), em %, com o intervalo — intervalo que exclui 0% = diferença detectada.</div>':'';
   var nr=a.normalidade||{}, hm=a.homogeneidade||{}, kr=a.kruskal||{};
   /* ω² parcial: a fração da variação que o termo explica, descontado o acaso */

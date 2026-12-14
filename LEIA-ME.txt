@@ -1,3 +1,14 @@
+AGRACTA — CONFIGURACAO DO DRONE NA APLICACAO, MEDIAS COM AS CASAS CERTAS (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Aplicacao registrada direto (sem abrir a calculadora): a memoria de calculo agora usa a configuracao de voo do drone ja digitada para o estudo (carga minima, tanque, velocidade, faixa, vazoes). Antes saia sempre "Carga minima inicial do drone nao confirmada" e o tratamento de drone nao era liberado. Vazao medida e faixa validada nao entram: sao conferencia do dia, feitas na calculadora.
+- Formulario da aplicacao: quando o estudo tem drone e a configuracao de voo ainda nao foi preenchida, aparece o aviso, com onde preencher (Calculadora › Drone). A dose da lista sai com unidade ("0,5 L/ha", nao "0,5").
+- Analise estatistica: medias e erro-padrao com casas conforme a escala. Nota de 0 a 1 saia "0,8" para todos e erro "±0"; agora "0,77 ±0,029".
+- Versao 457.
+
+VERIFICADO
+- No navegador: drone configurado na calculadora (1000 mL, 40 L, 20 km/h, rotas de 3 m, vazao 1 L/min) deu "Vazao e faixa conferidas"; calculo gravado na aplicacao de 06/12 liberou T2, T4 e T6; aplicacao nova registrada pelo formulario saiu com os tratamentos de drone liberados; sem configuracao, o formulario avisa. Suite completa.
+
 AGRACTA — DRONE X COSTAL NAO E DUPLICATA, POTES DISTINTOS, AGENDA (CANDIDATA)     14/12/2026
 
 O QUE MUDOU
