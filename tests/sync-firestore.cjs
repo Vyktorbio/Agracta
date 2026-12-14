@@ -77,6 +77,23 @@ function adapt(db){return {doc:p=>db.doc(p),runTransaction:fn=>db.runTransaction
   assert.equal(partialHistory.docs.find(d=>d.data().colecao==='estudos').data().anterior._parcial,true,'update real e histórico parcial aceitos pelas regras');
   await b.c.cloudPull();assert.equal(b.state.data.Q1.estudos[0].codigo,'DEPOIS');
   assert.equal(b.state.data.Q1.estudos[0].estatisticaFinal.memo.length,80000,'campo não alterado sobrevive ao update');
+  // Bug 14: a trilha é obrigatória para avaliações. O técnico lança 30
+  // avaliações de uma vez; o adaptador divide em fatias de até 12 (limite de
+  // get/exists por transação) e cada registro leva o id <rev>~<coleção>~<id>.
+  const {idRegistro,LIMITE_TRILHA_POR_ENVIO}=require('../vendor/versoes-core.js');
+  await b.c.cloudPull();
+  const antesTrilha=(await adminDb.doc(ROOT).get()).data().rev;
+  for(let i=0;i<30;i++)b.state.data.Q1.estudos[0].avaliacoes.push({id:'LOTE'+i,variaveis:['v'],tipos:{v:'pct'},
+    notas:{T1R1:{v:i}},notasMeta:{T1R1:{v:{ts:900,por:'tecnico@example.test'}}},_ts:900});
+  b.c._unsavedChanges=true;await b.c.cloudSave();await a.c.cloudPull();
+  assert.equal(a.state.data.Q1.estudos[0].avaliacoes.length,31,'as 30 avaliações do técnico chegaram');
+  const trilhaLote=(await adminDb.collection(ROOT+'/historico').where('rev','>',antesTrilha).get()).docs
+    .filter(d=>d.data().colecao==='avaliacoes');
+  assert.ok(trilhaLote.length>=30,'cada avaliação nova tem registro no histórico');
+  assert.ok(trilhaLote.every(d=>d.id===idRegistro(d.data().rev,'avaliacoes',d.data().docId)),'id previsível com a revisão da fatia');
+  const revsLote=new Set(trilhaLote.map(d=>d.data().rev));
+  assert.ok(revsLote.size>=Math.ceil(30/LIMITE_TRILHA_POR_ENVIO),'envio dividido em fatias pelo limite da trilha');
+  for(const rv of revsLote)assert.ok(trilhaLote.filter(d=>d.data().rev===rv).length<=LIMITE_TRILHA_POR_ENVIO);
   // Restoration generation survives a stale client reconnecting with tombstones.
   a.state.data.__config.restoreGeneration=1000;
   delete a.state.data.Q1;
@@ -84,6 +101,6 @@ function adapt(db){return {doc:p=>db.doc(p),runTransaction:fn=>db.runTransaction
   const denied=client(adapt(env.authenticatedContext('denied',{email:'sem-acesso@example.test'}).firestore()),initial());
   denied.c.firebase={firestore:{FieldValue:firebase.firestore.FieldValue}};
   await assert.rejects(denied.c.cloudSave(),e=>e.code==='permission-denied');
-  console.log('Firestore real emulado: concorrência, histórico atômico de 510 notas, foto local, mídia legada intacta, update parcial, restauração e acesso negado OK.');
+  console.log('Firestore real emulado: concorrência, histórico atômico de 510 notas, trilha obrigatória em 30 avaliações, foto local, mídia legada intacta, update parcial, restauração e acesso negado OK.');
  }finally{await env.cleanup();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

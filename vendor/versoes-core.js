@@ -33,9 +33,25 @@
 (function(root){
   'use strict';
 
-  var VERSAO='1.1.0';
+  var VERSAO='1.2.0';
   /* Folga sob o limite de 1 MiB do Firestore para o envelope do registro. */
   var MAX_ANTERIOR_BYTES=900000;
+
+  /* TRILHA OBRIGATÓRIA (bug 14, 14/12/2026). Nestas coleções — dado bruto de
+     estudo — o banco só aceita criar, alterar ou apagar um documento se, no
+     MESMO envio, existir o registro do histórico com o id previsível abaixo.
+     A regra confere com existsAfter(), e o Firestore aceita no máximo 20
+     get/exists por transação (as repetidas no mesmo documento ficam em cache
+     e não contam): a raiz (antes e depois), o cadastro e a política de papéis
+     já gastam 4. Cada envio leva no máximo LIMITE_TRILHA_POR_ENVIO documentos
+     destas coleções (lotes() divide), com folga para o que a regra ganhar
+     depois. O emulador não aplica esse limite: o teste não pegaria o estouro. */
+  var COLECOES_TRILHA=['estudos','estudos_arquivo','aplicacoes','avaliacoes'];
+  var LIMITE_TRILHA_POR_ENVIO=12;
+  function trilhaObrigatoria(colecao){ return COLECOES_TRILHA.indexOf(colecao)>=0; }
+  /* `<rev>~<coleção>~<id>`. O id do documento já é um id válido do Firestore
+     (sem barra), e nenhuma coleção tem `~` no nome: o id não é ambíguo. */
+  function idRegistro(rev, colecao, docId){ return String(rev)+'~'+colecao+'~'+docId; }
 
   function stable(v){
     if(v===null||typeof v!=='object') return JSON.stringify(v);
@@ -144,19 +160,20 @@
     }), true);
   }
 
-  /* Divide em lotes que o Firestore aceita: até 500 escritas e um pedido de
-     tamanho razoável. Cada mudança anda COLADA ao seu registro de histórico —
+  /* Divide em lotes que o Firestore aceita: até 500 escritas, um pedido de
+     tamanho razoável e até LIMITE_TRILHA_POR_ENVIO pares marcados
+     `par.trilha=true` (documento de coleção com trilha obrigatória). Cada mudança anda COLADA ao seu registro de histórico —
      um lote que gravasse o dado e deixasse o histórico para o próximo abriria
      uma janela em que a alteração existe e o anterior dela não. */
-  function lotes(pares, maxOps, maxBytes){
-    maxOps=maxOps||450; maxBytes=maxBytes||8000000;
-    var out=[], atual=[], ops=0, tam=0;
+  function lotes(pares, maxOps, maxBytes, maxTrilha){
+    maxOps=maxOps||450; maxBytes=maxBytes||8000000; maxTrilha=maxTrilha||LIMITE_TRILHA_POR_ENVIO;
+    var out=[], atual=[], ops=0, tam=0, trilha=0;
     (pares||[]).forEach(function(p){
-      var n=p.length, b=0;
+      var n=p.length, b=0, t=p.trilha===true?1:0;
       p.forEach(function(o){ b+=o.bytes!=null?o.bytes:bytes(o.data||null); });
-      if(atual.length && (ops+n>maxOps || tam+b>maxBytes)){ out.push(atual); atual=[]; ops=0; tam=0; }
+      if(atual.length && (ops+n>maxOps || tam+b>maxBytes || trilha+t>maxTrilha)){ out.push(atual); atual=[]; ops=0; tam=0; trilha=0; }
       p.forEach(function(o){ atual.push(o); });
-      ops+=n; tam+=b;
+      ops+=n; tam+=b; trilha+=t;
     });
     if(atual.length) out.push(atual);
     return out;
@@ -221,6 +238,8 @@
   }
 
   var API={VERSAO:VERSAO, MAX_ANTERIOR_BYTES:MAX_ANTERIOR_BYTES, stable:stable,
+    COLECOES_TRILHA:COLECOES_TRILHA, LIMITE_TRILHA_POR_ENVIO:LIMITE_TRILHA_POR_ENVIO,
+    trilhaObrigatoria:trilhaObrigatoria, idRegistro:idRegistro,
     mudancas:mudancas, campos:campos, aplicarCampos:aplicarCampos, registro:registro, lotes:lotes, porGravacao:porGravacao,
     estadoAntesDe:estadoAntesDe, resumo:resumo, emMs:emMs, bytes:bytes};
   root.VersoesCore=API;

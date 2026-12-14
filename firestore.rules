@@ -197,6 +197,26 @@ service cloud.firestore {
       return !('papel' in request.resource.data)
         || request.resource.data.papel in ['tecnico', 'supervisor', 'diretor'];
     }
+    /* ---- Trilha obrigatória (bug 14, 14/12/2026) ------------------------
+       Nas coleções de dado bruto de estudo, criar, alterar ou apagar um
+       documento exige, no MESMO envio, o registro do histórico com id
+       `<rev>~<coleção>~<id>` (vendor/versoes-core.js, idRegistro). Antes o app
+       gravava o registro, mas o banco não exigia: pelo SDK um membro mudava uma
+       nota — até de estudo finalizado — sem deixar rastro.
+       A regra do histórico garante que um registro com esse formato de id
+       descreve exatamente esse documento nessa revisão.
+       Cada existsAfter conta no limite de 20 get/exists distintos por
+       transação; o app manda no máximo LIMITE_TRILHA_POR_ENVIO (12) destes
+       documentos por envio. Mesma lista de COLECOES_TRILHA do versoes-core.js
+       (tests/test_trilha_obrigatoria.js confere as duas). */
+    function trilhaObrigatoria(collection) {
+      return collection in ['estudos', 'estudos_arquivo', 'aplicacoes', 'avaliacoes'];
+    }
+    function comTrilha(collection, document) {
+      return !trilhaObrigatoria(collection)
+        || existsAfter(/databases/$(database)/documents/workspaces/agracta/historico/$(
+             string(getAfter(workspacePath()).data.rev) + '~' + collection + '~' + document));
+    }
     /* Coleções que a regra genérica NÃO pode gravar: cada uma tem a sua. */
     function gravavelPelaRegraGenerica(collection) {
       return !(collection in ['members', 'historico', 'eventos', 'politica', 'p2p_signal', 'bundle', 'media']);
@@ -275,7 +295,14 @@ service cloud.firestore {
           && request.resource.data.docId is string
           && request.resource.data.acao in ['criar','alterar','apagar']
           && request.resource.data.em == request.time
-          && ehDaSessao(request.resource.data.por);
+          && ehDaSessao(request.resource.data.por)
+          /* Id no formato da trilha obrigatória (tem `~`) só descreve o próprio
+             documento: sem isto, um registro de outro documento cumpriria a
+             exigência. Id sem `~` (o automático dos apps antigos) segue aceito
+             nas coleções que não exigem trilha. */
+          && (!registro.matches('.*~.*')
+              || registro == string(request.resource.data.rev) + '~'
+                   + request.resource.data.colecao + '~' + request.resource.data.docId);
         allow update, delete: if false;
       }
 
@@ -311,9 +338,11 @@ service cloud.firestore {
           && (collection != 'quadras' || semLapideNova('_deletedStudies'))
           && (collection != 'config' || restauracaoPermitida())
           /* O arquivo de finalizações é registro: cria-se, não se reescreve. */
-          && (collection != 'estudos_arquivo' || resource == null || pode('excluir'));
+          && (collection != 'estudos_arquivo' || resource == null || pode('excluir'))
+          && comTrilha(collection, document);
         allow delete: if gravavelPelaRegraGenerica(collection) && canUseAgracta() && atomicWorkspaceCommit()
-          && (!(collection in ['estudos', 'aplicacoes', 'avaliacoes', 'estudos_arquivo']) || pode('excluir'));
+          && (!(collection in ['estudos', 'aplicacoes', 'avaliacoes', 'estudos_arquivo']) || pode('excluir'))
+          && comTrilha(collection, document);
       }
     }
 
