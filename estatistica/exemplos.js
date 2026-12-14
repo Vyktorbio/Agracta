@@ -40,7 +40,7 @@ window.EXEMPLOS = {
       ["T2", 1, 12.3], ["T2", 2, 14.0], ["T2", 3, 11.8], ["T2", 4, 13.1],
       ["T3", 1, 9.5], ["T3", 2, 8.2], ["T3", 3, 10.1], ["T3", 4, 7.9],
     ],
-    obs: "Severidade % (proporção contínua) em blocos → ANOVA + Tukey/Scott-Knott.",
+    obs: "Severidade % (proporção contínua) em blocos → ANOVA + Tukey.",
   },
   "Diâmetro de colônia (mm) — laboratório": {
     papeis: { resposta: "diametro", fatores: ["isolado"] },
@@ -51,7 +51,7 @@ window.EXEMPLOS = {
       ["Trat_B", 38.5], ["Trat_B", 39.1], ["Trat_B", 37.8], ["Trat_B", 38.9],
       ["Trat_C", 15.2], ["Trat_C", 16.1], ["Trat_C", 14.8], ["Trat_C", 15.9],
     ],
-    obs: "Medida contínua → ANOVA, normalidade, homogeneidade, Tukey e Scott-Knott.",
+    obs: "Medida contínua → ANOVA, normalidade, homogeneidade e Tukey.",
   },
   "Nº de colônias / contagem": {
     papeis: { resposta: "colonias", fatores: ["meio"] },

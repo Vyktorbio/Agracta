@@ -93,7 +93,10 @@ function estatLegivel(st,an){
   const linhas=[];comAnova.forEach(j=>{const cm=res[j.jobKey].comparacao_medias||{},tk=cm.tukey||{},sk=cm.scott_knott||{},base=tk.medias_exibicao?tk:sk;
    const ids=A(base.ordem).length?A(base.ordem):Object.keys(base.medias_exibicao||{});
    ids.forEach(t=>linhas.push([jobRotulo(st,j),t,brNum((base.medias_exibicao||{})[t],2),txt((tk.letras||{})[t]),txt((sk.letras||{})[t])]));});
-  if(linhas.length)out.push({title:'Médias e agrupamentos',text:'Médias na escala original. Letras iguais na mesma avaliação não diferem (α = 0,05); o teste roda na escala da análise.',headers:['Avaliação','Tratamento','Média','Tukey','Scott-Knott'],rows:linhas});
+  /* Tukey é o padrão; a coluna de Scott-Knott só entra quando algum resultado
+     a tem (escolhido na análise, ou estudo calculado antes da 4.7.2). */
+  const comSK=linhas.some(l=>l[4]!=='');
+  if(linhas.length)out.push({title:'Médias e agrupamentos',text:'Médias na escala original. Letras iguais na mesma avaliação não diferem (α = 0,05); o teste roda na escala da análise.',headers:['Avaliação','Tratamento','Média','Tukey'].concat(comSK?['Scott-Knott']:[]),rows:comSK?linhas:linhas.map(l=>l.slice(0,4))});
  }
  const probit=jobs.filter(j=>{const r=res[j.jobKey];return r&&r.ok&&r.analise&&A(r.analise.doses_letais).length;});
  if(probit.length){probit.forEach(j=>usados[j.jobKey]=1);

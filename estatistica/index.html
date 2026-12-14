@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <title>Estatística — Agracta</title>
 <link rel="apple-touch-icon" href="icons/icon-180.png" />
-<link rel="manifest" href="manifest.webmanifest?v=bioensaio-auditoria-24" />
+<link rel="manifest" href="manifest.webmanifest?v=bioensaio-auditoria-25" />
 <link rel="stylesheet" href="styles.css?v=bioensaio-auditoria-31" />
 <link rel="stylesheet" href="../profundidade.css?v=4" />
 <script>
@@ -181,6 +181,12 @@
           <option value="nao_inferioridade">Não é pior que a referência? (não-inferioridade)</option>
         </select>
       </label>
+      <label id="lbl-posteste">Teste de médias
+        <select id="opt-posteste">
+          <option value="tukey" selected>Tukey (padrão)</option>
+          <option value="scott_knott">Scott-Knott</option>
+        </select>
+      </label>
       <label>Testemunha / referência
         <select id="opt-testemunha"><option value="">Selecione o tratamento</option></select>
       </label>
@@ -301,11 +307,10 @@
       <label>Controle negativo
         <select id="opt-controle-neg"><option value="">(1º tratamento)</option></select>
       </label>
-      <label>Scott-Knott a partir de
-        <select id="opt-sk">
-          <option value="6" selected>&gt; 6 tratamentos</option>
-          <option value="0">sempre Scott-Knott</option>
-          <option value="999">sempre Tukey</option>
+      <label>Teste de médias
+        <select id="opt-posteste-tempo">
+          <option value="tukey" selected>Tukey (padrão)</option>
+          <option value="scott_knott">Scott-Knott</option>
         </select>
       </label>
       <label>Nível de significância (α)
@@ -433,7 +438,7 @@
 
 <script src="lib/xlsx.full.min.js"></script>
 <script src="pyodide/pyodide.js"></script>
-<script src="exemplos.js?v=bioensaio-auditoria-24"></script>
-<script src="app.js?v=bioensaio-auditoria-31"></script>
+<script src="exemplos.js?v=bioensaio-auditoria-25"></script>
+<script src="app.js?v=bioensaio-auditoria-32"></script>
 </body>
 </html>
