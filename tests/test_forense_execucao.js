@@ -113,6 +113,42 @@ eq(a9.length, 5, 'os cinco aparecem');
 eq(a9.filter(function(x){return x.severidade==='conferir';}).length, 3, 'três pedem conferência');
 eq(a9.filter(function(x){return x.severidade==='nota';}).length, 2, 'dois são contexto');
 
+console.log('\n--- Janela do protocolo: o desvio gravado chega à lista (dossiê 4.7.2, F03) ---');
+var jFora={janela:{tempMax:30}, observado:{temp:34}, dentro:false,
+  desvios:[{campo:'temp', texto:'A temperatura ficou em 34 °C, fora da janela do protocolo (até 30 °C).'}],
+  lacunas:[], justificativa:'chuva prevista para os 3 dias seguintes', conferidoEm:1};
+var j1=ctx._forenseAchados({data:'2026-09-03', janela:jFora});
+eq(cod(j1).join(','), 'fora-da-janela', 'desvio gravado vira um achado');
+eq(j1[0].severidade, 'conferir', 'para conferir');
+ck(j1[0].texto.indexOf('34 °C')>=0 && j1[0].texto.indexOf('até 30 °C')>=0, 'com o valor e a faixa do protocolo');
+ck(j1[0].texto.indexOf('chuva prevista')>=0, 'e a justificativa registrada');
+ck(!/fraud|falsific|adulter/i.test(j1[0].texto), 'sem acusação');
+var jDois=JSON.parse(JSON.stringify(jFora));
+jDois.desvios.push({campo:'vento', texto:'O vento ficou em 14 km/h, fora da janela do protocolo (até 10 km/h).'});
+jDois.justificativa='';
+var j2=ctx._forenseAchados({data:'2026-09-03', janela:jDois});
+eq(j2.length, 1, 'dois desvios na mesma aplicação: uma linha só, sem duplicar');
+ck(j2[0].texto.indexOf('14 km/h')>=0 && j2[0].texto.indexOf('34 °C')>=0, 'com os dois itens');
+ck(j2[0].texto.indexOf('Sem justificativa registrada')>=0, 'e diz quando não há motivo registrado');
+
+var jSemClima={janela:{tempMax:30, ventoMax:10}, observado:{}, dentro:true, desvios:[],
+  lacunas:[{campo:'temp', rotulo:'A temperatura', texto:'x'},{campo:'vento', rotulo:'O vento', texto:'y'}], justificativa:''};
+var j3=ctx._forenseAchados({data:'2026-08-01', janela:jSemClima});
+eq(cod(j3).join(','), 'janela-sem-informacao', 'aplicação histórica sem clima é falta de informação');
+eq(j3[0].severidade, 'nota', 'como nota, não como desvio');
+ck(j3[0].texto.indexOf('temperatura e vento')>=0, 'nomeando o que faltou');
+ck(/não desvio/.test(j3[0].texto) && !/fora da janela/.test(j3[0].texto), 'e nunca "fora da janela" por suposição');
+
+eq(ctx._forenseAchados({data:'2026-09-03', janela:{janela:{tempMax:30}, observado:{temp:25}, dentro:true, desvios:[], lacunas:[]}}).length, 0,
+   'dentro da janela não gera achado');
+eq(ctx._forenseAchados({data:'2026-09-10', janela:{de:'2026-09-03', ate:'2026-09-10', chuvaMm:12, tempMax:31}}).length, 0,
+   'a janela de clima da AVALIAÇÃO (outro formato) não vira achado de aplicação');
+
+console.log('\n--- A seção de conferência do estudo lista o desvio ---');
+var ep=fs.readFileSync('estudo-pagina.js','utf8');
+ck(/function localForensics[\s\S]{0,600}_forenseAchados\(av\)[\s\S]{0,200}arr\(st\.aplicacoes\)|function localForensics[\s\S]{0,600}arr\(st\.aplicacoes\)[\s\S]{0,200}_forenseAchados/.test(ep),
+   'a conferência dos registros passa as aplicações por _forenseAchados');
+
 console.log('\n--- E a folha não inventa score ---');
 /* Olha o que a folha IMPRIME, não o que os comentários dizem: o próprio comentário
    que explica a regra contém a palavra "score", e uma checagem ingênua acusava ele. */

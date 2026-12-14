@@ -1,3 +1,20 @@
+AGRACTA — CORRECOES DO DOSSIE DE TESTES DA 472 (476)     14/12/2026
+
+O QUE MUDOU
+- F01, fotos: o botao "Baixar originais (ZIP)" virou "Baixar fotos selecionadas (ZIP)". A tela diz quantas fotos o ZIP vai levar contra o total do estudo ("O ZIP tera 2 de 3 fotos do estudo") e repete a conta depois do download. O aviso da galeria ensina a copia completa: escolher Todas as parcelas e conferir a selecao. O ZIP continua respeitando o filtro e a selecao.
+- F02, triagem forense: estrato em que todos os valores sao iguais (ex.: T0 basal todo em zero) fica fora do teste de blocos duplicados, com o motivo escrito no resultado. O dado nao e apagado e continua nos outros testes. Copia real em estrato com variacao continua sendo detectada. O resumo com sinal forte nao diz mais "nao se explica por acaso": diz que o padrao destoa do modelo de referencia.
+- F03, janela do protocolo: o desvio ja gravado na aplicacao (ex.: 34 graus contra limite de 30) entra na folha forense e na Conferencia dos registros do estudo, uma linha por aplicacao, com a justificativa (ou "Sem justificativa registrada"). Item sem registro (aplicacao lancada depois, sem clima) aparece como nota de falta de informacao, nunca como fora da janela.
+- Textos: Autoteste ("Para liberar a analise, toque em Autoteste no topo da tela."), Galeria (reordenar so na mesma parcela e data; "Na ordem em que tirei" para mover entre datas) e Estatistica (conferir as colunas de tratamento, resposta e bloco antes de analisar).
+- F04 (AACPD da testemunha zero) ja tinha entrado na 474; o texto bate com o aceite.
+- Randomizacao da Plantec (T2) nao foi mexida.
+- Versao 476. Motor estatistico agracta-25 e calculo agracta-28: a triagem guardada e refeita com a regra nova.
+
+VERIFICADO
+- tests/motor_forense.py: T0 em contagem e em medida continua nao acusa duplicidade (a 475 acusava, q 0,005); copia real com T0 junto e pega em 10 de 10; so T0 fica inconclusivo com o motivo.
+- tests/test_forense_execucao.js (45): desvio com e sem justificativa, dois desvios numa linha so, falta de clima como nota, avaliacao nao confundida.
+- tests/test_fotos_zip_parcial.js: ZIP parcial com 2 de 3, ZIP completo com 3, textos.
+- conferir.sh com o motor estatistico: PODE SUBIR.
+
 AGRACTA — EXPORTAR O ENSAIO PARA O ARM (475)     14/12/2026
 
 O QUE MUDOU

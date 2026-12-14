@@ -68,3 +68,61 @@ rel = analisar({"tratamento": ["A"] * 8 + ["B"] * 8 + ["C"] * 8, "severidade": s
                {"resposta": "severidade", "fatores": ["tratamento"], "tipo_resposta": "proporcao"},
                {"alfa": 0.05, "tipo_resposta": "proporcao"})
 assert rel["analise"]["transformacao"] == "arcsen√ (proporção 0–100)", rel["analise"]["transformacao"]
+
+# Dossiê 4.7.2 (F02): leitura basal T0 toda em zero não é duplicidade. Num estrato
+# sem variação, todo grupo repete o conjunto de todo outro por construção.
+def com_t0(rng, copia=False, nt=8, nrep=4, nd=6):
+    d = estudo(rng, "copia" if copia else "honesto", nt=nt, nrep=nrep, nd=nd)
+    for t in range(nt):
+        for r in range(nrep):
+            d["trat"].append("T%d" % (t + 1)); d["rep"].append(str(r + 1))
+            d["y"].append(0.0); d["est"].append("T0")
+    return d
+
+def dup(rel):
+    return [a for a in rel["achados"] if a["chave"] == "duplicatas"][0]
+
+n_alarme = 0
+for _ in range(10):
+    rel = F.analisar_forense(com_t0(np.random.default_rng(31 + _)), PAP, {"tipo": "count", "reamostras": 1000})
+    a = dup(rel)
+    assert a["executado"], a
+    assert "T0" in a["leitura"] and "não foram alterados" in a["leitura"], a["leitura"]
+    n_alarme += a["severidade"] in ("watch", "flag")
+    assert rel["parametros"]["n_valores"] == 6 * 8 * 4 + 8 * 4, "o T0 continua nos dados"
+assert n_alarme <= 1, "T0 sem variação ainda acusa duplicidade em %d de 10" % n_alarme
+
+# medida contínua (o caso do dossiê, q ≈ 0,0025 antes): o nulo sorteia valores
+# diferentes de zero no T0, então sem a exclusão os 28 pares iguais "destoavam"
+def continuo_com_t0(rng, nt=8, nrep=4, nd=6):
+    d = {"trat": [], "rep": [], "y": [], "est": []}
+    for k in range(nd + 1):
+        for t in range(nt):
+            for r in range(nrep):
+                v = 0.0 if k == 0 else round(float(np.clip(5 + t * 2 + k * 6 + rng.normal(0, 4), 0, 100)), 1)
+                d["trat"].append("T%d" % (t + 1)); d["rep"].append(str(r + 1))
+                d["y"].append(v); d["est"].append("T0" if k == 0 else "D%d" % k)
+    return d
+for sd in (3, 4, 5):
+    a = dup(F.analisar_forense(continuo_com_t0(np.random.default_rng(sd)), PAP, {"tipo": "cont", "reamostras": 1000}))
+    assert a["severidade"] == "clear", ("T0 contínuo acusado como duplicidade", a)
+
+# ...e uma cópia de verdade em estrato informativo continua aparecendo
+pegos = 0
+for _ in range(10):
+    rel = F.analisar_forense(com_t0(np.random.default_rng(71 + _), copia=True), PAP, {"tipo": "count", "reamostras": 1000})
+    pegos += dup(rel)["severidade"] in ("watch", "flag")
+assert pegos >= 9, "cópia entre tratamentos com T0 junto não foi detectada (%d de 10)" % pegos
+
+# só T0: não há o que comparar, e o motivo é dito
+d0 = {"trat": [], "rep": [], "y": [], "est": []}
+for t in range(5):
+    for r in range(4):
+        d0["trat"].append("T%d" % (t + 1)); d0["rep"].append(str(r + 1)); d0["y"].append(0.0); d0["est"].append("T0")
+a = dup(F.analisar_forense(d0, PAP, {"tipo": "count", "reamostras": 1000}))
+assert not a["executado"] and "sem variação" in a["leitura"], a
+
+# o resumo não diz mais que o padrão "não se explica por acaso"
+import inspect
+assert "não se explica por acaso" not in inspect.getsource(F)
+print("T0 sem variação fora da duplicidade, cópia real detectada, motivo explícito: OK")
