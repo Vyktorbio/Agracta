@@ -65,4 +65,20 @@ assert.ok(d.CL.indexOf('Trigo')>=0&&d.CC.Trigo,'cultura nova entra na lista e ga
 assert.equal(d.CL.indexOf('Soja'),0,'a lista começa pelas culturas de sempre');
 assert.deepEqual(Object.keys(d.DD),[],'nenhum dado operacional no pacote público');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários e dados de base rodam sozinhos OK.');
+/* Solo e nutrição carregam sozinhos: as funções só usam o app.js quando são
+   chamadas. Se alguma linha passar a depender do app.js na carga (como
+   SOLO_PROXY=NDVI_PROXY, que por isso ficou no app.js), quebra aqui. */
+assert.ok(arquivos.indexOf('modulos/solo.js')>=0,'solo e nutrição estão no index.html');
+const guardado={};
+const sctx={Object,Array,Math,JSON,Date,String,Number,RegExp,parseFloat,isNaN,
+  localStorage:{getItem:k=>(k in guardado?guardado[k]:null),setItem:(k,v)=>{guardado[k]=String(v);}}};
+sctx.window=sctx; vm.createContext(sctx);
+vm.runInContext(fs.readFileSync('modulos/solo.js','utf8'),sctx);
+for(const fn of ['consultarSolo','soloBlocoHtml','soloAnaliseHtml','soloCalagem','soloRecomendar','soloCarregarMapa','toggleSoloLayer'])
+  assert.equal(typeof sctx[fn],'function',fn+' existe em modulos/solo.js');
+assert.equal(sctx._soloRecorte,false,'o recorte pelas quadras começa desligado');
+assert.ok(!/^var SOLO_PROXY\s*=/m.test(fs.readFileSync('modulos/solo.js','utf8')),'SOLO_PROXY fica no app.js, depois de NDVI_PROXY');
+const app=fs.readFileSync('app.js','utf8');
+assert.ok(app.indexOf('var SOLO_PROXY=NDVI_PROXY;')>app.indexOf('var NDVI_PROXY='),'SOLO_PROXY vem depois de NDVI_PROXY');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base e solo rodam sozinhos OK.');
