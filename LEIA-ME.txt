@@ -1,3 +1,13 @@
+AGRACTA — DICA DO FORMULARIO E BUSCA DO BANCO DE ITENS (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Meu nome e assinatura (e todo formulario com dica): a dica "Use o formato do relatorio." ficava por baixo da caixa de texto, cortada. Agora fica logo abaixo dela.
+- Banco de itens: o texto da busca saia cortado no celular ("...ou ingred"). Virou "Nome, codigo, patrocinador ou ingrediente".
+- Versao 462.
+
+VERIFICADO
+- No navegador, no celular: formulario Meu nome e assinatura com a dica visivel abaixo da caixa; busca do banco de itens com o texto inteiro. Testes do banco de itens e conferir.
+
 AGRACTA — X DO CLIMA NO MESMO LUGAR DAS OUTRAS TELAS (CANDIDATA)     14/12/2026
 
 O QUE MUDOU
