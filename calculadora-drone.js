@@ -74,6 +74,17 @@
   }
   function drone(study,t,qid){return typeof tratMetodo==='function'&&tratMetodo(study,qid||(window._calcSel||{}).qid,t)==='drone';}
   window.calcDroneConfig=function(){return Object.assign({},cfg());};
+  /* A aplicação registrada direto (sem abrir a calculadora) deriva a memória do
+     estudo. A configuração do drone que já foi digitada para ESTE estudo entra;
+     vazão medida e faixa validada não (são conferência do dia, e a memória
+     derivada não afirma conferência). Sem rascunho, nada: o perfil de outro
+     estudo pode ser outra máquina. */
+  window.calcDroneConfigDe=function(qid,sid){
+    if(qid==null||sid==null) return {};
+    var o=carregar(JSON.stringify([qid,sid])), r={};
+    CONFIG.forEach(function(f){ if(o[f]!=null&&String(o[f]).trim()!=='') r[f]=o[f]; });
+    return r;
+  };
   window.calcDroneMinimum=function(study,t,config,qid){
     if(!drone(study,t,qid)) return 0;
     var v=(config||cfg()).minimumOperatingMl;
