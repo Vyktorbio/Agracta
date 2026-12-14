@@ -47,7 +47,7 @@ var ASSETS = [
   /* Análise probit da bancada (botão Probit na ficha do laboratório) */
   './probit.html', './probit.js?v=3', './probit.css?v=5', './vendor/probit-core.js?v=2',
   /* Shell do BioEstat embutido (estatística). Pyodide pesado fica em cache próprio (runtime, 1º uso). */
-  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-30', './estatistica/styles.css?v=bioensaio-auditoria-24',
+  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-31', './estatistica/styles.css?v=bioensaio-auditoria-31',
   './estatistica/exemplos.js?v=bioensaio-auditoria-24', './estatistica/motor-worker.js?v=bioensaio-auditoria-24',
   './estatistica/manifest.webmanifest?v=bioensaio-auditoria-24', './estatistica/lib/xlsx.full.min.js',
   './estatistica/pyodide/pyodide.js',

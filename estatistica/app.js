@@ -1,4 +1,4 @@
-/* BioEnsaio — lógica da interface + ponte com o motor Python (Pyodide) */
+/* Estatística do Agracta (antigo BioEnsaio) — lógica da interface + ponte com o motor Python (Pyodide) */
 "use strict";
 
 const ARQ_ENGINE = ["__init__.py","detect.py","diagnostics.py","doseresponse.py",
@@ -850,7 +850,7 @@ function linhasMatrizDeAoa(aoa){
     const ns=(r||[]).map(normCab);
     return ns.includes("tratamento") && ns.includes("variavel") && ns.includes("valor");
   });
-  if(idx<0) throw new Error("Não achei cabeçalho do Matriz. Preciso de Tratamento, Variavel e Valor.");
+  if(idx<0) throw new Error("Não achei o cabeçalho da planilha do Agracta. Preciso de Tratamento, Variavel e Valor.");
   const headers=aoa[idx].map(normCab);
   const linhas=[];
   aoa.slice(idx+1).forEach((r,i)=>{
@@ -986,7 +986,7 @@ function renderMatrizImportador(){
   box.appendChild(grid);
 
   const preview=el("div","matriz-preview"); preview.id="matriz-preview"; box.appendChild(preview);
-  const btn=el("button","btn","Usar no BioEnsaio"); btn.type="button"; btn.addEventListener("click", usarMatrizNoBioensaio); box.appendChild(btn);
+  const btn=el("button","btn","Usar na análise"); btn.type="button"; btn.addEventListener("click", usarMatrizNoBioensaio); box.appendChild(btn);
 
   estudoSel.addEventListener("change", atualizarMatrizFiltros);
   dataSel.addEventListener("change", atualizarMatrizFiltros);
@@ -1025,7 +1025,7 @@ function usarMatrizNoBioensaio(){
   const ref=linhas[0] || {};
   preencherIdentificacaoSeVazia(
     gerarIdAuditoria("MATRIZ", [ref.estudo, ref.data, resposta].filter(Boolean).join(" ")),
-    "Importação Matriz"
+    "Importação Agracta"
   );
   setModo("analise");
   carregarColunas(cols, {resposta:resposta, fatores:["tratamento"], bloco:"bloco",...(repetidas?{unidade:'parcela',tempo:'data_avaliacao'}:{})}, {
@@ -1061,7 +1061,7 @@ if(entradaMatriz){
     }catch(e){
       MATRIZ_IMPORT=null;
       const box=$("#matriz-importador"); if(box){ box.innerHTML=""; box.classList.add("oculto"); }
-      avisar("Não foi possível importar a planilha do Matriz: " + e.message);
+      avisar("Não foi possível importar a planilha do Agracta: " + e.message);
     }
   });
 }
@@ -1096,7 +1096,7 @@ $("#btn-exemplo").addEventListener("click", () => {
   const ex = conjuntoExemplos()[nomeExemplo];
   if(!ex) return;
   const cols = ex.colunas.map((nome,i)=>({ nome, valores: ex.linhas.map(l=>String(l[i])) }));
-  preencherIdentificacaoSeVazia(gerarIdAuditoria("EXEMPLO", nomeExemplo), "BioEnsaio demo");
+  preencherIdentificacaoSeVazia(gerarIdAuditoria("EXEMPLO", nomeExemplo), "Exemplo Agracta");
   carregarColunas(cols, Object.assign({}, ex.papeis, ex.papeis_extra||{}), {
     origem: "exemplo",
     nome: nomeExemplo,
@@ -2310,7 +2310,7 @@ async function verificarPacoteAuditoria(pacote){
     status, item, detalhe: detalhe || "", esperado: esperado == null ? "" : String(esperado), obtido: obtido == null ? "" : String(obtido),
   });
   if(!pacote || typeof pacote !== "object"){
-    add("falha", "Formato", "JSON inválido para pacote BioEnsaio.", AUDIT_FORMAT, "");
+    add("falha", "Formato", "JSON inválido para pacote de auditoria do Agracta.", AUDIT_FORMAT, "");
     return {ok:false, checks, metadata:{}};
   }
   add(meta.formato === AUDIT_FORMAT || meta.formato === "BioEnsaio audit package v1" ? "ok" : "falha", "Formato", meta.formato || "não informado", AUDIT_FORMAT, meta.formato || "");
@@ -2526,11 +2526,11 @@ async function executarAutoteste(){
       },
       papeis,
       opcoes,
-      identificacao: {estudo: `AUTOTESTE-${APP_VERSION}`, responsavel: "BioEnsaio"},
+      identificacao: {estudo: `AUTOTESTE-${APP_VERSION}`, responsavel: "Agracta Estatística"},
       custodia: {
         origem_primaria: "autoteste",
         registro_bruto: nomeExemplo,
-        coletor_origem: "BioEnsaio",
+        coletor_origem: "Agracta Estatística",
         data_hora_coleta: iniciado,
         local_equipamento: "runtime Pyodide",
         observacao_anexo: "Exemplo interno determinístico",
@@ -2549,7 +2549,7 @@ async function executarAutoteste(){
       },
       colunas: Object.keys(dados).map(nome=>({nome, n: linhas})),
     };
-    pacote = await montarPacoteAuditoriaDeExecucao(exec, rel, "Autoteste técnico GLP/BPL/ISO 27001 BioEnsaio.");
+    pacote = await montarPacoteAuditoriaDeExecucao(exec, rel, "Autoteste técnico GLP/BPL/ISO 27001 do Agracta Estatística.");
     const verificacao = await verificarPacoteAuditoria(pacote);
     checkAutoteste(checks, !!verificacao.ok, "Verificador do pacote", "Hashes internos recalculados com sucesso.", "Verificador encontrou falha no pacote.", verificacao.checks.map(c=>`${c.item}:${c.status}`).join("; "));
     checkAutoteste(checks, (pacote.metadata.hashes.pacote_sha256 || "").length === 64, "SHA-256 do pacote", "Hash final do pacote gerado.", "Hash final do pacote ausente.", pacote.metadata.hashes.pacote_sha256 || "");
@@ -4028,8 +4028,8 @@ function atualizarBotaoInstalar(){
   if(!btnInstalar) return;
   btnInstalar.classList.toggle("oculto", appEmStandalone());
   btnInstalar.title = promptInstalacao
-    ? "Instalar BioEnsaio como aplicativo"
-    : "Instalar BioEnsaio ou adicionar à tela inicial pelo navegador";
+    ? "Instalar Agracta Estatística como aplicativo"
+    : "Instalar Agracta Estatística ou adicionar à tela inicial pelo navegador";
   btnInstalar.setAttribute("aria-label", btnInstalar.title);
 }
 window.addEventListener("beforeinstallprompt", (e)=>{
@@ -4040,7 +4040,7 @@ window.addEventListener("beforeinstallprompt", (e)=>{
 window.addEventListener("appinstalled", ()=>{
   promptInstalacao = null;
   atualizarBotaoInstalar();
-  avisar("BioEnsaio instalado.", "ok");
+  avisar("Agracta Estatística instalado.", "ok");
 });
 if(btnInstalar){
   atualizarBotaoInstalar();
@@ -4071,7 +4071,7 @@ async function registrarServiceWorker(){
       if(!novo) return;
       novo.addEventListener("statechange", ()=>{
         if(novo.state === "activated" && navigator.serviceWorker.controller){
-          avisar("BioEnsaio atualizado para uso offline.", "ok");
+          avisar("Agracta Estatística atualizado para uso offline.", "ok");
         }
       });
     });
