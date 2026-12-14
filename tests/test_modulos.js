@@ -96,4 +96,23 @@ assert.equal(mctx._unsavedChanges,true,'a edição pendente do aparelho é lida 
 assert.deepEqual(JSON.parse(JSON.stringify(mctx._delQuadras)),{Q9:1},'as lápides de quadra são lidas na carga');
 assert.equal(mctx._cloudApplying,false,'nada está sendo aplicado ao carregar');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo e mescla rodam sozinhos OK.');
+/* A estatística do estudo carrega sozinha: na carga só lê os pedidos de cálculo
+   guardados. Os dois ouvintes do motor (segundo plano e mensagens do iframe)
+   ficam no app.js, para a ordem dos ouvintes do app não mudar. */
+assert.ok(arquivos.indexOf('modulos/estatistica-estudo.js')>=0,'a estatística do estudo está no index.html');
+const g3={'agracta-bio-solicitado':'{"Q1|s1":1}'};
+const ectx={Object,Array,Math,JSON,Date,String,Number,RegExp,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:k=>(k in g3?g3[k]:null),setItem:(k,v)=>{g3[k]=String(v);}}};
+ectx.window=ectx; vm.createContext(ectx);
+const estat=fs.readFileSync('modulos/estatistica-estudo.js','utf8');
+vm.runInContext(estat,ectx);
+for(const fn of ['statDBC','buildStudyRecord','_tukeyLetters','_ptukey','_bioestatAoa','_pranchaDatas','_bioestatEnsureStudy','_bioestatPump','_bioestatResumoCard','_bioestatIntegratedHtml','studyTestemunha','_avEficacia','studyAudpcHtml','studyChartsHtml'])
+  assert.equal(typeof ectx[fn],'function',fn+' existe em modulos/estatistica-estudo.js');
+assert.deepEqual(JSON.parse(JSON.stringify(ectx._bioSolicitado)),{'Q1|s1':1},'os pedidos de cálculo guardados são lidos na carga');
+assert.equal(ectx._bioEngineReady,false,'o motor começa desligado');
+assert.match(ectx.MOTOR_CALCULO,/^agracta-\d+$/,'a versão do cálculo continua declarada');
+assert.ok(!/addEventListener\('(message|visibilitychange)'/.test(estat),'os ouvintes do motor não vieram para o módulo');
+assert.ok(/window\.addEventListener\('message'/.test(app)&&/addEventListener\('visibilitychange',function\(\)\{ if\(document\.hidden\) _bioestatLiberarMotor/.test(app),'os ouvintes do motor continuam no app.js');
+const ft=ectx._ptukey(3.5,3,12); assert.ok(ft>0.9&&ft<0.96,'Tukey embutido responde igual: '+ft);
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla e estatística do estudo rodam sozinhos OK.');

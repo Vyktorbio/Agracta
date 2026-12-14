@@ -138,6 +138,10 @@ var espera=function(){ return new Promise(function(r){ setTimeout(r,5); }); };
   vm.createContext(A);
   var bloco=app.slice(app.indexOf('var _bioLiberarT=null'), app.indexOf('function _bioestatPump(){'));
   vm.runInContext(bloco+'\n'+trecho(app,'_bioestatPump'),A);
+  /* Desde a 484 o ouvinte de segundo plano mora no app.js e o resto do motor em
+     modulos/estatistica-estudo.js: roda a linha do ouvinte também. */
+  var iv=app.indexOf("try{ document.addEventListener('visibilitychange',function(){ if(document.hidden) _bioestatLiberarMotor();");
+  if(iv>=0 && bloco.indexOf('visibilitychange')<0) vm.runInContext(app.slice(iv, app.indexOf('\n',iv)),A);
   vm.runInContext('_bioestatPump()',A);
   var ativos=timers.filter(function(t){ return t.ativo; });
   ck(ativos.length===1 && ativos[0].ms===45000,'fila vazia: o desligamento fica agendado para daqui a 45 s');
