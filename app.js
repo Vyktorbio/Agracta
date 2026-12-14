@@ -22880,15 +22880,18 @@ function openArmazenamento(){
     '<div style="font-size:11px;color:var(--text-2);line-height:1.9">'+leg+'</div>'+
     (md.usoPct>80?'<div style="margin-top:6px;padding:8px;border-radius:8px;background:var(--ag-warn-bg,#2a210c);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn);font-size:12px">Quase cheio. Com ele cheio, uma edição pode não gravar aqui — o app segue pelo cofre, mas é melhor liberar espaço.</div>':'')+
     '<div style="margin-top:10px">'+top+'</div>'+
-    '<div style="margin-top:12px;font-weight:700">Dentro dos seus dados</div>'+
-    '<div style="font-size:12px;color:var(--text-2);margin-top:3px">'+img.rubricas.n+' '+_nP(img.rubricas.n,'rubrica','rubricas')+': '+_armMB(img.rubricas.chars)+
-      (img.outras.n?(' · '+img.outras.n+' '+_nP(img.outras.n,'outra','outras')+' imagem(ns): '+_armMB(img.outras.chars)):'')+
-      (fotosNoEstado?(' · fotos de notas ainda por migrar: '+_armMB(fotosNoEstado)):'')+
-      '</div>'+
+    /* Sem rubrica, imagem nem foto por migrar, a seção só dizia "0 rubricas: 0,00 MB". */
+    ((img.rubricas.n||img.outras.n||fotosNoEstado)?
+    '<div style="margin-top:12px;font-weight:700">Imagens dentro dos seus dados</div>'+
+    '<div style="font-size:12px;color:var(--text-2);margin-top:3px">'+[
+      img.rubricas.n?(img.rubricas.n+' '+_nP(img.rubricas.n,'rubrica','rubricas')+': '+_armMB(img.rubricas.chars)):'',
+      img.outras.n?(img.outras.n+' '+_nP(img.outras.n,'outra imagem','outras imagens')+': '+_armMB(img.outras.chars)):'',
+      fotosNoEstado?('fotos de notas ainda por migrar: '+_armMB(fotosNoEstado)):''].filter(Boolean).join(' · ')+
+      '</div>':'')+
     '<div style="margin-top:12px;font-weight:700">Banco do aparelho</div><div id="armIdb" style="font-size:12px;color:var(--text-2);margin-top:3px">medindo…</div>'+
     '<div style="margin-top:14px;display:flex;flex-direction:column;gap:7px">'+
       '<button onclick="armLimparCache()" '+(descartChars?'':'disabled ')+'style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Limpar cache descartável ('+_armMB(descartChars)+')</button>'+
-      '<button onclick="armAjustarCopias()" '+(nSeg?'':'disabled ')+'style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Ajustar cópias de segurança ('+nSeg+' hoje · '+_armMB(md.porGrupo.seguranca)+')</button>'+
+      '<button onclick="armAjustarCopias()" '+(nSeg?'':'disabled ')+'style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Ajustar cópias de segurança ('+nSeg+' '+_nP(nSeg,'guardada','guardadas')+' · '+_armMB(md.porGrupo.seguranca)+')</button>'+
       '<button onclick="armProteger()" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Proteger o banco do aparelho contra limpeza automática</button>'+
       ((typeof isAdmin==='function'&&isAdmin())?'<button onclick="armFotosAntigas()" style="background:var(--gp-s2,#1a2230);color:var(--ag-info);border:1px solid var(--ag-info-line,#2a3a4a);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Fotos antigas no servidor…</button>':'')+
     '</div><div id="armMsg" style="font-size:12px;color:var(--ag-ok);margin-top:8px"></div></div>';

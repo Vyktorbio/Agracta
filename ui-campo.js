@@ -884,6 +884,13 @@
     var instalar = true;
     try{ instalar = existe('isStandalone') ? !window.isStandalone() : true; }catch(e){}
     var escuro = document.documentElement.classList.contains('light');
+    /* Importar pede papel: quem não tem descobria só depois de tocar. */
+    var subImportar = 'Restaura de um backup .json';
+    try{
+      var rp = window.AgractaPapeis && window.AgractaPapeis.permite('restaurar');
+      if(rp && !rp.ok && rp.exige && window.PapeisCore)
+        subImportar = 'Pede '+String(window.PapeisCore.ROTULO_PAPEL[rp.exige]||rp.exige).toLowerCase()+' ou acima';
+    }catch(e){}
 
     return '<div class="ag-sec">'+
         '<div class="ag-sec-t">Locais</div>'+
@@ -898,7 +905,7 @@
            e Agenda. Duas portas para a mesma tela é o que já confundiu uma vez. */
       '</div><details class="ag-sec ag-menu-details"><summary>Cópias e recuperação</summary>'+
         linha(I.baixar, 'Salvar cópia', 'Arquivo com os dados do Agracta', 'agMenuAcao(\'exportData\')')+
-        linha(I.subir, 'Importar arquivo', 'Restaura de um backup .json', 'agImportar()')+
+        linha(I.subir, 'Importar arquivo', subImportar, 'agImportar()')+
         linha(I.caixa, 'Cópias de segurança', 'Voltar a um ponto anterior', 'agMenuAcao(\'openBackups\')')+
         linha(I.nuvem, 'Histórico da nuvem', 'Versões sincronizadas', 'agMenuAcao(\'openCloudHistory\')')+
         linha(I.recarregar, 'Recuperação de avaliações', 'Resgata lançamentos perdidos', 'agMenuAcao(\'openAvalRecovery\')')+

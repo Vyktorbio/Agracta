@@ -3,10 +3,12 @@ AGRACTA — CLIMA NA APLICACAO SEGUE A DATA DA TELA (CANDIDATA)     14/12/2026
 O QUE MUDOU
 - Aplicacao nova: a data vem da proxima programada (ex.: 16/12). Trocando para hoje, o quadro do clima continuava dizendo "A aplicacao e de 16/12" e as condicoes (temperatura, UR, vento, direcao) ficavam vazias. Agora a nota e o preenchimento seguem a data que esta na tela.
 - Inicio e fim da aplicacao: "73%UR" e "vento 4,9km/h" viraram "UR 73 %" e "vento 4,9 km/h", como no resto do app. Painel Hoje: "UR 73 %".
+- Menu, Importar arquivo: para quem nao tem papel para restaurar, a linha ja diz "Pede supervisor ou acima" (antes so avisava depois do toque).
+- Armazenamento do aparelho: "Ajustar copias de seguranca (2 hoje)" contava as copias guardadas, nao as de hoje; virou "2 guardadas". A secao "0 rubricas: 0,00 MB" so aparece quando ha imagem nos dados.
 - Versao 460.
 
 VERIFICADO
-- No navegador, com a Open-Meteo simulada: aplicacao nova aberta em 16/12, trocada para hoje (nota some, condicoes preenchidas com 21,1 / 73 / 4,9 / NO), Iniciar e Terminar gravando o clima de cada momento. Suite completa.
+- No navegador, com a Open-Meteo simulada: aplicacao nova aberta em 16/12, trocada para hoje (nota some, condicoes preenchidas com 21,1 / 73 / 4,9 / NO), Iniciar e Terminar gravando o clima de cada momento. Menu como tecnico e tela de armazenamento. Suite completa.
 
 AGRACTA — CLIMA, PLANEJAR NUM LUGAR LIVRE, ESTUDO FINALIZADO (CANDIDATA)     14/12/2026
 

@@ -237,7 +237,7 @@ let n=0; const ok=(c,m)=>{ assert.ok(c,m); n++; }, eq=(a,b,m)=>{ assert.deepEqua
   ok(!d.querySelector('.hj-clima'),'sem leitura do mostrador do mapa, não há linha de clima');
   w.eval("_climaChipUltimo={temp:24.5,umidade:61,vento:8,estacao:true,lugar:'Fazenda Teste',hora:'09:25',em:Date.now()}");
   w.renderToday();
-  eq([textoDe(d,'.hj-clima span'),textoDe(d,'.hj-clima small')],['24,5 °C · UR 61% · vento 8 km/h','estação Fazenda Teste · 09:25'],
+  eq([textoDe(d,'.hj-clima span'),textoDe(d,'.hj-clima small')],['24,5 °C · UR 61 % · vento 8 km/h','estação Fazenda Teste · 09:25'],
     'com leitura, a linha diz o valor E a fonte');
   w.eval("_climaChipUltimo.em=Date.now()-3*3600e3");
   w.renderToday();
