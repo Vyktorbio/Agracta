@@ -20635,7 +20635,7 @@ function _avGravaLocal(){
     window._agractaLocalSavedAt=savedAt;
     try{localStorage.setItem(AGR_LOCAL_STATE_TS_KEY,String(savedAt));}catch(e){}
   }
-  if(_avBase) _avPendMarcar(false);
+  try{ if(typeof _avBase!=='undefined' && _avBase && typeof _avPendMarcar==='function') _avPendMarcar(false); }catch(e){} /* a aba segue viva editando */
   /* Mesmo contrato de save(): o cofre recebe a edição ainda com a grade
      aberta, inclusive se a quota do armazenamento rápido acabou. Sem isso,
      fechar o processo antes de pagehide podia perder o último lançamento. */
