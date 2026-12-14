@@ -865,7 +865,7 @@
   window.agMenuAcao = chamar;
 
   function versaoApp(){
-    var v = window.AgractaRuntime && window.AgractaRuntime.version;
+    var v = window.AgractaRuntime && (window.AgractaRuntime.displayVersion || window.AgractaRuntime.version);
     return v ? 'Agracta v' + e_(v) + ' · falhas registradas nesta aba' : 'Falhas registradas nesta aba';
   }
 
