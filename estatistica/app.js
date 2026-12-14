@@ -4,8 +4,8 @@
 const ARQ_ENGINE = ["__init__.py","detect.py","diagnostics.py","doseresponse.py",
                     "posthoc.py","anova.py","glmcount.py","contrastes.py","mistos.py","equivalencia.py",
                     "dosecontinua.py","poder.py","decide.py","tempo.py",
-                    "validacao.py","forense.py","efeito.py"];
-const APP_VERSION = "bioensaio-auditoria-25";
+                    "validacao.py","forense.py","efeito.py","subdividida.py"];
+const APP_VERSION = "bioensaio-auditoria-26";
 const ENGINE_VERSION = APP_VERSION;
 const SW_CACHE_VERSION = "bioensaio-v65-interface";
 const AUDIT_FORMAT = "BioEnsaio audit package v2";
@@ -884,7 +884,13 @@ function linhasMatrizDeAoa(aoa){
       n_total:textoLimpo(valorLinha(obj,["N_total","N total"])),
       n_vivos:textoLimpo(valorLinha(obj,["N_vivos","N vivos"])),
       /* mortos/afetados de uma razão n/N: com N_total é o "x de n" binomial */
-      afetados:textoLimpo(valorLinha(obj,["Afetados"]))
+      afetados:textoLimpo(valorLinha(obj,["Afetados"])),
+      /* Delineamentos além de DBC/DIC: no quadrado latino a Repetição é a
+         linha e Coluna é a outra direção; na parcela subdividida, FatorA é o
+         nível da parcela principal e FatorB o da subparcela. */
+      coluna:textoLimpo(valorLinha(obj,["Coluna"])),
+      fator_a:textoLimpo(valorLinha(obj,["FatorA","Fator_A","Fator A"])),
+      fator_b:textoLimpo(valorLinha(obj,["FatorB","Fator_B","Fator B"]))
     });
   });
   return linhas;
@@ -1013,7 +1019,32 @@ function colunasBioensaioDeMatriz(linhas, resposta, incluirProduto, repetidas){
   if(temCampo("tempo")) coluna("tempo","tempo");
   if(temCampo("n_total")) coluna("tempo_n_total","n_total");
   if(temCampo("n_vivos")) coluna("tempo_n_vivos","n_vivos");
+  /* Quadrado latino: a repetição é a linha. Sem coluna "bloco", para que
+     ninguém (nem o adivinhador de papéis) ponha um bloco no modelo junto. */
+  if(linhas.length && linhas.every(r=>String(r.coluna||"").trim()!=="")){
+    cols[1]={nome:"linha", valores:linhas.map(r=>r.repeticao || "1")};
+    coluna("coluna","coluna");
+  }
+  /* Parcela subdividida: os dois fatores separados; "tratamento" segue como
+     rótulo da combinação. */
+  if(linhas.length && linhas.every(r=>String(r.fator_a||"").trim()!=="" && String(r.fator_b||"").trim()!=="")){
+    coluna("fator_parcela","fator_a");
+    coluna("fator_subparcela","fator_b");
+  }
   return cols;
+}
+/* Papéis padrão do delineamento que as colunas trazem: DBC (tratamento em
+   blocos), quadrado latino (linha + coluna) ou parcela subdividida. */
+function papeisDoDelineamento(cols, base){
+  const tem=n=>cols.some(c=>c.nome===n);
+  const p={...base};
+  if(tem("linha") && tem("coluna")){ delete p.bloco; p.linha="linha"; p.coluna="coluna"; }
+  if(tem("fator_parcela") && tem("fator_subparcela") && p.fatores && p.fatores.length){
+    p.fator_parcela="fator_parcela"; p.fatores=["fator_subparcela"];
+    /* o rótulo do tratamento (T1, T2...) devolve as letras com o nome do estudo */
+    if(tem("tratamento")) p.rotulo="tratamento";
+  }
+  return p;
 }
 function usarMatrizNoBioensaio(){
   const linhas=matrizLinhasFiltradas();
@@ -1028,7 +1059,8 @@ function usarMatrizNoBioensaio(){
     "Importação Agracta"
   );
   setModo("analise");
-  carregarColunas(cols, {resposta:resposta, fatores:["tratamento"], bloco:"bloco",...(repetidas?{unidade:'parcela',tempo:'data_avaliacao'}:{})}, {
+  carregarColunas(cols, repetidas ? {resposta:resposta, fatores:["tratamento"], bloco:"bloco", unidade:'parcela', tempo:'data_avaliacao'}
+                                  : papeisDoDelineamento(cols, {resposta:resposta, fatores:["tratamento"], bloco:"bloco"}), {
     origem: "matriz",
     arquivo: MATRIZ_IMPORT?.arquivo || "",
     aba: MATRIZ_IMPORT?.sheet || "",
@@ -1165,6 +1197,11 @@ function adivinharPapeis(){
     else if(/^tempo(_|$)/.test(n)) papel="ignorar";
     else if(/dose|dosagem|conc|ppm|concentra/.test(n)) papel="dose";
     else if(/^n$|total|testad|n_?test|num_?test|n_?total/.test(n)) papel="n_total";
+    else if(n==="linha" && COLUNAS.some(c=>c.nome.toLowerCase()==="coluna")) papel="linha";
+    else if(n==="coluna" && COLUNAS.some(c=>c.nome.toLowerCase()==="linha")) papel="coluna";
+    else if(n==="fator_parcela") papel="fator_parcela";
+    else if(n==="fator_subparcela") papel="fator";
+    else if(/^trat/.test(n) && COLUNAS.some(c=>c.nome.toLowerCase()==="fator_parcela")) papel="ignorar";
     else if(/bloco|block|repet|^rep$|^rep\d/.test(n)) papel="bloco";
     else if(/^parcela$|^unidade$|^subject$|^plot$/.test(n)) papel="unidade";
     else if(/^local$|^site$|^ambiente$/.test(n)) papel="local";
@@ -1234,7 +1271,7 @@ function papeisDeExemplo(p){
   if(p.n_total) map[p.n_total]="n_total";
   if(p.dose) map[p.dose]="dose";
   if(p.bloco) map[p.bloco]="bloco";
-  ['local','unidade','tempo'].forEach(k=>{if(p[k])map[p[k]]=k;});
+  ['local','unidade','tempo','linha','coluna','fator_parcela','rotulo'].forEach(k=>{if(p[k])map[p[k]]=k;});
   (p.fatores||[]).forEach(f=>map[f]="fator");
   return map;
 }
@@ -1276,7 +1313,7 @@ function renderPreview(){
   wrap.appendChild(cap);
   const rol=el("div","tab-rolavel"); rol.appendChild(tab); wrap.appendChild(rol);
 }
-const PAPEL_OPCOES = [["resposta","Resposta"],["dose","Dose/concentração"],["fator","Fator/tratamento"],["bloco","Bloco/repetição"],["local","Local / ambiente"],["unidade","Parcela / unidade independente"],["tempo","Data / tempo (repetidas)"],["n_total","n total (x de n)"],["ignorar","Ignorar"]];
+const PAPEL_OPCOES = [["resposta","Resposta"],["dose","Dose/concentração"],["fator","Fator/tratamento"],["fator_parcela","Fator da parcela principal (subdividida)"],["bloco","Bloco/repetição"],["linha","Linha (quadrado latino)"],["coluna","Coluna (quadrado latino)"],["rotulo","Nome do tratamento (só rotula a subdividida)"],["local","Local / ambiente"],["unidade","Parcela / unidade independente"],["tempo","Data / tempo (repetidas)"],["n_total","n total (x de n)"],["ignorar","Ignorar"]];
 const PAPEL_OPCOES_TEMPO = [["tratamento","Tratamento"],["tempo","Tempo (dia/hora)"],["n_total","N total (inicial)"],["n_vivos","N vivos"],["repeticao","Repetição"],["item_teste","Item/produto"],["ignorar","Ignorar"]];
 const PAPEL_OPCOES_VALIDACAO = [
   ["resposta","Resposta/resultado"],
@@ -1435,7 +1472,7 @@ function lerPapeis(){
     if(p==="resposta") r.resposta=col;
     else if(p==="dose") r.dose=col;
     else if(p==="bloco") r.bloco=col;
-    else if(['local','unidade','tempo'].includes(p)) r[p]=col;
+    else if(['local','unidade','tempo','linha','coluna','fator_parcela','rotulo'].includes(p)) r[p]=col;
     else if(p==="n_total") r.n_total=col;
     else if(p==="fator") r.fatores.push(col);
   });
@@ -1616,6 +1653,8 @@ function rotaGeral(papeis, tipo){
   if(modelo==='curva')return {titulo:'Curva de dose — resposta contínua',descricao:'Log-logística de quatro parâmetros: DE50 e DE90 com intervalo pelo logaritmo da dose. A testemunha é o patamar da dose zero.',chips:['log-logística 4P','DE50']};
   const cmp=$('#opt-comparacao')?.value;
   if(cmp==='equivalencia'||cmp==='nao_inferioridade')return {titulo:cmp==='equivalencia'?'Equivalência contra a referência':'Não-inferioridade contra a referência',descricao:'Margem declarada antes, dois testes unilaterais e o intervalo de 1-2α confrontado com ela. Três respostas possíveis, uma delas é inconclusivo.',chips:['TOST','margem declarada']};
+  if(papeis.linha&&papeis.coluna)return {titulo:'Quadrado latino',descricao:'ANOVA com linha e coluna como controles locais; comparação dos tratamentos com o erro do quadrado.',chips:['linha','coluna','Tukey']};
+  if(papeis.fator_parcela)return {titulo:'Parcelas subdivididas',descricao:'Parcela principal testada contra o erro a (bloco × parcela); subparcela e interação contra o erro b. Com interação, desdobramento nos dois sentidos.',chips:['erro a','erro b','desdobramento']};
   const temDose=!!papeis.dose;
   const fatores=(papeis.fatores||[]).length;
   if(temDose && ["binario","binomial"].includes(tipo)){
@@ -1665,7 +1704,7 @@ function avaliarPipelineGeral(){
   const nLin=COLUNAS[0]?.valores.length || 0;
   pushCheck(checks,"ok","Dados carregados",`${nLin} ${pl(nLin,'linha','linhas')} e ${COLUNAS.length} ${pl(COLUNAS.length,'coluna','colunas')}.`);
 
-  ["resposta","dose","bloco","n_total","local","unidade","tempo"].forEach(p=>{
+  ["resposta","dose","bloco","n_total","local","unidade","tempo","linha","coluna","fator_parcela"].forEach(p=>{
     if((sel.porPapel[p]||[]).length>1) pushCheck(checks,"critico","Papéis conflitantes",`Mais de uma coluna marcada como ${p}: ${sel.porPapel[p].join(", ")}.`, true);
   });
   if(!papeis.resposta) pushCheck(checks,"critico","Resposta ausente","Marque uma coluna como Resposta.", true);
@@ -1684,6 +1723,20 @@ function avaliarPipelineGeral(){
   if($('#opt-modelo')?.value==='curva'&&!papeis.dose) pushCheck(checks,'critico','Dose ausente','A curva de dose exige uma coluna marcada como Dose/concentração.',true);
   if(modelo==='repetidas'&&(!papeis.unidade||!papeis.tempo))pushCheck(checks,'critico','Identifique a parcela e o tempo','Marque as colunas de unidade independente e data/tempo.',true);
   if(modelo==='misto'&&!papeis.bloco&&!papeis.local)pushCheck(checks,'critico','Efeito aleatório ausente','Marque a coluna de bloco ou local.',true);
+  /* Quadrado latino: linha e coluna sempre juntas, no lugar do bloco.
+     Parcela subdividida: fator da parcela principal + um fator da subparcela + bloco. */
+  if(!!papeis.linha!==!!papeis.coluna) pushCheck(checks,'critico','Quadrado latino incompleto','Marque as duas colunas: linha e coluna.',true);
+  if(papeis.linha&&papeis.coluna){
+    if(papeis.bloco) pushCheck(checks,'critico','Quadrado latino com bloco','No quadrado latino, linha e coluna já fazem o papel do bloco. Tire a marcação de bloco.',true);
+    else if(papeis.fatores.length!==1) pushCheck(checks,'critico','Quadrado latino','Marque um único fator de tratamentos.',true);
+    else pushCheck(checks,'ok','Quadrado latino','Linha e coluna entram no modelo como controles locais.');
+  }
+  if(papeis.fator_parcela){
+    if(papeis.linha||papeis.coluna) pushCheck(checks,'critico','Dois delineamentos','Escolha quadrado latino ou parcela subdividida.',true);
+    else if(!papeis.bloco) pushCheck(checks,'critico','Bloco ausente','A parcela subdividida aqui é em blocos: marque a coluna do bloco.',true);
+    else if(papeis.fatores.length!==1) pushCheck(checks,'critico','Fator da subparcela','Marque exatamente um fator para a subparcela, além do fator da parcela principal.',true);
+    else pushCheck(checks,'ok','Parcela subdividida',`${papeis.fator_parcela} na parcela principal (erro a) e ${papeis.fatores[0]} na subparcela (erro b).`);
+  }
   if(modelo==='auto'&&(papeis.unidade||papeis.tempo||papeis.local))pushCheck(checks,'critico','Preserve o delineamento','Selecione modelo misto ou medidas repetidas para usar unidade, tempo ou local.',true);
 
   if(papeis.resposta){
@@ -3055,7 +3108,8 @@ function renderAnova(out, rel){
   /* O motor chama os fatores de F1, F2…; a tabela mostra o nome da coluna
      ("tratamento"), que é o que o leitor marcou e o que vai para o relatório. */
   const _fat = ((typeof ULTIMA_EXECUCAO !== "undefined" && ULTIMA_EXECUCAO && ULTIMA_EXECUCAO.papeis) || {}).fatores || [];
-  const _fonte = f => String(f).replace(/\bF(\d+)\b/g, (m, k) => _fat[k-1] ? esc(_fat[k-1]) : m);
+  const _nomesF = nomesFatoresExibicao(a);
+  const _fonte = f => String(f).replace(/\bF(\d+)\b/g, (m, k) => _nomesF[m] ? esc(_nomesF[m]) : _fat[k-1] ? esc(_fat[k-1]) : m);
   a.tabela_anova.forEach(l=>{
     h+=`<tr><td>${_fonte(l.fonte)}</td><td>${fmt(l.gl,0)}</td><td>${fmt(l.sq,2)}</td><td>${fmt(l.qm,2)}</td><td>${fmt(l.F,2)}</td><td>${fmtP(l.p)} ${l.p!=null&&l.p<0.05?"significativo":""}</td>${comOmega?`<td>${l.omega2_parcial!=null?fmt(l.omega2_parcial,3):"—"}</td>`:''}</tr>`;
   });
@@ -3063,12 +3117,51 @@ function renderAnova(out, rel){
   /* O p diz SE; o tamanho diz QUANTO. ω² parcial: fração da variação que o
      termo explica, já descontado o acaso (Olejnik & Algina, 2003). */
   if(comOmega) h+=`<p class="dica">ω² parcial: fração da variação explicada pelo termo, descontado o acaso (Olejnik &amp; Algina, 2003). Perto de 0, o efeito é pequeno mesmo quando o p é baixo; bloco é delineamento e fica de fora.</p>`;
-  if(a.cv_percent!=null) h+=`<p class="dica">CV do ensaio: <b>${fmt(a.cv_percent,1)}%</b> (${classeCV(a.cv_percent)} — Pimentel-Gomes, 2009) · ${fmt(a.n_observacoes,0)} parcelas.</p>`;
+  if(a.delineamento==='subdividida'){
+    h+=`<p class="dica">${esc(_nomesF.F1||'Parcela principal')} e bloco testados contra o erro a (bloco × parcela principal); ${esc(_nomesF.F2||'subparcela')} e a interação, contra o erro b.</p>`;
+    if(a.cv_a_percent!=null) h+=`<p class="dica">CV(a): <b>${fmt(a.cv_a_percent,1)}%</b> · CV(b): <b>${fmt(a.cv_b_percent,1)}%</b> · ${fmt(a.n_observacoes,0)} subparcelas.</p>`;
+  } else if(a.cv_percent!=null) h+=`<p class="dica">CV do ensaio: <b>${fmt(a.cv_percent,1)}%</b> (${classeCV(a.cv_percent)} — Pimentel-Gomes, 2009) · ${fmt(a.n_observacoes,0)} parcelas.</p>`;
+  if(a.delineamento==='dql') h+=`<p class="dica">Quadrado latino: linha e coluna são controles locais e ficam fora do ω².</p>`;
   if(a.kruskal) h+=`<p class="dica">Kruskal-Wallis (não-paramétrico): H=${fmt(a.kruskal.H,2)}, p=${fmt(a.kruskal.p,4)}.</p>`;
   out.appendChild(secao("Tabela da ANOVA", h));
 
   const cm = rel.comparacao_medias || {};
+  if(cm.subdividida){ renderSubdividida(out, cm.subdividida, a); return; }
   renderComparacoes(out, cm, rel.descritiva);
+}
+
+/* ---- Parcelas subdivididas: com interação, quadro de dupla entrada com
+   minúsculas (subparcela dentro de cada parcela principal) e MAIÚSCULAS
+   (parcela principal dentro de cada nível da subparcela); sem interação, os
+   dois efeitos principais, cada um com o seu erro. ---- */
+/* Nome que aparece na tela para F1/F2: o do estudo, quando o Agracta mandou. */
+function nomesFatoresExibicao(a){
+  const ren = window.__agractaNomesFatores || {}, nf = Object.assign({}, a.fatores_nomes || {});
+  Object.keys(nf).forEach(k => { if (ren[nf[k]]) nf[k] = ren[nf[k]]; });
+  return nf;
+}
+function renderSubdividida(out, d, a){
+  const _nf=nomesFatoresExibicao(a);
+  const nA=_nf.F1||'Parcela principal', nB=_nf.F2||'Subparcela';
+  const esc2=v=>esc(String(v));
+  const escala=d.escala_teste&&d.escala_teste!=='original'?` Testes na escala ${esc(d.escala_teste)}; médias na escala original.`:'';
+  let h='';
+  if(d.interacao_significativa){
+    const bs=[...new Set(d.celulas.map(c=>c.b))], as=[...new Set(d.celulas.map(c=>c.a))];
+    h+=`<div class="tab-rolavel"><table><thead><tr><th>${esc(nA)} / ${esc(nB)}</th>${bs.map(b=>`<th>${esc2(b)}</th>`).join('')}</tr></thead><tbody>`;
+    as.forEach(ai=>{h+=`<tr><td>${esc2(ai)}</td>`+bs.map(bj=>{const c=d.celulas.find(x=>x.a===ai&&x.b===bj)||{};
+      return `<td>${fmt(c.media,3)} <span class="letra">${esc(c.letra_b_dentro_a||'')}</span> <span class="letra">${esc(c.letra_a_dentro_b||'')}</span></td>`;}).join('')+'</tr>';});
+    h+=`</tbody></table></div><p class="dica">${esc(d.nota)} Erro combinado: QM ${fmt(d.erro_combinado.qm,4)}, ${fmt(d.erro_combinado.gl,1)} gl.${escala}</p>`;
+  } else {
+    [[d.efeito_parcela,nA,'erro a'],[d.efeito_subparcela,nB,'erro b']].forEach(([r,nome,erro])=>{
+      const v=r.medias_exibicao||r.medias;
+      h+=`<h4>${esc(nome)}</h4><div class="tab-rolavel"><table><thead><tr><th>${esc(nome)}</th><th>Média</th><th>Grupo</th></tr></thead><tbody>`+
+        r.ordem.map(t=>`<tr><td>${esc2(t)}</td><td>${fmt(v[t],3)}</td><td><span class="letra">${esc(r.letras[t]||'')}</span></td></tr>`).join('')+
+        `</tbody></table></div><p class="dica">${esc(r.metodo)} com o ${erro} (QM ${fmt(r.mse,4)}, ${fmt(r.df_erro,0)} gl, ${fmt(r.n,0)} parcelas por média).</p>`;
+    });
+    h+=`<p class="dica">${esc(d.nota)} Compartilhar uma letra indica que não se detectou diferença; não comprova equivalência.${escala}</p>`;
+  }
+  out.appendChild(secao('Médias — parcelas subdivididas', h));
 }
 
 /* ---- GLM contagem/proporção ---- */
@@ -4166,6 +4259,10 @@ function __agractaHandoff(payload){
     if(!payload || !payload.aoa || !payload.aoa.length) return false;
     window.__agractaEmbed = true; /* gate do autoteste vira só aviso (análise consultiva no Agracta) */
     window.__agractaRequestId = payload.requestId || '';
+    /* Parcela subdividida: os nomes que o estudo deu aos dois fatores
+       (ex.: Cultivar e Fungicida) no lugar de fator_parcela/fator_subparcela. */
+    window.__agractaNomesFatores = (payload.fatoresSub && typeof payload.fatoresSub === 'object')
+      ? {fator_parcela: String(payload.fatoresSub.a||'') || 'Parcela principal', fator_subparcela: String(payload.fatoresSub.b||'') || 'Subparcela'} : {};
     /* sentido da variável, para a letra 'a' cair no melhor tratamento */
     window.__agractaMaiorMelhor = payload.maiorMelhor != null ? !!payload.maiorMelhor : null;
     var modo = payload.modo || 'analise';
@@ -4196,7 +4293,9 @@ function __agractaHandoff(payload){
        recebia só a porcentagem, adivinhava "contagem" e recusava a curva: a CL50
        automática nunca saía. Só vale quando TODA linha tem o par completo. */
     var _n = function(v){ var t=String(v==null?'':v).trim(); return t===''?NaN:Number(t.replace(',','.')); };
-    var _binom = modo==='analise' && lv.length>0 && lv.every(function(r){
+    /* Quadrado latino e subdividida ainda não têm GLM x de n: a porcentagem
+       por parcela vai como medida contínua pela ANOVA do delineamento. */
+    var _binom = modo==='analise' && payload.delineamento!=='dql' && payload.delineamento!=='subdividida' && lv.length>0 && lv.every(function(r){
       var a=_n(r.afetados), n=_n(r.n_total);
       return Number.isFinite(a) && Number.isFinite(n) && n>0 && a>=0 && a<=n;
     });
@@ -4231,6 +4330,10 @@ function __agractaHandoff(payload){
         /* DIC declarado no estudo: sem termo de bloco no modelo. A repetição
            continua na tabela (identifica a parcela), mas não vira fator. */
         if(papeis && modo === 'analise' && payload.delineamento === 'dic') delete papeis.bloco;
+        /* Quadrado latino e parcela subdividida: os papéis vêm das colunas que
+           o Agracta manda (Coluna; FatorA/FatorB). */
+        if(papeis && modo === 'analise' && (payload.delineamento === 'dql' || payload.delineamento === 'subdividida'))
+          papeis = papeisDoDelineamento(cols, papeis);
         /* A dose só viaja quando o Agracta já provou que o ensaio É uma série
            de doses (mesmo item, 3+ níveis, mesma unidade). Chegando, ela tem
            de vir com papel: sem isso a coluna existe e a rota continua sendo

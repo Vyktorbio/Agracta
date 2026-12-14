@@ -27,11 +27,12 @@ def _pl(n, um, varios):
     return um if n == 1 else varios
 
 
-def _df(resp, fatores, bloco=None):
+def _df(resp, fatores, bloco=None, linha=None, coluna=None):
     dados = {"y": np.asarray(resp, float)}
     if np.any(np.isinf(dados['y'])):
         raise ValueError('A resposta contém valor infinito. Confira a entrada.')
-    for f in list(fatores) + ([bloco] if bloco is not None else []):
+    extras = [v for v in (bloco, linha, coluna) if v is not None]
+    for f in list(fatores) + extras:
         if len(f) != len(resp):
             raise ValueError('Resposta, fatores e blocos precisam ter o mesmo número de linhas.')
         if any(np.isfinite(y) and (pd.isna(v) or not str(v).strip()) for y,v in zip(dados['y'],f)):
@@ -43,10 +44,21 @@ def _df(resp, fatores, bloco=None):
         nomes_fatores.append(col)
     if bloco is not None:
         dados["bloco"] = [str(v) for v in bloco]
+    # Quadrado latino: linha e coluna são os dois controles locais (como dois
+    # blocos cruzados). Entram no modelo, mas não são efeito em estudo.
+    if linha is not None:
+        dados["linha"] = [str(v) for v in linha]
+    if coluna is not None:
+        dados["coluna"] = [str(v) for v in coluna]
     return pd.DataFrame(dados), nomes_fatores
 
 
-def _formula(nomes_fatores, bloco, com_interacao):
+def _controles(df):
+    """Fatores de controle local presentes (bloco, linha, coluna), na ordem do modelo."""
+    return [c for c in ("bloco", "linha", "coluna") if c in df.columns]
+
+
+def _formula(nomes_fatores, bloco, com_interacao, controles=None):
     termos = nomes_fatores[:]
     if com_interacao and len(nomes_fatores) >= 2:
         termos = ["*".join(nomes_fatores)] if len(nomes_fatores) == 2 else nomes_fatores
@@ -54,13 +66,43 @@ def _formula(nomes_fatores, bloco, com_interacao):
             termos = [f"{nomes_fatores[0]}*{nomes_fatores[1]}"]
     rhs = " + ".join([f"C({t})" if "*" not in t else
                       "*".join(f"C({x})" for x in t.split("*")) for t in termos])
-    if bloco:
-        rhs += " + C(bloco)"
+    if controles is None:
+        controles = ["bloco"] if bloco else []
+    for c in controles:
+        rhs += f" + C({c})"
     return f"y ~ {rhs}"
 
 
+def _conferir_quadrado(df, nomes_fatores):
+    """Recusa, com mensagem de campo, o que não é um quadrado latino completo.
+
+    Quadrado latino: t tratamentos, t linhas, t colunas, cada tratamento uma vez
+    em cada linha e em cada coluna. Parcela perdida quebra a ortogonalidade e a
+    análise exigiria estimar a parcela; preferimos recusar a dar número errado.
+    """
+    if len(nomes_fatores) != 1:
+        return 'O quadrado latino aqui analisa um fator de tratamentos por vez.'
+    trat = df[nomes_fatores[0]]
+    t = int(trat.nunique())
+    if t < 3:
+        return 'Quadrado latino precisa de ao menos 3 tratamentos (com 2 não sobra grau de liberdade para o erro).'
+    if int(df["linha"].nunique()) != t or int(df["coluna"].nunique()) != t:
+        return (f'Quadrado latino com {t} tratamentos precisa de {t} linhas e {t} colunas; '
+                f'os dados têm {int(df["linha"].nunique())} linhas e {int(df["coluna"].nunique())} colunas.')
+    if len(df) != t * t:
+        return (f'O quadrado latino {t}×{t} precisa das {t*t} parcelas com valor; há {len(df)}. '
+                'Com parcela perdida a análise do quadrado latino não é feita aqui.')
+    for eixo, nome in (("linha", "linha"), ("coluna", "coluna")):
+        cont = df.groupby([eixo, nomes_fatores[0]]).size()
+        if len(cont) != t * t or int(cont.max()) != 1:
+            return (f'Cada tratamento precisa aparecer uma vez em cada {nome}. '
+                    'Confira o sorteio do quadrado latino.')
+    return None
+
+
 def _ajustar(df, nomes_fatores, tem_bloco, com_interacao=True):
-    formula = _formula(nomes_fatores, "bloco" if tem_bloco else None, com_interacao)
+    formula = _formula(nomes_fatores, "bloco" if tem_bloco else None, com_interacao,
+                       controles=_controles(df))
     modelo = smf.ols(formula, data=df).fit()
     if modelo.df_resid < 1 or np.linalg.matrix_rank(modelo.model.exog) < modelo.model.exog.shape[1]:
         raise ValueError('Delineamento sem erro residual ou com efeitos confundidos. Confira repetições, blocos e combinações de fatores.')
@@ -69,13 +111,22 @@ def _ajustar(df, nomes_fatores, tem_bloco, com_interacao=True):
 
 
 def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
-          tipo_resposta="continua", escala_proporcao=None):
+          tipo_resposta="continua", escala_proporcao=None, linha=None, coluna=None):
+    if (linha is None) != (coluna is None):
+        return {'ok': False, 'erro': 'Quadrado latino precisa das duas identificações: linha e coluna.'}
+    quadrado = linha is not None
+    if quadrado and bloco is not None:
+        return {'ok': False, 'erro': 'No quadrado latino, linha e coluna já fazem o papel do bloco. Informe só linha e coluna.'}
     try:
-        df, nomes_fatores = _df(resp, fatores, bloco)
+        df, nomes_fatores = _df(resp, fatores, bloco, linha, coluna)
     except ValueError as e:
         return {'ok': False, 'erro': str(e)}
     df = df.dropna(subset=["y"])
     tem_bloco = bloco is not None
+    if quadrado:
+        erro_q = _conferir_quadrado(df, nomes_fatores)
+        if erro_q:
+            return {'ok': False, 'erro': erro_q}
 
     # Sem repetição não existe resíduo, e sem resíduo não existe teste F: não há
     # com que comparar a variação entre tratamentos. Um ensaio de 11 tratamentos
@@ -89,8 +140,8 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
     n_par = 1  # intercepto
     for nome in nomes_fatores:
         n_par += max(int(df[nome].nunique()) - 1, 0)
-    if tem_bloco:
-        n_par += max(int(df["bloco"].nunique()) - 1, 0)
+    for c in _controles(df):
+        n_par += max(int(df[c].nunique()) - 1, 0)
     if n_obs - n_par < 1:
         combin = df.groupby(nomes_fatores).size() if nomes_fatores else None
         max_rep = int(combin.max()) if combin is not None and len(combin) else 0
@@ -173,7 +224,7 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
         linha = aov.loc[termo]
         F = float(linha.get("F", np.nan)) if not pd.isna(linha.get("F", np.nan)) else None
         gl = float(linha.get("df", np.nan))
-        efeito_termo = termo != "Residual" and "bloco" not in termo
+        efeito_termo = termo != "Residual" and not any(c in termo for c in ("bloco", "linha", "coluna"))
         tabela.append({
             "fonte": termo.replace("C(", "").replace(")", ""),
             "gl": gl,
@@ -201,7 +252,7 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
 
     # alternativa não-paramétrica (Kruskal) quando pressupostos seguem violados
     kruskal = None
-    if not pressupostos_ok and len(nomes_fatores) == 1 and not tem_bloco:
+    if not pressupostos_ok and len(nomes_fatores) == 1 and not tem_bloco and not quadrado:
         try:
             H, pk = stats.kruskal(*grupos)
             kruskal = {"H": float(H), "p": float(pk), "significativo": bool(pk < alfa)}
@@ -212,8 +263,10 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
     resp_modelo[df.index.to_numpy(dtype=int)] = df["y"].to_numpy(dtype=float)
 
     return {
-        "tipo_analise": "ANOVA" + (" fatorial" if len(nomes_fatores) > 1 else " (uma via)")
-                        + (" em blocos" if tem_bloco else ""),
+        "tipo_analise": ("ANOVA em quadrado latino" if quadrado else
+                         "ANOVA" + (" fatorial" if len(nomes_fatores) > 1 else " (uma via)")
+                         + (" em blocos" if tem_bloco else "")),
+        "delineamento": "dql" if quadrado else ("dbc" if tem_bloco else "dic"),
         "formula": formula,
         "transformacao": transformacao,
         "escala_usada": usada,

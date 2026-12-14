@@ -36,7 +36,7 @@ const ck=(ok,n)=>{ if(ok){passou++;console.log('  ok    '+n);} else {falhas++;co
 const ctx={String,Number,Math,isFinite,isNaN,parseFloat,parseInt,Object,Array,JSON,Date,console};
 ctx.window=ctx; ctx.self=ctx; vm.createContext(ctx);
 ['_nP','pD','daysBetween','isoToBR','_fmtMom','avMomento','_numBR','_avRowKey','_avNota','_avTipo','_avCel',
- 'esc','studyCultura','_doseSerieDoEstudo','_bioestatEixoTempo','_bioestatContagem','_bioestatAoa',
+ 'esc','studyCultura','_doseSerieDoEstudo','_bioestatEixoTempo','_bioestatContagem','_bioestatDelineamentoExtras','_bioestatAoa',
  '_bioestatTempoAoa','_bioestatJobsTempo','_pTxt','_bioestatDecisaoHtml','_bioestatTempoCard']
   .forEach(n=>vm.runInContext(pega(n),ctx));
 ctx.LOCAIS={L1:{nome:'Lab'}}; ctx.QLOCAL={Q1:'L1'}; ctx.data={Q1:{estudos:[]}};

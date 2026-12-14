@@ -52,7 +52,7 @@ var ctx={
 };
 vm.createContext(ctx);
 vm.runInContext([pega('_calcNum').replace(/var BC=[^\n]*\n\s*return[^\n]*\n/, 'return parseFloat(s.replace(",","."))||0;\n'),
-                 pega('_doseSerieDoEstudo'), pega('_bioestatJobAoa')].join('\n'),ctx);
+                 pega('_doseSerieDoEstudo'), pega('_bioestatDelineamentoExtras'), pega('_bioestatJobAoa')].join('\n'),ctx);
 
 function trat(id,produto,dose,itemId,test){
   var t={id:id,produto:produto,dose:dose};

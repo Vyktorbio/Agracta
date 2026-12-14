@@ -114,12 +114,17 @@ def comparar_modelo(a, alfa=0.05, maior_melhor=True):
     """
     modelo, df, fatores = a['_modelo'], a['_df'], a['_nomes_fatores']
     celulas = df[fatores].drop_duplicates().sort_values(fatores)
-    blocos = sorted(df['bloco'].unique()) if 'bloco' in df else [None]
+    # Controles locais (bloco; linha e coluna no quadrado latino): a média
+    # marginal do tratamento é a média sobre TODOS os níveis de cada controle.
+    controles = [c for c in ('bloco', 'linha', 'coluna') if c in df]
+    grade = [{}]
+    for c in controles:
+        grade = [{**g, c: v} for g in grade for v in sorted(df[c].unique())]
     vetores, medias, erros = {}, {}, {}
     beta, cov = np.asarray(modelo.params), np.asarray(modelo.cov_params())
     for _, cel in celulas.iterrows():
         nome = ' × '.join(str(cel[f]) for f in fatores)
-        linhas = [{**cel.to_dict(), **({'bloco': b} if b is not None else {})} for b in blocos]
+        linhas = [{**cel.to_dict(), **g} for g in grade]
         design = patsy.build_design_matrices([especificacao(modelo.model)], pd.DataFrame(linhas))[0]
         v = np.asarray(design).mean(axis=0)
         vetores[nome], medias[nome] = v, float(v @ beta)
@@ -127,8 +132,14 @@ def comparar_modelo(a, alfa=0.05, maior_melhor=True):
     nomes = sorted(medias)
     if len(nomes) < 2:
         raise ValueError('São necessários ao menos dois tratamentos estimáveis.')
-    contagens = df.groupby(fatores + (['bloco'] if 'bloco' in df else [])).size()
-    balanceado = len(contagens) == len(nomes)*len(blocos) and contagens.nunique() == 1
+    if controles:
+        balanceado = True
+        for c in controles:
+            contagens = df.groupby(fatores + [c]).size()
+            balanceado = balanceado and len(contagens) == len(nomes)*int(df[c].nunique()) and contagens.nunique() == 1
+    else:
+        contagens = df.groupby(fatores).size()
+        balanceado = len(contagens) == len(nomes) and contagens.nunique() == 1
     gl, k = float(modelo.df_resid), len(nomes)
     crit = float(stats.studentized_range.ppf(1-alfa, k, gl)) if balanceado else None
     detalhes, pvals = [], []

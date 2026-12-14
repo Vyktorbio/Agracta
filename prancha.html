@@ -464,6 +464,11 @@ const SEM_REP = BLOCOS.length < 2;
 const EM_FAIXA = (ESTUDO.delineamento && ESTUDO.delineamento.faixa) || null;
 /* inteiramente casualizado: sem bloco na ANOVA nem no texto */
 const DIC = !EM_FAIXA && !!(ESTUDO.delineamento && ESTUDO.delineamento.dic);
+/* Quadrado latino e parcela subdividida: a ANOVA destes delineamentos (linha e
+   coluna; erro a e erro b) é a da estatística completa. A folha não refaz um
+   teste de blocos por cima deles, que daria o erro errado: mostra as médias e
+   diz onde está o teste. */
+const OUTRO_DEL = (!EM_FAIXA && ESTUDO.delineamento && ESTUDO.delineamento.outro) || null;
 const nTrecos = pt => !EM_FAIXA ? "" : (EM_FAIXA.trecosMin === EM_FAIXA.trecosMax
   ? String(EM_FAIXA.trecosMin) : `${EM_FAIXA.trecosMin}${pt ? " a " : "–"}${EM_FAIXA.trecosMax}`);
 const UNI = {
@@ -760,7 +765,7 @@ function analiseAACPD(){
     menosEhMelhor: MENOS_MELHOR   /* segue o sentido da variável, não mais cravado */
   };
   /* um bloco só: a AACPD de cada parcela e Abbott, na mesma forma, sem o teste */
-  return BLOCOS.length < 2 ? Est.descrever(cfg) : Est.analisar(cfg);
+  return (BLOCOS.length < 2 || OUTRO_DEL) ? Est.descrever(cfg) : Est.analisar(cfg);
 }
 /* `let` em tudo o que depende da análise: em POR_DATA ela é refeita quando o
    autor troca a avaliação em foco. E as séries por tratamento ainda são
@@ -1110,6 +1115,7 @@ const pTexto = () => !Number.isFinite(P) ? "—"
    e a folha diz isso no lugar de F, p, CV, DMS e letras. */
 function semTeste(){
   if(SEM_REP) return "sem-repeticao";
+  if(OUTRO_DEL) return "outro-delineamento";
   if(!R || !R.anova || R.anova.semResiduo) return "sem-residuo";
   return null;
 }
@@ -1121,6 +1127,13 @@ function motivoSemTeste(){
   if(m === "sem-repeticao") return pt
     ? "Uma repetição por tratamento: sem resíduo não há termo de erro — sem ANOVA, CV, DMS, letras nem barra de erro. Valores descritivos."
     : "One replicate per treatment: with no residual there is no error term — no ANOVA, CV, HSD, letters or error bars. Descriptive values.";
+  if(m === "outro-delineamento") return pt
+    ? (OUTRO_DEL === "dql"
+        ? "Quadrado latino: a ANOVA com linha e coluna e o teste de médias estão na estatística completa do estudo. Esta folha mostra as médias, sem letras."
+        : "Parcelas subdivididas: a ANOVA com erro a e erro b e o desdobramento estão na estatística completa do estudo. Esta folha mostra as médias, sem letras.")
+    : (OUTRO_DEL === "dql"
+        ? "Latin square: the ANOVA with rows and columns and the means test are in the study's full statistics. This sheet shows means, without letters."
+        : "Split-plot: the ANOVA with error a and error b and the interaction breakdown are in the study's full statistics. This sheet shows means, without letters.");
   if(m === "sem-residuo") return pt
     ? "Sem variação residual: as repetições não variam além do efeito de tratamento e bloco, e sem termo de erro não há teste F, CV, DMS nem letras. Valores descritivos."
     : "No residual variation: replicates do not vary beyond treatment and block effects, so there is no error term — no F test, CV, HSD or letters. Descriptive values.";
@@ -2182,6 +2195,11 @@ function secEstatistica(x, y, w){
         : SEM_REP
           ? (pt ? `Uma parcela por tratamento · ${AN.k} tratamentos · N = ${AN.N}`
                 : `One plot per treatment · ${AN.k} treatments · N = ${AN.N}`)
+          : OUTRO_DEL ? (OUTRO_DEL === "dql"
+              ? (pt ? `Quadrado latino · ${AN.k} tratamentos · ${AN.r} linhas e ${AN.r} colunas · N = ${AN.N}`
+                    : `Latin square · ${AN.k} treatments · ${AN.r} rows and ${AN.r} columns · N = ${AN.N}`)
+              : (pt ? `Parcelas subdivididas em blocos · ${AN.k} combinações · ${AN.r} blocos · N = ${AN.N}`
+                    : `Split-plot in randomised blocks · ${AN.k} combinations · ${AN.r} blocks · N = ${AN.N}`))
           : DIC ? (pt ? `Inteiramente casualizado · ${AN.k} tratamentos · ${AN.r} repetições · N = ${AN.N}`
                       : `Completely randomised · ${AN.k} treatments · ${AN.r} replicates · N = ${AN.N}`)
           : (pt ? `Blocos ao acaso · ${AN.k} tratamentos · ${AN.r} blocos · N = ${AN.N}`

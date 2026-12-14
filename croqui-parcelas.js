@@ -164,7 +164,9 @@ function rowList(st,g){
      PROPÓSITO: é o bloco de identificação. Aí não há o que conferir; o aviso
      fica para bloco em ordem que não veio do modelo. */
   const doModelo=emOrdem&&String(b.rep)==='1'&&st.randomizacao&&st.randomizacao.modelo==='planilha';
-  h+='<div class="pc-bloco"><span class="pc-bloco-rot">Bloco '+e(b.label)+(doModelo?'<small>em ordem T1→T'+b.rows.length+': bloco de identificação do modelo de randomização da casa</small>':emOrdem?'<small>em ordem T1→T'+b.rows.length+': confira se é o planejado</small>':'')+'</span>'+
+  /* No quadrado latino cada repetição é uma LINHA, e a ordem dentro dela é a
+     das colunas; na subdividida, as parcelas principais vêm juntas no bloco. */
+  h+='<div class="pc-bloco"><span class="pc-bloco-rot">'+(st.desenho==='dql'?'Linha ':'Bloco ')+e(b.label)+(doModelo?'<small>em ordem T1→T'+b.rows.length+': bloco de identificação do modelo de randomização da casa</small>':emOrdem?'<small>em ordem T1→T'+b.rows.length+': confira se é o planejado</small>':'')+'</span>'+
    '<div class="pc-list">'+b.rows.map(r=>'<button type="button" data-pc-pick="'+e(r.key)+'" aria-label="'+e('Parcela '+(r.campo||r.label)+' · '+r.tratId+' · bloco '+b.label)+'"><b>'+e(r.campo||r.label)+'</b><small>'+e(r.tratId)+'</small></button>').join('')+'</div></div>';
  });
  return h+'<p class="pc-hint">Esquema sem escala'+(sorteado?', na ordem do sorteio de cada bloco':', na ordem do cadastro')+'.</p></div>';

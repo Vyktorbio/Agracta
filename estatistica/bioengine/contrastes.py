@@ -44,11 +44,16 @@ def _vetores_modelo(a):
     """Vetor da média marginal de cada tratamento (média sobre os blocos) no modelo da ANOVA."""
     modelo, df, fatores = a['_modelo'], a['_df'], a['_nomes_fatores']
     beta, cov = np.asarray(modelo.params), np.asarray(modelo.cov_params())
-    blocos = sorted(df['bloco'].unique()) if 'bloco' in df else [None]
+    # Média sobre todos os níveis de cada controle local (bloco; linha e coluna
+    # no quadrado latino), como em posthoc.comparar_modelo.
+    grade = [{}]
+    for c in ('bloco', 'linha', 'coluna'):
+        if c in df:
+            grade = [{**g, c: v} for g in grade for v in sorted(df[c].unique())]
     vetores = {}
     for _, cel in df[fatores].drop_duplicates().sort_values(fatores).iterrows():
         nome = ' × '.join(str(cel[f]) for f in fatores)
-        grid = pd.DataFrame([{**cel.to_dict(), **({'bloco': b} if b is not None else {})} for b in blocos])
+        grid = pd.DataFrame([{**cel.to_dict(), **g} for g in grade])
         vetores[nome] = np.asarray(patsy.build_design_matrices([especificacao(modelo.model)], grid)[0]).mean(axis=0)
     return vetores, beta, cov
 

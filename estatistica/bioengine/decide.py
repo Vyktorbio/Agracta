@@ -18,6 +18,11 @@ papeis : dict  com chaves possíveis:
            "dose"     : nome da coluna (opcional)
            "fatores"  : lista de nomes de colunas categóricas (opcional)
            "bloco"    : nome da coluna (opcional)
+           "linha", "coluna" : nomes das colunas do quadrado latino (opcional,
+                        sempre os dois juntos e sem bloco)
+           "fator_parcela" : coluna do fator da parcela principal na parcela
+                        subdividida (exige bloco e um segundo fator, o da
+                        subparcela, em "fatores")
 opcoes : dict  {"alfa":0.05, "log_dose":True, "controle_mort":None,
                 "posteste":"tukey" | "scott_knott"}
 """
@@ -27,7 +32,7 @@ from __future__ import annotations
 import numpy as np
 
 from . import detect, diagnostics as diag, doseresponse, anova as anova_mod, glmcount
-from . import posthoc, contrastes, mistos, equivalencia, dosecontinua, efeito
+from . import posthoc, contrastes, mistos, equivalencia, dosecontinua, efeito, subdividida
 
 
 # Pós-teste da comparação de todos entre si. Tukey é o padrão porque é o que o
@@ -117,7 +122,7 @@ def _analisar(dados, papeis, opcoes=None):
     # Identificadores pertencem ao desenho. Não podem virar uma categoria
     # "None" nem fazer uma resposta observada desaparecer no dropna do GLM.
     obrigatorias=list(papeis.get('fatores') or [])+[papeis[k] for k in
-                   ('bloco','local','unidade','tempo','dose','n_total') if papeis.get(k)]
+                   ('bloco','local','unidade','tempo','dose','n_total','linha','coluna','fator_parcela') if papeis.get(k)]
     for col in obrigatorias:
         if col not in dados or len(dados[col])!=len(resp):
             raise ValueError('Resposta e coluna '+str(col)+' precisam existir e ter o mesmo número de linhas.')
@@ -131,8 +136,28 @@ def _analisar(dados, papeis, opcoes=None):
         dados={**dados,resp_col:resp}
     n_total = _col(dados, papeis.get("n_total"))
     dose = _col(dados, papeis.get("dose"))
-    fatores_cols = papeis.get("fatores") or []
+    fatores_cols = list(papeis.get("fatores") or [])
     bloco = _col(dados, papeis.get("bloco"))
+    linha = _col(dados, papeis.get("linha"))
+    coluna = _col(dados, papeis.get("coluna"))
+    quadrado = linha is not None or coluna is not None
+    if quadrado and (linha is None or coluna is None):
+        raise ValueError('Quadrado latino precisa das duas colunas: linha e coluna.')
+    if quadrado and bloco is not None:
+        raise ValueError('No quadrado latino, linha e coluna já fazem o papel do bloco. Tire a marcação de bloco.')
+    fator_parcela = papeis.get("fator_parcela")
+    if fator_parcela:
+        if quadrado:
+            raise ValueError('Escolha um delineamento: quadrado latino ou parcela subdividida.')
+        outros = [f for f in fatores_cols if f != fator_parcela]
+        if len(outros) != 1:
+            raise ValueError('A parcela subdividida precisa de dois fatores: o da parcela principal e um da subparcela.')
+        if bloco is None:
+            raise ValueError('A parcela subdividida aqui é em blocos: marque a coluna do bloco.')
+        fatores_cols = [fator_parcela] + outros
+    # Rótulo do tratamento (ex.: T1..T8 do Agracta) para devolver as letras da
+    # parcela subdividida com o nome que o estudo usa para cada combinação.
+    rotulo = _col(dados, papeis.get("rotulo")) if fator_parcela else None
 
     # 1) detecção
     rinfo = detect.detectar_resposta(resp, n_total=n_total, nome=resp_col)
@@ -192,6 +217,31 @@ def _analisar(dados, papeis, opcoes=None):
     relatorio["deteccao"]["tipo_resposta"] = tipo
 
     modelo=opcoes.get('modelo','auto')
+    if (quadrado or fator_parcela) and modelo not in (None, '', 'auto'):
+        return {'ok':False,'erro':'Quadrado latino e parcela subdividida usam a ANOVA do próprio delineamento. '
+                                  'Deixe o modelo em automático.'}
+    if quadrado or fator_parcela:
+        nome_d = 'quadrado latino' if quadrado else 'parcela subdividida'
+        if papeis.get('unidade') or papeis.get('tempo') or papeis.get('local'):
+            return {'ok':False,'erro':'Unidade, tempo ou local ainda não entram no '+nome_d+'. Analise uma avaliação e um local por vez.'}
+        if tipo in ('binario', 'binomial'):
+            return {'ok':False,'erro':'Resposta x de n ou sim/não em '+nome_d+' ainda não é analisada aqui. '
+                                      'Use a porcentagem por parcela como medida contínua.'}
+        if dinfo['tem_dose'] or papeis.get('dose'):
+            return {'ok':False,'erro':'Em '+nome_d+' a dose entra como tratamento (fator), não como curva. '
+                                      'Marque a coluna como fator.'}
+        if tipo == 'contagem':
+            avisos.append('Contagem em '+nome_d+': analisada pela ANOVA do delineamento, com busca '
+                          'de transformação quando os pressupostos falham (o GLM de contagem ainda não '
+                          'tem este delineamento).')
+            tipo = 'continua'
+            relatorio['deteccao']['tipo_resposta'] = tipo
+        if fator_parcela:
+            relatorio['descritiva'] = _descritiva(rinfo['valores'], chaves)
+            return subdividida.rodar(relatorio, rinfo['valores'], fatores_cols, fatores_vals, bloco,
+                                     tipo, alfa, opcoes, avisos, rotulos=rotulo)
+        return _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
+                            None, chaves, tipo, alfa, opcoes, avisos, linha=linha, coluna=coluna)
     if modelo in ('misto','repetidas'):
         if tipo not in ('continua','proporcao'):
             return {'ok':False,'erro':'Este modelo misto é gaussiano. Declare uma medida contínua/proporção contínua; contagens e x de n exigem outro modelo.'}
@@ -401,7 +451,7 @@ def _rodar_dose_resposta(dados, papeis, rinfo, chaves, fatores_cols, opcoes, alf
 
 
 def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
-                 bloco, chaves, tipo, alfa, opcoes, avisos):
+                 bloco, chaves, tipo, alfa, opcoes, avisos, linha=None, coluna=None):
     valores = np.asarray(rinfo["valores"], float)
     # 'a' vai para o MELHOR tratamento; qual lado é o melhor depende da variável
     # (severidade: quanto menos, melhor / mortalidade: quanto mais, melhor).
@@ -413,7 +463,7 @@ def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
     res_anova = anova_mod.anova(
         valores, fatores_vals, bloco=bloco, alfa=alfa, tipo_resposta=tipo,
         transformar_auto=bool(opcoes.get('transformar_auto', True)),
-        escala_proporcao=opcoes.get('escala_proporcao'))
+        escala_proporcao=opcoes.get('escala_proporcao'), linha=linha, coluna=coluna)
 
     # A ANOVA pode recusar antes de calcular — ensaio sem repetição, por exemplo,
     # onde não sobra grau de liberdade para o erro. Sem esta guarda o código
@@ -438,6 +488,9 @@ def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
                     "transformada; a descritiva permanece na escala original. ")
     if res_anova["pressupostos_ok"]:
         decisao += "Pressupostos atendidos → ANOVA paramétrica."
+    elif linha is not None:
+        decisao += ('Pressupostos não confirmados. O modelo mantém linhas e colunas do quadrado '
+                    'latino; interprete a análise paramétrica com cautela.')
     elif bloco is None:
         decisao += ("Pressupostos ainda violados → resultados da ANOVA "
                     "apresentados com cautela e teste não-paramétrico "

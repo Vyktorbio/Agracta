@@ -30,7 +30,8 @@ ok(st.desenho === 'dic', 'DIC sobrevive à normalização');
 ok(c.normalizeStudy({ id: 'S2', desenho: 'qualquer' }).desenho === 'dbc', 'valor estranho vira DBC, como antes');
 const est = fs.readFileSync('estatistica/app.js', 'utf8');
 ok(/payload\.delineamento === 'dic'\) delete papeis\.bloco/.test(est), 'motor tira o bloco no DIC');
-ok(/delineamento:\(study\.desenho==='dic'\?'dic':'dbc'\)/.test(fs.readFileSync('app.js', 'utf8')), 'app manda o delineamento ao motor');
+ok(/delineamento:_bioestatDelineamentoPayload\(study\)/.test(fs.readFileSync('app.js', 'utf8')) &&
+   /function _bioestatDelineamentoPayload\(study\)\{\s*return \['dic','dql','subdividida'\]\.indexOf\(study&&study\.desenho\)>=0\?study\.desenho:'dbc';/.test(fs.readFileSync('app.js', 'utf8')), 'app manda o delineamento ao motor');
 ok(/if\(isQuadraLab\(curV\)\)\{ if\(workingStudy\.desenho!=='dic'\) workingStudy\.desenho='dbc';/.test(fs.readFileSync('app.js', 'utf8')), 'na bancada o DIC escolhido não volta a DBC ao adicionar tratamento');
 
 console.log('\n#53 via de exposição');

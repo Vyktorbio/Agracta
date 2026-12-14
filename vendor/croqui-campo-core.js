@@ -122,6 +122,24 @@ function grade(cfg){
   }
 
   if(livre) return gradeLivre(fila, total, livre, serp, problemas);
+  /* QUADRADO LATINO: a coluna do quadrado (colQL) é o lugar físico da parcela
+     dentro da linha. Com um bloco por coluna do croqui, cada coluna do quadrado
+     vira uma linha do croqui, e a caminhada (serpentina ou não) segue a ordem
+     das parcelas nessa coluna. Assim o tratamento não se repete na mesma
+     linha do terreno, que é o que o quadrado promete. */
+  var quadrado=fila.length===total && nCol===nRep && nLin===nTrat &&
+    fila.every(function(p){ return inteiro(p.colQL)>=1 && inteiro(p.colQL)<=nTrat; });
+  if(quadrado){
+    var reps=[];
+    fila.forEach(function(p){ var r=inteiro(p.rep)||1; if(reps.indexOf(r)<0) reps.push(r); });
+    fila=[].concat.apply([], reps.map(function(r,ic){
+      var sub=fila.filter(function(p){ return (inteiro(p.rep)||1)===r; });
+      var desc=serp && (ic%2===1);
+      return sub.sort(function(a,b){ return desc ? inteiro(b.colQL)-inteiro(a.colQL) : inteiro(a.colQL)-inteiro(b.colQL); });
+    }));
+  }else if(fila.some(function(p){ return inteiro(p.colQL)>0; }) && nCol!==nRep){
+    problemas.push('Quadrado latino: use uma coluna do croqui por linha do quadrado ('+nRep+' colunas) para que as colunas do quadrado fiquem alinhadas no terreno.');
+  }
   var celulas=[];
   fila.forEach(function(p,k){
     if(k>=total) return;                       /* fila maior que o desenho: não inventa lugar */

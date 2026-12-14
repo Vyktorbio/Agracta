@@ -6806,6 +6806,12 @@ function _tukeyLetters(order, tMean, hsd){ var n=order.length, m=order.map(funct
 function estudoTemReplicacao(s, av, v){
   s = normalizeStudy(s);
   var trats=(s.tratamentos||[]).filter(function(t){ return t && t.id; });
+  if(s.desenho==='dql'||s.desenho==='subdividida'){
+    var _pd=delineamentoPendencia(s), _rr=Math.max(1, parseInt(s.numRepeticoes)||1);
+    return { ok:!_pd, blocos:_rr, desenho:s.desenho,
+             rotulo:s.desenho==='dql'?('quadrado latino '+trats.length+'×'+trats.length):('parcelas subdivididas em '+_rr+' blocos'),
+             motivo:_pd||'' };
+  }
   if(s.desenho!=='faixas'){
     var r=Math.max(1, parseInt(s.numRepeticoes)||1);
     return { ok:(r>=2 && trats.length>=2), blocos:r, desenho:'dbc',
@@ -6831,8 +6837,46 @@ function estudoTemReplicacao(s, av, v){
            motivo:'Cada tratamento ocupa uma faixa única. Medir mais pontos dentro da MESMA faixa não cria repetição independente. '+
                   'Os treços são subamostras; para inferência, planeje unidades independentes com tratamentos randomizados em cada bloco.' };
 }
+/* QUADRADO LATINO, a análise rápida. Mesmo retorno do statDBC, com a coluna
+   tirada do erro: SQ total = trat + linha + coluna + erro, gl do erro
+   (t-1)(t-2). A coluna de cada parcela vem do sorteio (colQL). */
+function _statDQL(s, av, v){
+  var ts=(s.tratamentos||[]).map(function(t){return t.id;}), t=ts.length, r=Math.max(1,parseInt(s.numRepeticoes)||1);
+  if(t<3 || r!==t || delineamentoPendencia(s)) return null;
+  var rz=null; try{ rz=ensureStudyRandomizacao(s); }catch(e){ return null; }
+  var col={}; ((rz&&rz.ordem)||[]).forEach(function(p){ if(p&&p.colQL) col[p.tratId+'|'+parseInt(p.rep)]=parseInt(p.colQL); });
+  var Y={}, C={}, all=[], ok=true;
+  ts.forEach(function(tid){ Y[tid]=[]; C[tid]=[]; for(var rep=1;rep<=r;rep++){
+    var raw=_avNota(av,{key:_avRowKey(tid,rep),tratId:tid,rep:rep},v,s), x=parseFloat(String(raw==null?'':raw).replace(',','.')), c=col[tid+'|'+rep];
+    if(isNaN(x)||!c) ok=false; Y[tid].push(x); C[tid].push(c); all.push(x); } });
+  if(!ok) return null;
+  var N=t*r, grand=all.reduce(function(a,b){return a+b;},0)/N, tM={}, lM=[], cM=[], j;
+  ts.forEach(function(tid){ tM[tid]=Y[tid].reduce(function(a,b){return a+b;},0)/r; });
+  for(j=0;j<r;j++){ var sl=0; ts.forEach(function(tid){ sl+=Y[tid][j]; }); lM.push(sl/t); }
+  for(j=1;j<=t;j++){ var sc=0, nc=0; ts.forEach(function(tid){ for(var k=0;k<r;k++) if(C[tid][k]===j){ sc+=Y[tid][k]; nc++; } }); if(nc!==t) return null; cM.push(sc/t); }
+  var SSt=0; ts.forEach(function(tid){ SSt+=Math.pow(tM[tid]-grand,2); }); SSt*=r;
+  var SSb=0; lM.forEach(function(m){ SSb+=Math.pow(m-grand,2); }); SSb*=t;
+  var SSc=0; cM.forEach(function(m){ SSc+=Math.pow(m-grand,2); }); SSc*=t;
+  var SStot=0; all.forEach(function(x){ SStot+=Math.pow(x-grand,2); });
+  var SSe=Math.max(0,SStot-SSt-SSb-SSc), dft=t-1, dfb=t-1, dfc=t-1, dfe=(t-1)*(t-2);
+  var MSt=SSt/dft, MSe=SSe/dfe, sentido='menor'; try{ sentido=_avSentido(av,v); }catch(e){}
+  var order=ts.slice().sort(function(a,b){return sentido==='maior'?(tM[b]-tM[a]):(tM[a]-tM[b]);});
+  var base={ t:t,r:r,N:N, grand:grand, dft:dft,dfb:dfb,dfc:dfc,dfe:dfe, SSt:SSt,SSb:SSb,SSc:SSc,SSe:SSe,SStot:SStot, MSt:MSt,MSe:MSe,
+             tMean:tM, order:order, sentido:sentido, delineamento:'dql', rotuloAnova:'ANOVA-DQL' };
+  if(SStot<=0 || SSe<=SStot*1e-9)
+    return Object.assign(base,{ F:null,p:null,cv:null,q:null,hsd:null,letras:{},sig:false,
+      semResiduo:SStot<=0?'Todas as parcelas deram o mesmo valor. Sem nenhuma variação não há o que comparar.'
+                         :'Não sobra variação residual depois de tirar tratamento, linha e coluna: o teste F não pode ser calculado.' });
+  var F=MSt/MSe, p=_fpval(F,dft,dfe), cv=grand!==0?Math.sqrt(MSe)/Math.abs(grand)*100:null;
+  var q=_qtukey(t,dfe,0.05), hsd=q*Math.sqrt(MSe/r);
+  return Object.assign(base,{ F:F,p:p,cv:cv,q:q,hsd:hsd, letras:_tukeyLetters(order,tM,hsd), sig:(p<0.05) });
+}
 function statDBC(s, av, v){
   var ts=(s.tratamentos||[]).map(function(t){return t.id;}), r=Math.max(1,parseInt(s.numRepeticoes)||1), t=ts.length;
+  /* Quadrado latino tem conta própria; a parcela subdividida (erro a e erro b)
+     só sai na estatística completa: um DBC por cima dela daria o erro errado. */
+  if(s.desenho==='dql') return _statDQL(s, av, v);
+  if(s.desenho==='subdividida') return null;
   if(t<2 || r<2) return null;
   /* Ensaio em faixas sem treços: devolve NULO em vez de um p-valor bonito.
      O motor daria conta de calcular — o problema é que o número não
@@ -6924,6 +6968,10 @@ function statPendencia(s, av, v){
     var rep=null; try{ rep=estudoTemReplicacao(s,av,v); }catch(e){}
     if(rep && !rep.ok) return Object.assign(base,{ motivo:rep.motivo, desenho:rep.rotulo });
   }
+  if(s.desenho==='dql'||s.desenho==='subdividida'){
+    var _pd=delineamentoPendencia(s);
+    if(_pd) return Object.assign(base,{ motivo:_pd });
+  }
   var faltam=[], total=0;
   trats.forEach(function(t){
     var blocos=[];
@@ -6934,6 +6982,8 @@ function statPendencia(s, av, v){
     }
     if(blocos.length){ faltam.push({trat:t.id, blocos:blocos}); total+=blocos.length; }
   });
+  if(!total && s.desenho==='subdividida')
+    return Object.assign(base,{ motivo:'a parcela subdividida é analisada na estatística completa, com erro a e erro b; o resultado aparece aqui assim que o cálculo terminar.' });
   if(!total) return { ok:true, faltam:[], total:0, celulas:trats.length*reps, variavel:v, motivo:'' };
   return { ok:false, faltam:faltam, total:total, celulas:trats.length*reps, variavel:v,
            motivo:(total>1?'faltam ':'falta ')+total+' nota'+(total>1?'s':'')+' para a grade fechar.' };
@@ -7038,7 +7088,7 @@ function buildStudyRecord(qid,s){
         var st=(typeof statDBC==='function')?statDBC(s,a,v):null;
         if(!st){ L.push(v+' — '+(isoToBR(a.data)||'')+'\t(insuficiente ou desbalanceado p/ ANOVA)'); return; }
         if(st.semResiduo){ L.push(v+' — '+(isoToBR(a.data)||'')+'\tsem variação residual: teste F não calculável'); }
-        else L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\tF='+_r1t(st.F)+'\tp='+(st.p<0.001?'<0,001':_r1t(st.p))+'\tCV='+_r1t(st.cv)+'%\t'+(_pvT?_statPreviaTxt(st.p):(st.sig?'significativo':'ns'))+'\t(ANOVA-DBC rápida — motor não rodou)');
+        else L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\tF='+_r1t(st.F)+'\tp='+(st.p<0.001?'<0,001':_r1t(st.p))+'\tCV='+_r1t(st.cv)+'%\t'+(_pvT?_statPreviaTxt(st.p):(st.sig?'significativo':'ns'))+'\t('+(st.rotuloAnova||'ANOVA-DBC')+' rápida — motor não rodou)');
         L.push('Trat\tProduto\tMédia\tLetra');
         (st.order||(s.tratamentos||[]).map(function(t){return t.id;})).forEach(function(tid){
           var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{};
@@ -7143,7 +7193,7 @@ function buildStudyModelo(qid, s, opts){
     if(!paraColar){ var rf=15+trats.length;
       if(be){ lbl(rf,c0,(be.metodo||'comparação')+(be.p!=null?('  p='+(be.p<0.001?'<0,001':_r1t(be.p))+(be.p<0.05?'  *':'  ns')):'')+'  · motor BioEstat'); }
       else if(st && st.semResiduo){ lbl(rf,c0,'Sem variação residual — teste F não calculável. '+st.semResiduo); }
-      else if(st){ lbl(rf,c0,'F='+_r1t(st.F)+'  p='+(st.p<0.001?'<0,001':_r1t(st.p))+'  CV='+_r1t(st.cv)+'%'+(st.sig?'  *':'  ns')+'  · ANOVA-DBC rápida'); }
+      else if(st){ lbl(rf,c0,'F='+_r1t(st.F)+'  p='+(st.p<0.001?'<0,001':_r1t(st.p))+'  CV='+_r1t(st.cv)+'%'+(st.sig?'  *':'  ns')+'  · '+(st.rotuloAnova||'ANOVA-DBC')+' rápida'); }
     }
   }); });
   /* CÁLCULO DE APLICAÇÃO (motor BioCalculo) — calda/produto por tratamento. Só no download/cópia
@@ -7283,6 +7333,8 @@ function _sinergistaStudyItem(s){
 }
 function _sinergistaDesign(s){
   if(s.desenho==='faixas')return 'Strip design';
+  if(s.desenho==='dql')return 'Latin Square Design';
+  if(s.desenho==='subdividida')return 'Split-Plot Design (RCB)';
   var p=s.protocolo||{}, raw=String(s.delineamento||p.delineamento||'DBC').trim(), n=_sinergistaNorm(raw);
   if(/\bdic\b|completely randomized|inteiramente casualiz/.test(n))return 'Completely Randomized Design';
   if(/\bdbc\b|rcbd|blocos|randomized complete block/.test(n))return 'Randomized Complete Block Design';
@@ -7560,16 +7612,18 @@ function _bioestatStatSheet(qid,s){
     var av=(s.avaliacoes||[]).find(function(x){return x&&x.id===job.avId;}), st=null;
     try{st=av&&statDBC(s,av,job.variavel);}catch(e){st=null;}
     if(!st)return false;
-    var aviso=erroAvancado?('Motor avançado: '+erroAvancado):'Diagnósticos avançados ainda em processamento; ANOVA-DBC e Tukey 5% calculados localmente.';
-    add(job,'CONCLUIDO_RAPIDO','Resumo','Resultado imediato',{metodo:st.semResiduo?'':'Tukey 5%',tipoAnalise:'ANOVA-DBC',mse:st.MSe,dfErro:st.dfe,p:st.p,cv:st.cv,
+    var _ta=st.rotuloAnova||'ANOVA-DBC';
+    var aviso=erroAvancado?('Motor avançado: '+erroAvancado):'Diagnósticos avançados ainda em processamento; '+_ta+' e Tukey 5% calculados localmente.';
+    add(job,'CONCLUIDO_RAPIDO','Resumo','Resultado imediato',{metodo:st.semResiduo?'':'Tukey 5%',tipoAnalise:_ta,mse:st.MSe,dfErro:st.dfe,p:st.p,cv:st.cv,
       resultado:st.semResiduo?'teste não calculável':(st.sig?'significativo':'não significativo'),
       interpretacao:(st.semResiduo||aviso)},st);
     [
       {fonte:'Tratamentos',gl:st.dft,sq:st.SSt,qm:st.MSt,F:st.F,p:st.p},
-      {fonte:'Blocos',gl:st.dfb,sq:st.SSb,qm:st.dfb?st.SSb/st.dfb:null},
+      {fonte:st.delineamento==='dql'?'Linhas':'Blocos',gl:st.dfb,sq:st.SSb,qm:st.dfb?st.SSb/st.dfb:null},
+      st.delineamento==='dql'?{fonte:'Colunas',gl:st.dfc,sq:st.SSc,qm:st.dfc?st.SSc/st.dfc:null}:null,
       {fonte:'Resíduo',gl:st.dfe,sq:st.SSe,qm:st.MSe},
       {fonte:'Total',gl:st.N-1,sq:st.SStot}
-    ].forEach(function(l){add(job,'CONCLUIDO_RAPIDO','ANOVA',l.fonte,{fonte:l.fonte,gl:l.gl,sq:l.sq,qm:l.qm,F:l.F,p:l.p,tipoAnalise:'ANOVA-DBC'},l);});
+    ].filter(Boolean).forEach(function(l){add(job,'CONCLUIDO_RAPIDO','ANOVA',l.fonte,{fonte:l.fonte,gl:l.gl,sq:l.sq,qm:l.qm,F:l.F,p:l.p,tipoAnalise:_ta},l);});
     (st.order||[]).forEach(function(tid){
       var vals=[];for(var rp=1;rp<=st.r;rp++){var raw=_avNota(av,{key:_avRowKey(tid,rp),tratId:tid,rep:rp},job.variavel,s),n=parseFloat(String(raw==null?'':raw).replace(',','.'));if(isFinite(n))vals.push(n);}
       var mean=st.tMean[tid],ss=0;vals.forEach(function(n){ss+=Math.pow(n-mean,2);});var dp=vals.length>1?Math.sqrt(ss/(vals.length-1)):0;
@@ -8282,7 +8336,7 @@ function newStudy(){
        divergem — sem ela, um método guardado num tratamento não volta a valer. */
     metodoAplicacao:'',
     metodoPorTratamento:false,
-    desenho:'dbc',        /* dbc | faixas */
+    desenho:'dbc',        /* dbc | dic | faixas | dql (quadrado latino) | subdividida */
     faixas:[],            /* [{tratId, qid, areaHa}] — só em desenho 'faixas' */
     testemunha:'',
     aplicacoes:[],
@@ -8403,7 +8457,23 @@ function normalizeStudy(s){
   if(!APLIC_METODOS[s.metodoAplicacao]) s.metodoAplicacao='';
   s.metodoPorTratamento=!!s.metodoPorTratamento;
   /* Desenho: estudo antigo não declarou nada e é DBC, que é o que sempre foi. */
-  if(s.desenho!=='faixas' && s.desenho!=='dbc' && s.desenho!=='dic') s.desenho='dbc';
+  if(['faixas','dbc','dic','dql','subdividida'].indexOf(s.desenho)<0) s.desenho='dbc';
+  /* Quadrado latino e subdividida SÃO o sorteio: sem ele o delineamento não
+     existe, então o estudo é sempre randomizado (croqui, ficha e análise). */
+  if(s.desenho==='dql'||s.desenho==='subdividida') s.randomizado=true;
+  /* Quadrado latino: tantas repetições (linhas) quantos tratamentos. */
+  if(s.desenho==='dql'){
+    var _nT=(s.tratamentos||[]).filter(function(t){ return t&&t.id; }).length;
+    if(_nT>=3) s.numRepeticoes=_nT;
+  }
+  /* Parcela subdividida: cada tratamento é uma combinação de um nível da
+     parcela principal (A) com um da subparcela (B). */
+  if(s.desenho==='subdividida'){
+    var _fs=(s.fatoresSub&&typeof s.fatoresSub==='object')?s.fatoresSub:{};
+    s.fatoresSub={a:String(_fs.a||'').trim()||'Parcela principal', b:String(_fs.b||'').trim()||'Subparcela'};
+    (s.tratamentos||[]).forEach(function(t){ if(!t) return;
+      t.nivelA=String(t.nivelA==null?'':t.nivelA).trim(); t.nivelB=String(t.nivelB==null?'':t.nivelB).trim(); });
+  }
   if(!Array.isArray(s.faixas)) s.faixas=[];
   /* Faixa só sobrevive se apontar para um tratamento que existe: apagar um
      tratamento não pode deixar faixa órfã amarrando uma quadra a nada. */
@@ -8945,7 +9015,98 @@ function _parseCampoCode(tok){
 function _campoCode(tratNum,rep){ return String(tratNum)+_repLetter(rep); }
 function _studyProtocolKey(s){
   s=normalizeStudy(s);
-  return (s.tratamentos||[]).map(function(t){return t.id;}).join(',')+'|rep='+Math.max(1,parseInt(s.numRepeticoes)||1);
+  var k=(s.tratamentos||[]).map(function(t){return t.id;}).join(',')+'|rep='+Math.max(1,parseInt(s.numRepeticoes)||1);
+  /* Só os delineamentos novos ganham sufixo: a chave dos estudos DBC/DIC
+     existentes (e das randomizações salvas na biblioteca) não muda. */
+  if(s.desenho==='dql') k+='|dql';
+  if(s.desenho==='subdividida') k+='|sub='+(s.tratamentos||[]).map(function(t){ return (t.nivelA||'')+'/'+(t.nivelB||''); }).join(',');
+  return k;
+}
+/* ===== QUADRADO LATINO E PARCELA SUBDIVIDIDA ===============================
+   Quadrado latino (DQL): t tratamentos em t linhas × t colunas; cada
+   tratamento uma vez em cada linha e uma vez em cada coluna. No app a linha é
+   a repetição (rep) e a coluna vai em colQL. O sorteio parte do quadrado
+   cíclico e embaralha linhas, colunas e tratamentos (como o design.lsd do
+   agricolae).
+   Parcela subdividida (DBC): em cada bloco, sorteia-se a ordem das parcelas
+   principais (níveis de A) e, dentro de cada uma, a ordem das subparcelas
+   (níveis de B). As subparcelas de uma parcela principal ficam juntas. */
+function _niveisSub(s){
+  var A=[],B=[];
+  (s.tratamentos||[]).forEach(function(t){ if(!t||!t.id) return;
+    if(t.nivelA && A.indexOf(t.nivelA)<0) A.push(t.nivelA);
+    if(t.nivelB && B.indexOf(t.nivelB)<0) B.push(t.nivelB); });
+  return {A:A,B:B};
+}
+/* O que falta para o delineamento existir. '' = pronto. */
+function delineamentoPendencia(s){
+  s=normalizeStudy(s);
+  var ts=(s.tratamentos||[]).filter(function(t){ return t&&t.id; });
+  if(s.desenho==='dql'){
+    if(ts.length<3) return 'O quadrado latino precisa de ao menos 3 tratamentos.';
+    if(ts.length>12) return 'Quadrado latino com mais de 12 tratamentos fica grande demais para o campo ('+ts.length+'×'+ts.length+' parcelas).';
+    return '';
+  }
+  if(s.desenho==='subdividida'){
+    var semNivel=ts.filter(function(t){ return !t.nivelA||!t.nivelB; }).map(function(t){ return t.id; });
+    if(semNivel.length) return 'Falta o nível de '+s.fatoresSub.a+' ou de '+s.fatoresSub.b+' em '+semNivel.join(', ')+'.';
+    var nv=_niveisSub(s), vistos={}, dup=[];
+    if(nv.A.length<2||nv.B.length<2) return 'Cada fator precisa de ao menos 2 níveis.';
+    ts.forEach(function(t){ var k=t.nivelA+'\u0000'+t.nivelB; if(vistos[k]) dup.push(t.id); vistos[k]=1; });
+    if(dup.length) return 'Combinação repetida de níveis em '+dup.join(', ')+'.';
+    if(ts.length!==nv.A.length*nv.B.length) return 'Faltam combinações: com '+nv.A.length+' níveis de '+s.fatoresSub.a+' e '+nv.B.length+' de '+s.fatoresSub.b+' são '+(nv.A.length*nv.B.length)+' tratamentos; há '+ts.length+'.';
+    if(Math.max(1,parseInt(s.numRepeticoes)||1)<2) return 'A parcela subdividida precisa de ao menos 2 blocos.';
+    return '';
+  }
+  return '';
+}
+/* Confere a ordem contra o delineamento. '' = vale. */
+function _rzConfereDesenho(s,ordem){
+  if(s.desenho==='dql'){
+    var t=(s.tratamentos||[]).length, porLinha={}, porCol={};
+    for(var i=0;i<ordem.length;i++){
+      var p=ordem[i], c=parseInt(p.colQL), r=parseInt(p.rep);
+      if(!(c>=1&&c<=t)) return 'Falta a coluna do quadrado latino em '+(p.campo||p.tratId)+'.';
+      var kl=r+'|'+c; if(porLinha[kl]) return 'Duas parcelas na mesma linha e coluna ('+kl+').'; porLinha[kl]=1;
+      var kc=c+'|'+p.tratId; if(porCol[kc]) return p.tratId+' aparece duas vezes na coluna '+c+'. No quadrado latino cada tratamento entra uma vez em cada coluna.'; porCol[kc]=1;
+    }
+    return '';
+  }
+  if(s.desenho==='subdividida'){
+    var nivelA={}; (s.tratamentos||[]).forEach(function(t){ if(t) nivelA[t.id]=t.nivelA; });
+    var reps=Math.max(1,parseInt(s.numRepeticoes)||1);
+    for(var r2=1;r2<=reps;r2++){
+      var seq=ordem.filter(function(p){ return parseInt(p.rep)===r2; }).sort(function(a,b){ return a.parcela-b.parcela; }).map(function(p){ return nivelA[p.tratId]; });
+      var fechados={};
+      for(var k=0;k<seq.length;k++){
+        if(k>0 && seq[k]!==seq[k-1]){ fechados[seq[k-1]]=1; if(fechados[seq[k]]) return 'No bloco '+r2+' as subparcelas de '+seq[k]+' estão separadas. Na parcela subdividida elas ficam juntas, dentro da parcela principal.'; }
+      }
+    }
+    return '';
+  }
+  return '';
+}
+function _rzDQL(s,ids,base){
+  var t=ids.length, idx=[]; for(var i=0;i<t;i++) idx.push(i);
+  var rp=_shuffleCopy(idx,base+101), cp=_shuffleCopy(idx,base+202), sp=_shuffleCopy(idx,base+303), ordem=[], parcela=1;
+  for(var r=0;r<t;r++) for(var c=0;c<t;c++){
+    var tn=sp[(rp[r]+cp[c])%t]+1;
+    ordem.push({parcela:parcela++,tratId:ids[tn-1],tratNum:tn,rep:r+1,repLabel:_repLetter(r+1),campo:_campoCode(tn,r+1),colQL:c+1});
+  }
+  return ordem;
+}
+function _rzSubdividida(s,ids,reps,base){
+  var nv=_niveisSub(s), byA={}, ordem=[], parcela=1;
+  (s.tratamentos||[]).forEach(function(t){ if(t&&t.id){ (byA[t.nivelA]=byA[t.nivelA]||[]).push(t.id); } });
+  for(var r=1;r<=reps;r++){
+    _shuffleCopy(nv.A,base+r*7919).forEach(function(a,ia){
+      _shuffleCopy(byA[a]||[],base+r*7919+(ia+1)*131).forEach(function(tid){
+        var tn=ids.indexOf(tid)+1;
+        ordem.push({parcela:parcela++,tratId:tid,tratNum:tn,rep:r,repLabel:_repLetter(r),campo:_campoCode(tn,r),parcelaPrincipal:ia+1});
+      });
+    });
+  }
+  return ordem;
 }
 function _randomizacaoValida(ordem,nTrat,reps){
   if(!ordem||ordem.length!==nTrat*reps)return false;
@@ -8994,7 +9155,11 @@ function buildRandomizacao(s){
   s=normalizeStudy(s);
   var ids=(s.tratamentos||[]).map(function(t){return t.id;});
   var reps=Math.max(1,parseInt(s.numRepeticoes)||1), ordem=[], parcela=1;
-  var modelo=_modeloRandomizacao(s,ids,reps);
+  if((s.desenho==='dql'||s.desenho==='subdividida') && !delineamentoPendencia(s)){
+    var _b=_hashSeed((s.id||'estudo')+'|'+_studyProtocolKey(s));
+    return {key:_studyProtocolKey(s),ordem:(s.desenho==='dql'?_rzDQL(s,ids,_b):_rzSubdividida(s,ids,reps,_b)),geradaEm:todayISO(),modelo:'gerada',desenho:s.desenho};
+  }
+  var modelo=(s.desenho==='dql'||s.desenho==='subdividida')?null:_modeloRandomizacao(s,ids,reps);
   if(modelo) return modelo;
   var base=_hashSeed((s.id||'estudo')+'|'+_studyProtocolKey(s));
   for(var r=1;r<=reps;r++){
@@ -9008,8 +9173,10 @@ function buildRandomizacao(s){
 function ensureStudyRandomizacao(s){
   s=normalizeStudy(s);
   var key=_studyProtocolKey(s), reps=Math.max(1,parseInt(s.numRepeticoes)||1);
-  var hasModelo=!!RANDOMIZACAO_MODELOS[(s.tratamentos||[]).length] && reps<=4;
-  if(!s.randomizacao || s.randomizacao.key!==key || !Array.isArray(s.randomizacao.ordem) || (hasModelo && !s.randomizacao.manual && s.randomizacao.modelo!=='planilha')){
+  var novo=(s.desenho==='dql'||s.desenho==='subdividida');
+  var hasModelo=!novo && !!RANDOMIZACAO_MODELOS[(s.tratamentos||[]).length] && reps<=4;
+  if(!s.randomizacao || s.randomizacao.key!==key || !Array.isArray(s.randomizacao.ordem) || (hasModelo && !s.randomizacao.manual && s.randomizacao.modelo!=='planilha')
+     || (novo && !delineamentoPendencia(s) && _rzConfereDesenho(s,s.randomizacao.ordem))){
     s.randomizacao=buildRandomizacao(s);
   }
   return s.randomizacao;
@@ -9030,6 +9197,22 @@ function randomizacaoToText(s){
   return lines.join('\n');
 }
 function parseRandomizacaoText(s,text){
+  var r=_parseRandomizacaoTextBase(s,text);
+  s=normalizeStudy(s);
+  if(!r.ok || (s.desenho!=='dql' && s.desenho!=='subdividida')) return r;
+  var pend=delineamentoPendencia(s); if(pend) return {ok:false,msg:pend};
+  /* Quadrado latino: em cada linha (repetição), a posição é a coluna. */
+  if(s.desenho==='dql'){
+    var pos={};
+    r.randomizacao.ordem.slice().sort(function(a,b){ return a.parcela-b.parcela; }).forEach(function(p){
+      pos[p.rep]=(pos[p.rep]||0)+1; p.colQL=pos[p.rep]; });
+  }
+  var erro=_rzConfereDesenho(s,r.randomizacao.ordem);
+  if(erro) return {ok:false,msg:erro};
+  r.randomizacao.desenho=s.desenho;
+  return r;
+}
+function _parseRandomizacaoTextBase(s,text){
   s=normalizeStudy(s);
   var ids=(s.tratamentos||[]).map(function(t){return t.id;}), idSet={}, reps=Math.max(1,parseInt(s.numRepeticoes)||1), total=ids.length*reps;
   ids.forEach(function(id){ idSet[id.toUpperCase()]=id; });
@@ -9845,7 +10028,7 @@ function doseUnidadeDe(study, raw){
 /* ACABAMENTO (achados de uso, 09/12/2026): o que a tela mostrava cru. */
 /* "dbc" é chave interna; a ficha mostra o nome do delineamento. */
 function rotuloDelineamento(v){
-  var k=String(v==null?'':v).trim(), m={dbc:'Blocos ao acaso (DBC)', faixas:'Faixas', dic:'Inteiramente casualizado (DIC)'};
+  var k=String(v==null?'':v).trim(), m={dbc:'Blocos ao acaso (DBC)', faixas:'Faixas', dic:'Inteiramente casualizado (DIC)', dql:'Quadrado latino (DQL)', subdividida:'Parcelas subdivididas (DBC)'};
   return m[k.toLowerCase()]||k||'Blocos ao acaso (DBC)';
 }
 /* Volume de calda: "150" é L/ha (é o que o protocolo pede); com unidade escrita, fica como está. */
@@ -9978,7 +10161,18 @@ function _seMetodoSync(){
 function _seDesenhoSync(){
   var sel=document.getElementById('seDesenho'); if(!sel) return;
   var faixas=(sel.value==='faixas');
-  if(workingStudy) workingStudy.desenho=faixas?'faixas':(sel.value==='dic'?'dic':'dbc');
+  var _antes=workingStudy&&workingStudy.desenho;
+  if(workingStudy) workingStudy.desenho=['faixas','dic','dql','subdividida'].indexOf(sel.value)>=0?sel.value:'dbc';
+  /* Quadrado latino e subdividida mudam a lista de tratamentos (níveis) e as
+     repetições: redesenha o editor inteiro, guardando o que já foi digitado. */
+  if(workingStudy && _antes!==workingStudy.desenho && (['dql','subdividida'].indexOf(_antes)>=0 || ['dql','subdividida'].indexOf(workingStudy.desenho)>=0)){
+    var _nova=workingStudy.desenho;
+    try{ _seSyncTudo(); }catch(e){}
+    workingStudy.desenho=_nova;
+    if(_nova==='dql'||_nova==='subdividida') workingStudy.randomizado=true;
+    try{ renderStudyEditModal(); }catch(e){}
+    return;
+  }
   var w=document.getElementById('seFaixasWrap'); if(w) w.style.display=faixas?'':'none';
   var l=document.getElementById('seRepsLbl');
   if(l) l.textContent=faixas?'Treços por faixa (subamostras)':'Repetições por tratamento';
@@ -13728,6 +13922,24 @@ function _bioestatContagem(av,v,key){
   if(n<0) n=0; if(n>N) n=N;
   return { total:N, vivos:N-n };
 }
+/* Quadrado latino e parcela subdividida mandam ao motor o que o DBC não
+   precisa: a COLUNA de cada parcela (a linha é a repetição) e o nível de cada
+   fator. Sem essas colunas a análise cairia num DBC comum, com o erro errado. */
+function _bioestatDelineamentoExtras(study){
+  if(!study) return null;
+  if(study.desenho==='dql'){
+    var rz=null; try{ rz=ensureStudyRandomizacao(study); }catch(e){}
+    var col={}; ((rz&&rz.ordem)||[]).forEach(function(p){ if(p&&p.colQL) col[p.tratId+'|'+parseInt(p.rep)]=p.colQL; });
+    return {header:['Coluna'], valores:function(t,r){ var c=col[t.id+'|'+r]; return [c==null?'':'C'+c]; }};
+  }
+  if(study.desenho==='subdividida'){
+    return {header:['FatorA','FatorB'], valores:function(t){ return [String(t.nivelA||'').trim(), String(t.nivelB||'').trim()]; }};
+  }
+  return null;
+}
+function _bioestatDelineamentoPayload(study){
+  return ['dic','dql','subdividida'].indexOf(study&&study.desenho)>=0?study.desenho:'dbc';
+}
 function _bioestatAoa(qid, study){
   var q=data[qid]||{};
   var loc=(typeof LOCAIS!=='undefined' && typeof QLOCAL!=='undefined' && LOCAIS[QLOCAL[qid]])||{};
@@ -13748,6 +13960,8 @@ function _bioestatAoa(qid, study){
   if(serie) header.push('Dose');
   if(eixo) header.push('Tempo');
   if(temRazao) header.push('N_total','N_vivos');
+  var _dx=_bioestatDelineamentoExtras(study);
+  if(_dx) header=header.concat(_dx.header);
   var rows=[header];
   (study.avaliacoes||[]).forEach(function(a){
     (a.variaveis||[]).forEach(function(v){
@@ -13767,6 +13981,7 @@ function _bioestatAoa(qid, study){
             var c=_bioestatContagem(a,v,key);
             linha.push(c?c.total:'', c?c.vivos:'');
           }
+          if(_dx) linha=linha.concat(_dx.valores(t,r));
           rows.push(linha);
         }
       });
@@ -13790,7 +14005,7 @@ function openBioestat(qid, sid, modo){
   var loc=(typeof LOCAIS!=='undefined'&&typeof QLOCAL!=='undefined'&&LOCAIS[QLOCAL[qid]])||{};
   var payload={ aoa:aoa, modo:(modo||'analise'), titulo:(s.codigo||s.nome||s.id),
     responsavel:resp, tipo:tipo, doseUnit:doseUnit, local:(loc.nome||''),
-    quadra:(typeof quadraNome==='function'?quadraNome(qid):qid), delineamento:(s.desenho==='dic'?'dic':'dbc') };
+    quadra:(typeof quadraNome==='function'?quadraNome(qid):qid), delineamento:_bioestatDelineamentoPayload(s), fatoresSub:(s.desenho==='subdividida'?(s.fatoresSub||null):null) };
   var controles=(s.tratamentos||[]).filter(function(t){return !!t.testemunha;});
   payload.controle=controles.length===1?controles[0].id:'';
   payload.tipos={};payload.sentidos={};
@@ -14397,7 +14612,10 @@ function _pranchaPayload(qid, sid, variavel){
         var d={ blocos:(faixa?1:reps), parcelaM2:null, parcela:'', caldaLha:null,
                 /* DIC: a prancha rodava blocos ao acaso em todo estudo, e o
                    bioensaio inteiramente casualizado saía com linha de Blocos */
-                dic:(!faixa && s.desenho==='dic') };
+                dic:(!faixa && s.desenho==='dic'),
+                /* DQL e subdividida: a folha mostra as médias; o teste é o da
+                   estatística completa (erro de linha/coluna, erro a/b). */
+                outro:((s.desenho==='dql'||s.desenho==='subdividida')?s.desenho:null) };
         if(faixa){
           var todos=[].concat.apply([], trecos);
           d.faixa={ trecosMin:Math.min.apply(null,todos), trecosMax:Math.max.apply(null,todos),
@@ -14811,6 +15029,8 @@ function _bioestatJobAoa(qid,study,av,v){
   var header=['Local','Quadra','Cultura','Estudo','Data_avaliacao','Tipo','BBCH','Tratamento','Repeticao','Produto','Variavel','Valor'];
   if(serie) header.push('Dose');
   if(comNN) header=header.concat(['Afetados','N_total']);
+  var _dx=_bioestatDelineamentoExtras(study);
+  if(_dx) header=header.concat(_dx.header);
   var rows=[header];
   var reps=Math.max(1,parseInt(study.numRepeticoes)||1);
   (study.tratamentos||[]).forEach(function(t){ if(serie&&(t.papelControle==='sem_alvo'||t.papelControle==='positivo'))return;for(var r=1;r<=reps;r++){
@@ -14828,13 +15048,14 @@ function _bioestatJobAoa(qid,study,av,v){
       if(nn===''||NN===''){ nn=''; NN=''; }
       linha.push(nn, NN);
     }
+    if(_dx) linha=linha.concat(_dx.valores(t,r));
     rows.push(linha);
   }});
   return rows;
 }
 /* Versão da casca do motor estatístico. Subir aqui força o navegador a buscar
    o estatistica/index.html novo — e com ele o app.js e os .py novos. */
-var MOTOR_VERSAO='agracta-23';
+var MOTOR_VERSAO='agracta-24';
 /* MOTOR_VERSAO fazia DUAS coisas, e elas não andam juntas:
    (1) trocar a URL da engrenagem, para o navegador buscar a casca nova;
    (2) entrar na assinatura do cache, invalidando o que está guardado.
@@ -15216,7 +15437,7 @@ function _bioestatEnfileirar(qid,sid,study,key,sig,jobs,c,jobsT,jobsF){
       }catch(e){}
       var item={requestId:req,key:key,sig:sig,job:fjob,payload:{requestId:req,aoa:(j.modelo==='curva'?_bioestatAoaCrescimento(j.aoa,j.desconto):j.aoa),modo:m[0],titulo:tit,
         responsavel:resp,tipo:j.tipo,doseUnit:doseUnit,forenseTipo:m[2],local:loc,quadra:qn,
-        maiorMelhor:_mm, modelo:(j.modelo||''), controle:_bioestatTestemunhaBase(study), delineamento:(study.desenho==='dic'?'dic':'dbc')}};
+        maiorMelhor:_mm, modelo:(j.modelo||''), controle:_bioestatTestemunhaBase(study), delineamento:_bioestatDelineamentoPayload(study), fatoresSub:(study.desenho==='subdividida'?(study.fatoresSub||null):null)}};
       _bioAutoQueue.push(item);_bioAutoPending[req]=item;
     });
   });
@@ -15771,7 +15992,7 @@ function _bioestatRapidoCard(job,study){
      p-valor e as letras nao aparecem, e o motivo ocupa o lugar deles. */
   var _meta = st.semResiduo
     ? '<div class="bio-fast-meta" style="color:var(--ag-warn,#fbbf24)">⚠ '+esc(st.semResiduo)+'</div>'
-    : '<div class="bio-fast-meta">ANOVA-DBC · F='+nf(st.F,2)+' · p='+pf(st.p)+' · CV '+nf(st.cv,1)+'%'+(_pv?'':' · Tukey 5% · DMS '+nf(st.hsd,2))+'</div>';
+    : '<div class="bio-fast-meta">'+(st.rotuloAnova||'ANOVA-DBC')+' · F='+nf(st.F,2)+' · p='+pf(st.p)+' · CV '+nf(st.cv,1)+'%'+(_pv?'':' · Tukey 5% · DMS '+nf(st.hsd,2))+'</div>';
   if(_pv) _meta+=_statPreviaLeitura(st.semResiduo?null:st.p);
   else _meta+=_statPreviaPergunta(study,av);
   if(_cvA) _meta+='<div class="bio-fast-meta stat-cv-alerta" style="color:var(--ag-warn,#b07d18)">⚠ '+esc(_cvA)+'</div>';
@@ -17758,14 +17979,29 @@ function renderStudyEditModal(){
      possivelmente em outra quadra — e aí a "repetição" passa a ser o treço. */
   /* §7-bis. Faixa é arranjo de TERRENO: o aviso inteiro fala de solo, declive e
      bordadura. Não existe faixa numa bancada, então nem a pergunta se faz. */
-  var _des=(s.desenho==='dic')?'dic':(isQuadraLab(curV)?'dbc':((s.desenho==='faixas')?'faixas':'dbc'));
+  var _des=(s.desenho==='dic')?'dic':(isQuadraLab(curV)?'dbc':(['faixas','dql','subdividida'].indexOf(s.desenho)>=0?s.desenho:'dbc'));
   if(!isQuadraLab(curV)){
   h+='<div class="se-section-title">Desenho do ensaio</div>';
   h+='<div class="se-field"><label>Como os tratamentos estão no campo</label><select id="seDesenho" onchange="_seDesenhoSync()">'+
      '<option value="dbc"'+(_des==='dbc'?' selected':'')+'>Blocos ao acaso (DBC), tudo nesta quadra</option>'+
      '<option value="dic"'+(_des==='dic'?' selected':'')+'>Inteiramente casualizado (DIC), área homogênea</option>'+
+     '<option value="dql"'+(_des==='dql'?' selected':'')+'>Quadrado latino (DQL), controle em linha e coluna</option>'+
+     '<option value="subdividida"'+(_des==='subdividida'?' selected':'')+'>Parcelas subdivididas em blocos</option>'+
      '<option value="faixas"'+(_des==='faixas'?' selected':'')+'>Faixas — cada tratamento numa área/quadra</option>'+
      '</select></div>';
+  h+='<div id="seDqlWrap" class="e-hint"'+(_des==='dql'?'':' style="display:none"')+' style="margin:-2px 0 8px">'+
+     'Cada tratamento entra uma vez em cada linha e uma vez em cada coluna: o número de repetições acompanha o de tratamentos (3 a 12). O sorteio e o croqui seguem o quadrado.</div>';
+  var _fsE=s.fatoresSub||{};
+  h+='<div id="seSubWrap"'+(_des==='subdividida'?'':' style="display:none"')+'>'+
+     '<div class="e-hint" style="margin:-2px 0 6px">O fator da parcela principal é sorteado dentro de cada bloco; o da subparcela, dentro de cada parcela principal. Em cada tratamento abaixo, informe o nível de cada fator.</div>'+
+     '<div style="display:flex;gap:6px;margin-bottom:8px">'+
+     '<div class="se-field" style="flex:1"><label>Parcela principal</label><input type="text" id="seSubA" placeholder="ex.: Cultivar" value="'+esc(_fsE.a&&_fsE.a!=='Parcela principal'?_fsE.a:'')+'"></div>'+
+     '<div class="se-field" style="flex:1"><label>Subparcela</label><input type="text" id="seSubB" placeholder="ex.: Fungicida" value="'+esc(_fsE.b&&_fsE.b!=='Subparcela'?_fsE.b:'')+'"></div>'+
+     '</div></div>';
+  if(_des==='dql'||_des==='subdividida'){
+    var _pendD=delineamentoPendencia(s);
+    if(_pendD) h+='<div class="se-warn" style="font-size:11px;margin:-2px 0 8px;color:var(--ag-warn,#d08a3a)">⚠ '+esc(_pendD)+'</div>';
+  }
   h+='<div id="seFaixasWrap"'+(_des==='faixas'?'':' style="display:none"')+'>';
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);line-height:1.55;margin:2px 0 8px;padding:8px 10px;border-radius:9px;background:var(--ag-warn-bg,#2a210c);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)">'+
      '<b>Em faixas, cada tratamento aparece uma vez só.</b> Medir vários pontos na mesma faixa não cria repetições: são medidas do mesmo pedaço de terra.<br><br>'+
@@ -17829,6 +18065,15 @@ function renderStudyEditModal(){
     s.tratamentos.forEach(function(t,i){
       h+='<div class="se-trat" data-idx="'+i+'">';
       h+='<div class="se-trat-head"><span class="se-trat-id">'+esc(t.id)+'</span><button class="se-trat-del" onclick="removeTrat('+i+')">×</button></div>';
+      /* Parcela subdividida: o tratamento é a combinação de um nível da
+         parcela principal com um da subparcela. */
+      if(s.desenho==='subdividida'){
+        var _fs=s.fatoresSub||{};
+        h+='<div style="display:flex;gap:6px;margin-bottom:6px">'+
+           '<input type="text" data-f="nivelA" placeholder="'+esc(_fs.a||'Parcela principal')+'" title="Nível de '+esc(_fs.a||'Parcela principal')+'" value="'+esc(t.nivelA||'')+'" style="flex:1;min-width:0">'+
+           '<input type="text" data-f="nivelB" placeholder="'+esc(_fs.b||'Subparcela')+'" title="Nível de '+esc(_fs.b||'Subparcela')+'" value="'+esc(t.nivelB||'')+'" style="flex:1;min-width:0">'+
+           '</div>';
+      }
       /* O produto vira SELETOR do banco, com o texto livre continuando disponível.
          Trocar o texto por um seletor obrigatório travaria quem tem o item na mão e
          ainda não o cadastrou — e travar quem está com pressa é como se ensina a
@@ -18135,10 +18380,16 @@ function syncStudyInputs(){
   x=el("seLabDens"); if(x) workingStudy.labDensidade=x.value.trim();
   x=el("seMetodo"); if(x && APLIC_METODOS[x.value]) workingStudy.metodoAplicacao=x.value;
   x=el("seMetodoPorTrat"); if(x) workingStudy.metodoPorTratamento=!!x.checked;
-  x=el("seDesenho"); if(x){ workingStudy.desenho=(x.value==='faixas'||x.value==='dic')?x.value:'dbc';
+  x=el("seDesenho"); if(x){ workingStudy.desenho=['faixas','dic','dql','subdividida'].indexOf(x.value)>=0?x.value:'dbc';
     /* o texto do delineamento (ficha, planilha, relatório) acompanha a escolha */
     if(workingStudy.desenho==='dic') workingStudy.delineamento='DIC';
-    else if(/^dic$/i.test(String(workingStudy.delineamento||'').trim())) workingStudy.delineamento='DBC'; }
+    else if(workingStudy.desenho==='dql') workingStudy.delineamento='DQL';
+    else if(workingStudy.desenho==='subdividida') workingStudy.delineamento='Parcelas subdivididas (DBC)';
+    else if(/^(dic|dql|parcelas subdivididas.*)$/i.test(String(workingStudy.delineamento||'').trim())) workingStudy.delineamento='DBC';
+    /* Esses dois delineamentos SÃO o sorteio: sem ele não existem. */
+    if(workingStudy.desenho==='dql'||workingStudy.desenho==='subdividida') workingStudy.randomizado=true; }
+  x=el("seSubA"); if(x && workingStudy.desenho==='subdividida'){ var _y=el("seSubB");
+    workingStudy.fatoresSub={a:String(x.value||'').trim()||'Parcela principal', b:String((_y&&_y.value)||'').trim()||'Subparcela'}; }
   /* §7-bis. Estudo de bancada que tenha herdado 'faixas' de uma edição antiga é
      corrigido aqui: o campo sumiu da tela, mas o dado errado não some sozinho. */
   /* Só o 'faixas' herdado vira DBC: forçar DBC sempre apagava o DIC que a
