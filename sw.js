@@ -2,10 +2,10 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v470';
+var CACHE = 'agracta-app-v471';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
-  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=470',
+  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=471',
   './tipografia.css?v=4',
   './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=5',
   './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=6', './protocolo-menu.js?v=8', './protocolo-avaliacoes.css?v=2',
@@ -45,9 +45,9 @@ var ASSETS = [
   './fontes/plex.css?v=1', './fontes/IBMPlexSans.woff2', './fontes/IBMPlexSansCondensed-400.woff2', './fontes/IBMPlexSansCondensed-500.woff2', './fontes/IBMPlexSansCondensed-600.woff2',
   './fontes/IBMPlexSerif-400.woff2', './fontes/IBMPlexSerif-400i.woff2', './fontes/IBMPlexMono-400.woff2', './fontes/IBMPlexMono-500.woff2',
   /* Análise probit da bancada (botão Probit na ficha do laboratório) */
-  './probit.html', './probit.js?v=3', './probit.css?v=5', './vendor/probit-core.js?v=2',
+  './probit.html', './probit.js?v=3', './probit.css?v=6', './vendor/probit-core.js?v=2',
   /* Shell do BioEstat embutido (estatística). Pyodide pesado fica em cache próprio (runtime, 1º uso). */
-  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-30', './estatistica/styles.css?v=bioensaio-auditoria-24',
+  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-31', './estatistica/styles.css?v=bioensaio-auditoria-31',
   './estatistica/exemplos.js?v=bioensaio-auditoria-24', './estatistica/motor-worker.js?v=bioensaio-auditoria-24',
   './estatistica/manifest.webmanifest?v=bioensaio-auditoria-24', './estatistica/lib/xlsx.full.min.js',
   './estatistica/pyodide/pyodide.js',
