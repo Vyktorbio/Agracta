@@ -190,4 +190,17 @@ assert.deepEqual(JSON.parse(JSON.stringify(avctx._avGrid)),{variaveis:[],notas:{
 const appFonte=fs.readFileSync('app.js','utf8');
 assert.ok(appFonte.indexOf('if(!window.__avFichaEv)')>=0&&appFonte.indexOf('!window.__avGravaEv')>=0,'os ouvintes de topo da avaliação ficam no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo e avaliação rodam sozinhos OK.');
+/* O laboratório (bancada, arena, D0 e bioensaios) carrega sozinho: na carga
+   só define constantes e funções, sem ler o aparelho. */
+assert.ok(arquivos.indexOf('modulos/laboratorio.js')>arquivos.indexOf('modulos/avaliacao.js'),'o laboratório carrega depois da avaliação');
+let lidas9=0;
+const labctx={Object,Array,Math,JSON,Date,String,Number,RegExp,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas9++;return null;},setItem:()=>{}}};
+labctx.window=labctx; vm.createContext(labctx);
+vm.runInContext(fs.readFileSync('modulos/laboratorio.js','utf8'),labctx);
+for(const fn of ['studyEhBancada','bancadaPotes','openBancada','openStudyParcelas','arenaDoEstudo','arenaEditorHtml','condicaoInicialHtml','arenaGraficosHtml','bioensaioMetodo','bioensaioDados','bioensaioPainelHtml','bioensaioRelatorio'])
+  assert.equal(typeof labctx[fn],'function',fn+' existe em modulos/laboratorio.js');
+assert.equal(lidas9,0,'o laboratório não lê o aparelho ao carregar');
+assert.equal(labctx._bancadaVer,null,'nenhum pote aberto ao carregar');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório rodam sozinhos OK.');
