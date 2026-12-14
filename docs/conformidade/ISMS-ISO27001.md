@@ -99,7 +99,7 @@ Estado: ✅ implementado · 🟡 parcial · ⬜ a fazer · N/A.
 | A.7.7 Mesa e tela limpas | Sim | `[ PREENCHER: bloqueio de tela dos aparelhos ]` | ⬜ |
 | A.8.2 Acesso privilegiado | Sim | Dois administradores fixos nas regras; contas pessoais (L7) | 🟡 |
 | A.8.5 Autenticação segura | Sim | Firebase Authentication (e-mail/senha, Google) | 🟡 |
-| A.8.13 Backup | Sim | Histórico no servidor + cofre + export; rotina fora do Firebase a definir (L6) | 🟡 |
+| A.8.13 Backup | Sim | Histórico no servidor + cofre + export + cópia diária cifrada fora do Firebase (L6, mitigada na 473ª publicação) | 🟡 |
 | A.8.15 Registro de eventos | Sim | Histórico e eventos só por acréscimo, hora do servidor | ✅ |
 | A.8.16 Monitoramento | Sim | `[ PREENCHER: revisão da trilha pela GQ ]` | 🟡 |
 | A.8.24 Criptografia | Sim | HTTPS/TLS em trânsito; criptografia em repouso do Google; SHA-256 nas assinaturas e eventos | ✅ |
