@@ -40,7 +40,7 @@ Tratamentos com outro método não herdam a carga mínima do drone.
   por apresentar pouca variância. Entradas inválidas são recusadas.
 - Modelos saturados, efeitos confundidos e ausência de erro residual não geram
   p-valores ou letras. Falhas de pressupostos não apagam blocos para aplicar Kruskal.
-- Pontos ou treços dentro de uma faixa única são subamostras: os dados e suas
+- Pontos ou trechos dentro de uma faixa única são subamostras: os dados e suas
   descrições permanecem, mas não geram ANOVA, letras ou prancha inferencial.
 - Médias ajustadas são acompanhadas de erro-padrão do modelo. Não se mistura o
   erro de uma transformação com a média original para calcular CV.

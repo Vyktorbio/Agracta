@@ -90,7 +90,7 @@ function eq(a, b, nome){ check(a === b, nome + (a === b ? '' : '  (obtido ' + JS
 var C = context;
 
 /* Bosqueiro: 3 tratamentos, cada um numa faixa própria.
-   tracos = quantos treços transversais foram REALMENTE medidos em cada faixa. */
+   tracos = quantos trechos transversais foram REALMENTE medidos em cada faixa. */
 function bosqueiro(tracos, opts){
   opts = opts || {};
   var av = {id:'a1', data:'2026-08-10', variaveis:['Severidade'], notas:{}, tipos:{}};
@@ -147,12 +147,12 @@ check(/n[aã]o cria repeti/.test(rep1.motivo), 'e o motivo explica a pseudorrepl
 eq(C.statDBC(b1.s, b1.av, 'Severidade'), null, 'statDBC devolve NULO em vez de um p-valor bonito');
 
 /* ----------------------------------------- faixas com 3 traços: recusa --- */
-S('Faixas com três treços continuam sem replicação independente');
+S('Faixas com três trechos continuam sem replicação independente');
 var b3 = bosqueiro(3);
 var rep3 = C.estudoTemReplicacao(b3.s, b3.av, 'Severidade');
 eq(rep3.ok, false, 'o portão recusa subamostras como repetições');
 eq(rep3.blocos, 3, 'conta os 3 traços');
-check(/tre[cç]os/.test(rep3.rotulo), 'e identifica as subamostras: "' + rep3.rotulo + '"');
+check(/trechos/.test(rep3.rotulo), 'e identifica as subamostras: "' + rep3.rotulo + '"');
 var st3 = C.statDBC(b3.s, b3.av, 'Severidade');
 eq(st3, null, 'nenhum F ou letra de Tukey para faixas únicas');
 
