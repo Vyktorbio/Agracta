@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 6: ITENS, DOSES E AGROFIT EM ARQUIVO PROPRIO (485)     14/12/2026
+
+O QUE MUDOU
+- O banco de itens da organizacao sai do app.js para modulos/itens.js (cerca de 2.000 linhas), sem mudar o corpo de nenhuma funcao: produtos, doses, lotes e seus eventos, com carimbos e lapides proprios no aparelho, o historico de um item entre ensaios, o catalogo do Agrofit no cadastro, a ligacao de itens ja cadastrados ao Agrofit, a migracao dos produtos digitados e a ligacao de um tratamento a item, dose e lote.
+- Era um trecho so do app.js, sem nada que rode na carga alem de ler as lapides de itens apagados.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 485.
+
+VERIFICADO
+- tests/test_modulos.js: modulos/itens.js carrega sozinho, antes do app.js e no sw.js com a mesma versao; le na carga so as lapides; o banco de itens e lido do aparelho quando pedido; nenhuma funcao declarada duas vezes.
+- Testes de itens, migracao, Agrofit, historico, lotes e aplicacao rodam contra o codigo juntado (modulos + app.js).
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 5: ESTATISTICA DO ESTUDO EM ARQUIVO PROPRIO (484)     14/12/2026
 
 O QUE MUDOU
