@@ -1,7 +1,7 @@
 (function(w,d,n){
   'use strict';
   if(!n.serviceWorker) return;
-  var swUrl='sw.js?v=469', reg=null, waiting=null, reloadAfterActivate=false, hadController=!!n.serviceWorker.controller, panel=null;
+  var swUrl='sw.js?v=470', reg=null, waiting=null, reloadAfterActivate=false, hadController=!!n.serviceWorker.controller, panel=null;
   function closePanel(){ if(panel&&panel.parentNode) panel.parentNode.removeChild(panel); panel=null; }
   function show(message, actions){
     if(!panel){
@@ -51,9 +51,13 @@
     prazoAtivar=null;
     if(!reloadAfterActivate) return;
     reloadAfterActivate=false;
-    show('A atualização está demorando para aplicar. Recarregue a página para usar a versão nova.',[
-      {label:'Recarregar',primary:true,run:function(){w.location.reload();}},
-      {label:'Tentar novamente',run:applyWaiting}
+    /* Sem "Recarregar": com a versão nova esperando para assumir, recarregar
+       deixava a página parada por minutos. Fechar o app de verdade (todas as
+       abas, ou tirar o app da lista de abertos) solta a versão antiga, e na
+       próxima abertura a nova já está valendo. */
+    show('A versão nova já baixou, mas a atual ainda está terminando uma tarefa. Para usar a nova, feche o Agracta por completo (todas as abas) e abra de novo.',[
+      {label:'Tentar novamente',primary:true,run:applyWaiting},
+      {label:'Depois',run:closePanel}
     ]);
   }
   function applyWaiting(){

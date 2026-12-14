@@ -1,3 +1,17 @@
+AGRACTA — A VERSAO NOVA CONSEGUE ASSUMIR (470)     14/12/2026
+
+O QUE MUDOU
+- "Atualizar agora" ficava em "Aplicando atualizacao..." e so fechar o app resolvia. O navegador so deixa a versao nova assumir quando a antiga nao tem nenhum pedido em andamento, e a antiga ficava ocupada sem prazo.
+- Pedidos a outros dominios (clima, mapas da NASA, endereco) nao passam mais pelo service worker. Eles nunca entravam no cache, so prendiam o worker quando demoravam.
+- Depois de abrir a pagina pela copia guardada, a espera da rede para atualizar o cache passa a ter prazo de 20 s.
+- O aviso de atualizacao travada nao oferece mais "Recarregar", que deixava a pagina parada por minutos. Agora pede para fechar o Agracta por completo e abrir de novo.
+- Atencao: a troca 469 -> 470 ainda roda o worker antigo, entao pode travar uma ultima vez. O aviso novo ja aparece nela. O ganho completo vale a partir da proxima atualizacao (470 -> 471).
+- Versao 470 (pwa-update.js?v=33).
+
+VERIFICADO
+- tests/test_sw_nao_trava_atualizacao.js (5 verificacoes): na 469 falham 3 (outro dominio passa pelo worker, espera de fundo sem fim, aviso com Recarregar); na 470 passam todas.
+- tests/test_sw_shell_offline.js e conferir.sh --pull-request.
+
 AGRACTA — AVALIACAO INTERROMPIDA ENTRA NA TRILHA (469)     14/12/2026
 
 O QUE MUDOU
