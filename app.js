@@ -4251,7 +4251,7 @@ function croquiEditRedraw(){
   if(!_croquiEdit) return;
   if(!_croquiEditLayer) _croquiEditLayer=LF.layerGroup().addTo(_map);
   _croquiEditLayer.clearLayers();
-  var st=_estudoDe(_croquiEdit.qid,_croquiEdit.sid); if(!st) return;
+  var st=_croquiEstudoEd(); if(!st) return;
   var g=croquiDesenhar(_croquiEditLayer,st,_croquiEdit.pos,true);
   croquiDesenharPrecisao();
   if(_croquiHandles&&g&&g.parcelas.length){
@@ -4260,6 +4260,15 @@ function croquiEditRedraw(){
   }
   croquiEditPanel(g);
   croquiEditPanelAcc();
+  /* No planejamento o painel tem uma segunda leitura (cabe na quadra? e o
+     drone?) que depende do mesmo desenho. */
+  if(_croquiEdit.draft && typeof window.planoAtualizar==='function') window.planoAtualizar(g);
+}
+/* O estudo que o editor desenha: o salvo ou, no planejamento, o rascunho que
+   ainda não existe na quadra. */
+function _croquiEstudoEd(){
+  if(!_croquiEdit) return null;
+  return _croquiEdit.draft || _estudoDe(_croquiEdit.qid,_croquiEdit.sid);
 }
 function croquiEditPanel(g){
   var p=document.getElementById('croquiPanel'); if(!p||!_croquiEdit) return;
@@ -4268,7 +4277,8 @@ function croquiEditPanel(g){
   /* O motor diz O QUE falta; só a tela sabe ONDE se preenche. Dizer "falta o
      tamanho da parcela" sem dizer onde mandou o usuário procurar um campo pela
      ficha inteira — e, por um tempo, procurar um campo que nem existia. */
-  if(falta.some(function(x){ return /tamanho da parcela/i.test(x); }))
+  if(_croquiEdit.draft) falta=falta.filter(function(x){ return !/randomiza/i.test(x); }).map(function(x){ return /tamanho da parcela/i.test(x)?'Informe o tamanho da parcela.':x; });
+  else if(falta.some(function(x){ return /tamanho da parcela/i.test(x); }))
     falta.push('Preencha em: ficha do ensaio → Editar planejamento → etapa Protocolo → Tamanho da parcela.');
   var corpo=(g&&g.parcelas.length&&g.livre)
     ? '<b>'+g.parcelas.length+' '+_nP(g.parcelas.length,'parcela marcada','parcelas marcadas')+' no mapa</b>'+(g.faltam?' · <span style="color:var(--ag-warn,#e8c37a)">'+g.faltam+' sem lugar</span>':' · todas com lugar')
@@ -4315,7 +4325,7 @@ function croquiToggleAjustes(){
   b.setAttribute('aria-expanded',String(!collapsed));b.textContent=collapsed?'Ajustes':'Recolher';
   croquiEnquadrar();
 }
-function abrirCroquiEditor(qid,sid){
+function abrirCroquiEditor(qid,sid,draft){
   if(!_map) initMap();
   croquiCss(); haCss();
   /* Posicionar e caminhar não convivem: um arrasta o croqui, o outro diz onde
@@ -4323,7 +4333,7 @@ function abrirCroquiEditor(qid,sid){
      desenho que está mudando de lugar debaixo dele. */
   croquiEuDesligar();
   fecharCroquiEditor(true);
-  var st=_estudoDe(qid,sid); if(!st){ alert('Estudo não encontrado.'); return; }
+  var st=draft||_estudoDe(qid,sid); if(!st){ alert('Estudo não encontrado.'); return; }
   st=normalizeStudy(st);
   var pos=croquiPos(st);
   if(!pos){
@@ -4340,7 +4350,7 @@ function abrirCroquiEditor(qid,sid){
     var canto=CroquiCore.pontoLatLng(-g0.largura/2,-g0.comprimento/2,{lat:ctr[0],lng:ctr[1],ang:ang});
     pos.lat=canto[0]; pos.lng=canto[1];
   }
-  _croquiEdit={qid:qid,sid:sid,pos:pos,tinha:!!croquiPos(st)};
+  _croquiEdit={qid:qid,sid:sid,pos:pos,tinha:!draft&&!!croquiPos(st),draft:draft||null};
   if(!_croquiEditLayer) _croquiEditLayer=LF.layerGroup().addTo(_map);
 
   var mv=LF.marker([pos.lat,pos.lng],{draggable:true,zIndexOffset:1200,
@@ -4348,7 +4358,7 @@ function abrirCroquiEditor(qid,sid){
   mv.on('drag',function(){
     /* O pegador central move o CONJUNTO: a âncora continua sendo o canto, e é
        ela que anda junto — senão o croqui giraria em volta do dedo. */
-    var g=croquiGrade(_estudoDe(qid,sid),_croquiEdit.pos), c=mv.getLatLng();
+    var g=croquiGrade(_croquiEstudoEd(),_croquiEdit.pos), c=mv.getLatLng();
     var canto=CroquiCore.pontoLatLng(-g.largura/2,-g.comprimento/2,{lat:c.lat,lng:c.lng,ang:_croquiEdit.pos.ang});
     _croquiEdit.pos.lat=canto[0]; _croquiEdit.pos.lng=canto[1];
     /* Arrastou na mão: a âncora deixou de ser a que o GPS leu, e o círculo de
@@ -4362,7 +4372,7 @@ function abrirCroquiEditor(qid,sid){
   rot.on('drag',function(){
     /* Girar em volta do CENTRO, não da âncora: girar pelo canto arrancaria o
        croqui de onde o usuário acabou de encostá-lo. */
-    var g=croquiGrade(_estudoDe(qid,sid),_croquiEdit.pos);
+    var g=croquiGrade(_croquiEstudoEd(),_croquiEdit.pos);
     var ctr=CroquiCore.centro(g,_croquiEdit.pos), p=rot.getLatLng();
     var ang=CroquiCore.anguloPara(p.lat,p.lng,{lat:ctr[0],lng:ctr[1],ang:_croquiEdit.pos.ang});
     var canto=CroquiCore.pontoLatLng(-g.largura/2,-g.comprimento/2,{lat:ctr[0],lng:ctr[1],ang:ang});
@@ -4470,7 +4480,7 @@ function croquiEditPanelAcc(){
   if(!gps){ el.style.display='none'; el.textContent=''; return; }
   el.style.display='';
   if(gps.buscando && !(gps.acc>0)){ el.className='croqui-acc'; el.textContent='Procurando sinal…'; return; }
-  var st=_estudoDe(_croquiEdit.qid,_croquiEdit.sid);
+  var st=_croquiEstudoEd();
   var dim=st?_parseParcelaDim((st.protocolo||{}).tamanhoParcela):null;
   var q=CroquiCore.qualidadeDaAncora(gps.acc, dim?dim.largura:0);
   el.className='croqui-acc '+q.nivel;
@@ -4486,7 +4496,7 @@ function croquiEditPanelAcc(){
 function croquiEnquadrar(){
   if(!_croquiEdit||!_map) return;
   try{
-    var st=_estudoDe(_croquiEdit.qid,_croquiEdit.sid); if(!st) return;
+    var st=_croquiEstudoEd(); if(!st) return;
     var g=croquiGrade(st,_croquiEdit.pos);
     if(!g.parcelas.length){ _map.panTo([_croquiEdit.pos.lat,_croquiEdit.pos.lng]); return; }
     var cantos=CroquiCore.cantosDoConjunto(g,_croquiEdit.pos)
@@ -7840,7 +7850,7 @@ function showD(id){
   var _fim=_todos.filter(function(x){ return typeof estudoFinalizado==='function'&&estudoFinalizado(x); });
   var _vivos=_todos.filter(function(x){ return _fim.indexOf(x)<0; });
 
-  h+='<div class="studies-wrap"><div class="studies-head"><div class="studies-title">Estudos ('+_vivos.length+')</div><span class="studies-adds"><button class="studies-add" onclick="openImportProtocolo(\''+id+'\')" title="Criar o estudo a partir das células copiadas de uma planilha de protocolo">Planilha</button><button class="studies-add" onclick="openStudyEdit(\''+id+'\',null)">+ Adicionar</button></span></div>';
+  h+='<div class="studies-wrap"><div class="studies-head"><div class="studies-title">Estudos ('+_vivos.length+')</div><span class="studies-adds"><button class="studies-add" onclick="openImportProtocolo(\''+id+'\')" title="Criar o estudo a partir das células copiadas de uma planilha de protocolo">Planilha</button>'+(isQuadraLab(id)?'':'<button class="studies-add" onclick="planejarEnsaio(\''+id+'\')" title="Desenhar as parcelas no mapa e calcular o drone antes de cadastrar o estudo">Planejar</button>')+'<button class="studies-add" onclick="openStudyEdit(\''+id+'\',null)">+ Adicionar</button></span></div>';
 
   if(!_todos.length){
     h+='<div class="q-noest" style="font-size:10px;text-align:center;padding:14px;font-style:italic;border-radius:6px">Nenhum estudo cadastrado '+(isQuadraLab(id)?'neste laboratório':'nesta quadra')+'</div>';
@@ -13021,6 +13031,14 @@ function _doseComUnidade(study,d){
   if(d==null||!String(d).trim()) return '—';
   try{ return (typeof doseTextoDe==='function'&&doseTextoDe(study,d))||String(d); }catch(e){ return String(d); }
 }
+/* Próximo código EST-AAAA-NNNN livre, olhando todos os estudos do aparelho. */
+function _codigoEstudoSugerido(){
+  try{
+    var ano=String(todayISO()).slice(0,4), max=0, re=new RegExp('^EST-'+ano+'-(\\d+)$','i');
+    Object.keys(data||{}).forEach(function(q){ ((data[q]&&data[q].estudos)||[]).forEach(function(st){ var m=re.exec(String((st&&st.codigo)||'').trim()); if(m) max=Math.max(max,parseInt(m[1],10)); }); });
+    return 'EST-'+ano+'-'+String(max+1).padStart(4,'0');
+  }catch(e){ return ''; }
+}
 function calcConfigDoEstudo(study, qid){
   if(!study) return null;
   var p=(typeof _parseParcelaDim==='function')?_parseParcelaDim((study.protocolo||{}).tamanhoParcela):null;
@@ -16219,7 +16237,7 @@ function openStudyDetail(qid,sid,origem){
   h+='<button class="btn-sm" onclick="navStartQuadra(\''+qid+'\')" title="Navegar (GPS) até a quadra deste estudo">'+ic('pin',15)+' Ir até</button>';
   /* Finalizado: some tudo que escreve. Ler, copiar e baixar continuam valendo. */
   if(!_fin){
-    h+='<button class="btn-sm'+(study.randomizado?' active':'')+'" onclick="toggleStudyRandomizado(\''+qid+'\',\''+sid+'\')" title="Configurar a randomização do estudo">'+(study.randomizado?'Randomizado':'Ativar random.')+'</button>';
+    h+='<button class="btn-sm'+(study.randomizado?' active':'')+'" onclick="toggleStudyRandomizado(\''+qid+'\',\''+sid+'\')" title="Configurar a randomização do estudo">'+(study.randomizado?'Randomizado':'Randomizar')+'</button>';
     if(study.randomizado) h+='<button class="btn-sm" onclick="openRandomizacaoModal(\''+qid+'\',\''+sid+'\')" title="Colar ou editar a ordem de parcelas randomizadas">Ordem</button>';
     h+='<button class="btn-sm" onclick="openStudyEditV2(\''+qid+'\',\''+sid+'\')">Editar</button>';
   }
@@ -16832,6 +16850,10 @@ function openNewStudy(qid){
   curV=qid;
   _seCompNovoIdx=null; _seCompItemNovoIdx=null;
   workingStudy=newStudy();
+  /* Blocos ao acaso pede sorteio: o estudo criado à mão nascia na ordem do
+     cadastro, e quem não reparasse no interruptor instalava o campo assim.
+     Desliga-se na mesma caixa, antes de salvar. */
+  workingStudy.randomizado=true;
   /* O estudo nasce com uma fotografia do contexto da quadra. Além de deixar o
      formulário explícito, isto impede uma futura troca de cultura da quadra de
      reescrever silenciosamente o cabeçalho de um estudo antigo. */
@@ -17365,7 +17387,12 @@ function renderStudyEditModal(){
     '</div>';
 
   h+='<div class="se-field"><label>Código do estudo <span class="req">*</span></label>';
-  h+='<input type="text" id="seCodigo" value="'+esc(s.codigo)+'" placeholder="EST-2026-0847" class="se-codigo-input"></div>';
+  /* O exemplo fixo "EST-2026-0847" parecia um código já preenchido, e o
+     Continuar recusava. Agora o estudo novo vem com o próximo número livre do
+     ano, editável. */
+  var _codSug=_codigoEstudoSugerido();
+  if(!String(s.codigo||'').trim() && !(data[curV].estudos||[]).some(function(x){return x.id===s.id;}) && _codSug) s.codigo=_codSug;
+  h+='<input type="text" id="seCodigo" value="'+esc(s.codigo)+'" placeholder="'+esc(_codSug||'EST-AAAA-0001')+'" class="se-codigo-input"></div>';
 
 
   if(isQuadraLab(curV)){
@@ -17440,9 +17467,10 @@ function renderStudyEditModal(){
   /* Plantio não existe na bancada; escondido (não removido) pelo mesmo motivo do tamanho da parcela. */
   h+='<div class="se-field"'+(_labI?' style="display:none"':'')+'><label>Plantio</label><input type="date" id="sePlantio" value="'+esc(_plantioISO(s.plantio))+'"></div>';
   h+='</div>';
-  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">Em branco, a figura usa o que está na quadra'+
-     ((_q0.cultura||_q0.cultivar||_q0.plantio)?(' — hoje: '+[_q0.cultura,_q0.cultivar,(_q0.plantio?isoToBR(_plantioISO(_q0.plantio)):'')].filter(Boolean).join(' · ')):'')+
-     '. Preencha só se este estudo for diferente.</div>';
+  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">'+
+     /* Os três já chegam preenchidos com o que está na quadra; "em branco"
+        descrevia uma tela que a pessoa não via. */
+     ((_q0.cultura||_q0.cultivar||_q0.plantio)?('Vem da quadra ('+[_q0.cultura,_q0.cultivar,(_q0.plantio?isoToBR(_plantioISO(_q0.plantio)):'')].filter(Boolean).join(' · ')+'). Mude só se este estudo for diferente.'):'Vazio, a figura usa o que estiver na quadra.')+'</div>';
 
   /* §7-bis. Na bancada isto não existe: o momento do tratamento é o "Dia do
      tratamento" logo abaixo, e deixar os dois no mesmo formulário criava duas
@@ -18637,6 +18665,11 @@ function saveStudyV2(){
       'A dose escrita divergia da receita estruturada e foi refeita a partir dela — '+
       _dessinc.join(' · '), {origem:'derivada', tratamentos:_dessinc.length});
   s._ts=_agoraTS(); /* carimbo: no merge, a edição mais nova vence */
+
+  /* Configuração do drone vinda do planejamento no mapa: só vira do estudo
+     quando ele é salvo, e nunca viaja no próprio estudo. */
+  var _plDr=s._planoDrone; delete s._planoDrone;
+  if(_plDr && typeof calcDroneConfigGravar==='function') calcDroneConfigGravar(curV,s.id,_plDr);
 
   if(idx>=0)q.estudos[idx]=s;
   else q.estudos.push(s);

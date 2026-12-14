@@ -79,6 +79,15 @@
      vazão medida e faixa validada não (são conferência do dia, e a memória
      derivada não afirma conferência). Sem rascunho, nada: o perfil de outro
      estudo pode ser outra máquina. */
+  /* Grava a configuração (nunca medidas) de um estudo — usado pelo
+     planejamento no mapa ao criar o estudo. */
+  window.calcDroneConfigGravar=function(qid,sid,conf){
+    if(qid==null||sid==null||!conf) return;
+    var k=JSON.stringify([qid,sid]), o=carregar(k);
+    CONFIG.forEach(function(f){ if(conf[f]!=null&&String(conf[f]).trim()!=='') o[f]=conf[f]; });
+    try{ localStorage.setItem(RASC+k, JSON.stringify(Object.assign({},o,{_dia:hoje()}))); }catch(e){}
+    drafts[k]=o;
+  };
   window.calcDroneConfigDe=function(qid,sid){
     if(qid==null||sid==null) return {};
     var o=carregar(JSON.stringify([qid,sid])), r={};

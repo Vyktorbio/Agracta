@@ -62,7 +62,7 @@ const host=d.createElement('div');host.innerHTML=P.evaluation(st,[],[]);assert.e
 // O painel compacto não se perde nos redesenhos e o enquadramento usa a área real.
 let fitted=null;w._croquiEdit={qid:'Q',sid:'S',pos:st.croqui};w._estudoDe=()=>st;
 let size={x:390,y:800};w._map={getSize:()=>size,getContainer:()=>({getBoundingClientRect:()=>({left:0,top:0,right:size.x,bottom:size.y})}),fitBounds:(bounds,options)=>{fitted=options;},panTo(){}};
-w.LF={latLngBounds:p=>p};['croquiEnquadrar','croquiToggleAjustes'].forEach(name=>w.eval(fn(name)));
+w.LF={latLngBounds:p=>p};['_croquiEstudoEd','croquiEnquadrar','croquiToggleAjustes'].forEach(name=>w.eval(fn(name)));
 const panel=d.createElement('div');panel.id='croquiPanel';panel.className='croqui-panel pc-position croqui-compacto';panel.innerHTML='<button class="croqui-toggle" aria-expanded="false">Ajustes</button>';d.body.append(panel);
 panel.getBoundingClientRect=()=>({left:8,right:382,top:panel.classList.contains('croqui-compacto')?580:340,bottom:710,height:panel.classList.contains('croqui-compacto')?130:370});
 w.croquiEnquadrar();assert.equal(fitted.paddingBottomRight[1],240);
