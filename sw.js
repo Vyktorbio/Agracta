@@ -45,7 +45,7 @@ var ASSETS = [
   './fontes/plex.css?v=1', './fontes/IBMPlexSans.woff2', './fontes/IBMPlexSansCondensed-400.woff2', './fontes/IBMPlexSansCondensed-500.woff2', './fontes/IBMPlexSansCondensed-600.woff2',
   './fontes/IBMPlexSerif-400.woff2', './fontes/IBMPlexSerif-400i.woff2', './fontes/IBMPlexMono-400.woff2', './fontes/IBMPlexMono-500.woff2',
   /* Análise probit da bancada (botão Probit na ficha do laboratório) */
-  './probit.html', './probit.js?v=3', './probit.css?v=5', './vendor/probit-core.js?v=2',
+  './probit.html', './probit.js?v=3', './probit.css?v=6', './vendor/probit-core.js?v=2',
   /* Shell do BioEstat embutido (estatística). Pyodide pesado fica em cache próprio (runtime, 1º uso). */
   './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-31', './estatistica/styles.css?v=bioensaio-auditoria-31',
   './estatistica/exemplos.js?v=bioensaio-auditoria-24', './estatistica/motor-worker.js?v=bioensaio-auditoria-24',
