@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 3: SOLO E NUTRICAO EM ARQUIVO PROPRIO (482)     14/12/2026
+
+O QUE MUDOU
+- Solo e nutricao saem do app.js para modulos/solo.js (cerca de 1.200 linhas), sem mudar o corpo de nenhuma funcao: classe de solo da quadra pela Embrapa (SiBCS), propriedades estimadas, solo observado, analise de solo, calagem, recomendacao (ponte para vendor/nutricao-core.js) e a camada de solo no mapa com recorte e legenda.
+- A unica linha do solo que dependia do app.js ao carregar (SOLO_PROXY copia NDVI_PROXY) ficou no app.js, logo depois de NDVI_PROXY. O aviso de falta de rede (_msgRede), que o app todo usa, tambem ficou no app.js.
+- O arquivo carrega depois dos dados de base e antes do app.js, e entra na lista do modo offline (sw.js). Nada muda na tela.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 482.
+
+VERIFICADO
+- tests/test_modulos.js: modulos/solo.js carrega sozinho, sem nada do app.js; as funcoes principais do solo existem; o recorte comeca desligado; SOLO_PROXY continua depois de NDVI_PROXY.
+- test_solo, test_nutricao_core, test_janela_ambiental, test_ficha_parcela e test_proxy_fetch passam lendo o solo no arquivo novo.
+- conferir.sh --pull-request com o motor estatistico: PODE SUBIR.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 2: DADOS DE BASE EM ARQUIVO PROPRIO (481)     14/12/2026
 
 O QUE MUDOU
