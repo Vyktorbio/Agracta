@@ -639,6 +639,9 @@ html:not(.light) .top-bar{
      local não cobre mais o último item da lista. */
   .today-overlay{bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
   body:has(#cloudBadge[style*="display: block"]) #todayPnl{padding-bottom:150px!important}
+  /* Parando em cima da barra, sobra uma faixa do mapa ao lado dela, e o
+     "© Google" do mapa aparecia no meio da agenda. */
+  body:has(.today-overlay.open) .leaflet-control-attribution{visibility:hidden}
 }
 
 /* ==========================================================================

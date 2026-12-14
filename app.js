@@ -9477,7 +9477,15 @@ function bancadaGradeHtml(st,b,opts){
 function _tratDoseCurta(st,tid){
   var t=((st&&st.tratamentos)||[]).find(function(x){ return x&&x.id===tid; });
   if(!t||t.testemunha||!String(t.dose||'').trim()) return '';
-  try{ return doseTextoDe(st,t.dose)||String(t.dose); }catch(e){ return String(t.dose); }
+  var dt=function(x){ try{ return doseTextoDe(st,x.dose)||String(x.dose); }catch(e){ return String(x.dose); } };
+  var d=dt(t);
+  /* A mesma dose em outro produto (Metaldeído 10 kg/ha e Fosfato férrico
+     10 kg/ha): só a dose deixava os dois potes iguais. Aí o produto entra. */
+  var outro=((st&&st.tratamentos)||[]).some(function(x){ return x&&x!==t&&!x.testemunha&&String(x.dose||'').trim()&&dt(x)===d&&String(x.produto||'').trim()!==String(t.produto||'').trim(); });
+  if(!outro||!String(t.produto||'').trim()) return d;
+  /* No pote cabem ~14 letras: o nome do produto vem primeiro (é ele que
+     separa os dois), na forma curta. */
+  return String(t.produto).trim().split(/\s+/)[0]+' '+d;
 }
 function _bancadaRotuloRotacao(b){
   return b.rotacao?('Rotação '+b.rotacao.n+(b.rotacao.rot.data?' · '+(isoToBR(b.rotacao.rot.data)||b.rotacao.rot.data):'')):'Posição inicial';
@@ -21494,7 +21502,10 @@ function studyChartsHtml(study,qid){
         /* Mesmo produto em vários tratamentos (curva de doses): a dose é a única
            diferença, e é ela que vai no rótulo. */
         var _mesmoProd=ts.filter(function(x){ return x&&x.produto&&x.produto===t.produto; }).length>1, _dc=_mesmoProd?_tratDoseCurta(study,t.id):'';
-        bars.push({label:t.id, nome:(_dc||t.produto||''), cor:_chartPal(ti), val:_avEficacia(study,lastAv,v,t.id,tm,mv,_metR)}); });
+        /* Drone e costal no mesmo estudo: "T2 · 0,5 L/ha" e "T3 · 0,5 L/ha"
+           não diziam qual é qual. O método entra no rótulo. */
+        var _mt=''; try{ if(studyMetodosVariam(study,qid)) _mt=APLIC_METODOS_CURTO[tratMetodo(study,qid,t)]||''; }catch(e){}
+        bars.push({label:t.id, nome:[(_dc||t.produto||''),_mt].filter(Boolean).join(' · '), cor:_chartPal(ti), val:_avEficacia(study,lastAv,v,t.id,tm,mv,_metR)}); });
       /* Do melhor para o pior. É a leitura que o bioensaio pede primeiro, e a
          ordem de cadastro não a responde. Sem valor vai para o fim. */
       /* "Diferença sobre a testemunha" com menor = melhor: o melhor é o mais negativo. */

@@ -162,6 +162,9 @@
       var r=receitaDe(t);
       if(r===null || !r.length) return;
       var ass=r.map(function(c){ return c.chave+'|'+(c.valor==null?'':c.valor)+'|'+norm(c.unidade); }).sort().join(' + ');
+      /* Mesma receita por outro método (drone x costal) ou outro volume de
+         calda é outro tratamento: é o que o ensaio compara. */
+      ass+=' @'+norm((t.aplicacao&&t.aplicacao.metodo)||'')+' @'+norm(String(t.volume==null?'':t.volume));
       (porAssinatura[ass]=porAssinatura[ass]||[]).push(t.id);
     });
     Object.keys(porAssinatura).forEach(function(a){
