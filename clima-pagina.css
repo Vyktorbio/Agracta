@@ -109,3 +109,9 @@ html:not(.light) .cp-selo.ruim{background:#e4695c26;color:#f3a79e}
 /* Resultados centra o ✕ na linha do título acima de 600 px; aqui o topo tem o
    local embaixo, então o ✕ desce o mesmo tanto para ficar na mesma altura. */
 @media(min-width:601px){.cp-head .cp-x{margin-top:2px!important}}
+/* Exportar cada gráfico (PNG, PowerPoint, PDF), como nos gráficos do estudo. */
+.cp-exportar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.cp-exportar .con-btn{min-height:40px;font-size:.8125rem;padding:8px 12px}
+.cp-exportar [role="status"]{width:100%;font-size:.8125rem;color:var(--text-2,#555860)}
+.cp-exportar [role="status"]:empty{display:none}
+@media print{.cp-exportar{display:none}}

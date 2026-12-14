@@ -323,6 +323,8 @@ function partesFotos(images,n,meta){
   });
   return files;
 }
-const api={layout:layoutFotos,arranjo,caption,parts:partesFotos,zip:zipar,build:(images,n,meta)=>zipar(partesFotos(images,n,meta))};
+/* grafico: um slide 16:9 com título, a figura e o rodapé (gráficos do clima e do estudo). */
+const api={layout:layoutFotos,arranjo,caption,parts:partesFotos,zip:zipar,build:(images,n,meta)=>zipar(partesFotos(images,n,meta)),
+  grafico:(png,largura,altura,meta)=>zipar(partesPptx(png,largura,altura,meta||{}))};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.FotosPptx=api;
 })(typeof window==='object'?window:this);

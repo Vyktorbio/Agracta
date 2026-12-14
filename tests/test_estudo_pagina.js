@@ -22,7 +22,11 @@ const openedCharts=[];w.openPranchaEstudo=(...args)=>openedCharts.push(args);
 const overlay=d.createElement('div');overlay.id='prOvl';d.body.prepend(overlay);
 q('[data-ep-action="charts"]').click();assert.deepEqual(openedCharts[0],['Q1','S1','Severidade']);assert.equal(overlay.style.zIndex,'4001');assert(q('.ep-page'));assert.equal(JSON.stringify(w.data),before);
 // Cada imagem possui download próprio, sem chamar a prancha estatística.
-assert.equal(qa('[data-ep-action="figure"][data-ep-format="png"]').length,3);
+// Barras, evolução, ranking e o clima do período (campo): cada um com PNG, SVG, PowerPoint e PDF.
+assert.equal(qa('[data-ep-action="figure"][data-ep-format="png"]').length,4);
+assert.equal(qa('[data-ep-action="figure"][data-ep-format="pptx"]').length,4);
+assert.equal(qa('[data-ep-action="figure"][data-ep-format="pdf"]').length,4);
+assert(q('.ep-clima [data-ep="climaSerie"]'),'campo: cartão Clima e avaliações com a série da correlação');
 const figures=[];w.AgractaFiguras={baixar:async(card,meta,format)=>figures.push({card,meta,format})};
 q('[data-ep-kind="ranking"][data-ep-format="png"]').click();
 await new Promise(r=>setTimeout(r,0));
