@@ -330,7 +330,7 @@ function analisar(cfg) {
 
   return {
     tratamentos, blocos, tempos, testemunha,
-    semEficacia: semEficacia ? "testemunha sem doença (AACPD zero): eficácia de Abbott não se calcula" : null,
+    semEficacia: semEficacia ? "AACPD da testemunha igual a zero. Não é possível calcular a eficácia de Abbott." : null,
     aacpdParcela: AACPD, mediaAACPD: mAACPD, mediaSeveridade: mSeveridade,
     eficacia, anova, dms, letras,
     q: qTukey(anova.k, anova.glErro),

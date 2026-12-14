@@ -41,7 +41,7 @@ var ASSETS = [
   './acesso-horario.js?v=9', './vendor/papeis-core.js?v=2', './papeis-app.js?v=6', './ui-campo.js?v=36', './voltar.js?v=4', './alvos-catalogo.js?v=2',
   './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=33', './p2p-sync.js?v=5',
   /* Núcleo estatístico auditado + as pranchas de figura do relatório */
-  './estatistica.js?v=4', './croqui.html', './prancha.html',
+  './estatistica.js?v=5', './croqui.html', './prancha.html',
   './fontes/plex.css?v=1', './fontes/IBMPlexSans.woff2', './fontes/IBMPlexSansCondensed-400.woff2', './fontes/IBMPlexSansCondensed-500.woff2', './fontes/IBMPlexSansCondensed-600.woff2',
   './fontes/IBMPlexSerif-400.woff2', './fontes/IBMPlexSerif-400i.woff2', './fontes/IBMPlexMono-400.woff2', './fontes/IBMPlexMono-500.woff2',
   /* Análise probit da bancada (botão Probit na ficha do laboratório) */

@@ -62,7 +62,7 @@ ok(/dic: DIC,/.test(pr), 'a análise da AACPD roda em DIC');
 ok(/DIC \? null : \[d\.blocos/.test(pr) && /\]\.filter\(Boolean\);/.test(pr), 'quadro de ANOVA sem linha de Blocos');
 ok(/inteiramente casualizado, \$\{NB\} repetições/.test(pr), 'rodapé estatístico diz inteiramente casualizado');
 ok(/Inteiramente casualizado · \$\{AN\.k\} tratamentos/.test(pr), 'folha estatística diz inteiramente casualizado');
-ok(/estatistica\.js\?v=4/.test(pr) && /estatistica\.js\?v=4/.test(fs.readFileSync('sw.js', 'utf8')), 'estatistica.js com versão nova');
+{ const vE=(pr.match(/estatistica\.js\?v=(\d+)/)||[])[1]; ok(+vE>=4 && fs.readFileSync('sw.js', 'utf8').includes('estatistica.js?v='+vE), 'estatistica.js com versão nova (a mesma na prancha e no sw.js)'); }
 
 console.log('\n3. Tratamentos distinguíveis');
 ok(/doseTxt:\(_met\?\(\(_dTxt\?_dTxt\+' · ':''\)\+_met\):_dTxt\)/.test(app), 'método junto da dose quando varia');
