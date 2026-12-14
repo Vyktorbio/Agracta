@@ -1,3 +1,14 @@
+AGRACTA — ESTATISTICA E PROBIT COM O VISUAL DO AGRACTA (471)     14/12/2026
+
+O QUE MUDOU
+- Estatistica (antigo BioEnsaio): cinza e verde do app, nome Agracta com o subtitulo Estatistica, a aba Matriz passa a se chamar Agracta, icone do Agracta e sem fontes baixadas. O formato interno do pacote de auditoria nao mudou.
+- Probit e logit: mesmas cores, cantos e botoes do app, com o nome Agracta no cabecalho. As cores das curvas continuam iguais.
+- A moldura que abre essas telas dentro do app ainda usa as cores antigas (fica para uma proxima versao).
+- Versao 471 (sobe o cache para os aparelhos buscarem as telas novas, que entraram nos PRs 288 e 289).
+
+VERIFICADO
+- conferir.sh --pull-request.
+
 AGRACTA — AVALIACAO INTERROMPIDA ENTRA NA TRILHA (469)     14/12/2026
 
 O QUE MUDOU
