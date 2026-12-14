@@ -94,7 +94,11 @@ async function menuAndLayers(){
       properties:{datetime:'2026-10-06T10:30:00Z',confidence:'high',frpMW:5}}],meta:{count:1,source:'NASA FIRMS',fetchedAt:'2026-10-06T12:00:00Z',latestSourceDetection:'2026-10-06T10:30:00Z'}});
     assert.equal(layers.length,2,'FIRMS sobre SMAP');assert.ok(layers.find(l=>l.kind==='firms').points[0].popup.includes('10:30 UTC'));
     w.ndviLoadDates=()=>{};w.ndviLoadImage=()=>{};
+    let mp=w.document.getElementById('mascaraPanel');
+    if(!mp){mp=w.document.createElement('div');mp.id='mascaraPanel';w.document.body.appendChild(mp);}
+    mp.style.display='block';
     w.toggleNdvi(true);
+    assert.equal(mp.style.display,'none','Abrir os índices esconde o painel da máscara, que fica no mesmo canto');
     assert.equal(w.agSateliteAtivo('smap'),false,'Sentinel desliga SMAP');
     assert.equal(w.agSateliteAtivo('firms'),true,'Sentinel preserva FIRMS');
     assert.equal(layers.length,1);w.agSincronizarGaveta();

@@ -520,6 +520,9 @@
       try{ toggleScoutingMode(false); }catch(e){}
     }
     var cp = $('climaPanel'); if(cp) cp.style.display = 'none';
+    /* O painel da máscara mora no mesmo canto da tela: abrir os índices o esconde,
+       como abrir a máscara esconde os índices. */
+    var mp = $('mascaraPanel'); if(mp) mp.style.display = 'none';
 
     if(!window.ndviIndex){
       var salvo = null;

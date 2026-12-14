@@ -93,7 +93,9 @@ function montar(tokens){
   });
   ck(soltas.length===0,'fetch direto ao proxy só em /health'+(soltas.length?(' — soltas: '+soltas.join(', ')):''));
   var comLogin=(app.match(/proxyFetch\(\s*(NDVI_PROXY|CLIMA_PROXY|SOLO_PROXY)\s*\+/g)||[]).length;
-  ck(comLogin>=15,'as rotas de NDVI, clima e solo passam por proxyFetch ('+comLogin+')');
+  /* Eram 15 até a 477; a lista de datas do NDVI antiga do app.js (sobrescrita pelo
+     ui-campo.js, conferido logo abaixo) saiu na 478. */
+  ck(comLogin>=14,'as rotas de NDVI, clima e solo passam por proxyFetch ('+comLogin+')');
   ['/clima/pos?mac=','/clima/janela?mac='].forEach(function(rota){
     var i=app.indexOf("var url=NDVI_PROXY+'"+rota), j=app.indexOf('(url)',i);
     ck(i>0 && app.slice(j-10,j)==='proxyFetch','URL montada em variável também leva o login: '+rota);

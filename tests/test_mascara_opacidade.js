@@ -168,7 +168,11 @@ assert.match(PAINEL,/aria-label="Opacidade da máscara das quadras"/,'o controle
 assert.match(PAINEL,/mascaraSetOpacPct\(50\)/,'e há como voltar ao padrão sem adivinhar o número');
 assert.match(PAINEL,/ndviPanel[\s\S]{0,80}display='none'/,
   'abrir este painel esconde o de índices: os dois moram no mesmo canto da tela');
-assert.match(fatia('function toggleNdvi(){'),/mascaraPanel/,'e o de índices esconde este, na volta');
+/* O toggleNdvi que vale é o do ui-campo.js (o antigo do app.js era sobrescrito e saiu). */
+const UICAMPO=fs.readFileSync('ui-campo.js','utf8');
+const TOGGLE_NDVI=UICAMPO.slice(UICAMPO.indexOf('window.toggleNdvi = function'),UICAMPO.indexOf('window.ndviClear = function'));
+assert.ok(TOGGLE_NDVI.length>50,'achei o toggleNdvi do ui-campo.js');
+assert.match(TOGGLE_NDVI,/mascaraPanel/,'e o de índices esconde este, na volta');
 assert.match(fatia('function toggleClima(){'),/mascaraPanel/,'o clima também');
 
 /* A amostra da legenda leva o alfa no FUNDO, não na opacidade do elemento:

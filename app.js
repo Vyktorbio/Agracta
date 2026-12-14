@@ -474,7 +474,7 @@ function todayISO(){var p=_agDateParts(Date.now());return p?(p.year+'-'+p.month+
 function normStr(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
 
 /* ============ STATE ============ */
-var data={},agO=false,curV=null,curE=null,curS=null,curSid=null;
+var data={},agO=false,curV=null,curE=null,curSid=null;
 var RZLIB_KEY="iracema-randomizacoes-v1", RZLIB=[];
 /* Lápides da biblioteca de randomizações: excluir num aparelho valia só até o
    próximo sync — a cópia da nuvem trazia o item de volta. */
@@ -985,13 +985,6 @@ function toggleHaRef(){
   _haHandles=[mv,rot];
   if(b)b.classList.add('on');
 }
-function addHaControl(){
-  if(!_map || _map.__haCtl) return; _map.__haCtl=true;
-  haCss();
-  var C=LF.control({position:'bottomleft'});
-  C.onAdd=function(){ var d=LF.DomUtil.create('div','ha-ctl'); d.innerHTML='<button id="haRefBtn" title="Mostrar um quadrado de 1 hectare (100\u00d7100 m) no centro do mapa">1 ha</button>'; LF.DomEvent.disableClickPropagation(d); d.querySelector('button').onclick=toggleHaRef; return d; };
-  C.addTo(_map);
-}
 /* ---- Medição de área: desenho manual ou contorno andando com GPS ---- */
 var _measure={open:false,mode:null,pts:[],layer:null,shapeLayer:null,handleLayer:null,gpsWatch:null,lastGps:null,lastTouchTs:0,touchBound:false,panelHot:false,touchStart:null,touchMoved:false,draggingPoint:false};
 function measureCss(){ if(document.getElementById('measureCss'))return; var s=document.createElement('style'); s.id='measureCss';
@@ -1439,7 +1432,6 @@ function quadraLabTipo(id){
 function labTipoCor(t){ return '#21a86b'; }
 var LAB_MISTO='Entomologia+Fitopatologia', LAB_COMBINAVEIS=['Entomologia','Fitopatologia'];
 function quadraLabTipos(id){ return isQuadraLab(id)?LAB_COMBINAVEIS.slice():[]; }
-function quadraLabMisto(id){ return isQuadraLab(id); }
 function quadraLabRotulo(id){ return isQuadraLab(id)?'Laboratório':''; }
 /* Área interna de um estudo: o tipo de estudo manda; "Folha destacada" e "Outro"
    existem nas duas, aí vale a área gravada no estudo (labArea). */
@@ -1452,7 +1444,6 @@ function estudoLabTipo(qid, st){
 function quadraLabCorTipo(id){ return ''; }
 var LAB_ICONES={};
 function labTipoIcone(t){ return 'ciliado'; }
-function labTipoNome(t){ return 'Laboratório'; }
 function quadraPonto(id){
   var d=(typeof data!=='undefined'&&data[id])||{};
   if(d.ponto&&d.ponto.length===2&&isFinite(d.ponto[0])&&isFinite(d.ponto[1])) return [Number(d.ponto[0]),Number(d.ponto[1])];
@@ -2176,17 +2167,6 @@ function forcarAtualizacao(){
   if(!confirm('Procurar uma atualização?\n\nSalve qualquer edição em andamento. O app oferecerá a nova versão quando estiver pronta.')) return;
   if(typeof window.agractaSolicitarAtualizacao==='function'){ window.agractaSolicitarAtualizacao(); return; }
   location.reload();
-}
-/* Tela cheia: esconde o "casco" e mostra só o mapa */
-function toggleFullscreenMap(){
-  if(typeof closeMainMenu==='function') closeMainMenu();
-  var on=document.body.classList.toggle('map-full');
-  var ex=document.getElementById('fullExit');
-  if(on){
-    if(!ex){ ex=document.createElement('button'); ex.id='fullExit'; ex.className='full-exit'; ex.innerHTML=ic('maximize',14)+' Sair'; ex.onclick=toggleFullscreenMap; document.body.appendChild(ex); }
-    ex.style.display='block';
-  } else if(ex){ ex.style.display='none'; }
-  setTimeout(function(){ try{ if(_map) _map.invalidateSize(); }catch(e){} }, 160);
 }
 function isAdmin(){
   /* Só a conta logada decide. Configuração sincronizada não concede o papel. */
@@ -4568,7 +4548,6 @@ function render(){
 }
 
 /* ============ LEGEND: removida da UI. Os nomes ficam porque ainda são chamados ao desenhar o mapa. ============ */
-function toggleLegend(){}
 function renderLeg(){}
 
 /* ============ AGENDA ============ */
@@ -5065,16 +5044,7 @@ function renderNdviRank(){
   el.innerHTML='<div class="ndvi-rank-title">RANKING '+(ndviIndex||'')+' &middot; '+(ndviDate||'')+'</div>'+
     arr.map(function(o){ return '<div class="ndvi-rank-row" onclick="if(typeof showD===\'function\')showD(\''+o.id+'\')"><span>'+esc(quadraNome(o.id))+'</span><b>'+o.v.toFixed(2)+'</b></div>'; }).join('');
 }
-function quadrasMultiPolygon(){
-  ensureQGEO(); var polys=[];
-  quadrasAtivas().forEach(function(id){
-    var pts=QGEO[id]; if(!pts||pts.length<3) return;
-    var ring=pts.map(function(p){return [p[1],p[0]];}); ring.push(ring[0]); polys.push([ring]);
-  });
-  return { type:"MultiPolygon", coordinates: polys };
-}
 function ndviSetClip(v){ ndviClip=!!v; ndviLoadImage(); }
-function ndviRefresh(){ _ndviAutoLatest=true;ndviLoadDates(); }
 /* Ao mover/zoom o mapa com um índice ativo, recarrega a camada para a nova área (debounce) */
 function ndviOnMove(){ var p=document.getElementById('ndviPanel'); if(!(p && p.style.display==='block' && ndviIndex && ndviDate)) return; clearTimeout(_ndviMoveT); _ndviMoveT=setTimeout(function(){ ndviLoadImage(); }, 700); }
 function stationBBox(){
@@ -6078,7 +6048,6 @@ function toggleClima(){
   _climaCss(); buildClimaPanel(); climaModeInit();
 }
 function climaModeInit(){ climaInit(); }
-function climaSetMode(){ buildClimaPanel(); climaInit(); }
 function buildClimaPanel(){
   var p=document.getElementById('climaPanel');
   if(!p){ p=document.createElement('div'); p.id='climaPanel'; p.className='ndvi-panel'; document.body.appendChild(p); }
@@ -6141,9 +6110,6 @@ function _climaMapCoord(){
   return _climaLocalCoord();
 }
 function _climaMapKey(ll){return ll?((+ll[0]).toFixed(3)+'|'+(+ll[1]).toFixed(3)):'sem-coord';}
-function climaGps(){
-  try{locateMe();}catch(e){climaSay('Não foi possível abrir o GPS.','err');}
-}
 function climaLocalLoad(ll,fromGps){
   if(_climaTimer){ clearInterval(_climaTimer); _climaTimer=null; }
   var seq=++_climaPanelSeq;
@@ -6447,76 +6413,7 @@ function climaRender(d){
   h+='<div class="clima-foot">'+(st?('Estação Ecowitt · '+esc(st.name)+' · '):'')+(ts?('atualizado '+_agFormatDateTime(ts,{hour:'2-digit',minute:'2-digit'})):'')+' · auto 5 min '+ic('refresh',11)+'</div>';
   b.innerHTML=h;
 }
-function toggleNdvi(){
-  var p=document.getElementById('ndviPanel');
-  if(p && p.style.display==='block'){ p.style.display='none'; return; }
-  var cp=document.getElementById('climaPanel'); if(cp) cp.style.display='none';
-  var mp=document.getElementById('mascaraPanel'); if(mp) mp.style.display='none';
-  if(typeof scoutingModeActive!=='undefined'&&scoutingModeActive) toggleScoutingMode(false);
-  if(!_map) initMap();
-  ensureQGEO(); /* não bloqueia: o NDVI também funciona fora das quadras */
-  if(_map && !_map.__ndviMove){ _map.__ndviMove=true; _map.on('moveend', ndviOnMove); }
-  /* Uso normal: abrir já significa "mostre o NDVI mais recente". A lista de
-     datas permanece para voltar no histórico depois que a imagem atual abriu. */
-  if(!ndviIndex)ndviIndex='NDVI';
-  _ndviAutoLatest=true;
-  buildNdviPanel(); ndviCheckProxy();
-}
-function buildNdviPanel(){
-  var p=document.getElementById('ndviPanel');
-  if(!p){ p=document.createElement('div'); p.id='ndviPanel'; p.className='ndvi-panel'; document.body.appendChild(p); }
-  function btn(ix,label){ return '<button class="ndvi-ix'+(ndviIndex===ix?' on':'')+'" onclick="ndviSetIndex(\''+ix+'\')">'+(label||ix)+'</button>'; }
-  p.innerHTML='<div class="gr-head"><div class="gr-title">'+ic('sat',14)+' ÍNDICES (Sentinel-2)</div><button class="gr-x" onclick="toggleNdvi()" aria-label="Fechar" title="Fechar">×</button></div>'+
-    '<div class="ndvi-ixrow">'+btn('NDVI')+btn('NDRE')+btn('GNDVI')+btn('NDMI')+'</div>'+
-    '<button class="ndvi-zona-btn'+(ndviZonas?' on':'')+'" onclick="ndviToggleZonas()">'+ic('sat',13)+' '+(ndviZonas?'Zonamento ligado (quadras coloridas)':'Colorir quadras por valor (zonamento)')+'</button>'+
-    '<label class="gr-ctl"><span>Data</span><input type="date" id="ndviDateInput" max="'+todayISO()+'"'+(ndviDate?' value="'+ndviDate+'"':'')+' onchange="ndviSetDate(this.value)"></label>'+
-    '<label class="gr-ctl"><span>Sugestões</span><select id="ndviDateSel" onchange="ndviSetDate(this.value)"><option value="">datas com imagem…</option></select></label>'+
-    '<label class="gr-ctl"><span>Opacidade</span><input type="range" min="0.2" max="1" step="0.05" value="'+ndviOpacity+'" oninput="ndviSetOpacity(this.value)"></label>'+
-    '<label class="gr-ctl" style="cursor:pointer"><span>Apenas quadras</span><input type="checkbox" '+(ndviClip?'checked':'')+' onchange="ndviSetClip(this.checked)" style="flex:none;width:auto"></label>'+
-    '<div class="ndvi-legend"><span>baixo</span><i class="ndvi-bar"></i><span>alto</span></div>'+
-    '<div class="ndvi-ticks"><span>-0.2</span><span>0.2</span><span>0.5</span><span>0.8</span></div>'+
-    '<div class="gr-btns" style="margin:6px 0 2px"><button class="ndvi-ix'+(ndviProbe?' on':'')+'" style="flex:1" onclick="ndviToggleProbe()">'+ic('search',14)+' '+(ndviProbe?'Consultando — toque no mapa':'Consultar ponto')+'</button></div>'+
-    '<div id="ndviStatus" class="ndvi-status"></div>'+
-    '<div id="ndviRank" class="ndvi-rank"></div>'+
-    '<button class="ndvi-clear-btn" onclick="ndviClear()">'+ic('refresh',14)+' Remover NDVI do mapa</button>';
-  p.style.display='block';
-}
-function ndviCheckProxy(){
-  ndviStatus('Conectando ao proxy…');
-  fetch(NDVI_PROXY+'/health').then(function(r){return r.json();}).then(function(h){
-    if(!h.hasCreds){ ndviStatus('Proxy ligado, mas falta a credencial (crie ndvi-credenciais.json).','err'); return; }
-    ndviLoadDates();
-  }).catch(function(){ ndviStatus('Proxy desligado. No Terminal: python3 ndvi-proxy.py','err'); });
-}
-function ndviLoadDates(){
-  var seq=++_ndviDatesSeq;
-  var bb=ndviBBox(), to=todayISO();
-  var dt=new Date(); dt.setMonth(dt.getMonth()-6);
-  var from=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
-  ndviStatus('Buscando datas disponíveis…');
-  proxyFetch(NDVI_PROXY+'/dates?bbox='+bb.join(',')+'&from='+from+'&to='+to).then(function(r){return r.json();}).then(function(arr){
-    if(seq!==_ndviDatesSeq)return;
-    if(arr.error || !arr.length){ ndviStatus('Lista de datas indisponível — digite uma data no campo acima.'); return; }
-    arr=arr.slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));});
-    var sel=document.getElementById('ndviDateSel'); if(!sel)return;
-    sel.innerHTML='<option value="">datas com imagem…</option>'+arr.map(function(d){
-      return '<option value="'+d.date+'"'+(d.date===ndviDate?' selected':'')+'>'+d.date+(d.cloud!=null?'  ('+Math.round(d.cloud)+'% nuvem)':'')+'</option>'; }).join('');
-    var latest=arr[0]&&arr[0].date;
-    if(latest&&(_ndviAutoLatest||!ndviDate)){
-      _ndviAutoLatest=false;ndviDate=latest;
-      var inp=document.getElementById('ndviDateInput');if(inp)inp.value=latest;
-      sel.value=latest;
-      ndviStatus('Abrindo o '+(ndviIndex||'NDVI')+' mais recente · '+latest+'…');
-      ndviLoadImage();
-      return;
-    }
-    ndviStatus(arr.length+' datas disponíveis · atual '+(ndviDate||latest),'ok');
-  }).catch(function(){ if(seq===_ndviDatesSeq)ndviStatus('Lista de datas indisponível — digite uma data no campo acima.'); });
-}
-function ndviSetIndex(ix){ ndviIndex=ix; buildNdviPanel(); ndviCheckProxy(); ndviLoadImage(); }
-function ndviSetDate(d){ _ndviAutoLatest=false;ndviDate=d||null; var inp=document.getElementById('ndviDateInput'); if(inp&&d) inp.value=d; ndviLoadImage(); }
 function ndviSetOpacity(v){ ndviOpacity=parseFloat(v); if(ndviOverlay) ndviOverlay.setOpacity(ndviOpacity); }
-function ndviClear(){ ndviIndex=null; ndviMeans=null; if(ndviOverlay){ _map.removeLayer(ndviOverlay); ndviOverlay=null; } buildNdviPanel(); ndviCheckProxy(); render(); }
 var _ndviObjURL=null;
 function ndviLoadImage(){
   if(!ndviIndex || !ndviDate) return;
@@ -7981,7 +7878,6 @@ function getCulturas(d){
   return [];
 }
 var _ecRows=[];
-function _ecOpts(sel){ var o='<option value="">\u2014 selecionar \u2014</option>'; for(var i=0;i<CL.length;i++){ o+='<option value="'+esc(CL[i])+'"'+(sel===CL[i]||(sel&&String(sel).toLowerCase()===CL[i].toLowerCase())?' selected':'')+'>'+esc(CL[i])+'</option>'; } return o; }
 function ecReadRows(){
   var rows=document.querySelectorAll('#ecRows .e-cult-row');
   _ecRows=[].map.call(rows,function(r){ return {
@@ -9094,11 +8990,6 @@ function _modeloRandomizacao(s,ids,reps){
   });
   if(!ok||!_randomizacaoValida(ordem,ids.length,reps))return null;
   return {key:_studyProtocolKey(s),ordem:ordem,geradaEm:todayISO(),modelo:'planilha',nome:'T'+ids.length,reps:'A-'+_repLetter(reps)};
-}
-function _studyRandomModeloInfo(st){
-  st=normalizeStudy(st||{});
-  var n=(st.tratamentos||[]).length, reps=Math.max(1,parseInt(st.numRepeticoes)||1);
-  return {n:n,reps:reps,ok:!!RANDOMIZACAO_MODELOS[n]&&reps<=4,nome:'T'+n,repsNome:'A-'+_repLetter(Math.min(reps,4))};
 }
 function _hashSeed(str){
   var h=2166136261>>>0;
@@ -10315,7 +10206,7 @@ function openCalcLab(qid,sid){
   _labRenderShell();
 }
 function closeCalcLab(){ var ov=document.getElementById('calcLabOvl'); if(ov) ov.style.display='none'; }
-function _labPick(v){ var p=String(v||'').split('|'); if(p.length===2){ _labSel={qid:p[0],sid:p[1]}; _labRenderShell(); } }
+function _labEscolherEstudo(v){ var p=String(v||'').split('|'); if(p.length===2){ _labSel={qid:p[0],sid:p[1]}; _labRenderShell(); } }
 function _labSetTab(t){ _labTab=t; _labRenderShell(); }
 
 /* Padrões do cadastro do estudo (seção "Preparo no laboratório") */
@@ -10347,7 +10238,7 @@ function _labRenderShell(){
   var all=_labStudies(), d=_labDefs(), s=_labStudy();
   var selHtml='';
   if(all.length>1){
-    selHtml='<div class="calc-f full"><span class="calc-lab">Estudo</span><select id="labStudy" class="calc-sel" onchange="_labPick(this.value)">'+
+    selHtml='<div class="calc-f full"><span class="calc-lab">Estudo</span><select id="labStudy" class="calc-sel" onchange="_labEscolherEstudo(this.value)">'+
       all.map(function(o){ return '<option value="'+esc(o.qid+'|'+o.sid)+'"'+((_labSel&&_labSel.qid===o.qid&&_labSel.sid===o.sid)?' selected':'')+'>'+esc(o.label)+'</option>'; }).join('')+'</select></div>';
   }
   /* A receita do ensaio é UMA, e quem decide qual é o cadastro do estudo (dose de
@@ -11522,9 +11413,6 @@ function bioensaioMetodo(study, qid){
      para um fungo. Lá só a placa in vitro tem protocolo próprio. */
   try{ if(m==='potter' && lab && estudoLabTipo(qid,study)==='Fitopatologia') m=''; }catch(e){}
   return m;
-}
-function bioensaioProt(study, qid){
-  var m=bioensaioMetodo(study,qid); return m?BioensaioCore.protocolo(study,m):null;
 }
 function _bioBR(x,c){ return (x==null||!isFinite(x))?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:(c==null?1:c)}); }
 
@@ -19216,7 +19104,6 @@ var APL_CEU=[['limpo','Céu limpo'],['poucas','Poucas nuvens'],['parcial','Parci
 var APL_FONTE_ROT={estacao:'estação',modelo:'modelo meteorológico',manual:'medição manual',anterior:'da aplicação anterior',protocolo:'do protocolo'};
 function _aplGrausDir(g){ g=parseFloat(g); if(!isFinite(g)) return ''; return APL_DIRS[Math.round((((g%360)+360)%360)/45)%8]; }
 function _aplFonteClima(cl){ return (cl&&String(cl.fonte||'').indexOf('estacao')===0)?'estacao':'modelo'; }
-function _aplCondRotulo(k){ for(var i=0;i<APL_COND_CAMPOS.length;i++) if(APL_COND_CAMPOS[i][0]===k) return APL_COND_CAMPOS[i][1]; return k; }
 function _aplCondInicial(study, ap){
   var vals={}, fonte={};
   var c=ap&&ap.condicoes;
@@ -20204,7 +20091,6 @@ function _avCss(){ if(document.getElementById('avCss'))return; var s=document.cr
   '.av-tri-q{color:#a33;font-weight:700}.av-tri-qd{font-weight:500;margin-top:4px}.av-tri-qd summary{cursor:pointer;font-weight:700}.av-tri-qd ul{margin:4px 0 0;padding-left:18px;max-height:160px;overflow:auto}.av-tri-comp button{margin-top:6px;padding:5px 10px;border:1px solid #c9a95a;background:#fff;color:#654d17;border-radius:7px;font:700 11px system-ui,sans-serif;cursor:pointer}';
   document.head.appendChild(s);
 }
-function _avTrats(){ var q=data[curV]||{}, st=(q.estudos||[]).find(function(s){return s.id===curSid;}); return (st&&st.tratamentos)||[]; }
 
 /* Grava um campo do BRUTO (n, N ou sub-amostra sN) e recalcula o derivado da célula.
    Devolve o valor já normalizado para devolver ao input. */
@@ -20868,10 +20754,6 @@ function _avAutoState(){
 /* AUTOSAVE da avaliação: comita o rascunho (_avGrid) na avaliação real + grava JÁ no localStorage
    (e nuvem, debounce) a cada célula — não perde se fechar/cair/acabar a bateria antes do SALVAR. */
 var _avCloudTimer=null;
-function _avCloudSoon(){ /* nuvem com FOLGA: no máximo 1 gravação a cada ~15s durante a edição (poupa bateria/dados) */
-  if(_avCloudTimer) return;
-  _avCloudTimer=setTimeout(function(){ _avCloudTimer=null; try{ if(typeof cloudSave==='function') cloudSave(); }catch(e){} }, 15000);
-}
 var _avGravaTimer=null;
 var _avGravaGeracao=0;
 function _avGravaLocal(){
@@ -21053,16 +20935,6 @@ function renderAvAutoBox(){
 function avAutoToggle(){
   _avSyncInputs();
   _avAuto.on=!_avAuto.on; _avAuto.pos=0;
-  renderAvGrid();
-  setTimeout(function(){ var i=document.getElementById('avAutoInput'); if(i)i.focus(); },60);
-}
-function avEnableStudyRandomizado(){
-  var st=_avStudy(); if(!st)return;
-  _avSyncInputs();
-  st.randomizado=true;
-  st.randomizacao=buildRandomizacao(st);
-  _avAuto={on:true,pos:0};
-  try{ save(); }catch(e){}
   renderAvGrid();
   setTimeout(function(){ var i=document.getElementById('avAutoInput'); if(i)i.focus(); },60);
 }
@@ -23215,7 +23087,6 @@ function integridadeScan(){
   }catch(e){ out.push({sev:'baixa',msg:'A verificação não pôde ser concluída: '+(e&&e.message||e)}); }
   return out;
 }
-function _integToast(){ try{ var ig=integridadeScan(); if(ig.length){ var alta=ig.filter(function(x){return x.sev==='alta';}).length; _stxToast((alta?'⚠ ':'')+ig.length+' aviso'+(ig.length>1?'s':'')+' de integridade — veja no menu'); } }catch(e){} }
 function openIntegridade(){
   var ig=integridadeScan();
   var sevcor={alta:'#ffb3a8',media:'#fbbf24',baixa:'#9ac49a'}, sevlab={alta:'Crítico',media:'Atenção',baixa:'Info'};
@@ -23433,72 +23304,6 @@ function _libSob(global,src,reserva){
 function _libXLSX(){ return _libSob('XLSX','./vendor/xlsx.full.min.js','https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'); }
 function _libJSZip(){ return _libSob('JSZip','./vendor/jszip.min.js'); }
 function _loadSheetJS(cb){ _libXLSX().then(function(){ cb(null); },function(e){ cb(e); }); }
-function _locNome(qid){ try{ ensureLocais(); }catch(e){} var l=(QLOCAL&&QLOCAL[qid])||HOME_LOCAL; return (LOCAIS&&LOCAIS[l]&&LOCAIS[l].nome)||(LOCAIS&&LOCAIS[HOME_LOCAL]&&LOCAIS[HOME_LOCAL].nome)||''; }
-function exportXlsx(soDoLocal){
-  _loadSheetJS(function(err){
-    if(err){ alert(err.message); return; }
-    try{ _buildXlsx(soDoLocal); }catch(e){ alert('Erro ao gerar planilha: '+e.message); }
-  });
-}
-function _buildXlsx(soDoLocal){
-  var XLSX=window.XLSX;
-  function num(x){ return (x==null||x==='')?'':x; }
-  function toNum(x){ if(x==null||x==='') return ''; if(typeof x==='number') return isFinite(x)?x:''; var s=String(x).trim().replace(',','.'); if(s==='') return ''; var n=Number(s); return isFinite(n)?n:String(x); }
-  /* pD, não new Date: o plantio fica gravado em dd/mm/aaaa, que new Date lê como mês/dia (dia>12 = Invalid Date; dia<=12 = data trocada) */
-  function dap(pl,when){ try{ if(!pl||!when) return ''; var p=pD(pl), w=pD(when); if(!p||!w||isNaN(p)||isNaN(w)) return ''; return daysBetween(p,w); }catch(e){ return ''; } }
-  var tidyH=['Local','Quadra','Cultura','Cultivar','Plantio','Estudo','Descricao','Data_avaliacao','DAP_dias','Tipo','BBCH','Parcela','Tratamento','Repeticao','Produto','Dose','Volume_calda','Variavel','Tipo_variavel','Valor','Sub_amostras','n_afetados','N_avaliados','Obs_avaliacao','Registrado_em','Clima_fonte','Temp_C','UR_pct','VPD_kPa','Vento_kmh','Chuva_mm','NDVI','NDRE','Lat','Lng'];
-  var aplH=['Local','Quadra','Cultura','Estudo','Data_aplicacao','BBCH','Obs','Registrado_em','Temp_C','UR_pct','VPD_kPa','Vento_kmh','Chuva_mm','NDVI'];
-  var estH=['Local','Quadra','Cultura','Cultivar','Plantio','Estudo','Descricao','Inicio','N_aplicacoes','Intervalo_dias','Repeticoes','N_tratamentos','N_parcelas','Testemunha','N_avaliacoes','Area_ha','Comprimento_m','Largura_m','Lat','Lng'];
-  var eficH=['Local','Quadra','Estudo','Variavel','Data_avaliacao','Tratamento','Produto','Testemunha','Media','%_controle','Metodo_eficacia'];
-  var audH=['Local','Quadra','Estudo','Variavel','Tratamento','Produto','Testemunha','N_datas','Dias','AUDPC','%_controle'];
-  var tratH=['Local','Quadra','Estudo','Tratamento','Produto','Dose','Volume_calda','Obs','Testemunha'];
-  var tidy=[tidyH], apl=[aplH], est=[estH], trat=[tratH], efic=[eficH], aud=[audH];
-  Object.keys(data).forEach(function(qid){
-    var q=data[qid]; if(!q||!Array.isArray(q.estudos)||!q.estudos.length) return;
-    if(soDoLocal && ((QLOCAL&&QLOCAL[qid])||HOME_LOCAL)!==localAtivo) return;
-    var locNome=_locNome(qid), aHa=quadraAreaHa(qid), dim=quadraDims(qid), ctr=quadraCenter(qid), qn=quadraNome(qid);
-    q.estudos.forEach(function(s){
-      s=normalizeStudy(s);
-      var sCrop=studyCultura(s,q), sVar=studyVariedade(s,q), plant=studyPlantio(s,q), plantBR=isoToBR(plant)||'';
-      est.push([locNome,qn,sCrop,sVar,plantBR,s.codigo||'',s.descricao||'',isoToBR(s.dataInicio)||'',s.numAplicacoes,s.intervaloDias,s.numRepeticoes,s.tratamentos.length,s.tratamentos.length*s.numRepeticoes,studyTestemunha(s),(s.avaliacoes||[]).length,aHa!=null?+aHa.toFixed(3):'',dim?Math.round(dim.comprimento):'',dim?Math.round(dim.largura):'',ctr?+ctr[0].toFixed(6):'',ctr?+ctr[1].toFixed(6):'']);
-      var prod={},dose={},vol={}, _tst=studyTestemunha(s); s.tratamentos.forEach(function(t){ prod[t.id]=t.produto||''; dose[t.id]=t.dose||''; vol[t.id]=t.volume||''; trat.push([locNome,qn,s.codigo||'',t.id,t.produto||'',t.dose||'',t.volume||'',t.obs||'',(t.id===_tst?'sim':'')]); });
-      s.aplicacoes.forEach(function(a){ var c=a.carimbo||{}, cl=c.clima||{};
-        apl.push([locNome,qn,sCrop,s.codigo||'',isoToBR(a.data)||'',a.bbch||'',a.obs||'',c.data||'',toNum(cl.temp),toNum(cl.umidade),toNum(cl.vpd),toNum(cl.vento),toNum(cl.chuva),(c.ndvi&&c.ndvi.ndvi!=null)?toNum(c.ndvi.ndvi):'']); });
-      s.avaliacoes.forEach(function(a){ var c=a.carimbo||{}, cl=c.clima||{}, vars=a.variaveis||[];
-        var lat=(c.gps&&c.gps.lat!=null)?+c.gps.lat.toFixed(6):(c.centro&&c.centro.length===2?+c.centro[0].toFixed(6):''), lng=(c.gps&&c.gps.lng!=null)?+c.gps.lng.toFixed(6):(c.centro&&c.centro.length===2?+c.centro[1].toFixed(6):'');
-        var ndvi=(c.ndvi&&c.ndvi.ndvi!=null)?c.ndvi.ndvi:'', ndre=(c.ndvi&&c.ndvi.ndre!=null)?c.ndvi.ndre:'', dapv=dap(plant,a.data);
-        if(vars.length && s.tratamentos.length){
-          _avRowsForStudy(s,false).forEach(function(rw){
-            vars.forEach(function(v){
-              var _tv=_avTipo(a,v), _cf=_avCfg(a,v), _cel=(a.bruto&&a.bruto[rw.key])?a.bruto[rw.key][v]:null;
-              /* BPL: o derivado vai em Valor e o BRUTO sai junto — sub-amostras e n/N */
-              var _subs=(_cf.tipo!=='razao'&&_cel&&_cel.sub)?_cel.sub.filter(function(x){return x!=null&&String(x).trim()!=='';}).join('; '):'';
-              var _n=(_cf.tipo==='razao'&&_cel)?toNum(_cel.n):'', _N=(_cf.tipo==='razao'&&_cel)?toNum(_cel.N):'';
-              tidy.push([locNome,qn,sCrop,sVar,plantBR,s.codigo||'',s.descricao||'',isoToBR(a.data)||'',dapv,a.tipo||'',a.bbch||'',rw.campo||'',rw.tratId,rw.repDisplay||_repDisplay(rw.rep),prod[rw.tratId]||'',dose[rw.tratId]||'',vol[rw.tratId]||'',v,(_tv==='pct'?'numero/%':_tv),toNum(_avNota(a,rw,v,s)),_subs,_n,_N,a.obs||'',c.data||'',cl.fonte||'',toNum(cl.temp),toNum(cl.umidade),toNum(cl.vpd),toNum(cl.vento),toNum(cl.chuva),toNum(ndvi),toNum(ndre),lat,lng]); });
-          });
-        } else {
-          tidy.push([locNome,qn,sCrop,sVar,plantBR,s.codigo||'',s.descricao||'',isoToBR(a.data)||'',dapv,a.tipo||'',a.bbch||'','','','','','','','','','','','','',a.obs||'',c.data||'',cl.fonte||'',toNum(cl.temp),toNum(cl.umidade),toNum(cl.vpd),toNum(cl.vento),toNum(cl.chuva),toNum(ndvi),toNum(ndre),lat,lng]);
-        }
-      });
-      (function(){ var _t=studyTestemunha(s), _av=s.avaliacoes.slice().sort(function(a,b){return (a.data||'').localeCompare(b.data||'');}).filter(function(a){return a.variaveis&&a.variaveis.length;});
-        _av.forEach(function(a){ var m=_avMeans(s,a); (a.variaveis||[]).forEach(function(v){ var tm=m[_t]&&m[_t][v]; s.tratamentos.forEach(function(t){ var mv=m[t.id]&&m[t.id][v]; var _mE=_avMetodoEficacia(s,a,v), _ce=(t.id===_t)?null:_avEficacia(s,a,v,t.id,tm,mv,_mE); var ctrl=(t.id===_t)?'':(_ce!=null?Math.round(_ce*10)/10:''); efic.push([locNome,qn,s.codigo||'',v,isoToBR(a.data)||'',t.id,prod[t.id]||'',(t.id===_t?'sim':''),(mv!=null?Math.round(mv*100)/100:''),ctrl,_mE.rotulo]); }); }); });
-        var bv={}; _av.forEach(function(a){ if(!a.data)return; var m=_avMeans(s,a); (a.variaveis||[]).forEach(function(v){ (bv[v]=bv[v]||[]).push({date:a.data,m:m}); }); });
-        Object.keys(bv).forEach(function(v){ var pts=bv[v]; if(pts.length<2)return; if(_av.some(function(a){ return (a.variaveis||[]).indexOf(v)>=0 && _avEhMedida(a,v); }))return; var t0=new Date(pts[0].date), dys=pts.map(function(p){return Math.max(0,Math.round((new Date(p.date)-t0)/864e5));}); function af(tr){ var sm=0,pv=null,pt=null; for(var i=0;i<pts.length;i++){ var y=pts[i].m[tr]&&pts[i].m[tr][v]; if(y==null)return null; if(pv!=null)sm+=(pv+y)/2*(dys[i]-pt); pv=y; pt=dys[i]; } return sm; } var ta=af(_t); s.tratamentos.forEach(function(t){ var a=af(t.id); var _ca=(t.id===_t)?null:_pctCtrl(ta,a); var ctrl=(t.id===_t)?'':(_ca!=null?Math.round(_ca*10)/10:''); aud.push([locNome,qn,s.codigo||'',v,t.id,prod[t.id]||'',(t.id===_t?'sim':''),pts.length,dys[dys.length-1],(a!=null?Math.round(a):''),ctrl]); }); });
-      })();
-    });
-  });
-  if(tidy.length<=1 && est.length<=1){ alert('Não há estudos para exportar'+(soDoLocal?' neste local.':'.')); return; }
-  function widths(h){ return h.map(function(x){ return { wch: Math.min(Math.max(String(x).length+2, 9), 30) }; }); }
-  var wb=XLSX.utils.book_new();
-  function addSheet(name,arr,H){ if(arr.length<=1) return; var ws=XLSX.utils.aoa_to_sheet(arr); ws['!cols']=widths(H); ws['!autofilter']={ref:'A1:'+XLSX.utils.encode_col(H.length-1)+arr.length}; XLSX.utils.book_append_sheet(wb, ws, name); }
-  addSheet('Dados', tidy, tidyH);
-  addSheet('Tratamentos', trat, tratH);
-  addSheet('Aplicacoes', apl, aplH);
-  addSheet('Estudos', est, estH);
-  addSheet('Eficacia', efic, eficH);
-  addSheet('AUDPC', aud, audH);
-  XLSX.writeFile(wb, 'ensaios-'+todayISO()+'.xlsx');
-}
 function importData(ev){
   var f=ev.target.files[0];
   if(!f)return;
@@ -24757,7 +24562,6 @@ function consultarSolo(id, cb, forcar){
 
 /* Botão da ficha: reconsulta ignorando cache. Só o cartográfico é refeito. */
 function soloAtualizar(id){ consultarSolo(id, null, true); }
-function soloReconsultar(id){ soloAtualizar(id); }
 
 /* Polígono editado ⇒ a classe pode ter mudado de unidade. Reconsulta e marca
    `revisadoEm`, sem tocar no `ts` original — a mesma regra de imutabilidade que
