@@ -2,10 +2,10 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v468';
+var CACHE = 'agracta-app-v469';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
-  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=468',
+  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=469',
   './tipografia.css?v=4',
   './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=5',
   './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=6', './protocolo-menu.js?v=8', './protocolo-avaliacoes.css?v=2',

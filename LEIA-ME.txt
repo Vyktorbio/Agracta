@@ -1,3 +1,14 @@
+AGRACTA — AVALIACAO INTERROMPIDA ENTRA NA TRILHA (469)     14/12/2026
+
+O QUE MUDOU
+- Se a pessoa editava as notas de uma avaliacao e a pagina recarregava ou o app fechava antes de salvar (o rascunho sobrevive), a mudanca podia chegar ao estudo sem registro no historico. Agora o app guarda a nota de antes num registro pendente e, ao abrir de novo, grava no historico o que mudou.
+- Um registro pendente so e recuperado se a edicao nao estiver viva em outra aba (sinal de vida renovado; parado ha mais de 90 s conta como interrompido).
+- Versao 469 (sobe o cache para os aparelhos buscarem o codigo novo, que entrou no PR 286).
+
+VERIFICADO
+- tests/test_trilha_avaliacao_interrompida.js (20 verificacoes) e tests/test_trilha_avaliacao_autosave.js (23).
+- conferir.sh --pull-request.
+
 AGRACTA — TODA MUDANCA DE NOTA FICA NO HISTORICO (BUG 14) (CANDIDATA)     14/12/2026
 
 O QUE MUDOU
