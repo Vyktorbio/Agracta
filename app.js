@@ -22078,7 +22078,7 @@ function _formulario(o, onOk){
     else if(c.tipo==='select') inp='<select id="'+id+'" class="calc-inp" style="width:100%">'+(c.opcoes||[]).map(function(op){ return '<option value="'+esc(op[0])+'"'+(String(op[0])===v?' selected':'')+'>'+esc(op[1])+'</option>'; }).join('')+'</select>';
     else inp='<input id="'+id+'" class="calc-inp" type="'+(c.tipo==='date'?'date':'text')+'" value="'+esc(v)+'"'+(c.placeholder?' placeholder="'+esc(c.placeholder)+'"':'')+' style="width:100%;box-sizing:border-box">';
     h+='<label class="calc-lab" for="'+id+'" style="display:block;margin-top:10px">'+esc(c.rotulo)+(c.obrigatorio?'':' <span style="opacity:.6;font-weight:400">opcional</span>')+'</label>'+inp+
-       (c.dica?'<div class="calclab-src">'+esc(c.dica)+'</div>':'');
+       (c.dica?'<div class="calclab-src" style="margin:5px 0 0">'+esc(c.dica)+'</div>':''); /* a margem negativa da calculadora punha a dica embaixo da caixa */
   });
   h+='<div id="agFormErr" style="color:var(--ag-bad,#c0392b);font-size:12px;min-height:16px;margin-top:8px" role="alert"></div>'+
      '<div class="calc-actions"><button class="calc-copy" id="agFormOk">'+esc(o.ok||'Salvar')+'</button>'+(o.semCancelar?'':'<button class="calc-close" onclick="document.getElementById(\'agFormOvl\').style.display=\'none\'">Cancelar</button>')+'</div></div>';
@@ -25873,7 +25873,7 @@ function _itensPinta(){
   });
   var h='<div class="it-box"><div class="it-top"><div class="it-t">Banco de itens</div>'+
         '<button class="it-x" onclick="fecharItens()" aria-label="Fechar">×</button></div>';
-  h+='<input class="it-busca" placeholder="Buscar por nome, código, patrocinador ou ingrediente ativo" value="'+esc(_itemBusca)+'" oninput="_itensBusca(this.value)">';
+  h+='<input class="it-busca" placeholder="Nome, código, patrocinador ou ingrediente" value="'+esc(_itemBusca)+'" oninput="_itensBusca(this.value)">';
   h+='<button class="it-btn" onclick="itemAbrirNovo()">+ Cadastrar item</button>';
   /* So aparece quando ha o que migrar. Um botao permanente para uma fila vazia e
      exatamente o tipo de ruido que a tela nao deve ter. */
