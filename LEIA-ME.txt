@@ -1,3 +1,20 @@
+AGRACTA — CLIMA, PLANEJAR NUM LUGAR LIVRE, ESTUDO FINALIZADO (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Planejar ensaio: o desenho nascia no meio da quadra, em cima do ensaio que ja estava la. Agora procura em volta do meio, no eixo da quadra, o primeiro lugar em que cabe inteiro sem encostar em outro ensaio. Sem lugar livre, fica no meio e o aviso diz por que.
+- Pendencias: "48 parcelas sem avaliacao · 47 sem nenhum valor" se contradizia (uma tinha leitura comecada). Com parcela comecada a linha diz "48 parcelas incompletas · 47 sem nenhum valor". Bancada: "potes incompletos", "placas incompletas".
+- Estudo finalizado: a etapa Analise dizia "Calculando" depois de finalizado. Agora diz "Congelada · 31 resultados".
+- Etapa Avaliacoes: "1 parciais" virou "1 parcial".
+- Clima, janela de aplicacao: uma hora boa saia "08:00 as 08:00" (janela de duracao zero). Agora o fim e o fim da ultima hora boa ("08:00 as 09:00"), na visao geral e na aba Janela.
+- Clima, motivo de fora da janela: "vento 10 km/h" reprovado contra "vento <= 10 km/h" era 10,4 arredondado. Perto do limite o motivo mostra a casa decimal ("vento 10,4 km/h", "temp 30,2 C").
+- Painel do clima (chip do mapa): numeros com ponto ("21.1C", "2.19 kPa") enquanto o chip e a pagina usam virgula. Agora tudo com virgula; ETo com unidade; o rodape nao repete a coordenada que ja esta no topo; o seletor de fonte nao sai cortado ("Automatica · modelo Open-Meteo").
+- Aplicacao nova: o quadro verde "Janela de Pulverizacao Ideal (BPL)" mostrava o tempo de AGORA mesmo com a aplicacao marcada para outro dia, e usava limites diferentes da pagina do clima (o mesmo ceu dava "ideal" num lugar e "fora" no outro). Agora diz "Agora (08:00): dentro dos limites" ou "fora dos limites — chuva 5,8 mm", usa o mesmo criterio da pagina do clima (vento <= 10 km/h, UR 50-90 %, 15-30 C, sem chuva), mostra os limites e, para aplicacao de outro dia, avisa que o clima dela entra ao tocar em Iniciar.
+- Versao 459.
+
+VERIFICADO
+- No navegador, com resposta da Open-Meteo simulada no formato real: chip, painel, fonte ClimAPI, pagina completa (visao geral, previsao, historico, janela, estacoes) e o quadro da aplicacao nova.
+- No navegador: estudo de 12 tratamentos finalizado (31 resultados congelados, somente leitura, calculadora sem gravar), reaberto com motivo na trilha; planejamento em Q12 com dois ensaios ocupando o meio nasceu no espaco livre entre eles com "Cabe na quadra", em celular, tablet (tema claro) e tela larga. Suite completa.
+
 AGRACTA — PLANEJAR O ENSAIO NO MAPA, ESTUDO NOVO COM CODIGO SUGERIDO (CANDIDATA)     14/12/2026
 
 O QUE MUDOU

@@ -235,10 +235,31 @@
         var ce=pn.querySelector('input[oninput*="espacamento"]'); if(ce) ce.value=String(pos.espacamento).replace('.',',');
       }
     }
+    procurarLugar(_croquiEdit.draft,_croquiEdit.pos,qid);
     montarPainel();
     croquiEditRedraw();
     croquiEnquadrar();
   };
+
+  /* LUGAR LIVRE. Nascer no meio da quadra punha o plano em cima do ensaio que
+     já está lá. Procura, em volta do meio e no eixo da quadra, a primeira
+     posição em que cabe inteiro e não encosta em ninguém. Não achando, fica
+     no meio e o aviso diz por quê. */
+  function procurarLugar(st,pos,qid){
+    var g=croquiGrade(st,pos); if(!g.parcelas.length) return false;
+    if(leituraCabe(g,qid,pos).cls==='ok') return true;
+    var passoX=g.largura+5, passoY=g.comprimento+5, cand=[];
+    for(var r=1;r<=6;r++) for(var i=-r;i<=r;i++) for(var j=-r;j<=r;j++){
+      if(Math.max(Math.abs(i),Math.abs(j))!==r) continue;
+      cand.push([i,j]);
+    }
+    for(var k=0;k<cand.length;k++){
+      var c=CroquiCore.pontoLatLng(cand[k][0]*passoX,cand[k][1]*passoY,{lat:pos.lat,lng:pos.lng,ang:pos.ang});
+      var p2=Object.assign({},pos,{lat:c[0],lng:c[1]});
+      if(leituraCabe(g,qid,p2).cls==='ok'){ pos.lat=p2.lat; pos.lng=p2.lng; return true; }
+    }
+    return false;
+  }
 
   /* para os testes: as contas, sem mapa */
   window._planoContas={leituraDrone:leituraDrone, dentro:dentro, rascunho:rascunho};
