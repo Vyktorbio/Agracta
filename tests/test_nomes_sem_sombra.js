@@ -9,7 +9,8 @@
  * trocar o estudo no seletor dava erro, sem nada acontecer na tela.
  *
  * A função do seletor passou a se chamar `_labEscolherEstudo`. Este teste
- * impede que outro nome caia na mesma armadilha.
+ * impede que outro nome caia na mesma armadilha, e também que uma função do
+ * topo seja trocada depois por atribuição (os antigos overrides).
  *
  * Rodar: node tests/test_nomes_sem_sombra.js
  */
@@ -40,6 +41,15 @@ linhas.forEach((l,i)=>{
 
 const sombra=[...funcoes].filter(n=>variaveis.has(n));
 assert.deepEqual(sombra,[],'nomes que são função e variável no topo do app.js: '+sombra.join(', '));
+/* E nenhuma função do topo é trocada depois por atribuição (`x=function(){}`
+   numa linha do topo). Esse "override" fazia o arquivo ter duas versões da
+   mesma coisa, e quem lia a de cima lia código que não rodava. Na 4.7.9 os
+   quatro que restavam (cartão do estudo, alerta da quadra, carregar e
+   desenhar o mapa) foram fundidos ou retirados. */
+const trocadas=[];
+linhas.forEach((l,i)=>{ const m=/^([A-Za-z_$][\w$]*)\s*=(?!=)/.exec(l); if(m&&funcoes.has(m[1])) trocadas.push(m[1]+' (linha '+(i+1)+')'); });
+assert.deepEqual(trocadas,[],'funções do topo do app.js trocadas depois por atribuição: '+trocadas.join(', '));
+assert.ok(!/^var _orig[A-Z]/m.test(src),'sem guardar a versão antiga para sobrescrever');
 assert.ok(funcoes.size>1500,'achei as funções do app.js ('+funcoes.size+')');
 assert.ok(variaveis.has('_labPick')&&variaveis.has('data'),'achei as variáveis do app.js');
 
@@ -53,4 +63,4 @@ ctx._labEscolherEstudo('Q7|S2');
 assert.deepEqual({...ctx._labSel},{qid:'Q7',sid:'S2'},'trocar o estudo no seletor muda o estudo da calculadora');
 assert.equal(ctx.renders,1,'e redesenha a calculadora');
 
-console.log('Nomes do topo do app.js sem sombra entre função e variável; seletor de estudo do laboratório funciona OK.');
+console.log('Nomes do topo do app.js sem sombra entre função e variável, nenhuma função sobrescrita; seletor de estudo do laboratório funciona OK.');

@@ -11,7 +11,8 @@
  *
  * Três coisas deste conserto moram aqui: o número do pino, o mesmo número na
  * ficha do laboratório, e o alerta vermelho — cujo filtro de finalizado tinha
- * se perdido no override v2 do `quadraHasAlert`.
+ * se perdido no override v2 do `quadraHasAlert` (na 4.7.9 o override foi
+ * fundido no original e sobrou uma função só, que lê `estudosAtivos`).
  *
  * Rodar: node tests/test_lab_mapa_finalizados.js
  */
@@ -103,11 +104,14 @@ assert.match(LINHA,/estudosAtivos\(id\)\.length/,
   'a ficha do laboratório conta os EM ANDAMENTO, a mesma conta do pino e da lista abaixo dela');
 
 /* ------------------------------------------------- 3. o alerta vermelho ---
-   `quadraHasAlert` é sobrescrito no fim do app.js para usar o motor v2, e o
-   override tinha perdido o filtro de finalizado que o original tem. */
-const ALERTA=fatia('quadraHasAlert=function(qid){');
-assert.match(ALERTA,/estudoFinalizado/,
-  'o override v2 do alerta também pula o finalizado — era por ele que a bolinha ficava vermelha');
+   `quadraHasAlert` já foi sobrescrito no fim do app.js para usar o motor v2, e
+   o override tinha perdido o filtro de finalizado. Agora é uma função só: lê
+   `estudosAtivos` (que tira o finalizado) e pergunta o próximo evento ao v2. */
+const ALERTA=fatia('function quadraHasAlert(qid){');
+assert.equal(src.split('function quadraHasAlert(').length,2,'um alerta só no app.js');
+assert.match(ALERTA,/estudosAtivos\(qid\)/,
+  'o alerta pula o finalizado — era por ele que a bolinha ficava vermelha');
+assert.match(ALERTA,/nextEventV2\(/,'e usa o motor v2 de eventos');
 
 const ctxA={ console, Array, Object, estudoFinalizado,
   normalizeStudy:s=>s,
@@ -116,7 +120,7 @@ const ctxA={ console, Array, Object, estudoFinalizado,
          Q9:{estudos:[{id:'S9',codigo:'24-118'}]} } };
 ctxA.window=ctxA; ctxA.globalThis=ctxA;
 vm.createContext(ctxA);
-vm.runInContext('var quadraHasAlert;\n'+ALERTA+';',ctxA);
+vm.runInContext(fatia('function estudosAtivos(qid){')+'\n'+ALERTA,ctxA);
 assert.equal(ctxA.quadraHasAlert('LAB1'),false,
   'quadra só com ensaio encerrado não alerta — não há o que lançar nem o que fazer');
 assert.equal(ctxA.quadraHasAlert('Q9'),true,

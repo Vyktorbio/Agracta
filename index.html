@@ -14,8 +14,8 @@
      no <html> fica para a regra de CSS que só deva valer no iPhone/iPad. -->
 <script>(function(){try{var n=navigator,ios=/iP(hone|od|ad)/.test(n.userAgent||'')||(n.platform==='MacIntel'&&n.maxTouchPoints>1);if(!ios)return;document.documentElement.classList.add('ios');var m=document.querySelector('meta[name="viewport"]');if(m&&!/maximum-scale/.test(m.content))m.content+=', maximum-scale=1';}catch(e){}})();</script>
 <title>Agracta</title>
-<script src="runtime-status.js?v=478"></script>
-<link rel="stylesheet" href="styles.css?v=60">
+<script src="runtime-status.js?v=479"></script>
+<link rel="stylesheet" href="styles.css?v=61">
 <link rel="stylesheet" href="integracoes.css?v=11">
 <link rel="stylesheet" href="estudo-pagina.css?v=19">
 <link rel="stylesheet" href="croqui-parcelas.css?v=9">
@@ -76,14 +76,6 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 </div>
 <div class="map-container">
 <div id="map"></div>
-<div class="map-inner" id="mapInner" style="display:none">
-<svg id="svgO" viewBox="0 0 1280 889" preserveAspectRatio="xMidYMid meet">
-<defs>
-<filter id="sh"><feDropShadow dx="0" dy="0.5" stdDeviation="1.5" flood-color="#000" flood-opacity="0.9"/></filter>
-<filter id="glow"><feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#fff" flood-opacity="0.3"/></filter>
-</defs>
-</svg>
-</div>
 </div>
 <div class="overlay" id="dOvl" onclick="closeDetail()"><div class="panel" id="dPnl" onclick="event.stopPropagation()"></div></div>
 <div class="overlay" id="eOvl" onclick="closeEdit()"><div class="edit-panel" id="ePnl" onclick="event.stopPropagation()"></div></div>
@@ -185,7 +177,7 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="vendor/biocalc-lab-core.js?v=5"></script>
 <script>window.LF=window.L;/* Leaflet alias: o app reusa 'L' para rótulos */</script>
 <script src="alvos-catalogo.js?v=2"></script>
-<script src="app.js?v=310"></script>
+<script src="app.js?v=311"></script>
 <script src="aplicacoes-recolhiveis.js?v=2"></script>
 <link rel="stylesheet" href="protocolo-vivo.css?v=1">
 <link rel="stylesheet" href="protocolo-avaliacoes.css?v=2">
