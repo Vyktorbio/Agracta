@@ -15,7 +15,7 @@
 'use strict';
 const assert = require('node:assert/strict'), fs = require('fs');
 
-const app = fs.readFileSync('app.js', 'utf8');
+const app = require('./_fonte_app.cjs')();
 const menu = fs.readFileSync('ui-campo.js', 'utf8');
 
 function pega(src, nome){

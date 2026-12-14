@@ -68,7 +68,7 @@ const ok = (c, m) => { assert.ok(c, m); n++; };
   ok(/schedule:/.test(wf) && /tools\/backup-banco\.cjs copiar/.test(wf), 'roda todo dia com a ferramenta');
   ok(/retention-days: 90/.test(wf) && /secrets\.FIREBASE_BACKUP_LEITURA/.test(wf) && /secrets\.AGRACTA_BACKUP_SENHA/.test(wf), 'guarda 90 dias, credencial só de leitura e senha em segredo');
   ok(!/contents:\s*write|id-token/.test(wf), 'o job não escreve no repositório');
-  const app = fs.readFileSync('app.js', 'utf8'), sw = fs.readFileSync('sw.js', 'utf8'), sync = fs.readFileSync('firebase-sync.js', 'utf8');
+  const app = require('./_fonte_app.cjs')(), sw = fs.readFileSync('sw.js', 'utf8'), sync = fs.readFileSync('firebase-sync.js', 'utf8');
   ok(/lido && lido\._agractaBackupBanco/.test(app) && /_abrirBackupDoBanco/.test(app), 'Importar reconhece o backup do banco');
   ok(/type="password" autocomplete="off"/.test(app.slice(app.indexOf('function _pedirSenhaBackup'))), 'senha do backup em campo de senha');
   ok(/window\.agractaEstadoDoBanco=function/.test(sync), 'a montagem da sincronização fica disponível');

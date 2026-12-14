@@ -29,7 +29,7 @@ ok(c.rotuloDelineamento('dbc') === 'Blocos ao acaso (DBC)' && c.rotuloDelineamen
 ok(c._volumeCaldaTexto('150') === '150 L/ha' && c._volumeCaldaTexto('200 L/ha') === '200 L/ha' && c._volumeCaldaTexto('') === '', 'V. Calda só com número é L/ha');
 ok(c.volumeCaldaDoEstudo(st) === '150 L/ha', 'volume do estudo: um valor só quando todos usam o mesmo');
 ok(c.volumeCaldaDoEstudo({ tratamentos: [{ volume: '150' }, { volume: '200' }] }) === 'varia por tratamento (150 a 200 L/ha)', 'volumes diferentes: a faixa');
-const app = src('app.js');
+const app = require('./_fonte_app.cjs')();
 ok(/esc\(doseTextoDe\(study,t\.dose\)\|\|"—"\)/.test(app) && /esc\(_volumeCaldaTexto\(t\.volume\)\|\|"—"\)/.test(app), 'tabela de tratamentos da ficha usa dose e volume com unidade');
 ok((app.match(/rotuloDelineamento\(study\.delineamento\|\|study\.desenho\)/g) || []).length === 2, 'campo e bancada mostram o delineamento por extenso');
 

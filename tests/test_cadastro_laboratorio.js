@@ -65,7 +65,7 @@ ctx.matchMedia=function(){ return {matches:false,addListener:function(){},addEve
 ctx.fetch=function(){ return Promise.resolve({json:function(){return Promise.resolve({});}}); };
 
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync('app.js','utf8'), ctx, {filename:'app.js'});
+vm.runInContext(require('./_fonte_app.cjs')(), ctx, {filename:'app.js'});
 
 var f=0, p=0;
 function ck(c,n){ if(c){p++;console.log('  ok    '+n)}else{f++;console.log('  FALHA '+n)} }
@@ -82,7 +82,7 @@ ck(fit.indexOf('Fungo in vivo')>=0,      'Fungo in vivo FICA: é bancada com pla
 ck(fit.indexOf('Eficácia')<0,            'Fitopatologia NÃO oferece mais "Eficácia" (tipo de campo)');
 ck(ctx.TIPOS_ESTUDO.indexOf('Folha destacada')>=0, 'Folha destacada entrou no catálogo geral');
 var _campo = ctx.TIPOS_ESTUDO.filter(function(t){ return !ctx.TIPO_LAB_AREA[t] && t!=='Folha destacada'; });
-ck(/TIPOS_ESTUDO\.filter\(function\(t\)\{ return !TIPO_LAB_AREA\[t\] && t!=='Folha destacada'; \}\)/.test(fs.readFileSync('app.js','utf8')), 'no campo o formulário filtra os ensaios de bancada');
+ck(/TIPOS_ESTUDO\.filter\(function\(t\)\{ return !TIPO_LAB_AREA\[t\] && t!=='Folha destacada'; \}\)/.test(require('./_fonte_app.cjs')()), 'no campo o formulário filtra os ensaios de bancada');
 ck(_campo.join()==='Eficácia,Seletividade/Fitotoxicidade,Produtividade,Outro', 'campo oferece só Eficácia, Seletividade, Produtividade e Outro (veio '+_campo.join()+')');
 var cat = ctx.CATALOGO_AVAL['Folha destacada'];
 ck(!!cat && cat.length>0, 'e tem catálogo de variáveis próprio');

@@ -21,7 +21,7 @@
  */
 var fs=require('fs'), vm=require('vm');
 var P=require('../vendor/pendencias-core.js');
-var src=fs.readFileSync('app.js','utf8');
+var src=require('./_fonte_app.cjs')();
 
 var f=0,p=0;
 function ck(ok,n){ if(ok){p++;console.log('  ok    '+n);} else {f++;console.log('  FALHA '+n);} }

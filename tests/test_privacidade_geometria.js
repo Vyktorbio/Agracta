@@ -3,7 +3,7 @@
  */
 var fs=require('fs');
 var vendor=fs.readFileSync('vendor/quadras-default.js','utf8');
-var app=fs.readFileSync('app.js','utf8');
+var app=require('./_fonte_app.cjs')();
 var index=fs.readFileSync('index.html','utf8');
 var croqui=fs.readFileSync('croqui.html','utf8');
 var sw=fs.readFileSync('sw.js','utf8');

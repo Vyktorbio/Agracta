@@ -62,7 +62,7 @@ const na = Object.assign({}, av, { varcfg: Object.assign({}, av.varcfg, { 'Consu
 ok(!C.pendentes(st, na).some(x => x.variavel === 'Consumo de isca %' && x.tratId === 'T2'), 'tratamento desmarcado no protocolo sai da lista');
 ok(C.pendentes(st, na).length === C.avaliacao(st, na).pending, 'e a contagem acompanha');
 console.log('\n[5] o cartão da avaliação');
-const src = require('fs').readFileSync('app.js', 'utf8');
+const src = require('./_fonte_app.cjs')();
 const i = src.indexOf("var _prog=AvaliacaoCore.avaliacao(study,a);"), bloco = src.slice(i, i + 1400);
 ok(/AvaliacaoCore\.pendentes\(study,a\)/.test(bloco), 'o cartão usa AvaliacaoCore.pendentes');
 ok(/_prog\.started&&!_prog\.complete/.test(bloco), 'só na avaliação parcial');

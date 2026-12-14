@@ -2,7 +2,7 @@
  * atrasada de outro local. Rodar: node tests/test_clima_chip.js
  */
 var fs=require('fs'),vm=require('vm');
-var src=fs.readFileSync('app.js','utf8');
+var src=require('./_fonte_app.cjs')();
 
 function pega(nome){
   var i=src.indexOf('function '+nome+'(');

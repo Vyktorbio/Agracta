@@ -67,7 +67,7 @@ const pega = t => REGRAS.some(([, rx]) => { rx.lastIndex = 0; return rx.test(t);
   assert.ok(!pega(t), 'a régua NÃO reprova o glifo de texto ' + JSON.stringify(t)));
 
 /* Os ícones que entraram no lugar existem no ic(). */
-const app = fs.readFileSync('app.js', 'utf8');
+const app = require('./_fonte_app.cjs')();
 ['lock', 'trash', 'copy', 'pin', 'ruler', 'download', 'archive', 'pencil', 'map'].forEach(n =>
   assert.match(app, new RegExp('\\n  ' + n + ":'<"), 'o ic() tem o desenho "' + n + '"'));
 

@@ -402,7 +402,7 @@ assert.equal(C.anguloPara(anc.lat,anc.lng,anc),anc.ang,'arrasto em cima da ânco
 /* O motor pode estar certo e o croqui não aparecer. Estas quatro já falharam
    uma vez cada, em silêncio, e é por isso que estão fixadas aqui. */
 {
-  const app=fs.readFileSync('app.js','utf8');
+  const app=require('./_fonte_app.cjs')();
 
   /* (a) O BALÃO SÓ ABRE DEPOIS DA PARCELA ESTAR NO MAPA. openTooltip() numa
      camada fora do mapa não faz nada e não reclama: as marcas de início e fim

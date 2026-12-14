@@ -15,7 +15,7 @@
  */
 'use strict';
 const assert = require('node:assert/strict'), fs = require('fs'), vm = require('vm');
-const src = fs.readFileSync('app.js', 'utf8');
+const src = require('./_fonte_app.cjs')();
 
 /* ---------------------------------------------- 1. os botões da ficha --- */
 const ini = src.indexOf("h+='</div><div class=\"panel-btns\">'+");

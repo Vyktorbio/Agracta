@@ -10,7 +10,7 @@
  */
 'use strict';
 const fs=require('fs'),vm=require('vm');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 function pega(n){
   const i=src.indexOf('function '+n+'(');if(i<0)throw new Error('não achei '+n);
   let j=i,d=0,v=false;

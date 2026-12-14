@@ -71,7 +71,7 @@ vm.createContext(context);
 });
 /* assinatura eletrônica (SHA-256), carregada depois do app como no index.html */
 ['vendor/eventos-core.js','vendor/assinatura-core.js'].forEach(function(f){ vm.runInContext(fs.readFileSync(f,'utf8'), context, {filename:f}); });
-vm.runInContext(fs.readFileSync('app.js', 'utf8'), context, {filename: 'app.js'});
+vm.runInContext(require('./_fonte_app.cjs')(), context, {filename: 'app.js'});
 
 
 require('./papel-fixture.cjs')(context,'diretor');

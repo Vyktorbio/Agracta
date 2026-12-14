@@ -105,7 +105,7 @@ var lbg = LB.calcCampo({ dose:'0,5', unidade:'g/ha', vazao:'200', volumeMl:'100'
 perto(lb.massaG, lbg.massaG, 'EQUIVALÊNCIA com 0,5 g/ha');
 
 console.log('\n--- Leitura de texto no app (o "g" de "mg") ---');
-var src = fs.readFileSync('./app.js', 'utf8');
+var src = require('./_fonte_app.cjs')();
 function recorta(nome) {
   var i = src.indexOf('function ' + nome + '(');
   var j = src.indexOf('\n}\n', i);

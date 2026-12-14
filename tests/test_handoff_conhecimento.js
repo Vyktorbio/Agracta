@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-const app=fs.readFileSync('app.js','utf8'),engine=fs.readFileSync('estatistica/app.js','utf8');
+const app=require('./_fonte_app.cjs')(),engine=fs.readFileSync('estatistica/app.js','utf8');
 const fn=(src,n)=>src.match(new RegExp('function '+n+'\\([^]*?\\n}'))[0];
 const c={console,AV_TIPOS:{pct:1,contagem:1},_bioestatJobAoa:()=>[['header'],[0,0,0,0,0,0,0,'T1'],[0,0,0,0,0,0,0,'T1'],[0,0,0,0,0,0,0,'T2'],[0,0,0,0,0,0,0,'T2']]};
 vm.createContext(c);vm.runInContext(app.match(/function _avTipo\([^\n]+/)[0],c);vm.runInContext(fn(app,'_bioestatJobs'),c);

@@ -19,7 +19,7 @@ for(const motor of [false,true]){
    assimetria do ?agracta_engine=1 que faz a regra de CSS acima valer só na
    engrenagem. Se alguém acrescentar o parâmetro ao overlay, a tela de
    configurar volta a sumir -- e nenhuma checagem de CSS notaria. */
-const app=fs.readFileSync('app.js','utf8');
+const app=require('./_fonte_app.cjs')();
 const overlay=app.slice(app.indexOf('function _openBioestatFrame'));
 const abre=overlay.slice(0,overlay.indexOf('ov.style.display'));
 assert.ok(/src="estatistica\/index\.html'\+\(modo==='forense'\?'#forense':''\)\+'"/.test(abre),

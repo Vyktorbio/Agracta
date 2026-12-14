@@ -62,7 +62,7 @@ function app(lsObj){
   ctx.window=ctx;ctx.self=ctx;ctx.globalThis=ctx;
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync('vendor/armazenamento-core.js','utf8'),ctx);
-  vm.runInContext(fs.readFileSync('app.js','utf8'),ctx,{filename:'app.js'});
+  vm.runInContext(require('./_fonte_app.cjs')(),ctx,{filename:'app.js'});
   return src=>vm.runInContext(src,ctx);
 }
 /* aparelho com dados grandes (~2,2 M caracteres) e teto de 5 M */
@@ -108,7 +108,7 @@ vm.createContext(sctx);vm.runInContext(bloco,sctx);
   await sctx.window.AgractaFotosAntigas.apagar(r.apagaveis);
   ok(apagados.sort().join()==='m1,m2,m4','apaga exatamente as que podem sair');
   ok(raiz.rev===8&&raiz.syncProtocol===3&&raiz.writeId!=='anterior','limpeza publica uma revisão nova junto com as exclusões');
-  const menu=fs.readFileSync('app.js','utf8');
+  const menu=require('./_fonte_app.cjs')();
   ok(/openArmazenamento\(\)">'\+ic\('archive'\)\+' Armazenamento do aparelho/.test(menu),'Menu → Armazenamento do aparelho');
   /* A barra de baixo abre a gaveta de ui-campo.js, não o menu antigo: a porta
      tem de existir nos dois, senão ninguém acha (aconteceu em 23/09). */

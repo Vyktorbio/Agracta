@@ -125,7 +125,7 @@ var espera=function(){ return new Promise(function(r){ setTimeout(r,5); }); };
 
   /* ------------------------------------------------------- 3. o app libera */
   console.log('\n[3] app.js desliga o motor quando ocioso');
-  var app=fs.readFileSync('app.js','utf8');
+  var app=require('./_fonte_app.cjs')();
   var timers=[], removidos=0, ouvintes={};
   var frame={src:'estatistica/index.html',parentNode:{removeChild:function(){ removidos++; A.__frame=null; }}};
   var A={console:console, Math:Math, _bioAutoQueue:[], _bioAutoBusy:null, _bioEngineReady:true, __frame:frame,

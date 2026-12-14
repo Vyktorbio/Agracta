@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const app=fs.readFileSync('app.js','utf8');
+const app=require('./_fonte_app.cjs')();
 const base=app.slice(app.indexOf('function isAdmin(){'),app.indexOf('function toggleMainMenu(){'));
 const c={console,Promise,setTimeout:()=>0,clearTimeout:()=>{},Date,JSON,
   localStorage:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}},

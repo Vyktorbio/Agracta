@@ -71,7 +71,7 @@ context.fetch = function(){ return Promise.resolve({json: function(){ return Pro
 
 vm.createContext(context);
 /* mesma ordem do index.html: app.js primeiro, adaptador do Firebase depois */
-vm.runInContext(fs.readFileSync('app.js', 'utf8'), context, {filename: 'app.js'});
+vm.runInContext(require('./_fonte_app.cjs')(), context, {filename: 'app.js'});
 vm.runInContext(fs.readFileSync('firebase-sync.js', 'utf8'), context, {filename: 'firebase-sync.js'});
 
 
@@ -139,7 +139,7 @@ function esperar(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 
   /* ---------- 6. o ponto de redesenho esta no save, nao espalhado ---------- */
   console.log('\n[6] o conserto mora num lugar so');
-  var appSrc = fs.readFileSync('app.js', 'utf8');
+  var appSrc = require('./_fonte_app.cjs')();
   var corpoSave = appSrc.slice(appSrc.indexOf('function save(){'), appSrc.indexOf('/* ============ STUDY UTILS ============ */'));
   check(/_rrRenderSoon\(\)/.test(corpoSave), 'save() chama o redesenho adiado');
   check(/_agractaBootLoad/.test(corpoSave), 'e pula a carga inicial');

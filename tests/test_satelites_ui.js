@@ -136,7 +136,7 @@ async function menuAndLayers(){
 }
 
 async function sentinelDoesNotReturnAfterSwitch(){
-  const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
+  const app=require('./_fonte_app.cjs')();
   const fn=app.slice(app.indexOf('function ndviLoadImage(){'),app.indexOf('/* Série temporal por quadra'));
   const panel={style:{display:'block'}}, responses=[], images=[], overlays=[], revoked=[];
   const context={ndviIndex:'NDVI',ndviDate:'2026-10-01',_ndviImageSeq:0,NDVI_PROXY:'https://proxy',

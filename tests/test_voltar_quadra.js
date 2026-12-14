@@ -10,7 +10,7 @@
  */
 'use strict';
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 function pega(nome){const i=src.indexOf('function '+nome+'(');assert(i>=0,nome);let j=i,d=0,viu=false;for(;j<src.length;j++){if(src[j]==='{'){d++;viu=true;}else if(src[j]==='}'){d--;if(viu&&d===0){j++;break;}}}return src.slice(i,j);}
 const dom=new JSDOM('<!doctype html><div id="sdOvl" class="sd-overlay"><div id="sdPnl"><div id="bioAutoStatus"></div></div></div>',{runScripts:'outside-only'}),w=dom.window,d=w.document;
 w.eval('var curV="Q1",curSid="S1",_bioRefreshT=null;'+pega('_estudoNaTela')+pega('_bioestatRefreshOpen'));

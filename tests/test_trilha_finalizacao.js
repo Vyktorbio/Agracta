@@ -67,7 +67,7 @@ context.fetch = function(){ return Promise.resolve({json: function(){ return Pro
 
 vm.createContext(context);
 /* mesma ordem do index.html: app.js primeiro, adaptador do Firebase depois */
-vm.runInContext(fs.readFileSync('app.js', 'utf8'), context, {filename: 'app.js'});
+vm.runInContext(require('./_fonte_app.cjs')(), context, {filename: 'app.js'});
 vm.runInContext(fs.readFileSync('firebase-sync.js', 'utf8'), context, {filename: 'firebase-sync.js'});
 
 
@@ -162,7 +162,7 @@ check(!achou(cenario([], null)), 'estudo sem trilha -> calado (nao ha o que prov
 check(!achou(cenario(undefined, null)), 'estudo sem o campo audit -> calado, sem quebrar');
 
 /* a verificacao precisa ter PORTA: sem entrada no menu, ninguem a abre */
-var appSrc0 = fs.readFileSync('app.js', 'utf8');
+var appSrc0 = require('./_fonte_app.cjs')();
 check(/closeMainMenu\(\);openIntegridade\(\)/.test(appSrc0),
       'a Verificacao de integridade tem entrada no menu');
 
@@ -217,7 +217,7 @@ check(!/window\.openCloudHistory\s*=/.test(syncSrc2),
 check(/window\.AgractaVersoes\s*=/.test(syncSrc2),
       'o firebase-sync expoe a leitura do historico do servidor');
 
-var appSrc = fs.readFileSync('app.js', 'utf8');
+var appSrc = require('./_fonte_app.cjs')();
 check(appSrc.indexOf('a nuvem + Hist\u00f3rico da nuvem cobrem recupera\u00e7\u00e3o') < 0,
       'save() nao justifica mais o sacrificio dos backups com um caminho circular');
 

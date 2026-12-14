@@ -24,7 +24,7 @@ r=Est.analisar({tratamentos:['T1','T2','T3'],blocos:[1,2,3],tempos:[7,14],
 ck(r.semEficacia===null && Number.isFinite(r.eficacia[1]), 'com doença na testemunha, a eficácia volta');
 
 console.log('\n--- 9: a testemunha da prancha ---');
-const app=fs.readFileSync('app.js','utf8');
+const app=require('./_fonte_app.cjs')();
 function pega(n){ const i=app.indexOf('function '+n+'('); let j=i,d=0,v=false; for(;j<app.length;j++){ if(app[j]==='{'){d++;v=true;} else if(app[j]==='}'){ d--; if(v&&!d){j++;break;} } } return app.slice(i,j); }
 const ctx={}; vm.createContext(ctx); vm.runInContext(pega('studyTestemunha'),ctx);
 const s={testemunha:'T5',tratamentos:[{id:'T1',testemunha:true,papelControle:'positivo'},{id:'T2'},{id:'T5',testemunha:true}]};

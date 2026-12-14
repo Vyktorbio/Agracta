@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 let n = 0;
 function ok(c, m) { assert.ok(c, m); n++; console.log('  ok    ' + m); }
-const app = fs.readFileSync('app.js', 'utf8');
+const app = require('./_fonte_app.cjs')();
 function pega(nome) { const i = app.indexOf('function ' + nome + '('); let d = 0, j = app.indexOf('{', i); for (; j < app.length; j++) { if (app[j] === '{') d++; else if (app[j] === '}' && --d === 0) break; } return app.slice(i, j + 1); }
 
 console.log('\n1. Código do estudo');

@@ -1,7 +1,7 @@
 /* Uso 6 — tudo o que não é estudo: navegação, usabilidade, textos e botões.
  * Cada bloco trava um achado desta rodada. */
 const assert=require('assert'),fs=require('fs'),vm=require('vm');
-const app=fs.readFileSync('app.js','utf8'),css=fs.readFileSync('styles.css','utf8'),mi=fs.readFileSync('mapa-inicio.js','utf8');
+const app=require('./_fonte_app.cjs')(),css=fs.readFileSync('styles.css','utf8'),mi=fs.readFileSync('mapa-inicio.js','utf8');
 const fn=(src,name)=>{const i=src.indexOf('function '+name+'(');assert.ok(i>=0,name);let d=0,j=src.indexOf('{',i);for(;j<src.length;j++){if(src[j]==='{')d++;else if(src[j]==='}'&&--d===0)break;}return src.slice(i,j+1);};
 
 /* 1. Alvos de toque: os × dos painéis tinham 10–21 px. */

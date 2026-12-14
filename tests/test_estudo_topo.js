@@ -15,7 +15,7 @@
 const assert=require('node:assert/strict'),fs=require('fs');
 let JSDOM;try{({JSDOM}=require('jsdom'));}catch{console.log('PULADO: jsdom não está instalado.');process.exit(0);}
 
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 function montar(op){
  op=op||{};
  const dom=new JSDOM('<!DOCTYPE html><html><body></body></html>',{url:'https://agracta.test',runScripts:'outside-only'});
@@ -150,7 +150,7 @@ const texto=el=>el.textContent.replace(/\s+/g,' ').trim();
  /* jsdom não pinta: um contexto de mentirinha deixa a tela ser montada, que é
     o que este teste olha. O desenho em si é do test_campo3d.js. */
  w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({},{get:(o,k)=>k==='canvas'?{}:(k==='measureText'?(()=>({width:10})):(()=>{}))});
- w.eval(fs.readFileSync('app.js','utf8').match(/function _avNota\([^]*?\n}/)[0]);
+ w.eval(require('./_fonte_app.cjs')().match(/function _avNota\([^]*?\n}/)[0]);
  w.eval(fs.readFileSync('campo-3d.js','utf8'));
  const st=estudo(),proj={codigo:'24-118',cultura:'Soja',alvo:'Ferrugem asiática',tratamentos:st.tratamentos};
  const host=d.getElementById('host');

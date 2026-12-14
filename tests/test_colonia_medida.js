@@ -53,7 +53,7 @@ function perto(a,b,pct){ return Math.abs(a-b)<=b*pct/100; }
 
 (async function(){
   console.log('\n[1] o botão do editor da placa abre a câmera');
-  var app=fs.readFileSync('app.js','utf8');
+  var app=require('./_fonte_app.cjs')();
   ck(/avSubMedirFoto\(\)[^]{0,80}>Medir por foto/.test(app),'o editor do diâmetro em cruz tem "Medir por foto"');
   fotoDaVez=placa({ruido:6, colonia:{r1:150,r2:150}});
   w.avSubMedirFoto();

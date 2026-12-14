@@ -3,7 +3,7 @@
 const assert=require('assert'),fs=require('fs');
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 const rd=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
-const app=rd('app.js'),ui=rd('ui-campo.js'),css=rd('styles.css'),cro=rd('croqui.html'),fon=rd('integracoes-fontes.js'),ci=rd('vendor/campo-inteligente-core.js');
+const app=require('./_fonte_app.cjs')(),ui=rd('ui-campo.js'),css=rd('styles.css'),cro=rd('croqui.html'),fon=rd('integracoes-fontes.js'),ci=rd('vendor/campo-inteligente-core.js');
 const fn=(src,name)=>{const i=src.indexOf('function '+name+'(');assert.ok(i>=0,name);let d=0,j=src.indexOf('{',i);for(;j<src.length;j++){if(src[j]==='{')d++;else if(src[j]==='}'&&--d===0)break;}return src.slice(i,j+1);};
 
 /* IC relativo: limite inferior abaixo de −100% numa variável que não fica negativa */

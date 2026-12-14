@@ -64,7 +64,7 @@ context.matchMedia = function(){ return {matches:false, addListener:function(){}
 context.fetch = function(){ return Promise.resolve({json: function(){ return Promise.resolve({}); }}); };
 
 vm.createContext(context);
-vm.runInContext(fs.readFileSync('app.js', 'utf8'), context, {filename: 'app.js'});
+vm.runInContext(require('./_fonte_app.cjs')(), context, {filename: 'app.js'});
 vm.runInContext(fs.readFileSync('firebase-sync.js', 'utf8'), context, {filename: 'firebase-sync.js'});
 
 var falhas = 0, passes = 0;

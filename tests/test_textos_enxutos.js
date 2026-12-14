@@ -4,7 +4,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('fs');
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;console.log('  ok    '+m);};
-const ph=fs.readFileSync('probit.html','utf8'),pj=fs.readFileSync('probit.js','utf8'),app=fs.readFileSync('app.js','utf8'),
+const ph=fs.readFileSync('probit.html','utf8'),pj=fs.readFileSync('probit.js','utf8'),app=require('./_fonte_app.cjs')(),
   ea=fs.readFileSync('estatistica/app.js','utf8'),dr=fs.readFileSync('estatistica/bioengine/doseresponse.py','utf8'),tf=fs.readFileSync('trilha-formal.js','utf8');
 /* probit: PoloPlus só na aba Validação e em comentários */
 const semComent=s=>s.replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$/mg,'');

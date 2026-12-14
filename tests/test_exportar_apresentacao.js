@@ -20,7 +20,7 @@ function ok(c, m) { assert.ok(c, m); n++; console.log('  ok    ' + m); }
 const near = (a, b, tol) => Math.abs(a - b) <= (tol || 1e-9);
 
 const Est = require('../estatistica.js');
-const app = fs.readFileSync('app.js', 'utf8');
+const app = require('./_fonte_app.cjs')();
 const pr = fs.readFileSync('prancha.html', 'utf8');
 const fp = fs.readFileSync('vendor/fotos-pptx.js', 'utf8');
 

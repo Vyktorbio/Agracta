@@ -122,7 +122,7 @@ const d = XLSX.SSF.parse_date_code(wb2.Sheets['Cabeçalhos'].C2.v);
 ok(d.y === 2026 && d.m === 2 && d.d === 1, 'a data volta como 01/02/2026');
 
 console.log('\nLigado no app');
-const idx = fs.readFileSync('index.html', 'utf8'), sw = fs.readFileSync('sw.js', 'utf8'), app = fs.readFileSync('app.js', 'utf8');
+const idx = fs.readFileSync('index.html', 'utf8'), sw = fs.readFileSync('sw.js', 'utf8'), app = require('./_fonte_app.cjs')();
 ok(/vendor\/arm-core\.js\?v=1/.test(idx) && /vendor\/arm-core\.js\?v=1/.test(sw), 'arm-core.js no index e no cache do service worker');
 ok(/onclick="downloadStudyARM\(/.test(app), 'botão "Baixar para o ARM" na janela de planilhas');
 

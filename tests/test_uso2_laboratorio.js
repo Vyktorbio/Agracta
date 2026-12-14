@@ -30,9 +30,9 @@ ok(st.desenho === 'dic', 'DIC sobrevive à normalização');
 ok(c.normalizeStudy({ id: 'S2', desenho: 'qualquer' }).desenho === 'dbc', 'valor estranho vira DBC, como antes');
 const est = fs.readFileSync('estatistica/app.js', 'utf8');
 ok(/payload\.delineamento === 'dic'\) delete papeis\.bloco/.test(est), 'motor tira o bloco no DIC');
-ok(/delineamento:_bioestatDelineamentoPayload\(study\)/.test(fs.readFileSync('app.js', 'utf8')) &&
-   /function _bioestatDelineamentoPayload\(study\)\{\s*return \['dic','dql','subdividida'\]\.indexOf\(study&&study\.desenho\)>=0\?study\.desenho:'dbc';/.test(fs.readFileSync('app.js', 'utf8')), 'app manda o delineamento ao motor');
-ok(/if\(isQuadraLab\(curV\)\)\{ if\(workingStudy\.desenho!=='dic'\) workingStudy\.desenho='dbc';/.test(fs.readFileSync('app.js', 'utf8')), 'na bancada o DIC escolhido não volta a DBC ao adicionar tratamento');
+ok(/delineamento:_bioestatDelineamentoPayload\(study\)/.test(require('./_fonte_app.cjs')()) &&
+   /function _bioestatDelineamentoPayload\(study\)\{\s*return \['dic','dql','subdividida'\]\.indexOf\(study&&study\.desenho\)>=0\?study\.desenho:'dbc';/.test(require('./_fonte_app.cjs')()), 'app manda o delineamento ao motor');
+ok(/if\(isQuadraLab\(curV\)\)\{ if\(workingStudy\.desenho!=='dic'\) workingStudy\.desenho='dbc';/.test(require('./_fonte_app.cjs')()), 'na bancada o DIC escolhido não volta a DBC ao adicionar tratamento');
 
 console.log('\n#53 via de exposição');
 const BC = require('../vendor/bioensaio-core.js');
@@ -59,7 +59,7 @@ const ig = fs.readFileSync('integracoes.js', 'utf8');
 ok(/lab\?\(s\.tipoEstudo==='Fungo in vitro'\?'placas':'potes'\):'parcelas'/.test(ig), 'potes (placas no in vitro)');
 
 console.log('\nUso 12: fim de estudo, IOBC, importação');
-const A = fs.readFileSync('app.js', 'utf8');
+const A = require('./_fonte_app.cjs')();
 ok(/_fInv&&t\.id!==test\?'<span[^>]*>repetir<\/span>'/.test(A), 'IOBC não classifica leitura com testemunha acima do limite');
 ok(/Sem ranking: a testemunha passou do limite/.test(A) && /studyChartsHtml\(study,qid\)/.test(A), 'ranking não usa leitura inválida');
 ok(/function _avTipoLeitura\(tipo\)/.test(A) && /onchange="_avTipoLeitura\(this\.value\)"/.test(A), 'leitura de colheita troca as colunas herdadas');

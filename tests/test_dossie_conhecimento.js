@@ -1,7 +1,7 @@
 /* Resultados com erro não viram sucesso; fechamento e UI mantêm proveniência. */
 'use strict';
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 const fn=n=>src.match(new RegExp('function '+n+'\\([^]*?\\n}'))[0];
 const c={JSON,Date,_bioAutoCache:{},MOTOR_CALCULO:'teste',_bioestatSignature:s=>s.sig,
  _bioestatJobs:()=>[{jobKey:'A|Sev',avId:'A',date:'2026-09-11',variavel:'Sev'}],

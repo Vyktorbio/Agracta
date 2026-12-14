@@ -67,7 +67,7 @@ C.matchMedia = function(){ return {matches:false, addListener:function(){}, addE
 C.fetch = function(){ return Promise.resolve({json: function(){ return Promise.resolve({}); }}); };
 vm.createContext(C);
 vm.runInContext(fs.readFileSync('vendor/biocalc-lab-core.js', 'utf8'), C, {filename: 'biocalc-lab-core.js'});
-vm.runInContext(fs.readFileSync('app.js', 'utf8'), C, {filename: 'app.js'});
+vm.runInContext(require('./_fonte_app.cjs')(), C, {filename: 'app.js'});
 vm.runInContext("LOCAIS={L1:{nome:'Fazenda Teste'}}; QLOCAL={Q1:'L1'};", C);
 function estudo(variavel, porData, apl){
   var avs = porData.map(function(vals, k){

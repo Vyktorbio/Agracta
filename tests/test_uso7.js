@@ -4,7 +4,7 @@
  * comportamento sempre que a função dá para rodar isolada. */
 const assert=require('assert'),fs=require('fs'),vm=require('vm');
 const rd=f=>fs.readFileSync(f,'utf8');
-const app=rd('app.js'),c3=rd('campo-3d.js'),ep=rd('estudo-pagina.js'),pr=rd('prancha.html');
+const app=require('./_fonte_app.cjs')(),c3=rd('campo-3d.js'),ep=rd('estudo-pagina.js'),pr=rd('prancha.html');
 const fn=(src,name)=>{const i=src.indexOf('function '+name+'(');assert.ok(i>=0,name);let d=0,j=src.indexOf('{',i);for(;j<src.length;j++){if(src[j]==='{')d++;else if(src[j]==='}'&&--d===0)break;}return src.slice(i,j+1);};
 let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};
 

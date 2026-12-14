@@ -140,7 +140,7 @@ ok(c._aplValorBR('J. Pereira') === 'J. Pereira' && c._aplValorBR('6.5') === '6,5
 ok(c._aplDiffTexto([]) === 'Nenhuma alteração de conteúdo', 'sem mudança: diz que não houve');
 
 console.log('\n6. Linha da aplicação e trilha');
-const src = fs.readFileSync('app.js', 'utf8');
+const src = require('./_fonte_app.cjs')();
 ok(/corrigirAplicacao\(/.test(src) && /Corrigir aplicação APL/.test(src), 'linha da aplicação tem ✎ Corrigir');
 
 /* =============================== CROQUI ================================ */

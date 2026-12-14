@@ -4,7 +4,7 @@
 const assert=require('assert'),fs=require('fs');
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 const rd=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
-const app=rd('app.js'),css=rd('styles.css'),vis=rd('agracta-visual.css'),cro=rd('croqui-parcelas.js'),rec=rd('aplicacoes-recolhiveis.js');
+const app=require('./_fonte_app.cjs')(),css=rd('styles.css'),vis=rd('agracta-visual.css'),cro=rd('croqui-parcelas.js'),rec=rd('aplicacoes-recolhiveis.js');
 const fn=(src,name)=>{const i=src.indexOf('function '+name+'(');assert.ok(i>=0,name);let d=0,j=src.indexOf('{',i);for(;j<src.length;j++){if(src[j]==='{')d++;else if(src[j]==='}'&&--d===0)break;}return src.slice(i,j+1);};
 
 /* Feriados nacionais (agenda-core) */

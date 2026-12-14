@@ -1,7 +1,7 @@
 'use strict';
 /* Aplicação registrada × planejada: janela por aplicação, um registro por planejada. */
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 function fn(nome){const i=src.indexOf('function '+nome+'(');assert.ok(i>=0,nome);let d=0;for(let k=src.indexOf('{',i);k<src.length;k++){if(src[k]==='{')d++;else if(src[k]==='}'&&--d===0)return src.slice(i,k+1);}}
 const ctx={AvaliacaoCore:{avaliacao:()=>({complete:false})}};vm.createContext(ctx);
 vm.runInContext(['pD','isoToBR','daysBetween','addDays','studyEventsV2'].map(fn).join('\n'),ctx);

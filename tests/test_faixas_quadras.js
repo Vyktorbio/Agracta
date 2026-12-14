@@ -26,7 +26,7 @@ ctx.addEventListener=function(){};ctx.removeEventListener=function(){};ctx.reque
 ctx.matchMedia=function(){return{matches:false,addListener:function(){},addEventListener:function(){}}};
 ctx.fetch=function(){return Promise.resolve({json:function(){return Promise.resolve({})}})};
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync('app.js','utf8'),ctx,{filename:'app.js'});
+vm.runInContext(require('./_fonte_app.cjs')(),ctx,{filename:'app.js'});
 var C=ctx;
 /* dois locais, com uma quadra de nome REPETIDO entre eles */
 C.LOCAIS={ira:{nome:'Iracemápolis',centro:[-22.6,-47.5]}, ana:{nome:'Anápolis',centro:[-16.3,-48.9]}, bos:{nome:'Bosqueiro',centro:[-22.7,-47.6]}};

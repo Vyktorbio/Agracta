@@ -19,7 +19,7 @@ const r2 = B.parseComponents('Fungicida (a + b) + Óleo mineral', '1 L/ha + 0,5%
 ok(r2.components.length === 2 && r2.components[1].nome === 'Óleo mineral', 'mistura de verdade continua separando');
 ok(B.parseComponents('A + B', '1 + 2', 'L/ha').components.length === 2, '"A + B" sem parênteses continua dois');
 ok(JSON.stringify(B.partesMistura('X [a+b] + Y')) === '["X [a+b]","Y"]', 'colchetes também protegem');
-const app = fs.readFileSync('app.js', 'utf8');
+const app = require('./_fonte_app.cjs')();
 ok(/function _partesMistura\(txt\)/.test(app) && (app.match(/_partesMistura\(/g) || []).length >= 3, 'app usa a mesma separação ao vincular itens');
 ok(/nv===0/.test(fs.readFileSync('vendor/protocolo-core.js', 'utf8')), 'protocolo usa a mesma regra');
 

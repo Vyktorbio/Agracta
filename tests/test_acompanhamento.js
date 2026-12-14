@@ -6,7 +6,7 @@
 'use strict';
 const assert=require('assert'),fs=require('fs');
 const A=require('../vendor/acompanhamento-core.js');
-const app=fs.readFileSync('app.js','utf8'),ep=fs.readFileSync('estudo-pagina.js','utf8');
+const app=require('./_fonte_app.cjs')(),ep=fs.readFileSync('estudo-pagina.js','utf8');
 const FEN=new Function(app.match(/var FEN=\{[\s\S]*?\n\};/)[0]+';return FEN;')();
 const T=FEN.Soja, P='2026-10-28';
 let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};

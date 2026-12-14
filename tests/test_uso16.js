@@ -23,7 +23,7 @@ ok(!('observedFlow' in c) && !('swathConfirmed' in c) && !('open' in c), 'vazão
 ok(JSON.stringify(win.calcDroneConfigDe('QA1', 'outro')) === '{}', 'outro estudo: nada');
 
 console.log('\n2. Aplicação registrada direto');
-const app = fs.readFileSync('app.js', 'utf8');
+const app = require('./_fonte_app.cjs')();
 function pega(nome) { const i = app.indexOf('function ' + nome + '('); let d = 0, j = app.indexOf('{', i); for (; j < app.length; j++) { if (app[j] === '{') d++; else if (app[j] === '}' && --d === 0) break; } return app.slice(i, j + 1); }
 ok(/drone:\(typeof calcDroneConfigDe==='function'\?calcDroneConfigDe\(qid,study\.id\):\{\}\)/.test(pega('calcConfigDoEstudo')), 'a memória derivada do estudo leva a configuração do drone');
 ok(!/calcDroneConfigDe/.test(pega('calcConfigDoEstudoLab')), 'bancada não');

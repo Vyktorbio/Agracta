@@ -6,7 +6,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('fs');
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;console.log('  ok    '+m);};
-const app=fs.readFileSync('app.js','utf8'),ui=fs.readFileSync('ui-campo.css','utf8'),
+const app=require('./_fonte_app.cjs')(),ui=fs.readFileSync('ui-campo.css','utf8'),
   idx=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
 
 ok(!/nemAmostras|nemPainel|Nematologia'\?/.test(app),'a Nematologia (fila de amostras) saiu do app');

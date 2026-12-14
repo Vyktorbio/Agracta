@@ -57,7 +57,7 @@ C.fetch=()=>Promise.resolve({json:()=>Promise.resolve({})});
 vm.createContext(C);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'vendor/biocalc-campo-core.js'),'utf8'), C, {filename:'biocalc-campo-core.js'});
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'vendor/biocalc-lab-core.js'),'utf8'), C, {filename:'biocalc-lab-core.js'});
-try { vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'app.js'),'utf8'), C, {filename:'app.js'}); }
+try { vm.runInContext(require('./_fonte_app.cjs')(), C, {filename:'app.js'}); }
 catch(e){ console.error('app.js não carregou:', e.message); process.exit(1); }
 
 /* ===================================================================== */
@@ -163,7 +163,7 @@ S("Bancada: porcentagem é porcentagem, e mistura tem os dois componentes");
 /* ===================================================================== */
 S("A planilha de campo exportada usa o motor de mistura");
 {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'app.js'),'utf8');
+  const src = require('./_fonte_app.cjs')();
   const bloco = src.slice(src.indexOf("'N°','Tratamento','Dose'"),
                           src.indexOf("'N°','Tratamento','Dose'") + 3000);
   certo("tem coluna de Avisos", /'Avisos'/.test(bloco));

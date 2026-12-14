@@ -1,0 +1,55 @@
+/* OS PEDAÇOS DO app.js EM modulos/ CARREGAM NA ORDEM CERTA E NÃO SE REPETEM.
+ *
+ * Desde a 480 o app.js é dividido aos poucos em arquivos da pasta modulos/.
+ * Cada um é script clássico (tudo continua global) e precisa:
+ *   - carregar ANTES do app.js no index.html;
+ *   - estar na lista do sw.js, senão o app aberto sem rede fica sem ele;
+ *   - não declarar de novo uma função que já existe em outro pedaço (a
+ *     segunda apagaria a primeira sem aviso).
+ *
+ * Rodar: node tests/test_modulos.js
+ */
+'use strict';
+const assert=require('node:assert/strict'), fs=require('fs'), vm=require('vm');
+const fonte=require('./_fonte_app.cjs');
+const idx=fs.readFileSync('index.html','utf8'), sw=fs.readFileSync('sw.js','utf8');
+const arquivos=fonte.arquivos();
+assert.ok(arquivos.includes('modulos/agracta-util.js'),'os utilitários estão no index.html');
+assert.equal(arquivos[arquivos.length-1],'app.js');
+
+const posApp=idx.indexOf('<script src="app.js');
+assert.ok(posApp>0,'o index.html carrega o app.js');
+for(const f of arquivos.slice(0,-1)){
+  const p=idx.indexOf('<script src="'+f);
+  assert.ok(p>0&&p<posApp,f+' carrega antes do app.js');
+  const v=(idx.slice(p).match(/^<script src="[^"?]+\?v=([^"]+)"/)||[])[1];
+  assert.ok(v,f+' tem ?v= no index.html');
+  assert.ok(sw.indexOf("'./"+f+'?v='+v+"'")>=0,f+' está no sw.js com a mesma versão do index.html');
+}
+
+/* Uma declaração por função em todos os pedaços juntos. */
+const vistas=new Map(), repetidas=[];
+for(const f of arquivos){
+  fs.readFileSync(f,'utf8').split('\n').forEach((l,i)=>{
+    const m=/^function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(l); if(!m) return;
+    if(vistas.has(m[1])) repetidas.push(m[1]+' ('+vistas.get(m[1])+' e '+f+':'+(i+1)+')');
+    else vistas.set(m[1],f+':'+(i+1));
+  });
+}
+assert.deepEqual(repetidas,[],'funções declaradas em mais de um pedaço: '+repetidas.join(', '));
+
+/* Os utilitários rodam sozinhos, sem nada do app: é a promessa do arquivo. */
+const ctx={window:{},console,Intl,Date,Math,String,Number,JSON,Object,Array,RegExp,isNaN,document:{}};
+ctx.window=ctx;
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync('modulos/agracta-util.js','utf8'),ctx);
+assert.equal(ctx.esc('<a href="x">'),'&lt;a href=&quot;x&quot;&gt;');
+assert.equal(ctx.isoToBR('2026-12-14'),'14/12/2026');
+assert.equal(ctx.fD(ctx.pD('2026-12-14')),'14/12/2026');
+assert.equal(ctx.daysBetween(ctx.pD('2026-12-01'),ctx.pD('2026-12-14')),13);
+assert.match(ctx.todayISO(),/^\d{4}-\d{2}-\d{2}$/);
+assert.equal(ctx._nP(1,'dia','dias'),'dia');
+assert.match(ctx.ic('lock',12),/^<svg class="ic" width="12"/);
+assert.match(ctx.uid(),/^s/);
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários rodam sozinhos OK.');

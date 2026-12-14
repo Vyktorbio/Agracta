@@ -62,7 +62,7 @@ ok(!g3.livre && g3.parcelas.length === 4 && g3.parcelas.every(p => !p.partes), '
 ok(C.grade({ tratamentos: 2, repeticoes: 2, ordem }).problemas.some(p => /tamanho da parcela/.test(p)), 'grade sem medida continua recusada');
 
 /* app.js: o que é salvo passa pelo filtro */
-const src = fs.readFileSync('app.js', 'utf8');
+const src = require('./_fonte_app.cjs')();
 function pega(nome) { const i = src.indexOf('function ' + nome + '('); let p = 0, j = i, a = false;
   for (; j < src.length; j++) { if (src[j] === '{') { p++; a = true; } else if (src[j] === '}' && --p === 0 && a) { j++; break; } } return src.slice(i, j); }
 vm.runInContext(pega('_croquiLivreLimpo') + ';' + pega('croquiPos') + ';this._l=_croquiLivreLimpo;this._p=croquiPos;', ctx);

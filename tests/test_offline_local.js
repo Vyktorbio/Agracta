@@ -190,7 +190,7 @@ var estado={
      cloudBadge emenda o texto recebido no do estado offline, que já é essa
      frase: o selo saía "⌁ sessão local · sem sincronização — sessão local ·
      sem sincronização". Aqui quem pinta é o cloudBadge de verdade, do app.js. */
-  var appSrc=fs.readFileSync('app.js','utf8');
+  var appSrc=require('./_fonte_app.cjs')();
   var iniSelo=appSrc.indexOf('function cloudBadge(kind,txt){');
   var fonteSelo=appSrc.slice(iniSelo,appSrc.indexOf('\n}\n',iniSelo)+2);
   var s=makeContext({state:estado,store:{'agracta-trusted-device':JSON.stringify({

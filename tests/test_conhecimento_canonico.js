@@ -10,7 +10,7 @@ const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https
 ['vendor/dose-core.js', 'vendor/ativos-en-core.js', 'vendor/conhecimento-core.js', 'vendor/avaliacao-core.js',
  'vendor/observacao-core.js', 'vendor/eventos-core.js', 'vendor/eppo-core.js', 'integracoes.js', 'conhecimento-canonico.js']
   .forEach(p => w.eval(fs.readFileSync(p, 'utf8')));
-const src = fs.readFileSync('app.js', 'utf8');
+const src = require('./_fonte_app.cjs')();
 ['_avNota', '_pctCtrl'].forEach(f => { const m = src.match(new RegExp('function ' + f + '\\([^]*?\\n}')); assert(m); w.eval(m[0]); });
 w.QLOCAL = { Q1: 'l', Q2: 'l2' }; w.LOCAIS = { l: { nome: 'Local X' }, l2: { nome: 'Local Y' } };
 w.ITENS = { i: { id: 'i', nome: 'Segredo comercial', codigoCego: 'Cego 01', ativos: 'tebuconazol (200 g/L)',

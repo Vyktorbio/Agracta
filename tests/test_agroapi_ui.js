@@ -2,7 +2,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {JSDOM}=require('jsdom');
-const app=fs.readFileSync('app.js','utf8');
+const app=require('./_fonte_app.cjs')();
 const core=fs.readFileSync('vendor/agroapi-core.js','utf8');
 const ui=fs.readFileSync('agroapi.js','utf8');
 /* As funções do clima não têm chaves desemparelhadas dentro de strings. */

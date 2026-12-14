@@ -110,7 +110,7 @@ ok(c._avSubConfirma('T3R2', 'Sev') === true && c._avSubConfirma('T3R2', 'Sev') =
 c._avGrid.bruto.T3R2.Sev.sub = ['4,1', '4,6', '4,5'];
 ok(c._avSubConfirma('T3R2', 'Sev') === true && perguntas === 2, 'corrigido: segue sem perguntar');
 
-const src = fs.readFileSync('app.js', 'utf8');
+const src = require('./_fonte_app.cjs')();
 ok(/_avAutoConfereSaida\(a\)\) return;/.test(src) && /delta>0 && !_avAutoConfereSaida\(a\)/.test(src), 'modo automático confere ao deixar a última amostra');
 ok(/av-previa-tag/.test(src), 'lista de avaliações do estudo marca a prévia');
 const ep = fs.readFileSync('estudo-pagina.js', 'utf8');

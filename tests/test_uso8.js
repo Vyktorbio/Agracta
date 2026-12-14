@@ -4,7 +4,7 @@
  * função roda isolada e pelo texto/CSS quando é só apresentação. */
 const assert=require('assert'),fs=require('fs'),vm=require('vm');
 const rd=f=>fs.readFileSync(f,'utf8');
-const app=rd('app.js'),ep=rd('estudo-pagina.js'),epc=rd('estudo-pagina.css'),integ=rd('integracoes.js');
+const app=require('./_fonte_app.cjs')(),ep=rd('estudo-pagina.js'),epc=rd('estudo-pagina.css'),integ=rd('integracoes.js');
 const sty=rd('styles.css'),neu=rd('interface-neutra.css'),cores=rd('cores-padrao.css'),cp=rd('croqui-parcelas.js');
 const fn=(src,name)=>{const i=src.indexOf('function '+name+'(');assert.ok(i>=0,name);let d=0,j=src.indexOf('{',i);for(;j<src.length;j++){if(src[j]==='{')d++;else if(src[j]==='}'&&--d===0)break;}return src.slice(i,j+1);};
 let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};

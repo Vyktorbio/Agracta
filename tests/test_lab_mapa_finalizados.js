@@ -18,7 +18,7 @@
  */
 'use strict';
 const assert=require('node:assert/strict'), fs=require('fs'), vm=require('vm');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 
 /* Recorta uma função inteira da fonte, contando chaves. */
 function fatia(marca){

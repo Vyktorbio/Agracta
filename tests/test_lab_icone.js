@@ -18,7 +18,7 @@
  */
 'use strict';
 const assert=require('node:assert/strict'), fs=require('fs'), vm=require('vm');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 const css=fs.readFileSync('styles.css','utf8');
 
 function fatia(marca){

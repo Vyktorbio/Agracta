@@ -68,7 +68,7 @@ context.matchMedia=function(){ return {matches:false,addListener:function(){},ad
 context.fetch=function(){ return Promise.resolve({json:function(){return Promise.resolve({});}}); };
 
 vm.createContext(context);
-vm.runInContext(fs.readFileSync('app.js','utf8'), context, {filename:'app.js'});
+vm.runInContext(require('./_fonte_app.cjs')(), context, {filename:'app.js'});
 
 var f=0, p=0;
 function ck(c,n){ if(c){p++;console.log('  ok    '+n)}else{f++;console.log('  FALHA '+n)} }

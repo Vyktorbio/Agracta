@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const C=require('../vendor/croqui-campo-core.js');
-const app=fs.readFileSync('app.js','utf8'),a=app.indexOf('function croquiDesenhar('),b=app.indexOf('\nfunction ',a+1);
+const app=require('./_fonte_app.cjs')(),a=app.indexOf('function croquiDesenhar('),b=app.indexOf('\nfunction ',a+1);
 const free=C.grade({tratamentos:1,repeticoes:1,comprimento:0,largura:0,livre:{tipo:'ponto',itens:[{ordem:1,partes:[{x:0,y:0,r:1},{x:8,y:12,r:1}]}]}});
 const grid=C.grade({tratamentos:1,repeticoes:1,comprimento:5,largura:3});
 const polygons=[],lines=[];let g=free;

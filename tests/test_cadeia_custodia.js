@@ -2,7 +2,7 @@
  * Rodar: node tests/test_cadeia_custodia.js
  */
 var fs=require('fs'),vm=require('vm');
-var src=fs.readFileSync('app.js','utf8');
+var src=require('./_fonte_app.cjs')();
 function pega(nome){
   var i=src.indexOf('function '+nome+'(');if(i<0)throw new Error('não achei '+nome);
   var j=i,d=0,viu=false;for(;j<src.length;j++){if(src[j]==='{'){d++;viu=true;}else if(src[j]==='}'){d--;if(viu&&d===0){j++;break;}}}

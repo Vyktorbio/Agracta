@@ -23,7 +23,7 @@ ok(iguais(base({ aplicacao: { metodo: 'drone' } }, { aplicacao: { metodo: 'co2' 
 ok(iguais(base({ volume: '100' }, { volume: '200' })).length === 0, 'só o volume de calda muda: dois tratamentos');
 ok(iguais(base({ volume: '150', aplicacao: { metodo: 'co2' } }, { volume: '150', aplicacao: { metodo: 'co2' } })).length === 1, 'tudo igual continua apontado');
 
-const app = fs.readFileSync('app.js', 'utf8');
+const app = require('./_fonte_app.cjs')();
 function pega(nome) { const i = app.indexOf('function ' + nome + '('); let d = 0, j = app.indexOf('{', i); for (; j < app.length; j++) { if (app[j] === '{') d++; else if (app[j] === '}' && --d === 0) break; } return app.slice(i, j + 1); }
 
 console.log('\n2. Pote da bancada');

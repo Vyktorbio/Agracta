@@ -25,7 +25,7 @@
  */
 'use strict';
 const assert=require('node:assert/strict'), fs=require('fs'), vm=require('vm');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 const sync=fs.readFileSync('firebase-sync.js','utf8');
 const regras=fs.readFileSync('firestore.rules','utf8');
 

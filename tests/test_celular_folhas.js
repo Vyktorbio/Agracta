@@ -122,7 +122,7 @@ c._bloqueadoPorFinalizacao = () => false;
 c.saveStudyV2();
 ok(/2000 L/.test(perguntou || '') && /até 30 L/.test(perguntou), 'salvar 2000 L num costal pergunta antes');
 ok(c.data.Q.estudos.length === 0 && c.studyEditStep === 4, 'respondendo "não", nada é gravado e a tela volta à etapa do frasco');
-const ficha = fs.readFileSync('app.js', 'utf8');
+const ficha = require('./_fonte_app.cjs')();
 ok(/'frasco '\+_br\(study\.capacidadeFrasco\)\+' L'\+\(study\.capacidadeFrasco>_capFrascoLimiteL\(study,qid\)\?' ⚠ confira a unidade'/.test(ficha), 'a ficha do estudo marca capacidade antiga acima do limite');
 
 console.log('\nCelular: ' + n + ' verificações OK.');

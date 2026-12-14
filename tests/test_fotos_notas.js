@@ -17,7 +17,7 @@
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
 const {indexedDB}=require('fake-indexeddb');
 const C=require('../vendor/fotos-notas-core.js');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 function pega(nome){
   const i=src.indexOf('function '+nome+'(');
   if(i<0) throw new Error('não achei a função '+nome+' em app.js');
