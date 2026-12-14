@@ -50,12 +50,8 @@ var A=aparelho('A',{Q1:{estudos:[]}});
 vm.runInContext(fs.readFileSync(AG+'vendor/dose-core.js','utf8'),A);
 vm.runInContext(fs.readFileSync(AG+'vendor/biocalc-campo-core.js','utf8'),A);
 
-console.log('\n[1] DAP na exportação Excel');
-var src=fs.readFileSync(AG+'app.js','utf8'), i=src.indexOf('  function dap(pl,when)'), j=src.indexOf('\n',i);
-vm.runInContext('var __dap=(function(){'+src.slice(i,j)+' return dap; })();',A);
-eq(vm.runInContext("__dap('05/03/2026','2026-04-10')",A), 36, 'plantio 05/03/2026 -> 36 dias (antes: -23)');
-eq(vm.runInContext("__dap('25/03/2026','2026-04-10')",A), 16, 'plantio 25/03/2026 -> 16 dias (antes: vazio)');
-eq(vm.runInContext("__dap('2026-03-05','2026-04-10')",A), 36, 'plantio em ISO continua certo');
+/* [1] DAP na exportação Excel: a conta morava na planilha xlsx antiga
+   (_buildXlsx), que nada chamava e saiu na 478. */
 
 console.log('\n[2] data de registro no verificador de integridade');
 eq(vm.runInContext("_dataRegistroValida('25/04/2026')",A), true, 'dd/mm/aaaa é aceita');

@@ -121,8 +121,21 @@ S('index.html: cada onclick aponta para função existente');
 check(nomes.length > 10, 'o HTML tem handlers para conferir  (' + nomes.length + ' funções distintas)');
 
 var faltando = [];
+/* Os scripts que o index.html carrega DEPOIS do app.js também põem funções na
+   janela (window.toggleNdvi = function ... no ui-campo.js, por exemplo). Esses
+   não rodam aqui, então valem pelo texto: o botão funciona se algum deles
+   define a função. */
+var depois = [];
+(html.match(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g) || []).forEach(function(tag){
+  var arq = /src="([^"?]+)/.exec(tag)[1];
+  if(arq !== 'app.js' && fs.existsSync(arq)) depois.push(fs.readFileSync(arq, 'utf8'));
+});
+function definidaFora(n){
+  var re = new RegExp('window\\.' + n.replace(/\$/g,'\\$') + '\\s*=\\s*function');
+  return depois.some(function(s){ return re.test(s); });
+}
 nomes.forEach(function(n){
-  var existe = (typeof C[n] === 'function');
+  var existe = (typeof C[n] === 'function') || definidaFora(n);
   if(!existe) faltando.push(n);
   check(existe, n + '()');
 });

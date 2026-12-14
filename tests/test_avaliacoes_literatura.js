@@ -104,9 +104,10 @@ ck(/eficácia de Henderson &amp; Tilton|eficácia de Henderson & Tilton/.test(ba
 var fonte=fs.readFileSync(AG+'app.js','utf8');
 var diretas=(fonte.match(/_pctCtrl\([^;{]*/g)||[]).filter(function(c){ return c.indexOf('_pctCtrl(ref, val, sentido, tipo)')!==0; });
 var permitidas=diretas.filter(function(c){ return c.indexOf('_pctCtrl(tm,mv,_avSentido(av,v),_avTipo(av,v))')===0 || c.indexOf('_pctCtrl(ta,a')===0; });
-ck(diretas.length===3 && permitidas.length===3,
+/* Eram 3 até a 477: a planilha xlsx antiga (_buildXlsx), que nada chamava, saiu na 478. */
+ck(diretas.length===2 && permitidas.length===2,
    'fora da AACPD, só o _avEficacia chama _pctCtrl ('+diretas.join(' | ')+')');
-ck((fonte.match(/_avEficacia\(s,a,v,t\.id,/g)||[]).length>=4,'as exportações (planilha, xlsx, resumo, tidy) usam _avEficacia');
+ck((fonte.match(/_avEficacia\(s,a,v,t\.id,/g)||[]).length>=3,'as exportações (planilha, resumo, tidy) usam _avEficacia');
 
 console.log('\n[4] sem aplicação registrada, não há como saber o que é prévia');
 run(A,"var S2=JSON.parse(JSON.stringify(S)); S2.aplicacoes=[]; S2.dataInicio='2026-03-10';");
