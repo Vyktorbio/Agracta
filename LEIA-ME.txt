@@ -1,3 +1,16 @@
+AGRACTA — PREPARO EM QUADROS, MISTURA COM PARENTESES, MAPA (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Relatorio: a memoria de calculo da aplicacao saia campo a campo no anexo. Agora vem em quadro: "Preparo da calda" no campo (metodo, calda L/ha, produto por frasco, agua, calda total e se foi liberado ou por que nao) e "Preparo das solucoes" na bancada (concentracao, microlitros de produto, solvente, volume e sugestao de solucao-mae).
+- Relatorio da bancada: as avaliacoes dizem as horas ("AV 1 · 24 HAT (02/12/2026)"), nao so a data.
+- Produto com composicao entre parenteses ("Padrao comercial (protioconazol + trifloxistrobina)") era lido como mistura de dois produtos e pedia dose para cada um. Agora o "+" so separa produtos fora dos parenteses (calculo, protocolo e vinculo de itens).
+- Mapa em edicao: o selo "sessao local" ficava por baixo de "Clima indisponivel"; desceu para baixo do chip.
+- Mapa: o rotulo de um laboratorio cobria o nome do vizinho. Quando nao cabe, o rotulo vai para a esquerda do pino; se ainda nao couber, some (o pino continua).
+- Versao 455.
+
+VERIFICADO
+- No navegador: relatorio do estudo de campo e do bioensaio gerados e abertos no LibreOffice; mapa e modo de edicao fotografados sem sobreposicao. Suite completa.
+
 AGRACTA — RELATORIO WORD LEGIVEL (CANDIDATA)     14/12/2026
 
 O QUE MUDOU

@@ -268,9 +268,17 @@
   /* Casa "A + B" com "1,5 L + 0,033%". Devolve {components, problems}.
      NUNCA adivinha: se a contagem não bate, o problema é relatado e quem chama
      decide — o pecado antigo era justamente seguir em frente em silêncio. */
+  function partesTopo(txt){var out=[],cur="",nivel=0;txt=String(txt==null?"":txt);
+    for(var k=0;k<txt.length;k++){var ch=txt.charAt(k);
+      if(ch==="("||ch==="[")nivel++;else if((ch===")"||ch==="]")&&nivel>0)nivel--;
+      if(ch==="+"&&nivel===0){out.push(cur);cur="";}else cur+=ch;}
+    out.push(cur);return out.map(function(x){return x.trim();}).filter(function(x){return x!=="";});}
   function parseComponents(produtoTxt,doseTxt,fallbackUnit){
     var SEP=/\s\+\s|\s*\+\s*/;
-    var nomes=String(produtoTxt==null?"":produtoTxt).split(SEP)
+    /* "+" dentro de parênteses é composição do produto, não mistura:
+       "Padrão comercial (protioconazol + trifloxistrobina)" é UM produto, e
+       virava dois — o segundo, "trifloxistrobina)", sem dose e com aviso. */
+    var nomes=partesTopo(String(produtoTxt==null?"":produtoTxt))
       .map(function(x){return x.trim();}).filter(function(x){return x!=="";});
     var doses=String(doseTxt==null?"":doseTxt).split(SEP)
       .map(function(x){return x.trim();}).filter(function(x){return x!=="";});
@@ -510,6 +518,7 @@
     calculateCalibration:calculateCalibration,
     parseDose:parseDose,
     parseComponents:parseComponents,
+    partesMistura:partesTopo,
     parseStructuredComponents:parseStructuredComponents,
     normalizeDoseUnit:normalizeDoseUnit,
     doseUnitLabel:doseUnitLabel,

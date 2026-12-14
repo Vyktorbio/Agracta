@@ -3499,6 +3499,36 @@ function renderQuadraLab(id){
     data[id].ponto=[p.lat,p.lng]; _touchQGEO(id); saveQGEO(); save();
   });
 }
+/* RÓTULOS DOS LABORATÓRIOS SEM SE COBRIR. Dois laboratórios próximos punham o
+   pino de um em cima do nome do outro ("Lab. Nema" sob o pino de
+   "Laboratório de Bioensaios"). Depois de desenhar e a cada zoom: o nome fica
+   à direita; se bate noutro pino ou nome, vai para a esquerda; se ali também
+   bate, some neste zoom (o toque no pino continua abrindo o laboratório, e
+   aproximando o nome volta). Quem tem mais estudos ativos escolhe primeiro. */
+function _labRotulosDesempatar(){
+  try{
+    var pins=[].slice.call(document.querySelectorAll('.leaflet-marker-pane .lab-pin'));
+    if(!pins.length) return;
+    pins.forEach(function(p){ p.classList.remove('lab-pin-esq','lab-pin-oculto'); });
+    var R=function(e){ var r=e.getBoundingClientRect(); return {l:r.left-2,t:r.top-2,r:r.right+2,b:r.bottom+2}; };
+    var bate=function(a,b){ return a.l<b.r && b.l<a.r && a.t<b.b && b.t<a.b; };
+    var bolas=pins.map(function(p){ var b=p.querySelector('.lab-pin-b'); return b?R(b):null; });
+    var peso=function(p){ var n=p.querySelector('.lab-pin-t b'); return n?(parseInt(n.textContent,10)||0):0; };
+    var ordem=pins.map(function(p,i){ return i; }).sort(function(i,j){ return peso(pins[j])-peso(pins[i]) || i-j; });
+    var feitos=[];
+    ordem.forEach(function(i){
+      var p=pins[i], t=p.querySelector('.lab-pin-t'); if(!t) return;
+      var livre=function(){ var r=R(t);
+        for(var k=0;k<bolas.length;k++){ if(k!==i && bolas[k] && bate(r,bolas[k])) return false; }
+        for(var k2=0;k2<feitos.length;k2++){ if(bate(r,feitos[k2])) return false; }
+        return r; };
+      var r=livre();
+      if(!r){ p.classList.add('lab-pin-esq'); r=livre(); }
+      if(!r){ p.classList.remove('lab-pin-esq'); p.classList.add('lab-pin-oculto'); return; }
+      feitos.push(r);
+    });
+  }catch(e){}
+}
 /* ============ MÁSCARA DAS QUADRAS — a cor diz o estado do lançamento ============
    O mapa pintava a cor da CULTURA. Saber que a quadra é de soja, olhando o
    mapa, é informação que o rótulo já dá; o que o rótulo não dava é onde falta
@@ -4608,6 +4638,8 @@ function render(){
   if(editMode) drawVertexHandles();
   if(typeof renderNotas==='function') renderNotas();
   try{ renderCroquis(); }catch(e){}
+  setTimeout(_labRotulosDesempatar,0);
+  if(_map && !_map.__labRotulos){ _map.__labRotulos=true; _map.on('zoomend', function(){ setTimeout(_labRotulosDesempatar,0); }); }
 }
 
 /* ============ LEGEND (removida da UI — funções mantidas como no-op seguro) ============ */
@@ -11964,6 +11996,12 @@ function studyMetodosVariam(study, qid){
   return n>1;
 }
 /* Testemunha sem dose não é pulverizada: não tem método a mostrar. */
+/* Partes de uma mistura "A + B": o "+" dentro de parênteses é a composição de
+   UM produto ("Padrão (protioconazol + trifloxistrobina)"), não mistura. */
+function _partesMistura(txt){
+  if(typeof BioCalculoCampo!=='undefined'&&BioCalculoCampo.partesMistura) return BioCalculoCampo.partesMistura(txt);
+  return String(txt==null?'':txt).split(/\s*\+\s*/).map(function(x){ return x.trim(); }).filter(Boolean);
+}
 function _tratSemAplicacao(t){
   if(!t || !t.testemunha) return false;
   if(Array.isArray(t.componentes) && t.componentes.length) return false;
@@ -25562,7 +25600,7 @@ function migracaoCandidatos(){
         if(!txt) return;
         /* Mesma separação que o motor de calda usa, para o que o app já sabe partir
            não ser agrupado de outro jeito aqui. */
-        var partes=txt.split(/\s*\+\s*/).map(function(x){ return x.trim(); }).filter(Boolean);
+        var partes=_partesMistura(txt);
         /* Um nome dentro de uma mistura conta separado do nome sozinho. Vincular
            "Sankari" quando o tratamento diz "Sankari + Silwet" trocaria uma mistura
            de dois produtos por um item so, perdendo o adjuvante: isso e trabalho do
@@ -25619,7 +25657,7 @@ function migracaoLigar(chave, itemId){
       var fin=(typeof estudoFinalizado==='function' && estudoFinalizado(st));
       (st.tratamentos||[]).forEach(function(t){
         if(!t || t.itemId || tratTemReceita(t) || t.testemunha) return;
-        var partes=String(t.produto||'').split(/\s*\+\s*/).map(function(x){ return x.trim(); }).filter(Boolean);
+        var partes=_partesMistura(String(t.produto||''));
         if(partes.length!==1) return;      /* mistura vira receita, não vínculo simples */
         if(_itemChave(partes[0])!==chave) return;
         if(fin){

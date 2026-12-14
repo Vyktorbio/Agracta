@@ -78,7 +78,7 @@ vm.runInContext([
   pega('itemDoses'), pega('itemDoseAdicionar'), pega('itemDosesPara'), pega('doseTexto'),
   pega('itemVinculosHistoricos'), pega('_vinculoHistoricoChave'), pega('itemVincularHistorico'),
   pega('itemHistoricoJaVinculado'),
-  pega('tratItem'), pega('tratComponentes'), pega('tratTemReceita'),
+  pega('_partesMistura'), pega('tratItem'), pega('tratComponentes'), pega('tratTemReceita'),
   pega('tratLigarItem'),
   pega('itemOndeFoiUsado'),
   pega('migracaoCandidatos'), pega('migracaoLigar'), pega('migracaoCriarELigar'),
