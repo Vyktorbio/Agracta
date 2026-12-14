@@ -1,3 +1,18 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 5: ESTATISTICA DO ESTUDO EM ARQUIVO PROPRIO (484)     14/12/2026
+
+O QUE MUDOU
+- A conta que o app faz sobre um estudo sai do app.js para modulos/estatistica-estudo.js (cerca de 2.340 linhas), sem mudar o corpo de nenhuma funcao: exportar o estudo para planilha e a ANOVA DBC com Tukey embutida (statDBC, _ptukey, _tukeyLetters), a tabela que vai para o BioEstat e para o motor em Python (eixo do tempo, serie de doses), as datas das pranchas, o motor do estudo (fila, cache no IndexedDB, prazos de cada etapa, liberacao do motor ocioso, cartoes da analise) e testemunha, % de controle, eficacia, AUDPC e graficos.
+- Os dois ouvintes do motor (app em segundo plano e mensagens do iframe do motor) ficaram no app.js, no mesmo lugar, para a ordem dos ouvintes nao mudar.
+- A tela de editar avaliacao (openStudyEditAvaliacao) e a triagem forense da grade ficam no app.js por enquanto: vao junto com a tela de avaliacao, num passo seguinte.
+- Trocar as funcoes basicas pelas do estatistica.js (unir as copias) fica para um PR proprio, porque ai a conta muda de lugar de verdade.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 484.
+
+VERIFICADO
+- tests/test_modulos.js: modulos/estatistica-estudo.js carrega sozinho, antes do app.js e no sw.js com a mesma versao; le na carga os pedidos de calculo guardados; as funcoes da estatistica existem; os ouvintes do motor continuam no app.js; nenhuma funcao declarada duas vezes.
+- Testes de estatistica, motor, dossie, avaliacao e residuo rodam contra o codigo juntado (modulos + app.js).
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 4: NUVEM E MESCLA EM ARQUIVO PROPRIO (483)     14/12/2026
 
 O QUE MUDOU
