@@ -16,7 +16,9 @@ function brNum(v,casas){if(v==null||v==='')return '';const n=typeof v==='number'
 /* "Plantas com dano (%)" + "%" não vira "(%) (%)"; sem unidade não vira "()". */
 function varRotulo(v,u){v=txt(v);u=txt(u).trim();if(!u)return v;const low=v.toLowerCase();return low.indexOf('('+u.toLowerCase()+')')>=0||low.endsWith(' '+u.toLowerCase())?v:v+' ('+u+')';}
 function avOrdem(st){return A(st&&st.avaliacoes).map((a,i)=>({a,i})).sort((x,y)=>txt(x.a.data).localeCompare(txt(y.a.data))||x.i-y.i).map(o=>o.a);}
-function avRotulo(st,id){const xs=avOrdem(st),n=xs.findIndex(a=>(a.id||'')===id);if(n<0)return txt(id);const d=txt(xs[n].data);return 'AV '+(n+1)+(d?' ('+brData(d)+')':'');}
+function avRotulo(st,id){const xs=avOrdem(st),n=xs.findIndex(a=>(a.id||'')===id);if(n<0)return txt(id);const d=txt(xs[n].data);return 'AV '+(n+1)+momTxt(xs[n])+(d?' ('+brData(d)+')':'');}
+/* Bancada conta em horas: "AV 1 · 24 HAT (02/12/2026)", não só a data. */
+function momTxt(a){const m=a&&a.momento;return m&&m.valor!=null&&m.unidade?' · '+brNum(m.valor,1)+' '+txt(m.unidade):'';}
 function aplRotulo(st,id){const n=A(st&&st.aplicacoes).findIndex(a=>a&&a.id===id);return n<0?txt(id):'APL '+(n+1);}
 function jobRotulo(st,j){const k=txt(j&&j.jobKey),i=k.indexOf('|'),av=i>=0?k.slice(0,i):'',v=(j&&j.variavel)||(i>=0?k.slice(i+1):k);
  if(j&&j.modo==='forense'||av==='__forense__')return 'Triagem forense ao longo do tempo · '+v;
@@ -113,7 +115,23 @@ function estatLegivel(st,an){
    e as notas das parcelas (já em "Dados individuais das parcelas"): num estudo
    de 8 avaliações eram mais de 3 mil linhas iguais. Só os repetidos saem. */
 function semRepetidos(st){const o={...st};delete o.audit;delete o.auditLog;delete o.finalizacao;
+ if(Array.isArray(st.aplicacoes))o.aplicacoes=st.aplicacoes.map(a=>{if(!a||!a.memoriaCalculo||typeof a!=='object')return a;const m={...a.memoriaCalculo};delete m.tratamentos;return {...a,memoriaCalculo:m};});
  if(Array.isArray(st.avaliacoes))o.avaliacoes=st.avaliacoes.map(a=>{if(!a||typeof a!=='object')return a;const x={...a};delete x.notas;return x;});return o;}
+/* Memória de cálculo da aplicação em quadro: era ~370 linhas soltas por
+   aplicação no anexo ("Aplicações › 1 › Memória de cálculo › Tratamentos ›
+   2 › Componentes › 1 › Por frasco"). */
+const METODO={co2:'Costal CO₂',drone:'Drone',trator:'Trator',costal:'Costal',manual:'Manual'};
+function preparoLab(st){const out=[];A(st.aplicacoes).forEach((a,i)=>{const m=a&&a.memoriaCalculo;if(!m||m.contexto!=='laboratorio')return;
+ A(m.tratamentos).forEach(t=>{if(!t)return;const ul=Number(t.produtoUl),ml=Number(t.produtoMl);
+  const prod=t.testemunha?'—':Number.isFinite(ul)&&ul<1000?brNum(ul,2)+' µL':Number.isFinite(ml)?brNum(ml,3)+' mL':'—';
+  out.push(['APL '+(i+1),txt(t.id),t.testemunha?'—':txt(t.dose)+(t.doseModo?' '+txt(t.doseModo):''),prod,t.solventeMl==null?'—':brNum(t.solventeMl,2),t.volumePoteMl==null?'—':brNum(t.volumePoteMl,1),
+   t.sugestaoMae&&t.sugestaoMae.msg?txt(t.sugestaoMae.msg):'',t.testemunha?'Testemunha':t.liberado?'Liberado':'Não liberado']);});});return out;}
+function preparoLinhas(st){const out=[];A(st.aplicacoes).forEach((a,i)=>{const m=a&&a.memoriaCalculo;if(!m||m.contexto==='laboratorio')return;
+ A(m.tratamentos).forEach(t=>{if(!t)return;const un=c=>txt(c.unidadeMassa||'mL');
+  const prod=A(t.componentes).map(c=>txt(c.nome)+' '+brNum(c.perFrasco,2)+' '+un(c)).join(' + ');
+  const sit=t.testemunha&&t.semPreparo?'Sem aplicação':t.erro?txt(t.erro):t.liberado?'Liberado':t.semPreparo?'Sem preparo':'Não liberado';
+  out.push(['APL '+(i+1),txt(t.id),METODO[t.metodo]||txt(t.metodo),t.volumeCaldaLHa==null?'—':brNum(t.volumeCaldaLHa,1),prod||'—',
+   t.veiculo&&t.veiculo.perFrasco!=null?brNum(t.veiculo.perFrasco,1):'—',t.caldaTotalMl==null?'—':brNum(t.caldaTotalMl,1),sit]);});});return out;}
 function sections(c,d){const s=c.projection,st=c.study;
  /* Laboratório não tem cultura nem quadra de campo: diz a área e o lab. */
  const lab=s.ambiente==='laboratorio';
@@ -122,11 +140,13 @@ function sections(c,d){const s=c.projection,st=c.study;
  {title:'Tratamentos e protocolo',headers:['Tratamento','Produto','Dose','Método'],rows:s.tratamentos.map(t=>[t.id,t.testemunha?(t.produto||'Testemunha')+' (testemunha)':t.produto,t.testemunha&&/^0([.,]0+)?(\s*[^\d\s][^\d]*)?$/.test(txt(t.dose).trim())?'—':t.dose,t.metodo])},
  {title:lab?'Unidades e repetições':'Parcelas e repetições',text:lab?'Célula vazia significa que a unidade não foi identificada no registro.':'A identificação de campo é a randomização registrada. Célula vazia significa que a parcela não foi identificada no registro.',headers:['Tratamento','Repetição',lab?'Unidade':'Parcela','Chave'],rows:d.parcelas.map(p=>[p.tratamento,p.repeticao,p.parcela,p.chave])},
  {title:'Aplicações e condução',text:'Os registros completos de clima, preparo, calibração e execução estão discriminados no anexo.',headers:['Aplicação','Data','Hora','Responsável'],rows:A(st.aplicacoes).map((a,i)=>['APL '+(i+1),brData(a.data),a.hora||a.inicio&&a.inicio.hora||'',a.nome||a.responsavel||a.condicoes&&a.condicoes.aplicador||a.carimbo&&a.carimbo.user||'Não registrado'])},
+ ...(preparoLab(st).length?[{title:'Preparo das soluções',text:'Memória de cálculo registrada no tratamento: quantidade de produto por pote.',headers:['Aplicação','Tratamento','Concentração','Produto','Solvente (mL)','Volume (mL)','Solução-mãe','Situação'],rows:preparoLab(st)}]:[]),
+ ...(preparoLinhas(st).length?[{title:'Preparo da calda',text:'Memória de cálculo registrada em cada aplicação: quantidades por frasco de preparo.',headers:['Aplicação','Tratamento','Método','Calda (L/ha)','Produto por frasco','Água (mL)','Calda total (mL)','Situação'],rows:preparoLinhas(st)}]:[]),
  {title:'Avaliações',text:'Preenchimento operacional no instante da exportação. Uma nota parcial não conclui a avaliação; finalizar o estudo preserva as lacunas registradas.',headers:['Avaliação','Data','Variáveis','Preenchimento','Valores completos','Observações'],rows:A(st.avaliacoes).map((a,i)=>{
    const id=a.id||'av-'+i,p=(A(s.avaliacoes).find(x=>x.id===id)||{}).progresso;
    return [avRotulo(st,a.id||''),brData(a.data),A(a.variaveis).join(', '),p?(p.complete?'Completa':p.started?'Parcial':'Pendente'):'Não conferido',p?(p.total?p.filled+' de '+p.total:'Sem grade definida'):'Não conferido',a.obs||''];
  })},
- {title:'Resultados por tratamento e data',text:'Médias descritivas dos valores disponíveis. Uma repetição é mantida. Controle por Abbott somente quando disponível no Agracta. Em medida (altura, produtividade, peso) não há controle: a coluna traz a diferença sobre a testemunha, (tratado − testemunha) ÷ testemunha, com sinal. Ausência não equivale a zero; ranking descritivo não comprova diferença estatística.',headers:['Avaliação e variável','Tratamento','n','Média','DP','Controle % / diferença sobre a testemunha'],rows:s.resultados.map(r=>[[avRotulo(st,r.avaliacao),r.eficacia==='previa'?'Prévia':r.momento,varRotulo(r.variavel,r.unidade)].filter(Boolean).join(' · '),r.tratamento,r.n,brNum(r.media),brNum(r.dp),r.controle==null?'':r.eficacia==='ganho'?(r.controle>0?'+':'')+brNum(r.controle,1)+'% sobre a testemunha':brNum(r.controle,1)+'%'])},
+ {title:'Resultados por tratamento e data',text:'Médias descritivas dos valores disponíveis. Uma repetição é mantida. Controle por Abbott somente quando disponível no Agracta. Em medida (altura, produtividade, peso) não há controle: a coluna traz a diferença sobre a testemunha, (tratado − testemunha) ÷ testemunha, com sinal. Ausência não equivale a zero; ranking descritivo não comprova diferença estatística.',headers:['Avaliação e variável','Tratamento','n','Média','DP','Controle % / diferença sobre a testemunha'],rows:s.resultados.map(r=>[[avRotulo(st,r.avaliacao),r.eficacia==='previa'?'Prévia':(r.momento&&avRotulo(st,r.avaliacao).indexOf(' · '+txt(r.momento)+' ')>=0?'':r.momento),varRotulo(r.variavel,r.unidade)].filter(Boolean).join(' · '),r.tratamento,r.n,brNum(r.media),brNum(r.dp),r.controle==null?'':r.eficacia==='ganho'?(r.controle>0?'+':'')+brNum(r.controle,1)+'% sobre a testemunha':brNum(r.controle,1)+'%'])},
  ...A(c.bioensaio&&c.bioensaio.secoes).map(b=>({title:txt(b.title),text:txt(b.text),headers:A(b.headers),rows:A(b.rows)})),
  {title:'Estatística e investigação forense',text:'Resultados preservados na finalização ou disponíveis no momento da exportação. Alertas são sinais para revisão e não comprovam fraude. Não há cálculo novo nesta exportação.',headers:['Análise','Situação'],rows:A(c.analysis&&c.analysis.jobs).map(j=>{const r=(c.analysis.results||{})[j.jobKey];return [jobRotulo(st,j),!r?'Pendente':r.ok?'Calculado':r.erro||'Erro'];})},
  {title:'Dados individuais das parcelas',text:'Valores registrados antes de transformações estatísticas. O pacote para R inclui também avaliadores e subamostras separados.',headers:['Avaliação e variável','Tratamento','Rep.','Parcela','Valor','Estado'],rows:d.observacoes.map(r=>[avRotulo(st,r.avaliacao_id)+' · '+r.variavel,r.tratamento,r.repeticao,r.parcela,r.valor==null?r.valor_original:brNum(r.valor,4),{registrado:'Registrado',ausente:'Ausente',nao_numerico:'Não numérico'}[r.estado]||r.estado])}];

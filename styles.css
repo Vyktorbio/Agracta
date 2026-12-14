@@ -1228,6 +1228,10 @@ html.light .btn-cancel,html.light .e-cancel,html.light .gr-cancel,html.light .sd
   font-size:11px;font-weight:600;color:#eef6f0;pointer-events:none;
   box-shadow:0 1px 4px rgba(0,0,0,.35);
 }
+/* rótulo à esquerda do pino quando à direita bate noutro laboratório; sem
+   espaço dos dois lados, some neste zoom (o pino continua tocável) */
+.lab-pin.lab-pin-esq .lab-pin-t{left:auto;right:6px}
+.lab-pin.lab-pin-oculto .lab-pin-t{display:none}
 .lab-pin-t b{min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;color:#fff;font-size:10px;line-height:16px;text-align:center}
 
 /* Seletor campo/lab dentro do painel "Editar quadras" */
@@ -1463,7 +1467,9 @@ html.light .study-focus.retomar span{color:#2f6098}
    78px do pé, z 1250) ficava em cima dos botões do painel de editar quadras
    e da medição. Com um desses painéis aberto, o selo sobe para o topo. */
 body:has(#edPanel[style*="display: block"]) #cloudBadge,
-body:has(#measurePanel) #cloudBadge{bottom:auto!important;top:calc(10px + env(safe-area-inset-top,0px))!important}
+/* No topo do mapa já estão o chip do clima (à esquerda) e a busca: em cima
+   deles o selo cobria "Clima indisponível". Desce para logo abaixo do chip. */
+body:has(#measurePanel) #cloudBadge{bottom:auto!important;top:calc(48px + env(safe-area-inset-top,0px))!important}
 /* Fichas e páginas (overlay z 999+) cobriam-se com o selo por cima: o
    SALVAR da ficha da quadra ficava embaixo dele e o toque ia para o selo.
    Sessão local é estado da sessão inteira, não alerta: fica abaixo das fichas

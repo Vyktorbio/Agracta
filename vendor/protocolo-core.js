@@ -73,7 +73,11 @@
               valor:num(c.valor), unidade:String(c.unidade||'').trim()};
     }).filter(function(c){ return c.chave; });
 
-    var ps=String(t.produto||'').split(/\s\+\s/).map(function(x){ return x.trim(); }).filter(Boolean);
+    /* "+" dentro de parênteses é composição de um produto, não mistura */
+    var ps=(function(txt){var out=[],cur='',nv=0;for(var k=0;k<txt.length;k++){var ch=txt.charAt(k);
+      if(ch==='('||ch==='[')nv++;else if((ch===')'||ch===']')&&nv>0)nv--;
+      if(ch==='+'&&nv===0){out.push(cur);cur='';}else cur+=ch;}out.push(cur);
+      return out.map(function(x){ return x.trim(); }).filter(Boolean);})(String(t.produto||''));
     var ds=String(t.dose||'').split(/\s\+\s/).map(function(x){ return x.trim(); }).filter(Boolean);
     if(!ps.length) return [];
     if(ps.length>1 && ps.length!==ds.length) return null;   /* não parear às cegas */
