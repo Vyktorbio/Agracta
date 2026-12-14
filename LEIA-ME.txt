@@ -1,3 +1,19 @@
+AGRACTA — PLANEJAR O ENSAIO NO MAPA, ESTUDO NOVO COM CODIGO SUGERIDO (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Planejar ensaio no mapa, antes do protocolo: na ficha da quadra de campo, botao "Planejar". Desenha as parcelas sobre a quadra (tratamentos, repeticoes, largura e comprimento da parcela, colunas, carreador, vao entre parcelas), arrasta e gira, e diz se cabe na quadra ou quantas parcelas saem dela, e se cai sobre o croqui de outro ensaio em andamento.
+- No mesmo painel, o drone: taxa, faixa, velocidade, vazoes minima e maxima, tanque e carga minima. Mostra passadas por parcela e a faixa que sobra (com a largura de parcela que encaixa exato), a velocidade possivel pela vazao, a vazao exigida, segundos por passada, calda por parcela e por tratamento, e avisa quando a carga minima sobra ou o tanque nao comporta. A configuracao comeca da ultima usada com o drone e o planejamento fica lembrado.
+- "Criar estudo com este desenho": abre o cadastro ja com os tratamentos, repeticoes, tamanho de parcela, metodo drone, volume de calda, croqui posicionado no mapa e a configuracao do drone para a calculadora (gravada so quando o estudo e salvo).
+- Novo estudo: o campo "Codigo do estudo" mostrava "EST-2026-0847" em cinza, um exemplo fixo que parecia preenchido; ao tocar em Continuar o app recusava. Agora o estudo novo ja vem com o proximo numero livre do ano (ex.: EST-2026-1601), editavel.
+- Novo estudo criado a mao nasce randomizado (o desenho padrao e blocos ao acaso). Antes nascia na ordem do cadastro e a proxima acao pedia para conferir o croqui. Desliga-se na mesma etapa, antes de salvar. Protocolo importado de planilha continua como era.
+- Botao do topo do estudo: "Randomizar" no lugar de "Ativar random.".
+- Identificacao do estudo: o texto dizia "Em branco, a figura usa o que esta na quadra", mas cultura, variedade e plantio ja vem preenchidos com a quadra. Agora: "Vem da quadra (...). Mude so se este estudo for diferente."
+- Versao 458.
+
+VERIFICADO
+- No navegador: planejamento em Q12 (6 x 4, parcela 3 x 8 e 5 x 8 m, drone 10 L/ha com faixa de 5 m, 1 a 24 L/min, 1000 mL de carga minima), parcela de 60 m saindo da quadra, estudo criado pelo desenho e salvo com croqui de 3 colunas e configuracao do drone.
+- No navegador: estudo novo do zero em Q12 pelo assistente (codigo sugerido, eficacia, parcela 6x3 m, alvo com nome cientifico automatico, 3 aplicacoes, testemunha + drone 10 L/ha + costal 150 L/ha, 5 avaliacoes), salvo randomizado e com "Registrar aplicacao" como proxima acao. Suite completa.
+
 AGRACTA — CONFIGURACAO DO DRONE NA APLICACAO, MEDIAS COM AS CASAS CERTAS (CANDIDATA)     14/12/2026
 
 O QUE MUDOU
