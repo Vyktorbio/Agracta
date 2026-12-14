@@ -484,7 +484,7 @@
       nomeWrap=document.createElement('label');
       nomeWrap.id='authOfflineNameWrap';
       nomeWrap.style.cssText='display:block;margin-top:14px;text-align:left;color:#5c6b62;font:650 12px/1.35 system-ui,sans-serif';
-      nomeWrap.innerHTML='Seu nome no registro BPL<input id="authOfflineName" type="text" autocomplete="name" maxlength="120" placeholder="Ex.: Machado, V. C. — CRBio-01" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px 13px;border:1px solid var(--gp-line,#cfd8d1);border-radius:12px;background:var(--gp-s1,#fff);color:var(--gp-text,#26352c);font:600 14px system-ui,sans-serif;outline:none"><small style="display:block;margin-top:5px;color:var(--gp-text-2,#7a887f);font-weight:500">Fica salvo neste aparelho e aparece no lugar do e-mail.</small>';
+      nomeWrap.innerHTML='Seu nome no registro BPL<input id="authOfflineName" type="text" autocomplete="name" maxlength="120" placeholder="Ex.: Sobrenome, N. N. — CRBio-00" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px 13px;border:1px solid var(--gp-line,#cfd8d1);border-radius:12px;background:var(--gp-s1,#fff);color:var(--gp-text,#26352c);font:600 14px system-ui,sans-serif;outline:none"><small style="display:block;margin-top:5px;color:var(--gp-text-2,#7a887f);font-weight:500">Fica salvo neste aparelho e aparece no lugar do e-mail.</small>';
     }
     var b=document.createElement('button');
     b.id='authOfflineBtn';b.type='button';b.className='auth-btn';
@@ -2115,7 +2115,7 @@
           if(m && m.exists) return finishAccount(false);
           var ok = typeof window.confirm === 'function' && window.confirm(
             'Já existe um login com ' + email + ', que não foi criado por este painel.\n\n' +
-            'Quem criou esse login entra no workspace com a senha que escolheu. ' +
+            'Quem criou esse login entra no Agracta com a senha que escolheu. ' +
             'Confirme só se você sabe que o login é da própria pessoa.\n\nLiberar mesmo assim?');
           if(!ok){
             var recusa = new Error('Acesso não liberado: o e-mail já tinha login fora do painel.');
@@ -2146,7 +2146,7 @@
     var p = (window._perfisCache || [])[i];
     if(!p) return;
     var shouldBeActive = !!isOff;
-    if(!confirm((shouldBeActive ? 'REATIVAR' : 'DESATIVAR') + ' o acesso de ' + (p.nome || p.email) + '?\n\n' + (shouldBeActive ? 'Ele volta a conseguir entrar no app.' : 'Ele NÃO consegue mais entrar (a conta e todo o histórico são mantidos).'))) return;
+    if(!confirm((shouldBeActive ? 'REATIVAR' : 'DESATIVAR') + ' o acesso de ' + (p.nome || p.email) + '?\n\n' + (shouldBeActive ? 'A pessoa volta a entrar no app.' : 'A pessoa deixa de entrar no app (a conta e todo o histórico são mantidos).'))) return;
     if(!firebaseInit() || !FB.db){
       if(typeof _stxToast === 'function') _stxToast('Sem conexão.');
       return;

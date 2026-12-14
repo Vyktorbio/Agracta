@@ -312,15 +312,15 @@ body{background:var(--papel);color:var(--tinta);font-family:var(--ui);font-size:
    calculada a partir deles. Trocar por dados do Firestore no app.
    ===================================================================== */
 let ESTUDO = {
-  codigo:"PL-2026-0184", autor:"Machado, V. C. — CRBio-01",
+  codigo:"EX-2026-0001", autor:"Sobrenome, N. N. — CRBio-00",
   data:{pt:"06/08/2026",en:"2026-08-06"},
   delineamento:{blocos:4, parcelaM2:30, parcela:"5,0 × 6,0 m", caldaLha:150},
   pt:{titulo:"Eficácia de fungicidas no controle de ferrugem-asiática em soja",
-      local:"Estação Experimental Plantec — Iracemápolis, SP",
+      local:"Estação experimental de demonstração — Município, UF",
       cultura:"Soja — BMX Potência RR", safra:"Safra 2025/26",
       escala:"Escala diagramática de Godoy et al. (2006)"},
   en:{titulo:"Efficacy of fungicides against Asian soybean rust",
-      local:"Plantec Experimental Station — Iracemápolis, SP, Brazil",
+      local:"Demonstration experimental station — City, State, Brazil",
       cultura:"Soybean — BMX Potência RR", safra:"2025/26 season",
       escala:"Diagrammatic scale of Godoy et al. (2006)"}
 };
@@ -456,10 +456,10 @@ const SEM_REP = BLOCOS.length < 2;
 
 /* ===== FAIXA ÚNICA POR TRATAMENTO: O MESMO CAMINHO, OUTRA UNIDADE ==========
    Ensaio em faixas chega aqui com UM bloco: o app já tirou a média dos
-   treços de cada faixa em cada data, porque os treços são subamostras do
+   trechos de cada faixa em cada data, porque os trechos são subamostras do
    mesmo pedaço de terra, não repetições. Então a folha é a de SEM_REP — sem
    resíduo, sem teste —, e o que muda é o nome do valor: não é "a única
-   parcela", é "a média dos N treços da faixa única". `UNI` responde isso
+   parcela", é "a média dos N trechos da faixa única". `UNI` responde isso
    para todas as legendas, nos dois idiomas. */
 const EM_FAIXA = (ESTUDO.delineamento && ESTUDO.delineamento.faixa) || null;
 /* inteiramente casualizado: sem bloco na ANOVA nem no texto */
@@ -472,9 +472,9 @@ const OUTRO_DEL = (!EM_FAIXA && ESTUDO.delineamento && ESTUDO.delineamento.outro
 const nTrecos = pt => !EM_FAIXA ? "" : (EM_FAIXA.trecosMin === EM_FAIXA.trecosMax
   ? String(EM_FAIXA.trecosMin) : `${EM_FAIXA.trecosMin}${pt ? " a " : "–"}${EM_FAIXA.trecosMax}`);
 const UNI = {
-  pt:{ barra:  () => EM_FAIXA ? `a média dos ${nTrecos(true)} treços da faixa única do tratamento` : "o valor da única parcela do tratamento",
-       pontos: () => EM_FAIXA ? `a média dos treços da faixa única de cada tratamento` : "o valor da única parcela de cada tratamento",
-       sobre:  m  => EM_FAIXA ? `a ${m} média dos treços da faixa única de cada tratamento` : `a ${m} da única parcela de cada tratamento` },
+  pt:{ barra:  () => EM_FAIXA ? `a média dos ${nTrecos(true)} trechos da faixa única do tratamento` : "o valor da única parcela do tratamento",
+       pontos: () => EM_FAIXA ? `a média dos trechos da faixa única de cada tratamento` : "o valor da única parcela de cada tratamento",
+       sobre:  m  => EM_FAIXA ? `a ${m} média dos trechos da faixa única de cada tratamento` : `a ${m} da única parcela de cada tratamento` },
   en:{ barra:  () => EM_FAIXA ? `the mean of the ${nTrecos(false)} subsamples along the treatment's single strip` : "the value of the treatment's single plot",
        pontos: () => EM_FAIXA ? `the mean of the subsamples along each treatment's single strip` : "the value of each treatment's single plot",
        sobre:  m  => EM_FAIXA ? `the mean ${m} of the subsamples along each treatment's single strip` : `the ${m} of each treatment's single plot` }
@@ -942,7 +942,7 @@ const L = {
         seria erro de revisão, e faria a figura parecer replicada. */
      notaSev:(SEM_REP
        ? (LAB ? `Uma repetição por tratamento: cada ponto é o valor registrado, sem barra de erro.`
-              : EM_FAIXA ? `Uma faixa por tratamento: cada ponto é a média dos ${nTrecos(true)} treços (subamostras), sem barra de erro. A área sombreada sob cada curva é a AACPD.`
+              : EM_FAIXA ? `Uma faixa por tratamento: cada ponto é a média dos ${nTrecos(true)} trechos (subamostras), sem barra de erro. A área sombreada sob cada curva é a AACPD.`
               : `Uma parcela por tratamento: cada ponto é o valor registrado, sem barra de erro. A área sombreada sob cada curva é a AACPD.`)
        : LAB ? `Média de ${NB} repetições ± erro padrão.`
              : `Média de ${NB} blocos ± erro padrão. A área sombreada sob cada curva é a AACPD.`),
@@ -1122,7 +1122,7 @@ function semTeste(){
 function motivoSemTeste(){
   const pt = estado.idioma === "pt", m = semTeste();
   if(m === "sem-repeticao" && EM_FAIXA) return pt
-    ? "Faixa única por tratamento: os treços são subamostras da mesma faixa, não repetições — sem termo de erro não há ANOVA, CV, DMS, letras nem barra de erro. Valores descritivos."
+    ? "Faixa única por tratamento: os trechos são subamostras da mesma faixa, não repetições — sem termo de erro não há ANOVA, CV, DMS, letras nem barra de erro. Valores descritivos."
     : "One strip per treatment: subsamples along the same strip are not replicates — with no error term there is no ANOVA, CV, HSD, letters or error bars. Descriptive values.";
   if(m === "sem-repeticao") return pt
     ? "Uma repetição por tratamento: sem resíduo não há termo de erro — sem ANOVA, CV, DMS, letras nem barra de erro. Valores descritivos."
@@ -1144,7 +1144,7 @@ function motivoSemTeste(){
 function subtituloTexto(){
   const pt = estado.idioma === "pt";
   if(SEM_REP && EM_FAIXA) return pt
-    ? `Faixa única  ·  média de ${nTrecos(true)} treços  ·  ${TRAT.length} tratamentos  ·  descritivo, sem teste estatístico`
+    ? `Faixa única  ·  média de ${nTrecos(true)} trechos  ·  ${TRAT.length} tratamentos  ·  descritivo, sem teste estatístico`
     : `Single strip  ·  mean of ${nTrecos(false)} subsamples  ·  ${TRAT.length} treatments  ·  descriptive, no statistical test`;
   if(SEM_REP) return pt
     ? `Uma repetição  ·  ${TRAT.length} tratamentos  ·  descritivo, sem teste estatístico`
@@ -1675,11 +1675,11 @@ function secRodape(x,y,w){
     : null;
   /* "1 blocos ao acaso" não é delineamento: com uma parcela por tratamento o
      rodapé diz o que o ensaio é */
-  /* faixa: n é de FAIXAS, e os treços vão ditos como subamostras */
+  /* faixa: n é de FAIXAS, e os trechos vão ditos como subamostras */
   s += txt(x, y+20, [EM_FAIXA ? `${d.ref}: ${pt?"uma faixa por tratamento, sem repetição":"one strip per treatment, unreplicated"}`
                      : SEM_REP ? `${d.ref}: ${d.semRep}` : DIC ? `${d.ref}: ${pt ? `inteiramente casualizado, ${dl.blocos} repetições` : `completely randomised, ${dl.blocos} replicates`}` : `${d.ref}: ${dl.blocos} ${d.dbc}`,
                      dl.parcela ? `${d.parc} ${dl.parcela}` : null,
-                     EM_FAIXA ? `n = ${AN.N} ${pt?"faixas":"strips"} · ${nTrecos(pt)} ${pt?"treços (subamostras) por faixa":"subsamples per strip"}`
+                     EM_FAIXA ? `n = ${AN.N} ${pt?"faixas":"strips"} · ${nTrecos(pt)} ${pt?"trechos (subamostras) por faixa":"subsamples per strip"}`
                            : `n = ${AN.N} ${pt?"parcelas":"plots"}`,
                      nInd].filter(Boolean).join(" · "), {t:12, c:GRAF});
   /* Sem "Gerado por … · Agracta": a figura vai para relatório de cliente e o
@@ -2190,7 +2190,7 @@ function secEstatistica(x, y, w){
             : (pt ? "√(x + 0,5)" : "√(x + 0.5)"));
   linha(pt ? "Delineamento" : "Design",
         EM_FAIXA
-          ? (pt ? `Faixa única por tratamento · ${AN.k} tratamentos · ${nTrecos(true)} treços por faixa, como subamostras (entram pela média)`
+          ? (pt ? `Faixa única por tratamento · ${AN.k} tratamentos · ${nTrecos(true)} trechos por faixa, como subamostras (entram pela média)`
                 : `One strip per treatment · ${AN.k} treatments · ${nTrecos(false)} subsamples per strip (averaged)`)
         : SEM_REP
           ? (pt ? `Uma parcela por tratamento · ${AN.k} tratamentos · N = ${AN.N}`
@@ -2219,7 +2219,7 @@ function secEstatistica(x, y, w){
     s += txt(x, cy, pt ? "POR QUE NÃO HÁ TESTE" : "WHY THERE IS NO TEST", {t:11, w:600, ls:1.2, c:GRAF}); cy += 18;
     s += ruleL(x, cy-12, w);
     const porque = motivoSemTeste() + (EM_FAIXA
-      ? (pt ? " Para comparar tratamentos com teste, cada um precisa de ao menos 2 faixas ou parcelas independentes, casualizadas em blocos. Mais treços na mesma faixa não substituem isso."
+      ? (pt ? " Para comparar tratamentos com teste, cada um precisa de ao menos 2 faixas ou parcelas independentes, casualizadas em blocos. Mais trechos na mesma faixa não substituem isso."
             : " To compare treatments with a test, each needs at least 2 independent strips or plots, randomised in blocks. More subsamples along the same strip do not replace that.")
       : SEM_REP
       ? (pt ? " Para comparar tratamentos com teste, o ensaio precisa de ao menos 2 repetições (blocos) de cada um."
@@ -2231,7 +2231,7 @@ function secEstatistica(x, y, w){
     const colsD = [
       {t:d.trat,   w:w*0.11},
       {t:d.produto, w:w*0.49},
-      {t:(EM_FAIXA ? (pt?"Média dos treços":"Subsample mean") : SEM_REP ? (pt?"Valor da parcela":"Plot value") : (pt?"Média (escala original)":"Mean (original scale)")), w:w*0.22, a:"right"},
+      {t:(EM_FAIXA ? (pt?"Média dos trechos":"Subsample mean") : SEM_REP ? (pt?"Valor da parcela":"Plot value") : (pt?"Média (escala original)":"Mean (original scale)")), w:w*0.22, a:"right"},
       {t:d.eficC, w:w*0.18, a:"right"}
     ];
     const linhasD = TRAT.map((tr,i)=>[
@@ -3969,7 +3969,7 @@ document.getElementById("btn-legenda").addEventListener("click", async ()=>{
   });
   const dF = document.getElementById("dica-fig");
   if(dF) dF.textContent = EM_FAIXA
-    ? "Uma faixa por tratamento: a variação entre treços é dentro da mesma faixa, por isso não há barra de erro."
+    ? "Uma faixa por tratamento: a variação entre trechos é dentro da mesma faixa, por isso não há barra de erro."
     : "Com uma repetição por tratamento não há barra de erro.";
   const dD = document.querySelector("#grupo-dados .dica");
   if(dD) dD.textContent = EM_FAIXA

@@ -1967,7 +1967,7 @@ function avaliarPipelineForense(){
       const cont={}; vals.forEach(v=>{ if(v) cont[v]=(cont[v]||0)+1; });
       const com3=Object.values(cont).filter(n=>n>=3).length;
       pushCheck(checks,"ok","Grupos detectados",`${niveis} ${pl(niveis,'grupo','grupos')}; ${com3} com ≥3 repetições (índice de dispersão exige ≥3).`);
-      if(com3<2) pushCheck(checks,"aviso","Poucas repetições por grupo","Vários testes (dispersão, último dígito, heaping) ficam fracos ou inativos com poucas repetições.");
+      if(com3<2) pushCheck(checks,"aviso","Poucas repetições por grupo","Vários testes (dispersão, último dígito, arredondamento) ficam fracos ou inativos com poucas repetições.");
     }
   }
   if(papeis.repeticao){
@@ -3666,7 +3666,7 @@ function forenseTabelaTexto(rel){
   const achados = rel.achados || [];
   const v = rel.veredito || {};
   const par = rel.parametros || {};
-  const SEV = { flag:"SINAL FORTE", watch:"ATENCAO", clear:"ok", na:"nao avaliado" };
+  const SEV = { flag:"SINAL FORTE", watch:"ATENÇÃO", clear:"ok", na:"não avaliado" };
 
   /* larguras: nome e estatística cabem em 80 col. no total, que é o que
      entra numa página A4 retrato em monoespaçada 9pt sem quebrar linha */
@@ -3674,8 +3674,8 @@ function forenseTabelaTexto(rel){
   const linhas = [];
   linhas.push("TRIAGEM FORENSE — TABELA DE AUDITORIA");
   linhas.push("");
-  linhas.push("Veredito : " + (v.nivel || "—") + "   (regua: " + (v.modo || "—") + ")");
-  linhas.push("Sinais   : " + (v.flags || 0) + " " + pl(v.flags || 0, "forte", "fortes") + ", " + (v.watches || 0) + " atencao");
+  linhas.push("Veredito : " + (v.nivel || "—") + "   (régua: " + (v.modo || "—") + ")");
+  linhas.push("Sinais   : " + (v.flags || 0) + " " + pl(v.flags || 0, "forte", "fortes") + ", " + (v.watches || 0) + " atenção");
   linhas.push("Cobertura: " + (v.testes_executados || 0) + "/" + (v.testes_previstos || 0) +
               " testes executados" + (v.cobertura_suficiente ? "" : "  [INSUFICIENTE]"));
   linhas.push("Dados    : " + (par.tipo_dado || "—") + ", " +
@@ -3684,7 +3684,7 @@ function forenseTabelaTexto(rel){
               (par.controle != null ? ", controle " + par.controle : ""));
   linhas.push("");
   const cab = _forPad("#", W.n) + " " + _forPad("achado", W.nome) + " " +
-              _forPad("severidade", W.sev) + " " + "estatistica";
+              _forPad("severidade", W.sev) + " " + "estatística";
   linhas.push(cab);
   linhas.push("-".repeat(Math.max(cab.length, W.n + W.nome + W.sev + W.est + 3)));
   if(!achados.length){
@@ -3708,7 +3708,7 @@ function forenseTabelaTexto(rel){
     achados.forEach((a, i) => {
       _forQuebrar("[" + (i + 1) + "] ", a.leitura).forEach(l => linhas.push(l));
       if(a.explicacao_inocente)
-        _forQuebrar("    explicacao inocente possivel: ", a.explicacao_inocente).forEach(l => linhas.push(l));
+        _forQuebrar("    explicação inocente possível: ", a.explicacao_inocente).forEach(l => linhas.push(l));
     });
     linhas.push("");
   }
@@ -3729,7 +3729,7 @@ function renderTabelaAuditoriaForense(out, rel){
   const cop = b.querySelector("#btn-for-copiar");
   if(cop) cop.addEventListener("click", ()=>{
     if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>avisar("Tabela copiada.", "ok"));
-    else { baixarArquivo("triagem-forense.txt", txt, "text/plain;charset=utf-8"); avisar("Clipboard indisponivel; baixado como texto.", "ok"); }
+    else { baixarArquivo("triagem-forense.txt", txt, "text/plain;charset=utf-8"); avisar("Área de transferência indisponível; tabela baixada como texto.", "ok"); }
   });
   const bai = b.querySelector("#btn-for-baixar");
   if(bai) bai.addEventListener("click", ()=>{
@@ -4093,7 +4093,7 @@ $("#btn-copiar").addEventListener("click", ()=>{
     navigator.clipboard.writeText(texto).then(()=>avisar("Relatório copiado.", "ok"));
   }else{
     baixarArquivo("bioensaio-relatorio.txt", texto, "text/plain;charset=utf-8");
-    avisar("Clipboard indisponível; relatório baixado como texto.", "ok");
+    avisar("Área de transferência indisponível; relatório baixado como texto.", "ok");
   }
 });
 $("#btn-audit-json").addEventListener("click", async ()=>{

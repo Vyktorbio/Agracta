@@ -474,7 +474,7 @@ function todayISO(){var p=_agDateParts(Date.now());return p?(p.year+'-'+p.month+
 function normStr(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
 
 /* ============ STATE ============ */
-var data={},legO=false,agO=false,curV=null,curE=null,curS=null,curSid=null;
+var data={},agO=false,curV=null,curE=null,curS=null,curSid=null;
 var RZLIB_KEY="iracema-randomizacoes-v1", RZLIB=[];
 /* Lápides da biblioteca de randomizações: excluir num aparelho valia só até o
    próximo sync — a cópia da nuvem trazia o item de volta. */
@@ -889,7 +889,6 @@ var GEOREF_KEY="iracema-georef-v1";
 var ESTACAO_CENTER=[-14.235,-51.9253], ESTACAO_ZOOM=4;
 var SAT_MAX_ZOOM=21; /* Google chega a ~z21; Esri estica além de z19. */
 var _map=null, _qLayer=null, _notesLayer=null, _baseSat=null, _geo=null;
-var _grOverlay=null, _grHandles=null, _grOn=false;
 
 /* ----- Homografia (4 cantos): mapeia pixel(x,y) -> [lat,lng] de forma projetiva ----- */
 function _adj(m){ return [ m[4]*m[8]-m[5]*m[7], m[2]*m[7]-m[1]*m[8], m[1]*m[5]-m[2]*m[4],
@@ -1322,92 +1321,8 @@ function addMenuControl(){
   C.addTo(_map);
 }
 
-/* ---- Modo de alinhamento (encaixe da imagem no sat\u00e9lite) ---- */
-/* Alinhamento: retangulo controlado (mover / girar / largura / altura) — nunca entorta */
-var _gr=null;
+/* Metros por grau de latitude e de longitude numa latitude (aproximação local). */
 function grMeters(lat){ return { mlat:110540, mlng:111320*Math.cos(lat*Math.PI/180) }; }
-function grComputeCorners(){ /* retorna {tl,tr,bl} em [lat,lng]; hw,hh em metros */
-  var g=_gr, ca=Math.cos(g.ang), sa=Math.sin(g.ang), m=grMeters(g.clat);
-  function pt(sx,sy){ var east=sx*g.hw*ca+sy*g.hh*(-sa), north=sx*g.hw*sa+sy*g.hh*(ca);
-    return [ g.clat+north/m.mlat, g.clng+east/m.mlng ]; }
-  return { tl:pt(-1,1), tr:pt(1,1), bl:pt(-1,-1) };
-}
-function grFromCorners4(c){ /* c=[NO,NE,SE,SO] -> _gr */
-  var tl=c[0],tr=c[1],bl=c[3], clat=(tr[0]+bl[0])/2, clng=(tr[1]+bl[1])/2, m=grMeters(clat);
-  var wE=(tr[1]-tl[1])*m.mlng, wN=(tr[0]-tl[0])*m.mlat, hE=(bl[1]-tl[1])*m.mlng, hN=(bl[0]-tl[0])*m.mlat;
-  return { clat:clat, clng:clng, hw:Math.hypot(wE,wN)/2, hh:Math.hypot(hE,hN)/2, ang:Math.atan2(wN,wE) };
-}
-function grUpdateOverlay(){ if(!_grOverlay||!_gr) return; var c=grComputeCorners();
-  _grOverlay.reposition(LF.latLng(c.tl), LF.latLng(c.tr), LF.latLng(c.bl)); }
-function cancelGeorefLayers(){
-  if(_grOverlay){ try{_map.removeLayer(_grOverlay);}catch(e){} _grOverlay=null; }
-  if(_grHandles){ if(_grHandles.mv) _map.removeLayer(_grHandles.mv); _grHandles=null; }
-}
-function startGeoref(){
-  if(!_map) initMap();
-  _grOn=true; cancelGeorefLayers();
-  if(_geo && _geo.corners){ _gr=grFromCorners4(_geo.corners); }
-  else { var c=_map.getCenter(); _gr={clat:c.lat, clng:c.lng, hw:320, hh:220, ang:0}; }
-  var img=document.querySelector('#mapInner img'), src=img?img.src:'';
-  if(!src){ _grOn=false; alert('Não há uma imagem-base privada carregada para alinhar. Desenhe as quadras diretamente no mapa.'); return; }
-  var c0=grComputeCorners();
-  _grOverlay=LF.imageOverlay.rotated(src, LF.latLng(c0.tl), LF.latLng(c0.tr), LF.latLng(c0.bl), {opacity:0.55, interactive:false}).addTo(_map);
-  _grOverlay.bringToFront();
-  _grHandles={};
-  _grHandles.mv=LF.marker([_gr.clat,_gr.clng],{draggable:true, zIndexOffset:1000,
-    icon:LF.divIcon({className:'gr-handle',html:'<div class="gr-h gr-move">&#10010;</div>',iconSize:[32,32],iconAnchor:[16,16]})}).addTo(_map);
-  _grHandles.mv.on('drag',function(){ var p=_grHandles.mv.getLatLng(); _gr.clat=p.lat; _gr.clng=p.lng; grUpdateOverlay(); });
-  _map.setView([_gr.clat,_gr.clng], Math.max(_map.getZoom(),16));
-  buildGrPanel();
-}
-function setGrRot(v){ if(_gr){ _gr.ang=parseFloat(v)*Math.PI/180; grUpdateOverlay(); } }
-function setGrW(v){ if(_gr){ _gr.hw=parseFloat(v); grUpdateOverlay(); } }
-function setGrH(v){ if(_gr){ _gr.hh=parseFloat(v); grUpdateOverlay(); } }
-function setGrOpacity(v){ if(_grOverlay){ try{_grOverlay.setOpacity(parseFloat(v));}catch(e){} } }
-function grReset(){ var c=_map.getCenter(); _gr={clat:c.lat, clng:c.lng, hw:320, hh:220, ang:0};
-  if(_grHandles && _grHandles.mv) _grHandles.mv.setLatLng([_gr.clat,_gr.clng]); grUpdateOverlay(); buildGrPanel(); }
-function lockGeoref(){
-  if(!_gr) return;
-  var c=grComputeCorners(), tl=c.tl, tr=c.tr, bl=c.bl, br=[tr[0]+bl[0]-tl[0], tr[1]+bl[1]-tl[1]];
-  var corners=[tl,tr,br,bl]; /* NO,NE,SE,SO */
-  _geo={ corners:corners, H:buildH(corners) };
-  _touchGeoref();
-  saveGeoref(_geo);
-  if(QGEO){ if(confirm('Regenerar as quadras a partir da imagem alinhada?\nIsso descarta ajustes manuais de vértices que você tenha feito.')){ QGEO=null; localStorage.removeItem(QGEO_KEY); window._grRegen=true; } }
-  ensureQGEO();
-  if(window._grRegen && QGEO){ window._grRegen=false; var _now=Date.now(); QGEO_TS={}; Object.keys(QGEO).forEach(function(_id){ QGEO_TS[_id]=_now; }); saveQGEOTS(); } /* regenerou todas: carimba todas agora */
-  cancelGeoref();
-  render();
-  _map.fitBounds(geoBounds(_geo));
-}
-function cancelGeoref(){ _grOn=false; cancelGeorefLayers(); hideGrPanel(); }
-function buildGrPanel(){
-  var p=document.getElementById('grPanel');
-  if(!p){ p=document.createElement('div'); p.id='grPanel'; p.className='gr-panel'; document.body.appendChild(p); }
-  var rot=_gr?(_gr.ang*180/Math.PI).toFixed(1):0, w=_gr?Math.round(_gr.hw):320, h=_gr?Math.round(_gr.hh):220;
-  p.innerHTML=
-    '<div class="gr-title">Alinhar mapa</div>'+
-    '<div class="gr-hint">Arraste o <b>+</b> azul para <b>mover</b>. Use os controles para <b>girar</b> e ajustar <b>largura/altura</b> at&eacute; encaixar nos talh&otilde;es. A imagem nunca entorta &mdash; se bagun&ccedil;ar, clique <b>Resetar</b>.</div>'+
-    '<label class="gr-ctl"><span>Girar</span><input type="range" min="-180" max="180" step="0.5" value="'+rot+'" oninput="setGrRot(this.value)"></label>'+
-    '<label class="gr-ctl"><span>Largura</span><input type="range" min="50" max="1500" step="5" value="'+w+'" oninput="setGrW(this.value)"></label>'+
-    '<label class="gr-ctl"><span>Altura</span><input type="range" min="50" max="1500" step="5" value="'+h+'" oninput="setGrH(this.value)"></label>'+
-    '<label class="gr-ctl"><span>Opacidade</span><input type="range" min="0.15" max="1" step="0.05" value="0.55" oninput="setGrOpacity(this.value)"></label>'+
-    '<div class="gr-btns"><button class="gr-ok" onclick="lockGeoref()">Travar e gerar quadras</button><button class="gr-reset" onclick="grReset()">Resetar</button><button class="gr-cancel" onclick="cancelGeoref()">Cancelar</button></div>';
-  p.style.display='block';
-}
-function showGrPanel(){
-  var p=document.getElementById('grPanel');
-  if(!p){
-    p=document.createElement('div'); p.id='grPanel'; p.className='gr-panel';
-    p.innerHTML='<div class="gr-title">Alinhar mapa</div>'+
-      '<div class="gr-hint">Posicione o mapa sobre a fazenda (Plantec, SP-147). Arraste <b>NO</b>, <b>NE</b> e <b>SO</b> para girar e dimensionar, e o <b>&#10010;</b> central para mover tudo, at\u00e9 encaixar no sat\u00e9lite. Use a opacidade para conferir.</div>'+
-      '<label class="gr-op">Opacidade <input type="range" min="0.15" max="1" step="0.05" value="0.6" oninput="setGrOpacity(this.value)"></label>'+
-      '<div class="gr-btns"><button class="gr-ok" onclick="lockGeoref()">Travar e gerar quadras</button><button class="gr-cancel" onclick="cancelGeoref()">Cancelar</button></div>';
-    document.body.appendChild(p);
-  }
-  p.style.display='block';
-}
-function hideGrPanel(){ var p=document.getElementById('grPanel'); if(p)p.style.display='none'; }
 
 /* ===== Geometria das quadras em lat/lng (editavel) + EDITOR ===== */
 var QGEO_KEY="iracema-qgeo-v1", QGEO=null;
@@ -2000,7 +1915,7 @@ function openLocalMenu(){
 }
 function excluirLocal(id){
   ensureLocais(); if(!LOCAIS[id]) return;
-  if(Object.keys(LOCAIS).length<=1){ alert('Não dá pra excluir o último local — precisa existir pelo menos um.'); return; }
+  if(Object.keys(LOCAIS).length<=1){ alert('Não é possível excluir o último local — precisa existir pelo menos um.'); return; }
   var qs=quadrasDoLocal(id), nome=LOCAIS[id].nome;
   var temEstudo=qs.some(_quadraTemEstudo);
   if(temEstudo && !_papelPermite('excluir')) return;
@@ -2071,7 +1986,7 @@ function abrirLocalidade(kEnc){
   if(!m){ m=document.createElement('div'); m.id='locModal'; m.className='loc-modal'; m.onclick=function(e){ if(e.target===m) m.style.display='none'; }; }
   document.body.appendChild(m); /* por último no DOM: fica acima do painel Gerenciar locais */
   m.innerHTML='<div class="loc-box"><h3>'+(_locdChave?'Editar localidade':'Nova localidade')+'</h3>'+
-    '<div style="font-size:11px;color:var(--gp-text-2,#6a8a6a);margin-bottom:2px">Junta locais já salvos sob um nome. Os locais e as quadras ficam como estão, e dá pra separar depois.</div>'+
+    '<div style="font-size:11px;color:var(--gp-text-2,#6a8a6a);margin-bottom:2px">Junta locais já salvos sob um nome. Os locais e as quadras ficam como estão, e podem ser separados depois.</div>'+
     '<label>Nome da localidade</label><input id="locdNome" placeholder="Ex.: Fazenda Santa Rita" autocomplete="off" value="'+esc(atual)+'">'+
     '<label>Locais que entram nela</label><div class="lm-chks">'+lista+'</div>'+
     '<div class="row" style="margin-top:12px"><button class="loc-btn loc-ok" onclick="salvarLocalidade()">'+(_locdChave?'Salvar':'Criar localidade')+'</button><button class="loc-btn loc-cancel" onclick="document.getElementById(\'locModal\').style.display=\'none\'">Cancelar</button></div></div>';
@@ -2213,7 +2128,7 @@ function salvarRenomearLocal(id){
   try{ render(); }catch(e){}
   if(document.getElementById('locManage')) gerenciarLocais();
 }
-/* ---- Menu de ferramentas (☰): Editar quadras / Alinhar / Backup / Importar ---- */
+/* ---- Menu de ferramentas (☰): Editar quadras / Backup / Importar ---- */
 function _menuCss(){ if(document.getElementById('menuCss'))return; var s=document.createElement('style'); s.id='menuCss';
   s.textContent='.main-menu{position:fixed;bottom:60px;right:14px;z-index:1500;background:#0e120e;border:1px solid #2a3a2a;border-radius:11px;box-shadow:0 10px 30px rgba(0,0,0,.6);overflow:hidden;display:flex;flex-direction:column;min-width:200px}.main-menu button{background:none;border:none;color:#cfe0cf;text-align:left;padding:12px 15px;font:600 13px system-ui,sans-serif;cursor:pointer;white-space:nowrap}.main-menu button:hover{background:#16241a}.main-menu .mm-sep{height:1px;background:#1e2e1e;margin:0}.main-menu .mm-user{padding:8px 15px 2px;font:600 11px system-ui,sans-serif;color:#6d7f73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}';
   document.head.appendChild(s);
@@ -2322,8 +2237,7 @@ var editMode=false, editId=null, drawMode=false, drawPts=[], _editLayer=null, _e
 
 function toggleQuadraEdit(){
   if(!_map) initMap();
-  if(!ensureQGEO()){ alert('Primeiro alinhe o mapa (bot\u00e3o "Alinhar") para gerar as quadras.'); return; }
-  if(_grOn) cancelGeoref();
+  if(!ensureQGEO()){ alert('N\u00e3o foi poss\u00edvel carregar as quadras deste aparelho.'); return; }
   editMode=!editMode; editId=null; endDraw();
   window._qEditing=editMode; /* trava o eco do realtime enquanto edita (não atropela) */
   if(editMode){
@@ -2537,7 +2451,7 @@ function drawDrawingPreview(){
   drawPts.forEach(function(ll){ LF.marker(ll,{interactive:false,icon:LF.divIcon({className:'v-handle',html:'<div></div>',iconSize:[14,14],iconAnchor:[7,7]})}).addTo(_editLayer); });
 }
 function finishDrawQuadra(){
-  if(drawPts.length<3){ alert('Clique pelo menos 3 pontos no mapa para formar a quadra.'); return; }
+  if(drawPts.length<3){ alert('Toque em pelo menos 3 pontos no mapa para formar a quadra.'); return; }
   var nome=prompt('Nome da nova quadra (ex.: A1):'); if(nome===null) return; nome=String(nome).trim(); if(!nome) return;
   ensureLocais();
   /* o nome deve ser \u00fanico DENTRO do local ativo \u2014 pode repetir em outro local */
@@ -2621,14 +2535,14 @@ function buildEditPanel(){
   } else if(editId){
     var _lab=isQuadraLab(editId);
     html+='<div class="gr-hint">Editando <b>'+esc(quadraNome(editId))+'</b>. '+
-      (_lab?'Quadra de <b>laborat&oacute;rio</b>: sem pol&iacute;gono. Arraste o <b>marcador do laborat&oacute;rio</b> para posicionar o lab. (Salva sozinho.)'
+      (_lab?'Quadra de <b>laborat&oacute;rio</b>: sem pol&iacute;gono. Arraste o <b>marcador</b> para posicion&aacute;-lo. (Salva sozinho.)'
            :'Arraste os <b>pontos amarelos</b>; toque no <b>+</b> para inserir; <b>toque longo</b> (ou duplo-clique) remove. Toque em outra quadra para troc&aacute;-la. (Salva sozinho; com estudo em andamento, a mudan&ccedil;a entra na trilha do estudo.)')+'</div>'+
       '<div class="gr-tipo"><span class="gr-tipo-lbl">Tipo</span>'+
         '<button class="gr-tipo-op'+(_lab?'':' on')+'" onclick="trocarTipoQuadra(\'campo\')">'+ic('map',13)+' Campo</button>'+
         '<button class="gr-tipo-op'+(_lab?' on':'')+'" onclick="trocarTipoQuadra(\'lab\')">'+ic('ciliado',13)+' Laborat&oacute;rio</button></div>'+
       '<div class="gr-btns"><button class="gr-ok" onclick="novaQuadraTipo()">&#43; Nova</button>'+((_geoUndo[editId]||[]).length?'<button class="gr-cancel" onclick="geoDesfazer()">&#8630; Desfazer ('+_geoUndo[editId].length+')</button>':'')+'<button class="gr-reset" onclick="deleteQuadra()">Excluir</button><button class="gr-cancel" onclick="toggleQuadraEdit()">Concluir</button></div>';
   } else {
-    html+='<div class="gr-hint">Clique numa <b>quadra</b> para ajustar os v&eacute;rtices ou trocar o tipo, ou crie uma <b>nova</b>. Tudo salva automaticamente.</div>'+
+    html+='<div class="gr-hint">Toque numa <b>quadra</b> para ajustar os v&eacute;rtices ou trocar o tipo, ou crie uma <b>nova</b>. Tudo salva automaticamente.</div>'+
       '<div class="gr-btns"><button class="gr-ok" onclick="novaQuadraTipo()">&#43; Nova quadra</button><button class="gr-cancel" onclick="toggleQuadraEdit()">Concluir</button></div>';
   }
   p.innerHTML=html; p.style.display='block';
@@ -2695,7 +2609,7 @@ function cloudBadge(kind,txt){
   /* "sem internet" era impreciso e assustava sem razão: clima, NDVI e solo seguem
      consultando a rede normalmente nesse estado. O que está parado é a SINCRONIZAÇÃO
      com a nuvem — e é isso que o selo deve dizer. */
-  var L={saving:'↻ salvando na nuvem…', error:'⚠ não subiu — toque p/ salvar', offline:'⌁ sessão local · sem sincronização', idle:''};
+  var L={saving:'↻ salvando na nuvem…', error:'⚠ não subiu — toque para salvar', offline:'⌁ sessão local · sem sincronização', idle:''};
   kind=kind||'idle';
   clearTimeout(window._cbHideT); clearTimeout(window._cbShowT);
   function _paint(){
@@ -4653,24 +4567,9 @@ function render(){
   if(_map && !_map.__labRotulos){ _map.__labRotulos=true; _map.on('zoomend', function(){ setTimeout(_labRotulosDesempatar,0); }); }
 }
 
-/* ============ LEGEND (removida da UI — funções mantidas como no-op seguro) ============ */
-function toggleLegend(){ var p=document.getElementById("legendPanel"); if(p){ legO=!legO; p.classList.toggle("open",legO); } }
-function renderLeg(){
-  if(!document.getElementById("legendPanel")) return;
-  var cs={};var vals=Object.values(data);for(var i=0;i<vals.length;i++){var d=vals[i];if(d.cultura)cs[d.cultura]=(cs[d.cultura]||0)+1}
-  var h='<div class="lg-title">Culturas</div><div class="lg-crops">';
-  var entries=Object.entries(cs).sort(function(a,b){return b[1]-a[1]});
-  for(var i=0;i<entries.length;i++){
-    var crop=entries[i][0],n=entries[i][1],c=gC(crop);
-    h+='<span class="lg-crop" style="color:'+c+'"><span class="lg-dot" style="background:'+c+'"></span>'+esc(crop)+' <span style="opacity:.4">\u00d7'+n+'</span></span>';
-  }
-  h+='</div><div class="lg-title" style="margin-top:10px">MARCADOR = EST\u00c1GIO</div><div class="lg-stages">';
-  var stages=[{c:"#66bb6a",l:"Emerg\u00eancia"},{c:"#2e7d32",l:"Vegetativo"},{c:"#fdd835",l:"Flora\u00e7\u00e3o"},{c:"#ffb300",l:"Forma\u00e7\u00e3o"},{c:"#f57c00",l:"Enchimento"},{c:"#d84315",l:"Matura\u00e7\u00e3o"},{c:"#8d6e63",l:"Colheita"},{c:"#42a5f5",l:"Planejado"}];
-  for(var i=0;i<stages.length;i++){h+='<span class="lg-stage"><span class="lg-bar" style="background:'+stages[i].c+'"></span>'+stages[i].l+'</span>'}
-  h+='</div><div style="margin-top:10px;font-size:8px;color:var(--gp-text-2,#555);letter-spacing:1.5px;font-weight:700">Estudos</div>';
-  h+='<div style="font-size:8px;color:var(--gp-text-2,#888);margin-top:4px;line-height:1.5">• Badge verde: nº de estudos ativos<br>• Badge vermelho + anel pulsante: evento em 0–2 dias<br>• Clique na quadra para ver detalhes</div>';
-  document.getElementById("legendPanel").innerHTML=h;
-}
+/* ============ LEGEND: removida da UI. Os nomes ficam porque ainda são chamados ao desenhar o mapa. ============ */
+function toggleLegend(){}
+function renderLeg(){}
 
 /* ============ AGENDA ============ */
 /* HOJE E AGENDA, UMA TELA SÓ.
@@ -6576,7 +6475,7 @@ function buildNdviPanel(){
     '<label class="gr-ctl" style="cursor:pointer"><span>Apenas quadras</span><input type="checkbox" '+(ndviClip?'checked':'')+' onchange="ndviSetClip(this.checked)" style="flex:none;width:auto"></label>'+
     '<div class="ndvi-legend"><span>baixo</span><i class="ndvi-bar"></i><span>alto</span></div>'+
     '<div class="ndvi-ticks"><span>-0.2</span><span>0.2</span><span>0.5</span><span>0.8</span></div>'+
-    '<div class="gr-btns" style="margin:6px 0 2px"><button class="ndvi-ix'+(ndviProbe?' on':'')+'" style="flex:1" onclick="ndviToggleProbe()">'+ic('search',14)+' '+(ndviProbe?'Consultando — clique no mapa':'Consultar ponto')+'</button></div>'+
+    '<div class="gr-btns" style="margin:6px 0 2px"><button class="ndvi-ix'+(ndviProbe?' on':'')+'" style="flex:1" onclick="ndviToggleProbe()">'+ic('search',14)+' '+(ndviProbe?'Consultando — toque no mapa':'Consultar ponto')+'</button></div>'+
     '<div id="ndviStatus" class="ndvi-status"></div>'+
     '<div id="ndviRank" class="ndvi-rank"></div>'+
     '<button class="ndvi-clear-btn" onclick="ndviClear()">'+ic('refresh',14)+' Remover NDVI do mapa</button>';
@@ -6798,7 +6697,7 @@ function _tukeyLetters(order, tMean, hsd){ var n=order.length, m=order.map(funct
    tem de sair como demonstração descritiva.
 
    DBC: sempre replicado — o delineamento já nasce com blocos.
-   Faixas únicas por tratamento: os treços são subamostras, independentemente
+   Faixas únicas por tratamento: os trechos são subamostras, independentemente
    da quantidade. Não existe replicação da unidade que recebeu o tratamento.
 
    Devolve {ok, motivo, blocos, desenho, rotulo} — o rotulo é o que sai impresso
@@ -6818,7 +6717,7 @@ function estudoTemReplicacao(s, av, v){
              rotulo:r+' blocos ao acaso',
              motivo:(r>=2&&trats.length>=2)?'':'delineamento precisa de 2+ tratamentos e 2+ repetições' };
   }
-  /* Em faixas, conta quantos treços de fato têm nota para CADA tratamento —
+  /* Em faixas, conta quantos trechos de fato têm nota para CADA tratamento —
      não o que foi planejado, o que foi medido. */
   var reps=Math.max(1, parseInt(s.numRepeticoes)||1), minCheios=Infinity;
   trats.forEach(function(t){
@@ -6833,9 +6732,9 @@ function estudoTemReplicacao(s, av, v){
   if(trats.length<2)
     return { ok:false, blocos:minCheios, desenho:'faixas', rotulo:'faixa única',
              motivo:'só há um tratamento — não há o que comparar' };
-  return { ok:false, blocos:minCheios, desenho:'faixas', rotulo:minCheios+' treços por faixa · descritivo',
+  return { ok:false, blocos:minCheios, desenho:'faixas', rotulo:minCheios+' trechos por faixa · descritivo',
            motivo:'Cada tratamento ocupa uma faixa única. Medir mais pontos dentro da MESMA faixa não cria repetição independente. '+
-                  'Os treços são subamostras; para inferência, planeje unidades independentes com tratamentos randomizados em cada bloco.' };
+                  'Os trechos são subamostras; para inferência, planeje unidades independentes com tratamentos randomizados em cada bloco.' };
 }
 /* QUADRADO LATINO, a análise rápida. Mesmo retorno do statDBC, com a coluna
    tirada do erro: SQ total = trat + linha + coluna + erro, gl do erro
@@ -6878,7 +6777,7 @@ function statDBC(s, av, v){
   if(s.desenho==='dql') return _statDQL(s, av, v);
   if(s.desenho==='subdividida') return null;
   if(t<2 || r<2) return null;
-  /* Ensaio em faixas sem treços: devolve NULO em vez de um p-valor bonito.
+  /* Ensaio em faixas sem trechos: devolve NULO em vez de um p-valor bonito.
      O motor daria conta de calcular — o problema é que o número não
      significaria o que o leitor vai achar que significa. Quem chama já sabe
      lidar com nulo (a folha cai no descritivo e explica). */
@@ -6945,7 +6844,7 @@ function statDBC(s, av, v){
 }
 /* POR QUE ESTA AVALIAÇÃO NÃO TEM ESTATÍSTICA.
    `statDBC` devolve `null` para tudo que não dá pra analisar: grade com buraco,
-   faixa sem treço, menos de dois tratamentos. Isso está certo — mas quem chamava
+   faixa sem trecho, menos de dois tratamentos. Isso está certo — mas quem chamava
    traduzia o nulo em silêncio: o cartão sumia da tela e a pessoa ficava sem saber
    se faltava dado, se o app tinha falhado, ou se aquela avaliação simplesmente
    não rendia análise.
@@ -6962,7 +6861,7 @@ function statPendencia(s, av, v){
     return Object.assign(base,{ motivo:'o estudo tem '+trats.length+' tratamento: não há o que comparar.' });
   if(reps<2)
     return Object.assign(base,{ motivo:'o estudo está cadastrado com 1 repetição. Sem repetição não existe termo de erro, e qualquer p-valor sairia medindo o acaso.' });
-  /* Faixa sem treço tem motivo PRÓPRIO, mais específico que "falta nota" — e ele
+  /* Faixa sem trecho tem motivo PRÓPRIO, mais específico que "falta nota" — e ele
      já está escrito, com a saída, em estudoTemReplicacao(). */
   if(s.desenho==='faixas'){
     var rep=null; try{ rep=estudoTemReplicacao(s,av,v); }catch(e){}
@@ -7086,7 +6985,7 @@ function buildStudyRecord(qid,s){
           return;
         }
         var st=(typeof statDBC==='function')?statDBC(s,a,v):null;
-        if(!st){ L.push(v+' — '+(isoToBR(a.data)||'')+'\t(insuficiente ou desbalanceado p/ ANOVA)'); return; }
+        if(!st){ L.push(v+' — '+(isoToBR(a.data)||'')+'\t(insuficiente ou desbalanceado para ANOVA)'); return; }
         if(st.semResiduo){ L.push(v+' — '+(isoToBR(a.data)||'')+'\tsem variação residual: teste F não calculável'); }
         else L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\tF='+_r1t(st.F)+'\tp='+(st.p<0.001?'<0,001':_r1t(st.p))+'\tCV='+_r1t(st.cv)+'%\t'+(_pvT?_statPreviaTxt(st.p):(st.sig?'significativo':'ns'))+'\t('+(st.rotuloAnova||'ANOVA-DBC')+' rápida — motor não rodou)');
         L.push('Trat\tProduto\tMédia\tLetra');
@@ -7536,8 +7435,8 @@ function showStudyWorkbookFormats(qid,sid){
   var qa="'"+qid+"','"+sid+"'";
   m.innerHTML='<div class="ndvi-modal-box" style="max-width:620px">'+
    '<div class="ndvi-modal-top"><b>Planilhas — '+esc(s.codigo||'(sem código)')+'</b><button onclick="document.getElementById(\'stxWorkbookModal\').style.display=\'none\'">✕</button></div>'+
-   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:8px"><b>Modelo Agracta <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">Atual</span></b><div class="ndvi-status">Planilha completa com protocolo, clima, avaliações, Estatística e Forense. Até 7 tratamentos e 4 repetições.</div>'+(_agrNaoCabe?_aviso('Este estudo tem '+_nT+' '+_nP(_nT,'tratamento','tratamentos')+' e '+_nR+' '+_nP(_nR,'repetição','repetições')+': não cabe no arquivo. “Copiar modelo” e “Só dados” levam tudo.'):'')+botoes('downloadStudyWorkbook('+qa+')','copyStudyModelo('+qa+')','copyStudyDados('+qa+')',_agrNaoCabe,false)+'</div>'+
-   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:10px"><b>Protocolo Sinergista <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">Novo</span></b><div class="ndvi-status">Layout em inglês do arquivo enviado, com a formatação e a logo originais. Até 9 tratamentos e 10 avaliações.</div>'+(_sinNaoCabe?_aviso('Este estudo tem '+_nT+' tratamentos: não cabe no protocolo Sinergista. Use o Modelo Agracta (“Copiar modelo”).'):'')+botoes('downloadStudySinergista('+qa+')','copyStudySinergistaModelo('+qa+')','copyStudySinergistaDados('+qa+')',false,_sinNaoCabe)+'</div>'+
+   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:8px"><b>Modelo Agracta</b><div class="ndvi-status">Planilha completa com protocolo, clima, avaliações, Estatística e Forense. Até 7 tratamentos e 4 repetições.</div>'+(_agrNaoCabe?_aviso('Este estudo tem '+_nT+' '+_nP(_nT,'tratamento','tratamentos')+' e '+_nR+' '+_nP(_nR,'repetição','repetições')+': não cabe no arquivo. “Copiar modelo” e “Só dados” levam tudo.'):'')+botoes('downloadStudyWorkbook('+qa+')','copyStudyModelo('+qa+')','copyStudyDados('+qa+')',_agrNaoCabe,false)+'</div>'+
+   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:10px"><b>Protocolo Sinergista</b><div class="ndvi-status">Layout original do protocolo Sinergista, em inglês, com a formatação e a logo. Até 9 tratamentos e 10 avaliações.</div>'+(_sinNaoCabe?_aviso('Este estudo tem '+_nT+' tratamentos: não cabe no protocolo Sinergista. Use o Modelo Agracta (“Copiar modelo”).'):'')+botoes('downloadStudySinergista('+qa+')','copyStudySinergistaModelo('+qa+')','copyStudySinergistaDados('+qa+')',false,_sinNaoCabe)+'</div>'+
    '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:10px"><b>ARM (GDM) <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">Novo</span></b><div class="ndvi-status">Planilha para colar no ARM pela coluna Plot: notas, cabeçalhos, randomização, tratamentos e aplicações. Sem limite de tratamentos.</div>'+
    '<div class="gr-btns" style="margin-top:8px"><button class="ndvi-ix" style="flex:1" onclick="downloadStudyARM('+qa+')">'+ic('download',13)+' Baixar para o ARM</button></div></div>'+
    '<div class="gr-btns" style="margin-top:10px"><button class="gr-cancel" style="flex:1" onclick="document.getElementById(\'stxWorkbookModal\').style.display=\'none\'">Fechar</button></div></div>';
@@ -7875,16 +7774,16 @@ function studyExport(qid,sid){
   var q=data[qid]||{}; var s=(q.estudos||[]).find(function(x){return x.id===sid;}); if(!s) return;
   s=normalizeStudy(s);
   var rec=buildStudyRecord(qid,s); _stxText=rec.text;
-  _stxCopy(rec.text).then(function(ok){ _stxToast(ok?'✓ Registro copiado p/ planilha':'Selecione no quadro e copie'); });
+  _stxCopy(rec.text).then(function(ok){ _stxToast(ok?'✓ Registro copiado para a planilha':'Selecione no quadro e copie'); });
   showStudyExportModal(qid,s,rec.from,rec.to);
   var nb=document.getElementById('stxNdvi'); if(nb) nb.innerHTML='<div class="ndvi-status">Buscando NDVI do período ('+esc(isoToBR(rec.from))+' → '+esc(isoToBR(rec.to))+')…</div>';
   studyFetchNdvi(qid,rec.from,rec.to,function(arr,err){
     var b=document.getElementById('stxNdvi'); if(!b) return;
     if(err||!arr||!arr.length){ b.innerHTML='<div class="ndvi-status" style="color:var(--gp-text-3,#d9b)">NDVI: '+(err?esc(err):'sem dados no período (muita nuvem?)')+'</div>'; return; }
-    var lines=['','NDVI DO PERIODO (inicio -> fim)','Data\tNDVI medio'];
+    var lines=['','NDVI DO PERÍODO (início → fim)','Data\tNDVI médio'];
     arr.forEach(function(d){ lines.push(d.date+'\t'+d.mean.toFixed(3)); });
     var f=arr[0], l=arr[arr.length-1], dv=l.mean-f.mean;
-    lines.push('Variacao\t'+(dv>=0?'+':'')+dv.toFixed(3)+' ('+f.mean.toFixed(2)+' -> '+l.mean.toFixed(2)+')');
+    lines.push('Variação\t'+(dv>=0?'+':'')+dv.toFixed(3)+' ('+f.mean.toFixed(2)+' → '+l.mean.toFixed(2)+')');
     _stxText=rec.text+'\n'+lines.join('\n');
     var ta=document.getElementById('stxText'); if(ta) ta.value=_stxText;
     b.innerHTML=serieSvg(arr)+'<div class="ndvi-status">NDVI '+f.mean.toFixed(2)+' → '+l.mean.toFixed(2)+' ('+(dv>=0?'+':'')+dv.toFixed(2)+') · '+arr.length+' datas no período</div>';
@@ -7893,10 +7792,10 @@ function studyExport(qid,sid){
 function showStudyExportModal(qid,s,from,to){
   var m=document.getElementById('stxModal');
   if(!m){ m=document.createElement('div'); m.id='stxModal'; m.className='ndvi-modal'; m.onclick=function(e){ if(e.target===m) m.style.display='none'; }; document.body.appendChild(m); }
-  var title=esc((s.codigo||'(sem codigo)')+' — '+quadraNome(qid));
+  var title=esc((s.codigo||'(sem código)')+' — '+quadraNome(qid));
   m.innerHTML='<div class="ndvi-modal-box" style="max-width:620px">'+
     '<div class="ndvi-modal-top"><b>'+title+'</b><button onclick="document.getElementById(\'stxModal\').style.display=\'none\'">✕</button></div>'+
-    '<div class="ndvi-status"><b>Para a SUA planilha (modelo.xls):</b> cabeçalho, tratamentos, clima e grade (a/b/c/d/média/E%/grupo) nas células certas — <b>sem despejar rótulos nem seções extras</b>.<br>• <b>Modelo limpo</b>: cole em <b>A1</b> de uma cópia <b>em branco</b> do modelo (Excel ou Sheets).<br>• <b>Só dados</b>: no <b>Excel</b>, sobre o seu arquivo já preenchido — <b>Colar Especial → Pular células em branco</b> em A1 (preenche só os dados, não apaga nada).</div>'+
+    '<div class="ndvi-status"><b>Para a sua planilha (modelo.xls):</b> cabeçalho, tratamentos, clima e grade (a/b/c/d/média/E%/grupo) nas células certas — <b>sem rótulos nem seções extras</b>.<br>• <b>Modelo limpo</b>: cole em <b>A1</b> de uma cópia <b>em branco</b> do modelo (Excel ou Sheets).<br>• <b>Só dados</b>: no <b>Excel</b>, sobre o seu arquivo já preenchido — <b>Colar Especial → Pular células em branco</b> em A1 (preenche só os dados, não apaga nada).</div>'+
     '<textarea id="stxText" readonly style="width:100%;height:148px;box-sizing:border-box;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:8px;font:11px/1.45 ui-monospace,Menlo,monospace;padding:8px;white-space:pre;overflow:auto">'+esc(_stxText)+'</textarea>'+
     '<div id="stxNdvi" style="margin-top:8px"></div>'+
     '<div class="gr-btns" style="margin-top:10px;flex-wrap:wrap"><button class="ndvi-ix" style="flex:1 1 46%;background:var(--acao-bg);color:var(--acao-ink);border-color:var(--acao-bg)" onclick="copyStudyModelo(\''+qid+'\',\''+s.id+'\')">Copiar modelo Agracta</button><button class="ndvi-ix" style="flex:1 1 46%;background:var(--acao-bg);color:var(--acao-ink);border-color:var(--acao-bg)" onclick="copyStudyDados(\''+qid+'\',\''+s.id+'\')">Só dados Agracta</button><button class="ndvi-ix" style="flex:1 1 46%" onclick="showStudyWorkbookFormats(\''+qid+'\',\''+s.id+'\')">'+ic('download',13)+' Escolher planilha</button><button class="ndvi-ix" style="flex:1 1 46%" onclick="_stxCopy(document.getElementById(\'stxText\').value).then(function(ok){_stxToast(ok?\'✓ Copiado (registro + NDVI)\':\'Selecione e copie\');})">Copiar tudo (livre)</button></div>'+
@@ -8061,7 +7960,7 @@ function renderStudyCard(qid,study){
 
   var html='<div class="study-card '+cls+'">';
   html+='<div class="study-top"><div class="study-name">'+esc(study.nome||'(sem nome)')+'</div>';
-  html+='<div class="study-actions"><button class="study-btn" onclick="studyExport(\''+qid+'\',\''+study.id+'\')" title="Copiar dados do ensaio + NDVI do período p/ planilha">'+ic('copy',14)+'</button><button class="study-btn" onclick="openStudyEdit(\''+qid+'\',\''+study.id+'\')" title="Editar">✎</button><button class="study-btn del" onclick="deleteStudy(\''+qid+'\',\''+study.id+'\')" title="Excluir">×</button></div></div>';
+  html+='<div class="study-actions"><button class="study-btn" onclick="studyExport(\''+qid+'\',\''+study.id+'\')" title="Copiar dados do ensaio + NDVI do período para a planilha">'+ic('copy',14)+'</button><button class="study-btn" onclick="openStudyEdit(\''+qid+'\',\''+study.id+'\')" title="Editar">✎</button><button class="study-btn del" onclick="deleteStudy(\''+qid+'\',\''+study.id+'\')" title="Excluir">×</button></div></div>';
   html+='<div class="study-meta"><b>Início:</b> '+(study.dataInicio?fD(pD(isoToBR(study.dataInicio))):'—')+' • <b>'+nApl+'</b> '+_nP(nApl,'aplicação','aplicações')+' • '+intInfo+' • <b>'+nAval+'</b> '+_nP(nAval,'avaliação','avaliações')+'</div>';
   html+=nextHtml;
   html+=tlHtml;
@@ -8392,9 +8291,9 @@ function newStudy(){
        faixas carrega solo, declive e bordadura junto com o produto. Isso é
        pseudorreplicação, e p-valor tirado dali não quer dizer o que parece.
 
-       Treços transversais ajudam a descrever o gradiente; não recriam a
+       Trechos transversais ajudam a descrever o gradiente; não recriam a
        randomização de tratamentos. `faixas[]` amarra tratamento -> quadra,
-       e os treços permanecem registrados como subamostras descritivas. */
+       e os trechos permanecem registrados como subamostras descritivas. */
     /* Método de aplicação (§7.2). Vazio = deriva do protocolo/categoria; ver
        studyMetodo(). metodoPorTratamento é a DECLARAÇÃO de que os tratamentos
        divergem — sem ela, um método guardado num tratamento não volta a valer. */
@@ -10239,7 +10138,7 @@ function _seDesenhoSync(){
   }
   var w=document.getElementById('seFaixasWrap'); if(w) w.style.display=faixas?'':'none';
   var l=document.getElementById('seRepsLbl');
-  if(l) l.textContent=faixas?'Treços por faixa (subamostras)':'Repetições por tratamento';
+  if(l) l.textContent=faixas?'Trechos por faixa (subamostras)':'Repetições por tratamento';
   if(faixas) _seFaixasRender();
 }
 /* Mostra/esconde a unidade quando o estudo é declarado em ppm. */
@@ -12816,7 +12715,7 @@ function calcBarraSaidaHtml(){
   if(_calcBarraMetodo(b)==='barra' && cal.cv!=null)
     h+='<div class="calc-barrahint">Este CV é entre as três coletas da barra inteira — mede a repetibilidade da máquina, <b>não</b> a uniformidade entre bicos. Para uniformidade, é preciso coletar bico a bico.</div>';
   if(op.idealSpeed!=null && isFinite(op.idealSpeed))
-    h+='<div class="calc-barrahint">Velocidade ideal = a que entrega a taxa-alvo COM A VAZÃO QUE A MÁQUINA TEM. É o ajuste que não exige trocar bico.</div>';
+    h+='<div class="calc-barrahint">Velocidade ideal = a que entrega a taxa-alvo com a vazão atual da máquina, sem trocar bico.</div>';
   calcBarraAvisos(op,b).forEach(function(a){
     h+='<div class="'+(a.k==='erro'?'calc-terr':(a.k==='ok'?'calc-ok':'calc-warn'))+'">'+
        (a.k==='erro'?'⚠ ':(a.k==='ok'?'✓ ':'• '))+esc(a.t)+'</div>';
@@ -14058,7 +13957,7 @@ function openBioestat(qid, sid, modo){
   if(!s){ alert('Estudo não encontrado.'); return; }
   s=(typeof normalizeStudy==='function')?normalizeStudy(s):s;
   if(s.desenho==='faixas'&&modo!=='forense'){
-    alert('Faixas únicas por tratamento permitem descrição, mas os treços não são repetições independentes. Consulte as médias e os dados individuais na avaliação.');
+    alert('Faixas únicas por tratamento permitem descrição, mas os trechos não são repetições independentes. Consulte as médias e os dados individuais na avaliação.');
     return;
   }
   var aoa=_bioestatAoa(qid, s);
@@ -14142,12 +14041,12 @@ function _pranchaDatas(s, variavel, trats, reps, base){
   var vistos={}, unicas=[];
   usadas.forEach(function(x){ if(!vistos[x.mom.chave]){ vistos[x.mom.chave]=1; unicas.push(x); } });
   var completas=[], parciais=[];
-  /* EM FAIXAS a grade "cheia" é outra coisa. Os treços são subamostras da
+  /* EM FAIXAS a grade "cheia" é outra coisa. Os trechos são subamostras da
      mesma faixa e a folha usa a MÉDIA deles (ver _pranchaPayload): a data
-     serve quando todo tratamento tem ao menos um treço lido. Um treço que
+     serve quando todo tratamento tem ao menos um trecho lido. Um trecho que
      faltou num tratamento muda quantos entram na média dele, não invalida a
-     data — e o número de treços de cada um vai impresso na folha.
-     `faltam` aqui conta TRATAMENTOS sem treço nenhum. */
+     data — e o número de trechos de cada um vai impresso na folha.
+     `faltam` aqui conta TRATAMENTOS sem trecho nenhum. */
   var faixa=(s.desenho==='faixas');
   unicas.forEach(function(x){
     var faltam=0;
@@ -14189,7 +14088,7 @@ function _pranchaDiag(qid, sid){
     if(trats.length<2){ o.motivo='precisa de ao menos 2 tratamentos'; return o; }
     /* Uma repetição não impede a FIGURA, só o teste: a folha sai descritiva
        (ver SEM_REP na prancha), e o botão diz isso antes de abrir. */
-    /* Faixa única por tratamento também: os treços são subamostras, e a
+    /* Faixa única por tratamento também: os trechos são subamostras, e a
        folha sai com a média deles, descritiva (ver _pranchaPayload). */
     o.faixa=(s.desenho==='faixas');
     o.descritivo=(reps<2 || o.faixa);
@@ -14199,7 +14098,7 @@ function _pranchaDiag(qid, sid){
       var _falt=dd.parciais.map(function(x){return x.faltam;}).reduce(function(a,b){return a+b;},0);
       o.motivo = dd.parciais.length
         ? (o.faixa
-            ? ('nenhuma data com treço lido em todos os tratamentos ('+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+' com tratamento sem treço)')
+            ? ('nenhuma data com trecho lido em todos os tratamentos ('+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+' com tratamento sem trecho)')
             : ('grade incompleta em '+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+' — faltam '+_falt+' notas'))
         : 'sem avaliação com data utilizável';
       return o;
@@ -14593,13 +14492,13 @@ function _pranchaPayload(qid, sid, variavel){
   /* FAIXA ÚNICA POR TRATAMENTO: a folha sai, descritiva. Até a 38ª ela
      recusava ("esta prancha exige replicação"), e o ensaio em faixa ficava
      sem figura nenhuma para o relatório. A recusa protegia uma coisa certa:
-     os treços são SUBAMOSTRAS da mesma faixa, não repetições — se entrassem
+     os trechos são SUBAMOSTRAS da mesma faixa, não repetições — se entrassem
      como blocos, sairiam ANOVA, letras e barra de erro medindo a variação
      dentro de um pedaço de terra e chamando isso de efeito do produto.
      Então eles NÃO entram como blocos: cada tratamento vira UMA unidade, com
-     a média dos treços lidos naquela data. A folha cai exatamente no caminho
+     a média dos trechos lidos naquela data. A folha cai exatamente no caminho
      de uma repetição (SEM_REP) — sem resíduo, sem teste — e diz, em cada
-     legenda, que o valor é a média dos treços de uma faixa única. */
+     legenda, que o valor é a média dos trechos de uma faixa única. */
   var faixa=(s.desenho==='faixas');
 
   var trats=(s.tratamentos||[]).filter(function(t){ return t && t.id; });
@@ -14616,9 +14515,9 @@ function _pranchaPayload(qid, sid, variavel){
   if(!dts.comData) return { erro:'Nenhuma avaliação datada com a variável "'+variavel+'".' };
   if(!dts.usadas.length){
     if(!dts.parciais.length) return { erro:'Nenhuma avaliação com data utilizável para "'+variavel+'".' };
-    if(faixa) return { erro:'Nenhuma data de "'+variavel+'" tem treço lido em todos os tratamentos, que é o mínimo para a folha:\n\n• '+
-      dts.parciais.map(function(x){ return (isoToBR(x.av.data)||'')+' — '+x.faltam+' tratamento'+(x.faltam>1?'s':'')+' sem treço'; }).join('\n• ')+
-      '\n\nLance ao menos um treço de cada faixa numa das datas.' };
+    if(faixa) return { erro:'Nenhuma data de "'+variavel+'" tem trecho lido em todos os tratamentos, que é o mínimo para a folha:\n\n• '+
+      dts.parciais.map(function(x){ return (isoToBR(x.av.data)||'')+' — '+x.faltam+' tratamento'+(x.faltam>1?'s':'')+' sem trecho'; }).join('\n• ')+
+      '\n\nLance ao menos um trecho de cada faixa numa das datas.' };
     return { erro:'Nenhuma data de "'+variavel+'" está com a grade cheia (todo tratamento × bloco), que é o mínimo para a ANOVA:\n\n• '+
       dts.parciais.map(function(x){ return (isoToBR(x.av.data)||'')+' — faltam '+x.faltam+' de '+(trats.length*reps)+' notas'; }).join('\n• ')+
       '\n\nComplete uma das datas ou remova os tratamentos que não foram avaliados.' };
@@ -14636,19 +14535,19 @@ function _pranchaPayload(qid, sid, variavel){
   if(doseUnidadePendente(s)) avisos.push('Unidade da dose não declarada no estudo: as doses saem '+
     'só com o número. Declare a unidade no cadastro do estudo (L/ha, mL/ha, g/ha, kg/ha ou mg/ha) '+
     'e gere a figura de novo.');
-  if(dts.parciais.length) avisos.push(dts.parciais.length+' '+_nP(dts.parciais.length,'avaliação','avaliações')+' fora da folha por '+(faixa?'tratamento sem treço lido':'grade incompleta')+': '+
+  if(dts.parciais.length) avisos.push(dts.parciais.length+' '+_nP(dts.parciais.length,'avaliação','avaliações')+' fora da folha por '+(faixa?'tratamento sem trecho lido':'grade incompleta')+': '+
     dts.parciais.map(function(x){ return (isoToBR(x.av.data)||'')+' (faltam '+x.faltam+(faixa?' tratamento'+(x.faltam>1?'s':''):'')+')'; }).join(', '));
   if(dts.descartadasPreAplicacao) avisos.push(dts.descartadasPreAplicacao+' '+_nP(dts.descartadasPreAplicacao,'avaliação anterior','avaliações anteriores')+' à aplicação ficaram de fora (linha de base).');
   /* dito ANTES de abrir, como os outros: a figura vai para o relatório, e quem
      a leva precisa saber que ela não tem teste */
-  if(faixa) avisos.push('Ensaio em faixas: cada tratamento é uma faixa única e os treços são subamostras dela. A folha sai descritiva — média dos treços, curva, AACPD e eficácia de Abbott, sem ANOVA, letras nem barra de erro.');
+  if(faixa) avisos.push('Ensaio em faixas: cada tratamento é uma faixa única e os trechos são subamostras dela. A folha sai descritiva — média dos trechos, curva, AACPD e eficácia de Abbott, sem ANOVA, letras nem barra de erro.');
   else if(reps<2) avisos.push('Uma repetição por tratamento: a folha sai descritiva — valores das parcelas, curva, AACPD e eficácia de Abbott, sem ANOVA, letras nem barra de erro.');
   if(base.fonte==='avaliacao') avisos.push('Sem aplicação ou início registrados: os dias são contados a partir da 1ª avaliação.');
   else if(base.fonte==='inicio') avisos.push('Sem aplicação registrada: os dias são contados a partir do início programado do estudo.');
 
   /* cubo [trat][bloco][avaliação] — só datas completas chegam aqui.
-     Em faixas: um "bloco" só, com a média dos treços lidos em cada data, e a
-     contagem de treços de cada tratamento em cada data (vai para a folha). */
+     Em faixas: um "bloco" só, com a média dos trechos lidos em cada data, e a
+     contagem de trechos de cada tratamento em cada data (vai para a folha). */
   var sev=[], trecos=null;
   if(faixa){
     trecos=[];
@@ -16271,7 +16170,7 @@ function _bioestatIntegratedHtml(qid,sid,study){
        datas em que só uma fecha mostrava uma análise e duas ausências mudas. */
     abrir+body+_pendHtml+_btnPrancha+'</div>';
   if(fbody) sec+='<div class="sd-section"><div class="sd-section-title">Triagem forense <span style="font-weight:400;color:var(--gp-text-3,#8a948e)">· integridade dos dados</span></div>'+
-    '<div style="font-size:11px;color:var(--gp-text-2,#728078);margin:-2px 0 7px">Uma triagem por variável, com todas as avaliações juntas. Sinaliza padrões atípicos (dígitos, arredondamento, duplicatas, dispersão, gradiente de campo) p/ conferência — não é prova de fraude.</div>'+fbody+'</div>';
+    '<div style="font-size:11px;color:var(--gp-text-2,#728078);margin:-2px 0 7px">Uma triagem por variável, com todas as avaliações juntas. Sinaliza padrões atípicos (dígitos, arredondamento, duplicatas, dispersão, gradiente de campo) para conferência — não é prova de fraude.</div>'+fbody+'</div>';
   return sec;
 }
 /* Re-renderiza o detalhe do estudo quando a análise fica pronta — usado tanto pelo handler de
@@ -17871,7 +17770,7 @@ function renderStudyEditModal(){
 
   h+='<div class="se-field"><label>Descrição / objetivo</label>';
   var _labD=false; try{ _labD=isQuadraLab(curV); }catch(e){}
-  h+='<textarea id="seDescricao" placeholder="'+(_labD?'Ex: Mortalidade de lagarta-do-cartucho exposta a concentrações crescentes do produto em Torre de Potter':'Ex: Avaliação de eficácia de fungicidas sistêmicos no controle de ferrugem asiática')+'" rows="3">'+esc(s.descricao)+'</textarea></div>';
+  h+='<textarea id="seDescricao" placeholder="'+(_labD?'Ex.: Mortalidade de lagarta-do-cartucho exposta a concentrações crescentes do produto em Torre de Potter':'Ex.: Avaliação de eficácia de fungicidas sistêmicos no controle de ferrugem asiática')+'" rows="3">'+esc(s.descricao)+'</textarea></div>';
 
   /* TAMANHO DA PARCELA — fica na etapa PROTOCOLO, e não junto das repetições.
      Até aqui ele só existia vindo da planilha do protocolo importada; quem
@@ -18073,7 +17972,7 @@ function renderStudyEditModal(){
   }
 
   /* Desenho experimental. Em faixas cada tratamento ocupa uma área própria,
-     possivelmente em outra quadra — e aí a "repetição" passa a ser o treço. */
+     possivelmente em outra quadra — e aí a "repetição" passa a ser o trecho. */
   /* §7-bis. Faixa é arranjo de TERRENO: o aviso inteiro fala de solo, declive e
      bordadura. Não existe faixa numa bancada, então nem a pergunta se faz. */
   var _des=(s.desenho==='dic')?'dic':(isQuadraLab(curV)?'dbc':(['faixas','dql','subdividida'].indexOf(s.desenho)>=0?s.desenho:'dbc'));
@@ -18102,7 +18001,7 @@ function renderStudyEditModal(){
   h+='<div id="seFaixasWrap"'+(_des==='faixas'?'':' style="display:none"')+'>';
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);line-height:1.55;margin:2px 0 8px;padding:8px 10px;border-radius:9px;background:var(--ag-warn-bg,#2a210c);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)">'+
      '<b>Em faixas, cada tratamento aparece uma vez só.</b> Medir vários pontos na mesma faixa não cria repetições: são medidas do mesmo pedaço de terra.<br><br>'+
-     'Os <b>treços são subamostras</b>: ajudam a descrever cada faixa, mas não replicam o tratamento.<br><br>'+
+     'Os <b>trechos são subamostras</b>: ajudam a descrever cada faixa, mas não replicam o tratamento.<br><br>'+
      'O app entrega médias e diferenças descritivas. Para testar tratamentos, planeje unidades independentes e randomizadas em cada bloco.</div>';
   /* Agrupado por LOCAL. Nome de quadra repete entre locais de propósito — existe
      A1 em Iracemápolis e A1 em Anápolis —, então lista plana de nomes é ambígua:
@@ -18125,7 +18024,7 @@ function renderStudyEditModal(){
   }
 
   h+='<div class="se-section-title">Tratamentos</div>';
-  var _lblRep=(_des==='faixas')?'Treços por faixa (subamostras)':'Repetições por tratamento';
+  var _lblRep=(_des==='faixas')?'Trechos por faixa (subamostras)':'Repetições por tratamento';
   h+='<div class="se-field"><label id="seRepsLbl">'+_lblRep+'</label><input type="number" inputmode="numeric" id="seReps" value="'+s.numRepeticoes+'" min="1" max="10" style="width:80px"></div>';
   h+='<div class="se-field"><label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;color:var(--gp-text-2,#c8d8c8);font-size:13px"><input type="checkbox" id="seRandomizado" '+(s.randomizado?'checked':'')+' style="width:auto"> Estudo randomizado</label><div class="e-hint">Usa automaticamente a ordem randomizada de parcelas para o número de tratamentos e repetições deste protocolo.</div></div>';
 
@@ -18157,7 +18056,7 @@ function renderStudyEditModal(){
   h+='<div class="e-hint" style="margin:2px 0 9px">Marque <b>Testemunha</b> nos controles. A primeira marcada, a sem aplicação, é a base do % de controle'+(isQuadraLab(curV)?'':' e da AUDPC')+'.</div>';
   h+='<div id="seTratList">';
   if(s.tratamentos.length===0){
-    h+='<div class="se-empty">Nenhum tratamento. Clique em + para adicionar.</div>';
+    h+='<div class="se-empty">Nenhum tratamento. Toque em + para adicionar.</div>';
   }else{
     s.tratamentos.forEach(function(t,i){
       h+='<div class="se-trat" data-idx="'+i+'">';
@@ -19239,7 +19138,7 @@ function aplMarcarClima(qual){
      data do formulário acompanha — perguntando antes. */
   if(dia && hoje && dia>hoje){
     var _brD=((typeof isoToBR==='function')&&isoToBR(dia))||dia, _brH=((typeof isoToBR==='function')&&isoToBR(hoje))||hoje;
-    if(!confirm('A data desta aplicação está em '+_brD+' (planejada, no futuro).\n\n'+(qual==='inicio'?'Iniciar':'Terminar')+' agora registra a aplicação em HOJE, '+_brH+'.\n\nOK = mudar a data para hoje · Cancelar = não marcar')) return;
+    if(!confirm('A data desta aplicação está em '+_brD+' (planejada, no futuro).\n\n'+(qual==='inicio'?'Iniciar':'Terminar')+' agora registra a aplicação com a data de hoje, '+_brH+'.\n\nOK = mudar a data para hoje · Cancelar = não marcar')) return;
     dia=hoje; if(_elD) _elD.value=hoje;
   }
   var now=new Date(), hora=_agNowHHMM();
@@ -22218,10 +22117,10 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
     var _okFx=!!(_fx&&_fx.ok);
     h+='<div style="margin:0 0 10px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.5;'+
        (_okFx?'background:#102218;border:1px solid var(--ag-ok-line,#245a36);color:var(--marca-tinta,#9fe0b6)':'background:#2a210c;border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)')+'">'+
-       (_okFx?'✓ ':'⚠ ')+'<b>Ensaio em faixas.</b> Cada linha da grade é um <b>treço</b> da faixa, não uma repetição solta. '+
+       (_okFx?'✓ ':'⚠ ')+'<b>Ensaio em faixas.</b> Cada linha da grade é um <b>trecho</b> da faixa, não uma repetição solta. '+
        (_okFx
-         ? ('Com '+_fx.blocos+' treços preenchidos em todos os tratamentos, esta avaliação gera estatística (blocos por posição).')
-         : ('Preencha os mesmos treços em todas as faixas; até lá, a folha sai <b>sem p-valor</b>.'))+
+         ? ('Com '+_fx.blocos+' trechos preenchidos em todos os tratamentos, esta avaliação gera estatística (blocos por posição).')
+         : ('Preencha os mesmos trechos em todas as faixas; até lá, a folha sai <b>sem p-valor</b>.'))+
        '</div>';
   }
   h+='<div class="se-field"><label>Notas por tratamento</label><div id="avGridWrap"></div></div>';
@@ -22274,7 +22173,7 @@ function _statSnapshot(s){
                              desenho:(rep&&rep.rotulo)||'', previa:_pv||undefined });
       else {
         /* O MOTIVO vai gravado. "Sem análise" e "sem análise porque o ensaio em
-           faixas não tem treços" são coisas diferentes para quem audita depois. */
+           faixas não tem trechos" são coisas diferentes para quem audita depois. */
         out.semAnalise.push({ avId:av.id, data:av.data, momento:mom.rotulo, variavel:v,
                               porque:(rep && rep.motivo) ? rep.motivo
                                    : 'grade incompleta ou menos de 2 tratamentos/repetições' });
@@ -23762,7 +23661,7 @@ renderStudyCard=function(qid,study){
   }
   var code=study.codigo||study.nome||'(sem código)';
   var h='<div class="study-card-v2'+(fim?' finalizada':'')+'" onclick="openStudyDetail(\''+qid+'\',\''+study.id+'\')">';
-  h+='<button onclick="event.stopPropagation();studyExport(\''+qid+'\',\''+study.id+'\')" title="Copiar dados do estudo + NDVI p/ planilha" aria-label="Copiar estudo '+esc(code)+'" style="float:right;background:rgba(31,36,42,.05);border:1px solid var(--gp-line,#d7dbe0);color:var(--gp-text,#3a4149);border-radius:9px;padding:0;min-width:40px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;margin:-6px -4px 0 6px">'+ic('copy',14)+'</button>';
+  h+='<button onclick="event.stopPropagation();studyExport(\''+qid+'\',\''+study.id+'\')" title="Copiar dados do estudo + NDVI para a planilha" aria-label="Copiar estudo '+esc(code)+'" style="float:right;background:rgba(31,36,42,.05);border:1px solid var(--gp-line,#d7dbe0);color:var(--gp-text,#3a4149);border-radius:9px;padding:0;min-width:40px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;margin:-6px -4px 0 6px">'+ic('copy',14)+'</button>';
   h+='<div class="study-card-v2-codigo">'+(fim?'<span class="study-lock" aria-hidden="true">'+ic('lock',12)+'</span> ':'')+esc(code)+'</div>';
   if(study.descricao)h+='<div class="study-card-v2-desc">'+esc(study.descricao.slice(0,100))+(study.descricao.length>100?'…':'')+'</div>';
   h+='<div class="study-card-v2-meta">';
@@ -24471,7 +24370,7 @@ var _ISMS_MAPA=[
   ['NIT-038 · Assinatura eletrônica','SHA-256 do conteúdo + nome + significado + data; avaliação assina sem senha (L4)','parcial'],
   ['ISO A.5.15/8.2 · Controle de acesso','Cadastro, janela e papéis impostos pelo banco; correção de dado assinado conferida só pela tela (L1)','ok'],
   ['ISO A.8.15 · Logs','Histórico e eventos só por acréscimo, com hora do servidor','ok'],
-  ['ISO A.8.13 · Backup','Histórico no servidor + cofre no aparelho + export; rotina fora do Firebase a definir (L6)','parcial'],
+  ['ISO A.8.13 · Backup','Histórico no servidor + cofre no aparelho + export + cópia diária cifrada fora do Firebase (L6, mitigada)','parcial'],
   ['ISO A.8.24 · Criptografia','HTTPS em trânsito; criptografia em repouso do Google; SHA-256 em assinaturas e eventos','ok'],
   ['NIT-038 · Validação IQ/OQ/PQ','docs/VALIDACAO-SISTEMA.md (v2.0) — pronta para executar (L10)','doc']
 ];
@@ -24489,7 +24388,7 @@ function openComplianceISMS(){
     '</label>'; }).join('');
   ovl.innerHTML='<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;max-width:600px;width:100%;padding:18px;box-sizing:border-box;color:var(--text);font:13px system-ui,sans-serif;margin:10px auto;box-shadow:0 20px 60px rgba(0,0,0,.7)">'+
     '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--text);font-size:15px">Conformidade BPL/GLP &amp; ISO/IEC 27001 — ISMS</b><button onclick="document.getElementById(\'ismsOvl\').style.display=\'none\'" style="background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer">✕</button></div>'+
-    '<div style="font-size:10px;color:var(--text-2);margin-top:3px;line-height:1.5">Alinhado a OECD Nº 17/22 (ALCOA+) e ISO 27001:2022. Detalhes em <b>docs/conformidade/</b> e <b>docs/VALIDACAO-SISTEMA.md</b>.</div>'+
+    '<div style="font-size:10px;color:var(--text-2);margin-top:3px;line-height:1.5">Alinhado a OECD Nº 17/22 (ALCOA+) e ISO 27001:2022. Detalhes em <b>docs/conformidade/</b> e <b>docs/VALIDACAO-SISTEMA.md</b>; L1–L10 são as lacunas listadas na validação (§10).</div>'+
     '<div style="margin-top:12px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface-2)"><div style="font-weight:800;color:var(--text);margin-bottom:4px;font-size:12px">Mapa de controles (técnicos — no app)</div>'+mapa+'</div>'+
     '<div style="margin-top:14px;font-weight:800;color:var(--text);font-size:12px">ISMS do laboratório — preencha (sincroniza + entra no backup)</div>'+
     campos+
@@ -27058,7 +26957,7 @@ function agrofitIdadeHtml(){
   return '<div class="it-hint" style="'+(velho?'color:#b07d18':'')+'">'+
     (velho?'⚠ ':'')+'Catálogo do Agrofit de '+esc(br)+
     (dias!=null?(' · '+dias+' dia'+(dias===1?'':'s')):'')+
-    (velho?'. O MAPA atualiza todo dia; um catálogo antigo pode mostrar como registrado um produto já cancelado. Regere com tools/agrofit-destila.py.':'.')+
+    (velho?'. O MAPA atualiza todo dia; um catálogo antigo pode mostrar como registrado um produto já cancelado. Atualize o app; se a data não mudar, avise o administrador.':'.')+
     '</div>';
 }
 function _agLigHtml(it){
@@ -27401,7 +27300,7 @@ function itemMatrizDose(itemId){
       ln.culturasLista=Object.keys(ln.culturas);
       return ln;
     }).sort(function(a,c){ return a.valor-c.valor; });   /* a escada, de baixo para cima */
-    b.rotulo=(b.alvo?('por '+b.alvo):(b.familia==='area'?'por area':(b.familia==='calda'?'na calda':b.familia)));
+    b.rotulo=(b.alvo?('por '+b.alvo):(b.familia==='area'?'por área':(b.familia==='calda'?'na calda':b.familia)));
     return b;
   }).sort(function(a,c){ return c.usos-a.usos; });
 
@@ -28545,7 +28444,7 @@ if(document.readyState==='loading'){
   setTimeout(init,50);
 }
 window.addEventListener('load',function(){setTimeout(init,100)});
-setInterval(function(){try{if(editMode||drawMode||_grOn)return;render();updateAgendaBadge();if(typeof updateTodayBadge==='function')updateTodayBadge();if(agO)renderAgenda();}catch(e){}},60000);
+setInterval(function(){try{if(editMode||drawMode)return;render();updateAgendaBadge();if(typeof updateTodayBadge==='function')updateTodayBadge();if(agO)renderAgenda();}catch(e){}},60000);
 
 /* Legenda sempre ao alcance da leitura, inclusive na ficha e no modo guiado. */
 function _avDerSuf(cfg){return cfg.tipo==='razao'||(cfg.tipo==='escala'&&cfg.escalaModo!=='nota')?'%':'';}
