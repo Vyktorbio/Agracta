@@ -182,7 +182,10 @@
       add({
         tipo:'avaliacao', chave:'parcelas:'+id,
         /* Bancada: pote ou placa, não parcela (opts.unidade = 'pote' | 'placa'). */
-        texto:plural(pend.length,ue+' sem avaliação',ue+'s sem avaliação'),
+        /* Com parcela começada, "48 sem avaliação · 47 sem nenhum valor" se
+           contradizia: a 48ª tem leitura, só não está completa. */
+        texto:(vazias===pend.length)?plural(pend.length,ue+' sem avaliação',ue+'s sem avaliação')
+             :(ue==='pote'?plural(pend.length,'pote incompleto','potes incompletos'):plural(pend.length,ue+' incompleta',ue+'s incompletas')),
         detalhe:rot+(vazias&&vazias!==pend.length?(' · '+vazias+' sem nenhum valor'):'')+
                 (primeira.info?((ue==='pote'?' · o próximo é o ':' · a próxima é a ')+nomeParcela(primeira.info).replace(/^parcela /,'')):''),
         alvo:{tela:'avaliacao', id:id||null, parcela:primeira.key,

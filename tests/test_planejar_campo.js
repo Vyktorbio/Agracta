@@ -57,4 +57,10 @@ ok(/window\.calcDroneConfigGravar=function/.test(cd) && /CONFIG\.forEach\(functi
 ok(/planejar-campo\.js\?v=\d+/.test(idx) && /planejar-campo\.js\?v=\d+/.test(sw), 'arquivo no index e no cache offline');
 ok(/workingStudy\.croqui=croqui;/.test(pc) && /fonte:'mao'/.test(pc), 'estudo nasce com o croqui posicionado e a procedência da âncora');
 
+ok(/function procurarLugar\(st,pos,qid\)/.test(pc) && /procurarLugar\(_croquiEdit\.draft,_croquiEdit\.pos,qid\);/.test(pc), 'o plano nasce num lugar livre da quadra quando o meio está ocupado');
+
+console.log('\n4. Estudo finalizado');
+ok(/estudoFinalizado\(study\)&&study\.estatisticaFinal\)\{[\s\S]{0,200}'Congelada · '/.test(app), 'etapa Análise do finalizado: "Congelada", não "Calculando"');
+ok(/_nP\(progresso\.parciais,'parcial','parciais'\)/.test(app), '"1 parcial", não "1 parciais"');
+
 console.log('\n' + n + ' ok');

@@ -1,3 +1,15 @@
+AGRACTA — PLANEJAR NUM LUGAR LIVRE, ESTUDO FINALIZADO, PENDENCIAS (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Planejar ensaio: o desenho nascia no meio da quadra, em cima do ensaio que ja estava la. Agora procura em volta do meio, no eixo da quadra, o primeiro lugar em que cabe inteiro sem encostar em outro ensaio. Sem lugar livre, fica no meio e o aviso diz por que.
+- Pendencias: "48 parcelas sem avaliacao · 47 sem nenhum valor" se contradizia (uma tinha leitura comecada). Com parcela comecada a linha diz "48 parcelas incompletas · 47 sem nenhum valor". Bancada: "potes incompletos", "placas incompletas".
+- Estudo finalizado: a etapa Analise dizia "Calculando" depois de finalizado. Agora diz "Congelada · 31 resultados".
+- Etapa Avaliacoes: "1 parciais" virou "1 parcial".
+- Versao 459.
+
+VERIFICADO
+- No navegador: estudo de 12 tratamentos finalizado (31 resultados congelados, somente leitura, calculadora sem gravar), reaberto com motivo na trilha; planejamento em Q12 com dois ensaios ocupando o meio nasceu no espaco livre entre eles com "Cabe na quadra", em celular, tablet (tema claro) e tela larga. Suite completa.
+
 AGRACTA — PLANEJAR O ENSAIO NO MAPA, ESTUDO NOVO COM CODIGO SUGERIDO (CANDIDATA)     14/12/2026
 
 O QUE MUDOU

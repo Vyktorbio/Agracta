@@ -74,6 +74,11 @@ eq(av.alvo.numero,23,'o alvo é a parcela 23 — o número do sorteio, não a or
 eq(av.alvo.parcela,'T1R2','com a chave da linha que a grade entende');
 ck(/a próxima é a 23/.test(av.detalhe),'o texto diz por onde continuar');
 
+var _parc=ensaio(); _parc.avaliacoes[0].variaveis=['Mort','Vivos']; _parc.avaliacoes[0].notas={T2R1:{Mort:3,Vivos:1},T1R1:{Mort:0}};
+var _pa=acha(P.listar(_parc,OPTS),'avaliacao');
+eq(_pa.texto,'3 parcelas incompletas','com parcela começada: "incompletas", não "sem avaliação"');
+ck(/2 sem nenhum valor/.test(_pa.detalhe),'e o detalhe separa as que estão vazias');
+
 console.log('\n--- 2. Uma linha por registro, nunca uma por célula ---');
 /* Duas parcelas faltando em uma avaliação: UMA linha, não duas. */
 eq(lst.filter(function(x){return x.tipo==='avaliacao';}).length,1,'as duas parcelas cabem numa linha só');
