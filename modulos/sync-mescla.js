@@ -1,0 +1,644 @@
+/* AGRACTA — NUVEM E MESCLA
+ *
+ * Tirado do app.js na versão 483, sem mudar o corpo de nenhuma função.
+ * Aqui mora a REGRA de quem vence quando dois aparelhos mexem no mesmo dado:
+ * o retrato do estado que vai para a nuvem (cloudState), o selo (cloudBadge),
+ * a aplicação de uma leitura (cloudApply), as lápides de quadra e local, e a
+ * mescla por entidade com carimbos _ts (cloudMerge, _mergeAval, _mergeStudy,
+ * _mergeAplicacao, _mergeTrilha, _mergeMemorias...).
+ * O TRANSPORTE para o Firestore continua no firebase-sync.js, que carrega
+ * depois do app.js e chama estas funções como sempre chamou.
+ *
+ * Script clássico, carregado antes do app.js: tudo continua global, com o
+ * mesmo nome. Ao carregar, este arquivo só lê o localStorage (edição pendente
+ * e lápides); o resto do app.js é usado quando as funções são chamadas.
+ */
+
+/* ===== Nuvem: o estado compartilhado entre aparelhos ===== */
+/* Quem sincroniza é o firebase-sync.js (Firestore): login, leitura, envio e tempo
+   real. Daqui ele usa o retrato do estado (cloudState), o selo (cloudBadge), a
+   aplicação de uma leitura (cloudApply) e o merge (cloudMerge). A camada antiga do
+   Supabase, que o firebase-sync.js substituía na carga, saiu na 20a publicação. */
+var _cloudApplying=false, _cloudPending=null;
+/* _cloudRev: revisão monotônica do documento (evita aplicar/empurrar estado mais antigo).
+   _cloudInitDone: só permite ESCREVER na nuvem DEPOIS de ter LIDO ela uma vez
+   (impede que um cliente recém-aberto, com dados velhos, atropele a nuvem). */
+var _cloudRev=null, _cloudInitDone=false;
+var _unsavedChanges=false;
+try{ _unsavedChanges=(localStorage.getItem('iracema-unsaved')==='true'); }catch(e){}
+function setUnsavedChanges(val){
+  _unsavedChanges=val;
+  try{ localStorage.setItem('iracema-unsaved', val?'true':'false'); }catch(e){}
+}
+function cloudState(){
+  ensureQGEO(); ensureLocais(); ensureNotas(); ensureCfgTS();
+  try{ ensureItens(); }catch(e){}
+  return {
+    data:data,
+    qgeo:QGEO,
+    qgeots:(QGEO_TS||{}),
+    georef:_geo,
+    georefts:(GEOREF_TS||0),
+    locais:LOCAIS,
+    qlocal:QLOCAL,
+    qnome:QNOME,
+    qnomets:(QNOME_TS||{}),
+    qlocalts:(QLOCAL_TS||{}),
+    locaists:(LOCAIS_TS||{}),
+    randomizacoes:RZLIB,
+    _deletedRandomizacoes:_delRZ,
+    _deletedQuadras:_delQuadras,
+    _deletedLocais:_delLocais,
+    notas_campo:NOTAS_CAMPO,
+    _deletedNotas:_delNotas,
+    /* O catálogo é da ORGANIZAÇÃO, não de uma quadra: entra aqui pelo mesmo caminho
+       de LOCAIS, com mapa de timestamps para o merge e lápides para exclusão. */
+    itens:(typeof ITENS!=='undefined'?ITENS:null),
+    itensts:(typeof ITENS_TS!=='undefined'?ITENS_TS:null),
+    _deletedItens:(typeof _delItens!=='undefined'?_delItens:null),
+    rev:(_cloudRev||0)
+  };
+}
+/* Indicador visível de sincronização (toque = forçar sync) */
+function cloudBadge(kind,txt){
+  if(!document.getElementById('cloudBadgeCss')){
+    var s=document.createElement('style'); s.id='cloudBadgeCss';
+    s.textContent='.cloud-badge{position:fixed;left:50%;transform:translateX(-50%);bottom:78px;z-index:1250;font:600 11px/1 -apple-system,system-ui,sans-serif;letter-spacing:.3px;padding:6px 13px;border-radius:999px;color:#cfe0d4;background:rgba(15,21,18,.9);border:1px solid #26322b;box-shadow:0 6px 22px rgba(0,0,0,.46);cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:opacity .5s;user-select:none}.cb-saved{opacity:.62}.cb-saving{color:#bff3d4}.cb-error{color:#ffb3a8;border-color:#7a2b22;opacity:1}.cb-offline{color:#fbbf24;border-color:#5a4d1f;opacity:1}';
+    document.head.appendChild(s);
+  }
+  var el=document.getElementById('cloudBadge');
+  if(!el){ el=document.createElement('div'); el.id='cloudBadge'; el.title='Toque para salvar na nuvem agora'; el.onclick=function(){ try{
+    /* Envio parado na fila do SDK: tocar não adianta mandar de novo (o lote já
+       está lá, e mandar outro só empilha). O toque explica o motivo. */
+    if(window._syncParado && typeof window.agractaSyncExplicar==='function'){ window.agractaSyncExplicar(); return; }
+    if(_unsavedChanges && typeof cloudSave==='function'){ cloudBadge('saving'); cloudSave(); } else if(typeof cloudResync==='function'){ cloudResync(); } }catch(e){} }; document.body.appendChild(el); }
+  /* "sem internet" era impreciso e assustava sem razão: clima, NDVI e solo seguem
+     consultando a rede normalmente nesse estado. O que está parado é a SINCRONIZAÇÃO
+     com a nuvem — e é isso que o selo deve dizer. */
+  var L={saving:'↻ salvando na nuvem…', error:'⚠ não subiu — toque para salvar', offline:'⌁ sessão local · sem sincronização', idle:''};
+  kind=kind||'idle';
+  clearTimeout(window._cbHideT); clearTimeout(window._cbShowT);
+  function _paint(){
+    var msg=(L[kind]||'');
+    /* Prefixo '=' permite ao sincronizador fornecer uma mensagem completa sem
+       repetir "sessão local" ou "sem sincronização" duas vezes. */
+    if(txt&&String(txt).charAt(0)==='=') msg=String(txt).slice(1);
+    else if(txt) msg+=' '+txt;
+    el.className='cloud-badge cb-'+kind; el.textContent=msg; el.style.display='block'; el.style.opacity='1';
+  }
+  if(kind==='error' || kind==='offline'){
+    _paint(); /* SÓ problema real fica visível (tocável p/ tentar salvar). Nada de "salvando/salvo". */
+  } else {
+    /* salvando / salvo / idle => SEMPRE invisível — acaba o piscar de vez, mesmo em conexão lenta/iPad */
+    el.style.display='none';
+  }
+}
+
+/* ESTADO ESTACIONADO E ESTADO VELHO ===========================================
+   Uma leitura da nuvem que chega no meio de uma edição de quadra/avaliação fica
+   guardada em `_cloudPending` e só é aplicada quando a edição termina. Entre
+   guardar e aplicar pode passar bastante tempo — e o que for GRAVADO nesse
+   intervalo não está dentro do estado guardado.
+
+   A rede de proteção era `if(_unsavedChanges)`: havendo edição pendente, o
+   estado guardado passa por um merge antes de entrar. Mas basta o push do
+   intervalo dar certo — que é o caso NORMAL, não o excepcional — para
+   `_unsavedChanges` voltar a false; aí o estado guardado entra CRU e o
+   `data=st.data` lá embaixo troca a memória inteira por um retrato anterior
+   àquela gravação. É assim que um estudo finalizado volta a aparecer aberto,
+   na agenda e na ficha da quadra, sem que ninguém tenha reaberto nada.
+
+   Estado estacionado é velho POR CONSTRUÇÃO. Ele volta pelo merge, sempre —
+   que é união e portanto não descarta nem o lado de cá nem o de lá. */
+var _cloudPendingParked=false;
+function cloudApply(st){
+  if(!st) return;
+  /* Um retorno atrasado não pode desfazer uma restauração já feita aqui. */
+  if(_restoreGeneration(st)<_restoreGeneration({data:data})) return;
+  var _parked=_cloudPendingParked; _cloudPendingParked=false;
+  /* não atropela edição de quadra em andamento — guarda e aplica ao terminar */
+  if(window._qEditing || window._avEditing){ _cloudPending=st; _cloudPendingParked=true; return; }
+  /* não aplica um estado MAIS ANTIGO sobre um mais novo (protege de push obsoleto/realtime) */
+  if(st.rev!=null && _cloudRev!=null && st.rev < _cloudRev){ return; }
+  if(_unsavedChanges || _parked){
+    st=cloudMerge(cloudState(), st);
+    setTimeout(cloudSaveSoon, 50);
+  }
+  var restored=_restoreGeneration(st)>_restoreGeneration(cloudState());
+  /* Uma restauração vinda de outro aparelho substitui tudo daqui, inclusive o
+     que ainda não subiu. Guarda uma cópia antes, como na restauração local. */
+  if(restored){ try{ safetyBackup('antes de aceitar uma restauração de outro aparelho'); }catch(e){} }
+  _cloudApplying=true;
+  try{
+    if(restored){
+      _delQuadras={};_delLocais={};_delNotas={};_delItens={};_delRZ={};saveDelRZ();
+    }
+    if(st.rev!=null) _cloudRev=st.rev;
+    if(st.data && typeof st.data==='object'){ data=st.data; try{ localStorage.setItem("iracema-v7", JSON.stringify(data)); }catch(e){} }
+    if(st.qgeo && typeof st.qgeo==='object'){ QGEO=st.qgeo; saveQGEO(); }
+    if(st.qgeots && typeof st.qgeots==='object'){ QGEO_TS=st.qgeots; saveQGEOTS(); }
+    if(Object.prototype.hasOwnProperty.call(st,'georef')){ _geo=st.georef; saveGeoref(_geo); }
+    if(st.georefts!=null){ GEOREF_TS=st.georefts; saveGeorefTS(); }
+    if(st.locais && typeof st.locais==='object'){ LOCAIS=st.locais; try{ localStorage.setItem(LOCAIS_KEY, JSON.stringify(LOCAIS)); }catch(e){} }
+    if(st.qlocal && typeof st.qlocal==='object'){ QLOCAL=st.qlocal; try{ localStorage.setItem(QLOCAL_KEY, JSON.stringify(QLOCAL)); }catch(e){} }
+    if(st.qnome && typeof st.qnome==='object'){ QNOME=st.qnome; try{ localStorage.setItem(QNOME_KEY, JSON.stringify(QNOME)); }catch(e){} }
+    if(st.qnomets && typeof st.qnomets==='object'){ QNOME_TS=st.qnomets; }
+    if(st.qlocalts && typeof st.qlocalts==='object'){ QLOCAL_TS=st.qlocalts; }
+    if(st.locaists && typeof st.locaists==='object'){ LOCAIS_TS=st.locaists; }
+    saveCfgTS();
+    if(st._deletedRandomizacoes && typeof st._deletedRandomizacoes==='object'){ _delRZ=_mergeTombs(_delRZ, st._deletedRandomizacoes); saveDelRZ(); }
+    if(Array.isArray(st.randomizacoes)){ RZLIB=normalizeRZLib(st.randomizacoes); try{ localStorage.setItem(RZLIB_KEY, JSON.stringify(RZLIB)); }catch(e){} }
+    if(st._deletedQuadras && typeof st._deletedQuadras==='object'){ _delQuadras=_mergeTombs(_delQuadras, st._deletedQuadras); }
+    if(st._deletedLocais && typeof st._deletedLocais==='object'){ _delLocais=_mergeTombs(_delLocais, st._deletedLocais); }
+    if(st.notas_campo && Array.isArray(st.notas_campo)){ NOTAS_CAMPO=st.notas_campo; try{ localStorage.setItem(NOTAS_CAMPO_KEY, JSON.stringify(NOTAS_CAMPO)); }catch(e){} }
+    if(st._deletedNotas && typeof st._deletedNotas==='object'){ _delNotas=_mergeTombs(_delNotas, st._deletedNotas); try{ localStorage.setItem(DELN_KEY, JSON.stringify(_delNotas)); }catch(e){} }
+    if(st.itens && typeof st.itens==='object'){ ensureItens(); ITENS=st.itens; }
+    if(st.itensts && typeof st.itensts==='object'){ ITENS_TS=st.itensts; }
+    if(st._deletedItens && typeof st._deletedItens==='object'){ _delItens=_mergeTombs(_delItens, st._deletedItens); }
+    try{ saveItens(); }catch(e){}
+    saveDelTombs();
+    if(QGEO){ Object.keys(QGEO).forEach(function(id){ if(!data[id]) data[id]={cultura:'',cultivar:'',plantio:'',area:null,estudos:[]}; }); }
+    ensureLocais(); if(typeof buildLocalChip==='function') buildLocalChip();
+    render(); try{ enquadrarLocalInicial(); }catch(e){}
+    if(typeof updateAgendaBadge==='function') updateAgendaBadge();
+    enforceAccess();
+  }catch(e){
+    if(window.AgractaRuntime)window.AgractaRuntime.report('sincronização','Os dados chegaram, mas a atualização da tela falhou.',e&&e.message);
+    console.error('[Agracta] aplicação do estado sincronizado:',e);
+  }
+  _cloudApplying=false;
+}
+var _cloudAllowShrink=false; /* exclusão de quadra/local: merge preserva adições de outros + tombstone remove o alvo */
+var _cloudReplace=false; /* restauração/import: grava o estado como está (substitui, sem merge) */
+/* Tombstones de exclusão de QUADRA/LOCAL — deletar SEM perder o que outro aparelho adicionou. */
+var DELQ_KEY="iracema-delq-v1", DELL_KEY="iracema-dell-v1";
+var _delQuadras=(function(){try{return JSON.parse(localStorage.getItem(DELQ_KEY)||'{}')||{};}catch(e){return {};}})();
+var _delLocais=(function(){try{return JSON.parse(localStorage.getItem(DELL_KEY)||'{}')||{};}catch(e){return {};}})();
+function saveDelTombs(){ try{ localStorage.setItem(DELQ_KEY,JSON.stringify(_delQuadras)); localStorage.setItem(DELL_KEY,JSON.stringify(_delLocais)); }catch(e){} }
+/* ===== Merge por entidade: une quadras/estudos/aplicações/avaliações por id, p/ NÃO perder
+   o que outro aparelho adicionou quando dois salvam quase ao mesmo tempo. ===== */
+/* Item RECRIADO depois da exclusão sobrevive à lápide — mesma regra que qViva() usa para quadras.
+   Sem isso, ids determinísticos (avaliação auto_<data>) nascem já condenados: basta a data ter
+   sido excluída uma vez para toda avaliação futura daquela data sumir no primeiro merge. */
+function _vivoTomb(x,deleted){
+  var t=deleted[x.id];
+  if(!t) return true;
+  return (x._ts||0) > t;
+}
+function _mergeById(la,ca,mergeFn,deleted){
+  deleted=deleted||{};
+  la=la||[]; ca=ca||[]; var byId={}, order=[];
+  ca.forEach(function(x){ if(x&&x.id&&_vivoTomb(x,deleted)){ if(!byId[x.id])order.push(x.id); byId[x.id]=x; } });
+  la.forEach(function(x){ if(!x||!x.id||!_vivoTomb(x,deleted))return; if(byId[x.id]){ byId[x.id]=mergeFn?mergeFn(x,byId[x.id]):x; } else { order.push(x.id); byId[x.id]=x; } });
+  return order.map(function(id){ return byId[id]; });
+}
+/* MERGE DE LÁPIDES: a mais NOVA vence, nunca "a minha vence".
+   ------------------------------------------------------------------------------
+   Isto era `_mergeTombs(a,b)`, que copiava b e deixava a por cima — o local vencia
+   a nuvem. Numa lápide, cujo valor é a HORA da exclusão, isso não é uma regra:
+   é o ponto de vista de quem está executando o merge. E ponto de vista faz o
+   merge NÃO CONVERGIR.
+
+   O caso: o aparelho A apaga a quadra às 10h; o B, sem sinal, apaga a mesma às
+   12h; a quadra foi mexida às 11h. `_vivoTomb` deixa viver quem tem `_ts` maior
+   que a lápide. Com "o local vence", A fica com a lápide das 10h e ressuscita a
+   quadra; B fica com a das 12h e a mantém apagada. Mesmos dois estados, respostas
+   opostas, e cada sync reimplanta o desacordo — a quadra pisca entre os aparelhos
+   para sempre.
+
+   Com o máximo, a decisão não depende de quem está calculando: os dois chegam às
+   12h e concordam. É a mesma regra que _mergeDelUsers já usava para a lista de
+   autorizados; a das quadras, locais, notas e itens é que tinha ficado para trás.
+
+   Só serve para mapa de lápide (id -> carimbo). Não use para juntar objetos de
+   verdade: ali o máximo não quer dizer nada. */
+/* Fusão simples de dois objetos: o de `a` vence campo a campo. É o que o
+   `__config` precisa — ele guarda TEXTO (e-mail do administrador, hash da senha,
+   nomes de assinatura por e-mail), e a prioridade ali é por PAPEL: o lado do
+   administrador vence o do técnico.
+
+   Existe separada de `_mergeTombs` porque as duas responderam a mesma pergunta
+   por muito tempo e não deviam. Ver o comentário da outra: lápide guarda hora, e
+   hora se resolve pelo máximo; texto não tem máximo. Passar o `__config` pelo
+   máximo transformava `Number('machadovictorchaves@gmail.com')` em NaN e gravava
+   ZERO no lugar do e-mail, da senha e da tabela de nomes. */
+/* HORA DA MESCLA. Quem decide qual edição vence é o carimbo _ts; com o relógio
+   do celular, um aparelho adiantado 1 h vencia uma correção feita 30 min depois
+   em outro. O acesso-horario.js já mede o desvio para a hora do servidor; aqui
+   ele passa a valer para todo carimbo de mescla e lápide. */
+function _agoraTS(){
+  try{ var r=(typeof window!=='undefined'&&typeof window.agAcessoRelogio==='function')?window.agAcessoRelogio():null;
+       var d=r&&Number(r.desvioMs); return Date.now()+(isFinite(d)?d:0); }catch(e){ return Date.now(); }
+}
+/* CARIMBO (GPS, clima, NDVI, rubrica): registro de fato, junta campo a campo —
+   valor vence vazio; os dois com valor, o lado vencedor do registro. Antes o
+   carimbo ia inteiro com o registro, e num empate de _ts cada aparelho ficava
+   com o seu: um sem GPS, outro com — e um regravava por cima do outro sem fim. */
+function _mergeCarimbo(vence, perde){
+  if(!vence&&!perde) return undefined;
+  var o={},k; perde=perde||{}; vence=vence||{};
+  for(k in perde) if(perde[k]!=null) o[k]=perde[k];
+  /* A rubrica é indivisível. null explícito é a invalidação ao reabrir,
+     diferente de uma cópia antiga que só contém GPS ou clima. */
+  if(vence.rubrica!==undefined || vence.assinatura!==undefined){
+    ['rubrica','rubricaPor','rubricaNome','rubricaEm','rubricaSignificado','assinatura'].forEach(function(campo){
+      delete o[campo];
+      if(vence[campo]!==undefined) o[campo]=vence[campo];
+    });
+  }
+  for(k in vence) if(vence[k]!=null) o[k]=vence[k];
+  return o;
+}
+/* EMPATE DE _ts com conteúdo diferente: cada aparelho escolhia o SEU lado
+   (local) e os dois regravavam um por cima do outro, gastando a cota de leitura
+   sem parar. O desempate precisa dar o mesmo resultado nos dois aparelhos: no
+   empate vence a NUVEM (como _mergeMapTS já faz) — mas o que só um lado tem
+   (campo vazio do outro) não se perde. */
+function _mescla2(la, ca, lt, ct){
+  var m={},k;
+  if(lt>ct){ for(k in ca)m[k]=ca[k]; for(k in la)m[k]=la[k]; }
+  else if(ct>lt){ for(k in la)m[k]=la[k]; for(k in ca)m[k]=ca[k]; }
+  else {
+    /* empate: nuvem vence onde os dois têm valor; vazio não apaga valor */
+    for(k in la)m[k]=la[k];
+    for(k in ca){ if(ca[k]!=null || !(k in la)) m[k]=ca[k]; }
+  }
+  if(la.carimbo||ca.carimbo) m.carimbo=_mergeCarimbo(lt>ct?la.carimbo:ca.carimbo, lt>ct?ca.carimbo:la.carimbo);
+  if(lt||ct) m._ts=Math.max(lt,ct);
+  return m;
+}
+function _mergeCampos(a,b){ var o={},k; if(b)for(k in b)o[k]=b[k]; if(a)for(k in a)o[k]=a[k]; return o; }
+function _mergeTombs(a,b){
+  var o={},k;
+  a=a||{}; b=b||{};
+  for(k in b) o[k]=b[k];
+  for(k in a) o[k]=Math.max(Number(o[k])||0, Number(a[k])||0);
+  return o;
+}
+/* Lista de autorizados (BPL): UNIÃO por email — acumula e NUNCA some por aparelho zerado. 'delUsers' = lápides p/ remover. */
+function _mergeDelUsers(a,b){ var o={},k; a=a||{}; b=b||{}; for(k in b)o[k]=b[k]; for(k in a){ o[k]=Math.max(o[k]||0, a[k]||0); } return o; }
+function _mergeAllowedUsers(la,ca,del){
+  la=Array.isArray(la)?la:[]; ca=Array.isArray(ca)?ca:[]; del=del||{};
+  var by={}; function add(u){ if(!u||typeof u.email!=='string')return; var e=u.email.toLowerCase().trim(); if(!e)return; var ex=by[e]; if(!ex||(u.addedAt||0)>(ex.addedAt||0)) by[e]=u; }
+  ca.forEach(add); la.forEach(add);
+  var out=[]; Object.keys(by).forEach(function(e){ var u=by[e]; if((u.addedAt||0) >= (del[e]||0)) out.push(u); }); return out;
+}
+/* Por id, a edição mais nova (updatedAt) vence; empate: nuvem. Item com lápide
+   igual ou mais nova que a última edição fica de fora (excluído não volta). */
+function _mergeRZLib(a,b,del){
+  del=del||{};
+  return normalizeRZLib((b||[]).concat(a||[]).map(function(x){ return x&&typeof x==='object'?Object.assign({},x):x; }))
+    .filter(function(x){ return !(del[x.id] && del[x.id]>=(x.updatedAt||0)); });
+}
+function _markDeleted(o,key,id){ if(!o||!id)return; if(!o[key]||typeof o[key]!=='object')o[key]={}; o[key][id]=_agoraTS(); }
+/* Merge de UMA avaliação: une variáveis/tipos e notas por parcela/tratamento e variável.
+   Células com metadado usam a edição mais recente; vazio antigo não apaga valor novo. */
+/* LÁPIDE DE COLUNA. `variaveis` se mescla por união: a coluna removida (ou o
+   nome antigo de uma renomeada) voltava da outra cópia com os valores velhos, e
+   "Severidade" renomeada para "Severidade (%)" ficava duplicada em todas as
+   avaliações. Remover e renomear registram {v, ts} em `_varsDel`; adicionar
+   registra em `_varsAdd`. Lista de pares, não mapa: o nome da variável é texto
+   livre e não pode virar nome de campo no Firestore. */
+function _varsMapa(lista){
+  var o={}; (Array.isArray(lista)?lista:[]).forEach(function(x){
+    if(x&&typeof x.v==='string'){ var t=Number(x.ts)||0; if(!(o[x.v]>=t)) o[x.v]=t; }
+  }); return o;
+}
+function _varsLista(mapa){ return Object.keys(mapa||{}).sort().map(function(v){ return {v:v,ts:mapa[v]}; }); }
+function _varsMarca(av,campo,nome,ts){
+  if(!av||!nome) return;
+  var m=_varsMapa(av[campo]); m[nome]=Math.max(m[nome]||0,ts||_agoraTS()); av[campo]=_varsLista(m);
+}
+function _mergeAval(la,ca){
+  /* campos escalares (data/tipo/bbch/obs): a edição mais NOVA vence; empate/sem carimbo: nuvem, sem apagar valor */
+  var _lt=la._ts||0, _ct=ca._ts||0;
+  var m=_mescla2(la,ca,_lt,_ct);
+  var vars=(ca.variaveis||[]).slice();
+  (la.variaveis||[]).forEach(function(v){ if(vars.indexOf(v)<0) vars.push(v); });
+  m.variaveis=vars;
+  var recente=_lt>_ct?la:ca, anterior=recente===la?ca:la;
+  m.tipos=Object.assign({},anterior.tipos,recente.tipos);
+  m.varcfg=Object.assign({},anterior.varcfg,recente.varcfg);
+  var cN=ca.notas||{}, lN=la.notas||{}, cM=ca.notasMeta||{}, lM=la.notasMeta||{}, trats={}, tr;
+  var cB=ca.bruto||{}, lB=la.bruto||{};
+  for(tr in cN)trats[tr]=1; for(tr in lN)trats[tr]=1; for(tr in cM)trats[tr]=1; for(tr in lM)trats[tr]=1;
+  for(tr in cB)trats[tr]=1; for(tr in lB)trats[tr]=1;
+  var notas={}, metas={}, brutos={};
+  function mts(meta,row,v){ var x=meta&&meta[row]&&meta[row][v]; return parseInt(x&&x.ts)||0; }
+  Object.keys(trats).forEach(function(tr){
+    var cr=cN[tr]||{}, lr=lN[tr]||{}, cols={}, row={}, metaRow={}, brutoRow={}, vv;
+    for(vv in cr)cols[vv]=1; for(vv in lr)cols[vv]=1;
+    if(cM[tr])for(vv in cM[tr])cols[vv]=1; if(lM[tr])for(vv in lM[tr])cols[vv]=1;
+    if(cB[tr])for(vv in cB[tr])cols[vv]=1; if(lB[tr])for(vv in lB[tr])cols[vv]=1;
+    Object.keys(cols).forEach(function(v){
+      var hasC=Object.prototype.hasOwnProperty.call(cr,v), hasL=Object.prototype.hasOwnProperty.call(lr,v);
+      var cv=hasC?cr[v]:undefined, lv=hasL?lr[v]:undefined, ct=mts(cM,tr,v), lt=mts(lM,tr,v);
+      var src=null;
+      /* Empate fica com a nuvem, inclusive a autoria. Sem carimbo,
+         preserve o único valor preenchido das versões antigas. */
+      if(!hasC) src=hasL?'l':null;
+      else if(!hasL) src='c';
+      else if(lt||ct) src=lt>ct?'l':'c';
+      else src=(cv===''||cv==null) && lv!=='' && lv!=null?'l':'c';
+      if(src==='l') row[v]=lv; else if(src==='c') row[v]=cv;
+      /* o BRUTO acompanha o lado que venceu a célula (o carimbo de _avTouchCell cobre os dois).
+         Se o vencedor não trouxe bruto, herda o do outro — não joga fora sub-amostra de um
+         aparelho só porque o outro mexeu no derivado. */
+      var lb=(lB[tr]||{})[v], cb=(cB[tr]||{})[v];
+      var b=(src==='c')?((cb!==undefined)?cb:lb):((lb!==undefined)?lb:cb);
+      if(b!==undefined) brutoRow[v]=b;
+      var origem=src==='l'?lM:cM;
+      if(src && origem[tr] && origem[tr][v]) metaRow[v]=origem[tr][v];
+    });
+    notas[tr]=row;
+    if(Object.keys(metaRow).length) metas[tr]=metaRow;
+    if(Object.keys(brutoRow).length) brutos[tr]=brutoRow;
+  });
+  m.notas=notas;
+  m.notasMeta=metas;
+  m.bruto=brutos;
+  var vDel=_mergeTombs(_varsMapa(la._varsDel),_varsMapa(ca._varsDel)), vAdd=_mergeTombs(_varsMapa(la._varsAdd),_varsMapa(ca._varsAdd));
+  if(Object.keys(vDel).length){
+    Object.keys(vDel).forEach(function(v){
+      var morte=Number(vDel[v])||0, viva=(Number(vAdd[v])||0)>morte;
+      /* Célula gravada DEPOIS da remoção (aparelho que não soube dela) mantém a coluna. */
+      if(!viva) Object.keys(metas).forEach(function(tr){ if(!viva && metas[tr] && metas[tr][v] && (parseInt(metas[tr][v].ts)||0)>morte) viva=true; });
+      if(viva) return;
+      m.variaveis=m.variaveis.filter(function(x){ return x!==v; });
+      delete m.tipos[v]; delete m.varcfg[v];
+      [notas,metas,brutos].forEach(function(mm){ Object.keys(mm).forEach(function(tr){ if(mm[tr]) delete mm[tr][v]; }); });
+    });
+    m._varsDel=_varsLista(vDel);
+  }
+  if(Object.keys(vAdd).length) m._varsAdd=_varsLista(vAdd);
+  /* LEITURA DUPLA: A e B costumam ler em celulares diferentes. `avaliadores`
+     vinha inteiro do lado mais novo, e a leitura de um avaliador sumia quando o
+     outro gravava depois. Junta avaliador a avaliador, célula a célula (o lado
+     mais novo vence só onde os dois têm valor), e refaz a média. */
+  if(la.avaliadores||ca.avaliadores){
+    var novo=(_lt>_ct)?la:ca, velho=(novo===ca)?la:ca, av2={};
+    [velho.avaliadores||{},novo.avaliadores||{}].forEach(function(src){
+      Object.keys(src).forEach(function(q){
+        var r=src[q]; if(!r||typeof r!=='object') return;
+        var d=av2[q]||(av2[q]={nome:'',notas:{}});
+        Object.keys(r).forEach(function(f){ if(f!=='notas'&&r[f]!=null&&r[f]!=='') d[f]=r[f]; });
+        Object.keys(r.notas||{}).forEach(function(pc){
+          var lin=r.notas[pc]||{}, dst=d.notas[pc]||(d.notas[pc]={});
+          Object.keys(lin).forEach(function(v){ if(lin[v]!==''&&lin[v]!=null) dst[v]=lin[v]; else if(!(v in dst)) dst[v]=lin[v]; });
+        });
+      });
+    });
+    m.avaliadores=av2;
+    if(m.duplaLeitura&&typeof avConsolidar==='function'){ try{ avConsolidar(m); }catch(e){} }
+  }
+  return m;
+}
+/* APLICAÇÃO: a edição mais nova vence — mas REGISTRO DE FATO não se perde.
+   ------------------------------------------------------------------------------
+   Isto devolvia o objeto inteiro do lado mais novo, e só. Numa aplicação isso
+   apaga coisas que não são "versão antiga de um campo": são o registro de algo
+   que aconteceu uma vez e não acontece de novo.
+
+   O caso real: de manhã, no campo, o técnico carimba o início da aplicação (hora
+   e clima), termina, carimba o fim, e grava a memória de cálculo na calculadora.
+   À tarde, do escritório, alguém abre a mesma aplicação e corrige a observação.
+   A edição da tarde é mais nova, vence o item inteiro — e leva junto o carimbo
+   de hora, o clima da aplicação e a MEMÓRIA DE CÁLCULO, que é a prova de quanto
+   produto foi para o tanque. Corrigir uma vírgula apagava a evidência BPL.
+
+   A regra que falta aqui o app já escreve em dois lugares: `_fundeAval` faz
+   "se o vencedor não tem, herda do perdedor", e a própria gravação da memória
+   diz que "regravar não apaga o anterior: a memória antiga vira histórico".
+
+   A lista abaixo é só de campos que ENTRAM E NÃO SAEM. `hora`, `janela` e
+   `consumoAvisos` ficam de fora de propósito: esses o app apaga deliberadamente
+   quando deixam de valer, e herdá-los ressuscitaria o que alguém removeu. */
+var APL_REGISTROS = ['inicio','fim','carimbo','memoriaCalculo'];
+function _aplChave(x){
+  try{
+    return (function ord(v){
+      if(v===null||typeof v!=='object') return JSON.stringify(v);
+      if(Array.isArray(v)) return '['+v.map(ord).join(',')+']';
+      return '{'+Object.keys(v).sort().map(function(k){ return JSON.stringify(k)+':'+ord(v[k]); }).join(',')+'}';
+    })(x);
+  }catch(e){ return String(x); }
+}
+/* União da trilha de memórias, sem repetir. A memória CORRENTE do lado perdedor
+   entra no histórico: alguém a conferiu e mandou gravar, e o app não descarta
+   cálculo conferido só porque o outro aparelho refez o dele depois. */
+function _mergeMemorias(novo, velho){
+  var out=[], vistos={};
+  function junta(lista){
+    /* Trilha corrompida (texto, número, objeto) não pode derrubar a
+       sincronização inteira: ignora-se o que não é lista e o resto passa. */
+    if(!Array.isArray(lista)) return;
+    lista.forEach(function(m){
+      if(m==null) return;
+      var k=_aplChave(m); if(vistos[k]) return;
+      vistos[k]=1; out.push(m);
+    });
+  }
+  junta(novo&&novo.memoriasAnteriores);
+  junta(velho&&velho.memoriasAnteriores);
+  if(velho&&velho.memoriaCalculo && novo && novo.memoriaCalculo &&
+     _aplChave(velho.memoriaCalculo)!==_aplChave(novo.memoriaCalculo)){
+    junta([velho.memoriaCalculo]);
+  }
+  return out;
+}
+/* A TRILHA DE AUDITORIA NAO PODE ENCOLHER =====================================
+   `_mergeStudy` junta CAMPO a campo, e um array e um campo: o lado que vence leva
+   o seu `audit` inteiro por cima do outro. Dois aparelhos trabalhando o mesmo
+   estudo em paralelo — que e o normal aqui — perdem, a cada sync, tudo o que o
+   perdedor registrou. Nao e uma perda cosmetica: a entrada "Finalizacao do
+   Estudo" mora nessa lista, e com ela some o unico registro de que o estudo
+   chegou a ser finalizado.
+
+   Trilha de BPL e ADITIVA por definicao: ninguem edita uma entrada, so
+   acrescenta. Entao ela se junta pela UNIAO, como `memoriasAnteriores` ja se
+   junta, com a ordem cronologica restabelecida no fim. Uma trilha que encolhe
+   nao e trilha.
+
+   A identidade da entrada e carimbo + acao + texto: iguais nos tres, e a MESMA
+   entrada vista de dois aparelhos, nao duas. */
+function _mergeTrilha(la,ca){
+  var out=[], vistos={};
+  function junta(lista){
+    /* Trilha corrompida (texto, numero, objeto) nao derruba a sincronizacao
+       inteira: ignora-se o que nao e lista e o resto passa. */
+    if(!Array.isArray(lista)) return;
+    lista.forEach(function(e){
+      if(e==null || typeof e!=='object') return;
+      var k=(e.ts||0)+'|'+(e.iso||'')+'|'+(e.action||'')+'|'+(e.details||'');
+      if(vistos[k]) return;
+      vistos[k]=1; out.push(e);
+    });
+  }
+  junta(la); junta(ca);
+  out.sort(function(x,y){ return (x.ts||0)-(y.ts||0); });
+  return out;
+}
+function _mergeAplicacao(la,ca){
+  if(!la||!ca) return la||ca||null;
+  var _alt=la._ts||0, _act=ca._ts||0;
+  /* empate: a nuvem vence (o mesmo nos dois aparelhos), ver _mescla2 */
+  var novo=(_alt>_act) ? la : ca;
+  var velho=(novo===ca)?la:ca;
+  /* com carimbos diferentes o lado mais novo vai INTEIRO (hora/janela apagadas
+     de propósito não voltam); só no empate os campos se juntam (_mescla2) */
+  var m;
+  if(_alt===_act) m=_mescla2(la,ca,_alt,_act);
+  else { m={}; for(var k in novo) m[k]=novo[k];
+         if(la.carimbo||ca.carimbo) m.carimbo=_mergeCarimbo(novo.carimbo, velho.carimbo); }
+  APL_REGISTROS.forEach(function(f){
+    if(m[f]==null && velho[f]!=null) m[f]=velho[f];
+  });
+  var mem=_mergeMemorias(novo, velho);
+  if(mem.length) m.memoriasAnteriores=mem; else delete m.memoriasAnteriores;
+  return m;
+}
+/* ABERTO OU FECHADO: A TRILHA DECIDE ==========================================
+   Reabrir apaga `finalizacao`. Na mescla por campo a cópia mais nova vence nos
+   campos que TEM, e um campo que ela não tem vinha da cópia velha: o
+   `finalizacao` apagado voltava da nuvem e o estudo reaparecia fechado nos
+   outros aparelhos (e no próprio, depois do sync), barrando as avaliações
+   lançadas após a reabertura. A trilha já é unida entre os aparelhos; o último
+   registro entre finalização e reabertura diz o estado. Sem nenhum dos dois na
+   trilha (dado antigo), devolve '' e nada muda. */
+function _estadoFechamentoPelaTrilha(audit){
+  var ult=null;
+  (Array.isArray(audit)?audit:[]).forEach(function(e){
+    if(!e||(e.action!=='Finalização do Estudo'&&e.action!=='Reabertura do Estudo')) return;
+    var t=e.ts||Date.parse(e.iso||'')||0;
+    if(!ult||t>=ult.t) ult={t:t,a:e.action};
+  });
+  return !ult?'':(ult.a==='Reabertura do Estudo'?'aberto':'fechado');
+}
+function _mergeStudy(ls,cs){
+  /* escalares do estudo: a edição mais NOVA vence; empate/sem carimbo: nuvem (igual nos dois aparelhos) */
+  var lt=ls._ts||0, ct=cs._ts||0;
+  var m=_mescla2(ls,cs,lt,ct);
+  var delAp=_mergeTombs(ls._deletedAplicacoes,cs._deletedAplicacoes), delAv=_mergeTombs(ls._deletedAvaliacoes,cs._deletedAvaliacoes);
+  m._deletedAplicacoes=delAp; m._deletedAvaliacoes=delAv;
+  m.aplicacoes=_mergeById(ls.aplicacoes,cs.aplicacoes,_mergeAplicacao,delAp);
+  m.avaliacoes=_mergeById(ls.avaliacoes,cs.avaliacoes,_mergeAval,delAv);
+  if(Array.isArray(ls.audit)||Array.isArray(cs.audit)) m.audit=_mergeTrilha(ls.audit,cs.audit);
+  /* A trilha só desfaz a finalização quando a reabertura de fato aconteceu num
+     dos lados — o aparelho que reabre apaga `finalizacao`. Com os dois lados
+     ainda fechados, uma "Reabertura" que apareceu só na trilha (gravada por quem
+     não tem o papel) não reabre nada aqui, nem sobe com a credencial deste aparelho. */
+  if(_estadoFechamentoPelaTrilha(m.audit)==='aberto' && !(ls.finalizacao&&ls.finalizacao.em&&cs.finalizacao&&cs.finalizacao.em)){ delete m.finalizacao; delete m.estatisticaFinal; }
+  if(ls.condicaoInicial||cs.condicaoInicial) m.condicaoInicial=_mergeCondInicial(ls.condicaoInicial,cs.condicaoInicial,ct>=lt);
+  if(typeof ConhecimentoCore!=="undefined" && (ls.integracoes||cs.integracoes)) m.integracoes=ConhecimentoCore.merge(ls.integracoes,cs.integracoes);
+  if(!(ls.tratamentos&&ls.tratamentos.length)&&(cs.tratamentos&&cs.tratamentos.length)) m.tratamentos=cs.tratamentos;
+  return m;
+}
+/* Condição inicial: medida de campo digitada pote a pote, às vezes em dois
+   aparelhos ao mesmo tempo. Junta CÉLULA a célula — vence a medida mais nova
+   de cada uma —, nunca o objeto inteiro de um lado por cima do outro. */
+function _mergeCondInicial(a,b,bVence){
+  a=a||{}; b=b||{};
+  var top=bVence?b:a, base=bVence?a:b;
+  var out={variaveis:(top.variaveis&&top.variaveis.length)?top.variaveis:(base.variaveis||[]), valores:{}, meta:{}};
+  [base,top].forEach(function(src){
+    Object.keys(src.valores||{}).forEach(function(k){
+      Object.keys(src.valores[k]||{}).forEach(function(v){
+        var em=((src.meta||{})[k]||{})[v]; em=em&&em.em?Date.parse(em.em)||0:0;
+        var atual=((out.meta[k]||{})[v]||{}).em; atual=atual?Date.parse(atual)||0:-1;
+        if(em>=atual){
+          (out.valores[k]=out.valores[k]||{})[v]=src.valores[k][v];
+          var mm=((src.meta||{})[k]||{})[v]; if(mm){ (out.meta[k]=out.meta[k]||{})[v]=mm; }
+        }
+      });
+    });
+  });
+  return out;
+}
+function _mergeNota(la,ca){
+  /* a edição mais NOVA vence (permite REABRIR nota resolvida); empate: nuvem; sem carimbo: resolvida vence */
+  var lt=la._ts||0, ct=ca._ts||0;
+  var m=_mescla2(la,ca,lt,ct);
+  if(!lt&&!ct) m.resolvido = la.resolvido || ca.resolvido;
+  if(!m.foto) m.foto = la.foto || ca.foto;
+  if(!m.fotoLocal) m.fotoLocal = la.fotoLocal || ca.fotoLocal;
+  return m;
+}
+function _restoreGeneration(st){
+  return Number(st&&st.data&&st.data.__config&&st.data.__config.restoreGeneration)||0;
+}
+function cloudMerge(local,cloud){
+  if(!cloud) return local; if(!local) return cloud;
+  var lr=_restoreGeneration(local), cr=_restoreGeneration(cloud);
+  /* Restaurar foi uma substituição explícita. Uma cópia anterior à restauração
+     não pode reintroduzir nem apagar registros quando o aparelho reconectar. */
+  if(lr!==cr)return JSON.parse(JSON.stringify(lr>cr?local:cloud));
+  var out={};
+  var delQ=_mergeTombs(local._deletedQuadras,cloud._deletedQuadras)||{};
+  var delL=_mergeTombs(local._deletedLocais,cloud._deletedLocais)||{};
+  var delN=_mergeTombs(local._deletedNotas,cloud._deletedNotas)||{};
+  var delI=_mergeTombs(local._deletedItens,cloud._deletedItens)||{};
+  out._deletedQuadras=delQ; out._deletedLocais=delL; out._deletedNotas=delN; out._deletedItens=delI;
+  function strip(obj,tomb){ var o={},k; for(k in (obj||{})){ if(!tomb[k]) o[k]=obj[k]; } return o; }
+  var _mq=_mergeQGEO(local.qgeo,cloud.qgeo,local.qgeots,cloud.qgeots,delQ); out.qgeo=_mq.geo; out.qgeots=_mq.ts; /* mapa: vale o mais recente por quadra */
+  function qViva(id){ return !delQ[id] || ((_mq.ts[id]||0) > delQ[id]); } /* recriada DEPOIS da exclusão: viva (lápide não engole) */
+  function stripQ(obj){ var o={},k; for(k in (obj||{})){ if(qViva(k)) o[k]=obj[k]; } return o; }
+  /* nomes/locais das quadras e cadastro de locais: a edição mais NOVA vence por id (empate/sem carimbo => nuvem) */
+  var _mn=_mergeMapTS(local.qnome,cloud.qnome,local.qnomets,cloud.qnomets);
+  var _ml=_mergeMapTS(local.qlocal,cloud.qlocal,local.qlocalts,cloud.qlocalts);
+  var _mlo=_mergeMapTS(local.locais,cloud.locais,local.locaists,cloud.locaists);
+  out.qnome=stripQ(_mn.map); out.qnomets=stripQ(_mn.ts);
+  out.qlocal=stripQ(_ml.map); out.qlocalts=stripQ(_ml.ts);
+  out.locais=strip(_mlo.map,delL); out.locaists=strip(_mlo.ts,delL);
+  /* O item e uma entidade global, como Local. A edicao mais recente vence por ID;
+     uma lapide so apaga a versao anterior a ela, permitindo recriar conscientemente
+     o mesmo ID depois. Sem este trecho o catalogo existia em cloudState(), mas
+     desaparecia no primeiro merge entre dois aparelhos. */
+  var _mi=_mergeMapTS(local.itens,cloud.itens,local.itensts,cloud.itensts);
+  out.itens={}; out.itensts={};
+  Object.keys(_mi.map||{}).forEach(function(id){
+    if(delI[id] && ((_mi.ts[id]||0)<=delI[id])) return;
+    out.itens[id]=_mi.map[id];
+    if(_mi.ts[id]) out.itensts[id]=_mi.ts[id];
+  });
+  var delRZ=_mergeTombs(local._deletedRandomizacoes,cloud._deletedRandomizacoes);
+  out._deletedRandomizacoes=delRZ;
+  out.randomizacoes=_mergeRZLib(local.randomizacoes,cloud.randomizacoes,delRZ);
+  var _lgt=local.georefts||0,_cgt=cloud.georefts||0; out.georef=(_lgt>_cgt)?(local.georef||cloud.georef):(cloud.georef||local.georef); out.georefts=Math.max(_lgt,_cgt); /* georef: mais recente vence (empate => nuvem) */
+  out.notas_campo = _mergeById(local.notas_campo, cloud.notas_campo, _mergeNota, delN);
+  out.data={};
+  var ids={},k; for(k in (cloud.data||{}))ids[k]=1; for(k in (local.data||{}))ids[k]=1;
+  Object.keys(ids).forEach(function(qid){
+    if(!qViva(qid)) return; /* quadra excluída: não ressuscita pelo merge (recriada depois, sobrevive) */
+    var lq=(local.data||{})[qid], cq=(cloud.data||{})[qid];
+    if(!lq){ out.data[qid]=cq; return; } if(!cq){ out.data[qid]=lq; return; }
+    if(qid === '__config'){
+      /* Quem vence nos campos escalares é a sessão do administrador, pela conta
+         logada. Antes valia também o adminEmail da nuvem (que qualquer membro
+         grava) e o painel destravado por senha. */
+      var ehAdmin = typeof window.isAdmin === 'function' && window.isAdmin() === true;
+      var cfg = ehAdmin ? _mergeCampos(lq, cq) : _mergeCampos(cq, lq);
+      if(lq.nomesPorEmail || cq.nomesPorEmail){
+        var nomes=_mergeMapTS(lq.nomesPorEmail,cq.nomesPorEmail,lq.nomesPorEmailTS,cq.nomesPorEmailTS);
+        cfg.nomesPorEmail=nomes.map;
+        if(Object.keys(nomes.ts).length)cfg.nomesPorEmailTS=nomes.ts;
+      }
+      cfg.delUsers = _mergeDelUsers(lq.delUsers, cq.delUsers);
+      cfg.allowedUsers = _mergeAllowedUsers(lq.allowedUsers, cq.allowedUsers, cfg.delUsers); /* UNIÃO: nunca perde autorizado, mesmo abrindo aparelho/domínio zerado */
+      out.data[qid] = cfg;
+      return;
+    }
+    /* campos da quadra (cultura/cultivar/plantio/área): a edição mais NOVA vence.
+       Sem carimbo (legado), NUVEM vence — aparelho parado não atropela o que os outros mudaram. */
+    var lts2=lq._ts||0, cts2=cq._ts||0, base=(lts2>cts2)?cq:lq, top=(lts2>cts2)?lq:cq;
+    var m={},kk; for(kk in base)m[kk]=base[kk]; for(kk in top)m[kk]=top[kk];
+    if(lts2||cts2) m._ts=Math.max(lts2,cts2);
+    var delS=_mergeTombs(lq._deletedStudies,cq._deletedStudies); m._deletedStudies=delS;
+    m.estudos=_mergeById(lq.estudos,cq.estudos,_mergeStudy,delS);
+    /* Acompanhamento da cultura: todos da equipe registram, às vezes sem sinal.
+       "A edição mais nova vence" (acima) levaria o objeto inteiro de um aparelho
+       e apagaria as visitas do outro; aqui os registros se UNEM por id. */
+    if((lq.acomp||cq.acomp) && _acompCore()) m.acomp=_acompCore().juntar(lq.acomp,cq.acomp);
+    out.data[qid]=m;
+  });
+  return out;
+}

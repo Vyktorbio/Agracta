@@ -1,3 +1,18 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 4: NUVEM E MESCLA EM ARQUIVO PROPRIO (483)     14/12/2026
+
+O QUE MUDOU
+- A regra de quem vence quando dois aparelhos mexem no mesmo dado sai do app.js para modulos/sync-mescla.js (cerca de 630 linhas), sem mudar o corpo de nenhuma funcao: o retrato do estado que vai para a nuvem (cloudState), o selo de sincronizacao (cloudBadge), a aplicacao de uma leitura (cloudApply), as lapides de quadra e local e a mescla por entidade com carimbos (cloudMerge, _mergeAval, _mergeStudy, _mergeAplicacao, _mergeTrilha, _mergeMemorias...).
+- O transporte para o Firestore continua no firebase-sync.js, que carrega depois e chama estas funcoes como sempre.
+- O trecho da "folha aberta" (o selo sobe quando uma folha cobre o rodape), que estava no meio da nuvem, ficou no app.js: e tela, nao mescla.
+- So mudanca de lugar: o problema do Historico da nuvem visto no navegador na 4.7.8 fica para a tarefa propria, depois da divisao.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 483.
+
+VERIFICADO
+- tests/test_modulos.js: modulos/sync-mescla.js carrega sozinho e antes do firebase-sync.js; le na carga a edicao pendente e as lapides de quadra do aparelho; as funcoes de mescla existem.
+- test_mescla_convergente, test_sync_regressoes, test_aplicacao_merge, test_reabertura_sync, test_sync_envio_pendente, test_backup_restauracao e os lotes de revisao 3 e 4 passam lendo a mescla no arquivo novo.
+- conferir.sh --pull-request com o motor estatistico: PODE SUBIR.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 3: SOLO E NUTRICAO EM ARQUIVO PROPRIO (482)     14/12/2026
 
 O QUE MUDOU
