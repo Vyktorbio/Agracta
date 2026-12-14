@@ -14478,6 +14478,39 @@ function _forenseAchados(r){
             (p.horaConhecida?'':' A aplicação não registrou hora, então a janela conta o dia inteiro.')
     });
   }
+  /* A janela do protocolo, já conferida e GRAVADA no salvar da aplicação
+     (janelaRegistro): o desvio vai para a mesma lista das outras ocorrências,
+     uma linha por aplicação, com o que saiu da faixa e o motivo registrado.
+     Nada é recalculado aqui — vale o que se gravou no dia. Item sem registro
+     (aplicação lançada depois, sem clima) é lacuna: falta de informação, nunca
+     "fora da janela" por suposição.
+     `desvios` em lista separa este registro do `av.janela` da avaliação, que é
+     o resumo de clima entre aplicação e leitura e tem outro formato. */
+  var jr=r.janela;
+  if(jr && Array.isArray(jr.desvios)){
+    var txts=function(xs){ return xs.map(function(a){ return String((a&&a.texto)||'').trim(); }).filter(Boolean); };
+    var dv=txts(jr.desvios);
+    if(dv.length){
+      var jus=String(jr.justificativa||'').trim();
+      out.push({
+        codigo:'fora-da-janela', severidade:'conferir',
+        texto:dv.join(' ')+
+              (jus?(' Justificativa registrada: '+jus+(/[.!?]$/.test(jus)?'':'.')):' Sem justificativa registrada.')
+      });
+    }
+    var lac=(jr.lacunas||[]).map(function(a){ return String((a&&a.rotulo)||'').trim(); }).filter(Boolean);
+    if(lac.length){
+      var nomes=lac.map(function(x){ return x.replace(/^(O|A|Os|As)\s+/,''); });
+      var lista=nomes.length>1?(nomes.slice(0,-1).join(', ')+' e '+nomes[nomes.length-1]):nomes[0];
+      out.push({
+        codigo:'janela-sem-informacao', severidade:'nota',
+        texto:'Sem registro de '+lista+' nesta aplicação. '+(nomes.length>1?'Esses itens':'Esse item')+
+              ' da janela do protocolo não '+(nomes.length>1?'puderam':'pôde')+' ser '+(nomes.length>1?'conferidos':'conferido')+
+              ': é falta de informação, não desvio.'
+      });
+    }
+  }
+
   /* Janela ainda aberta não é achado: é leitura incompleta, e dizer isso evita
      que alguém leia "0 mm" como "não choveu". */
   if(p && !p.erro && p.completa===false) out.push({
@@ -15119,7 +15152,7 @@ function _bioestatJobAoa(qid,study,av,v){
 }
 /* Versão da casca do motor estatístico. Subir aqui força o navegador a buscar
    o estatistica/index.html novo — e com ele o app.js e os .py novos. */
-var MOTOR_VERSAO='agracta-24';
+var MOTOR_VERSAO='agracta-25';
 /* MOTOR_VERSAO fazia DUAS coisas, e elas não andam juntas:
    (1) trocar a URL da engrenagem, para o navegador buscar a casca nova;
    (2) entrar na assinatura do cache, invalidando o que está guardado.
@@ -15146,7 +15179,7 @@ var MOTOR_VERSAO='agracta-24';
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-27'; /* 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-28'; /* 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido

@@ -1622,7 +1622,7 @@ function checksProntidaoSistema(){
   if(p){
     pushCheck(checks,"ok","Autoteste da versão aprovado",`${APP_VERSION} · ${p.checks_ok || 0} OK · pacote ${String(p.pacote_sha256 || "").slice(0,12)}…`);
   }else if(!window.__agractaEmbed){
-    pushCheck(checks,"critico","Autoteste da versão obrigatório","Execute o Autoteste desta versão antes de liberar qualquer análise.", true);
+    pushCheck(checks,"critico","Autoteste da versão obrigatório","Para liberar a análise, toque em Autoteste no topo da tela.", true);
   }
   /* Embutido no Agracta: SEM gate nem aviso de autoteste — o motor já faz parte do app auditado. */
   return checks;
@@ -2039,7 +2039,7 @@ function validarPipelineAntesDeAnalisar(){
   const info=atualizarPipeline();
   if(info && info.bloqueia){
     const faltaAutoteste = (info.checks || []).some(c=>c.titulo === "Autoteste da versão obrigatório");
-    avisar(faltaAutoteste ? "Execute o Autoteste da versão antes de analisar." : "Corrija os pontos críticos da conferência antes de analisar.");
+    avisar(faltaAutoteste ? "Para liberar a análise, toque em Autoteste no topo da tela." : "Corrija os pontos críticos da conferência antes de analisar.");
     if(faltaAutoteste){
       $("#btn-autoteste")?.focus();
       $("#card-pipeline").scrollIntoView({behavior:"smooth", block:"start"});

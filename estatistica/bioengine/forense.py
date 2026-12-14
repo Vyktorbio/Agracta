@@ -770,16 +770,34 @@ def teste_heaping(estratos, nulo, valores):
         p=p, chave="heaping")
 
 
-def _blocos_indices(estratos, n_min=3):
-    """(estrato, início, n) de cada grupo elegível, na ordem de _todos_valores."""
+def _blocos_indices(estratos, n_min=3, pular=()):
+    """(estrato, início, n) de cada grupo elegível, na ordem de _todos_valores.
+    `pular`: índices de estratos que ficam de fora (as posições continuam
+    contando, para o alinhamento com _todos_valores não mudar)."""
     idx, pos = [], 0
     for ie, e in enumerate(estratos):
         for t, vals in e["grupos"].items():
             n = len(vals)
-            if n >= n_min:
+            if n >= n_min and ie not in pular:
                 idx.append((ie, pos, n, t))
             pos += n
     return idx
+
+
+def _estratos_sem_variacao(estratos):
+    """
+    Estratos em que TODOS os valores são iguais — o caso típico é o T0, a
+    leitura basal antes da aplicação, com zero em todas as parcelas. Ali todo
+    grupo repete o conjunto de todo outro grupo por construção, então pares
+    iguais não dizem nada sobre cópia. Para a duplicidade o estrato é não
+    informativo: sai da comparação, com o motivo dito, e o dado não é tocado.
+    """
+    fora = []
+    for ie, e in enumerate(estratos):
+        vals = np.concatenate([np.asarray(v, float) for v in e["grupos"].values()])
+        if vals.size and float(np.ptp(vals)) == 0.0:
+            fora.append(ie)
+    return fora
 
 
 def _assinatura_blocos(mat, blocos, W):
@@ -817,12 +835,23 @@ def teste_duplicatas(estratos, nulo, valores, rng):
     contra o nulo reamostrado, porque com contagens pequenas coincidir é
     banal e um par idêntico não significa nada por si.
     """
-    blocos = _blocos_indices(estratos, n_min=3)
+    sem_var = _estratos_sem_variacao(estratos)
+    nota_sem_var = ""
+    if sem_var:
+        rots = [str(estratos[i]["rotulo"]) for i in sem_var]
+        nota_sem_var = (
+            f" {_pl(len(sem_var), 'Estrato sem variação', 'Estratos sem variação')} "
+            f"({', '.join(rots[:4])}{'…' if len(rots) > 4 else ''}) "
+            f"{_pl(len(sem_var), 'ficou', 'ficaram')} fora desta comparação: com todos os "
+            "valores iguais (ex.: leitura basal T0 em zero), os grupos coincidem por "
+            "construção e não informam sobre duplicidade. Os dados não foram alterados "
+            "e continuam nos demais testes.")
+    blocos = _blocos_indices(estratos, n_min=3, pular=set(sem_var))
     if len(blocos) < 3:
         return _inconclusivo(
             "Blocos de repetições duplicados", "dados insuficientes",
-            "São necessários ao menos 3 grupos com 3 ou mais repetições. "
-            "Não foi executado.",
+            "São necessários ao menos 3 grupos com 3 ou mais repetições "
+            "em estratos com variação. Não foi executado." + nota_sem_var,
             chave="duplicatas")
     W = {n: rng.normal(0.0, 1.0, n) for n in {b[2] for b in blocos}}
     classes = [(b[0], b[2]) for b in blocos]
@@ -850,7 +879,7 @@ def teste_duplicatas(estratos, nulo, valores, rng):
                f"{obs} {_pl(obs, 'par', 'pares')} de grupos com o mesmo conjunto de repetições: "
                + "; ".join(rotulos[:4]) + ("…" if len(rotulos) > 4 else "")
                + f". Sob reamostragem honesta esperava-se {esp:.2f} pares "
-                 f"(p={_fmt_p(p)}).")
+                 f"(p={_fmt_p(p)}).") + nota_sem_var
     return _achado(
         "Blocos de repetições duplicados", "clear",
         f"{obs} {_pl(obs, 'par', 'pares')} (nulo {esp:.2f}) · p={_fmt_p(p)}",
@@ -1274,8 +1303,8 @@ def _pontuar(achados, testes, modo):
         resumo = (
             f"{flags} {_pl(flags, 'teste sinalizando', 'testes sinalizando')} após correção de multiplicidade "
             f"(Benjamini-Hochberg, q ≤ {reg['flag']:.2f} em {executados} testes "
-            "executados). Isso significa que o padrão não se explica por acaso "
-            "nem pelo número de testes feitos. Verifique os cadernos brutos e a "
+            "executados). Isso significa que, sob o modelo de referência, o padrão "
+            "destoa do esperado mesmo descontado o número de testes feitos. Verifique os cadernos brutos e a "
             "trilha de auditoria dos pontos marcados. Não constitui prova de "
             "fraude: leia a explicação inocente de cada achado antes de concluir.")
     elif not suficiente:

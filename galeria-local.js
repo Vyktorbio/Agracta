@@ -29,10 +29,15 @@ const motor=()=>!!(window.FotosCore&&typeof FotosCore.ordemDosSlides==='function
 const porTratamento=()=>$('slide-order').value!=='captura'&&motor();
 function ordenar(list){return porTratamento()?FotosCore.ordemDosSlides(list,context):list.slice().sort((a,b)=>a.order-b.order);}
 function podeTrocar(a,b){return !!(a&&b)&&(!porTratamento()||FotosCore.mesmoGrupoDoSlide(a,b));}
-function dicaOrdem(){$('order-hint').textContent=(porTratamento()?'A sequência abaixo é a ordem dos slides: por avaliação, T1 com todas as repetições, depois T2, T3… As setas trocam a ordem só entre fotos da mesma parcela e data.':'A sequência abaixo é a ordem dos slides: a ordem em que as fotos foram tiradas. As setas mudam qualquer foto de lugar.')+' As novas fotos entram selecionadas.';}
+function dicaOrdem(){$('order-hint').textContent=(porTratamento()?'A sequência abaixo é a ordem dos slides: por avaliação, T1 com todas as repetições, depois T2, T3… Neste modo, só dá para reordenar fotos da mesma parcela e da mesma data. Para mover fotos entre datas, escolha Na ordem em que tirei.':'A sequência abaixo é a ordem dos slides: a ordem em que as fotos foram tiradas. As setas mudam qualquer foto de lugar.')+' As novas fotos entram selecionadas.';}
 function visiblePhotos(){return filterPlot&&$('plot-filter').value==='plot'?photos.filter(p=>p.treatment===filterPlot.treatment&&Number(p.rep)===filterPlot.rep):photos;}
 function selection(){return visiblePhotos().filter(p=>selected.has(p.id));}
-function count(){const n=selection().length,per=Number($('per-slide').value);const ns=Math.ceil(n/per);$('selection-count').textContent=n+(n===1?' foto selecionada':' fotos selecionadas')+' · '+ns+(ns===1?' slide.':' slides.');$('all').textContent=n===visiblePhotos().length&&n?'Desmarcar todas':'Selecionar todas';$('preview').replaceChildren();}
+/* O ZIP leva só as fotos selecionadas e visíveis (o filtro da parcela vale).
+   Isso é o certo; o risco era alguém achar que tinha copiado o estudo inteiro.
+   Então a tela diz quantas sairão, contra o total do estudo. */
+function zipQuantas(n){const t=photos.length;return n>=t?(t===1?'a única foto do estudo':'todas as '+t+' fotos do estudo'):n+' de '+t+' fotos do estudo';}
+function zipConta(n){return n?' O ZIP terá '+zipQuantas(n)+'.':'';}
+function count(){const n=selection().length,per=Number($('per-slide').value);const ns=Math.ceil(n/per);$('selection-count').textContent=n+(n===1?' foto selecionada':' fotos selecionadas')+' · '+ns+(ns===1?' slide.':' slides.')+zipConta(n);$('all').textContent=n===visiblePhotos().length&&n?'Desmarcar todas':'Selecionar todas';$('preview').replaceChildren();}
 function draw(){
  const visible=visiblePhotos();revoke();$('gallery-title').textContent=visible.length+(visible.length===1?' foto':' fotos')+(filterPlot&&$('plot-filter').value==='plot'?' desta parcela':'')+(visible.length===1?' salva':' salvas')+' neste aparelho';
  $('gallery').innerHTML=visible.length?visible.map((p,i)=>'<article class="photo" data-id="'+esc(p.id)+'"><img loading="lazy" src="'+url(p.thumb)+'" alt="'+esc(label(p)+' · '+detail(p))+'"><label><input type="checkbox" data-select="'+esc(p.id)+'" '+(selected.has(p.id)?'checked':'')+'> '+esc(label(p))+'</label><p class="hint">'+esc(detail(p))+'</p><div class="actions">'+(podeTrocar(visible[i-1],p)?'<button type="button" class="secondary" data-move="-1" aria-label="Mover foto '+(i+1)+' para antes">← Antes</button>':'')+(podeTrocar(p,visible[i+1])?'<button type="button" class="secondary" data-move="1" aria-label="Mover foto '+(i+1)+' para depois">Depois →</button>':'')+'<button type="button" class="danger" data-delete="1">Excluir</button></div></article>').join(''):'<p class="empty">Nenhuma foto nesta seleção. Confira a identificação acima para adicionar uma foto.</p>';
@@ -129,7 +134,8 @@ async function exportFiles(kind){
   }
   if(kind==='pptx')download(FotosPptx.build(entries,Number($('per-slide').value),{titulo:context.codigo,subtitulo:[context.cultura,context.alvo,context.local].filter(Boolean).join(' · ')}),filename()+'_fotos.pptx');
   else{entries.push({nome:'legendas.json',dados:new TextEncoder().encode(JSON.stringify(manifest,null,2))});download(new Blob([FotosPptx.zip(entries)],{type:'application/zip'}),filename()+'_originais.zip');}
-  message('Download preparado. Confira o arquivo na pasta de downloads. As fotos continuam salvas neste aparelho.');
+  if(kind==='zip'){const t=photos.length,n=chosen.length;message('ZIP preparado com '+zipQuantas(n)+'. Confira o arquivo na pasta de downloads. As fotos continuam salvas neste aparelho.'+(n<t?' Para copiar todas as fotos do estudo, escolha Todas as parcelas e confira a seleção antes de baixar o ZIP.':''));}
+  else message('Download preparado. Confira o arquivo na pasta de downloads. As fotos continuam salvas neste aparelho.');
  }catch(err){message('Não foi possível exportar: '+err.message+'. As fotos salvas continuam na galeria.',true);}
  finally{setBusy(false);draw();}
 }
