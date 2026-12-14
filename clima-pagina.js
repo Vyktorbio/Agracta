@@ -134,24 +134,42 @@ function cartao(rot,val,unid,nota){
    critério, não uma verdade: um protocolo pode declarar outros, e aí são os
    dele que valem. */
 var LIMITES={ventoMax:10,urMin:50,urMax:90,tempMin:15,tempMax:30,chuvaMax:0.2};
+/* O motivo não pode desmentir o limite: "vento 10 km/h" reprovado contra
+   "≤ 10 km/h" era 10,4 arredondado. Quando o inteiro cai dentro do limite,
+   mostra a casa decimal que o reprova. */
+function motivo(v,min,max){
+  var r=Math.round(v), dentro=(min==null||r>=min)&&(max==null||r<=max);
+  return n(v,dentro?1:0);
+}
 function avaliarHora(h){
   var falhas=[];
-  if(h.vento!=null&&h.vento>LIMITES.ventoMax)falhas.push('vento '+n(h.vento,0)+' km/h');
-  if(h.ur!=null&&(h.ur<LIMITES.urMin||h.ur>LIMITES.urMax))falhas.push('UR '+n(h.ur,0)+' %');
-  if(h.temp!=null&&(h.temp<LIMITES.tempMin||h.temp>LIMITES.tempMax))falhas.push('temp '+n(h.temp,0)+' °C');
+  if(h.vento!=null&&h.vento>LIMITES.ventoMax)falhas.push('vento '+motivo(h.vento,null,LIMITES.ventoMax)+' km/h');
+  if(h.ur!=null&&(h.ur<LIMITES.urMin||h.ur>LIMITES.urMax))falhas.push('UR '+motivo(h.ur,LIMITES.urMin,LIMITES.urMax)+' %');
+  if(h.temp!=null&&(h.temp<LIMITES.tempMin||h.temp>LIMITES.tempMax))falhas.push('temp '+motivo(h.temp,LIMITES.tempMin,LIMITES.tempMax)+' °C');
   if(h.chuva!=null&&h.chuva>LIMITES.chuvaMax)falhas.push('chuva '+n(h.chuva,1)+' mm');
   return {ok:!falhas.length,falhas:falhas};
+}
+function horaSeguinte(iso){
+  var p=String(iso||'').split('T'), hm=(p[1]||'').split(':'), hh=parseInt(hm[0],10);
+  if(!isFinite(hh)) return iso;
+  return p[0]+'T'+String((hh+1)%24).padStart(2,'0')+':'+(hm[1]||'00');
 }
 function janelas(horas){
   var out=[],atual=null;
   horas.forEach(function(h){
     var a=avaliarHora(h);
-    if(a.ok){ if(!atual){atual={de:h.t,ate:h.t};out.push(atual);} else atual.ate=h.t; }
+    /* `ate` é a última hora boa; `fim` é quando ela acaba. Uma hora só dava
+       "08:00 às 08:00", janela de duração zero. */
+    if(a.ok){ if(!atual){atual={de:h.t,ate:h.t};out.push(atual);} else atual.ate=h.t; atual.fim=horaSeguinte(h.t); }
     else atual=null;
   });
   return out;
 }
 w.agClimaJanelas=janelas;
+/* O mesmo critério serve a aplicação: dois limites diferentes no app davam
+   "ideal" num lugar e "fora" no outro para o mesmo céu. */
+w.agClimaAvaliarHora=avaliarHora;
+w.agClimaLimites=LIMITES;
 
 /* ---------------------------------------------------------------- dados --- */
 function coord(){
@@ -221,7 +239,7 @@ function visao(){
     '<section class="cp-card"><h3>Precipitação diária · 30 dias</h3>'+
       barras(dias,chuva,cores().frio,'mm','Precipitação diária dos últimos 30 dias, em milímetros')+'</section>'+
     '<section class="cp-card cp-janela-resumo"><h3>Janela de aplicação · próximas 48 h</h3>'+
-      (livre?'<p class="cp-selo ok">Há janela: '+e(dia(livre.de)+' '+hora(livre.de))+' às '+e(hora(livre.ate))+'</p>'
+      (livre?'<p class="cp-selo ok">Há janela: '+e(dia(livre.de)+' '+hora(livre.de))+' às '+e(hora(livre.fim||livre.ate))+'</p>'
             :'<p class="cp-selo ruim">Nenhuma hora das próximas 48 h atende aos limites.</p>')+
       '<p class="cp-fonte">Limites genéricos: vento ≤ '+LIMITES.ventoMax+' km/h · UR '+LIMITES.urMin+'–'+LIMITES.urMax+' % · '+
       LIMITES.tempMin+'–'+LIMITES.tempMax+' °C · sem chuva na hora. Um protocolo com janela declarada manda mais que estes.</p></section>';
@@ -270,7 +288,7 @@ function janela(){
   var js=janelas(estado.horas);
   return '<section class="cp-card"><h3>Faixas que atendem aos limites</h3>'+
     (js.length?'<ul class="cp-faixas">'+js.map(function(j){
-      return '<li><b>'+e(dia(j.de)+' · '+hora(j.de)+' às '+hora(j.ate))+'</b></li>';}).join('')+'</ul>'
+      return '<li><b>'+e(dia(j.de)+' · '+hora(j.de)+' às '+hora(j.fim||j.ate))+'</b></li>';}).join('')+'</ul>'
       :vazio('Nenhuma hora das próximas 48 h atende aos limites.'))+
     '<p class="cp-fonte">Limites genéricos de recomendação: vento ≤ '+LIMITES.ventoMax+' km/h · UR entre '+LIMITES.urMin+' e '+LIMITES.urMax+
     ' % · temperatura entre '+LIMITES.tempMin+' e '+LIMITES.tempMax+' °C · sem chuva na hora. '+

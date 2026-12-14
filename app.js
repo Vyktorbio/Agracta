@@ -6182,9 +6182,11 @@ function buildClimaPanel(){
   var p=document.getElementById('climaPanel');
   if(!p){ p=document.createElement('div'); p.id='climaPanel'; p.className='ndvi-panel'; document.body.appendChild(p); }
   var ll=_climaMapCoord(),st=_climaStationForCoord(ll),fonte=!_climaStations?'Identificando a fonte…':(st?('Estação Ecowitt · '+st.name):'Previsão para o centro do mapa');
-  var coord=ll?((+ll[0]).toFixed(4)+', '+(+ll[1]).toFixed(4)):'sem coordenada';
+  var coord=ll?((+ll[0]).toFixed(4)+', '+(+ll[1]).toFixed(4)).replace(/\./g,','):'sem coordenada';
   function opt(value,label){return '<option value="'+esc(value)+'"'+(climaFonte===value?' selected':'')+'>'+esc(label)+'</option>';}
-  var escolhas=opt('auto','Automática · '+fonte)+opt('modelo','Previsão · Open-Meteo')+opt('climapi','Embrapa · ClimAPI (previsão)');
+  /* O seletor é estreito: "Automática · Previsão para o centro do mapa" saía
+     cortado. O "centro do mapa" já está na linha de baixo. */
+  var escolhas=opt('auto','Automática · '+(!_climaStations?'identificando…':(st?('estação '+st.name):'modelo Open-Meteo')))+opt('modelo','Previsão · Open-Meteo')+opt('climapi','Embrapa · ClimAPI (previsão)');
   (_climaStations||[]).forEach(function(s){if(s&&s.mac)escolhas+=opt('estacao:'+s.mac,'Estação Ecowitt · '+(s.name||s.mac));});
   var ctrl='<div class="gr-ctl"><label for="climaFonte">Fonte</label><select id="climaFonte" onchange="climaFonteSet(this.value)">'+escolhas+'</select></div>'+
     '<div style="font-size:10px;color:var(--text-3,#7a8a7a);margin:2px 3px 7px">'+ic('pin',11)+' Centro do mapa · '+esc(coord)+'</div>';
@@ -6269,7 +6271,9 @@ function climaLocalLoad(ll,fromGps){
 function climaLocalRender(j, ll, fromGps){
   var b=document.getElementById('climaBody'); if(!b) return;
   function card(lab,val,unit){ return '<div class="clima-card"><div class="lab">'+lab+'</div><div class="val">'+val+(unit?' <small>'+unit+'</small>':'')+'</div></div>'; }
-  function nv(x,dec){ if(x==null||x==='') return '—'; return (typeof x==='number'&&dec!=null)?x.toFixed(dec):x; }
+  /* Vírgula decimal, como no chip e na página do clima: "21.1°C" aqui e
+     "21,1°" no chip era o mesmo número escrito de dois jeitos. */
+  function nv(x,dec){ if(x==null||x==='') return '—'; return (typeof x==='number'&&dec!=null)?x.toFixed(dec).replace('.',','):x; }
   function hm(iso){ if(!iso) return '—'; var t=String(iso).split('T')[1]||''; return t.slice(0,5); }
   var c=j.current||{}, du=j.daily||{};
   var dir=(c.wind_direction_10m!=null)?Math.round(c.wind_direction_10m):null;
@@ -6294,14 +6298,14 @@ function climaLocalRender(j, ll, fromGps){
       h+='<span style="color:var(--text-3,#8aa88a);text-transform:capitalize">'+esc(dt.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}))+'</span>'+
          '<span><b>'+nv(du.temperature_2m_min[i],0)+'–'+nv(du.temperature_2m_max[i],0)+'°</b></span>'+
          '<span>'+ic('rain',13)+''+nv(du.precipitation_sum[i],1)+' mm</span>'+
-         '<span>ETo '+nv(du.et0_fao_evapotranspiration[i],1)+'</span>';
+         '<span>ETo '+nv(du.et0_fao_evapotranspiration[i],1)+' mm</span>';
     }
     h+='</div></div>';
   }
-  var lbl = fromGps ? ('onde estou ('+(+ll[0]).toFixed(3)+', '+(+ll[1]).toFixed(3)+')')
-    : ('centro do mapa ('+(+ll[0]).toFixed(3)+', '+(+ll[1]).toFixed(3)+')');
+  /* A coordenada já está no topo do painel; aqui fica só o que muda: GPS ou
+     não, a fonte e a hora. */
   var atual=(c.time&&String(c.time).indexOf('T')>=0)?String(c.time).split('T')[1].slice(0,5):'';
-  h+='<div class="clima-foot">'+lbl+' · previsão Open-Meteo'+(atual?(' · atualizado '+atual):'')+'</div>';
+  h+='<div class="clima-foot">'+(fromGps?('Onde estou ('+((+ll[0]).toFixed(3)+', '+(+ll[1]).toFixed(3)).replace(/\./g,',')+') · '):'')+'Previsão Open-Meteo'+(atual?(' · atualizado '+atual):'')+'</div>';
   b.innerHTML=h;
 }
 function climaSay(msg,cls){ var b=document.getElementById('climaBody'); if(b) b.innerHTML='<div class="ndvi-status'+(cls?' '+cls:'')+'" style="margin:8px 0;min-height:auto">'+esc(msg)+'</div>'; }
@@ -19076,34 +19080,27 @@ function openStudyEditAplicacao(aid){
       el.innerHTML = '<span class="bpl-warn">Sem clima agora: preencha as condições abaixo.</span>';
       return;
     }
-    var temp = cl.temp;
-    var rh = cl.umidade;
-    var wind = cl.vento;
-    
-    var tempOk = (temp != null && temp < 30);
-    var rhOk = (rh != null && rh > 50);
-    var windOk = (wind != null && wind < 10);
-    var allOk = tempOk && rhOk && windOk;
-    
-    var html = '';
-    if(allOk){
-      html += '<div class="bpl-ok" style="display:flex;align-items:center;gap:8px;font-weight:700">';
-      html += '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#37d684;box-shadow:0 0 8px #37d684"></span>';
-      html += 'Janela de Pulverização Ideal (BPL)';
-      html += '</div>';
-    } else {
-      html += '<div class="bpl-bad" style="display:flex;align-items:center;gap:8px;font-weight:700">';
-      html += '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 8px #ff6b6b"></span>';
-      html += 'Fora da Janela de Pulverização BPL';
-      html += '</div>';
-    }
-    
-    html += '<div class="bpl-vals" style="margin-top:5px;font-size:11px;display:flex;flex-wrap:wrap;gap:8px">';
-    html += '<span>Temp: <strong'+(tempOk?'':' class="bpl-bad"')+'>'+(temp != null ? temp.toFixed(1)+'°C' : '—')+'</strong></span>';
-    html += '<span>UR: <strong'+(rhOk?'':' class="bpl-bad"')+'>'+(rh != null ? Math.round(rh)+'%' : '—')+'</strong></span>';
-    html += '<span>Vento: <strong'+(windOk?'':' class="bpl-bad"')+'>'+(wind != null ? wind.toFixed(1)+' km/h' : '—')+'</strong></span>';
-    html += '</div>';
-    
+    /* O CLIMA DE AGORA, DITO COMO DE AGORA. A data da aplicação nova vem da
+       próxima programada (pode ser daqui a dois dias); o quadro verde "Janela
+       Ideal" sobre o tempo de hoje parecia falar daquele dia. E o critério é o
+       mesmo da página do clima — antes eram dois, e o mesmo céu saía "ideal"
+       aqui e "fora" lá. */
+    var L=window.agClimaLimites||{ventoMax:10,urMin:50,urMax:90,tempMin:15,tempMax:30,chuvaMax:0.2};
+    var av=(typeof window.agClimaAvaliarHora==='function')
+      ? window.agClimaAvaliarHora({temp:cl.temp,ur:cl.umidade,vento:cl.vento,chuva:cl.chuva})
+      : {ok:true,falhas:[]};
+    var br=function(v,d){ return (v==null||!isFinite(v))?'—':Number(v).toFixed(d).replace('.',','); };
+    var _hoje=(typeof todayISO==='function')?todayISO():'', _outroDia=!!(ap.data&&ap.data!==_hoje);
+    var _h=(cl.hora&&String(cl.hora).indexOf('T')>=0)?String(cl.hora).split('T')[1].slice(0,5):'';
+    var html='<div class="'+(av.ok?'bpl-ok':'bpl-bad')+'" style="display:flex;align-items:center;gap:8px;font-weight:700">'+
+      '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+(av.ok?'#37d684':'#ff6b6b')+'"></span>'+
+      'Agora'+(_h?(' ('+_h+')'):'')+': '+(av.ok?'dentro dos limites de pulverização':('fora dos limites — '+esc(av.falhas.join(' · '))))+'</div>';
+    html+='<div class="bpl-vals" style="margin-top:5px;font-size:11px;display:flex;flex-wrap:wrap;gap:8px">'+
+      '<span>Temp. <strong>'+br(cl.temp,1)+' °C</strong></span>'+
+      '<span>UR <strong>'+(cl.umidade!=null?Math.round(cl.umidade)+' %':'—')+'</strong></span>'+
+      '<span>Vento <strong>'+br(cl.vento,1)+' km/h</strong></span></div>';
+    html+='<div style="margin-top:4px;font-size:10.5px;color:var(--text-3,#8aa88a)">Limites: vento ≤ '+L.ventoMax+' km/h · UR '+L.urMin+'–'+L.urMax+' % · '+L.tempMin+'–'+L.tempMax+' °C · sem chuva.'+
+      (_outroDia?(' A aplicação é de '+esc(isoToBR(ap.data))+': o clima dela entra ao tocar em Iniciar.'):'')+'</div>';
     el.innerHTML = html;
   });
 }
