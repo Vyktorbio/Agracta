@@ -18746,7 +18746,7 @@ function _aplRenderClimaBox(){
     /* Dia junto quando não é hoje — sem ele, "08:14" de uma aplicação de ontem
        se lê como sendo de hoje, que é exatamente a confusão que se quer evitar. */
     var _d=(o.data&&o.data!==_hoje)?(((typeof isoToBR==='function'&&isoToBR(o.data))||o.data)+' '):'';
-    return '<div><b style="color:var(--accent,#37d684)">'+rot+'</b> '+esc(_d+(o.hora||''))+(cl.temp!=null?' · '+String(cl.temp).replace('.',',')+'°C':'')+(cl.umidade!=null?' · '+Math.round(cl.umidade)+'%UR':'')+(cl.vento!=null?' · vento '+String(cl.vento).replace('.',',')+'km/h':'')+(cl.fonte==='manual'?' <span style="font-size:11px;opacity:.7">(medição manual)</span>':'')+(cl.clima_falhou?' <span style="color:var(--ag-warn,#fbbf24);font-size:11px">'+(rot==='Início'?'(sem rede — condições iniciais nos campos abaixo)':'(sem clima — só horário)')+'</span>':'')+'</div>'; }
+    return '<div><b style="color:var(--accent,#37d684)">'+rot+'</b> '+esc(_d+(o.hora||''))+(cl.temp!=null?' · '+String(cl.temp).replace('.',',')+' °C':'')+(cl.umidade!=null?' · '+'UR '+Math.round(cl.umidade)+' %':'')+(cl.vento!=null?' · vento '+String(cl.vento).replace('.',',')+' km/h':'')+(cl.fonte==='manual'?' <span style="font-size:11px;opacity:.7">(medição manual)</span>':'')+(cl.clima_falhou?' <span style="color:var(--ag-warn,#fbbf24);font-size:11px">'+(rot==='Início'?'(sem rede — condições iniciais nos campos abaixo)':'(sem clima — só horário)')+'</span>':'')+'</div>'; }
   var dur=_aplDur(ap);
   /* Nada marcado ainda: uma linha só diz o que os botões fazem. */
   if(!(ap&&(ap.inicio||ap.fim))){ box.innerHTML='<div style="color:var(--text-3,#8aa88a)">'+(_labIF?'Toque em Iniciar e Terminar na hora: a hora de cada momento fica gravada.':'Toque em Iniciar e Terminar na hora: a hora e o clima de cada momento ficam gravados.')+'</div>'; return; }
@@ -19029,7 +19029,7 @@ function openStudyEditAplicacao(aid){
      aplicou. Com a hora, o carimbo busca a leitura daquele instante na estação. */
   if(_cor) h+='<div style="margin:0 0 10px;padding:8px 10px;border-radius:9px;border:1px solid var(--ag-warn,#b7791f);font-size:12px;line-height:1.45">Correção de aplicação registrada. <b>Motivo:</b> '+esc(_aplReopen.motivo)+'<br><span style="opacity:.8">Ao salvar, a trilha guarda o que mudou (de → para) com este motivo.</span></div>';
   h+='<div class="se-row">';
-  h+='<div class="se-field"><label>Data</label><input type="date" id="aeData" value="'+esc(ap.data)+'" onchange="_bbchSugAtualiza(\'aeBBCH\',\'aeData\',\'aeBBCHSug\')"></div>';
+  h+='<div class="se-field"><label>Data</label><input type="date" id="aeData" value="'+esc(ap.data)+'" onchange="_bbchSugAtualiza(\'aeBBCH\',\'aeData\',\'aeBBCHSug\');_aplDataMudou()"></div>';
   /* Uma hora só: a de INÍCIO. O ▶ Iniciar usa a que estiver aqui e, vazio o
      campo, preenche-o com a que marcar. */
   h+='<div class="se-field"><label>Hora de início</label><input type="time" id="aeHora" value="'+esc(ap.hora||(ap.inicio&&ap.inicio.hora)||'')+'"></div>';
@@ -19065,6 +19065,7 @@ function openStudyEditAplicacao(aid){
   /* A janela do protocolo entra ANTES do clima chegar: BBCH e intervalo já dão
      para conferir sem rede, e quem está sem sinal no campo precisa ver isso. */
   try{ _janelaRepinta(study, ap, null); }catch(e){}
+  window._aplClimaAgora=null;
   _carimboClima(curV, function(cl){
     /* Clima chegou: refaz a conferência agora com temperatura, UR e vento. */
     try{ _janelaRepinta(study, ap, cl); }catch(e){}
@@ -19090,7 +19091,6 @@ function openStudyEditAplicacao(aid){
       ? window.agClimaAvaliarHora({temp:cl.temp,ur:cl.umidade,vento:cl.vento,chuva:cl.chuva})
       : {ok:true,falhas:[]};
     var br=function(v,d){ return (v==null||!isFinite(v))?'—':Number(v).toFixed(d).replace('.',','); };
-    var _hoje=(typeof todayISO==='function')?todayISO():'', _outroDia=!!(ap.data&&ap.data!==_hoje);
     var _h=(cl.hora&&String(cl.hora).indexOf('T')>=0)?String(cl.hora).split('T')[1].slice(0,5):'';
     var html='<div class="'+(av.ok?'bpl-ok':'bpl-bad')+'" style="display:flex;align-items:center;gap:8px;font-weight:700">'+
       '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+(av.ok?'#37d684':'#ff6b6b')+'"></span>'+
@@ -19100,9 +19100,23 @@ function openStudyEditAplicacao(aid){
       '<span>UR <strong>'+(cl.umidade!=null?Math.round(cl.umidade)+' %':'—')+'</strong></span>'+
       '<span>Vento <strong>'+br(cl.vento,1)+' km/h</strong></span></div>';
     html+='<div style="margin-top:4px;font-size:10.5px;color:var(--text-3,#8aa88a)">Limites: vento ≤ '+L.ventoMax+' km/h · UR '+L.urMin+'–'+L.urMax+' % · '+L.tempMin+'–'+L.tempMax+' °C · sem chuva.'+
-      (_outroDia?(' A aplicação é de '+esc(isoToBR(ap.data))+': o clima dela entra ao tocar em Iniciar.'):'')+'</div>';
+      '<span id="aeWeatherNota"></span></div>';
     el.innerHTML = html;
+    window._aplClimaAgora=cl;
+    _aplDataMudou();
   });
+}
+/* A data muda depois que o clima chegou: a nota e o preenchimento seguem a
+   data que está na tela, não a que veio quando a ficha abriu. Trocar 16/12
+   por hoje deixava "A aplicação é de 16/12" e os campos vazios. */
+function _aplDataMudou(){
+  var el=document.getElementById('aeData'), nota=document.getElementById('aeWeatherNota'); if(!el) return;
+  var d=el.value, hoje=(typeof todayISO==='function')?todayISO():'', ap=_aplAtual();
+  if(nota) nota.textContent=(d&&d!==hoje)?(' A aplicação é de '+isoToBR(d)+': o clima dela entra ao tocar em Iniciar.'):'';
+  var lab=false; try{ lab=isQuadraLab(curV); }catch(e){}
+  if(!lab && d===hoje && window._aplClimaAgora && !(ap&&ap.inicio&&ap.inicio.clima&&!ap.inicio.clima.clima_falhou)){
+    try{ _aplCondPreencherClima(window._aplClimaAgora); }catch(e){}
+  }
 }
 
 /* ===================== AUTO-CARIMBO (data/hora + GPS + clima + NDVI no registro) ===================== */
@@ -22866,15 +22880,18 @@ function openArmazenamento(){
     '<div style="font-size:11px;color:var(--text-2);line-height:1.9">'+leg+'</div>'+
     (md.usoPct>80?'<div style="margin-top:6px;padding:8px;border-radius:8px;background:var(--ag-warn-bg,#2a210c);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn);font-size:12px">Quase cheio. Com ele cheio, uma edição pode não gravar aqui — o app segue pelo cofre, mas é melhor liberar espaço.</div>':'')+
     '<div style="margin-top:10px">'+top+'</div>'+
-    '<div style="margin-top:12px;font-weight:700">Dentro dos seus dados</div>'+
-    '<div style="font-size:12px;color:var(--text-2);margin-top:3px">'+img.rubricas.n+' '+_nP(img.rubricas.n,'rubrica','rubricas')+': '+_armMB(img.rubricas.chars)+
-      (img.outras.n?(' · '+img.outras.n+' '+_nP(img.outras.n,'outra','outras')+' imagem(ns): '+_armMB(img.outras.chars)):'')+
-      (fotosNoEstado?(' · fotos de notas ainda por migrar: '+_armMB(fotosNoEstado)):'')+
-      '</div>'+
+    /* Sem rubrica, imagem nem foto por migrar, a seção só dizia "0 rubricas: 0,00 MB". */
+    ((img.rubricas.n||img.outras.n||fotosNoEstado)?
+    '<div style="margin-top:12px;font-weight:700">Imagens dentro dos seus dados</div>'+
+    '<div style="font-size:12px;color:var(--text-2);margin-top:3px">'+[
+      img.rubricas.n?(img.rubricas.n+' '+_nP(img.rubricas.n,'rubrica','rubricas')+': '+_armMB(img.rubricas.chars)):'',
+      img.outras.n?(img.outras.n+' '+_nP(img.outras.n,'outra imagem','outras imagens')+': '+_armMB(img.outras.chars)):'',
+      fotosNoEstado?('fotos de notas ainda por migrar: '+_armMB(fotosNoEstado)):''].filter(Boolean).join(' · ')+
+      '</div>':'')+
     '<div style="margin-top:12px;font-weight:700">Banco do aparelho</div><div id="armIdb" style="font-size:12px;color:var(--text-2);margin-top:3px">medindo…</div>'+
     '<div style="margin-top:14px;display:flex;flex-direction:column;gap:7px">'+
       '<button onclick="armLimparCache()" '+(descartChars?'':'disabled ')+'style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Limpar cache descartável ('+_armMB(descartChars)+')</button>'+
-      '<button onclick="armAjustarCopias()" '+(nSeg?'':'disabled ')+'style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Ajustar cópias de segurança ('+nSeg+' hoje · '+_armMB(md.porGrupo.seguranca)+')</button>'+
+      '<button onclick="armAjustarCopias()" '+(nSeg?'':'disabled ')+'style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Ajustar cópias de segurança ('+nSeg+' '+_nP(nSeg,'guardada','guardadas')+' · '+_armMB(md.porGrupo.seguranca)+')</button>'+
       '<button onclick="armProteger()" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Proteger o banco do aparelho contra limpeza automática</button>'+
       ((typeof isAdmin==='function'&&isAdmin())?'<button onclick="armFotosAntigas()" style="background:var(--gp-s2,#1a2230);color:var(--ag-info);border:1px solid var(--ag-info-line,#2a3a4a);border-radius:9px;padding:10px;font-weight:700;cursor:pointer">Fotos antigas no servidor…</button>':'')+
     '</div><div id="armMsg" style="font-size:12px;color:var(--ag-ok);margin-top:8px"></div></div>';
@@ -23469,7 +23486,7 @@ function _hojeClimaHtml(){
   if(!c || !(Date.now()-c.em<2*3600e3)) return '';
   var p=[];
   if(c.temp!=null) p.push(String(c.temp).replace('.',',')+' °C');
-  if(c.umidade!=null) p.push('UR '+c.umidade+'%');
+  if(c.umidade!=null) p.push('UR '+c.umidade+' %');
   if(c.vento!=null) p.push('vento '+c.vento+' km/h');
   if(!p.length) return '';
   var fonte=c.estacao?('estação'+(c.lugar?(' '+c.lugar):'')):'previsão para o centro do mapa';

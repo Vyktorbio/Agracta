@@ -37,4 +37,7 @@ ok(/window\.agClimaAvaliarHora\(\{temp:cl\.temp,ur:cl\.umidade,vento:cl\.vento,c
 ok(!/Janela de Pulverização Ideal \(BPL\)/.test(app) && /'Agora'\+/.test(app), 'o quadro diz que é o tempo de agora');
 ok(/o clima dela entra ao tocar em Iniciar/.test(app), 'aplicação de outro dia avisa de onde vem o clima dela');
 
+ok(/function _aplDataMudou\(\)/.test(app) && /_bbchSugAtualiza\(\\'aeBBCH\\',\\'aeData\\',\\'aeBBCHSug\\'\);_aplDataMudou\(\)/.test(app), 'trocar a data refaz a nota e o preenchimento do clima');
+ok(/'UR '\+Math\.round\(cl\.umidade\)\+' %'/.test(app) && /' km\/h':''\)/.test(app), 'início/fim: "UR 73 %", "vento 4,9 km/h"');
+
 console.log('\n' + n + ' ok');
