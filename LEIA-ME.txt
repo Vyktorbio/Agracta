@@ -1,3 +1,19 @@
+AGRACTA — GRAFICOS EM POWERPOINT E PDF; CLIMA E AVALIACOES COM CORRELACAO (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Pagina do clima: cada grafico (precipitacao, temperatura maxima e minima, UR media) tem PNG, PowerPoint e PDF. O arquivo sai em fundo branco, com as cores do tema claro, o local, a coordenada, o periodo e a nota de que e reanalise do modelo.
+- Graficos do estudo (barras por data, evolucao, ranking): alem de PNG e SVG, agora PowerPoint (slide 16:9 com titulo, figura e rodape) e PDF (A4 deitado). Na figura, a legenda fica em linhas lado a lado.
+- Novo no dossie de estudos de campo: "Clima e <variavel>". Em cima, a chuva diaria e a temperatura media do periodo do ensaio (da primeira aplicacao, ou 7 dias antes da primeira avaliacao, ate a ultima avaliacao), com as aplicacoes marcadas (A1, A2...). Embaixo, as medias das avaliacoes de cada tratamento no mesmo eixo de datas.
+- Correlacao: para a serie escolhida (padrao: a testemunha), a variacao da media entre duas avaliacoes seguidas contra o clima do mesmo intervalo: chuva acumulada, dias com chuva (>= 1 mm), temperatura media e UR media. Pearson r e Spearman rho com p e n. A unidade e o intervalo, e nao o valor de cada avaliacao, porque o valor cresce com o tempo, chova ou nao. Com menos de 3 intervalos nao calcula; com menos de 5 avisa que e indicativo. Avisa quando os intervalos tem tamanhos muito diferentes e que correlacao nao e causa.
+- O clima do periodo vem do arquivo ERA5 da Open-Meteo ate 6 dias atras, e da previsao para os ultimos dias. Sem internet, o cartao diz isso e os outros graficos seguem.
+- Eixos dos graficos do clima com passos redondos (0, 10, 20, 30, 40 mm), em vez de 0, 9, 19, 28, 38.
+- Os geradores de PowerPoint e PDF so carregam quando pedidos (a abertura do app continua sem eles) e estao no cache offline.
+- Versao 463.
+
+VERIFICADO
+- Pearson, Spearman (com empates) e os valores de p conferidos contra o SciPy (tests/test_clima_correlacao.js).
+- No navegador, com a Open-Meteo simulada: estudo EST-2026-1500 (8 avaliacoes, 7 intervalos) com o cartao no celular e em tela larga; PowerPoint, PDF e PNG baixados e abertos (python-pptx, pypdf, pdftoppm); pagina do clima exportando os tres graficos; sem internet, a mensagem; estudo de laboratorio sem o cartao. Suite completa e conferir.
+
 AGRACTA — DICA DO FORMULARIO E BUSCA DO BANCO DE ITENS (CANDIDATA)     14/12/2026
 
 O QUE MUDOU

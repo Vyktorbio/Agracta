@@ -68,3 +68,14 @@
 .ep-figure-actions [role="status"]{width:100%;font-size:.875rem;color:var(--text-2,#64748b);overflow-wrap:anywhere}
 .ep-figure-actions [role="status"]:empty{display:none}
 @media print{.ep-figure-actions{display:none}}
+/* Clima e avaliações */
+.ep-clima{margin-top:18px}
+.ep-clima .ep-controls{margin-bottom:8px}
+.ep-corr td{text-align:right;font-variant-numeric:tabular-nums}
+.ep-clima-ints{margin-top:10px}
+.ep-clima-ints summary{cursor:pointer;font-weight:600}
+.ep-corr th,.ep-corr td{padding:8px 8px}
+.ep-corr thead th{white-space:nowrap}
+.ep-corr tbody th{font-weight:600;min-width:8.5em}
+.ep-clima .ep-clima-svg{display:block;max-width:900px}
+.ep-clima .con-scroll{max-width:760px}

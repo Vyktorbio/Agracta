@@ -57,12 +57,20 @@ function media(xs){ var v=xs.filter(function(x){return isFinite(x);}); return v.
    SVG inline, sem biblioteca: são três formas simples e o app não carrega
    pacote de gráfico. Cada marca leva <title> e rótulo acessível, e a tabela
    completa fica a um clique — cor sozinha nunca é a única leitura. */
-function eixoY(lo,hi,y,largura,fmt){
-  var out='';
-  for(var i=0;i<=4;i++){
-    var v=lo+(hi-lo)*i/4;
+/* Escala com passos redondos (1, 2, 2,5, 5 × 10^k): dividir o máximo em quatro
+   dava marcas como 9, 19, 28 mm. */
+function escala(lo,hi,marcas){
+  var bruto=Math.abs(hi-lo)/Math.max(1,marcas||4)||1,p=Math.pow(10,Math.floor(Math.log10(bruto))),f=bruto/p;
+  var passo=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;
+  var a=Math.floor(lo/passo+1e-9)*passo,b=Math.ceil(hi/passo-1e-9)*passo;if(b<=a)b=a+passo;
+  return {lo:a,hi:b,passo:passo};
+}
+function eixoY(lo,hi,y,largura,fmt,passo){
+  var out='',k=passo?Math.round((hi-lo)/passo):4;
+  for(var i=0;i<=k;i++){
+    var v=lo+(hi-lo)*i/k;
     out+='<line x1="46" x2="'+largura+'" y1="'+y(v)+'" y2="'+y(v)+'" class="cp-grid"/>'+
-         '<text x="40" y="'+(y(v)+4)+'" text-anchor="end">'+e(fmt?fmt(v):n(v,0))+'</text>';
+         '<text x="40" y="'+(y(v)+4)+'" text-anchor="end">'+e(fmt?fmt(v):n(v,(passo&&passo%1)?1:0))+'</text>';
   }
   return out;
 }
@@ -76,11 +84,11 @@ function rotulosX(dias,x){
 }
 function barras(dias,vals,cor,unidade,titulo){
   if(!dias.length)return vazio('Sem série para o período.');
-  var hi=Math.max(1,Math.max.apply(null,vals.map(function(v){return isFinite(v)?v:0;})));
+  var esc_=escala(0,Math.max(1,Math.max.apply(null,vals.map(function(v){return isFinite(v)?v:0;})))),hi=esc_.hi;
   var L=700,y=function(v){return 170-(v/hi)*140;},x=function(i){return 52+(i+0.5)*((L-60)/dias.length);};
   var lg=(L-60)/dias.length, bw=Math.max(3,lg-2); /* 2px de respiro entre barras */
   var svg='<svg class="cp-svg" viewBox="0 0 '+L+' 200" role="img" aria-label="'+e(titulo)+'"><title>'+e(titulo)+'</title>'+
-    eixoY(0,hi,y,L-8)+rotulosX(dias,x)+'<text x="46" y="18" class="cp-unid">'+e(unidade)+'</text>';
+    eixoY(0,hi,y,L-8,null,esc_.passo)+rotulosX(dias,x)+'<text x="46" y="18" class="cp-unid">'+e(unidade)+'</text>';
   dias.forEach(function(t,i){
     var v=isFinite(vals[i])?vals[i]:0, alt=Math.max(v>0?2:0,170-y(v));
     if(!alt)return;
@@ -92,11 +100,10 @@ function barras(dias,vals,cor,unidade,titulo){
 function linhas(dias,series,unidade,titulo){
   var todos=[];series.forEach(function(s){todos=todos.concat(s.vals.filter(function(v){return isFinite(v);}));});
   if(!dias.length||!todos.length)return vazio('Sem série para o período.');
-  var lo=Math.min.apply(null,todos),hi=Math.max.apply(null,todos);
-  if(hi===lo)hi=lo+1;
+  var esc_=escala(Math.min.apply(null,todos),Math.max.apply(null,todos)),lo=esc_.lo,hi=esc_.hi;
   var L=700,y=function(v){return 170-((v-lo)/(hi-lo))*140;},x=function(i){return 52+(i+0.5)*((L-60)/dias.length);};
   var svg='<svg class="cp-svg" viewBox="0 0 '+L+' 200" role="img" aria-label="'+e(titulo)+'"><title>'+e(titulo)+'</title>'+
-    eixoY(lo,hi,y,L-8)+rotulosX(dias,x)+'<text x="46" y="18" class="cp-unid">'+e(unidade)+'</text>';
+    eixoY(lo,hi,y,L-8,null,esc_.passo)+rotulosX(dias,x)+'<text x="46" y="18" class="cp-unid">'+e(unidade)+'</text>';
   series.forEach(function(s){
     var caminho='',antes=false;
     s.vals.forEach(function(v,i){
@@ -236,8 +243,7 @@ function visao(){
       '</div>'+
       '<p class="cp-fonte">Reanálise do modelo para esta coordenada — não é a medição do que ocorreu na quadra.</p>'+
     '</section></div>'+
-    '<section class="cp-card"><h3>Precipitação diária · 30 dias</h3>'+
-      barras(dias,chuva,cores().frio,'mm','Precipitação diária dos últimos 30 dias, em milímetros')+'</section>'+
+    '<section class="cp-card"><h3>Precipitação diária · 30 dias</h3>'+graf('chuva',cores()).html+acoes('chuva')+'</section>'+
     '<section class="cp-card cp-janela-resumo"><h3>Janela de aplicação · próximas 48 h</h3>'+
       (livre?'<p class="cp-selo ok">Há janela: '+e(dia(livre.de)+' '+hora(livre.de))+' às '+e(hora(livre.fim||livre.ate))+'</p>'
             :'<p class="cp-selo ruim">Nenhuma hora das próximas 48 h atende aos limites.</p>')+
@@ -259,6 +265,38 @@ function previsao(){
     '<section class="cp-card"><h3>Próximas 24 horas</h3>'+
     rolar('<table class="cp-tab"><thead><tr><th scope="col">Hora</th><th scope="col">Temp.</th><th scope="col">UR</th><th scope="col">Vento</th><th scope="col">Chuva</th></tr></thead><tbody>'+horas+'</tbody></table>')+'</section>';
 }
+/* Os gráficos do histórico, por chave: a tela usa as cores do tema; a
+   exportação pede de novo com as do tema claro, porque sai em fundo branco. */
+function graf(chave,c){
+  var dd=(estado.passado&&estado.passado.daily)||{},t=(dd.time||[]).slice(0,30),f=function(k){return (dd[k]||[]).slice(0,30);};
+  if(chave==='temp')return {titulo:'Temperatura máxima e mínima diária',legenda:[{nome:'Máxima (°C)',cor:c.quente},{nome:'Mínima (°C)',cor:c.frio}],
+    html:linhas(t,[{nome:'Máx',cor:c.quente,vals:f('temperature_2m_max')},{nome:'Mín',cor:c.frio,vals:f('temperature_2m_min')}],'°C','Temperatura máxima e mínima diária dos últimos 30 dias')};
+  if(chave==='ur')return {titulo:'Umidade relativa média diária',legenda:[{nome:'UR média (%)',cor:c.umidade}],
+    html:linhas(t,[{nome:'UR',cor:c.umidade,vals:f('relative_humidity_2m_mean')}],'%','Umidade relativa média diária dos últimos 30 dias')};
+  return {titulo:'Precipitação diária',legenda:[{nome:'Chuva diária (mm)',cor:c.frio}],
+    html:barras(t,f('precipitation_sum'),c.frio,'mm','Precipitação diária dos últimos 30 dias, em milímetros')};
+}
+function acoes(chave){
+  var b=function(f,t){return '<button type="button" class="con-btn" data-cp="exp" data-graf="'+chave+'" data-fmt="'+f+'">'+t+'</button>';};
+  return '<div class="cp-exportar">'+b('png','PNG')+b('pptx','PowerPoint')+b('pdf','PDF')+'<span role="status" aria-live="polite"></span></div>';
+}
+var NOTA_FONTE='Reanálise do modelo Open-Meteo para esta coordenada — não é a medição do que ocorreu na quadra.';
+function exportarGraf(b){
+  var caixa=b.closest('.cp-exportar'),status=caixa&&caixa.querySelector('[role="status"]'),botoes=caixa?Array.from(caixa.querySelectorAll('button')):[];
+  var fmt=b.dataset.fmt,g=graf(b.dataset.graf,COR.claro),tmp=d.createElement('div');tmp.innerHTML=g.html;
+  var svg=tmp.querySelector('svg'),t=(((estado.passado||{}).daily||{}).time||[]).slice(0,30);
+  if(!svg||!w.AgractaFiguras){ if(status)status.textContent='Este gráfico ainda não tem dados para exportar.'; return; }
+  var periodo=t.length?'de '+dia(t[0])+' a '+dia(t[t.length-1])+'/'+t[t.length-1].slice(0,4):'';
+  var sub=[estado.local,estado.ll?n(estado.ll[0],4)+'; '+n(estado.ll[1],4):'',periodo].filter(Boolean).join(' · ');
+  var pag=fmt==='pptx'||fmt==='pdf';
+  var fig=w.AgractaFiguras.deSvg(svg,{titulo:g.titulo,subtitulo:sub,legenda:g.legenda,notas:pag?[]:[NOTA_FONTE],semCabecalho:pag});
+  botoes.forEach(function(x){x.disabled=true;}); if(status)status.textContent='Preparando o arquivo…';
+  Promise.resolve().then(function(){
+    return w.AgractaFiguras.exportar(fig,'Agracta-clima-'+b.dataset.graf+'-'+(t.length?t[t.length-1]:''),fmt,{titulo:g.titulo,subtitulo:sub,rodape:[NOTA_FONTE]});
+  }).then(function(){ if(status)status.textContent='Arquivo pronto. Download iniciado.'; })
+    .catch(function(err){ if(status)status.textContent=(err&&err.message)||'Não foi possível gerar o arquivo.'; })
+    .finally(function(){ botoes.forEach(function(x){x.disabled=false;}); });
+}
 function historico(){
   var dd=(estado.passado&&estado.passado.daily)||{},t=(dd.time||[]).slice(0,30);
   if(!t.length)return vazio('Histórico indisponível agora.');
@@ -268,13 +306,9 @@ function historico(){
       '<td>'+n(dd.relative_humidity_2m_mean[i],0)+'</td><td>'+n(dd.precipitation_sum[i],1)+'</td></tr>';
   }).join('');
   return '<p class="cp-olho">Reanálise · modelo, para trás no tempo</p>'+
-    '<section class="cp-card"><h3>Temperatura · máxima e mínima</h3>'+
-      linhas(t,[{nome:'Máx',cor:c.quente,vals:(dd.temperature_2m_max||[]).slice(0,30)},
-                {nome:'Mín',cor:c.frio,vals:(dd.temperature_2m_min||[]).slice(0,30)}],'°C','Temperatura máxima e mínima diária dos últimos 30 dias')+'</section>'+
-    '<section class="cp-card"><h3>Umidade relativa média</h3>'+
-      linhas(t,[{nome:'UR',cor:c.umidade,vals:(dd.relative_humidity_2m_mean||[]).slice(0,30)}],'%','Umidade relativa média diária dos últimos 30 dias')+'</section>'+
-    '<section class="cp-card"><h3>Precipitação</h3>'+
-      barras(t,(dd.precipitation_sum||[]).slice(0,30),c.frio,'mm','Precipitação diária dos últimos 30 dias')+'</section>'+
+    '<section class="cp-card"><h3>Temperatura · máxima e mínima</h3>'+graf('temp',c).html+acoes('temp')+'</section>'+
+    '<section class="cp-card"><h3>Umidade relativa média</h3>'+graf('ur',c).html+acoes('ur')+'</section>'+
+    '<section class="cp-card"><h3>Precipitação</h3>'+graf('chuva',c).html+acoes('chuva')+'</section>'+
     '<details class="cp-tabela"><summary>Ver a tabela destes 30 dias</summary>'+
       rolar('<table class="cp-tab"><thead><tr><th scope="col">Dia</th><th scope="col">Mín (°C)</th><th scope="col">Máx (°C)</th><th scope="col">UR (%)</th><th scope="col">Chuva (mm)</th></tr></thead><tbody>'+tabela+'</tbody></table>')+'</details>';
 }
@@ -363,6 +397,7 @@ d.addEventListener('click',function(ev){
   var b=ev.target.closest&&ev.target.closest('#climaPaginaOvl [data-cp]');
   if(!b||!estado)return;
   if(b.dataset.cp==='fechar')return fechar();
+  if(b.dataset.cp==='exp')return exportarGraf(b);
   if(b.dataset.cp==='aba'){ estado.aba=b.dataset.aba; pintar(); var ov=d.getElementById('climaPaginaOvl'); if(ov)ov.scrollTop=0; }
 });
 d.addEventListener('keydown',function(ev){

@@ -165,12 +165,130 @@ function campoBotao(rows){
    '<span class="ep-campo-dica">'+(state.s.ambiente==='laboratorio'?(state.s.tipoEstudo==='Fungo in vitro'?'As mesmas placas na posição da bancada.':'Os mesmos potes na posição da bancada.'):'As mesmas parcelas na posição da grade, com o tempo em dias após a aplicação.')+'</span></p>';
 }
 function figureActions(kind){
- return '<div class="ep-figure-actions"><button type="button" class="con-btn" data-ep-action="figure" data-ep-kind="'+kind+'" data-ep-format="png">Baixar PNG</button><button type="button" class="con-btn" data-ep-action="figure" data-ep-kind="'+kind+'" data-ep-format="svg">Baixar SVG</button><span role="status" aria-live="polite"></span></div>';
+ var b=function(f,t){return '<button type="button" class="con-btn" data-ep-action="figure" data-ep-kind="'+kind+'" data-ep-format="'+f+'">'+t+'</button>';};
+ return '<div class="ep-figure-actions">'+b('png','PNG')+b('svg','SVG')+b('pptx','PowerPoint')+b('pdf','PDF')+'<span role="status" aria-live="polite"></span></div>';
+}
+/* ---- Clima e avaliações --------------------------------------------------
+   Chuva e temperatura do período do ensaio (reanálise Open-Meteo no centro da
+   quadra) em cima, as médias das avaliações embaixo, no mesmo eixo de datas,
+   e a correlação entre o clima de cada intervalo e quanto a série escolhida
+   variou nele (ClimaCorrelacao). Só campo: na bancada o clima é a sala. */
+var climaCache={};
+function isoOk(v){return /^\d{4}-\d{2}-\d{2}$/.test(String(v||''));}
+function isoMais(iso,d){return new Date(Date.parse(iso+'T12:00:00Z')+d*864e5).toISOString().slice(0,10);}
+function hojeIso(){try{if(typeof w.todayISO==='function')return w.todayISO();}catch(err){}return new Date().toISOString().slice(0,10);}
+function estudoAtual(){var s=state.s;return arr((w.data[s.qid]||{}).estudos).find(function(x){return x.id===s.sid;})||{};}
+function climaPeriodo(st,rows){
+ var datas=rows.map(function(r){return String(r.data||'');}).filter(isoOk).sort();if(!datas.length)return null;
+ var aps=arr(st.aplicacoes).map(function(a){return String(a&&a.data||'');}).filter(isoOk).sort();
+ var ini=isoMais(datas[0],-7);if(aps.length&&aps[0]<ini)ini=aps[0];
+ var fim=datas[datas.length-1],hoje=hojeIso();if(fim>hoje)fim=hoje;
+ return ini<=fim?{ini:ini,fim:fim,aplicacoes:aps}:null;
+}
+/* Arquivo (ERA5) até 6 dias atrás; os últimos dias vêm do modelo de previsão. */
+function climaBuscar(ll,ini,fim){
+ var chave=ll[0].toFixed(3)+','+ll[1].toFixed(3)+'|'+ini+'|'+fim;
+ if(climaCache[chave])return climaCache[chave];
+ var base='latitude='+ll[0].toFixed(4)+'&longitude='+ll[1].toFixed(4)+'&daily=precipitation_sum,temperature_2m_mean,relative_humidity_2m_mean&timezone=America%2FSao_Paulo&temperature_unit=celsius&precipitation_unit=mm';
+ var corte=isoMais(hojeIso(),-6),pedidos=[];
+ if(ini<=corte)pedidos.push('https://archive-api.open-meteo.com/v1/archive?'+base+'&start_date='+ini+'&end_date='+(fim<corte?fim:corte));
+ if(fim>corte)pedidos.push('https://api.open-meteo.com/v1/forecast?'+base+'&start_date='+(ini>corte?ini:isoMais(corte,1))+'&end_date='+fim);
+ climaCache[chave]=Promise.all(pedidos.map(function(u){return fetch(u).then(function(r){return r.json();});})).then(function(js){
+  var por={};
+  js.forEach(function(j){var d=(j&&j.daily)||{};(d.time||[]).forEach(function(t,i){por[t]={data:t,chuva:d.precipitation_sum&&d.precipitation_sum[i],tmed:d.temperature_2m_mean&&d.temperature_2m_mean[i],urmed:d.relative_humidity_2m_mean&&d.relative_humidity_2m_mean[i]};});});
+  var dias=Object.keys(por).sort().map(function(k){return por[k];});
+  if(!dias.length)throw Error('sem dados');
+  return dias;
+ });
+ climaCache[chave].catch(function(){delete climaCache[chave];});
+ return climaCache[chave];
+}
+function climaSerieId(){
+ var s=state.s;if(state.climaSerie&&s.tratamentos.some(function(t){return t.id===state.climaSerie;}))return state.climaSerie;
+ var t=s.tratamentos.find(function(x){return x.testemunha;})||s.tratamentos[0];return t&&t.id;
+}
+function climaCard(rows){
+ if(state.s.ambiente==='laboratorio'||!rows.length)return '';
+ var sid=climaSerieId();
+ return '<article class="ep-chart ep-clima"><p class="ep-eyebrow">Clima do período</p><h4>Clima e '+e(rows[0].variavel)+'</h4>'+
+  '<div class="ep-controls"><label>Série da correlação<select data-ep="climaSerie">'+state.s.tratamentos.map(function(t){return '<option value="'+e(t.id)+'"'+(t.id===sid?' selected':'')+'>'+e(t.id+' · '+t.produto)+(t.testemunha&&!/testemunha/i.test(t.produto||'')?' (testemunha)':'')+'</option>';}).join('')+'</select></label></div>'+
+  '<div id="ep-clima-body" aria-live="polite"><p class="con-empty">Buscando o clima do período…</p></div>'+figureActions('clima')+'</article>';
+}
+function fmtR(v){return v==null?'—':v.toFixed(2).replace('-','−').replace('.',',');}
+function fmtP(v){return v==null?'—':v<0.001?'< 0,001':v.toFixed(3).replace('.',',');}
+function climaSvg(rows,dias,per){
+ var s=state.s,ini=Date.parse(per.ini+'T12:00:00Z'),fim=Date.parse(per.fim+'T12:00:00Z'),span=Math.max(864e5,fim-ini);
+ var x=function(iso){return 62+(Date.parse(String(iso).slice(0,10)+'T12:00:00Z')-ini)/span*586;};
+ var nd=Math.round(span/864e5)+1,bw=Math.max(1.5,586/nd-1.5);
+ var chs=dias.map(function(d){return Number(d.chuva)||0;}),hiR=Math.max(5,Math.max.apply(null,chs)),stR=niceStep(hiR,3);hiR=Math.ceil(hiR/stR)*stR;
+ var ts=dias.map(function(d){return d.tmed;}).filter(function(v){return v!=null&&isFinite(v);});
+ var tlo=ts.length?Math.floor(Math.min.apply(null,ts)-1):15,thi=ts.length?Math.ceil(Math.max.apply(null,ts)+1):30;if(thi<=tlo)thi=tlo+1;
+ var yR=function(v){return 150-(v/hiR)*110;},yT=function(v){return 150-((v-tlo)/(thi-tlo))*110;};
+ var dated=rows.filter(function(r){return isoOk(r.data);});
+ var lo=Math.min(0,...dated.map(function(r){return r.media;})),hi=Math.max(0,...dated.map(function(r){return r.media;}));if(hi===lo)hi=lo+1;
+ var st=niceStep(hi-lo,3);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;if(hi===lo)hi=lo+st;
+ var yB=function(v){return 322-(v-lo)/(hi-lo)*120;};
+ var svg='<svg class="ep-line ep-clima-svg" viewBox="0 0 700 370" role="img" aria-label="Chuva diária, temperatura média e '+e(rows[0].variavel)+' por data no período do ensaio."><title>Clima e '+e(rows[0].variavel)+'</title>';
+ svg+='<text x="62" y="26">Chuva (mm) e temperatura média (°C)</text>';
+ for(var i=0;i<=hiR/stR;i++){var v=i*stR;svg+='<line x1="62" x2="648" y1="'+yR(v)+'" y2="'+yR(v)+'" class="ep-grid"/><text x="54" y="'+(yR(v)+5)+'" text-anchor="end">'+num(v,0)+'</text>';}
+ [tlo,(tlo+thi)/2,thi].forEach(function(v){svg+='<text x="654" y="'+(yT(v)+5)+'" text-anchor="start" fill="#c2410c">'+num(v,0)+'°</text>';});
+ dias.forEach(function(d){var v=Number(d.chuva)||0;if(v<=0)return;var h=Math.max(1.5,150-yR(v));svg+='<rect x="'+(x(d.data)-bw/2)+'" y="'+(150-h)+'" width="'+bw+'" height="'+h+'" fill="#2f85c9"><title>'+e(date(d.data)+' · '+num(v,1)+' mm')+'</title></rect>';});
+ var tp='',ant=false;dias.forEach(function(d){if(d.tmed==null||!isFinite(d.tmed)){ant=false;return;}tp+=(ant?' L ':' M ')+x(d.data)+' '+yT(d.tmed);ant=true;});
+ svg+='<path d="'+tp+'" fill="none" stroke="#c2410c" stroke-width="2"/>';
+ svg+='<text x="62" y="186">'+e(varUn(rows[0].variavel,unit(rows[0])))+'</text>';
+ for(i=0;i<=(hi-lo)/st;i++){v=lo+st*i;svg+='<line x1="62" x2="648" y1="'+yB(v)+'" y2="'+yB(v)+'" class="ep-grid"/><text x="54" y="'+(yB(v)+5)+'" text-anchor="end">'+num(v)+'</text>';}
+ per.aplicacoes.filter(function(a){return a>=per.ini&&a<=per.fim;}).forEach(function(a,k){var xa=x(a);svg+='<line x1="'+xa+'" x2="'+xa+'" y1="34" y2="322" stroke="#64748b" stroke-dasharray="3 4"/><text x="'+(xa+3)+'" y="44" font-size="11">A'+(k+1)+'</text>';});
+ var evs=evaluations(rows).filter(function(r){return isoOk(r.data);}),sid=climaSerieId();
+ s.tratamentos.forEach(function(t){
+  var pts=evs.map(function(ev){return rows.find(function(r){return r.avaliacao===ev.avaliacao&&r.tratamento===t.id;})||null;}).filter(function(r){return r&&isoOk(r.data)&&r.data<=per.fim;});
+  if(!pts.length)return;
+  var p='';pts.forEach(function(r,k){p+=(k?' L ':' M ')+x(r.data)+' '+yB(r.media);});
+  var sel=t.id===sid;
+  svg+='<path d="'+p+'" fill="none" stroke="'+color(s,t.id)+'" stroke-width="'+(sel?4:2)+'"'+(t.testemunha?' stroke-dasharray="7 5"':'')+(sel?'':' opacity=".55"')+'/>';
+  pts.forEach(function(r){svg+='<circle cx="'+x(r.data)+'" cy="'+yB(r.media)+'" r="'+(sel?5:3.5)+'" fill="'+color(s,t.id)+'"><title>'+e(t.id+' · '+label(r)+' · '+num(r.media)+' '+unit(r))+'</title></circle>';});
+ });
+ var nt=Math.min(6,nd),k2;for(k2=0;k2<nt;k2++){var di=isoMais(per.ini,Math.round(k2*(nd-1)/Math.max(1,nt-1)));svg+='<text x="'+x(di)+'" y="346" text-anchor="middle">'+e(date(di).slice(0,5))+'</text>';}
+ svg+='<text x="355" y="366" text-anchor="middle">Data</text></svg>';
+ return svg;
+}
+function climaPreencher(){
+ var box=document.getElementById('ep-clima-body');if(!box||!state)return;
+ var rows=selected(),st=estudoAtual(),per=climaPeriodo(st,rows),C=w.ClimaCorrelacao;
+ if(!per){box.innerHTML=empty('Cadastre a data das avaliações para cruzar com o clima do período.');return;}
+ var ll=null;try{ll=typeof w.quadraCenter==='function'?w.quadraCenter(state.s.qid):null;}catch(err){}
+ if(!ll){box.innerHTML=empty('A quadra deste estudo ainda não tem desenho no mapa: sem coordenada, não há clima do período.');return;}
+ var chave=state.s.key+'|'+state.variable+'|'+climaSerieId();box.dataset.chave=chave;
+ climaBuscar(ll,per.ini,per.fim).then(function(dias){
+  if(box.dataset.chave!==chave||!document.body.contains(box))return;
+  var sid=climaSerieId(),t=tr(state.s,sid);
+  var pontos=rows.filter(function(r){return r.tratamento===sid&&isoOk(r.data)&&r.data<=per.fim;}).map(function(r){return {data:r.data,valor:r.media};});
+  var ints=C?C.intervalos(dias,pontos):[],cs=C?C.correlacoes(ints):[],n=ints.filter(function(i){return i.completo;}).length;
+  var h=climaSvg(rows,dias,per);
+  h+='<div class="ep-legend"><span><i style="background:#2f85c9"></i>Chuva diária (mm)</span><span><i style="background:#c2410c"></i>Temperatura média (°C)</span>'+
+   state.s.tratamentos.filter(function(x){return rows.some(function(r){return r.tratamento===x.id;});}).map(function(x){return '<span><i style="background:'+color(state.s,x.id)+'"></i>'+e(x.id)+' · '+e(x.produto)+'</span>';}).join('')+'</div>';
+  h+='<p class="ep-caption">Correlação entre o clima de cada intervalo e a variação de '+e(t.id+' · '+t.produto)+' no mesmo intervalo · '+n+' '+(n===1?'intervalo':'intervalos')+'</p>';
+  if(n<3){
+   h+=empty('Para correlacionar são precisos ao menos 3 intervalos entre avaliações (4 avaliações com data de '+t.id+'); há '+n+'.');
+  }else{
+   h+='<div class="con-scroll"><table class="ep-export ep-corr"><thead><tr><th scope="col">Clima no intervalo</th><th scope="col">Pearson r</th><th scope="col">p</th><th scope="col">Spearman ρ</th><th scope="col">p</th></tr></thead><tbody>'+
+    cs.map(function(c){return '<tr><th scope="row">'+e(c.curto)+'</th><td>'+fmtR(c.pearson.r)+'</td><td>'+fmtP(c.pearson.p)+'</td><td>'+fmtR(c.spearman.r)+'</td><td>'+fmtP(c.spearman.p)+'</td></tr>';}).join('')+'</tbody></table></div>';
+   var forte=cs.filter(function(c){return c.pearson.r!=null;}).sort(function(a,b){return Math.abs(b.pearson.r)-Math.abs(a.pearson.r);})[0];
+   if(forte)h+='<p class="con-note">'+e(C.leitura(forte,n))+'</p>';
+   if(n<5)h+='<p class="con-note">Com '+n+' intervalos o r é indicativo; o p não sustenta conclusão.</p>';
+  }
+  if(C&&C.desiguais(ints))h+='<p class="con-note">Os intervalos têm tamanhos bem diferentes: a chuva acumulada de um intervalo longo pesa mais.</p>';
+  h+='<p class="con-note">Clima: reanálise Open-Meteo para o centro da quadra, não medição na parcela. Correlação não é causa: o intervalo também carrega a idade da cultura e as aplicações.</p>';
+  if(ints.length)h+='<details class="ep-clima-ints"><summary>Ver os intervalos</summary>'+table(['De','Até','Dias','Variação','Chuva (mm)','Dias com chuva','T média (°C)','UR média (%)'],ints.map(function(i){return [e(date(i.de).slice(0,5)),e(date(i.ate).slice(0,5)),String(i.dias),e(num(i.delta)),e(i.chuva==null?'—':num(i.chuva,1)),i.diasChuva==null?'—':String(i.diasChuva),e(i.tmed==null?'—':num(i.tmed,1)),e(i.urmed==null?'—':num(i.urmed,0))];}))+'</details>';
+  box.innerHTML=h;
+ }).catch(function(){
+  if(box.dataset.chave!==chave)return;
+  box.innerHTML=empty('Sem conexão com a Open-Meteo agora: o clima do período precisa de internet. Os resultados seguem nos outros gráficos.');
+ });
 }
 function charts(){
  var gs=groups(state.s);if(!gs.length)return empty('Ainda não há resultados numéricos. Os gráficos aparecerão aqui após o registro das avaliações.');
  var rows=selected(),evs=evaluations(rows);if(!evs.some(function(r){return r.avaliacao===state.assessment;}))state.assessment=evs[evs.length-1].avaliacao;
- return '<div class="ep-controls"><label>Variável<select data-ep="variable">'+gs.map(function(g){return '<option value="'+e(g.key)+'"'+(g.key===state.variable?' selected':'')+'>'+e(g.r.variavel)+(function(u){return u&&String(g.r.variavel).indexOf('('+u+')')>=0?'':' · '+e(u);})(unit(g.r)||tipoRot(g.r))+' · '+(maiorPrimeiro(g.r)?'maior primeiro':'menor primeiro')+'</option>';}).join('')+'</select></label><label>Avaliação do ranking<select data-ep="assessment">'+evs.map(function(r){return '<option value="'+e(r.avaliacao)+'"'+(r.avaliacao===state.assessment?' selected':'')+'>'+e(label(r))+'</option>';}).join('')+'</select></label><label>Barras por data<select data-ep="barMetric"><option value="media"'+(state.barMetric!=='controle'?' selected':'')+'>Resultado registrado</option><option value="controle"'+(state.barMetric==='controle'?' selected':'')+'>'+e(rotuloControle(rows))+'</option></select></label>'+referenceControl()+'</div><article class="ep-chart ep-comparison"><p class="ep-eyebrow">Todas as avaliações</p><h4>'+e(state.barMetric==='controle'?rotuloControle(rows):rows[0].variavel)+' por tratamento e data</h4>'+groupedChart(state.s,rows,state.barMetric)+figureActions('barras')+'</article><div class="ep-charts"><article class="ep-chart"><p class="ep-eyebrow">Evolução do ensaio</p><h4>'+e(rows[0].variavel)+' por data</h4>'+lineChart(rows)+figureActions('evolucao')+campoBotao(rows)+'</article><article class="ep-chart"><p class="ep-eyebrow">Comparação dos tratamentos</p><h4>Ranking · '+e(rows[0].variavel)+'</h4><p class="ep-caption">'+e(label(evs.find(function(r){return r.avaliacao===state.assessment;})))+'</p>'+ranking(rows)+figureActions('ranking')+'</article></div>';
+ return '<div class="ep-controls"><label>Variável<select data-ep="variable">'+gs.map(function(g){return '<option value="'+e(g.key)+'"'+(g.key===state.variable?' selected':'')+'>'+e(g.r.variavel)+(function(u){return u&&String(g.r.variavel).indexOf('('+u+')')>=0?'':' · '+e(u);})(unit(g.r)||tipoRot(g.r))+' · '+(maiorPrimeiro(g.r)?'maior primeiro':'menor primeiro')+'</option>';}).join('')+'</select></label><label>Avaliação do ranking<select data-ep="assessment">'+evs.map(function(r){return '<option value="'+e(r.avaliacao)+'"'+(r.avaliacao===state.assessment?' selected':'')+'>'+e(label(r))+'</option>';}).join('')+'</select></label><label>Barras por data<select data-ep="barMetric"><option value="media"'+(state.barMetric!=='controle'?' selected':'')+'>Resultado registrado</option><option value="controle"'+(state.barMetric==='controle'?' selected':'')+'>'+e(rotuloControle(rows))+'</option></select></label>'+referenceControl()+'</div><article class="ep-chart ep-comparison"><p class="ep-eyebrow">Todas as avaliações</p><h4>'+e(state.barMetric==='controle'?rotuloControle(rows):rows[0].variavel)+' por tratamento e data</h4>'+groupedChart(state.s,rows,state.barMetric)+figureActions('barras')+'</article><div class="ep-charts"><article class="ep-chart"><p class="ep-eyebrow">Evolução do ensaio</p><h4>'+e(rows[0].variavel)+' por data</h4>'+lineChart(rows)+figureActions('evolucao')+campoBotao(rows)+'</article><article class="ep-chart"><p class="ep-eyebrow">Comparação dos tratamentos</p><h4>Ranking · '+e(rows[0].variavel)+'</h4><p class="ep-caption">'+e(label(evs.find(function(r){return r.avaliacao===state.assessment;})))+'</p>'+ranking(rows)+figureActions('ranking')+'</article></div>'+climaCard(rows)+(w.setTimeout(climaPreencher,0),'');
 }
 function rawTable(st,s){
  var rows=[];arr(st.avaliacoes).forEach(function(av,ai){if(state&&state.rawAv&&av.id!==state.rawAv)return;s.tratamentos.forEach(function(t){for(var rep=1;rep<=Math.max(1,parseInt(st.numRepeticoes,10)||1);rep++){arr(av.variaveis).forEach(function(v){var row={key:t.id+'R'+rep,tratId:t.id,rep:rep};var value=typeof w._avNota==='function'?w._avNota(av,row,v):((av.notas||{})[row.key]||{})[v];var val=C.numero(value);rows.push([e(date(av.data))+(av.hora?'<small>'+e(av.hora)+'</small>':''),e(t.id)+' · '+e(t.produto),'R'+rep,e(v),val===null?'—':num(val)]);});}});});
@@ -416,7 +534,7 @@ function render(s,parts){
  if(larga)w.setTimeout(montarCampo,0);
  return h+'</div>';
 }
- document.addEventListener('change',function(ev){if(!state||!ev.target.matches('#conhecimentoOvl [data-ep]'))return;var k=ev.target.dataset.ep;if(k==='variable'){state.variable=ev.target.value;state.assessment='';}else if(k==='barMetric')state.barMetric=ev.target.value;else if(k==='reference')state.reference=ev.target.value;else state.assessment=ev.target.value;var el=document.getElementById('ep-charts-body');if(el){el.innerHTML=charts();var select=el.querySelector('[data-ep="'+k+'"]');if(select)select.focus();}});
+ document.addEventListener('change',function(ev){if(!state||!ev.target.matches('#conhecimentoOvl [data-ep]'))return;var k=ev.target.dataset.ep;if(k==='variable'){state.variable=ev.target.value;state.assessment='';}else if(k==='barMetric')state.barMetric=ev.target.value;else if(k==='reference')state.reference=ev.target.value;else if(k==='climaSerie')state.climaSerie=ev.target.value;else state.assessment=ev.target.value;var el=document.getElementById('ep-charts-body');if(el){el.innerHTML=charts();var select=el.querySelector('[data-ep="'+k+'"]');if(select)select.focus();}});
  document.addEventListener('click',function(ev){var link=ev.target.closest&&ev.target.closest('[data-ep-scroll]');if(link){ev.preventDefault();var el=document.getElementById(link.dataset.epScroll);if(el)el.scrollIntoView({behavior:w.matchMedia&&w.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});}});
  document.addEventListener('click',showBar);document.addEventListener('focusin',showBar);
  function showBar(ev){var bar=ev.target.closest&&ev.target.closest('#conhecimentoOvl [data-ep-detail]');if(!bar)return;var output=bar.closest('.ep-grouped').querySelector('.ep-bar-detail');if(output)output.textContent=bar.dataset.epDetail;}
@@ -428,11 +546,11 @@ function render(s,parts){
   var card=b.closest('.ep-chart'),actions=card.querySelector('.ep-figure-actions'),status=actions.querySelector('[role="status"]');
   var buttons=Array.from(actions.querySelectorAll('button')),rs=selected();
   var meta={estudo:s.codigo,periodo:b.dataset.epKind==='evolucao'?evaluations(rs).filter(function(r){return stamp(r)!==null;}).map(label).join('; '):'',variavel:rs.length?rs[0].variavel:'resultado',tipo:b.dataset.epKind+(b.dataset.epKind==='barras'&&state.barMetric==='controle'?'-eficacia':''),avaliacao:b.dataset.epKind==='ranking'?state.assessment:'',faixas:st.desenho==='faixas',referencia:b.dataset.epKind==='barras'&&state.barMetric==='controle'&&state.reference?tr(s,state.reference).id+' · '+tr(s,state.reference).produto:''};
-  buttons.forEach(function(btn){btn.disabled=true;});status.textContent='Preparando imagem…';
+  buttons.forEach(function(btn){btn.disabled=true;});status.textContent='Preparando o arquivo…';
   Promise.resolve().then(function(){
    if(!w.AgractaFiguras)throw Error('O módulo de imagens não carregou. Reabra o Agracta e tente novamente.');
    return w.AgractaFiguras.baixar(card,meta,b.dataset.epFormat);
-  }).then(function(){status.textContent='Imagem pronta. Download iniciado.';}).catch(function(err){status.textContent=err.message||'Não foi possível baixar a imagem.';}).finally(function(){buttons.forEach(function(btn){btn.disabled=false;});});
+  }).then(function(){status.textContent='Arquivo pronto. Download iniciado.';}).catch(function(err){status.textContent=err.message||'Não foi possível baixar a imagem.';}).finally(function(){buttons.forEach(function(btn){btn.disabled=false;});});
   return;
  }
  if(b.dataset.epAction==='charts'&&typeof w.openPranchaEstudo==='function'){
