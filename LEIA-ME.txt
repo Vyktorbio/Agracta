@@ -1,3 +1,18 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 7: CALCULADORA DE APLICACAO EM ARQUIVO PROPRIO (486)     14/12/2026
+
+O QUE MUDOU
+- A calculadora de aplicacao sai do app.js para modulos/calc-aplicacao.js (cerca de 1.190 linhas), sem mudar o corpo de nenhuma funcao: a calculadora de campo e a de laboratorio (abas, receita, volume de calda por estudo e por tratamento), as unidades de dose e o catalogo de metodos de aplicacao, do estudo e de cada tratamento.
+- E a primeira das tres partes da aplicacao. Equipamento e barra, memoria de calculo e o registro da aplicacao continuam no app.js e saem nos proximos passos.
+- O ouvinte que atualiza os feriados na edicao do estudo ficou no app.js: e da edicao do estudo, nao da calculadora.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 486.
+
+VERIFICADO
+- tests/test_modulos.js: modulos/calc-aplicacao.js carrega sozinho, antes do app.js e no sw.js com a mesma versao; le na carga so o detalhe e a configuracao abertos da calculadora; o catalogo de metodos continua o mesmo; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma variavel da calculadora era tocada antes do lugar onde era declarada no app.js.
+- Testes da calculadora, drone, dose, unidade e aplicacao rodam contra o codigo juntado (modulos + app.js).
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 6: ITENS, DOSES E AGROFIT EM ARQUIVO PROPRIO (485)     14/12/2026
 
 O QUE MUDOU

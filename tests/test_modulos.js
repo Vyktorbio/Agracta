@@ -129,4 +129,19 @@ assert.equal(ictx.ITENS,null,'o banco de itens só é lido quando usado');
 assert.deepEqual(JSON.parse(JSON.stringify(ictx._delItens)),{i9:1},'as lápides de itens são lidas na carga');
 assert.equal(vm.runInContext('ensureItens().i1.nome',ictx),'X','o banco de itens é lido do aparelho quando pedido');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo e itens rodam sozinhos OK.');
+/* A calculadora de aplicação carrega sozinha: na carga só lê do aparelho se o
+   detalhe e a configuração da calculadora estavam abertos. */
+assert.ok(arquivos.indexOf('modulos/calc-aplicacao.js')>=0,'a calculadora de aplicação está no index.html');
+const g5={'agracta-calc-cfg-aberta':'1','agracta-calc-detalhe':'1'};
+const cctx={Object,Array,Math,JSON,Date,String,Number,RegExp,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:k=>(k in g5?g5[k]:null),setItem:(k,v)=>{g5[k]=String(v);}}};
+cctx.window=cctx; vm.createContext(cctx);
+vm.runInContext(fs.readFileSync('modulos/calc-aplicacao.js','utf8'),cctx);
+for(const fn of ['openCalcAplicacao','openCalcLab','_calcRenderShell','_calcCompute','_labCompute','doseUnidadeDe','doseTextoDe','volumeCaldaDoEstudo','calcVolumeDoTratamento','aplicMetodosDe','studyMetodo','tratMetodo','studyMetodosUsados'])
+  assert.equal(typeof cctx[fn],'function',fn+' existe em modulos/calc-aplicacao.js');
+assert.equal(cctx._calcCfgAberta,true,'a configuração aberta da calculadora é lida na carga');
+assert.equal(cctx._calcDetalhe,true,'o detalhe aberto da calculadora é lido na carga');
+assert.equal(cctx._calcSel,null,'nenhum estudo escolhido ao carregar');
+assert.deepEqual(Object.keys(cctx.APLIC_METODOS),['tractor','co2','drone','atomizer','lab','granulado'],'o catálogo de métodos continua o mesmo');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens e calculadora rodam sozinhos OK.');
