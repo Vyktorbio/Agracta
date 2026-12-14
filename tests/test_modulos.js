@@ -115,4 +115,18 @@ assert.ok(!/addEventListener\('(message|visibilitychange)'/.test(estat),'os ouvi
 assert.ok(/window\.addEventListener\('message'/.test(app)&&/addEventListener\('visibilitychange',function\(\)\{ if\(document\.hidden\) _bioestatLiberarMotor/.test(app),'os ouvintes do motor continuam no app.js');
 const ft=ectx._ptukey(3.5,3,12); assert.ok(ft>0.9&&ft<0.96,'Tukey embutido responde igual: '+ft);
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla e estatística do estudo rodam sozinhos OK.');
+/* Itens, doses e Agrofit carregam sozinhos: na carga só leem as lápides de
+   itens apagados; o banco de itens em si é lido na primeira vez que é usado. */
+assert.ok(arquivos.indexOf('modulos/itens.js')>=0,'itens e Agrofit estão no index.html');
+const g4={'agracta-itens-del-v1':'{"i9":1}','agracta-itens-v1':'{"i1":{"id":"i1","nome":"X"}}'};
+const ictx={Object,Array,Math,JSON,Date,String,Number,RegExp,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:k=>(k in g4?g4[k]:null),setItem:(k,v)=>{g4[k]=String(v);}}};
+ictx.window=ictx; vm.createContext(ictx);
+vm.runInContext(fs.readFileSync('modulos/itens.js','utf8'),ictx);
+for(const fn of ['ensureItens','saveItens','itensLista','itemNovo','_itemFichaHtml','_migracaoHtml','migracaoCandidatos','itemMatrizDose','itemOndeFoiUsado','tratLigarItem','agrofitBusca','agrofitLigarAplicar'])
+  assert.equal(typeof ictx[fn],'function',fn+' existe em modulos/itens.js');
+assert.equal(ictx.ITENS,null,'o banco de itens só é lido quando usado');
+assert.deepEqual(JSON.parse(JSON.stringify(ictx._delItens)),{i9:1},'as lápides de itens são lidas na carga');
+assert.equal(vm.runInContext('ensureItens().i1.nome',ictx),'X','o banco de itens é lido do aparelho quando pedido');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo e itens rodam sozinhos OK.');
