@@ -1,3 +1,17 @@
+AGRACTA — HISTORICO CONFERIDO PELO BANCO, BACKUP DIARIO E FOTOS NO GOOGLE DRIVE (473)     14/12/2026
+
+O QUE MUDOU
+- Historico no servidor: o banco recusa gravar ou apagar estudo, arquivo de estudo, aplicacao ou avaliacao sem o registro no historico na mesma gravacao, com a acao certa e a versao anterior. Antes o banco so exigia que o registro existisse.
+- Backup automatico do banco (sem plano pago): rotina diaria no GitHub Actions le o banco so com leitura, cifra com senha (AES-256-GCM) e guarda 90 dias. Conta os documentos antes para nao passar da cota gratis. A cada copia confere se o historico explica tudo o que mudou desde a anterior. Fica desligada ate configurar a conta de servico e a senha (VALIDACAO-SISTEMA, apendice B).
+- Restaurar: Menu > Importar aceita o arquivo do backup e pede a senha.
+- Fotos no Google Drive: Menu > Fotos no Google Drive liga, no proprio aparelho, uma copia das fotos para o Drive da pessoa (desligado por padrao). As fotos nao passam pelo servidor do Agracta. Fica indisponivel ate configurar o ID do cliente Google (apendice C).
+- Versao 473 (sobe o cache para os aparelhos buscarem os arquivos novos).
+
+VERIFICADO
+- tests/test_trilha_obrigatoria.js no emulador (acao errada, sem anterior, criar com anterior: recusados); falha nas regras da 472.
+- tests/backup-banco-emulador.cjs (copia, abre, confere historico, acusa gravacao fora da trilha, limite de leituras), tests/test_backup_banco.js e tests/test_fotos_drive.js.
+- conferir.sh --pull-request e npm run test:regras.
+
 AGRACTA — TUKEY COMO PADRAO, SCOTT-KNOTT COMO ALTERNATIVA (472)     14/12/2026
 
 O QUE MUDOU
