@@ -141,6 +141,27 @@ const texto=el=>el.textContent.replace(/\s+/g,' ');
  w.close();
 }
 {
+ /* Exportar: o arquivo sai em português ou em inglês; a tela continua em português. */
+ const {w,d}=montar();
+ w.abrirClimaPagina({aba:'historico'});
+ await new Promise(r=>setTimeout(r,0));await new Promise(r=>setTimeout(r,0));
+ const ov=d.getElementById('climaPaginaOvl'),feitos=[];
+ w.AgractaFiguras={deSvg:(svg,o)=>({svg:svg.outerHTML,o}),exportar:async(fig,nome,fmt,pag)=>feitos.push({fig,nome,fmt,pag})};
+ const caixa=ov.querySelectorAll('.cp-exportar')[0];
+ assert.equal(caixa.querySelectorAll('[data-cp="lang"]').length,2,'escolha PT/EN ao lado dos botões');
+ caixa.querySelector('[data-cp="exp"][data-fmt="pdf"]').click();await new Promise(r=>setTimeout(r,0));
+ assert.match(feitos[0].pag.titulo,/Temperatura máxima/);assert.equal(feitos[0].pag.idioma,'pt');
+ caixa.querySelector('[data-lang="en"]').click();
+ assert.equal(ov.querySelectorAll('[data-cp="lang"][aria-pressed="true"]')[2].dataset.lang,'en','a escolha vale para todos os gráficos');
+ caixa.querySelector('[data-cp="exp"][data-fmt="pptx"]').click();await new Promise(r=>setTimeout(r,0));
+ const en=feitos[1];
+ assert.match(en.pag.titulo,/Daily maximum and minimum temperature/);assert.equal(en.pag.idioma,'en');assert.match(en.nome,/-en-/);
+ assert.match(en.pag.rodape[0],/not a measurement/);assert.ok(!/[ÁáãçÇ]|Máx|Reanálise/.test(en.fig.o.subtitulo+en.pag.rodape.join(' ')+en.fig.o.legenda.map(l=>l.nome).join(' ')),'nada em português no arquivo em inglês');
+ assert.ok(!/\d,\d/.test(en.fig.svg),'eixo com ponto decimal no arquivo em inglês');
+ assert.match(texto(ov),/Reanálise · modelo/,'a tela continua em português');
+ w.close();
+}
+{
  /* Sem coordenada, a página explica em vez de desenhar gráfico vazio. */
  const {w,d}=montar();
  w._climaMapCoord=()=>null;

@@ -1,3 +1,21 @@
+AGRACTA — GRAFICOS DE CLIMA NA PRANCHA, EM PORTUGUES E INGLES (CANDIDATA)     14/12/2026
+
+O QUE MUDOU
+- Graficos e slides (prancha), estudos de campo: duas folhas novas em "2 - Grafico".
+  - "Clima - resultado em barras, chuva em linha": as barras de cada tratamento em cada avaliacao e, por cima, a chuva acumulada desde a avaliacao anterior (na primeira, os 7 dias antes), com o valor em mm em cada ponto e eixo proprio a direita.
+  - "Clima - chuva em barras, resultado em linha": a chuva diaria e a temperatura media do periodo em cima, as medias das avaliacoes embaixo, no mesmo eixo de datas, com as aplicacoes marcadas (A1, A2...).
+  - Nas duas, a tabela de correlacao (Pearson r e Spearman rho com p) entre o clima de cada intervalo e a variacao da serie escolhida, a frase da maior associacao, os avisos (poucos intervalos, intervalos desiguais) e a fonte do clima.
+  - Tudo em portugues ou ingles pelo PT/EN da prancha, e exporta em SVG, PNG e slide como as outras folhas.
+  - Painel "4 - Clima": serie da correlacao (padrao: a testemunha), temperatura e tabela ligaveis.
+  - Sem internet, a folha diz que o clima precisa de internet e tenta de novo quando a folha e escolhida outra vez. Bancada e quadra sem desenho no mapa nao mostram as folhas de clima.
+- Dossie do estudo: os botoes PNG/SVG/PowerPoint/PDF de cada grafico (que saiam so em portugues) viraram "Exportar em portugues ou ingles", que abre a prancha ja na folha equivalente (barras por data, curva, ranking, clima). O cartao de clima continua no dossie para leitura.
+- Pagina do clima: escolha PT/EN ao lado dos botoes de exportar. O arquivo sai com titulo, legenda, periodo, nota da fonte, datas e numeros no idioma escolhido; a tela continua em portugues.
+- Versao 464.
+
+VERIFICADO
+- tests/test_prancha_clima.js (28 verificacoes): as duas folhas nos dois idiomas, um pedido so ao clima, correlacao, serie trocada, tabela desligada, abertura direta pelo dossie, sem internet, bancada e quadra sem coordenada.
+- No navegador, com a Open-Meteo simulada: EST-2026-1500 aberto pelo dossie direto na folha de clima; as duas folhas em PT e EN; slide e PNG baixados e abertos; sem internet a mensagem; estudo de laboratorio sem as folhas; pagina do clima exportando PDF e PNG em ingles. Suite completa e conferir.
+
 AGRACTA — GRAFICOS EM POWERPOINT E PDF; CLIMA E AVALIACOES COM CORRELACAO (CANDIDATA)     14/12/2026
 
 O QUE MUDOU

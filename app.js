@@ -14347,6 +14347,10 @@ function _pranchaPayload(qid, sid, variavel){
          pelo sentido da variável, e por isso um bioensaio saía intitulado "curva
          de progresso da doença". Quem sabe é a quadra. */
       contexto:((typeof isQuadraLab==='function' && isQuadraLab(qid))?'lab':'campo'),
+      /* centro da quadra, para a prancha buscar o clima do período (só campo) */
+      ll:(function(){ try{ if(typeof isQuadraLab==='function' && isQuadraLab(qid)) return null;
+            var c=(typeof quadraCenter==='function')?quadraCenter(qid):null;
+            return (c && isFinite(c[0]) && isFinite(c[1])) ? [+c[0],+c[1]] : null; }catch(e){ return null; } })(),
       labTipo:((typeof estudoLabTipo==='function' && estudoLabTipo(qid,s))||''),
       /* a contagem do tempo que o estudo declarou (horas na bancada) */
       tempoUnidade:(s.avalUnidade==='horas'?'horas':'dias'),
@@ -14431,11 +14435,13 @@ function _pranchaPayload(qid, sid, variavel){
     avisos: avisos
   };
 }
-function openPranchaEstudo(qid, sid, variavel){
+function openPranchaEstudo(qid, sid, variavel, vista){
   var p;
   try{ p=_pranchaPayload(qid, sid, variavel); }
   catch(e){ alert('Não foi possível montar a prancha: '+e.message); return; }
   if(p && p.erro){ alert(p.erro); return; }
+  /* o dossiê pode abrir a prancha já na folha certa (ex.: a do clima) */
+  if(p && vista) p.vista=String(vista);
   /* Abrir um gráfico é leitura, não assinatura: nunca interromper a prancha com
      um prompt inesperado. Se faltar nome, a folha continua honesta (não usa o
      e-mail como pessoa) e orienta onde cadastrar. A rubrica/finalização ainda

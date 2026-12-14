@@ -20,28 +20,18 @@ s.avaliacoes.splice(-2);w.abrirConhecimento({qid:'Q1',sid:'S1'});
 // Reutiliza a prancha do estudo correto, inclusive se o overlay já existia.
 const openedCharts=[];w.openPranchaEstudo=(...args)=>openedCharts.push(args);
 const overlay=d.createElement('div');overlay.id='prOvl';d.body.prepend(overlay);
-q('[data-ep-action="charts"]').click();assert.deepEqual(openedCharts[0],['Q1','S1','Severidade']);assert.equal(overlay.style.zIndex,'4001');assert(q('.ep-page'));assert.equal(JSON.stringify(w.data),before);
-// Cada imagem possui download próprio, sem chamar a prancha estatística.
-// Barras, evolução, ranking e o clima do período (campo): cada um com PNG, SVG, PowerPoint e PDF.
-assert.equal(qa('[data-ep-action="figure"][data-ep-format="png"]').length,4);
-assert.equal(qa('[data-ep-action="figure"][data-ep-format="pptx"]').length,4);
-assert.equal(qa('[data-ep-action="figure"][data-ep-format="pdf"]').length,4);
+q('[data-ep-action="charts"]:not([data-ep-vista])').click();assert.deepEqual(openedCharts[0],['Q1','S1','Severidade',undefined]);assert.equal(overlay.style.zIndex,'4001');assert(q('.ep-page'));assert.equal(JSON.stringify(w.data),before);
+// Exportar mora na prancha (PT ou EN): cada gráfico abre a prancha na folha equivalente.
+assert.equal(qa('[data-ep-action="figure"]').length,0,'sem download só em português no dossiê');
+assert.deepEqual(qa('.ep-figure-actions [data-ep-vista]').map(b=>b.dataset.epVista),['plantec','sev-curva','ranking','clima-res']);
 assert(q('.ep-clima [data-ep="climaSerie"]'),'campo: cartão Clima e avaliações com a série da correlação');
-const figures=[];w.AgractaFiguras={baixar:async(card,meta,format)=>figures.push({card,meta,format})};
-q('[data-ep-kind="ranking"][data-ep-format="png"]').click();
-await new Promise(r=>setTimeout(r,0));
-assert.equal(figures[0].meta.tipo,'ranking');assert.equal(figures[0].meta.avaliacao,'A2');assert.equal(figures[0].meta.variavel,'Severidade');
-assert.equal(figures[0].format,'png');assert.equal(openedCharts.length,1);assert.equal(JSON.stringify(w.data),before);
-assert.match(figures[0].card.querySelector('[role="status"]').textContent,/Download iniciado/);
-// Falha de exportação é visível e devolve o botão para tentar novamente.
-w.AgractaFiguras.baixar=async()=>{throw Error('Falha simulada de imagem');};
-q('[data-ep-kind="ranking"][data-ep-format="png"]').click();await new Promise(r=>setTimeout(r,0));
-assert.match(figures[0].card.querySelector('[role="status"]').textContent,/Falha simulada/);
-assert.equal(q('[data-ep-kind="ranking"][data-ep-format="png"]').disabled,false);
+q('.ep-clima [data-ep-vista="clima-res"]').click();assert.deepEqual(openedCharts[1],['Q1','S1','Severidade','clima-res']);
+q('[data-ep-vista="ranking"]').click();assert.deepEqual(openedCharts[2],['Q1','S1','Severidade','ranking']);assert.equal(JSON.stringify(w.data),before);
+openedCharts.splice(1);
 let exportado;w.abrirRelatorioEstudo=c=>exportado=c;
 q('[data-ep-action="report"]').click();assert.equal(exportado.study.id,'S1');assert.equal(exportado.projection.sid,'S1');assert.equal(JSON.stringify(w.data),before);
 change('[data-ep="assessment"]','A0');assert.deepEqual(qa('.ep-rank').map(x=>x.textContent),['1','1','1']);
-change('[data-ep="variable"]',qa('[data-ep="variable"] option')[1].value);assert.match(q('.ep-ranking li b').textContent,/T3/);q('[data-ep-action="charts"]').click();assert.deepEqual(openedCharts[1],['Q1','S1','Produção']);assert.equal(JSON.stringify(w.data),before);
+change('[data-ep="variable"]',qa('[data-ep="variable"] option')[1].value);assert.match(q('.ep-ranking li b').textContent,/T3/);q('[data-ep-action="charts"]:not([data-ep-vista])').click();assert.deepEqual(openedCharts[1],['Q1','S1','Produção',undefined]);assert.equal(JSON.stringify(w.data),before);
 change('[data-ep="variable"]',qa('[data-ep="variable"] option')[0].value);
 if(process.env.EP_PREVIEW){for(const file of ['integracoes.css','estudo-pagina.css']){const style=d.createElement('style');style.textContent=fs.readFileSync(file,'utf8');d.head.appendChild(style);}fs.writeFileSync(process.env.EP_PREVIEW,dom.serialize());}
 s.avaliacoes[2].data='';w.abrirConhecimento({qid:'Q1',sid:'S1'});assert.equal(qa('.ep-line circle').length,6);assert.match(q('.ep-line').closest('.ep-chart').textContent,/sem data/);
