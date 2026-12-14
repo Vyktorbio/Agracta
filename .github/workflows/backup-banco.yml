@@ -1,0 +1,92 @@
+# Backup do banco (lacuna L6 da validação)
+#
+# Todo dia de madrugada, e quando alguém pedir (Actions → Run workflow), lê o
+# Firestore inteiro com uma conta de serviço SÓ DE LEITURA, cifra com a senha
+# do backup e guarda o arquivo como artefato "backup-banco" desta execução,
+# por 90 dias. Plano gratuito do Firebase: nada aqui é cobrado.
+#
+# O REPOSITÓRIO É PÚBLICO. Quem tem conta no GitHub consegue baixar o
+# artefato e ler o log. Por isso o arquivo vai cifrado (AES-256-GCM, senha no
+# segredo AGRACTA_BACKUP_SENHA) e o log e o resumo só mostram totais.
+#
+# Cada execução baixa o backup da execução anterior e confere o histórico:
+# desfazendo, a partir do banco de hoje, cada mudança registrada desde então,
+# tem de dar o backup anterior. Diferença = job vermelho e e-mail do GitHub
+# (o arquivo do dia é guardado do mesmo jeito; o detalhe está dentro dele).
+#
+# Para voltar dados: baixe o artefato, descompacte e importe o .json no app
+# (Menu → Backup (arquivo) → Importar). O app pede a senha do backup.
+#
+# Configuração (uma vez): docs/VALIDACAO-SISTEMA.md, apêndice B.
+name: Backup do banco
+on:
+  schedule:
+    - cron: '41 6 * * *' # todo dia, 03:41 em Brasília
+  workflow_dispatch:
+    inputs:
+      historico:
+        description: 'auto = completo no dia 1º, nos outros dias só o novo; completo = todo o histórico agora'
+        type: choice
+        options: [auto, completo]
+        default: auto
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: backup-banco
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Configurado?
+        id: cfg
+        env:
+          CHAVE: ${{ secrets.FIREBASE_BACKUP_LEITURA }}
+          SENHA: ${{ secrets.AGRACTA_BACKUP_SENHA }}
+        run: |
+          if [ -z "$CHAVE" ] && [ -z "$SENHA" ]; then
+            echo "::warning::Backup do banco ainda não configurado (faltam os segredos FIREBASE_BACKUP_LEITURA e AGRACTA_BACKUP_SENHA). Ver docs/VALIDACAO-SISTEMA.md, apêndice B."
+            echo "**Backup do banco não configurado** — faltam os segredos FIREBASE_BACKUP_LEITURA e AGRACTA_BACKUP_SENHA (docs/VALIDACAO-SISTEMA.md, apêndice B)." >> "$GITHUB_STEP_SUMMARY"
+            echo "pronto=nao" >> "$GITHUB_OUTPUT"
+          elif [ -z "$CHAVE" ] || [ -z "$SENHA" ]; then
+            echo "::error::Backup do banco configurado pela metade: precisa dos dois segredos, FIREBASE_BACKUP_LEITURA e AGRACTA_BACKUP_SENHA."
+            exit 1
+          else
+            echo "pronto=sim" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Baixar o backup anterior (para conferir o histórico)
+        if: steps.cfg.outputs.pronto == 'sim'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p anterior
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=backup-banco&per_page=20" \
+                 --jq '[.artifacts[] | select(.expired == false)][0].id // empty' || true)
+          if [ -n "$id" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > anterior.zip && unzip -q -o anterior.zip -d anterior || true
+          fi
+          ls anterior/*.json 2>/dev/null | sort | tail -1 > anterior.txt || true
+      - name: Copiar o banco
+        if: steps.cfg.outputs.pronto == 'sim'
+        env:
+          FIREBASE_CHAVE_SA: ${{ secrets.FIREBASE_BACKUP_LEITURA }}
+          AGRACTA_BACKUP_SENHA: ${{ secrets.AGRACTA_BACKUP_SENHA }}
+          HISTORICO: ${{ inputs.historico || 'auto' }}
+        run: |
+          ant=$(cat anterior.txt 2>/dev/null)
+          node tools/backup-banco.cjs copiar --saida backup --historico "$HISTORICO" ${ant:+--anterior "$ant"}
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.cfg.outputs.pronto == 'sim'
+        with:
+          name: backup-banco
+          path: backup/*.json
+          if-no-files-found: ignore
+          retention-days: 90
+          compression-level: 0

@@ -37,6 +37,8 @@ function commit(db,email,write){
   });
 }
 const av=(id,v)=>({id,estudoId:'E1',data:{id,notas:{T1R1:{v}}}});
+/* Anterior gravado por campos, como o app faz em documento grande. */
+const ANT={_parcial:true,campos:[{c:'["data","x"]',ausente:true}]};
 
 (async()=>{
   const env=await initializeTestEnvironment({projectId:'demo-agracta-integracoes',firestore:{host:'127.0.0.1',port:8088,rules:fs.readFileSync('firestore.rules','utf8')}});
@@ -87,10 +89,35 @@ const av=(id,v)=>({id,estudoId:'E1',data:{id,notas:{T1R1:{v}}}});
       tx.update(ref(tec,'avaliacoes/V1'),'data.notas.T1R1.v',9);trilha('avaliacoes','V1','alterar',{id:(rev+1)+'~avaliacoes~V1',rev:rev+1});})));
     if(await nota()!==7)throw new Error('a nota mudou com registro inválido');
 
+    /* O registro tem de dizer a verdade sobre o documento (L2, 14/12/2026):
+       sobrescrever uma nota com um registro "criar" (anterior nulo) apagaria
+       do histórico a nota de antes. Alterar sem anterior, apagar dizendo
+       "alterar" ou sem anterior, e criar dizendo "apagar" também são recusados. */
+    await passo('12a',()=>assertFails(commit(tec,TEC,(tx,rev,trilha)=>{
+      tx.set(ref(tec,'avaliacoes/V1'),av('V1',9));trilha('avaliacoes','V1','criar');})));
+    await passo('12b',()=>assertFails(commit(tec,TEC,(tx,rev,trilha)=>{
+      tx.update(ref(tec,'avaliacoes/V1'),'data.notas.T1R1.v',9);trilha('avaliacoes','V1','alterar');})));
+    await passo('12c',()=>assertFails(commit(sup,SUP,(tx,rev,trilha)=>{
+      tx.delete(ref(sup,'avaliacoes/V2'));trilha('avaliacoes','V2','alterar',{anterior:av('V2',5)});})));
+    await passo('12d',()=>assertFails(commit(sup,SUP,(tx,rev,trilha)=>{
+      tx.delete(ref(sup,'avaliacoes/V2'));trilha('avaliacoes','V2','apagar');})));
+    await passo('12e',()=>assertFails(commit(tec,TEC,(tx,rev,trilha)=>{
+      tx.set(ref(tec,'avaliacoes/V8'),av('V8',1));trilha('avaliacoes','V8','apagar',{anterior:av('V8',1)});})));
+    await passo('12f',()=>assertFails(commit(tec,TEC,(tx,rev,trilha)=>{
+      tx.set(ref(tec,'avaliacoes/V8'),av('V8',1));trilha('avaliacoes','V8','criar',{anterior:av('V8',0)});})));
+    if(await nota()!==7)throw new Error('a nota mudou com registro que não diz a verdade');
+    /* Anterior grande demais vai marcado, sem conteúdo (o app faz isso acima de 900 kB). */
+    await passo('12g',()=>assertSucceeds(commit(tec,TEC,(tx,rev,trilha)=>{
+      tx.update(ref(tec,'aplicacoes/P1'),'data.lote','A');trilha('aplicacoes','P1','alterar',{grande:true});})));
+    /* Criar um documento que o aparelho achava existir (apagado pelo console)
+       vai como "alterar" com o anterior que ele tinha: aceito, não trava o envio. */
+    await passo('12h',()=>assertSucceeds(commit(tec,TEC,(tx,rev,trilha)=>{
+      tx.set(ref(tec,'avaliacoes/V7'),av('V7',2));trilha('avaliacoes','V7','alterar',{anterior:av('V7',1)});})));
+
     /* O caminho certo: com o registro, o técnico grava (é o que o app faz). */
     let revDaNota=0;
     await passo(13,()=>assertSucceeds(commit(tec,TEC,(tx,rev,trilha)=>{
-      revDaNota=rev;tx.update(ref(tec,'avaliacoes/V1'),'data.notas.T1R1.v',9);trilha('avaliacoes','V1','alterar');})));
+      revDaNota=rev;tx.update(ref(tec,'avaliacoes/V1'),'data.notas.T1R1.v',9);trilha('avaliacoes','V1','alterar',{anterior:av('V1',7)});})));
     await passo('13b',async()=>{
       const h=(await getDoc(ref(admin,'historico/'+revDaNota+'~avaliacoes~V1'))).data();
       if(!h||h.por!==TEC||h.docId!=='V1'||h.acao!=='alterar')throw new Error('registro do histórico ausente ou errado');
@@ -99,17 +126,17 @@ const av=(id,v)=>({id,estudoId:'E1',data:{id,notas:{T1R1:{v}}}});
     await passo(14,()=>assertSucceeds(commit(tec,TEC,(tx,rev,trilha)=>{
       tx.set(ref(tec,'avaliacoes/V9'),av('V9',1));trilha('avaliacoes','V9','criar');})));
     await passo(15,()=>assertSucceeds(commit(sup,SUP,(tx,rev,trilha)=>{
-      tx.delete(ref(sup,'avaliacoes/V2'));trilha('avaliacoes','V2','apagar');})));
+      tx.delete(ref(sup,'avaliacoes/V2'));trilha('avaliacoes','V2','apagar',{anterior:av('V2',5)});})));
     await passo(16,()=>assertSucceeds(commit(tec,TEC,(tx,rev,trilha)=>{
-      tx.update(ref(tec,'estudos/E1'),'data.cultura','Soja');trilha('estudos','E1','alterar');
-      tx.update(ref(tec,'aplicacoes/P1'),'data.dose',2);trilha('aplicacoes','P1','alterar');
+      tx.update(ref(tec,'estudos/E1'),'data.cultura','Soja');trilha('estudos','E1','alterar',{anterior:ANT});
+      tx.update(ref(tec,'aplicacoes/P1'),'data.dose',2);trilha('aplicacoes','P1','alterar',{anterior:ANT});
       tx.set(ref(tec,'estudos_arquivo/R1'),{chave:'R1',estudoId:'E1',data:{em:'x'}});trilha('estudos_arquivo','R1','criar');})));
     /* As outras exigências continuam valendo com o registro: técnico não apaga avaliação. */
     await passo(17,()=>assertFails(commit(tec,TEC,(tx,rev,trilha)=>{
-      tx.delete(ref(tec,'avaliacoes/V9'));trilha('avaliacoes','V9','apagar');})));
+      tx.delete(ref(tec,'avaliacoes/V9'));trilha('avaliacoes','V9','apagar',{anterior:av('V9',1)});})));
     /* Nem a regra genérica, com um registro válido, reescreve o histórico. */
     await passo(18,()=>assertFails(commit(tec,TEC,(tx,rev,trilha)=>{
-      tx.update(ref(tec,'avaliacoes/V1'),'data.notas.T1R1.v',3);trilha('avaliacoes','V1','alterar');
+      tx.update(ref(tec,'avaliacoes/V1'),'data.notas.T1R1.v',3);trilha('avaliacoes','V1','alterar',{anterior:av('V1',9)});
       tx.update(ref(tec,'historico/'+revDaNota+'~avaliacoes~V1'),{acao:'criar'});})));
 
     /* Coleções que não são dado bruto de estudo seguem sem a exigência, e o
@@ -123,8 +150,8 @@ const av=(id,v)=>({id,estudoId:'E1',data:{id,notas:{T1R1:{v}}}});
        trilha obrigatória: uma fatia cheia, com estudo, aplicação e avaliações
        misturados, tem de passar com a conta do técnico. */
     await passo(21,()=>assertSucceeds(commit(tec,TEC,(tx,rev,trilha)=>{
-      tx.update(ref(tec,'estudos/E1'),'data.cultura','Milho');trilha('estudos','E1','alterar');
-      tx.update(ref(tec,'aplicacoes/P1'),'data.dose',3);trilha('aplicacoes','P1','alterar');
+      tx.update(ref(tec,'estudos/E1'),'data.cultura','Milho');trilha('estudos','E1','alterar',{anterior:ANT});
+      tx.update(ref(tec,'aplicacoes/P1'),'data.dose',3);trilha('aplicacoes','P1','alterar',{anterior:ANT});
       for(let i=0;i<LIMITE_TRILHA_POR_ENVIO-2;i++){
         tx.set(ref(tec,'avaliacoes/L'+i),av('L'+i,i));trilha('avaliacoes','L'+i,'criar');
       }

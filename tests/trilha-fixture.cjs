@@ -20,7 +20,9 @@ function comTrilha(db,tx,rev){
     if(!m||!COLECOES_TRILHA.includes(m[1]))return;
     const id=idRegistro(rev,m[1],m[2]);
     if(feitos.has(id))return;feitos.add(id);
-    tx.set(doc(db,'workspaces/agracta/historico/'+id),{rev,colecao:m[1],docId:m[2],acao,anterior:null,
+    /* Alterar e apagar levam o anterior (a regra exige desde 14/12/2026, L2);
+       aqui não importa o conteúdo, só que o registro não esconda o anterior. */
+    tx.set(doc(db,'workspaces/agracta/historico/'+id),{rev,colecao:m[1],docId:m[2],acao,anterior:{_fixture:true},
       em:serverTimestamp(),por:emails.get(db)||'',porNome:'Teste'});
   };
   return {
