@@ -39,7 +39,7 @@ const cores=['avaliada','parcial','pendente','selecionada','fora'].map(k=>M.esti
 assert.equal(new Set(cores).size,5,'cada estado precisa da sua própria cor');
 
 /* -------------------------------------------- 2. a contagem, dentro do app --- */
-const app=fs.readFileSync('app.js','utf8');
+const app=require('./_fonte_app.cjs')();
 function pega(src,nome){
   const i=src.indexOf('function '+nome+'(');
   assert.ok(i>=0,'falta a função '+nome);

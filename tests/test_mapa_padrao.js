@@ -4,7 +4,7 @@
  * Rodar: node tests/test_mapa_padrao.js
  */
 var fs=require('fs');
-var src=fs.readFileSync('app.js','utf8');
+var src=require('./_fonte_app.cjs')();
 var f=0,p=0;
 function ck(c,n){ if(c){p++;console.log('  ok    '+n);}else{f++;console.log('  FALHA '+n);} }
 

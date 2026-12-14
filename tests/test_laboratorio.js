@@ -67,7 +67,7 @@ context.fetch = function(){ return Promise.resolve({json: function(){ return Pro
 
 vm.createContext(context);
 vm.runInContext(fs.readFileSync('vendor/biocalc-lab-core.js', 'utf8'), context, {filename: 'biocalc-lab-core.js'});
-vm.runInContext(fs.readFileSync('app.js', 'utf8'), context, {filename: 'app.js'});
+vm.runInContext(require('./_fonte_app.cjs')(), context, {filename: 'app.js'});
 
 var falhas = 0, passes = 0, secao = '';
 function S(t){ secao = t; console.log('\n' + t); }

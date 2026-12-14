@@ -3,7 +3,7 @@ const assert=require('assert/strict'), fs=require('fs');
 /* Biblioteca ausente não é app quebrado — o portão só sabe pular quem se declara. */
 let JSDOM; try{ ({JSDOM}=require('jsdom')); }
 catch(e){ console.log('PULADO: jsdom não está instalado (npm install jsdom para rodar este teste).'); process.exit(0); }
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 function pega(nome){
   const i=src.indexOf('function '+nome+'(');
   assert.ok(i>=0,nome);

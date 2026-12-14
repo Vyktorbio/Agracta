@@ -16,7 +16,7 @@
  */
 'use strict';
 const assert=require('node:assert/strict'), fs=require('fs'), vm=require('vm');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 
 /* ---------------------------------------------------------------- extrair ---
    O cartão já foi um OVERRIDE no fim do app.js, que substituía um

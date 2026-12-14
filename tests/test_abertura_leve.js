@@ -29,7 +29,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const app = fs.readFileSync('app.js', 'utf8');
+const app = require('./_fonte_app.cjs')();
 const sync = fs.readFileSync('firebase-sync.js', 'utf8');
 let n = 0;
 function ok(c, m) { assert.ok(c, m); n++; }

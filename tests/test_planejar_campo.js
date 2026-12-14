@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 let n = 0;
 function ok(c, m) { assert.ok(c, m); n++; console.log('  ok    ' + m); }
-const app = fs.readFileSync('app.js', 'utf8');
+const app = require('./_fonte_app.cjs')();
 const idx = fs.readFileSync('index.html', 'utf8');
 const sw = fs.readFileSync('sw.js', 'utf8');
 const pc = fs.readFileSync('planejar-campo.js', 'utf8');

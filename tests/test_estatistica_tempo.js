@@ -29,7 +29,7 @@
 'use strict';
 const fs=require('fs'), vm=require('vm'), assert=require('node:assert/strict');
 const {JSDOM}=require('jsdom');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 
 function pega(nome){
   const i=src.indexOf('function '+nome+'(');

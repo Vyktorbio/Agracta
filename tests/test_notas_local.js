@@ -30,7 +30,7 @@ ok(ctx._avGrid.meta.T3R1.Sev.loc.lat === -21.5, 'fix ruim (±200 m) é ignorado'
 ok(ctx._avGrid.meta.T1R1.Sev.user === 'Ana' && ctx._avGrid.meta.T1R1.Sev.ts > 0, 'carimbo original (hora, quem) intacto');
 
 /* sincronização: o _mergeAval real do app preserva o local */
-const src = fs.readFileSync('app.js', 'utf8');
+const src = require('./_fonte_app.cjs')();
 function pega(nome) { const i = src.indexOf('function ' + nome + '('); let p = 0, j = i, a = false;
   for (; j < src.length; j++) { if (src[j] === '{') { p++; a = true; } else if (src[j] === '}' && --p === 0 && a) { j++; break; } } return src.slice(i, j); }
 vm.runInContext(pega('_mergeAval') + ';this._mergeAval=_mergeAval;', ctx);

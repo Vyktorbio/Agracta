@@ -48,7 +48,7 @@ const dv=PV.desvio({data:'2026-10-16',descricao:'2ª aplicação no dia 16',impa
 eq(dv.impacto,''); eq(dv.data,'2026-10-16'); ok(dv.id);
 
 /* ligação no app */
-const app=fs.readFileSync('app.js','utf8');
+const app=require('./_fonte_app.cjs')();
 const save=app.slice(app.indexOf('function saveStudyV2'),app.indexOf('function closeStudyEditV2'));
 ok(/ProtocoloVivoCore/.test(save)&&/Emenda ao protocolo/.test(save),'salvar passa pela emenda');
 ok(/if\(_mot===null\) return;/.test(save),'cancelar a emenda não salva');

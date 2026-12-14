@@ -121,7 +121,7 @@ ok(/ehDaSessao\(request\.resource\.data\.por\)/.test(rules)
 ok(/function gravavelPelaRegraGenerica\(collection\) \{\s*return !\(collection in \[[^\]]*'historico'[^\]]*\]\)/.test(rules)
    && /allow create, update: if gravavelPelaRegraGenerica\(collection\)/.test(rules)
    && /allow delete: if gravavelPelaRegraGenerica\(collection\)/.test(rules),'a regra genérica não reabre o histórico');
-const app=fs.readFileSync('app.js','utf8');
+const app=require('./_fonte_app.cjs')();
 const tela=app.slice(app.indexOf('function openCloudHistory'),app.indexOf('/* ===================== VERIFICADOR DE INTEGRIDADE'));
 ok(!/SB\.rpc/.test(tela),'a tela não chama mais o Supabase');
 ok(/AgractaVersoes/.test(tela),'a tela lê o histórico do Firebase');

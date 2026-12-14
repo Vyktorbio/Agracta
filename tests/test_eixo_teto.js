@@ -27,7 +27,7 @@ ok(teto('numero', '100')(300, 5) === 100, 'opção "fixo em 0–100%" continua v
 ok(!/Math\.floor\((maxV|maximo)\/5\)\+1/.test(pr) && !/\/10\)\*10 \+ 10/.test(pr), 'as contas antigas (múltiplo seguinte, +10) saíram');
 
 /* app.js: _progressSvg com média 100 rotula o topo como 100 */
-const src = fs.readFileSync('app.js', 'utf8');
+const src = require('./_fonte_app.cjs')();
 function pega(nome) { const i = src.indexOf('function ' + nome + '('); let p = 0, j = i, a = false;
   for (; j < src.length; j++) { if (src[j] === '{') { p++; a = true; } else if (src[j] === '}' && --p === 0 && a) { j++; break; } } return src.slice(i, j); }
 const c = { esc: s => String(s), _chartPal: () => '#000', AV_TIPOS: { pct: 1, escala: 1, numero: 1 }, Math, Date };

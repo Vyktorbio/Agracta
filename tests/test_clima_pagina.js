@@ -194,7 +194,7 @@ const texto=el=>el.textContent.replace(/\s+/g,' ');
 {
  /* O cartão do telefone leva à página — e só oferece o caminho se o módulo
     estiver carregado: botão que não responde é pior que botão nenhum. */
- const app=fs.readFileSync('app.js','utf8');
+ const app=require('./_fonte_app.cjs')();
  const i=app.indexOf('function buildClimaPanel(');
  const corpo=app.slice(i,app.indexOf('\n}',i));
  assert.match(corpo,/typeof abrirClimaPagina==='function'/,'o cartão confere se a página carregou');
@@ -220,7 +220,7 @@ const texto=el=>el.textContent.replace(/\s+/g,' ');
  const pag=fs.readFileSync('clima-pagina.js','utf8');
  assert.match(pag,/w\.abrirClimaPagina=/,'a página tem porta pública');
  assert.match(pag,/w\.fecharClimaPagina=/,'e fecha por fora também');
- const app=fs.readFileSync('app.js','utf8');
+ const app=require('./_fonte_app.cjs')();
  assert.ok(app.includes("onclick=\"abrirClimaPagina()\""),
    'o cartão do clima no mapa continua sendo a porta da página — sem a coluna, é a única');
  assert.ok(!fs.existsSync('mesa.js'),

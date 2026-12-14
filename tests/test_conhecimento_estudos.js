@@ -219,7 +219,7 @@ assert.equal(qa('.con-acoes').length,0,'ação só na aba Estudos; na ficha seri
 w.close();
 
 /* ---------- 7. excluir estudo finalizado exige reabrir antes ---------- */
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 function pega(nome){
   const i=src.indexOf('function '+nome+'(');
   assert.ok(i>=0,'falta a função '+nome);

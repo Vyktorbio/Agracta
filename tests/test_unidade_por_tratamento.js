@@ -17,7 +17,7 @@
  */
 var fs=require('fs'),vm=require('vm');
 var JSDOM; try{ JSDOM=require('jsdom').JSDOM; }catch(e){ console.log('PULADO: jsdom ausente'); process.exit(0); }
-var src=fs.readFileSync(__dirname+'/../app.js','utf8');
+var src=require('./_fonte_app.cjs')();
 function recorta(nome){
   var i=src.indexOf('function '+nome+'(');
   if(i<0) throw new Error('não achei '+nome);

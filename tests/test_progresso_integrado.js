@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom'),C=require('../vendor/avaliacao-core');
 (async()=>{
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 const dom=new JSDOM('<!doctype html><html><body><div id="card"></div></body></html>',{url:'https://agracta.test',runScripts:'outside-only'}),w=dom.window,d=w.document;
 w.todayISO=()=>'2026-09-19';w.AvaliacaoCore=C;w.normalizeStudy=s=>s;w._bioAutoCache={};w._bioestatJobs=()=>[];w._studyRandomOk=()=>true;
 w.studyTestemunha=()=> 'T1';w.studyCultura=()=> 'Soja';w.isQuadraLab=()=>false;w.estudoFinalizado=s=>!!(s.finalizacao&&s.finalizacao.em);

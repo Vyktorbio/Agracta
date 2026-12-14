@@ -63,7 +63,7 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync('vendor/versoes-core.js', 'utf8'), context, {filename:'vendor/versoes-core.js'});
 vm.runInContext(fs.readFileSync('vendor/fotos-notas-core.js', 'utf8'), context, {filename:'vendor/fotos-notas-core.js'});
 vm.runInContext(fs.readFileSync('vendor/acompanhamento-core.js', 'utf8'), context, {filename:'vendor/acompanhamento-core.js'});
-vm.runInContext(fs.readFileSync('app.js', 'utf8'), context, {filename: 'app.js'});
+vm.runInContext(require('./_fonte_app.cjs')(), context, {filename: 'app.js'});
 vm.runInContext(fs.readFileSync('firebase-sync.js', 'utf8').replace("  var ROOT=","  window.__testFB=FB;var ROOT="), context, {filename: 'firebase-sync.js'});
 
 

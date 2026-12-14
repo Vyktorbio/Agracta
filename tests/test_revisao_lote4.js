@@ -3,7 +3,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
-const app=fs.readFileSync('app.js','utf8');
+const app=require('./_fonte_app.cjs')();
 function pega(src,nome){
   const i=src.indexOf('function '+nome+'(');assert(i>=0,'não achei '+nome);
   let j=i,d=0,viu=false;

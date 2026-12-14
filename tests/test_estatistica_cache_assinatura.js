@@ -12,7 +12,7 @@
  */
 'use strict';
 const assert = require('node:assert/strict'), fs = require('fs');
-const src = fs.readFileSync('app.js', 'utf8');
+const src = require('./_fonte_app.cjs')();
 
 function pega(nome){
   const i = src.indexOf('function ' + nome + '(');

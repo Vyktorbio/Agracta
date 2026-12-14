@@ -23,7 +23,7 @@ w.eval(fs.readFileSync('estudos-campo.js','utf8'));
 w.openSearch=()=>{};
 w.openToday=()=>$('#todayOvl').classList.add('open');
 w.closeToday=()=>$('#todayOvl').classList.remove('open');
-const inject=fs.readFileSync('app.js','utf8').match(/function injectTopbarButtons\(\)\{[\s\S]*?^\}/m)[0];
+const inject=require('./_fonte_app.cjs')().match(/function injectTopbarButtons\(\)\{[\s\S]*?^\}/m)[0];
 w.eval(inject+';injectTopbarButtons();injectTopbarButtons();');
 for(const selector of ['.top-bar-right #btnAgenda','.top-bar-right #ec-launch','.top-bar-right #agResultados','#ec-tools .btn-search']){
   assert.equal(d.querySelectorAll(selector).length,1,selector);
@@ -141,7 +141,7 @@ assert.ok(!$('#todayOvl.open'));
 assert.ok($('#estudosCampo'));
 w.fecharEstudosCampo();w.close();
 /* Novo estudo aberto pelo catálogo: cancelar ou salvar volta ao catálogo. */
-{const app=require('fs').readFileSync(require('path').join(__dirname,'..','app.js'),'utf8');
+{const app=require('./_fonte_app.cjs')();
  const ec=require('fs').readFileSync(require('path').join(__dirname,'..','estudos-campo.js'),'utf8');
  assert.match(ec,/w\._origemNovoEstudo=previous; openStudyEdit\(id,null\)/);
  assert.match(app,/function closeStudyEditV2\(\)\{[\s\S]{0,400}_origemNovoEstudo[\s\S]{0,200}abrirEstudosCampo\(_orNovo\)/);

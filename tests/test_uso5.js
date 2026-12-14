@@ -2,7 +2,7 @@
  * (10 tratamentos × 6 repetições, mistura de tanque, duas testemunhas, escala 0–9).
  * Cada bloco trava um achado desta rodada. */
 const assert=require('assert'),fs=require('fs'),vm=require('vm');
-const app=fs.readFileSync('app.js','utf8'),css=fs.readFileSync('styles.css','utf8');
+const app=require('./_fonte_app.cjs')(),css=fs.readFileSync('styles.css','utf8');
 const fn=(src,name)=>{const i=src.indexOf('function '+name+'(');assert.ok(i>=0,name);let d=0,j=src.indexOf('{',i);for(;j<src.length;j++){if(src[j]==='{')d++;else if(src[j]==='}'&&--d===0)break;}return src.slice(i,j+1);};
 const ctx={console};vm.createContext(ctx);
 ['_nP','_gpsErroTexto','_numBR','_avEscalaDoNome','_seTratMisturaNua','_seTratMisturaComUnidade'].forEach(n=>vm.runInContext(fn(app,n),ctx));

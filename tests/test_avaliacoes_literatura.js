@@ -40,7 +40,7 @@ function aparelho(estado){
   c.AGRACTA_FIREBASE_CONFIG={apiKey:'x',authDomain:'d',projectId:'p',appId:'a'};
   vm.createContext(c);
   ['vendor/bioensaio-core.js','vendor/avaliacao-core.js','vendor/conhecimento-core.js'].forEach(function(f){ vm.runInContext(fs.readFileSync(AG+f,'utf8'),c,{filename:f}); });
-  vm.runInContext(fs.readFileSync(AG+'app.js','utf8'),c,{filename:'app.js'});
+  vm.runInContext(require('./_fonte_app.cjs')(),c,{filename:'app.js'});
   vm.runInContext(fs.readFileSync(AG+'firebase-sync.js','utf8'),c,{filename:'firebase-sync.js'});
   vm.runInContext(fs.readFileSync(AG+'integracoes.js','utf8'),c,{filename:'integracoes.js'});
   vm.runInContext('data='+JSON.stringify(estado)+';',c);
@@ -101,7 +101,7 @@ var bars=run(A,"studyChartsHtml(S)");
 ck(/eficácia de Henderson &amp; Tilton|eficácia de Henderson & Tilton/.test(bars),'o ranking usa a mesma fórmula');
 /* planilhas, resumo e exportação tidy: nenhuma conta de eficácia fora do _avEficacia
    (a redução de Abbott da AACPD é a única que segue direta, e é a certa ali) */
-var fonte=fs.readFileSync(AG+'app.js','utf8');
+var fonte=require('./_fonte_app.cjs')();
 var diretas=(fonte.match(/_pctCtrl\([^;{]*/g)||[]).filter(function(c){ return c.indexOf('_pctCtrl(ref, val, sentido, tipo)')!==0; });
 var permitidas=diretas.filter(function(c){ return c.indexOf('_pctCtrl(tm,mv,_avSentido(av,v),_avTipo(av,v))')===0 || c.indexOf('_pctCtrl(ta,a')===0; });
 /* Eram 3 até a 477: a planilha xlsx antiga (_buildXlsx), que nada chamava, saiu na 478. */

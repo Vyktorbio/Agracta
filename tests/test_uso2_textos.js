@@ -75,7 +75,7 @@ ok(_med.test('Plantas com dano (%)'),'"Plantas com dano" não vira "Severidade"'
 ok(_med.test('Percevejos/pano (nº)')&&_med.test('Pulgões/planta')&&!_med.test('Mancha angular'),'contagem de praga não vira "Severidade" (uso 7)');
 
 /* #38–#40 ficha */
-const app=fs.readFileSync(__dirname+'/../app.js','utf8');
+const app=require('./_fonte_app.cjs')();
 ok(/function _r1t\(x\)/.test(app)&&/ctrl=\(_c!=null\)\?\(_r1t\(_c\)\+'%'\)/.test(app),'% ctrl com vírgula');
 ok(/_avEhPrevia\(study,a\)\);\}\)\.sort/.test(app)&&/\(sem a prévia\)/.test(app),'AUDPC sem a prévia, como a prancha');
 ok(/_rotApl1='1ª aplicação'/.test(app) && /<span class="sd-meta-lbl">'\+_rotApl1\+'<\/span><span>'\+esc\(isoToBR\(_apl1\|\|study\.dataInicio\)\)/.test(app),'cabeçalho com a 1ª aplicação real (no laboratório, "Tratamento")');

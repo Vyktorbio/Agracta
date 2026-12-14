@@ -20,7 +20,7 @@ let JSDOM; try { ({ JSDOM } = require('jsdom')); }
 catch (e) { console.log('PULADO: jsdom não está instalado (npm install jsdom para rodar este teste).'); process.exit(0); }
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-const source = fs.readFileSync('app.js', 'utf8');
+const source = require('./_fonte_app.cjs')();
 function fn(name) { const i = source.indexOf('function ' + name + '('); assert(i >= 0, name); const j = source.indexOf('\nfunction ', i + 1); return source.slice(i, j < 0 ? source.length : j); }
 
 const dom = new JSDOM('<!doctype html><html><body><div id="eeOvl" class="open"><input id="vData" value="2026-10-02"><fieldset id="avFs"><div id="avGridWrap"></div></fieldset></div></body></html>',

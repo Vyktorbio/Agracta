@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 1: UTILITARIOS EM ARQUIVO PROPRIO (480)     14/12/2026
+
+O QUE MUDOU
+- Primeiro pedaco do app.js vai para a pasta nova modulos/: modulos/agracta-util.js, com as funcoes comuns que o app todo usa e que nao dependem de nada dele: datas no fuso da operacao (pD, fD, fDIso, isoToBR, brToIso, todayISO, today0, daysBetween, _agDateParts, _agFormatDateTime, _agNowHHMM, _agLocalEpoch), texto (esc, normStr, _cortaPalavra, _nP, _trilhaTextoBR), icones (ic), uid, o aviso curto do topo (_stxToast) e o texto de erro do GPS.
+- O arquivo carrega logo antes do app.js e entra na lista do modo offline (sw.js). As funcoes continuam globais e com o mesmo nome: nada muda na tela nem no que o app faz.
+- O app.js fica com ~210 linhas a menos.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 480.
+
+VERIFICADO
+- tests/_fonte_app.cjs agora junta os arquivos de modulos/ (na ordem do index.html) com o app.js; os testes que procuram uma funcao pelo texto passaram a ler por ele (cerca de 200 leituras trocadas), e continuam achando cada funcao onde ela estiver.
+- tests/test_modulos.js (novo): cada arquivo de modulos/ carrega antes do app.js, esta no sw.js com a mesma versao do index.html, nenhuma funcao e declarada em dois pedacos, e os utilitarios rodam sozinhos (datas, esc, icone, uid).
+- conferir.sh --pull-request com o motor estatistico: PODE SUBIR.
+
 AGRACTA — LIMPEZA: FUNCOES SOBRESCRITAS VIRAM UMA SO (479)     14/12/2026
 
 O QUE MUDOU

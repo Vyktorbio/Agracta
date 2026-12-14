@@ -8,7 +8,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;console.log('  ok    '+m);};
-const voltar=fs.readFileSync('voltar.js','utf8'),app=fs.readFileSync('app.js','utf8'),
+const voltar=fs.readFileSync('voltar.js','utf8'),app=require('./_fonte_app.cjs')(),
   css=fs.readFileSync('styles.css','utf8'),ui=fs.readFileSync('ui-campo.css','utf8'),integ=fs.readFileSync('integracoes.css','utf8');
 
 /* rodando o voltar num DOM mínimo */

@@ -5,7 +5,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const LB=require('../vendor/biocalc-lab-core.js'),BC=require('../vendor/biocalc-campo-core.js');
 const {JSDOM}=require('jsdom');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 const functionSource=name=>{const a=src.indexOf('function '+name+'(');assert.ok(a>=0,name);let depth=0,seen=false;for(let j=a;j<src.length;j++){if(src[j]==='{'){depth++;seen=true;}else if(src[j]==='}'&&--depth===0&&seen)return src.slice(a,j+1);}throw new Error(name);};
 
 const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;

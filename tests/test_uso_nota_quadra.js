@@ -10,7 +10,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('fs');
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;console.log('  ok    '+m);};
-const app=fs.readFileSync('app.js','utf8'),voltar=fs.readFileSync('voltar.js','utf8'),
+const app=require('./_fonte_app.cjs')(),voltar=fs.readFileSync('voltar.js','utf8'),
   css=fs.readFileSync('styles.css','utf8'),tema=fs.readFileSync('theme-2026.css','utf8');
 function pega(nome){const i=app.indexOf('function '+nome+'(');assert(i>=0,nome);let j=i,d=0,v=false;
   for(;j<app.length;j++){if(app[j]==='{'){d++;v=true;}else if(app[j]==='}'){d--;if(v&&!d){j++;break;}}}return app.slice(i,j);}

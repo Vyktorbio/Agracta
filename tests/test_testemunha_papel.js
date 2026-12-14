@@ -4,7 +4,7 @@
    ocupando o lugar de uma testemunha de verdade. Estudo antigo: mesma base. */
 const assert = require('node:assert/strict'), fs = require('fs'), vm = require('vm');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
-const src = fs.readFileSync('app.js', 'utf8');
+const src = require('./_fonte_app.cjs')();
 function fn(nome) {
   const i = src.indexOf('function ' + nome + '(');
   assert.ok(i >= 0, nome + ' existe');

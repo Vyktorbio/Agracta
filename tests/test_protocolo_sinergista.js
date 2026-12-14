@@ -5,7 +5,7 @@
  */
 var fs=require('fs'),vm=require('vm'),crypto=require('crypto');
 var JSZip=require('../vendor/jszip.min.js'),XLSX=require('../vendor/xlsx.full.min.js');
-var src=fs.readFileSync('app.js','utf8');
+var src=require('./_fonte_app.cjs')();
 
 function pega(nome){
   var i=src.indexOf('function '+nome+'(');if(i<0)throw new Error('não achei '+nome);

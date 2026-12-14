@@ -27,7 +27,7 @@ w.requestAnimationFrame=()=>0;
 /* As funções reais do app que o módulo consome, extraídas do app.js publicado —
    assim o teste exercita a MESMA leitura de nota e a MESMA escala da variável
    que o aparelho usa, e não uma cópia que pode divergir depois. */
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 function pega(nome){
   const i=src.indexOf('function '+nome+'(');
   assert.ok(i>=0,'falta a função '+nome+' no app.js');

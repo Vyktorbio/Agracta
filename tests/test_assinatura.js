@@ -65,7 +65,7 @@ assert(A.conferir(p,A.conteudoProtocolo(pv)).ok);
 assert.equal(A.conferir(p,A.conteudoProtocolo({versao:1,retrato:{tratamentos:[{id:'T1',dose:'2 L/ha'}]}})).motivo,'conteudo');
 
 /* No app: sem desenho, e os três pontos assinam por SHA-256. */
-const app=fs.readFileSync('app.js','utf8'),html=fs.readFileSync('index.html','utf8');
+const app=require('./_fonte_app.cjs')(),html=fs.readFileSync('index.html','utf8');
 assert(!/rubricaCanvas|_rubricaCompacta/.test(app+html),'o desenho saiu');
 assert(/assinatura-core\.js\?v=\d+/.test(html),'motor carregado');
 for(const esc of ["'estudo.finalizacao'","'protocolo.aprovado'","'avaliacao'"])assert(app.includes('_assinaturaNova('+esc),'assina '+esc);

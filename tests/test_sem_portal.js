@@ -9,7 +9,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;console.log('  ok    '+m);};
 const ler=f=>fs.readFileSync(f,'utf8');
 for(const f of ['cliente.html','cliente.js','integracoes-clientes.js','vendor/portal-core.js'])
   ok(!fs.existsSync(f),f+' não existe mais');
-const idx=ler('index.html'),sw=ler('sw.js'),app=ler('app.js'),ui=ler('ui-campo.js'),ig=ler('integracoes.js'),rules=ler('firestore.rules'),cc=ler('vendor/conhecimento-core.js');
+const idx=ler('index.html'),sw=ler('sw.js'),app=require('./_fonte_app.cjs')(),ui=ler('ui-campo.js'),ig=ler('integracoes.js'),rules=ler('firestore.rules'),cc=ler('vendor/conhecimento-core.js');
 ok(!/integracoes-clientes|portal-core/.test(idx),'index.html não carrega o portal');
 ok(!/cliente\.html|cliente\.js|integracoes-clientes|portal-core|\|cliente\|/.test(sw),'service worker não guarda o portal');
 ok(!/abrirPatrocinadores/.test(app+ui+ig),'sem tela Patrocinadores no Menu');

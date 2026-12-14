@@ -35,7 +35,7 @@ catch(e){ console.log('PULADO: jsdom não está instalado (npm install jsdom par
 let n=0; function ok(c,msg){ assert.ok(c,msg); n++; console.log('  ok    '+msg); }
 
 const html=fs.readFileSync('index.html','utf8');
-const app=fs.readFileSync('app.js','utf8');
+const app=require('./_fonte_app.cjs')();
 const uiCss=fs.readFileSync('ui-campo.css','utf8');
 const tema=fs.readFileSync('theme-2026.css','utf8');
 const sw=fs.readFileSync('sw.js','utf8');

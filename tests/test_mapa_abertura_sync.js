@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 const start=src.indexOf('function enquadrarLocalInicial('),end=src.indexOf('\nfunction flyToLocal',start);
 let calls=[];
 const c={_mapInitialLocalPending:true,_map:{invalidateSize(){}},ensureLocais(){},LOCAIS:{home:{centro:[-14.235,-51.9253]}},localAtivo:'home',ESTACAO_CENTER:[-14.235,-51.9253],QGEO:{},quadrasDoLocal(){return Object.keys(c.QGEO);},quadraPonto(){return null;},flyToLocal(id){calls.push(id);}};

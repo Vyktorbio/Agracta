@@ -4,7 +4,7 @@
    chamada ao proxy ficou de fora — só /health e a legenda do solo são abertas.
    Rodar: node tests/test_proxy_fetch.js */
 var fs=require('fs'), vm=require('vm');
-var app=fs.readFileSync('app.js','utf8');
+var app=require('./_fonte_app.cjs')();
 var falhas=0, passes=0;
 function ck(c,nome){ if(c){passes++;console.log('  ok    '+nome);} else {falhas++;console.log('  FALHA '+nome);} }
 

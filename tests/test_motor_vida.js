@@ -147,7 +147,7 @@ var espera=function(){ return new Promise(function(r){ setImmediate(r); }); };
 
   /* ================================================== [2] o app */
   console.log('\n[2] o app dá prazo a cada etapa e nunca fica carregando sem fim');
-  var app=fs.readFileSync('app.js','utf8');
+  var app=require('./_fonte_app.cjs')();
   var ORIGEM='https://agracta.test';
   var codigoApp=[trecho(app,'_bioestatEnsureFrame'),trecho(app,'_bioestatMotorAberto'),trecho(app,'_bioestatPrimeiroUso'),
     entre(app,'var _bioLiberarT=null','function _bioestatPump(){'),trecho(app,'_bioestatPump'),trecho(app,'_bioestatDescartarFila'),

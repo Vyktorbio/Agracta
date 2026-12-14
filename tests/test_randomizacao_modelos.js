@@ -31,7 +31,7 @@ function certo(nome, cond, detalhe) {
 }
 
 /* extrai só a tabela do app.js — sem precisar do sandbox de navegador inteiro */
-const src = fs.readFileSync(path.join(__dirname, '..', "app.js"), "utf8");
+const src = require('./_fonte_app.cjs')();
 const bloco = src.match(/var RANDOMIZACAO_MODELOS=\{[\s\S]*?\n\};/);
 if (!bloco) { console.error("RANDOMIZACAO_MODELOS não encontrado em app.js"); process.exit(1); }
 const ctx = {}; vm.createContext(ctx); vm.runInContext(bloco[0], ctx);

@@ -18,7 +18,7 @@ const path = require("path");
 const Est = require("../estatistica.js");
 
 /* ------------------------------------ extrai o motor inline do app.js --- */
-const APP = fs.readFileSync(path.join(__dirname, '..', "app.js"), "utf8");
+const APP = require('./_fonte_app.cjs')();
 const NOMES = ["_lgamma", "_betacf", "_betai", "_fpval", "_erfc", "_ncdf",
                "_prange", "_ptukey", "_qtukey", "_tukeyLetters"];
 const fonte = NOMES.map(n => {

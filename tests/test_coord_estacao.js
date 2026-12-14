@@ -25,7 +25,7 @@
  * Rodar: node tests/test_coord_estacao.js
  */
 var fs=require('fs'),vm=require('vm');
-var src=fs.readFileSync('app.js','utf8');
+var src=require('./_fonte_app.cjs')();
 
 /* Falha alto quando a função não existe mais. A versão anterior deste arquivo
    seguia em frente com lixo e o teste morria lá adiante, com um erro que não

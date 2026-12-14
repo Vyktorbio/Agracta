@@ -112,7 +112,7 @@ const pend = (fotos, codigo) => fotos.map(f => ({ chave: 'S|' + f.id, codigo: co
   ok(r.enviadas === 1 && r.falhas.length === 1 && !r.parou, 'uma foto ausente não para as outras');
 
   // 8. a tela: desligado por padrão, sem cliente não oferece envio, menu tem a porta
-  const fonte = fs.readFileSync('fotos-drive.js', 'utf8'), app = fs.readFileSync('app.js', 'utf8');
+  const fonte = fs.readFileSync('fotos-drive.js', 'utf8'), app = require('./_fonte_app.cjs')();
   const html = fs.readFileSync('index.html', 'utf8'), sw = fs.readFileSync('sw.js', 'utf8'), cfg = fs.readFileSync('firebase-config.js', 'utf8');
   ok(/AGRACTA_GOOGLE_DRIVE_CLIENT_ID = "";/.test(cfg), 'sem ID do cliente até o administrador criar');
   ok(/drive\.file'/.test(fonte) && !/auth\/drive'/.test(fonte), 'escopo drive.file, nunca o Drive inteiro');

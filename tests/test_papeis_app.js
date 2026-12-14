@@ -156,7 +156,7 @@ const M = e => 'workspaces/agracta/members/' + e, POL = 'workspaces/agracta/poli
   ok(!t.w.document.getElementById('admPapeisPolitica'), 'só o administrador vê a tabela');
 
   /* 4. cada ação crítica do app.js passa pela trava certa */
-  const app = fs.readFileSync('app.js', 'utf8');
+  const app = require('./_fonte_app.cjs')();
   const corpo = nome => {
     const i = app.indexOf('function ' + nome + '(');
     assert.ok(i >= 0, 'não achei ' + nome);

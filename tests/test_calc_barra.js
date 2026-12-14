@@ -24,7 +24,7 @@
  * Rodar: node tests/test_calc_barra.js
  */
 var fs=require('fs'),vm=require('vm');
-var src=fs.readFileSync('app.js','utf8');
+var src=require('./_fonte_app.cjs')();
 var AC=require('../vendor/aplicacao-core.js');
 var BC=require('../vendor/biocalc-campo-core.js');
 

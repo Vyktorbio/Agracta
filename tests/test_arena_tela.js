@@ -37,7 +37,7 @@ ctx.btoa=s=>Buffer.from(s,'binary').toString('base64');ctx.atob=s=>Buffer.from(s
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('vendor/arena-core.js','utf8'),ctx,{filename:'arena-core.js'});
 vm.runInContext(fs.readFileSync('vendor/avaliacao-core.js','utf8'),ctx,{filename:'avaliacao-core.js'});
-vm.runInContext(fs.readFileSync('app.js','utf8'),ctx,{filename:'app.js'});
+vm.runInContext(require('./_fonte_app.cjs')(),ctx,{filename:'app.js'});
 const R=src=>vm.runInContext(src,ctx);
 /* a ficha inteira não é o assunto aqui: as seções são testadas uma a uma */
 R("openStudyDetail=function(){};");
@@ -138,7 +138,7 @@ ok(R("arenaGraficosHtml({tipoEstudo:'Mortalidade',tratamentos:[],avaliacoes:[]},
 ok(/<td class="av-tname av-trat"><b>T02<\/b><small>Testemunha infestada<\/small><small class="av-trat-tag">testemunha<\/small><\/td>/.test(G),
    'fim do ensaio: id em cima, produto e "testemunha" embaixo, na mesma coluna');
 ok(/<td class="av-tname av-trat"><b>T07<\/b><small>Moluscicida A<\/small><\/td>/.test(html),'a tabela da dose no pote usa a mesma célula');
-{ const regra=(fs.readFileSync('app.js','utf8').match(/'\.av-table th:first-child,\.av-table td:first-child\{[^}]*\}'/)||[''])[0];
+{ const regra=(require('./_fonte_app.cjs')().match(/'\.av-table th:first-child,\.av-table td:first-child\{[^}]*\}'/)||[''])[0];
   ok(/white-space:normal/.test(regra)&&/overflow:hidden/.test(regra)&&/overflow-wrap:anywhere/.test(regra),'coluna presa quebra linha e nada escapa dela, em todas as tabelas'); }
 
 console.log('\nArena na tela: '+n+' verificações.');

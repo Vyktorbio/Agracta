@@ -82,7 +82,7 @@ ctx.fetch = function(){ return Promise.resolve({json: function(){ return Promise
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'vendor/biocalc-lab-core.js'), 'utf8'), ctx, {filename:'biocalc-lab-core.js'});
 ctx.AvaliacaoCore = require('../vendor/avaliacao-core');
-try { vm.runInContext(fs.readFileSync(path.join(__dirname, '..', "app.js"), "utf8"), ctx, { filename: "app.js" }); }
+try { vm.runInContext(require('./_fonte_app.cjs')(), ctx, { filename: "app.js" }); }
 catch (e) { console.error("app.js não carregou:", e.message); process.exit(1); }
 
 
@@ -169,7 +169,7 @@ S("Girar não mexe em nota lançada");
 
 S("A ficha do laboratório mostra bancada, não croqui nem mapa");
 {
-  const src = fs.readFileSync(path.join(__dirname, '..', "app.js"), "utf8");
+  const src = require('./_fonte_app.cjs')();
   const i = src.indexOf("if(studyEhBancada(qid)){"), j = src.indexOf("}else{", i);
   const lab = src.slice(i, j);
   certo("achei o ramo do laboratório na ficha", i > 0 && j > i);

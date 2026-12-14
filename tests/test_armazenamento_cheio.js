@@ -87,7 +87,7 @@ async function celularCheio(){
   ctx.window=ctx;ctx.self=ctx;ctx.globalThis=ctx;
   ctx.btoa=s=>Buffer.from(s,'binary').toString('base64');ctx.atob=s=>Buffer.from(s,'base64').toString('binary');
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync('app.js','utf8'),ctx,{filename:'app.js'});
+  vm.runInContext(require('./_fonte_app.cjs')(),ctx,{filename:'app.js'});
   ctx.render=function(){};ctx.enforceAccess=function(){};ctx.buildLocalChip=function(){};ctx.updateAgendaBadge=function(){};
   const velhoNaMemoria=!vm.runInContext("(data.C4&&data.C4.estudos[0]&&data.C4.estudos[0].finalizacao)?1:0",ctx);
   cheio=true;   /* daqui para frente o armazenamento rapido nao aceita crescer */

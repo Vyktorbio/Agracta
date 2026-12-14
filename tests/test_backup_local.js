@@ -27,7 +27,7 @@
  */
 'use strict';
 const assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 
 let f=0,p=0;
 const ck=(ok,n)=>{ if(ok){p++;console.log('  ok    '+n);} else {f++;console.log('  FALHA '+n);} };

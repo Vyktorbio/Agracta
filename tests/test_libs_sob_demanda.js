@@ -20,7 +20,7 @@ const vm = require('vm');
 let passou = 0;
 function ok(cond, msg) { assert.ok(cond, msg); passou++; console.log('  ok    ' + msg); }
 
-const app = fs.readFileSync('app.js', 'utf8');
+const app = require('./_fonte_app.cjs')();
 const html = fs.readFileSync('index.html', 'utf8').replace(/<!--[\s\S]*?-->/g, '');
 const sw = fs.readFileSync('sw.js', 'utf8');
 

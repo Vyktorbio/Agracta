@@ -13,7 +13,7 @@
  * Rodar: node tests/test_avaliacao_sem_travar.js
  */
 var fs = require('fs'), vm = require('vm');
-var src = fs.readFileSync(__dirname + '/../app.js', 'utf8');
+var src = require('./_fonte_app.cjs')();
 function recorta(nome) {
   var i = src.indexOf('function ' + nome + '(');
   if (i < 0) throw new Error('não achei ' + nome);

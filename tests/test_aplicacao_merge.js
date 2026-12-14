@@ -21,7 +21,7 @@
  * Rodar: node tests/test_aplicacao_merge.js
  */
 var fs = require('fs'), vm = require('vm');
-var src = fs.readFileSync('./app.js', 'utf8');
+var src = require('./_fonte_app.cjs')();
 function pega(n){
   var i = src.indexOf('function ' + n + '(');
   if (i < 0) throw new Error('não achei ' + n);

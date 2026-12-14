@@ -12,7 +12,7 @@ const bad=structuredClone(p);bad.variaveis[0].cfg.naTratamentos=['T3'];assert.th
 const dates=structuredClone(p);dates.variaveis[0].datas=['2026-09-30'];assert.throws(()=>P.preparar(st,dates,['a']),/existe leitura/);
 av.carimbo={rubrica:'x'};assert.throws(()=>P.preparar(st,p,['a']),/assinada/);delete av.carimbo;
 const dup=structuredClone(p);dup.variaveis.push(dup.variaveis[0]);assert.throws(()=>P.preparar(st,dup,[]),/repetido/);
-const source=fs.readFileSync('app.js','utf8');function fun(name){let a=source.indexOf('function '+name+'('),i=source.indexOf('{',a),depth=1,j=i+1;for(;depth;j++){if(source[j]==='{')depth++;if(source[j]==='}')depth--;}return source.slice(a,j);}
+const source=require('./_fonte_app.cjs')();function fun(name){let a=source.indexOf('function '+name+'('),i=source.indexOf('{',a),depth=1,j=i+1;for(;depth;j++){if(source[j]==='{')depth++;if(source[j]==='}')depth--;}return source.slice(a,j);}
 const c={AvaliacaoCore:A,window:{},AV_TIPOS:{pct:1,escala:1},_avRowsForStudy:A.linhas};vm.createContext(c);
 ['_numBR','_avTipo','_avCfg','_avDerivar','studyTestemunha','_avNota','_avMeans','_avSentido','_pctCtrl','_avEficacia'].forEach(n=>vm.runInContext(fun(n),c));
 st.testemunha='T2';assert.equal(c.studyTestemunha(st),'T2');assert.equal(c._avEficacia(st,av,'folha','T3',0,9,{metodo:'abbott'}),90,'explicit T2 overrides wrong global reference');assert.equal(c._avEficacia(st,av,'folha','T1',90,0,{metodo:'abbott'}),null,'no-target control is not efficacy');

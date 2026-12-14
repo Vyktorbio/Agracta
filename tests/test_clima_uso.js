@@ -11,7 +11,7 @@ const vm = require('node:vm');
 let n = 0;
 function ok(c, m) { assert.ok(c, m); n++; console.log('  ok    ' + m); }
 const cp = fs.readFileSync('clima-pagina.js', 'utf8');
-const app = fs.readFileSync('app.js', 'utf8');
+const app = require('./_fonte_app.cjs')();
 
 console.log('\n1. Janela de aplicação');
 const ctx = { console, document: { addEventListener() {}, getElementById() { return null; }, querySelector() { return null; } } };

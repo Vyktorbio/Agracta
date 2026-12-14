@@ -101,7 +101,7 @@ arquivos.forEach(a => certo(a + ' existe', fs.existsSync(a)));
 
 /* ---- 6: o app aponta para cá -------------------------------------------- */
 console.log('\nLigação com o app');
-const app = fs.readFileSync('app.js', 'utf8');
+const app = require('./_fonte_app.cjs')();
 certo('a tela "Conformidade & ISMS" cita ' + DOC, app.indexOf(DOC) >= 0);
 
 /* ---- 7: sem Supabase como estado atual ---------------------------------- */

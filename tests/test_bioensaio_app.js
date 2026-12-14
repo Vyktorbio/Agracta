@@ -44,7 +44,7 @@ function aparelho(estado){
   c.AGRACTA_FIREBASE_CONFIG={apiKey:'x',authDomain:'d',projectId:'p',appId:'a'};
   vm.createContext(c);
   vm.runInContext(fs.readFileSync(AG+'vendor/bioensaio-core.js','utf8'),c,{filename:'bioensaio-core.js'});
-  vm.runInContext(fs.readFileSync(AG+'app.js','utf8'),c,{filename:'app.js'});
+  vm.runInContext(require('./_fonte_app.cjs')(),c,{filename:'app.js'});
   vm.runInContext(fs.readFileSync(AG+'firebase-sync.js','utf8'),c,{filename:'firebase-sync.js'});
   vm.runInContext('data='+JSON.stringify(estado)+';',c);
   vm.runInContext("LOCAIS={L1:{nome:'Lab'}}; QLOCAL={QE:'L1',QF:'L1'}; _stxToast=function(){}; renderAvGrid=function(){};",c);

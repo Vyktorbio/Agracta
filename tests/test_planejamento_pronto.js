@@ -77,7 +77,7 @@ ctx.fetch = function(){ return Promise.resolve({json: function(){ return Promise
 
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'vendor/biocalc-lab-core.js'), 'utf8'), ctx, {filename:'biocalc-lab-core.js'});
-try { vm.runInContext(fs.readFileSync(path.join(__dirname, '..', "app.js"), "utf8"), ctx, { filename: "app.js" }); }
+try { vm.runInContext(require('./_fonte_app.cjs')(), ctx, { filename: "app.js" }); }
 catch (e) { console.error("app.js não carregou:", e.message); process.exit(1); }
 
 certo("_studyRandomOk existe", typeof ctx._studyRandomOk === "function");

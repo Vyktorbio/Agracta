@@ -22,7 +22,7 @@
  * Rodar: node tests/test_concordancia.js
  */
 var fs=require('fs'),vm=require('vm');
-var src=fs.readFileSync('app.js','utf8');
+var src=require('./_fonte_app.cjs')();
 var C=require('../vendor/concordancia-core.js');
 
 function pega(nome){

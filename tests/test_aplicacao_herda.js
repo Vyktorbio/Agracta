@@ -25,7 +25,7 @@
  * Rodar: node tests/test_aplicacao_herda.js
  */
 var fs=require('fs'),vm=require('vm');
-var src=fs.readFileSync('app.js','utf8');
+var src=require('./_fonte_app.cjs')();
 var BC=require('../vendor/biocalc-campo-core.js');
 
 function pega(nome){

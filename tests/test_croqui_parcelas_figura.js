@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
-const source=fs.readFileSync('app.js','utf8');
+const source=require('./_fonte_app.cjs')();
 function fn(name){const start=source.indexOf('function '+name+'(');assert(start>=0,name);const end=source.indexOf('\nfunction ',start+1);return source.slice(start,end<0?source.length:end);}
 const dom=new JSDOM('<!doctype html><html><body><button id="entry">Croqui</button></body></html>',{url:'https://agracta.test',runScripts:'outside-only'}),w=dom.window,d=w.document;
 w.HTMLElement.prototype.scrollIntoView=function(){};

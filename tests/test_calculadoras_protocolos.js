@@ -40,7 +40,7 @@ near(BC.calculateMixture({...base,plotLength:'1.234'}).appliedMl,246.8);
 
 const {JSDOM}=require('jsdom');
 const dom=new JSDOM('<div id="labOut"></div>',{runScripts:'outside-only'}),w=dom.window;
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 const functionSource=name=>{const a=src.indexOf('function '+name+'(');assert.ok(a>=0);let depth=0,seen=false;for(let j=a;j<src.length;j++){if(src[j]==='{'){depth++;seen=true;}else if(src[j]==='}'&&--depth===0&&seen)return src.slice(a,j+1);}throw new Error(name);};
 let study={id:'s1',doseModo:'campo',doseUnidade:'g/ha',tratamentos:[
   {id:'T1',produto:'Produto + Adjuvante',dose:'1,5 L/ha + 0.033%',volume:'300 L/ha'},

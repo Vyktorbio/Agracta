@@ -27,7 +27,7 @@
 'use strict';
 const assert=require('node:assert/strict'), fs=require('fs');
 const {JSDOM}=require('jsdom');
-const src=fs.readFileSync('app.js','utf8');
+const src=require('./_fonte_app.cjs')();
 
 /* Recorta uma função de nível zero do app.js: de "function nome(" até a chave
    que fecha na coluna zero — ou a própria linha, quando ela é de uma linha só. */

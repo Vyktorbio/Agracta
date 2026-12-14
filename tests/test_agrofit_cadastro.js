@@ -22,7 +22,7 @@
  * Rodar: node tests/test_agrofit_cadastro.js
  */
 var fs=require('fs'),vm=require('vm');
-var src=fs.readFileSync('app.js','utf8');
+var src=require('./_fonte_app.cjs')();
 var A=require('../vendor/agrofit-core.js');
 function pega(n){
   var i=src.indexOf('function '+n+'(');

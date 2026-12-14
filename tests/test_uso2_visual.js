@@ -3,7 +3,7 @@
 const assert=require('assert'),fs=require('fs');
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 const rd=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
-const app=rd('app.js');
+const app=require('./_fonte_app.cjs')();
 
 /* #1 #5 #16 contraste */
 ok(!/color:#eaf0ea;text-transform/.test(rd('mapa-inicio.js')),'"Abrir o app em": texto segue o tema');
