@@ -51,7 +51,7 @@
      para que cada uma faça a limpeza de sempre. Antes não estavam na lista e o
      voltar saía do app com elas abertas (a Agenda também). */
   var DINAMICAS=['deletePwdModal','rubricaOvl','agFormOvl','avSubModal','photoFullOvl','bkpModal','chModal','avalRecModal',
-    'armModal','integModal','ismsOvl','itensOvl','locModal','qtipoOvl','stxModal','stxWorkbookModal','ndviModal','calcOvl','croquiPanel','grPanel'];
+    'armModal','integModal','ismsOvl','itensOvl','locModal','qtipoOvl','stxModal','stxWorkbookModal','ndviModal','calcOvl','croquiPanel'];
   function botaoFechar(e){
     var bs=e.querySelectorAll('button,[role=button]');
     for(var i=0;i<bs.length;i++){var b=bs[i],t=(b.getAttribute('aria-label')||'')+'|'+(b.textContent||'').trim();

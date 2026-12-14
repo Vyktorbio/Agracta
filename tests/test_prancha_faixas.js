@@ -1,19 +1,19 @@
 /* ENSAIO EM FAIXAS: A FOLHA DE GRÁFICOS SAI, DESCRITIVA, COM A MÉDIA DOS TREÇOS.
  *
  * Pedido de uso (print do app, 18/10/2026): o botão de gráficos de um ensaio
- * em faixas respondia "Os treços de uma faixa única são subamostras... esta
+ * em faixas respondia "Os trechos de uma faixa única são subamostras... esta
  * prancha exige replicação do tratamento" e não abria nada. A recusa estava
  * certa no princípio e errada no efeito: o ensaio ficava sem figura.
  *
  * O que este teste segura:
  *   1. o APP: em faixas o botão aparece (descritivo, "faixa única"), e o
- *      payload sai com UM bloco por tratamento = a MÉDIA dos treços lidos em
- *      cada data. Os treços nunca entram como blocos (seria ANOVA medindo a
- *      variação dentro de uma faixa). Treço faltando muda a média, não tira a
- *      data; tratamento sem treço nenhum tira a data, com aviso.
+ *      payload sai com UM bloco por tratamento = a MÉDIA dos trechos lidos em
+ *      cada data. Os trechos nunca entram como blocos (seria ANOVA medindo a
+ *      variação dentro de uma faixa). Trecho faltando muda a média, não tira a
+ *      data; tratamento sem trecho nenhum tira a data, com aviso.
  *   2. a FOLHA (página inteira no jsdom): as 13 vistas em PT e EN desenham sem
  *      erro e sem NaN; sem letras, ANOVA, p nem barra de erro; e cada legenda,
- *      o subtítulo, o rodapé e a folha do auditor dizem "média dos treços da
+ *      o subtítulo, o rodapé e a folha do auditor dizem "média dos trechos da
  *      faixa única" — nunca "única parcela" nem "blocos ao acaso".
  *   3. o ensaio em BLOCOS com 1 repetição continua dizendo "única parcela".
  *
@@ -30,7 +30,7 @@ function ck(ok, nome){ if(ok){ passes++; console.log('  ok    ' + nome); } else 
 function eq(a, b, nome){ ck(a === b, nome + (a === b ? '' : '  (veio ' + JSON.stringify(a) + ', esperado ' + JSON.stringify(b) + ')')); }
 
 /* ------------------------------------------------------------------ 1. app */
-S('1. App: o botão aparece e a folha sai com a média dos treços');
+S('1. App: o botão aparece e a folha sai com a média dos trechos');
 function elStub(){
   return new Proxy(function(){}, {
     get: function(t, k){
@@ -81,7 +81,7 @@ vm.runInContext(fs.readFileSync('app.js', 'utf8'), C, {filename: 'app.js'});
 vm.runInContext("LOCAIS={L1:{nome:'Fazenda Teste'}}; QLOCAL={Q1:'L1'};", C);
 
 
-/* faixas: porData = [{T1:[treço1, treço2, treço3]}, ...] */
+/* faixas: porData = [{T1:[trecho1, trecho2, trecho3]}, ...] */
 function estudoFaixas(porData){
   var avs = porData.map(function(vals, k){
     var notas = {};
@@ -99,34 +99,34 @@ function payloadDe(st){
 }
 var fx = estudoFaixas([
   {T1:[10,12,14], T2:[4,6,5],    T3:[2,3,4]},
-  {T1:[28,30,32], T2:[10,null,12], T3:[5,6,7]},     /* T2 com 2 treços: média de 2 */
+  {T1:[28,30,32], T2:[10,null,12], T3:[5,6,7]},     /* T2 com 2 trechos: média de 2 */
   {T1:[50,55,60], T2:[18,20,22], T3:[8,9,10]},
-  {T1:[70,72,74], T2:[30,31,32], T3:[null,null,null]} /* T3 sem treço: a data sai */
+  {T1:[70,72,74], T2:[30,31,32], T3:[null,null,null]} /* T3 sem trecho: a data sai */
 ]);
 var r = payloadDe(fx);
 eq(r.diag.length, 1, 'a variável aparece na lista de folhas');
 ck(r.diag[0].ok === true, 'em faixas o botão da folha existe (antes: recusa "exige replicação")');
 ck(r.diag[0].descritivo === true && r.diag[0].faixa === true, 'marcado como descritivo e como faixa, para o botão dizer "faixa única"');
 ck(!r.p.erro, 'o payload sai sem erro' + (r.p.erro ? ' (' + r.p.erro + ')' : ''));
-eq(JSON.stringify(r.p.blocos), '[1]', 'UM bloco: os treços não viram blocos');
+eq(JSON.stringify(r.p.blocos), '[1]', 'UM bloco: os trechos não viram blocos');
 eq(r.p.sev[0].length, 1, 'cada tratamento tem uma série só');
-eq(JSON.stringify(r.p.sev[0][0]), '[12,30,55]', 'testemunha: a média dos 3 treços em cada data');
-eq(JSON.stringify(r.p.sev[1][0]), '[5,11,20]', 'T2: na 2ª data, a média dos 2 treços lidos (10 e 12)');
-eq(r.p.daa.length, 3, 'a 4ª data sai: T3 não tem treço nenhum nela');
-ck((r.p.avisos || []).some(function(a){ return /fora da folha por tratamento sem treço lido/.test(a) && /faltam 1 tratamento/.test(a); }),
+eq(JSON.stringify(r.p.sev[0][0]), '[12,30,55]', 'testemunha: a média dos 3 trechos em cada data');
+eq(JSON.stringify(r.p.sev[1][0]), '[5,11,20]', 'T2: na 2ª data, a média dos 2 trechos lidos (10 e 12)');
+eq(r.p.daa.length, 3, 'a 4ª data sai: T3 não tem trecho nenhum nela');
+ck((r.p.avisos || []).some(function(a){ return /fora da folha por tratamento sem trecho lido/.test(a) && /faltam 1 tratamento/.test(a); }),
    'e o aviso diz que ela saiu, e por quê');
-ck((r.p.avisos || []).some(function(a){ return /Ensaio em faixas: cada tratamento é uma faixa única e os treços são subamostras/.test(a); }),
-   'aviso de abertura: faixa única, treços como subamostras, folha descritiva');
+ck((r.p.avisos || []).some(function(a){ return /Ensaio em faixas: cada tratamento é uma faixa única e os trechos são subamostras/.test(a); }),
+   'aviso de abertura: faixa única, trechos como subamostras, folha descritiva');
 ck(!(r.p.avisos || []).some(function(a){ return /Uma repetição por tratamento/.test(a); }), 'sem o aviso de "uma repetição", que seria outro ensaio');
 var dl = r.p.estudo.delineamento;
 ck(dl.blocos === 1 && dl.faixa && dl.faixa.trecosMin === 2 && dl.faixa.trecosMax === 3 && dl.faixa.trecosPlanejados === 3,
-   'o delineamento leva os treços usados (2 a 3) e os planejados (3)');
-eq(JSON.stringify(dl.faixa.trecos[1]), '[3,2,3]', 'e quantos treços entraram em cada média, por tratamento e data');
+   'o delineamento leva os trechos usados (2 a 3) e os planejados (3)');
+eq(JSON.stringify(dl.faixa.trecos[1]), '[3,2,3]', 'e quantos trechos entraram em cada média, por tratamento e data');
 
 var semNada = estudoFaixas([{T1:[10,12,14], T2:[4,5,6], T3:[null,null,null]}]);
 var rn = payloadDe(semNada);
-ck(rn.p.erro && /treço lido em todos os tratamentos/.test(rn.p.erro), 'sem data aproveitável, o erro fala de treço, não de "grade cheia (todo tratamento × bloco)"');
-ck(/nenhuma data com treço lido/.test(rn.diag[0].motivo), 'e o botão diz o mesmo');
+ck(rn.p.erro && /trecho lido em todos os tratamentos/.test(rn.p.erro), 'sem data aproveitável, o erro fala de trecho, não de "grade cheia (todo tratamento × bloco)"');
+ck(/nenhuma data com trecho lido/.test(rn.diag[0].motivo), 'e o botão diz o mesmo');
 
 /* ---------------------------------------------------------------- 2. folha */
 var EST_SRC = fs.readFileSync('estatistica.js', 'utf8');
@@ -156,7 +156,7 @@ function vista(f, idioma, nome, serie, quando){
 var VISTAS = [['barras','sev','ultima'],['barras','efic','ultima'],['barras','ambos','ultima'],['barras','sev','todas'],
   ['ranking','sev'],['ranking','efic'],['sev-curva'],['sev-paineis'],['plantec'],['tabela'],['estatistica'],['bpl'],['completa']];
 
-S('2. Folha em faixas: desenha tudo, e diz que é a média dos treços');
+S('2. Folha em faixas: desenha tudo, e diz que é a média dos trechos');
 var F = abre(r.p);
 eq(F.erros.length, 0, 'abre sem erro de script' + (F.erros.length ? ' (' + F.erros[0] + ')' : ''));
 eq(F.w.eval('SEM_REP'), true, 'cai no caminho sem repetição');
@@ -176,24 +176,24 @@ ck(F.w.eval('!!FAIXA'), 'e sabe que é faixa');
   ck(!parcela.length, id + ': nenhuma vista fala em "única parcela" ou "blocos ao acaso"' + (parcela.length ? ' (' + parcela.join(', ') + ')' : ''));
 });
 ck(F.w.eval('LETRAS.join("")') === '', 'nenhuma letra de Tukey');
-ck(F.w.eval('SEM.every(function(l){ return l.every(function(v){ return v === null; }); })'), 'nenhum erro padrão (a variação entre treços não vira barra)');
+ck(F.w.eval('SEM.every(function(l){ return l.every(function(v){ return v === null; }); })'), 'nenhum erro padrão (a variação entre trechos não vira barra)');
 
 var b = vista(F, 'pt', 'barras', 'sev', 'ultima');
-ck(/Faixa única\s+·\s+média de 2 a 3 treços\s+·\s+3 tratamentos\s+·\s+descritivo, sem teste estatístico/.test(b.txt), 'subtítulo: "Faixa única · média de 2 a 3 treços · 3 tratamentos · descritivo"');
+ck(/Faixa única\s+·\s+média de 2 a 3 trechos\s+·\s+3 tratamentos\s+·\s+descritivo, sem teste estatístico/.test(b.txt), 'subtítulo: "Faixa única · média de 2 a 3 trechos · 3 tratamentos · descritivo"');
 ck(/Delineamento: uma faixa por tratamento, sem repetição/.test(b.txt), 'rodapé: "uma faixa por tratamento, sem repetição"');
-ck(/n = 3 faixas · 2 a 3 treços \(subamostras\) por faixa/.test(b.txt), 'rodapé: n em faixas, e os treços como subamostras');
-ck(/Cada barra é a média dos 2 a 3 treços da faixa única do tratamento\./.test(b.leg), 'legenda: cada barra é a média dos treços da faixa única');
-ck(/os treços são subamostras da mesma faixa, não repetições/.test(b.leg), 'legenda: o motivo de não haver teste, dito para faixa');
+ck(/n = 3 faixas · 2 a 3 trechos \(subamostras\) por faixa/.test(b.txt), 'rodapé: n em faixas, e os trechos como subamostras');
+ck(/Cada barra é a média dos 2 a 3 trechos da faixa única do tratamento\./.test(b.leg), 'legenda: cada barra é a média dos trechos da faixa única');
+ck(/os trechos são subamostras da mesma faixa, não repetições/.test(b.leg), 'legenda: o motivo de não haver teste, dito para faixa');
 
 var ab = vista(F, 'pt', 'barras', 'ambos', 'ultima');
-ck(/Abbott sobre a Severidade média dos treços da faixa única de cada tratamento|Abbott sobre a severidade média dos treços da faixa única de cada tratamento/i.test(ab.leg) || /média dos treços/.test(ab.leg),
-   'legenda da eficácia: Abbott sobre a média dos treços');
+ck(/Abbott sobre a Severidade média dos trechos da faixa única de cada tratamento|Abbott sobre a severidade média dos trechos da faixa única de cada tratamento/i.test(ab.leg) || /média dos trechos/.test(ab.leg),
+   'legenda da eficácia: Abbott sobre a média dos trechos');
 var cu = vista(F, 'pt', 'sev-curva');
-ck(/média dos treços da faixa única de cada tratamento, sem barra de erro/.test(cu.leg), 'curva: pontos são a média dos treços, sem barra de erro');
+ck(/média dos trechos da faixa única de cada tratamento, sem barra de erro/.test(cu.leg), 'curva: pontos são a média dos trechos, sem barra de erro');
 var es = vista(F, 'pt', 'estatistica');
-ck(/Faixa única por tratamento · 3 tratamentos · 2 a 3 treços por faixa, como subamostras/.test(es.txt), 'auditor: o delineamento como faixa, com os treços como subamostras');
-ck(/ao menos 2 faixas ou parcelas independentes, casualizadas\s*em blocos/.test(es.txt), 'auditor: o que faltaria para haver teste');
-ck(/Média dos treços/.test(es.txt) && !/Valor da parcela/.test(es.txt), 'auditor: coluna "Média dos treços"');
+ck(/Faixa única por tratamento · 3 tratamentos · 2 a 3 trechos por faixa, como subamostras/.test(es.txt), 'auditor: o delineamento como faixa, com os trechos como subamostras');
+ck(/ao menos 2 faixas ou parcelas independentes,\s*casualizadas\s*em blocos/.test(es.txt), 'auditor: o que faltaria para haver teste');
+ck(/Média dos trechos/.test(es.txt) && !/Valor da parcela/.test(es.txt), 'auditor: coluna "Média dos trechos"');
 var tb = vista(F, 'pt', 'tabela');
 ck(/ANÁLISE DE VARIÂNCIA — NÃO CALCULADA/.test(tb.txt), 'tabela: ANOVA "não calculada"');
 
@@ -202,7 +202,7 @@ ck(/Single strip\s+·\s+mean of 2–3 subsamples/.test(en.txt), 'EN: subtítulo 
 ck(/Design: one strip per treatment, unreplicated/.test(en.txt), 'EN: rodapé "one strip per treatment"');
 ck(/subsamples along the same strip are not replicates/.test(en.leg), 'EN: legenda com o motivo');
 var dF = F.w.eval('document.getElementById("dica-fig").textContent');
-ck(/variação entre treços é dentro da mesma faixa/.test(dF), 'painel: a dica explica por que não há barra de erro em faixa');
+ck(/variação entre trechos é dentro da mesma faixa/.test(dF), 'painel: a dica explica por que não há barra de erro em faixa');
 F.fechar();
 
 S('3. Blocos com uma repetição continuam dizendo "única parcela"');
@@ -215,7 +215,7 @@ ck(!r1.p.erro && !r1.p.estudo.delineamento.faixa && r1.diag[0].faixa === false, 
 var F1 = abre(r1.p);
 var b1 = vista(F1, 'pt', 'barras', 'sev', 'ultima');
 ck(/Cada barra é o valor da única parcela do tratamento\./.test(b1.leg) && /Uma repetição\s+·/.test(b1.txt), 'legenda e subtítulo de uma repetição, como antes');
-ck(!/treço/.test(b1.txt + b1.leg), 'e nenhum "treço"');
+ck(!/trecho/.test(b1.txt + b1.leg), 'e nenhum "trecho"');
 F1.fechar();
 
 console.log('\n' + (falhas === 0

@@ -115,7 +115,7 @@ ctx._agrofitCat={gerado:'2020-01-01'};
 var velho=ctx.agrofitIdadeHtml();
 ck(velho.indexOf('⚠')>=0,'passa a avisar depois de seis meses');
 ck(/cancelado/.test(velho),'explicando o risco real: produto cancelado parecendo registrado');
-ck(/agrofit-destila/.test(velho),'e dizendo como regerar');
+ck(/avise o administrador/.test(velho) && !/agrofit-destila/.test(velho),'e dizendo o que fazer, sem comando de desenvolvedor');
 ctx._agrofitCat={gerado:''};
 ck(ctx.agrofitIdadeHtml()==='','sem data, não inventa idade');
 

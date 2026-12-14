@@ -88,10 +88,10 @@ ck(p.ok===false && /não há o que comparar/.test(p.motivo),'um tratamento só: 
 p=ctx.statPendencia(estudo(1,['T1','T2']), av(grade(['T1','T2'],1)), 'sev');
 ck(p.ok===false && /repetição/.test(p.motivo),'uma repetição só: explica a falta de termo de erro');
 
-console.log('\n--- Faixas sem treço usa o motivo próprio, que já ensina a saída ---');
+console.log('\n--- Faixas sem trecho usa o motivo próprio, que já ensina a saída ---');
 p=ctx.statPendencia(estudo(4,['T1','T2'],'faixas'), av(grade(['T1','T2'],1)), 'sev');
 ck(p.ok===false,'faixa com um ponto não analisa');
-ck(/treços/.test(p.motivo||''),'e o motivo é o da faixa, não "faltam notas": '+JSON.stringify(p.motivo));
+ck(/trechos/.test(p.motivo||''),'e o motivo é o da faixa, não "faltam notas": '+JSON.stringify(p.motivo));
 
 console.log('\n--- O texto não estoura com estudo grande ---');
 var muitos=['T1','T2','T3','T4','T5','T6','T7','T8'];
