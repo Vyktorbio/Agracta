@@ -2,10 +2,10 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v469';
+var CACHE = 'agracta-app-v470';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
-  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=469',
+  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=470',
   './tipografia.css?v=4',
   './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=5',
   './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=6', './protocolo-menu.js?v=8', './protocolo-avaliacoes.css?v=2',
@@ -39,7 +39,7 @@ var ASSETS = [
   './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js',
   './vendor/firebase-firestore-compat.js', './firebase-config.js', './firebase-sync.js?v=44',
   './acesso-horario.js?v=9', './vendor/papeis-core.js?v=2', './papeis-app.js?v=6', './ui-campo.js?v=36', './voltar.js?v=4', './alvos-catalogo.js?v=2',
-  './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=32', './p2p-sync.js?v=5',
+  './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=33', './p2p-sync.js?v=5',
   /* Núcleo estatístico auditado + as pranchas de figura do relatório */
   './estatistica.js?v=4', './croqui.html', './prancha.html',
   './fontes/plex.css?v=1', './fontes/IBMPlexSans.woff2', './fontes/IBMPlexSansCondensed-400.woff2', './fontes/IBMPlexSansCondensed-500.woff2', './fontes/IBMPlexSansCondensed-600.woff2',
@@ -101,9 +101,18 @@ function documentoValido(resp){
    cópia guardada ela abre; a resposta da rede, quando chegar, atualiza o cache
    para a próxima abertura. Sem cópia guardada, espera a rede como antes. */
 var PRAZO_REDE_MS = 3500;
+/* PRAZO DE FUNDO. Depois de responder com a cópia guardada, o worker ainda
+   espera a rede para atualizar o cache. Essa espera também tem limite: enquanto
+   ela dura, o navegador conta o worker como ocupado e NÃO deixa a versão nova
+   assumir — era o "Aplicando atualização…" que não terminava. Passado o prazo,
+   a atualização do cache fica para a próxima abertura. */
+var PRAZO_FUNDO_MS = 20000;
 function redeComPrazo(e, rede, reserva){
   var redeOk = rede.then(function(r){ return r; });
-  if(e.waitUntil) e.waitUntil(redeOk.catch(function(){}));
+  if(e.waitUntil) e.waitUntil(Promise.race([
+    redeOk.catch(function(){}),
+    new Promise(function(res){ setTimeout(res, PRAZO_FUNDO_MS); })
+  ]));
   return new Promise(function(resolve, reject){
     var feito = false;
     var t = setTimeout(function(){
@@ -123,6 +132,13 @@ self.addEventListener('fetch', function(e){
      u.hostname.indexOf('googleapis.com') >= 0 || u.hostname.indexOf('firebaseio.com') >= 0 ||
      u.hostname.indexOf('arcgisonline') >= 0 || u.hostname.indexOf('google.com') >= 0 || u.hostname.indexOf('dataspace') >= 0 ||
      u.hostname.indexOf('embrapa.br') >= 0) return;  /* GeoInfo: tiles e consulta de solo */
+  /* OUTROS DOMÍNIOS FICAM COM O NAVEGADOR. Clima, mapas da NASA, endereço e
+     afins nunca entram no cache (só guardamos resposta de mesma origem), mas
+     passavam pelo worker e um pedido lento o deixava ocupado sem prazo. Com o
+     worker ocupado, a versão nova baixava e não conseguia assumir. Agora só
+     os arquivos do próprio Agracta passam por aqui. */
+  var origem = (self.location && self.location.origin) || (self.registration && new URL(self.registration.scope).origin);
+  if(origem && u.origin !== origem) return;
   /* BioEstat embutido — Pyodide pesado (~115MB): cache PRÓPRIO persistente. 1º uso baixa (precisa de net), depois offline. */
   if(u.pathname.indexOf('/estatistica/pyodide/') >= 0){
     e.respondWith(caches.open(PYO_CACHE).then(function(c){
