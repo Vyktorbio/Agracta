@@ -52,4 +52,17 @@ assert.equal(ctx._nP(1,'dia','dias'),'dia');
 assert.match(ctx.ic('lock',12),/^<svg class="ic" width="12"/);
 assert.match(ctx.uid(),/^s/);
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários rodam sozinhos OK.');
+/* Os dados de base também rodam sozinhos: só conteúdo, sem tela. */
+assert.ok(arquivos.indexOf('modulos/agracta-dados.js')>=0,'os dados de base estão no index.html');
+const dctx={Object,Array,Math}; vm.createContext(dctx);
+vm.runInContext(fs.readFileSync('modulos/agracta-dados.js','utf8')+'\n;this.__d={P:P,QPOS:QPOS,FEN:FEN,CC:CC,CL:CL,DD:DD};',dctx);
+const d=dctx.__d;
+assert.ok(Object.keys(d.P).length>=30,'desenho das quadras');
+assert.deepEqual(Object.keys(d.QPOS).sort(),Object.keys(d.P).sort(),'cada quadra desenhada tem posição de rótulo');
+assert.equal(d.FEN.Citros,d.FEN.CITROS,'grafia nova de Citros aponta para a fenologia antiga');
+assert.ok(d.FEN.Trigo&&d.FEN.Trigo.length>3,'extensão por grupo BBCH preenche culturas novas');
+assert.ok(d.CL.indexOf('Trigo')>=0&&d.CC.Trigo,'cultura nova entra na lista e ganha cor');
+assert.equal(d.CL.indexOf('Soja'),0,'a lista começa pelas culturas de sempre');
+assert.deepEqual(Object.keys(d.DD),[],'nenhum dado operacional no pacote público');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários e dados de base rodam sozinhos OK.');

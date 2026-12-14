@@ -1,3 +1,15 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 2: DADOS DE BASE EM ARQUIVO PROPRIO (481)     14/12/2026
+
+O QUE MUDOU
+- As primeiras 66 linhas do app.js eram so conteudo: o desenho das quadras no mapa (P), a posicao do nome de cada quadra (QPOS), a fenologia estimada por cultura (FEN), a cor de cada cultura (CC), a lista de culturas sugeridas (CL), a extensao por grupo BBCH (trigo, arroz, girassol, frutiferas e outras) e o armazem de dados padrao vazio (DD). Foram para modulos/agracta-dados.js, sem mudar um valor.
+- O arquivo carrega depois de agracta-util.js e antes do app.js, e entra na lista do modo offline (sw.js). Os nomes continuam globais: nada muda na tela.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 481.
+
+VERIFICADO
+- tests/test_modulos.js: os dados de base rodam sozinhos; cada quadra desenhada tem posicao de nome; Citros aponta para a fenologia antiga; a extensao por grupo da fenologia, cor e lugar na lista as culturas novas; DD continua vazio no pacote publico.
+- conferir.sh --pull-request com o motor estatistico: PODE SUBIR.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 1: UTILITARIOS EM ARQUIVO PROPRIO (480)     14/12/2026
 
 O QUE MUDOU
