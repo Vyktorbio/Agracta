@@ -1,3 +1,21 @@
+AGRACTA — LIMPEZA: FUNCOES SOBRESCRITAS VIRAM UMA SO (479)     14/12/2026
+
+O QUE MUDOU
+- O app.js tinha quatro funcoes escritas duas vezes: uma versao no meio do arquivo e outra no fim que a substituia ao carregar (os "overrides"). Quem lia a de cima lia codigo que nao rodava. Agora cada uma existe uma vez so:
+  - renderStudyCard (cartao do estudo na ficha da quadra): ficou a versao em uso, no lugar da antiga.
+  - quadraHasAlert (bolinha vermelha da quadra no mapa): uma funcao so, que pula o ensaio finalizado e usa o motor v2 de eventos, como ja fazia na pratica.
+  - load (carregar do aparelho): normalizar os estudos antigos virou o fim da propria load, na mesma ordem de antes (grava primeiro, normaliza depois).
+  - render (desenhar o mapa): o override repintava bolinhas de um mapa SVG antigo que nada mais desenha. Saiu, junto com getQuadraUrgency e urgencyColor, que so ele usava, e o SVG escondido do index.html (#mapInner, #svgO) com o CSS dele.
+- Nada muda na tela: o mapa, o cartao do estudo e o alerta continuam iguais. O mapa deixa de fazer uma volta inutil a cada desenho (e a cada minuto).
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 479.
+
+VERIFICADO
+- tests/test_nomes_sem_sombra.js: agora tambem impede que uma funcao do topo do app.js seja trocada depois por atribuicao (falha na 478 apontando as quatro).
+- tests/test_load_normaliza.js (novo): carregar do aparelho normaliza os estudos com dados salvos, sem dados e com dado corrompido, e o que se grava na inicializacao continua sem os campos novos.
+- tests/test_quadra_finalizados.js e tests/test_lab_mapa_finalizados.js leem o cartao e o alerta unicos; tests/test_mascara.js confere que o repintor do mapa antigo nao voltou.
+- conferir.sh --pull-request com o motor estatistico: PODE SUBIR.
+
 AGRACTA — LIMPEZA: CODIGO MORTO FORA, SELETOR DO LABORATORIO E PAINEL DO NDVI (478)     14/12/2026
 
 O QUE MUDOU

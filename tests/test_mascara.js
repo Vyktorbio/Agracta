@@ -160,9 +160,9 @@ assert.equal(new Set(M.ORDEM_PRAZO.map(k=>M.estilo(k).cor)).size,5,'cinco estado
   const alerta=pega(app,'quadraHasAlert');
   assert.match(alerta,/estudosAtivos\(qid\)/,
     'e o alerta vermelho também — estudo finalizado não tem próximo evento');
-  const urg=pega(app,'getQuadraUrgency');
-  assert.match(urg,/estudosAtivos\(qid\)/,
-    'e a cor por urgencia do badge legado tambem — senao a bolinha voltava a ficar vermelha por ensaio encerrado');
+  /* A cor por urgência do badge legado (getQuadraUrgency) saiu na 4.7.9: ela
+     repintava bolinhas de um SVG antigo que nada mais desenhava. */
+  assert.ok(!/function getQuadraUrgency\(/.test(app),'o repintor do mapa antigo não voltou');
   const hoje=pega(app,'collectTodayEvents');
   assert.match(hoje,/estudosAtivos\(qid\)/,
     'o painel HOJE bebe da mesma fonte: sem isso o botao ficava vermelho por atraso de ensaio encerrado');

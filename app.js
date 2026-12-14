@@ -533,6 +533,7 @@ function ensureConfig(){
 }
 
 function load(){
+  var lido=false;
   try{
     var s=localStorage.getItem("iracema-v7");
     if(s){
@@ -553,15 +554,24 @@ function load(){
          novo do IndexedDB precisa ser restaurado. */
       window._agractaBootLoad=true;
       try{ save(); }finally{ window._agractaBootLoad=false; }
-      return;
+      lido=true;
     }
   }catch(e){}
-  data={};
-  Object.keys(DD).forEach(function(k){
-    data[k]=Object.assign({},DD[k]);
-    if(!Array.isArray(data[k].estudos))data[k].estudos=[];
+  if(!lido){
+    data={};
+    Object.keys(DD).forEach(function(k){
+      data[k]=Object.assign({},DD[k]);
+      if(!Array.isArray(data[k].estudos))data[k].estudos=[];
+    });
+    ensureConfig();
+  }
+  /* Estudos antigos ganham os campos novos ao carregar. Fica DEPOIS do save()
+     de propósito: o que vai para o aparelho continua como estava gravado. */
+  Object.keys(data).forEach(function(k){
+    if(data[k].estudos&&Array.isArray(data[k].estudos)){
+      data[k].estudos=data[k].estudos.map(normalizeStudy);
+    }
   });
-  ensureConfig();
 }
 var _saveErrAlerted=false;
 var AGR_LOCAL_STATE_TS_KEY='agracta-local-state-ts';
@@ -866,15 +876,16 @@ function _refazTelasDoEstudo(){
   try{ if(typeof updateAgendaBadge==='function') updateAgendaBadge(); }catch(e){}
   try{ if(typeof updateTodayBadge==='function') updateTodayBadge(); }catch(e){}
 }
+/* Bolinha vermelha da quadra: algum ensaio EM ANDAMENTO tem aplicação ou
+   avaliação hoje, atrasada ou nos próximos 2 dias, pelo motor v2 de eventos.
+   Ensaio finalizado fica de fora (estudosAtivos): ele não tem próximo evento,
+   e alerta é chamado para agir. Antes havia aqui uma versão antiga e, no fim
+   do arquivo, outra que a substituía; ficou uma só. */
 function quadraHasAlert(qid){
   var ativos=estudosAtivos(qid);
-  if(!ativos.length)return false;
   for(var i=0;i<ativos.length;i++){
-    var ne=nextEvent(ativos[i]);
-    if(ne){
-      var diff=daysBetween(today0(),ne.date);
-      if(diff<=2)return true;
-    }
+    var ne=nextEventV2(normalizeStudy(ativos[i]));
+    if(ne&&ne.diff<=2)return true;
   }
   return false;
 }
@@ -7815,54 +7826,49 @@ function toggleEstudosFinalizados(){
   if(typeof curV!=='undefined'&&curV) showD(curV);
 }
 function renderStudyCard(qid,study){
-  var ne=nextEvent(study);
-  var cls='';
-  var nextHtml='';
+  study=normalizeStudy(study);
+  /* ESTUDO FINALIZADO NÃO TEM PRÓXIMO: ele acabou. nextEventV2() não sabe disso
+     — devolve o primeiro evento ainda não registrado a partir de ontem, e um
+     estudo encerrado hoje com avaliação marcada para hoje aparecia com a
+     etiqueta vermelha "HOJE" no cartão. Etiqueta de urgência em ensaio
+     terminado é a pior forma de ruído: ela compete com o que está rodando
+     de verdade. A regra já valia na ficha do estudo; faltava no cartão. */
+  var fim=(typeof estudoFinalizado==='function')&&estudoFinalizado(study);
+  var ne=fim?null:nextEventV2(study);
+  var nextHtml='',cls='normal';
   if(ne){
-    var t=today0();
-    var diff=daysBetween(t,ne.date);
-    var label='';
-    var chipCls='next-apl';
-    if(ne.type==='eval')chipCls='next-eval';
-    if(diff===0){label='HOJE';chipCls='next-today';cls='next-alert'}
-    else if(diff<0){label='Atrasado há '+Math.abs(diff)+' '+_nP(Math.abs(diff),'dia','dias')+'';chipCls='next-overdue';cls='next-alert'}
-    else if(diff<=2){label='em '+diff+' dia'+(diff>1?'s':'');cls='next-soon'}
-    else label='em '+diff+' dias';
-    var typeName = ne.type==='apl' ? ('Aplicação '+ne.idx+'/'+ne.total) : ('Avaliação '+ne.idx);
-    nextHtml='<div class="study-next '+chipCls+'"><span>'+typeName+' • '+fD(ne.date)+'</span><span style="font-weight:700">'+label+'</span></div>';
+    var diff=ne.diff;
+    var label=diff===0?'HOJE':(diff<0?'atrasado '+Math.abs(diff)+'d':'em '+diff+'d');
+    cls=diff<=0?'urgent':(diff<=3?'soon':'normal');
+    var tname=ne.ev.type==='apl'?('Aplicação '+ne.ev.idx+'/'+ne.ev.total):('Avaliação'+(ne.ev.tipo?' — '+ne.ev.tipo:''));
+    nextHtml='<div class="study-card-v2-next '+cls+'"><span>'+esc(tname)+'</span><span>'+label+'</span></div>';
   }
-
-  // Timeline of all events
-  var evs=studyEvents(study);
-  var tlHtml='';
-  if(evs.length){
-    tlHtml='<div class="study-timeline">';
-    var t=today0();
-    evs.forEach(function(ev){
-      var diff=daysBetween(t,ev.date);
-      var c='';
-      if(diff<0)c='done';
-      else if(diff===0)c='today';
-      else if(diff<=2)c='soon';
-      var lbl = ev.type==='apl' ? ('A'+ev.idx) : ('V'+ev.idx);
-      var dateLbl = fD(ev.date).slice(0,5);
-      tlHtml+='<span class="tl-item '+c+'" title="'+fD(ev.date)+'">'+lbl+' '+dateLbl+'</span>';
-    });
-    tlHtml+='</div>';
+  var code=study.codigo||study.nome||'(sem código)';
+  var h='<div class="study-card-v2'+(fim?' finalizada':'')+'" onclick="openStudyDetail(\''+qid+'\',\''+study.id+'\')">';
+  h+='<button onclick="event.stopPropagation();studyExport(\''+qid+'\',\''+study.id+'\')" title="Copiar dados do estudo + NDVI para a planilha" aria-label="Copiar estudo '+esc(code)+'" style="float:right;background:rgba(31,36,42,.05);border:1px solid var(--gp-line,#d7dbe0);color:var(--gp-text,#3a4149);border-radius:9px;padding:0;min-width:40px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;margin:-6px -4px 0 6px">'+ic('copy',14)+'</button>';
+  h+='<div class="study-card-v2-codigo">'+(fim?'<span class="study-lock" aria-hidden="true">'+ic('lock',12)+'</span> ':'')+esc(code)+'</div>';
+  if(study.descricao)h+='<div class="study-card-v2-desc">'+esc(study.descricao.slice(0,100))+(study.descricao.length>100?'…':'')+'</div>';
+  h+='<div class="study-card-v2-meta">';
+  h+='<span>'+study.tratamentos.length+' trat. × '+study.numRepeticoes+' rep.</span>';
+  /* Início real = 1ª aplicação registrada (como no dossiê); sem ela, a prevista. Uso 6. */
+  var _ini=(study.aplicacoes||[]).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort()[0];
+  if(_ini)h+='<span>início '+esc(isoToBR(_ini))+'</span>';
+  else if(study.dataInicio)h+='<span>início previsto '+esc(isoToBR(study.dataInicio))+'</span>';
+  h+='<span>'+study.aplicacoes.length+' '+_nP(study.aplicacoes.length,'aplicação feita','aplicações feitas')+'</span>';
+  var _avFt=AvaliacaoCore.estudo(study).concluidas, _avTt=(study.avaliacoes||[]).length;
+  h+='<span>'+_avFt+' de '+_avTt+' aval. concluídas</span>';
+  h+='</div>';
+  /* Quando terminou, e por quem. É o que substitui a etiqueta de próximo
+     evento: o cartão continua dizendo algo sobre o tempo, só que a verdade. */
+  if(fim){
+    var _fq=(study.finalizacao&&study.finalizacao.por)||'';
+    var _fe='';
+    try{ _fe=_agFormatDateTime(study.finalizacao.em); }catch(e){ _fe=String(study.finalizacao.em||''); }
+    h+='<div class="study-card-v2-fim">Finalizado em '+esc(_fe)+(_fq?(' · '+esc(_fq)):'')+'</div>';
   }
-
-  var nApl=Math.max(1,parseInt(study.numAplicacoes)||1);
-  var intInfo = study.intervaloDias>0 ? (study.intervaloDias+' dias entre aplicações') : 'Aplicação única';
-  var nAval=(study.avaliacoes||[]).length;
-
-  var html='<div class="study-card '+cls+'">';
-  html+='<div class="study-top"><div class="study-name">'+esc(study.nome||'(sem nome)')+'</div>';
-  html+='<div class="study-actions"><button class="study-btn" onclick="studyExport(\''+qid+'\',\''+study.id+'\')" title="Copiar dados do ensaio + NDVI do período para a planilha">'+ic('copy',14)+'</button><button class="study-btn" onclick="openStudyEdit(\''+qid+'\',\''+study.id+'\')" title="Editar">✎</button><button class="study-btn del" onclick="deleteStudy(\''+qid+'\',\''+study.id+'\')" title="Excluir">×</button></div></div>';
-  html+='<div class="study-meta"><b>Início:</b> '+(study.dataInicio?fD(pD(isoToBR(study.dataInicio))):'—')+' • <b>'+nApl+'</b> '+_nP(nApl,'aplicação','aplicações')+' • '+intInfo+' • <b>'+nAval+'</b> '+_nP(nAval,'avaliação','avaliações')+'</div>';
-  html+=nextHtml;
-  html+=tlHtml;
-  html+='</div>';
-  return html;
+  h+=nextHtml;
+  h+='</div>';
+  return h;
 }
 
 function closeDetail(){document.getElementById("dOvl").classList.remove("open");curV=null}
@@ -23444,91 +23450,11 @@ function _abrirBackupDoBanco(arq){
   });
 }
 
-/* ============ OVERRIDE DO renderStudyCard PARA USAR NOVO PAINEL ============ */
-var _origRenderStudyCard=renderStudyCard;
-renderStudyCard=function(qid,study){
-  study=normalizeStudy(study);
-  /* ESTUDO FINALIZADO NÃO TEM PRÓXIMO: ele acabou. nextEventV2() não sabe disso
-     — devolve o primeiro evento ainda não registrado a partir de ontem, e um
-     estudo encerrado hoje com avaliação marcada para hoje aparecia com a
-     etiqueta vermelha "HOJE" no cartão. Etiqueta de urgência em ensaio
-     terminado é a pior forma de ruído: ela compete com o que está rodando
-     de verdade. A regra já valia na ficha do estudo; faltava no cartão. */
-  var fim=(typeof estudoFinalizado==='function')&&estudoFinalizado(study);
-  var ne=fim?null:nextEventV2(study);
-  var nextHtml='',cls='normal';
-  if(ne){
-    var diff=ne.diff;
-    var label=diff===0?'HOJE':(diff<0?'atrasado '+Math.abs(diff)+'d':'em '+diff+'d');
-    cls=diff<=0?'urgent':(diff<=3?'soon':'normal');
-    var tname=ne.ev.type==='apl'?('Aplicação '+ne.ev.idx+'/'+ne.ev.total):('Avaliação'+(ne.ev.tipo?' — '+ne.ev.tipo:''));
-    nextHtml='<div class="study-card-v2-next '+cls+'"><span>'+esc(tname)+'</span><span>'+label+'</span></div>';
-  }
-  var code=study.codigo||study.nome||'(sem código)';
-  var h='<div class="study-card-v2'+(fim?' finalizada':'')+'" onclick="openStudyDetail(\''+qid+'\',\''+study.id+'\')">';
-  h+='<button onclick="event.stopPropagation();studyExport(\''+qid+'\',\''+study.id+'\')" title="Copiar dados do estudo + NDVI para a planilha" aria-label="Copiar estudo '+esc(code)+'" style="float:right;background:rgba(31,36,42,.05);border:1px solid var(--gp-line,#d7dbe0);color:var(--gp-text,#3a4149);border-radius:9px;padding:0;min-width:40px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;margin:-6px -4px 0 6px">'+ic('copy',14)+'</button>';
-  h+='<div class="study-card-v2-codigo">'+(fim?'<span class="study-lock" aria-hidden="true">'+ic('lock',12)+'</span> ':'')+esc(code)+'</div>';
-  if(study.descricao)h+='<div class="study-card-v2-desc">'+esc(study.descricao.slice(0,100))+(study.descricao.length>100?'…':'')+'</div>';
-  h+='<div class="study-card-v2-meta">';
-  h+='<span>'+study.tratamentos.length+' trat. × '+study.numRepeticoes+' rep.</span>';
-  /* Início real = 1ª aplicação registrada (como no dossiê); sem ela, a prevista. Uso 6. */
-  var _ini=(study.aplicacoes||[]).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort()[0];
-  if(_ini)h+='<span>início '+esc(isoToBR(_ini))+'</span>';
-  else if(study.dataInicio)h+='<span>início previsto '+esc(isoToBR(study.dataInicio))+'</span>';
-  h+='<span>'+study.aplicacoes.length+' '+_nP(study.aplicacoes.length,'aplicação feita','aplicações feitas')+'</span>';
-  var _avFt=AvaliacaoCore.estudo(study).concluidas, _avTt=(study.avaliacoes||[]).length;
-  h+='<span>'+_avFt+' de '+_avTt+' aval. concluídas</span>';
-  h+='</div>';
-  /* Quando terminou, e por quem. É o que substitui a etiqueta de próximo
-     evento: o cartão continua dizendo algo sobre o tempo, só que a verdade. */
-  if(fim){
-    var _fq=(study.finalizacao&&study.finalizacao.por)||'';
-    var _fe='';
-    try{ _fe=_agFormatDateTime(study.finalizacao.em); }catch(e){ _fe=String(study.finalizacao.em||''); }
-    h+='<div class="study-card-v2-fim">Finalizado em '+esc(_fe)+(_fq?(' · '+esc(_fq)):'')+'</div>';
-  }
-  h+=nextHtml;
-  h+='</div>';
-  return h;
-};
-
 /* Override para abrir painel novo quando clica em "+ ADICIONAR" */
 function openStudyEdit(qid,sid){
   if(sid)openStudyEditV2(qid,sid);
   else openNewStudy(qid);
 }
-
-/* Override do load para normalizar estudos antigos */
-var _origLoad=load;
-load=function(){
-  _origLoad();
-  Object.keys(data).forEach(function(k){
-    if(data[k].estudos&&Array.isArray(data[k].estudos)){
-      data[k].estudos=data[k].estudos.map(normalizeStudy);
-    }
-  });
-};
-
-/* Override quadraHasAlert para usar v2 */
-/* E AQUI O FILTRO DE FINALIZADO TINHA SE PERDIDO. O quadraHasAlert original lê
-   estudosAtivos; este override, escrito depois, voltou a percorrer q.estudos
-   inteiro — e com isso um ensaio encerrado, cuja última avaliação planejada cai
-   perto de hoje, pintava de vermelho a bolinha da quadra no mapa por uma nota
-   que ninguém vai mais lançar. Alerta é chamado para agir; sobre estudo
-   terminado não há o que fazer. */
-var _origQuadraHasAlert=quadraHasAlert;
-quadraHasAlert=function(qid){
-  var q=data[qid]||{};
-  if(!Array.isArray(q.estudos))return false;
-  for(var i=0;i<q.estudos.length;i++){
-    var s=normalizeStudy(q.estudos[i]);
-    if(typeof estudoFinalizado==='function' && estudoFinalizado(s)) continue;
-    var ne=nextEventV2(s);
-    if(ne&&ne.diff<=2)return true;
-  }
-  return false;
-};
-
 
 
 /* ============ PAINEL "HOJE" ============ */
@@ -23950,61 +23876,6 @@ function jumpToStudy(qid,sid){
   openStudyDetail(qid,sid);
 }
 
-/* ============ BADGE DE STATUS NO POLÍGONO (override do render) ============ */
-/* Substitui a cor da bolinha do contador de estudos pela cor do próximo evento */
-
-function getQuadraUrgency(qid){
-  /* Mesma regra do resto do mapa: ensaio encerrado nao tem proximo evento. */
-  var best=null;
-  estudosAtivos(qid).forEach(function(s){
-    s=normalizeStudy(s);
-    var ne=nextEventV2(s);
-    if(!ne)return;
-    if(best===null||ne.diff<best.diff)best=ne;
-  });
-  return best;
-}
-
-function urgencyColor(diff){
-  if(diff===null||diff===undefined)return null;
-  if(diff<=0)return "#ff5252";   /* vermelho: hoje/atrasado */
-  if(diff<=2)return "#ff9800";   /* laranja: 1-2 dias */
-  if(diff<=7)return "#4a8dd0";   /* azul: dentro de uma semana */
-  return "#5a8a5a";               /* verde escuro: normal */
-}
-
-/* ============ OVERRIDE DO render PARA PINTAR BADGES POR URGÊNCIA ============ */
-var _origRender=render;
-render=function(){
-  _origRender();
-  /* Após render original, repinta os badges das quadras que têm estudos */
-  var svg=document.getElementById("svgO");
-  if(!svg)return;
-  /* O _origRender já desenhou os badges. Aqui a gente repinta pela urgência. */
-  /* Mais simples: vamos redesenhar tudo sobrepondo nas bolinhas existentes */
-  var ids=Object.keys(P);
-  ids.forEach(function(id){
-    var lb=QPOS[id];
-    if(estudosAtivos(id).length===0)return;
-    var urg=getQuadraUrgency(id);
-    if(!urg)return;
-    var color=urgencyColor(urg.diff);
-    /* Procura o circle do badge e repinta */
-    var circles=svg.querySelectorAll("circle");
-    for(var i=0;i<circles.length;i++){
-      var c=circles[i];
-      var cx=parseFloat(c.getAttribute("cx"));
-      var cy=parseFloat(c.getAttribute("cy"));
-      var r=parseFloat(c.getAttribute("r"));
-      if(Math.abs(cx-(lb[0]+14))<1&&Math.abs(cy-(lb[1]-18))<1&&r===7){
-        c.style.fill=color;
-        c.style.stroke="#fff";
-        c.style.strokeWidth="1.5";
-        break;
-      }
-    }
-  });
-};
 
 /* Local (fazenda) de uma quadra, com nome legível. Nasceu na Central de ensaios,
    que saiu na 20a publicação; a ficha de execução do estudo continua usando. */
@@ -24980,7 +24851,6 @@ function janelaBuscar(qid, sid, avid, forcar){
 }
 
 
-
 /* ===================== CHUVA DEPOIS DA APLICAÇÃO =================================
    A janela ambiental responde "o que aconteceu ENTRE a aplicação e a avaliação".
    Falta a pergunta que decide se a aplicação valeu: choveu LOGO DEPOIS? Produto
@@ -25577,8 +25447,6 @@ function itemHistoricoJaVinculado(qid,estudoId,tratamentoId,componenteId){
   });
   return achou;
 }
-
-
 
 
 /* ---- Tratamento como RECEITA (compositor) ----

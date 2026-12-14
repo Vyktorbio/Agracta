@@ -19,9 +19,10 @@ const assert=require('node:assert/strict'), fs=require('fs'), vm=require('vm');
 const src=fs.readFileSync('app.js','utf8');
 
 /* ---------------------------------------------------------------- extrair ---
-   O cartão que a tela usa é um OVERRIDE no fim do app.js (o renderStudyCard
-   declarado lá em cima é substituído). Testar o de cima seria testar código que
-   não pinta nada — foi o que quase aconteceu quando este conserto foi escrito. */
+   O cartão já foi um OVERRIDE no fim do app.js, que substituía um
+   renderStudyCard antigo declarado lá em cima. Na 4.7.9 sobrou um só: o que a
+   tela usa. Se outra declaração voltar a aparecer, o teste de nomes sem sombra
+   (sobrescrita no topo) acusa. */
 function fatia(marca){
   const i=src.indexOf(marca);
   assert.ok(i>=0,'não achei "'+marca+'" em app.js');
@@ -32,7 +33,8 @@ function fatia(marca){
   }
   return src.slice(i,j);
 }
-const CARTAO=fatia('renderStudyCard=function(qid,study){');
+const CARTAO=fatia('function renderStudyCard(qid,study){');
+assert.equal(src.split('function renderStudyCard(').length,2,'um cartão só no app.js');
 assert.match(CARTAO,/study-card-v2/,'a fatia extraída é mesmo o cartão em uso');
 
 /* ---------------------------------------------------------------- 1. cartão ---
@@ -52,7 +54,7 @@ ctx.window=ctx; ctx.globalThis=ctx;
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('vendor/avaliacao-core.js','utf8'),ctx);
 vm.runInContext(fatia('function _nP('),ctx);
-vm.runInContext('var renderStudyCard;\n'+CARTAO+';',ctx);
+vm.runInContext(CARTAO,ctx);
 
 const rodando={id:'S1',codigo:'24-118'};
 const findo={id:'S2',codigo:'24-090',finalizacao:{em:'2025-11-20T14:30:00Z',por:'Victor'}};
