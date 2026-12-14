@@ -43,6 +43,8 @@ vm.runInContext(
   'var curV="Q", curSid="S1", editingAvId="A1", draftAv=null;' +
   'var _avGrid={variaveis:["Sev"],tipos:{},meta:{},notas:{},varcfg:{},bruto:{}};' +
   src.slice(src.indexOf('var _avGravaTimer=null;'), src.indexOf('function _avPersistNow(')) +
+  /* O ouvinte de topo que grava ao sair do app mora no app.js desde a 489. */
+  (function(m){ var i=src.indexOf(m); return src.slice(i, src.indexOf('\n}\n', i)+2)+'\n'; })("if(typeof document!=='undefined' && !window.__avGravaEv){") +
   recorta('_avPersistNow'), ctx);
 function rodaTimers() { timers.splice(0).forEach(function (t) { if (t.vivo) t.fn(); }); }
 

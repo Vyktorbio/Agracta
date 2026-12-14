@@ -1,3 +1,19 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 10: TELA DE AVALIACAO EM ARQUIVO PROPRIO (489)     14/12/2026
+
+O QUE MUDOU
+- A tela de avaliacao sai do app.js para modulos/avaliacao.js (cerca de 1.860 linhas), sem mudar o corpo de nenhuma funcao: tipos de variavel, catalogo de variaveis por tipo de estudo, a grade tratamentos x variaveis com croqui e ficha por parcela, sub-amostras, a gravacao no aparelho enquanto se digita, a busca de alvo biologico e openStudyEditAvaliacao.
+- Os dois ouvintes de topo da avaliacao (Enter e espelho na ficha; gravar ao mandar o app para segundo plano) ficaram no app.js, no mesmo lugar, para a ordem dos ouvintes nao mudar.
+- A triagem imediata e a forense completa da grade continuam no app.js e saem num passo seguinte.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 489.
+
+VERIFICADO
+- tests/test_modulos.js: modulos/avaliacao.js carrega sozinho, depois da memoria de calculo e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; grade vazia e nenhuma gravacao pendente ao carregar; os ouvintes continuam no app.js; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma das 16 variaveis da avaliacao era tocada antes do lugar onde era declarada no app.js.
+- Testes da avaliacao, grade, ficha, sub-amostras e gravacao rodam contra o codigo juntado (modulos + app.js).
+- tests/test_ficha_parcela.js e tests/test_avaliacao_sem_travar.js recortavam as funcoes junto com o ouvinte que ficava entre elas; agora pegam o ouvinte do app.js a parte. As verificacoes sao as mesmas.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 9: MEMORIA DE CALCULO E BAIXA EM LOTE DA APLICACAO EM ARQUIVO PROPRIO (488)     14/12/2026
 
 O QUE MUDOU
