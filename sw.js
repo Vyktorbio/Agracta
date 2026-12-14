@@ -137,7 +137,8 @@ self.addEventListener('fetch', function(e){
      passavam pelo worker e um pedido lento o deixava ocupado sem prazo. Com o
      worker ocupado, a versão nova baixava e não conseguia assumir. Agora só
      os arquivos do próprio Agracta passam por aqui. */
-  if(u.origin !== new URL(self.registration.scope).origin) return;
+  var origem = (self.location && self.location.origin) || (self.registration && new URL(self.registration.scope).origin);
+  if(origem && u.origin !== origem) return;
   /* BioEstat embutido — Pyodide pesado (~115MB): cache PRÓPRIO persistente. 1º uso baixa (precisa de net), depois offline. */
   if(u.pathname.indexOf('/estatistica/pyodide/') >= 0){
     e.respondWith(caches.open(PYO_CACHE).then(function(c){
