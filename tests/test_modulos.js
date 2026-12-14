@@ -160,4 +160,16 @@ assert.deepEqual(Object.keys(qctx.CALC_BARRA_EQUIP),['tractor','co2'],'as duas m
 assert.equal(qctx._calcBarra,null,'nenhuma barra aberta ao carregar');
 assert.equal(qctx._calcBarraAberta,false,'a barra começa fechada');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora e equipamento rodam sozinhos OK.');
+/* A memória de cálculo e a baixa em lote carregam sozinhas: na carga só
+   definem funções, sem ler o aparelho. */
+assert.ok(arquivos.indexOf('modulos/aplicacao-memoria.js')>arquivos.indexOf('modulos/equipamento.js'),'a memória de cálculo carrega depois do equipamento');
+let lidas7=0;
+const apctx={Object,Array,Math,JSON,Date,String,Number,RegExp,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas7++;return null;},setItem:()=>{}}};
+apctx.window=apctx; vm.createContext(apctx);
+vm.runInContext(fs.readFileSync('modulos/aplicacao-memoria.js','utf8'),apctx);
+for(const fn of ['_calcConfigAtual','aplicacaoHerancaHtml','aplicacaoHerancaLabHtml','calcConfigDoEstudo','calcConfigDoEstudoLab','calcMemoria','calcMemoriaLab','calcMemoriaTexto','calcGravarMemoria','calcMemoriaBoxHtml','aplicacaoMemoriaResumo','aplicacaoConsumos','consumoPlanoDaAplicacao','aplicacaoBaixarLotes','consumoBlocoHtml','consumoConferir'])
+  assert.equal(typeof apctx[fn],'function',fn+' existe em modulos/aplicacao-memoria.js');
+assert.equal(lidas7,0,'a memória de cálculo não lê o aparelho ao carregar');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento e memória de cálculo rodam sozinhos OK.');

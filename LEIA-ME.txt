@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 9: MEMORIA DE CALCULO E BAIXA EM LOTE DA APLICACAO EM ARQUIVO PROPRIO (488)     14/12/2026
+
+O QUE MUDOU
+- A memoria de calculo da aplicacao, a heranca da calda entre aplicacoes do mesmo estudo e a baixa em lote ao registrar a aplicacao saem do app.js para modulos/aplicacao-memoria.js (cerca de 920 linhas), sem mudar o corpo de nenhuma funcao.
+- E a terceira parte da aplicacao. A tela de registro da aplicacao continua no app.js e sai junto com a edicao do estudo.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 488.
+
+VERIFICADO
+- tests/test_modulos.js: modulos/aplicacao-memoria.js carrega sozinho, depois do equipamento e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; nenhuma funcao declarada duas vezes.
+- O bloco movido so tem funcoes (nenhuma variavel), entao a ordem de carga nao muda nada.
+- Testes de memoria de calculo, consumo, heranca e aplicacao rodam contra o codigo juntado (modulos + app.js).
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 8: EQUIPAMENTO E CALIBRACAO DA BARRA EM ARQUIVO PROPRIO (487)     14/12/2026
 
 O QUE MUDOU
