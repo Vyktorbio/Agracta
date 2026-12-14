@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 8: EQUIPAMENTO E CALIBRACAO DA BARRA EM ARQUIVO PROPRIO (487)     14/12/2026
+
+O QUE MUDOU
+- Os perfis de equipamento e a calibracao da barra saem do app.js para modulos/equipamento.js (cerca de 640 linhas), sem mudar o corpo de nenhuma funcao: a configuracao habitual de cada maquina aprendida da ultima calibracao valida (sem nunca pre-preencher leituras), a coleta bico a bico ou da barra inteira, vazao e taxa reais, desvio da meta, velocidade que fecharia a meta e CV entre bicos.
+- E a segunda das tres partes da aplicacao. A memoria de calculo e o registro da aplicacao continuam no app.js e saem no proximo passo.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 487.
+
+VERIFICADO
+- tests/test_modulos.js: modulos/equipamento.js carrega sozinho, depois da calculadora e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; a chave dos perfis e as duas maquinas da barra continuam as mesmas; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma variavel do equipamento era tocada antes do lugar onde era declarada no app.js.
+- Testes da calculadora, barra, drone e aplicacao rodam contra o codigo juntado (modulos + app.js).
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 7: CALCULADORA DE APLICACAO EM ARQUIVO PROPRIO (486)     14/12/2026
 
 O QUE MUDOU
