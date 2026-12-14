@@ -70,12 +70,56 @@ function data(c){
 function responsavel(st){const f=st.finalizacao||{};if(st.responsavel||f.nome)return st.responsavel||f.nome;
  const a=A(st.audit).find(e=>e&&e.user&&e.user!=='Não identificado');return a?a.user+' (primeiro registro no histórico)':'';}
 function inicioReal(st){const ds=A(st.aplicacoes).map(a=>txt(a&&a.data)).filter(d=>ISO_D.test(d)).sort();return ds[0]||'';}
+/* Estatística legível: o resultado do motor vinha despejado campo a campo
+   ("Resultados › AV 1 › analise › tabela anova › 1 › F"), cerca de 8 mil
+   linhas e centenas de páginas num estudo de 8 datas. Cada resultado que tem
+   forma conhecida vira quadro; o que não tem continua no registro completo. O
+   JSON inteiro segue no pacote para R. */
+function pTxt(p){const n=typeof p==='number'?p:number(p);if(n==null)return '';return n<0.001?'<0,001':brNum(n,3);}
+function estatLegivel(st,an){
+ const out=[],jobs=A(an&&an.jobs),res=(an&&an.results)||{},usados={};
+ const fonte=f=>({F1:'Tratamento',bloco:'Bloco',Residual:'Resíduo'}[f]||f);
+ const comAnova=jobs.filter(j=>{const r=res[j.jobKey];return r&&r.ok&&r.analise&&A(r.analise.tabela_anova).length;});
+ if(comAnova.length){
+  comAnova.forEach(j=>usados[j.jobKey]=1);
+  out.push({title:'Análise de variância',text:'Uma análise por avaliação, na escala indicada em Pressupostos. Motor '+txt(an.motor)+'.',headers:['Avaliação','Fonte','GL','SQ','QM','F','p'],
+   rows:[].concat(...comAnova.map(j=>A(res[j.jobKey].analise.tabela_anova).map(l=>[jobRotulo(st,j),fonte(l.fonte),txt(l.gl),brNum(l.sq,4),brNum(l.qm,4),l.F==null?'':brNum(l.F,2),l.p==null?'':pTxt(l.p)])))});
+  out.push({title:'Pressupostos e transformação',headers:['Avaliação','Análise','Transformação','CV (%)','Normalidade dos resíduos','Homogeneidade'],
+   rows:comAnova.map(j=>{const a=res[j.jobKey].analise,nm=a.normalidade||{},h=a.homogeneidade||{};
+    return [jobRotulo(st,j),txt(a.tipo_analise),txt(a.transformacao)||'Nenhuma',a.cv_percent==null?'—':brNum(a.cv_percent,1),
+     nm.teste?nm.teste+' p='+pTxt(nm.p):'—',h.teste?h.teste+' p='+pTxt(h.p):'—'];})});
+  const linhas=[];comAnova.forEach(j=>{const cm=res[j.jobKey].comparacao_medias||{},tk=cm.tukey||{},sk=cm.scott_knott||{},base=tk.medias_exibicao?tk:sk;
+   const ids=A(base.ordem).length?A(base.ordem):Object.keys(base.medias_exibicao||{});
+   ids.forEach(t=>linhas.push([jobRotulo(st,j),t,brNum((base.medias_exibicao||{})[t],2),txt((tk.letras||{})[t]),txt((sk.letras||{})[t])]));});
+  if(linhas.length)out.push({title:'Médias e agrupamentos',text:'Médias na escala original. Letras iguais na mesma avaliação não diferem (α = 0,05); o teste roda na escala da análise.',headers:['Avaliação','Tratamento','Média','Tukey','Scott-Knott'],rows:linhas});
+ }
+ const probit=jobs.filter(j=>{const r=res[j.jobKey];return r&&r.ok&&r.analise&&A(r.analise.doses_letais).length;});
+ if(probit.length){probit.forEach(j=>usados[j.jobKey]=1);
+  out.push({title:'Dose-resposta (probit)',text:'Doses letais com intervalo de 95%. Heterogeneidade alarga o intervalo.',headers:['Avaliação','Dose letal','Estimativa','IC 95%','Inclinação ± EP','χ² (p)'],
+   rows:[].concat(...probit.map(j=>{const a=res[j.jobKey].analise,u=a.unidade?' '+a.unidade:'';
+    return A(a.doses_letais).filter(d=>d.p===0.5||d.p===0.9).map(d=>[jobRotulo(st,j),'CL'+Math.round(d.p*100),brNum(d.dose,2)+u,
+     d.ic_inf==null?'—':brNum(d.ic_inf,2)+' – '+brNum(d.ic_sup,2)+u,brNum(a.slope,2)+' ± '+brNum(a.slope_se,2),brNum(a.qui_quadrado,2)+' ('+pTxt(a.p_qui_quadrado)+')']);}))});}
+ const forense=jobs.filter(j=>{const r=res[j.jobKey];return r&&r.ok&&r.veredito;});
+ if(forense.length){forense.forEach(j=>usados[j.jobKey]=1);
+  out.push({title:'Triagem forense',text:txt(res[forense[0].jobKey].aviso),headers:['Variável','Teste','Resultado','Leitura'],
+   rows:[].concat(...forense.map(j=>{const r=res[j.jobKey],v=r.veredito||{};
+    return [[txt(j.variavel),'Veredito',txt(v.nivel),txt(v.resumo)]].concat(A(r.achados).filter(a=>a.executado!==false).map(a=>[txt(j.variavel),txt(a.nome||a.chave),txt(a.estatistica),txt(a.leitura)]));}))});}
+ const resto={};jobs.forEach(j=>{if(!usados[j.jobKey]&&res[j.jobKey])resto[j.jobKey]=res[j.jobKey];});
+ const meta={versao:an&&an.versao,geradoEm:an&&an.geradoEm,motor:an&&an.motor,assinatura:an&&an.assinatura,pendencias:an&&an.pendencias,indisponiveis:an&&an.indisponiveis};
+ out.push({title:'Demais resultados estatísticos',text:'Registro completo do que não tem quadro próprio acima.',headers:['Campo','Registro'],rows:legivel(st,Object.keys(resto).length?{...meta,results:resto}:meta)});
+ return out;
+}
+/* O anexo repetia o histórico inteiro (já está em "Histórico e finalização")
+   e as notas das parcelas (já em "Dados individuais das parcelas"): num estudo
+   de 8 avaliações eram mais de 3 mil linhas iguais. Só os repetidos saem. */
+function semRepetidos(st){const o={...st};delete o.audit;delete o.auditLog;delete o.finalizacao;
+ if(Array.isArray(st.avaliacoes))o.avaliacoes=st.avaliacoes.map(a=>{if(!a||typeof a!=='object')return a;const x={...a};delete x.notas;return x;});return o;}
 function sections(c,d){const s=c.projection,st=c.study;
  /* Laboratório não tem cultura nem quadra de campo: diz a área e o lab. */
  const lab=s.ambiente==='laboratorio';
  const missing=[['Objetivo',st.objetivo||st.descricao],lab?['Tipo de ensaio',s.labTipo]:['Cultura',s.cultura],['Alvo',s.alvo],['Início',brData(inicioReal(st)||s.inicio)],['Delineamento',s.desenho&&s.desenho!=='Não informado'?s.desenho:''],['Responsável',responsavel(st)]];
  const sections=[{title:'Identificação e escopo',text:'Relatório dos registros disponíveis do estudo. Campos não registrados e análises pendentes permanecem explícitos. A interpretação e a aprovação científica cabem ao responsável.',headers:['Campo','Registro'],rows:[['Estudo',s.codigo],['Local',s.local],[lab?'Laboratório':'Quadra',s.quadra],['Situação',s.finalizado?'Finalizado':'Em execução'],['Gerado em',brDataHora(c.generated)],...missing.map(([k,v])=>[k,v||'Não registrado'])]},
- {title:'Tratamentos e protocolo',headers:['Tratamento','Produto','Dose','Método'],rows:s.tratamentos.map(t=>[t.id,t.testemunha?(t.produto||'Testemunha')+' (testemunha)':t.produto,t.testemunha&&/^0([.,]0+)?$/.test(txt(t.dose).trim())?'—':t.dose,t.metodo])},
+ {title:'Tratamentos e protocolo',headers:['Tratamento','Produto','Dose','Método'],rows:s.tratamentos.map(t=>[t.id,t.testemunha?(t.produto||'Testemunha')+' (testemunha)':t.produto,t.testemunha&&/^0([.,]0+)?(\s*[^\d\s][^\d]*)?$/.test(txt(t.dose).trim())?'—':t.dose,t.metodo])},
  {title:lab?'Unidades e repetições':'Parcelas e repetições',text:lab?'Célula vazia significa que a unidade não foi identificada no registro.':'A identificação de campo é a randomização registrada. Célula vazia significa que a parcela não foi identificada no registro.',headers:['Tratamento','Repetição',lab?'Unidade':'Parcela','Chave'],rows:d.parcelas.map(p=>[p.tratamento,p.repeticao,p.parcela,p.chave])},
  {title:'Aplicações e condução',text:'Os registros completos de clima, preparo, calibração e execução estão discriminados no anexo.',headers:['Aplicação','Data','Hora','Responsável'],rows:A(st.aplicacoes).map((a,i)=>['APL '+(i+1),brData(a.data),a.hora||a.inicio&&a.inicio.hora||'',a.nome||a.responsavel||a.condicoes&&a.condicoes.aplicador||a.carimbo&&a.carimbo.user||'Não registrado'])},
  {title:'Avaliações',text:'Preenchimento operacional no instante da exportação. Uma nota parcial não conclui a avaliação; finalizar o estudo preserva as lacunas registradas.',headers:['Avaliação','Data','Variáveis','Preenchimento','Valores completos','Observações'],rows:A(st.avaliacoes).map((a,i)=>{
@@ -86,8 +130,9 @@ function sections(c,d){const s=c.projection,st=c.study;
  ...A(c.bioensaio&&c.bioensaio.secoes).map(b=>({title:txt(b.title),text:txt(b.text),headers:A(b.headers),rows:A(b.rows)})),
  {title:'Estatística e investigação forense',text:'Resultados preservados na finalização ou disponíveis no momento da exportação. Alertas são sinais para revisão e não comprovam fraude. Não há cálculo novo nesta exportação.',headers:['Análise','Situação'],rows:A(c.analysis&&c.analysis.jobs).map(j=>{const r=(c.analysis.results||{})[j.jobKey];return [jobRotulo(st,j),!r?'Pendente':r.ok?'Calculado':r.erro||'Erro'];})},
  {title:'Dados individuais das parcelas',text:'Valores registrados antes de transformações estatísticas. O pacote para R inclui também avaliadores e subamostras separados.',headers:['Avaliação e variável','Tratamento','Rep.','Parcela','Valor','Estado'],rows:d.observacoes.map(r=>[avRotulo(st,r.avaliacao_id)+' · '+r.variavel,r.tratamento,r.repeticao,r.parcela,r.valor==null?r.valor_original:brNum(r.valor,4),{registrado:'Registrado',ausente:'Ausente',nao_numerico:'Não numérico'}[r.estado]||r.estado])}];
- for(const [title,value] of [['Protocolo registrado',st.protocolo],['Contexto ambiente e custos',c.context],['Resultados estatísticos completos',c.analysis],['Estatística do fechamento',st.estatisticaFinal],['Conferência dos registros',c.forensics],['Histórico e finalização',{audit:st.audit,auditLog:st.auditLog,finalizacao:st.finalizacao}]])sections.push({title,headers:['Campo','Registro'],rows:value?legivel(st,value):[],text:value?'':'Não registrado ou indisponível.'});
- sections.push({title:'Anexo completo dos registros do estudo',text:'Todos os campos exportáveis do estudo e do contexto vinculado estão discriminados abaixo. Identidades cegadas permanecem protegidas. Dados de outros estudos e credenciais não integram o relatório.',headers:['Campo','Registro'],rows:legivel(st,{study:st,context:c.context})});
+ if(c.analysis){const i=sections.findIndex(x=>x.title==='Dados individuais das parcelas');sections.splice(i<0?sections.length:i,0,...estatLegivel(st,c.analysis));}
+ for(const [title,value] of [['Protocolo registrado',st.protocolo],['Contexto ambiente e custos',c.context],['Estatística do fechamento',st.estatisticaFinal],['Conferência dos registros',c.forensics],['Histórico e finalização',{audit:st.audit,auditLog:st.auditLog,finalizacao:st.finalizacao}]])sections.push({title,headers:['Campo','Registro'],rows:value?legivel(st,value):[],text:value?'':'Não registrado ou indisponível.'});
+ sections.push({title:'Anexo completo dos registros do estudo',text:'Todos os campos exportáveis do estudo e do contexto vinculado estão discriminados abaixo. Identidades cegadas permanecem protegidas. Dados de outros estudos e credenciais não integram o relatório.',headers:['Campo','Registro'],rows:legivel(st,{study:semRepetidos(st),context:c.context})});
  return sections;
 }
 function csv(rows,headers){headers=headers||Object.keys(rows[0]||{});const cell=v=>'"'+txt(v).replace(/"/g,'""')+'"';return headers.map(cell).join(',')+'\r\n'+rows.map(r=>headers.map(k=>cell(r[k])).join(',')).join('\r\n')+'\r\n';}

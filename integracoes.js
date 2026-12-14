@@ -99,7 +99,7 @@ function _unNome(v,tipo){
       repeticoes:Math.max(1,parseInt(st.numRepeticoes,10)||1),avaliacoes:[],
       solo:q.solo||null,atualizadoEm:isoTimestamp(ultimaMudanca(st))};
     lista(st.tratamentos).forEach(function(t){if(!t)return;var ids=identidades(t,qid,st.id,ctx);
-      out.tratamentos.push({id:t.id,produto:ids.nome,identidades:ids.ids,dose:((typeof w.doseTextoDe==='function'?w.doseTextoDe(st,t.dose):t.dose)||''),metodo:metodo(st,qid,t),testemunha:t.testemunha===true||(!lista(st.tratamentos).some(function(x){return x&&x.testemunha;})&&st.testemunha===t.id)});
+      out.tratamentos.push({id:t.id,produto:ids.nome,identidades:ids.ids,dose:((typeof w.doseTextoDe==='function'?w.doseTextoDe(st,t.dose):t.dose)||''),metodo:((typeof w._tratSemAplicacao==='function'&&w._tratSemAplicacao(t))?'—':metodo(st,qid,t)),testemunha:t.testemunha===true||(!lista(st.tratamentos).some(function(x){return x&&x.testemunha;})&&st.testemunha===t.id)});
     });
     var test=out.tratamentos.find(function(t){return t.testemunha&&t.id===st.testemunha;})||out.tratamentos.find(function(t){return t.testemunha;});
     var reps=Math.max(1,parseInt(st.numRepeticoes,10)||1);
