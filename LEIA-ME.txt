@@ -1,3 +1,18 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 16: DOIS AVALIADORES, NAO DIMINUI E TRIAGEM DA GRADE EM ARQUIVO PROPRIO (495)     15/12/2026
+
+O QUE MUDOU
+- O que confere a leitura enquanto ela e lancada sai do app.js para modulos/avaliacao-conferencia.js (cerca de 440 linhas, em tres pedacos), sem mudar o corpo de nenhuma funcao: os dois avaliadores (leitura dupla, troca, consolidacao e concordancia), a legenda da escala, o "nao diminui", a triagem imediata da grade e a triagem forense completa durante o lancamento.
+- Os ouvintes de topo da triagem imediata (digitar na grade, trocar a data) e o que lembra os detalhes abertos ficaram no app.js, no mesmo lugar, para a ordem dos ouvintes nao mudar.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 4.9.5 (495).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/avaliacao-conferencia.js carrega sozinho, depois da janela ambiental e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; nenhum avaliador escolhido e nenhuma triagem agendada ao carregar; o ouvinte da triagem continua no app.js; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma das 7 variaveis da conferencia era tocada antes do lugar onde era declarada no app.js.
+- Testes dos dois avaliadores, do nao diminui e das triagens rodam contra o codigo juntado (modulos + app.js).
+- tests/test_avaliacao_queda_tela.js recortava a triagem imediata junto com os ouvintes que vinham logo depois dela; agora pega os ouvintes do app.js a parte. As verificacoes sao as mesmas.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 15: CHUVA DEPOIS DA APLICACAO E JANELA AMBIENTAL EM ARQUIVO PROPRIO (494)     15/12/2026
 
 O QUE MUDOU

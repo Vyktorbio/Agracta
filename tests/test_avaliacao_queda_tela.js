@@ -50,6 +50,10 @@ w.AvaliacaoCore = require('../vendor/avaliacao-core.js');
 ['_nP', '_avDerSuf', '_avNota', '_avCellHtml', '_avFichaHtml', 'renderAvGrid', '_avAutoRows', '_avAutoSteps', '_avStepVal', '_avAutoState', 'renderAvAutoBox',
  '_avRefAtual', '_avComoAvaliacao', '_avAcumula', '_avFmtNum', 'avAcumulaCol', '_avMarcarQuedas', 'avTriagemImediata',
  '_avGradeAberta', '_avDuplaAberta', 'avForenseCompletaAgendar', '_avFcResumo', 'avForenseCompletaPintar', 'avForenseCompletaStatus', '_ueNome', '_bioTempoRealPedir'].forEach((x) => w.eval(fn(x)));
+/* os ouvintes de topo da triagem imediata ficaram no app.js quando ela foi para modulos/ */
+function ouvinte(marca) { const i = source.indexOf(marca); assert(i >= 0, marca); return source.slice(i, source.indexOf('\n});\n', i) + 5); }
+w.eval(ouvinte("if(typeof document!=='undefined')document.addEventListener('input',function(ev){"));
+w.eval(ouvinte("if(typeof document!=='undefined')['input','change'].forEach(function(tipo){"));
 /* o motor, de mentira: a grade só PEDE e MOSTRA */
 let sig = 'sigA'; const pedidos = [];
 w._bioestatSignature = () => sig;
