@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 51: LOGIN, SENHA ANTES DE APAGAR E PAPEIS EM ARQUIVO PROPRIO (530)     15/12/2026
+
+O QUE MUDOU
+- O lado do app.js do login sai para modulos/login-acesso.js (cerca de 130 linhas), sem mudar o corpo de nenhuma funcao: o estado de quem esta logado, o portao de entrada (mostrar, esconder, avisos de erro), a janela que pede a senha antes de apagar e o que cada papel pode fazer.
+- Quem entra e quem sai continua no firebase-sync.js, como antes.
+- O marcador da quadra de laboratorio no mapa, que estava logo abaixo, continua no app.js e sai depois junto com as quadras.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.3.0 (530).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/login-acesso.js carrega sozinho, depois da mascara e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; comeca sem ninguem logado e sem exclusao esperando senha; nenhuma funcao declarada duas vezes.
+- As variaveis movidas (_authUser, _appStarted, _deletePwdCb) nao eram tocadas por nada carregado antes delas (sonda no codigo antigo); o firebase-sync.js, que as usa, carrega depois do app.js e so as usa dentro de funcoes.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 50: MASCARA DAS QUADRAS EM ARQUIVO PROPRIO (529)     15/12/2026
 
 O QUE MUDOU
