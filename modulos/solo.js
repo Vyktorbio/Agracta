@@ -10,7 +10,7 @@
  * Script clássico, carregado antes do app.js: tudo continua global, com o mesmo
  * nome. As funções usam coisas do app.js (data, _map, proxyFetch, save) só quando
  * são chamadas, nunca ao carregar. A única ligação na carga era SOLO_PROXY, que
- * copia NDVI_PROXY; ela ficou no app.js, logo depois de NDVI_PROXY.
+ * copia NDVI_PROXY; desde a versão 498 as duas moram em modulos/ndvi-gps.js.
  */
 
 /* ===================== SOLO — classe pedológica da quadra (Embrapa / SiBCS) =========
@@ -29,7 +29,7 @@
       sobrescreve. Quem abre uma trincheira sabe mais que o levantamento.
 
    Quadra de laboratório não tem polígono e é pulada, como o NDVI já faz. ===== */
-/* SOLO_PROXY (o mesmo proxy do NDVI) é declarado no app.js, logo depois de NDVI_PROXY. */
+/* SOLO_PROXY (o mesmo proxy do NDVI) é declarado em modulos/ndvi-gps.js, logo depois de NDVI_PROXY. */
 var SOLO_CACHE_KEY='agracta-solo-v1', SOLO_CACHE_TTL=30*24*3600*1000;  /* solo não muda */
 var SOLO_WMS='https://geoinfo.dados.embrapa.br/geoserver/ows';
 var _soloSeq=0, _soloEstado={};         /* qid -> 'buscando' | 'erro' | null */
