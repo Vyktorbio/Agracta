@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 32: ACHADOS DO ESTUDO E FOLHA FORENSE EM ARQUIVO PROPRIO (511)     15/12/2026
+
+O QUE MUDOU
+- Os achados do estudo saem do app.js para modulos/achados-estudo.js (cerca de 355 linhas), sem mudar o corpo de nenhuma funcao: o catalogo de culturas registradas do Agrofit (carregado sob demanda) e os achados de produto x cultura, o verificador de desenho no cartao do estudo, os achados de dominio e temporais, os valores fora do dominio da variavel, os achados de execucao de um registro, o registro da folha forense e a autoria BPL do estudo.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.1.1 (511).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/achados-estudo.js carrega sozinho, depois da janela do protocolo e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; o catalogo do Agrofit so carrega quando pedido; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma das 2 variaveis do catalogo do Agrofit era tocada antes do lugar onde era declarada no app.js.
+- Nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo deste arquivo na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 31: A JANELA DO PROTOCOLO NA TELA EM ARQUIVO PROPRIO (510)     15/12/2026
 
 O QUE MUDOU

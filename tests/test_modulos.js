@@ -443,4 +443,14 @@ for(const fn of ['janelaToggle','_janelaDoEstudo','_janelaIntervalo','_janelaEhP
 assert.equal(lidas29,0,'a janela do protocolo na tela não lê o aparelho ao carregar');
 assert.ok(jpctx._janelaAberta===false&&jpctx._janelaCtx===null,'a janela começa fechada e sem clima guardado');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo rodam sozinhos OK.');
+let lidas30=0;
+const acctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas30++;return null;},setItem:()=>{}}};
+acctx.window=acctx; vm.createContext(acctx);
+vm.runInContext(fs.readFileSync('modulos/achados-estudo.js','utf8'),acctx);
+for(const fn of ['_agrofitCultCarregar','agrofitAchadosCultura','protocoloVerificaHtml','_forenseAchadosEstudo','_forenseDominio','_forenseAchados','_forenseDe','_autorBPL'])
+  assert.equal(typeof acctx[fn],'function',fn+' existe em modulos/achados-estudo.js');
+assert.equal(lidas30,0,'os achados do estudo não leem o aparelho ao carregar');
+assert.ok(acctx._agrofitCult===null&&acctx._agrofitCultCarregando===false,'o catálogo de culturas do Agrofit só carrega quando pedido');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense rodam sozinhos OK.');
