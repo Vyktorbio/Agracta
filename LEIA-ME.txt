@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 49: CROQUI DO ENSAIO NO MAPA EM ARQUIVO PROPRIO (528)     15/12/2026
+
+O QUE MUDOU
+- O desenho do croqui no mapa sai do app.js para modulos/croqui-mapa.js (cerca de 255 linhas), sem mudar o corpo de nenhuma funcao: eixo e centro da quadra, a posicao salva do croqui, a grade das parcelas, a escala do texto, o desenho na camada, o liga e desliga e o botao no mapa.
+- As variaveis do croqui continuam no app.js, porque uma delas le o aparelho ao carregar (se o croqui estava ligado ou desligado).
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.2.8 (528).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/croqui-mapa.js carrega sozinho, depois do editor do croqui e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; a leitura do liga e desliga continua no app.js; nenhuma funcao declarada duas vezes.
+- O arquivo nao declara variaveis; nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dele na carga.
+- tests/test_croqui_campo.js segue conferindo o croqui no mapa, agora no arquivo novo.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 48: EDITOR DO CROQUI EM ARQUIVO PROPRIO (527)     15/12/2026
 
 O QUE MUDOU

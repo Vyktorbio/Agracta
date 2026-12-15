@@ -652,4 +652,15 @@ assert.equal(lidas46,0,'o editor do croqui não lê o aparelho ao carregar');
 assert.ok(!/\nfunction abrirCroquiEditor\(/.test(app),'o editor do croqui saiu do app.js');
 assert.ok(/\nfunction render\(\)\{/.test(app),'o render() continua no app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou e editor do croqui rodam sozinhos OK.');
+{ let lidas47=0;
+const cmactx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas47++;return null;},setItem:()=>{}}};
+cmactx.window=cmactx; vm.createContext(cmactx);
+vm.runInContext(fs.readFileSync('modulos/croqui-mapa.js','utf8'),cmactx);
+for(const fn of ['quadraEixo','quadraCentro','croquiPos','_croquiLivreLimpo','croquiGrade','_croquiMetrosPorPixel','_croquiFonte','croquiDesenhar','croquiEnsureLayer','renderCroquis','toggleCroquis','addCroquiControl'])
+  assert.equal(typeof cmactx[fn],'function',fn+' existe em modulos/croqui-mapa.js');
+assert.equal(lidas47,0,'o croqui no mapa não lê o aparelho ao carregar');
+assert.ok(/\nvar _croquiOn=\(function\(\)\{ try\{ return localStorage\.getItem\(CROQUI_ON_KEY\)/.test(app),'a leitura do liga e desliga do croqui continua no app.js');
+assert.ok(!/\nfunction croquiDesenhar\(/.test(app),'o desenho do croqui saiu do app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui e croqui no mapa rodam sozinhos OK.');
