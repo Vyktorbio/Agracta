@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 37: TELA DA APLICACAO (ESTADO, CLIMA, CONDICOES E CORRECAO) EM ARQUIVO PROPRIO (516)     15/12/2026
+
+O QUE MUDOU
+- A tela de aplicacao sai do app.js para modulos/aplicacao-condicoes.js (cerca de 420 linhas), sem mudar o corpo de nenhuma funcao: qual aplicacao ou avaliacao esta aberta e os rascunhos ainda nao salvos, a data padrao da proxima aplicacao, a caixa de clima de inicio e fim, as condicoes da aplicacao (vento, ceu, temperatura e a origem de cada valor), a correcao com motivo na trilha e a abertura da tela.
+- O auto-carimbo e o salvar a aplicacao continuam no app.js por enquanto (proximo passo).
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.1.6 (516).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/aplicacao-condicoes.js carrega sozinho, depois das avaliacoes programadas e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; nenhum registro aberto nem rascunho ao carregar; direcao do vento, datas e numeros com virgula iguais; nenhuma funcao declarada duas vezes.
+- As variaveis movidas (registro aberto, rascunhos, base da correcao, listas de vento, ceu e origem) nao eram tocadas por nada carregado antes delas (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo delas na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 36: AVALIACOES PROGRAMADAS PELO PROTOCOLO EM ARQUIVO PROPRIO (515)     15/12/2026
 
 O QUE MUDOU

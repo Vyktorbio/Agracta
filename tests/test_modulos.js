@@ -497,4 +497,18 @@ assert.equal(lidas34,0,'as avaliações programadas não leem o aparelho ao carr
 { const m=aprctx._parseMomentos('2h, 1d, 2d','dias');
   assert.ok(m.length===3&&m[0].unidade==='HAT'&&m[0].valor===2&&m[2].unidade==='DAT'&&m[2].dias===2,'horas e dias misturados continuam lidos igual'); }
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas rodam sozinhos OK.');
+{ let lidas35=0;
+const aplcctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas35++;return null;},setItem:()=>{}}};
+aplcctx.window=aplcctx; vm.createContext(aplcctx);
+vm.runInContext(fs.readFileSync('modulos/aplicacao-condicoes.js','utf8'),aplcctx);
+for(const fn of ['_nextAplData','_aplRenderClimaBox','aplMarcarClima','_aplCondInicial','_aplCondHtml','_aplCondLer','_aplDiff','corrigirAplicacao','openStudyEditAplicacao','_aplDataMudou'])
+  assert.equal(typeof aplcctx[fn],'function',fn+' existe em modulos/aplicacao-condicoes.js');
+assert.equal(lidas35,0,'a tela da aplicação não lê o aparelho ao carregar');
+assert.equal(aplcctx.editingAplId,null,'nenhuma aplicação aberta ao carregar');
+assert.equal(aplcctx.draftAp,null,'nenhum rascunho de aplicação ao carregar');
+assert.equal(aplcctx._aplGrausDir(0),'N'); assert.equal(aplcctx._aplGrausDir(200),'S'); assert.equal(aplcctx._aplGrausDir(-45),'NO');
+assert.equal(aplcctx._aplValorBR('2026-12-15'),'15/12/2026'); assert.equal(aplcctx._aplValorBR('2.5'),'2,5'); assert.equal(aplcctx._aplValorBR(''),'(vazio)');
+assert.equal(aplcctx._aplFonteClima({fonte:'estacao_x'}),'estacao'); assert.equal(aplcctx._aplFonteClima(null),'modelo');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação rodam sozinhos OK.');
