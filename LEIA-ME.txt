@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 23: FENOLOGIA NA TELA E IDENTIFICACAO DO ENSAIO EM ARQUIVO PROPRIO (502)     15/12/2026
+
+O QUE MUDOU
+- A ponte da fenologia sai do app.js para modulos/fenologia.js (cerca de 95 linhas), sem mudar o corpo de nenhuma funcao: a lista de estadios BBCH da quadra (laboratorio ou campo), de onde vem a escala, o aviso para as telas, o rotulo de um estadio gravado, e a cultura, a variedade e o plantio efetivos do ensaio.
+- As escalas em si continuam em vendor/bbch-core.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.0.2 (502).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/fenologia.js carrega sozinho, depois da quadra e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; nenhuma funcao declarada duas vezes.
+- O arquivo nao declara variaveis; nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dele na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 22: QUADRA (MEDIDAS, DETALHE E EDICAO) EM ARQUIVO PROPRIO (501)     15/12/2026
 
 O QUE MUDOU

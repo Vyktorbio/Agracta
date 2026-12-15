@@ -339,6 +339,17 @@ assert.equal(lidas20,0,'a quadra não lê o aparelho ao carregar');
 assert.equal(qdctx._qFinAberto,false,'o histórico de finalizados começa recolhido');
 assert.ok(Array.isArray(qdctx._ecRows)&&qdctx._ecRows.length===0,'nenhuma linha de cultura em edição ao carregar');
 assert.equal(qdctx._parseParcelaDim('5,5x4').largura,4,'a medida da parcela continua lida igual');
-assert.ok(/^function deleteQuadraFromEdit\(/m.test(app)&&/^function getBBCHList\(/m.test(app),'apagar a quadra e as escalas BBCH continuam no app.js');
+assert.ok(/^function deleteQuadraFromEdit\(/m.test(app),'apagar a quadra continua no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/fenologia.js')>arquivos.indexOf('modulos/quadra.js'),'a fenologia carrega depois da quadra');
+let lidas21=0;
+const fnctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas21++;return null;},setItem:()=>{}}};
+fnctx.window=fnctx; vm.createContext(fnctx);
+vm.runInContext(fs.readFileSync('modulos/fenologia.js','utf8'),fnctx);
+for(const fn of ['_nucleoBBCH','bbchListDaQuadra','getBBCHList','getBBCHOrigem','bbchAvisoHtml','getBBCHInfo','bbchRotulo','studyCultura','studyVariedade','_plantioISO','studyPlantio'])
+  assert.equal(typeof fnctx[fn],'function',fn+' existe em modulos/fenologia.js');
+assert.equal(lidas21,0,'a fenologia não lê o aparelho ao carregar');
+assert.ok(!/^function (getBBCHList|studyCultura)\(/m.test(app),'as escalas da tela e a identificação do ensaio não estão mais no app.js');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia rodam sozinhos OK.');
