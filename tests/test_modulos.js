@@ -774,4 +774,18 @@ assert.equal(m4.rotulo+'|'+m4.explicito,'4 HAT|true','4 horas depois da aplicaç
 assert.equal(macctx.avMomento({},7).rotulo,'7 DAA','sem momento declarado vale o DAA da data');
 assert.ok(!/\nfunction avMomento\(/.test(app),'o momento e o acompanhamento saíram do app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área, base do mapa, momento e acompanhamento da cultura rodam sozinhos OK.');
+{ let lidas56=0;
+const eabctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas56++;return null;},setItem:()=>{}}};
+eabctx.window=eabctx; vm.createContext(eabctx);
+vm.runInContext(fs.readFileSync('modulos/estudo-agenda-base.js','utf8'),eabctx);
+for(const fn of ['studyEvents','nextEvent','_agEvKey','_agDisp','_agEstaDispensado','_agAcharEstudo','_agTotalDispensados','_agSalvar','agDispensar','agRestaurar','agLimparHoje','agToggleDispensados','agLimparTudo','allUpcomingEvents','estudosAtivos','_refazTelasDoEstudo','quadraHasAlert'])
+  assert.equal(typeof eabctx[fn],'function',fn+' existe em modulos/estudo-agenda-base.js');
+assert.equal(lidas56,0,'os eventos do estudo e a agenda não leem o aparelho ao carregar');
+assert.equal(eabctx.agVerDispensados,false,'a agenda começa sem mostrar os dispensados');
+assert.equal(eabctx._agEvKey({type:'eval',id:'a7',idx:3}),'eval#a7','avaliação dispensada pelo id, não pela posição');
+assert.equal(eabctx._agEvKey({type:'app',idx:2}),'app:2','aplicação dispensada pelo número');
+assert.ok(!/\nfunction studyEvents\(/.test(app),'os eventos do estudo saíram do app.js');
+assert.ok(app.indexOf('/* ============ STUDY UTILS ============ */')>app.indexOf('function save(){'),'o marcador STUDY UTILS continua logo depois do save() no app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área, base do mapa, momento e acompanhamento da cultura, eventos do estudo e lembretes da agenda rodam sozinhos OK.');
