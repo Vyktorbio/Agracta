@@ -272,7 +272,7 @@ vm.runInContext(fs.readFileSync('modulos/exportar-estudo.js','utf8'),exctx);
 for(const fn of ['buildStudyModelo','copyStudyModelo','copyStudyDados','buildStudySinergista','downloadStudySinergista','showStudyWorkbookFormats','downloadStudyWorkbook','downloadStudyARM','studyExport','showStudyExportModal'])
   assert.equal(typeof exctx[fn],'function',fn+' existe em modulos/exportar-estudo.js');
 assert.equal(lidas15,0,'o exportar não lê o aparelho ao carregar');
-assert.ok(/^function showD\(/m.test(app),'o painel da quadra (showD) continua no app.js');
+assert.ok(/^function showD\(/m.test(fs.readFileSync('modulos/quadra.js','utf8')),'o painel da quadra (showD) mora em modulos/quadra.js, fora do exportar');
 
 assert.ok(arquivos.indexOf('modulos/agenda.js')>arquivos.indexOf('modulos/exportar-estudo.js'),'a agenda carrega depois do exportar');
 let lidas16=0;
@@ -326,6 +326,19 @@ assert.equal(lidas19,0,'o clima não lê o aparelho ao carregar');
 assert.equal(clctx.CLIMA_PROXY,'https://proxy.exemplo','o proxy do clima copia o do NDVI');
 assert.equal(clctx.CLIMA_STATION_RADIUS_KM,10,'raio da estação continua 10 km');
 assert.ok(clctx._climaTimer===null&&clctx._climaChipTimer===null&&clctx._climaChipUltimo===null,'nenhum relógio do clima ligado e nenhuma leitura ao carregar');
-assert.ok(/^function quadraAreaHa\(/m.test(app)&&/^function quadraCenter\(/m.test(app),'a área e o centro da quadra continuam no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/quadra.js')>arquivos.indexOf('modulos/clima.js'),'a quadra carrega depois do clima');
+let lidas20=0;
+const qdctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas20++;return null;},setItem:()=>{}}};
+qdctx.window=qdctx; vm.createContext(qdctx);
+vm.runInContext(fs.readFileSync('modulos/quadra.js','utf8'),qdctx);
+for(const fn of ['quadraAreaHa','quadraCenter','_parseParcelaDim','_parcelaDimTexto','quadraDims','showD','toggleEstudosFinalizados','renderStudyCard','closeDetail','getCulturas','ecReadRows','renderEcRows','ecAddRow','ecDelRow','openE','closeEdit','saveE','deleteStudy'])
+  assert.equal(typeof qdctx[fn],'function',fn+' existe em modulos/quadra.js');
+assert.equal(lidas20,0,'a quadra não lê o aparelho ao carregar');
+assert.equal(qdctx._qFinAberto,false,'o histórico de finalizados começa recolhido');
+assert.ok(Array.isArray(qdctx._ecRows)&&qdctx._ecRows.length===0,'nenhuma linha de cultura em edição ao carregar');
+assert.equal(qdctx._parseParcelaDim('5,5x4').largura,4,'a medida da parcela continua lida igual');
+assert.ok(/^function deleteQuadraFromEdit\(/m.test(app)&&/^function getBBCHList\(/m.test(app),'apagar a quadra e as escalas BBCH continuam no app.js');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra rodam sozinhos OK.');

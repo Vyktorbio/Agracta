@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 22: QUADRA (MEDIDAS, DETALHE E EDICAO) EM ARQUIVO PROPRIO (501)     15/12/2026
+
+O QUE MUDOU
+- O que e da quadra sai do app.js para modulos/quadra.js (cerca de 355 linhas), sem mudar o corpo de nenhuma funcao: a area e o centro calculados do poligono, as medidas reais e a medida da parcela, o painel de detalhe da quadra com os cartoes dos estudos e o historico dos finalizados, as culturas da quadra, o formulario de editar a quadra e apagar um estudo.
+- Apagar a quadra pelo formulario (deleteQuadraFromEdit) e as escalas BBCH continuam no app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.0.1 (501).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/quadra.js carrega sozinho, depois do clima e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; o historico de finalizados comeca recolhido; a medida da parcela e lida igual; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma das 3 variaveis da quadra era tocada antes do lugar onde era declarada no app.js.
+- Nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo deste arquivo na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 21: CLIMA EM ARQUIVO PROPRIO (500)     15/12/2026
 
 O QUE MUDOU
