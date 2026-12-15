@@ -38,6 +38,9 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import versao_app  # noqa: E402  (tools/versao_app.py, mesmo quando carregado de outra pasta)
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # API v2 (especificação: https://api.eppo.int/gd/v2/eppo_api_gd_v2.yml). A chave
 # vai só no cabeçalho X-Api-Key — nunca na URL.
@@ -268,11 +271,8 @@ def main(argv=None):
         print('Tabela EPPO sem mudança nos códigos: nada a gravar.')
         return 0
     destino.write_text(json.dumps(novo, ensure_ascii=False, indent=1) + '\n')
-    sw = ROOT / 'sw.js'
-    texto = sw.read_text()
-    novo_sw, n = re.subn(r"(var CACHE = 'agracta-app-v)(\d+)(';)", lambda m: m[1] + str(int(m[2]) + 1) + m[3], texto, count=1)
-    if n:
-        sw.write_text(novo_sw)
+    # O pacote novo leva a versão em todos os lugares, não só no CACHE do sw.js.
+    versao_app.subir(ROOT)
     print(f"Tabela EPPO: {len(novo['codigos'])} códigos conferidos, {len(novo['naoResolvidos'])} não resolvidos.")
     return 0
 

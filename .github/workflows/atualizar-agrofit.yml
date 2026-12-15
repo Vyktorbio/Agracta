@@ -27,4 +27,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
-        run: bash tools/abrir-revisao.sh automation/agrofit 'Atualizar catálogo Agrofit' docs/AGROFIT-PR.md 'Atualizar catálogo Agrofit a partir dos dados abertos do MAPA' data/agrofit.json data/agrofit-culturas.json sw.js
+        run: bash tools/abrir-revisao.sh automation/agrofit 'Atualizar catálogo Agrofit' docs/AGROFIT-PR.md 'Atualizar catálogo Agrofit a partir dos dados abertos do MAPA' data/agrofit.json data/agrofit-culturas.json sw.js runtime-status.js index.html pwa-update.js
