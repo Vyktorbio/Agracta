@@ -628,4 +628,17 @@ assert.equal(lidas44,0,'os ajudantes do cadastro não leem o aparelho ao carrega
 assert.equal(cajctx._seFeriadosTexto('2026-12-25',7,3,'Aplicação'),'','sem a agenda carregada não há aviso');
 assert.ok(/document\.addEventListener\('input',function\(e\)\{\s*var t=e\.target; if\(t && \/\^\(seDataInicio/.test(app),'o ouvinte que refaz o aviso de feriados continua no app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro rodam sozinhos OK.');
+{ let lidas45=0;
+const coectx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas45++;return null;},setItem:()=>{}}};
+coectx.window=coectx; vm.createContext(coectx);
+vm.runInContext(fs.readFileSync('modulos/croqui-onde-estou.js','utf8'),coectx);
+for(const fn of ['croquiEuAlvos','croquiEuLigado','croquiEuAlternar','croquiEuLigar','croquiEuDesligar','croquiEuErro','croquiEuPosicao','croquiEuPainel','croquiEuDesenhar','croquiEuHud'])
+  assert.equal(typeof coectx[fn],'function',fn+' existe em modulos/croqui-onde-estou.js');
+assert.equal(lidas45,0,'o Onde eu estou não lê o aparelho ao carregar');
+assert.equal(coectx._croquiEu,null,'começa desligado');
+assert.equal(coectx.croquiEuLigado(),false,'e diz que está desligado');
+assert.deepEqual(JSON.parse(JSON.stringify(coectx._CROQUI_EU_ORDEM)),{dentro:0,incerta:1,vao:2,fora:3},'a ordem das leituras não mudou');
+assert.ok(!/\nvar _croquiEu=/.test(app),'a variável do Onde eu estou saiu do app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou no croqui rodam sozinhos OK.');

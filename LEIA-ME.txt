@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 47: ONDE EU ESTOU NO CROQUI EM ARQUIVO PROPRIO (526)     15/12/2026
+
+O QUE MUDOU
+- O modo "Onde estou" do croqui sai do app.js para modulos/croqui-onde-estou.js (cerca de 190 linhas), sem mudar o corpo de nenhuma funcao: os croquis que valem para a busca, ligar e desligar o acompanhamento do GPS, o erro do GPS, achar a parcela debaixo dos pes (dentro, incerta, no vao ou fora), o painel e o desenho na tela.
+- E o primeiro pedaco do mapa a sair do app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.2.6 (526).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/croqui-onde-estou.js carrega sozinho, depois dos ajudantes do cadastro e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; comeca desligado; nenhuma funcao declarada duas vezes.
+- As tres variaveis movidas (_croquiEu, _CROQUI_EU_ORDEM, CROQUI_EU_AZUL) nao eram tocadas por nada carregado antes delas (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo delas na carga.
+- tests/test_croqui_campo.js segue conferindo o botao, o desligar do GPS e o realce, agora no arquivo novo.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 46: AJUDANTES DA TELA DO CADASTRO EM ARQUIVO PROPRIO (525)     15/12/2026
 
 O QUE MUDOU
