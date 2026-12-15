@@ -1,7 +1,7 @@
 /* Versão e diagnóstico local: não altera dados, login nem recarrega a página. */
 (function(w,d){
   'use strict';
-  var VERSION='513', KEY='agracta-runtime-session', LOG='agracta-runtime-errors';
+  var VERSION='514', KEY='agracta-runtime-session', LOG='agracta-runtime-errors';
   // O cache e os registros mantêm o identificador numérico do pacote.
   function formatVersion(v){return String(v).replace(/^(\d+)(\d)(\d)$/, '$1.$2.$3');}
   var displayVersion=formatVersion(VERSION);

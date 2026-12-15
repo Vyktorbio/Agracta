@@ -474,4 +474,16 @@ for(const fn of ['_croquiSolo','_croquiPayload','openCroqui','_openPranchaFrame'
 assert.equal(lidas32,0,'o croqui e a moldura das pranchas não leem o aparelho ao carregar');
 assert.ok(/^window\.addEventListener\('message',function\(ev\)\{/m.test(app),'o ouvinte de mensagens das pranchas continua no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit rodam sozinhos OK.');
+let lidas33=0;
+const tmctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas33++;return null;},setItem:()=>{}}};
+tmctx.window=tmctx; vm.createContext(tmctx);
+vm.runInContext(fs.readFileSync('modulos/tratamento-mistura.js','utf8'),tmctx);
+for(const fn of ['seTratCompNovo','seTratCompCancelar','seTratCompItemNovoSalvar','seTratCompConfirmar','seTratCompEditar','seTratCompRemover','seTratCompLote','seAlvoCatalogo','seEscadaAbrir','seTratItem','seTratDose','seTratLote','seTratUnidade','seTratDoseDigitada'])
+  assert.equal(typeof tmctx[fn],'function',fn+' existe em modulos/tratamento-mistura.js');
+assert.equal(lidas33,0,'a mistura e a unidade do tratamento não leem o aparelho ao carregar');
+assert.equal(tmctx._seTratDoseComUnidade('500','mg/ha'),'500 mg/ha','a dose recebe a unidade escolhida igual');
+assert.equal(tmctx._seCompNumero('1,5'),1.5,'o componente lê vírgula igual');
+assert.ok(/^var _seCompNovoIdx=null;/m.test(app)&&/^var workingStudy=null;/m.test(app),'o estudo em edição e o estado do compositor continuam declarados no app.js');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento rodam sozinhos OK.');
