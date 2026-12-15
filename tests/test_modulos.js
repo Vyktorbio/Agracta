@@ -203,4 +203,15 @@ for(const fn of ['studyEhBancada','bancadaPotes','openBancada','openStudyParcela
 assert.equal(lidas9,0,'o laboratório não lê o aparelho ao carregar');
 assert.equal(labctx._bancadaVer,null,'nenhum pote aberto ao carregar');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/backup-exportar.js')>arquivos.indexOf('modulos/laboratorio.js'),'os backups carregam depois do laboratório');
+let lidas10=0;
+const bkctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas10++;return null;},setItem:()=>{}}};
+bkctx.window=bkctx; vm.createContext(bkctx);
+vm.runInContext(fs.readFileSync('modulos/backup-exportar.js','utf8'),bkctx);
+for(const fn of ['safetySnap','safetyBackup','safetyApply','safetyRestoreAt','openBackups','openCloudHistory','cloudHistoryRestore','integridadeScan','openIntegridade','openArmazenamento','exportData','importData','_libSob','_loadSheetJS','_pedirSenhaBackup','_abrirBackupDoBanco'])
+  assert.equal(typeof bkctx[fn],'function',fn+' existe em modulos/backup-exportar.js');
+assert.equal(lidas10,0,'os backups não leem o aparelho ao carregar');
+assert.equal(bkctx._safetyView.length,0,'nenhum backup listado ao carregar');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório e backups rodam sozinhos OK.');
