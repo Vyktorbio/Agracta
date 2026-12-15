@@ -1,3 +1,15 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 57: MOMENTO DA AVALIACAO E ACOMPANHAMENTO DA CULTURA EM ARQUIVO PROPRIO (536)     15/12/2026
+
+O QUE MUDOU
+- O comeco do app.js sai para modulos/momento-acompanhamento.js (cerca de 215 linhas), sem mudar o corpo de nenhuma funcao: o momento da avaliacao (HAT/DAT declarado ou DAA pela data), somar dias, os dias depois do plantio e a fase pela tabela, e o acompanhamento da cultura (BBCH observado na quadra: ligar, registrar, remover, proxima visita, BBCH sugerido dos estudos e o bloco do painel da quadra).
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.3.6 (536).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/momento-acompanhamento.js carrega sozinho, depois da base do mapa e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; 4 HAT e 7 DAA continuam com o mesmo rotulo; nenhuma funcao declarada duas vezes.
+- A variavel movida (_acompForm) nao era tocada por nada carregado antes dela (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dela na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 56: BASE DO MAPA (SATELITE, GEORREFERENCIA, CONTROLES E GEOMETRIA) EM ARQUIVO PROPRIO (535)     15/12/2026
 
 O QUE MUDOU
