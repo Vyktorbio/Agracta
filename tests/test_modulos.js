@@ -272,4 +272,16 @@ for(const fn of ['buildStudyModelo','copyStudyModelo','copyStudyDados','buildStu
 assert.equal(lidas15,0,'o exportar não lê o aparelho ao carregar');
 assert.ok(/^function showD\(/m.test(app),'o painel da quadra (showD) continua no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação e exportar rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/agenda.js')>arquivos.indexOf('modulos/exportar-estudo.js'),'a agenda carrega depois do exportar');
+let lidas16=0;
+const agctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas16++;return null;},setItem:()=>{}}};
+agctx.window=agctx; vm.createContext(agctx);
+vm.runInContext(fs.readFileSync('modulos/agenda.js','utf8'),agctx);
+for(const fn of ['toggleAgenda','agSetModo','agCalItens','renderAgenda','agMes','agMesHoje','agDia','abrirAgendaNoDia','closeAgendaAndOpen','updateAgendaBadge'])
+  assert.equal(typeof agctx[fn],'function',fn+' existe em modulos/agenda.js');
+assert.equal(lidas16,0,'a agenda não lê o aparelho ao carregar');
+assert.equal(agctx.agModo,null,'nenhum modo de agenda escolhido ao carregar');
+assert.ok(/^var data=\{\},agO=false/m.test(app),'a variável da agenda aberta continua no app.js');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar e agenda rodam sozinhos OK.');

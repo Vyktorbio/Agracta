@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 18: AGENDA EM ARQUIVO PROPRIO (497)     15/12/2026
+
+O QUE MUDOU
+- A agenda sai do app.js para modulos/agenda.js (cerca de 375 linhas), sem mudar o corpo de nenhuma funcao: o botao que abre a tela Hoje e Agenda, o calendario do mes com as bolinhas, a lista em fila, o detalhe do dia, os atalhos do item para o estudo ou a avaliacao e o selo de urgentes no botao.
+- As contas da grade e dos atrasados continuam no AgendaCore; o painel Hoje continua em modulos/hoje-busca.js; a variavel que diz se a agenda esta aberta e o relogio que a redesenha a cada minuto continuam no app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 4.9.7 (497).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/agenda.js carrega sozinho, depois do exportar do estudo e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga (o modo guardado so e lido quando a agenda abre); nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): as 3 variaveis da agenda (modo, mes visto, dia escolhido) nao eram tocadas antes do lugar onde eram declaradas no app.js.
+- Testes da tela da agenda, do acompanhamento e das trilhas rodam contra o codigo juntado (modulos + app.js).
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 17: EXPORTAR O ESTUDO PARA PLANILHA EM ARQUIVO PROPRIO (496)     15/12/2026
 
 O QUE MUDOU
