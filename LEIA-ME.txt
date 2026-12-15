@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 21: CLIMA EM ARQUIVO PROPRIO (500)     15/12/2026
+
+O QUE MUDOU
+- O clima sai do app.js para modulos/clima.js (cerca de 430 linhas), sem mudar o corpo de nenhuma funcao: o proxy do clima (copia o do NDVI), as estacoes Ecowitt e qual vale para um ponto do mapa (raio de 10 km), o painel do clima com a fonte escolhida, o clima pelo centro do mapa, o chip do tempo sobre o mapa e o nascer e por do sol calculados no aparelho.
+- A area e o centro da quadra e o painel de detalhe da quadra continuam no app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.0.0 (500): e so o numero seguinte a 499 no jeito que o app mostra a versao, nao uma mudanca grande.
+
+VERIFICADO
+- tests/test_modulos.js: modulos/clima.js carrega sozinho, depois do NDVI e das notas e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; o proxy copia o do NDVI; nenhum relogio do clima ligado na carga; a area e o centro da quadra continuam no app.js; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma das 16 variaveis do clima era tocada antes do lugar onde era declarada no app.js.
+- Nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo deste arquivo na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 20: NOTAS DE CAMPO EM ARQUIVO PROPRIO (499)     15/12/2026
 
 O QUE MUDOU
