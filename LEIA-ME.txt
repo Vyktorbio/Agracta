@@ -1,3 +1,15 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 42: SORTEIO NA FICHA E ACOES RAPIDAS DO ESTUDO EM ARQUIVO PROPRIO (521)     15/12/2026
+
+O QUE MUDOU
+- O sorteio na ficha e as acoes rapidas do estudo saem do app.js para modulos/sorteio-acoes.js (cerca de 190 linhas), sem mudar o corpo de nenhuma funcao: ligar e desligar o sorteio, a janela do sorteio com a biblioteca de sorteios salvos e a volta ao automatico, os atalhos de nova aplicacao e nova avaliacao, remover aplicacao ou avaliacao e excluir o estudo.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.2.1 (521).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/sorteio-acoes.js carrega sozinho, depois da ficha do estudo e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; estudo finalizado continua sem chegar a pedir a senha de exclusao; nenhuma funcao declarada duas vezes.
+- A variavel movida (_rzCtx) nao era tocada por nada carregado antes dela (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dela na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 41: FICHA DO ESTUDO EM ARQUIVO PROPRIO (520)     15/12/2026
 
 O QUE MUDOU
