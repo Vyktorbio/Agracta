@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 35: MISTURA E UNIDADE DE CADA TRATAMENTO EM ARQUIVO PROPRIO (514)     15/12/2026
+
+O QUE MUDOU
+- Primeiro pedaco do cadastro do estudo: o compositor de mistura e a unidade por tratamento saem do app.js para modulos/tratamento-mistura.js (cerca de 290 linhas), sem mudar o corpo de nenhuma funcao: abrir, cancelar, trocar o item, cadastro rapido de item, confirmar, editar, remover e escolher o lote de um componente; o catalogo de alvos; a escada de doses; item, dose e lote do tratamento; a dose reescrita com a unidade escolhida.
+- O estudo em edicao (workingStudy) e os estados do compositor continuam declarados no app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.1.4 (514).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/tratamento-mistura.js carrega sozinho, depois do croqui e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; dose com unidade e virgula no componente iguais; os estados continuam no app.js; nenhuma funcao declarada duas vezes.
+- O arquivo nao declara variaveis; nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dele na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 34: CROQUI, MOLDURA DAS PRANCHAS E PROBIT EM ARQUIVO PROPRIO (513)     15/12/2026
 
 O QUE MUDOU
