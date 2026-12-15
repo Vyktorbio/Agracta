@@ -484,7 +484,8 @@ for(const fn of ['seTratCompNovo','seTratCompCancelar','seTratCompItemNovoSalvar
 assert.equal(lidas33,0,'a mistura e a unidade do tratamento não leem o aparelho ao carregar');
 assert.equal(tmctx._seTratDoseComUnidade('500','mg/ha'),'500 mg/ha','a dose recebe a unidade escolhida igual');
 assert.equal(tmctx._seCompNumero('1,5'),1.5,'o componente lê vírgula igual');
-assert.ok(/^var _seCompNovoIdx=null;/m.test(app)&&/^var workingStudy=null;/m.test(app),'o estudo em edição e o estado do compositor continuam declarados no app.js');
+{ const _ca=fs.readFileSync('modulos/cadastro-assistente.js','utf8');
+  assert.ok(/^var _seCompNovoIdx=null;/m.test(_ca)&&/^var workingStudy=null;/m.test(_ca),'o estudo em edição e o estado do compositor ficam declarados no assistente do cadastro (desde a 522)'); }
 
 let lidas34=0;
 const aprctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
@@ -576,4 +577,21 @@ assert.equal(sactx._rzCtx,null,'janela do sorteio fechada ao carregar');
   vm.runInContext("confirmDeleteStudy('Q1','S1')",sactx);
   assert.equal(pediu,0,'estudo finalizado não chega a pedir a senha de exclusão'); }
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas rodam sozinhos OK.');
+{ let lidas41=0;
+const caactx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas41++;return null;},setItem:()=>{}}};
+caactx.window=caactx; vm.createContext(caactx);
+vm.runInContext(fs.readFileSync('modulos/cadastro-assistente.js','utf8'),caactx);
+for(const fn of ['_seCompUnidadeNormalizar','_seCompUnidadeOptions','_seCompUnidadePadrao','_itemDoseUnidadeOptions','_seWizardNav','_seStudyGo','_seWizardActions','_ueNome','_seWizardSummary','openStudyEditV2','openNewStudy','_seTrocaContagem','_capFrascoL','_capFrascoLimiteL','_capFrascoUnidadeInicial','_capFrascoNumero','_capFrascoTexto','_seCapDica'])
+  assert.equal(typeof caactx[fn],'function',fn+' existe em modulos/cadastro-assistente.js');
+assert.equal(lidas41,0,'o assistente do cadastro não lê o aparelho ao carregar');
+assert.equal(caactx.workingStudy,null,'nenhum estudo em edição ao carregar');
+assert.equal(caactx.studyEditStep,1,'o assistente começa na primeira etapa');
+assert.equal(caactx.STUDY_EDIT_STEPS.join('|'),'Protocolo|Execução|Delineamento|Programação');
+assert.equal(caactx.CAP_FRASCO_LIMITE_L.drone,100);
+vm.runInContext(fs.readFileSync('modulos/estudo-modelo.js','utf8'),caactx);
+assert.equal(caactx._capFrascoL('500 mL','L'),0.5,'mL escrito no campo vale mais que o seletor');
+assert.equal(caactx._capFrascoL('500','mL'),0.5); assert.equal(caactx._capFrascoL('2','L'),2);
+assert.equal(caactx._capFrascoTexto(0.5),'500 mL'); assert.equal(caactx._capFrascoTexto(2.5),'2,5 L');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro rodam sozinhos OK.');
