@@ -1,3 +1,15 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 54: TELA DO LOCAL E LOCALIDADES EM ARQUIVO PROPRIO (533)     15/12/2026
+
+O QUE MUDOU
+- A tela do local sai do app.js para modulos/locais-tela.js (cerca de 350 linhas), sem mudar o corpo de nenhuma funcao: o chip do local no topo e o aviso de palpite, o menu de lugares, o diagnostico e a fusao de lugares duplicados, excluir local, as localidades, gerenciar locais, o novo local pela busca de endereco e renomear local.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.3.3 (533).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/locais-tela.js carrega sozinho, depois dos locais e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; o nome do lugar continua comparado sem acento; nenhuma funcao declarada duas vezes.
+- As duas variaveis movidas (_localAvisou, _locdChave) nao eram tocadas por nada carregado antes delas (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo delas na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 53: LOCAIS E TIPO DA QUADRA EM ARQUIVO PROPRIO (532)     15/12/2026
 
 O QUE MUDOU

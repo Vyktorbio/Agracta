@@ -721,4 +721,15 @@ assert.equal(lqdctx.isQuadraLab('q1'),true,'quadra de laboratório reconhecida')
 assert.equal(lqdctx.quadraTipo('q2'),'campo','e a sem tipo é de campo');
 assert.ok(!/\nvar LOCAIS_KEY=/.test(app),'os locais saíram do app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra rodam sozinhos OK.');
+{ let lidas52=0;
+const ltlctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas52++;return null;},setItem:()=>{}}};
+ltlctx.window=ltlctx; vm.createContext(ltlctx);
+vm.runInContext(fs.readFileSync('modulos/locais-tela.js','utf8'),ltlctx);
+for(const fn of ['buildLocalChip','toggleLocalMenu','openLocalMenu','closeLocalMenu','_locNorm','diagnosticarLugares','fundirLugaresDuplicados','excluirLocal','_localidadeDe','abrirLocalidade','salvarLocalidade','separarDaLocalidade','desfazerLocalidade','gerenciarLocais','abrirNovoLocal','geocodeGo','criarLocal','renomearLocal','salvarRenomearLocal'])
+  assert.equal(typeof ltlctx[fn],'function',fn+' existe em modulos/locais-tela.js');
+assert.equal(lidas52,0,'a tela do local não lê o aparelho ao carregar');
+assert.equal(ltlctx._locNorm('  São Paulo '),'sao paulo','o nome do lugar é comparado sem acento nem espaço sobrando');
+assert.ok(!/\nfunction buildLocalChip\(/.test(app),'a tela do local saiu do app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local rodam sozinhos OK.');
