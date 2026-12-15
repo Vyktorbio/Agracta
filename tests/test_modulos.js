@@ -214,4 +214,15 @@ for(const fn of ['safetySnap','safetyBackup','safetyApply','safetyRestoreAt','op
 assert.equal(lidas10,0,'os backups não leem o aparelho ao carregar');
 assert.equal(bkctx._safetyView.length,0,'nenhum backup listado ao carregar');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório e backups rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/registro-bpl.js')>arquivos.indexOf('modulos/backup-exportar.js'),'o registro BPL carrega depois dos backups');
+let lidas11=0;
+const rgctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas11++;return null;},setItem:()=>{}}};
+rgctx.window=rgctx; vm.createContext(rgctx);
+vm.runInContext(fs.readFileSync('modulos/registro-bpl.js','utf8'),rgctx);
+for(const fn of ['estudoFinalizado','finalizarEstudo','reabrirEstudo','protocoloVivoHtml','aprovarProtocolo','registrarDesvio','openRubrica','journalAval','journalGetAll','exportAvalJournal','openAvalRecovery','saveAvaliacao','assinarAvaliacao','closeEventEdit'])
+  assert.equal(typeof rgctx[fn],'function',fn+' existe em modulos/registro-bpl.js');
+assert.equal(lidas11,0,'o registro BPL não lê o aparelho ao carregar');
+assert.equal(rgctx._rubricaCb,null,'nenhuma assinatura aberta ao carregar');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups e registro BPL rodam sozinhos OK.');
