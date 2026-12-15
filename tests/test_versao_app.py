@@ -36,10 +36,17 @@ with tempfile.TemporaryDirectory() as tmp:
     depois = numeros(d)
     assert nova == list(antes.values())[0] + 1, nova
     assert set(depois.values()) == {nova}, depois
-    # O resto do sw.js e do index.html não muda: só o número.
+    # O resto dos arquivos não muda: só o número, nos lugares da versão.
+    # (Mascarar só esses lugares: o sw.js tem outros números, como as fontes
+    # "-500", que uma troca às cegas confundiria com a versão 500.)
+    def mascarar(nome, texto):
+        for arq, padrao in versao_app.LUGARES:
+            if arq == nome:
+                texto = re.sub(padrao, lambda m: m.group(1) + 'N' + m.group(3), texto)
+        return texto
     for nome in versao_app.ARQUIVOS:
-        a = (RAIZ / nome).read_text().replace(str(nova - 1), 'N')
-        b = (d / nome).read_text().replace(str(nova), 'N')
+        a = mascarar(nome, (RAIZ / nome).read_text())
+        b = mascarar(nome, (d / nome).read_text())
         assert a == b, nome + ' mudou além do número da versão'
 
     # Versões que já não concordam: recusa e não grava nada.

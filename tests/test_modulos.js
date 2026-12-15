@@ -301,4 +301,17 @@ assert.equal(ngctx._navWatch,null,'nenhuma navegação ligada ao carregar');
 assert.ok(/^var CLIMA_PROXY=NDVI_PROXY;/m.test(app),'o proxy do clima continua no app.js, copiando o do NDVI');
 assert.ok(/^function deleteQuadraFromEdit\(/m.test(app),'apagar a quadra na edição continua no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/notas-campo.js')>arquivos.indexOf('modulos/ndvi-gps.js'),'as notas de campo carregam depois do NDVI e do GPS');
+let lidas18=0;
+const ncctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas18++;return null;},setItem:()=>{}}};
+ncctx.window=ncctx; vm.createContext(ncctx);
+vm.runInContext(fs.readFileSync('modulos/notas-campo.js','utf8'),ncctx);
+for(const fn of ['loadNotas','saveNotas','ensureNotas','_fotoNotaGuardar','baixarFotoNota','toggleScoutingMode','onMapClickScouting','scoutingUseGPS','findQuadraContaining','openNoteModal','closeNoteModal','handleNotePhoto','resizeImage','saveNoteForm','renderNotas','getNotePopupHtml','editarNota','_salvarNotaEditada','irParaNota','toggleNoteResolved','deleteNote'])
+  assert.equal(typeof ncctx[fn],'function',fn+' existe em modulos/notas-campo.js');
+assert.equal(lidas18,0,'as notas de campo não leem o aparelho ao carregar');
+assert.equal(ncctx.NOTAS_CAMPO,null,'a lista de notas só é lida quando alguém pede');
+assert.equal(ncctx.scoutingModeActive,false,'o modo observação começa desligado');
+assert.ok(/^function toggleToolDock\(/m.test(app)&&/^try\{ toggleToolDock\(false\); \}catch\(e\)\{\}/m.test(app),'a gaveta de ferramentas e o seu estado inicial continuam no app.js');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo rodam sozinhos OK.');
