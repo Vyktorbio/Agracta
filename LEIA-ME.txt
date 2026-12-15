@@ -1,3 +1,15 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 30: PROTOCOLO INTELIGENTE (PLANILHA VIRA ESTUDO) EM ARQUIVO PROPRIO (509)     15/12/2026
+
+O QUE MUDOU
+- A leitura do protocolo sai do app.js para modulos/protocolo-importar.js (cerca de 265 linhas), sem mudar o corpo de nenhuma funcao: modelo.xls ou texto colado do Excel e do Sheets (aspas com TAB e quebra de linha), numeros, datas, o calendario a partir da data e do intervalo, os titulos das variaveis, o clima, a mescla com avaliacoes e clima ja existentes e aplicar o protocolo no estudo aberto.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.0.9 (509).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/protocolo-importar.js carrega sozinho, depois da jornada do estudo e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; texto colado respeita aspas com TAB; o calendario soma dias igual; nenhuma funcao declarada duas vezes.
+- O arquivo nao declara variaveis; nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dele na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 29: JORNADA DO PAINEL DO ESTUDO E PENDENCIAS EM ARQUIVO PROPRIO (508)     15/12/2026
 
 O QUE MUDOU
