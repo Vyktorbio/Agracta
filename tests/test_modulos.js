@@ -67,7 +67,8 @@ assert.deepEqual(Object.keys(d.DD),[],'nenhum dado operacional no pacote públic
 
 /* Solo e nutrição carregam sozinhos: as funções só usam o app.js quando são
    chamadas. Se alguma linha passar a depender do app.js na carga (como
-   SOLO_PROXY=NDVI_PROXY, que por isso ficou no app.js), quebra aqui. */
+   SOLO_PROXY=NDVI_PROXY, que por isso mora junto do NDVI_PROXY, hoje em
+   modulos/ndvi-gps.js), quebra aqui. */
 assert.ok(arquivos.indexOf('modulos/solo.js')>=0,'solo e nutrição estão no index.html');
 const guardado={};
 const sctx={Object,Array,Math,JSON,Date,String,Number,RegExp,parseFloat,isNaN,
@@ -77,9 +78,10 @@ vm.runInContext(fs.readFileSync('modulos/solo.js','utf8'),sctx);
 for(const fn of ['consultarSolo','soloBlocoHtml','soloAnaliseHtml','soloCalagem','soloRecomendar','soloCarregarMapa','toggleSoloLayer'])
   assert.equal(typeof sctx[fn],'function',fn+' existe em modulos/solo.js');
 assert.equal(sctx._soloRecorte,false,'o recorte pelas quadras começa desligado');
-assert.ok(!/^var SOLO_PROXY\s*=/m.test(fs.readFileSync('modulos/solo.js','utf8')),'SOLO_PROXY fica no app.js, depois de NDVI_PROXY');
+assert.ok(!/^var SOLO_PROXY\s*=/m.test(fs.readFileSync('modulos/solo.js','utf8')),'SOLO_PROXY fica junto do NDVI_PROXY, fora do solo.js');
 const app=fs.readFileSync('app.js','utf8');
-assert.ok(app.indexOf('var SOLO_PROXY=NDVI_PROXY;')>app.indexOf('var NDVI_PROXY='),'SOLO_PROXY vem depois de NDVI_PROXY');
+const ndviGps=fs.readFileSync('modulos/ndvi-gps.js','utf8');
+assert.ok(ndviGps.indexOf('var NDVI_PROXY=')>=0&&ndviGps.indexOf('var SOLO_PROXY=NDVI_PROXY;')>ndviGps.indexOf('var NDVI_PROXY='),'SOLO_PROXY vem depois de NDVI_PROXY, em modulos/ndvi-gps.js');
 
 /* Nuvem e mescla carregam sozinhas e antes do firebase-sync.js, que as chama.
    Na carga só leem o localStorage: a edição pendente e as lápides de quadra/local. */
@@ -284,4 +286,19 @@ assert.equal(lidas16,0,'a agenda não lê o aparelho ao carregar');
 assert.equal(agctx.agModo,null,'nenhum modo de agenda escolhido ao carregar');
 assert.ok(/^var data=\{\},agO=false/m.test(app),'a variável da agenda aberta continua no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar e agenda rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/ndvi-gps.js')>arquivos.indexOf('modulos/agenda.js'),'o NDVI e o GPS carregam depois da agenda');
+let lidas17=0;
+const ngctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  location:{hostname:'agracta.com.br'},
+  localStorage:{getItem:()=>{lidas17++;return null;},setItem:()=>{}}};
+ngctx.window=ngctx; vm.createContext(ngctx);
+vm.runInContext(fs.readFileSync('modulos/ndvi-gps.js','utf8'),ngctx);
+for(const fn of ['proxyFetch','ndviToggleZonas','computeQuadraMeans','renderNdviRank','ndviBBox','ndviToggleProbe','onProbeClick','gpsBest','autoLocateOnOpen','locateMe','navStartQuadra','navStart','navStop','ndviSetOpacity','ndviLoadImage','ndviSerie','showSerieModal','serieSvg'])
+  assert.equal(typeof ngctx[fn],'function',fn+' existe em modulos/ndvi-gps.js');
+assert.equal(lidas17,0,'o NDVI e o GPS não leem o aparelho ao carregar');
+assert.ok(/^https:\/\//.test(ngctx.NDVI_PROXY)&&ngctx.SOLO_PROXY===ngctx.NDVI_PROXY,'fora do localhost o proxy é o da nuvem, e o do solo é o mesmo');
+assert.equal(ngctx._navWatch,null,'nenhuma navegação ligada ao carregar');
+assert.ok(/^var CLIMA_PROXY=NDVI_PROXY;/m.test(app),'o proxy do clima continua no app.js, copiando o do NDVI');
+assert.ok(/^function deleteQuadraFromEdit\(/m.test(app),'apagar a quadra na edição continua no app.js');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS rodam sozinhos OK.');

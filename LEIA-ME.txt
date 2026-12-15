@@ -1,3 +1,18 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 19: NDVI, GPS E NAVEGACAO ATE A QUADRA EM ARQUIVO PROPRIO (498)     15/12/2026
+
+O QUE MUDOU
+- O NDVI, o GPS e a navegacao saem do app.js para modulos/ndvi-gps.js (cerca de 430 linhas, em dois pedacos), sem mudar o corpo de nenhuma funcao: o endereco do proxy (NDVI_PROXY e SOLO_PROXY), o pedido com o login (proxyFetch), a camada de NDVI/NDRE/GNDVI no mapa com medias e ranking por quadra, a sonda de um ponto, a serie historica da quadra, o GPS de precisao, a localizacao ao abrir e a navegacao com bussola ate a quadra.
+- Apagar a quadra na edicao (deleteQuadraFromEdit), o clima (CLIMA_PROXY copia NDVI_PROXY) e a area e o centro da quadra continuam no app.js.
+- modulos/solo.js: so os dois comentarios que diziam onde mora o SOLO_PROXY.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 4.9.8 (498).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/ndvi-gps.js carrega sozinho, depois da agenda e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; escolhe o proxy da nuvem fora do localhost; o CLIMA_PROXY e o apagar quadra continuam no app.js; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma das 26 variaveis do NDVI, do GPS e da navegacao era tocada antes do lugar onde era declarada no app.js.
+- A unica linha de topo do app.js que usa algo deste arquivo na carga e CLIMA_PROXY=NDVI_PROXY, que roda depois deste arquivo carregar.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 18: AGENDA EM ARQUIVO PROPRIO (497)     15/12/2026
 
 O QUE MUDOU
