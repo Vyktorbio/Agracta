@@ -549,4 +549,18 @@ assert.equal(ppctx._impNorm(' Código do Ensaio: '),'codigo do ensaio','rótulo 
 assert.equal(ppctx._impDateISO('15/12/2026'),'2026-12-15');
 assert.equal(ppctx._impFindVal([['Cultura:','Soja']],['cultura']),'Soja','valor ao lado do rótulo');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha rodam sozinhos OK.');
+{ let lidas39=0;
+const fectx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas39++;return null;},setItem:()=>{}}};
+fectx.window=fectx; vm.createContext(fectx);
+vm.runInContext(fs.readFileSync('modulos/ficha-estudo.js','utf8'),fectx);
+for(const fn of ['openStudyDetail','backToQuadra','closeStudyDetail'])
+  assert.equal(typeof fectx[fn],'function',fn+' existe em modulos/ficha-estudo.js');
+assert.equal(lidas39,0,'a ficha do estudo não lê o aparelho ao carregar');
+assert.equal(fectx._origemEstudos,null,'nenhuma lista de origem ao carregar');
+{ let aberta=null; const cls={remove:()=>{}};
+  fectx.document={getElementById:()=>({classList:cls})}; fectx.abrirEstudosCampo=t=>{aberta=t;}; fectx.curSid='S1';
+  fectx._origemEstudos={tela:'lista'}; vm.runInContext('closeStudyDetail(true)',fectx);
+  assert.equal(aberta,'lista','fechar a ficha volta à lista de onde veio'); assert.equal(fectx._origemEstudos,null); }
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo rodam sozinhos OK.');
