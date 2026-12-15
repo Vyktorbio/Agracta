@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 15: CHUVA DEPOIS DA APLICACAO E JANELA AMBIENTAL EM ARQUIVO PROPRIO (494)     15/12/2026
+
+O QUE MUDOU
+- A chuva depois da aplicacao (consulta a estacao, resumo, ressalvas e registro manual) e a janela ambiental gravada na avaliacao saem do app.js para modulos/janela-ambiental.js (cerca de 290 linhas), sem mudar o corpo de nenhuma funcao.
+- _msgRede, que traduz o erro de rede e e usado no app inteiro, continua no app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 4.9.4 (494).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/janela-ambiental.js carrega sozinho, depois do painel Hoje e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; nenhuma consulta pendente ao carregar; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma das 5 variaveis da chuva e da janela era tocada antes do lugar onde era declarada no app.js.
+- Testes da chuva depois da aplicacao e da janela ambiental rodam contra o codigo juntado (modulos + app.js).
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 14: PAINEL HOJE, ATALHO DE REGISTRO E BUSCA EM ARQUIVO PROPRIO (493)     15/12/2026
 
 O QUE MUDOU
