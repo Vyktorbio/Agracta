@@ -6,10 +6,12 @@ a atualização do catálogo só chega ao aplicativo após revisão e publicaç�
 """
 import json
 import pathlib
-import re
 import subprocess
 import sys
 import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import versao_app  # noqa: E402  (tools/versao_app.py, mesmo quando carregado de outra pasta)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -29,14 +31,11 @@ def atualizar():
             return {k: v for k, v in x.items() if k != 'gerado'}
         if all(conteudo(a) == conteudo(n) for a, n in zip(antigos, novos)):
             print('O conteúdo do catálogo permanece igual.'); return
-        sw = ROOT / 'sw.js'
-        texto = sw.read_text()
-        novo_sw, count = re.subn(r"(var CACHE = 'agracta-app-v)(\d+)(';)", lambda m: m[1] + str(int(m[2]) + 1) + m[3], texto, count=1)
-        if count != 1:
-            raise ValueError('Não foi possível atualizar a versão do cache.')
         for name in names:
             (ROOT / 'data' / name).write_bytes((pathlib.Path(tmp) / name).read_bytes())
-        sw.write_text(novo_sw)
+        # O pacote novo leva a versão em todos os lugares (sw.js, runtime-status.js,
+        # index.html, pwa-update.js): só o CACHE do sw.js fazia a conferência recusar.
+        versao_app.subir(ROOT)
         print('Catálogo e cache preparados para revisão.')
 
 

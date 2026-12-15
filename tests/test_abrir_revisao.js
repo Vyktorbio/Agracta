@@ -29,8 +29,8 @@ const SCRIPT = path.join(RAIZ, 'tools/abrir-revisao.sh');
 
 /* ---- os dois workflows usam o passo único ---- */
 for (const [arq, branch, arquivos] of [
-  ['.github/workflows/atualizar-agrofit.yml', 'automation/agrofit', 'data/agrofit.json data/agrofit-culturas.json sw.js'],
-  ['.github/workflows/atualizar-eppo.yml', 'automation/eppo', 'data/eppo.json sw.js'],
+  ['.github/workflows/atualizar-agrofit.yml', 'automation/agrofit', 'data/agrofit.json data/agrofit-culturas.json sw.js runtime-status.js index.html pwa-update.js'],
+  ['.github/workflows/atualizar-eppo.yml', 'automation/eppo', 'data/eppo.json sw.js runtime-status.js index.html pwa-update.js'],
 ]) {
   const wf = fs.readFileSync(arq, 'utf8');
   ok(wf.includes('bash tools/abrir-revisao.sh ' + branch + ' ') && wf.trimEnd().endsWith(arquivos),

@@ -32,4 +32,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
-        run: bash tools/abrir-revisao.sh automation/eppo 'Atualizar tabela EPPO' docs/EPPO-PR.md 'Atualizar tabela EPPO a partir do EPPO Global Database' data/eppo.json sw.js
+        run: bash tools/abrir-revisao.sh automation/eppo 'Atualizar tabela EPPO' docs/EPPO-PR.md 'Atualizar tabela EPPO a partir do EPPO Global Database' data/eppo.json sw.js runtime-status.js index.html pwa-update.js
