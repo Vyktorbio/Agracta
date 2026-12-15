@@ -1,3 +1,15 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 44: TELA DO CADASTRO DO ESTUDO EM ARQUIVO PROPRIO (523)     15/12/2026
+
+O QUE MUDOU
+- A tela do cadastro do estudo sai do app.js para modulos/cadastro-tela.js (cerca de 500 linhas), sem mudar o corpo da funcao: renderStudyEditModal desenha a etapa do assistente em que a pessoa esta, com tratamentos e misturas, metodo, desenho das parcelas, janela do protocolo, avaliacoes programadas e os avisos de cada campo.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.2.3 (523).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/cadastro-tela.js carrega sozinho, depois do assistente do cadastro e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; a funcao nao esta mais no app.js; nenhuma funcao declarada duas vezes.
+- O arquivo nao declara variaveis; nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dele na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 43: CADASTRO DO ESTUDO, ESTADO, ASSISTENTE E CAPACIDADE DO FRASCO EM ARQUIVO PROPRIO (522)     15/12/2026
 
 O QUE MUDOU

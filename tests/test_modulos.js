@@ -594,4 +594,13 @@ assert.equal(caactx._capFrascoL('500 mL','L'),0.5,'mL escrito no campo vale mais
 assert.equal(caactx._capFrascoL('500','mL'),0.5); assert.equal(caactx._capFrascoL('2','L'),2);
 assert.equal(caactx._capFrascoTexto(0.5),'500 mL'); assert.equal(caactx._capFrascoTexto(2.5),'2,5 L');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro rodam sozinhos OK.');
+{ let lidas42=0;
+const ctctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas42++;return null;},setItem:()=>{}}};
+ctctx.window=ctctx; vm.createContext(ctctx);
+vm.runInContext(fs.readFileSync('modulos/cadastro-tela.js','utf8'),ctctx);
+assert.equal(typeof ctctx.renderStudyEditModal,'function','renderStudyEditModal existe em modulos/cadastro-tela.js');
+assert.equal(lidas42,0,'a tela do cadastro não lê o aparelho ao carregar');
+assert.ok(!/^function renderStudyEditModal\(/m.test(app),'a tela do cadastro saiu do app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro rodam sozinhos OK.');
