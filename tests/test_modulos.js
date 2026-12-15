@@ -760,4 +760,18 @@ assert.equal(JSON.stringify(mbsctx.polyCentroid([[0,0],[0,2],[2,2],[2,0]])),'[1,
 assert.equal(mbsctx.grMeters(0).mlat,110540,'metros por grau de latitude');
 assert.ok(!/\nvar QGEO_KEY=/.test(app),'a base do mapa saiu do app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área, base do mapa rodam sozinhos OK.');
+{ let lidas55=0;
+const macctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas55++;return null;},setItem:()=>{}}};
+macctx.window=macctx; vm.createContext(macctx);
+vm.runInContext(fs.readFileSync('modulos/momento-acompanhamento.js','utf8'),macctx);
+for(const fn of ['avMomento','_fmtMom','addDays','cDAP','gS','gC','_acompCore','_plantioIsoQ','estadioQuadra','acompDaQuadra','acompAtivo','acompProximaVisita','_acompSet','acompLigar','acompAbrirRegistro','acompCancelar','acompSalvar','acompRemover','_acompFonteTexto','_acompDesvioTexto','_bbchDaLista','bbchSugeridoQuadra','_bbchSugAtualiza','_acompDataMudou','acompHtml'])
+  assert.equal(typeof macctx[fn],'function',fn+' existe em modulos/momento-acompanhamento.js');
+assert.equal(lidas55,0,'o momento e o acompanhamento não leem o aparelho ao carregar');
+assert.equal(macctx._acompForm,null,'nenhum registro de acompanhamento aberto ao carregar');
+const m4=macctx.avMomento({momento:{valor:'4',unidade:'HAT'}},0);
+assert.equal(m4.rotulo+'|'+m4.explicito,'4 HAT|true','4 horas depois da aplicação');
+assert.equal(macctx.avMomento({},7).rotulo,'7 DAA','sem momento declarado vale o DAA da data');
+assert.ok(!/\nfunction avMomento\(/.test(app),'o momento e o acompanhamento saíram do app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área, base do mapa, momento e acompanhamento da cultura rodam sozinhos OK.');
