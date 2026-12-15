@@ -812,4 +812,18 @@ assert.equal(lidas58,0,'o desenho do mapa não lê o aparelho ao carregar');
 assert.equal(mdsctx.renderLeg(),undefined,'a legenda continua vazia');
 assert.ok(!/\nfunction render\(\)\{/.test(app),'o desenho do mapa saiu do app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área, base do mapa, momento e acompanhamento da cultura, eventos do estudo e lembretes da agenda, menu e instalação do app, desenho do mapa rodam sozinhos OK.');
+{ let lidas59=0;
+const jcrctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  navigator:{onLine:true},
+  localStorage:{getItem:()=>{lidas59++;return null;},setItem:()=>{}}};
+jcrctx.window=jcrctx; vm.createContext(jcrctx);
+vm.runInContext(fs.readFileSync('modulos/janela-cartao-rede.js','utf8'),jcrctx);
+for(const fn of ['janelaBlocoHtml','janelaBuscar','_msgRede'])
+  assert.equal(typeof jcrctx[fn],'function',fn+' existe em modulos/janela-cartao-rede.js');
+assert.equal(lidas59,0,'a janela do cartão e a frase de rede não leem o aparelho ao carregar');
+assert.ok(/^Servidor sem resposta/.test(jcrctx._msgRede(new Error('Failed to fetch'))),'Failed to fetch vira uma frase em português');
+assert.equal(jcrctx._msgRede(new Error('outro erro')),'outro erro','os outros erros passam como estão');
+assert.ok(/\nwindow\._msgRede=_msgRede;/.test(app),'o app.js continua publicando _msgRede na janela');
+assert.ok(!/\nfunction janelaBlocoHtml\(/.test(app),'o bloco da janela saiu do app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área, base do mapa, momento e acompanhamento da cultura, eventos do estudo e lembretes da agenda, menu e instalação do app, desenho do mapa, janela no cartão e frase de erro de rede rodam sozinhos OK.');

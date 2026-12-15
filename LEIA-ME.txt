@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 61: JANELA NO CARTAO DA AVALIACAO E FRASE DE ERRO DE REDE EM ARQUIVO PROPRIO (540)     15/12/2026
+
+O QUE MUDOU
+- O bloco da janela ambiental no cartao da avaliacao (janelaBlocoHtml, janelaBuscar) e a frase que traduz "Failed to fetch" (_msgRede) saem do app.js para modulos/janela-cartao-rede.js (cerca de 75 linhas), sem mudar o corpo de nenhuma funcao.
+- A linha window._msgRede=_msgRede continua no app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.4.0 (540).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/janela-cartao-rede.js carrega sozinho, depois do desenho do mapa e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; "Failed to fetch" continua virando frase em portugues e os outros erros passam como estao; nenhuma funcao declarada duas vezes.
+- Nenhuma variavel mudou de arquivo; nenhuma linha de topo dos outros modulos ou do firebase-sync.js usa algo do modulo na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 60: DESENHO DO MAPA EM ARQUIVO PROPRIO (539)     15/12/2026
 
 O QUE MUDOU
