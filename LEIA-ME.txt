@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 24: MODELO DO ESTUDO EM ARQUIVO PROPRIO (503)     15/12/2026
+
+O QUE MUDOU
+- A forma do estudo sai do app.js para modulos/estudo-modelo.js (cerca de 315 linhas), sem mudar o corpo de nenhuma funcao: a estrutura comentada, os tipos de avaliacao, criar um estudo novo e um tratamento, juntar avaliacoes repetidas, ler numero com virgula e normalizar um estudo lido (normalizeStudy).
+- Carimbar a hora da avaliacao, a identidade de quem assina e a trilha de auditoria continuam no app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.0.3 (503).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/estudo-modelo.js carrega sozinho, depois da fenologia e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; numero com virgula lido igual; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): a lista de tipos de avaliacao nao era tocada antes do lugar onde era declarada no app.js.
+- Nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo deste arquivo na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 23: FENOLOGIA NA TELA E IDENTIFICACAO DO ENSAIO EM ARQUIVO PROPRIO (502)     15/12/2026
 
 O QUE MUDOU
