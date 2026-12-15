@@ -1,3 +1,15 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 55: MEDIR AREA E DISTANCIA EM ARQUIVO PROPRIO (534)     15/12/2026
+
+O QUE MUDOU
+- A medicao de area no mapa sai do app.js para modulos/medir-area.js (cerca de 270 linhas), sem mudar o corpo de nenhuma funcao: o painel, o desenho manual com clique e toque, os pegadores arrastaveis, o contorno andando com o GPS, desfazer e limpar, o calculo de area, perimetro e distancia, e os formatos de hectare, metro quadrado e distancia.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.3.4 (534).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/medir-area.js carrega sozinho, depois da tela do local e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; comeca fechada; hectare e quilometro continuam em portugues; nenhuma funcao declarada duas vezes.
+- A variavel movida (_measure) nao era tocada por nada carregado antes dela (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dela na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 54: TELA DO LOCAL E LOCALIDADES EM ARQUIVO PROPRIO (533)     15/12/2026
 
 O QUE MUDOU

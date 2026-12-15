@@ -732,4 +732,17 @@ assert.equal(lidas52,0,'a tela do local não lê o aparelho ao carregar');
 assert.equal(ltlctx._locNorm('  São Paulo '),'sao paulo','o nome do lugar é comparado sem acento nem espaço sobrando');
 assert.ok(!/\nfunction buildLocalChip\(/.test(app),'a tela do local saiu do app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local rodam sozinhos OK.');
+{ let lidas53=0;
+const mdactx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas53++;return null;},setItem:()=>{}}};
+mdactx.window=mdactx; vm.createContext(mdactx);
+vm.runInContext(fs.readFileSync('modulos/medir-area.js','utf8'),mdactx);
+for(const fn of ['measureCss','toggleMeasure','openMeasure','closeMeasure','measureRenderPanel','measureSetMode','measureOnClick','measureGpsToggle','measureStopGps','measureUndo','measureClear','measureDraw','measureDistance','measureStats','fmtHa','fmtM2','fmtDist'])
+  assert.equal(typeof mdactx[fn],'function',fn+' existe em modulos/medir-area.js');
+assert.equal(lidas53,0,'a medição não lê o aparelho ao carregar');
+assert.equal(mdactx._measure.open,false,'a medição começa fechada');
+assert.equal(mdactx.fmtHa(25000),'2,5 ha','hectare em português');
+assert.equal(mdactx.fmtDist(1500),'1,5 km','distância em quilômetro');
+assert.ok(!/\nvar _measure=/.test(app),'a medição saiu do app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área rodam sozinhos OK.');
