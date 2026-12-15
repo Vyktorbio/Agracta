@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 58: EVENTOS DO ESTUDO E LEMBRETES DA AGENDA EM ARQUIVO PROPRIO (537)     15/12/2026
+
+O QUE MUDOU
+- Os utilitarios do estudo saem do app.js para modulos/estudo-agenda-base.js (cerca de 260 linhas), sem mudar o corpo de nenhuma funcao: os proximos eventos de um estudo (aplicacoes e avaliacoes), os lembretes dispensados da agenda (dispensar, trazer de volta, limpar o dia, limpar tudo), todos os eventos que vem ai numa janela de dias, os estudos ativos da quadra, refazer as telas do estudo e o alerta da quadra.
+- O marcador STUDY UTILS fica no app.js, logo depois do save(), porque tests/test_tela_apos_gravar.js recorta o save() ate ele.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.3.7 (537).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/estudo-agenda-base.js carrega sozinho, depois do momento e acompanhamento e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; a avaliacao dispensada continua identificada pelo id e a aplicacao pelo numero; nenhuma funcao declarada duas vezes.
+- A variavel movida (agVerDispensados) nao era tocada por nada carregado antes dela (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dela na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 57: MOMENTO DA AVALIACAO E ACOMPANHAMENTO DA CULTURA EM ARQUIVO PROPRIO (536)     15/12/2026
 
 O QUE MUDOU
