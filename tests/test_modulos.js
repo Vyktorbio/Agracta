@@ -413,4 +413,13 @@ assert.equal(lidas26,0,'os eventos do estudo não leem o aparelho ao carregar');
 assert.equal(evctx._avTemNota({notas:{}}),false,'avaliação sem nota não conta como registrada');
 assert.equal(evctx._avTemNota({notas:{T1R1:{v1:'3'}}}),true,'uma nota preenchida já conta como registrada');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo rodam sozinhos OK.');
+let lidas27=0;
+const pectx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas27++;return null;},setItem:()=>{}}};
+pectx.window=pectx; vm.createContext(pectx);
+vm.runInContext(fs.readFileSync('modulos/painel-estudo.js','utf8'),pectx);
+for(const fn of ['_studyRandomOk','_protocoloStatusCurto','_studyWorkflow','studyGoStage','_studyWorkflowHtml','avRotuloMomento','_pendOpts','pendenciasDoEstudo','pendRetomada','pendIr','pendListaHtml'])
+  assert.equal(typeof pectx[fn],'function',fn+' existe em modulos/painel-estudo.js');
+assert.equal(lidas27,0,'a jornada do estudo e as pendências não leem o aparelho ao carregar');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências rodam sozinhos OK.');
