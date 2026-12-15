@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 39: PAINEL DO ADMINISTRADOR, CONFORMIDADE E CONTAS DE TECNICO EM ARQUIVO PROPRIO (518)     15/12/2026
+
+O QUE MUDOU
+- O painel do administrador, o quadro de conformidade e as contas de tecnico saem do app.js para modulos/admin-conformidade.js (cerca de 260 linhas), sem mudar o corpo de nenhuma funcao: o quadro de conformidade (BPL, ISO/IEC 27001 e ISMS) com o exportar, o painel e o dashboard do administrador, gerar senha, criar acesso, copiar as credenciais, a lista de perfis e incluir e remover do roster.
+- A deteccao de ?admin na URL continua no app.js, no mesmo lugar.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.1.8 (518).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/admin-conformidade.js carrega sozinho, depois do carimbo e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; as listas do ISMS e do quadro tem o mesmo tamanho; a senha gerada continua com 10 caracteres sem letras ambiguas; nenhuma funcao declarada duas vezes.
+- As duas listas movidas nao eram tocadas por nada carregado antes delas (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo delas na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 38: AUTO-CARIMBO E SALVAR A APLICACAO EM ARQUIVO PROPRIO (517)     15/12/2026
 
 O QUE MUDOU
