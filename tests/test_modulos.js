@@ -536,4 +536,17 @@ assert.equal(lidas37,0,'o painel do administrador não lê o aparelho ao carrega
 assert.equal(admctx._ISMS_FIELDS.length,9,'campos do ISMS'); assert.equal(admctx._ISMS_MAPA.length,11,'quadro de conformidade');
 { const sx=admctx._genSenhaTec(); assert.ok(/^[A-HJ-NP-Za-km-z2-9]{10}$/.test(sx),'senha gerada sem letras ambíguas'); }
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade rodam sozinhos OK.');
+{ let lidas38=0;
+const ppctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas38++;return null;},setItem:()=>{}}};
+ppctx.window=ppctx; vm.createContext(ppctx);
+vm.runInContext(fs.readFileSync('modulos/protocolo-planilha.js','utf8'),ppctx);
+for(const fn of ['_impNorm','_impAoaFromText','_impFindVal','_impDateISO','_impTratamentos','_importParse','openImportProtocolo','closeImport','_impFromFile','_impLerArquivo','_impAnalyze','_impRun','_impCriar'])
+  assert.equal(typeof ppctx[fn],'function',fn+' existe em modulos/protocolo-planilha.js');
+assert.equal(lidas38,0,'a importação da planilha não lê o aparelho ao carregar');
+assert.equal(ppctx._impParsed,null); assert.equal(ppctx._impQid,''); assert.equal(ppctx._impRawAoa,null);
+assert.equal(ppctx._impNorm(' Código do Ensaio: '),'codigo do ensaio','rótulo lido sem acento e sem dois-pontos');
+assert.equal(ppctx._impDateISO('15/12/2026'),'2026-12-15');
+assert.equal(ppctx._impFindVal([['Cultura:','Soja']],['cultura']),'Soja','valor ao lado do rótulo');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha rodam sozinhos OK.');
