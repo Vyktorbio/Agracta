@@ -261,4 +261,15 @@ assert.equal(cfctx._avQuem,null,'nenhum avaliador escolhido ao carregar');
 assert.equal(cfctx._avFcT,null,'nenhuma triagem forense agendada ao carregar');
 assert.ok(app.indexOf("ev.target.closest('#avGridWrap')")>=0,'o ouvinte da triagem imediata continua no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental e conferência da avaliação rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/exportar-estudo.js')>arquivos.indexOf('modulos/avaliacao-conferencia.js'),'o exportar carrega depois da conferência da avaliação');
+let lidas15=0;
+const exctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas15++;return null;},setItem:()=>{}}};
+exctx.window=exctx; vm.createContext(exctx);
+vm.runInContext(fs.readFileSync('modulos/exportar-estudo.js','utf8'),exctx);
+for(const fn of ['buildStudyModelo','copyStudyModelo','copyStudyDados','buildStudySinergista','downloadStudySinergista','showStudyWorkbookFormats','downloadStudyWorkbook','downloadStudyARM','studyExport','showStudyExportModal'])
+  assert.equal(typeof exctx[fn],'function',fn+' existe em modulos/exportar-estudo.js');
+assert.equal(lidas15,0,'o exportar não lê o aparelho ao carregar');
+assert.ok(/^function showD\(/m.test(app),'o painel da quadra (showD) continua no app.js');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação e exportar rodam sozinhos OK.');

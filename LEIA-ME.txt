@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 17: EXPORTAR O ESTUDO PARA PLANILHA EM ARQUIVO PROPRIO (496)     15/12/2026
+
+O QUE MUDOU
+- O exportar do estudo para planilha sai do app.js para modulos/exportar-estudo.js (cerca de 790 linhas), sem mudar o corpo de nenhuma funcao: o modelo Agracta colavel em A1 (modelo.xls), o modelo Sinergista, a pasta .xlsx com as abas de Estatistica e Forense, a planilha para o ARM e a janela de exportar.
+- O painel da quadra (showD), a lista de estudos finalizados e o cartao do estudo continuam no app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 4.9.6 (496).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/exportar-estudo.js carrega sozinho, depois da conferencia da avaliacao e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; showD continua no app.js; nenhuma funcao declarada duas vezes.
+- O bloco movido so declara funcoes: nenhuma variavel mudou de arquivo.
+- Testes do modelo, do Sinergista, da pasta .xlsx e do ARM rodam contra o codigo juntado (modulos + app.js).
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 16: DOIS AVALIADORES, NAO DIMINUI E TRIAGEM DA GRADE EM ARQUIVO PROPRIO (495)     15/12/2026
 
 O QUE MUDOU
