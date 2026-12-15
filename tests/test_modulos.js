@@ -617,4 +617,15 @@ assert.equal(csctx.LAB_TIPO_OPCOES.length,7,'lista de ensaios do laboratório');
   assert.deepEqual(JSON.parse(JSON.stringify(st.avaliacoes[0].notas)),{T1R1:7},'nota do tratamento renomeado vai junto e a do removido some');
   assert.equal(st.testemunha,'T1'); assert.equal(st.randomizacao.ordem.length,1); assert.equal(st.randomizacao.ordem[0].tratId,'T1'); }
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo rodam sozinhos OK.');
+{ let lidas44=0;
+const cajctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas44++;return null;},setItem:()=>{}}};
+cajctx.window=cajctx; vm.createContext(cajctx);
+vm.runInContext(fs.readFileSync('modulos/cadastro-ajudantes.js','utf8'),cajctx);
+for(const fn of ['_seQuadrasPorLocal','_seFaixasRender','_seFaixasLer','_seMetodoSync','_seDesenhoSync','_seFeriadosTexto','_seFeriadosAtualizar','_seDoseModoSync'])
+  assert.equal(typeof cajctx[fn],'function',fn+' existe em modulos/cadastro-ajudantes.js');
+assert.equal(lidas44,0,'os ajudantes do cadastro não leem o aparelho ao carregar');
+assert.equal(cajctx._seFeriadosTexto('2026-12-25',7,3,'Aplicação'),'','sem a agenda carregada não há aviso');
+assert.ok(/document\.addEventListener\('input',function\(e\)\{\s*var t=e\.target; if\(t && \/\^\(seDataInicio/.test(app),'o ouvinte que refaz o aviso de feriados continua no app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro rodam sozinhos OK.');

@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 46: AJUDANTES DA TELA DO CADASTRO EM ARQUIVO PROPRIO (525)     15/12/2026
+
+O QUE MUDOU
+- Os ajudantes da tela do cadastro saem do app.js para modulos/cadastro-ajudantes.js (cerca de 140 linhas), sem mudar o corpo de nenhuma funcao: quadras agrupadas por local, o ensaio em faixas (uma quadra por tratamento), as chaves de metodo e de desenho, o aviso de feriados e fins de semana nas datas programadas e a dose em ppm.
+- O ouvinte de digitacao que refaz o aviso de feriados continua no app.js, no mesmo lugar.
+- Com isso o cadastro do estudo inteiro mora fora do app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.2.5 (525).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/cadastro-ajudantes.js carrega sozinho, depois do salvar o estudo e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; o ouvinte de feriados continua no app.js; nenhuma funcao declarada duas vezes.
+- O arquivo nao declara variaveis; nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dele na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 45: TRATAMENTOS, LER OS CAMPOS E SALVAR O ESTUDO EM ARQUIVO PROPRIO (524)     15/12/2026
 
 O QUE MUDOU
