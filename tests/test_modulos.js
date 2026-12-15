@@ -677,4 +677,17 @@ mmactx.mascaraOpac=1; mmactx.MASCARA_OPAC_MAX=2;
 assert.equal(mmactx.mascaraPct(),50,'o padrão de fábrica fica no meio do controle');
 assert.ok(/\nvar mascaraOpac=1;\ntry\{\n  var _mo=parseFloat\(localStorage\.getItem\(MASCARA_OPAC_KEY\)\)/.test(app),'a leitura da regulagem da máscara continua no app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa e máscara das quadras rodam sozinhos OK.');
+{ let lidas49=0;
+const lacctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas49++;return null;},setItem:()=>{}}};
+lacctx.window=lacctx; vm.createContext(lacctx);
+vm.runInContext(fs.readFileSync('modulos/login-acesso.js','utf8'),lacctx);
+for(const fn of ['authBusy','authErr','buildAuthGate','showAuthGate','hideAuthGate','enforceAccess','deletePasswordCss','_papelPermite','_papelPermiteMudanca','_papelPode','_papelExigeTexto','requireDeletePassword','deletePasswordBusy','deletePasswordClose'])
+  assert.equal(typeof lacctx[fn],'function',fn+' existe em modulos/login-acesso.js');
+assert.equal(lidas49,0,'o login não lê o aparelho ao carregar');
+assert.equal(lacctx._authUser,null,'ninguém logado ao carregar');
+assert.equal(lacctx._appStarted,false,'o app ainda não começou ao carregar');
+assert.equal(lacctx._deletePwdCb,null,'nenhuma exclusão esperando senha ao carregar');
+assert.ok(!/\nvar _authUser=/.test(app),'o estado do login saiu do app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras e login rodam sozinhos OK.');
