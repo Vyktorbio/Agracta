@@ -352,4 +352,17 @@ for(const fn of ['_nucleoBBCH','bbchListDaQuadra','getBBCHList','getBBCHOrigem',
 assert.equal(lidas21,0,'a fenologia não lê o aparelho ao carregar');
 assert.ok(!/^function (getBBCHList|studyCultura)\(/m.test(app),'as escalas da tela e a identificação do ensaio não estão mais no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/estudo-modelo.js')>arquivos.indexOf('modulos/fenologia.js'),'o modelo do estudo carrega depois da fenologia');
+let lidas22=0;
+const emctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas22++;return null;},setItem:()=>{}}};
+emctx.window=emctx; vm.createContext(emctx);
+vm.runInContext(fs.readFileSync('modulos/estudo-modelo.js','utf8'),emctx);
+for(const fn of ['newStudy','newTratamento','_fundeAval','_dedupeAvaliacoes','_numBR','normalizeStudy'])
+  assert.equal(typeof emctx[fn],'function',fn+' existe em modulos/estudo-modelo.js');
+assert.equal(lidas22,0,'o modelo do estudo não lê o aparelho ao carregar');
+assert.ok(Array.isArray(emctx.TIPOS_AVALIACAO)&&emctx.TIPOS_AVALIACAO.length>0,'os tipos de avaliação estão no modelo');
+assert.equal(emctx._numBR('1,5'),1.5,'número com vírgula continua lido igual');
+assert.ok(/^function _avHoraAgora\(/m.test(app),'carimbar a hora da avaliação continua no app.js');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo rodam sozinhos OK.');
