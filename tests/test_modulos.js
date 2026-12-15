@@ -486,4 +486,15 @@ assert.equal(tmctx._seTratDoseComUnidade('500','mg/ha'),'500 mg/ha','a dose rece
 assert.equal(tmctx._seCompNumero('1,5'),1.5,'o componente lê vírgula igual');
 assert.ok(/^var _seCompNovoIdx=null;/m.test(app)&&/^var workingStudy=null;/m.test(app),'o estudo em edição e o estado do compositor continuam declarados no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento rodam sozinhos OK.');
+let lidas34=0;
+const aprctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas34++;return null;},setItem:()=>{}}};
+aprctx.window=aprctx; vm.createContext(aprctx);
+vm.runInContext(fs.readFileSync('modulos/avaliacoes-programadas.js','utf8'),aprctx);
+for(const fn of ['_parseMomentos','_instanteMomento','_gerarAvalMomentos','gerarAvaliacoesAuto','_tratDiferencas'])
+  assert.equal(typeof aprctx[fn],'function',fn+' existe em modulos/avaliacoes-programadas.js');
+assert.equal(lidas34,0,'as avaliações programadas não leem o aparelho ao carregar');
+{ const m=aprctx._parseMomentos('2h, 1d, 2d','dias');
+  assert.ok(m.length===3&&m[0].unidade==='HAT'&&m[0].valor===2&&m[2].unidade==='DAT'&&m[2].dias===2,'horas e dias misturados continuam lidos igual'); }
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas rodam sozinhos OK.');
