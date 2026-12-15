@@ -389,4 +389,17 @@ assert.ok(trctx._avBase===null&&trctx._avReopen===null,'nenhuma avaliação aber
 assert.equal(trctx._AV_TRILHA_KEY,'agracta-av-trilha-pendente','a chave do pendente no aparelho não muda');
 assert.ok(/^if\(typeof window!=='undefined' && !window\.__avTrilhaEv\)\{/m.test(app),'os ouvintes de sair e voltar à página continuam no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha rodam sozinhos OK.');
+let lidas25=0;
+const dlctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas25++;return null;},setItem:()=>{}}};
+dlctx.window=dlctx; vm.createContext(dlctx);
+vm.runInContext(fs.readFileSync('modulos/delineamento.js','utf8'),dlctx);
+for(const fn of ['_repLetter','_repDisplay','_repIndex','_parseCampoCode','_campoCode','_studyProtocolKey','_niveisSub','delineamentoPendencia','_rzConfereDesenho','_rzDQL','_rzSubdividida','_randomizacaoValida','_modeloRandomizacao','_hashSeed','_seedRand','_shuffleCopy','buildRandomizacao','ensureStudyRandomizacao','randomizacaoToText','parseRandomizacaoText','_parseRandomizacaoTextBase','_rzLibCompat','_rzLibOptions','_avRowKey','_avRowsForStudy','_avNota','_avStudy'])
+  assert.equal(typeof dlctx[fn],'function',fn+' existe em modulos/delineamento.js');
+assert.equal(lidas25,0,'o sorteio das parcelas não lê o aparelho ao carregar');
+assert.equal(dlctx._repLetter(1),'A'); assert.equal(dlctx._repLetter(27),'AA'); assert.equal(dlctx._repIndex('AA'),27);
+assert.equal(dlctx._campoCode(9,2),'9B','o código de campo continua tratamento + letra da repetição');
+assert.equal(dlctx._avRowKey('T1',3),'T1R3','a chave da parcela na avaliação não muda');
+assert.ok(dlctx.RANDOMIZACAO_MODELOS&&Object.keys(dlctx.RANDOMIZACAO_MODELOS).length>0,'os modelos padrão da planilha vieram junto');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas rodam sozinhos OK.');

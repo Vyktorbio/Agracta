@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 27: SORTEIO DAS PARCELAS E DELINEAMENTO EM ARQUIVO PROPRIO (506)     15/12/2026
+
+O QUE MUDOU
+- O sorteio das parcelas sai do app.js para modulos/delineamento.js (cerca de 330 linhas), sem mudar o corpo de nenhuma funcao: os modelos padrao da planilha de randomizacoes, as letras e codigos de campo das repeticoes (9B), o que falta para o delineamento existir, quadrado latino e parcela subdividida, a conferencia da ordem contra o delineamento, o sorteio com semente, o texto da randomizacao (ida e volta), as opcoes da biblioteca de randomizacoes salvas e as linhas de parcela da avaliacao.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.0.6 (506).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/delineamento.js carrega sozinho, depois da trilha e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; letras (A, AA), codigo de campo (9B) e chave da parcela (T1R3) nao mudam; os modelos padrao vieram junto; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma das 2 variaveis (letras e modelos) era tocada antes do lugar onde era declarada no app.js.
+- Nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo deste arquivo na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 26: TRILHA BPL DO ESTUDO E DA AVALIACAO EM ARQUIVO PROPRIO (505)     15/12/2026
 
 O QUE MUDOU
