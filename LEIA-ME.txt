@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 59: MENU DE FERRAMENTAS E INSTALACAO DO APP EM ARQUIVO PROPRIO (538)     15/12/2026
+
+O QUE MUDOU
+- O menu de ferramentas e a instalacao do app saem do app.js para modulos/menu-instalar.js (cerca de 90 linhas), sem mudar o corpo de nenhuma funcao: o estilo e o abrir e fechar do menu, saber se o app ja esta instalado e se o aparelho e iPhone ou iPad, os passos de instalacao no painel do app, instalar, forcar a atualizacao e quem e admin.
+- A variavel _deferredPrompt e os ouvintes beforeinstallprompt e appinstalled continuam no app.js, porque sao ligados na carga.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.3.8 (538).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/menu-instalar.js carrega sozinho, depois dos eventos do estudo e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; os passos do iPhone continuam no texto; sem conta logada ninguem e admin; o pedido de instalacao continua guardado pelo app.js; nenhuma funcao declarada duas vezes.
+- A variavel movida (INSTALAR_IOS_TXT) nao era tocada por nada carregado antes dela (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dela na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 58: EVENTOS DO ESTUDO E LEMBRETES DA AGENDA EM ARQUIVO PROPRIO (537)     15/12/2026
 
 O QUE MUDOU
