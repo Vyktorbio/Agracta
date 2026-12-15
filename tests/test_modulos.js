@@ -422,4 +422,15 @@ for(const fn of ['_studyRandomOk','_protocoloStatusCurto','_studyWorkflow','stud
   assert.equal(typeof pectx[fn],'function',fn+' existe em modulos/painel-estudo.js');
 assert.equal(lidas27,0,'a jornada do estudo e as pendências não leem o aparelho ao carregar');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências rodam sozinhos OK.');
+let lidas28=0;
+const prctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas28++;return null;},setItem:()=>{}}};
+prctx.window=prctx; vm.createContext(prctx);
+vm.runInContext(fs.readFileSync('modulos/protocolo-importar.js','utf8'),prctx);
+for(const fn of ['_protoNorm','_protoEmpty','_protoNum','_protoIso','_protoAddDays','_clipToAoa','_protoRowsText','_protoValue','_protoSchedule','_protoVariableTitle','_protoDateTitle','_protoClima','parseStudyProtocolRows','_mergeProtocolAvaliacoes','_mergeProtocolClima','applyStudyProtocol','importStudyProtocolPaste','importStudyProtocolFile','_importStudyProtocolLer'])
+  assert.equal(typeof prctx[fn],'function',fn+' existe em modulos/protocolo-importar.js');
+assert.equal(lidas28,0,'o protocolo inteligente não lê o aparelho ao carregar');
+assert.equal(JSON.stringify(prctx._clipToAoa('a\tb\n"x\ty"\tz')),JSON.stringify([['a','b'],['x\ty','z']]),'texto colado do Excel respeita aspas com TAB');
+assert.equal(prctx._protoAddDays('2026-12-01',7),'2026-12-08','o calendário do protocolo soma dias igual');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente rodam sozinhos OK.');

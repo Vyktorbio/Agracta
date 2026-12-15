@@ -1,0 +1,279 @@
+/* AGRACTA — PROTOCOLO INTELIGENTE: PLANILHA VIRA ESTUDO
+ *
+ * Tirado do app.js na versão 509, sem mudar o corpo de nenhuma função.
+ * Aqui mora a leitura do protocolo (modelo.xls ou texto colado do Excel e
+ * do Sheets, respeitando aspas com TAB e quebra de linha): números, datas,
+ * o calendário a partir da data e do intervalo, os títulos das variáveis,
+ * o clima, a mescla com avaliações e clima já existentes, e aplicar o
+ * protocolo no estudo aberto.
+ *
+ * Script clássico, carregado antes do app.js: tudo continua global, com o
+ * mesmo nome. Ao carregar, este arquivo só define funções; não lê o
+ * aparelho nem a nuvem.
+ */
+/* ===== Protocolo inteligente: modelo.xls -> estudo Agracta =====
+   Aceita arquivo .xls/.xlsx ou a grade copiada do Excel/Sheets. O parser lê
+   rótulos, tratamentos, programação e também avaliações já preenchidas. */
+function _protoNorm(v){
+  return String(v==null?'':v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+}
+function _protoEmpty(v){ return v==null || String(v).trim()===''; }
+function _protoNum(v){
+  if(typeof v==='number' && isFinite(v)) return v;
+  var s=String(v==null?'':v).trim().replace(/\s/g,'').replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.');
+  var n=parseFloat(s.replace(/[^\d.+-]/g,'')); return isFinite(n)?n:null;
+}
+function _protoIso(v){
+  if(v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
+  if(typeof v==='number' && v>20000 && v<90000){ var d0=new Date(Date.UTC(1899,11,30)+Math.round(v)*86400000); return d0.toISOString().slice(0,10); }
+  var s=String(v==null?'':v).trim(), m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+  if(m){ var y=+m[3]; if(y<100)y+=2000; return String(y).padStart(4,'0')+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0'); }
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+  return '';
+}
+function _protoAddDays(iso,n){ if(!iso)return ''; var d=new Date(iso+'T12:00:00'); if(isNaN(d))return ''; d.setDate(d.getDate()+(parseInt(n)||0)); return d.toISOString().slice(0,10); }
+/* Parser de área-de-transferência (Excel/Sheets): respeita campos entre aspas com TAB e
+   QUEBRA DE LINHA internos (cabeçalhos multilinha tipo "Concentração\n(g/kg)"). Um split('\n')
+   ingênuo quebrava esses campos em duas linhas e desalinhava a tabela inteira. */
+function _clipToAoa(text){
+  text=String(text==null?'':text).replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  var rows=[], row=[], field='', inQ=false, started=false, i=0, n=text.length;
+  function endField(){ row.push(field); field=''; started=false; }
+  function endRow(){ endField(); rows.push(row); row=[]; }
+  while(i<n){ var ch=text[i];
+    if(inQ){
+      if(ch==='"'){ if(text[i+1]==='"'){ field+='"'; i+=2; continue; } inQ=false; i++; continue; }
+      field+=ch; i++; continue;
+    }
+    if(ch==='"' && !started){ inQ=true; started=true; i++; continue; }
+    if(ch==='\t'){ endField(); i++; continue; }
+    if(ch==='\n'){ endRow(); i++; continue; }
+    field+=ch; started=true; i++;
+  }
+  if(started||field!==''||row.length){ endRow(); }
+  return rows;
+}
+function _protoRowsText(text){ return _clipToAoa(text); }
+function _protoValue(rows,labels){
+  labels=labels.map(_protoNorm);
+  for(var r=0;r<rows.length;r++) for(var c=0;c<(rows[r]||[]).length;c++){
+    var n=_protoNorm(rows[r][c]);
+    if(!n)continue;
+    for(var i=0;i<labels.length;i++) if(n===labels[i] || n.indexOf(labels[i])===0){
+      /* Célula vazia na frente do rótulo: a próxima célula preenchida pode ser
+         OUTRO rótulo ("Cultivar:" | "" | "Equipamento:") — esse não é valor. */
+      for(var j=c+1;j<Math.min((rows[r]||[]).length,c+4);j++){
+        if(_protoEmpty(rows[r][j])) continue;
+        if(/:\s*$/.test(String(rows[r][j]))) return '';
+        return rows[r][j];
+      }
+      return '';
+    }
+  }
+  return '';
+}
+function _protoSchedule(rows,start,intervalo){
+  var txt='', limit=Math.min(rows.length,80);
+  for(var r=0;r<limit;r++) for(var c=0;c<(rows[r]||[]).length;c++){
+    var s=String(rows[r][c]||''); if(/\b\d+\s*DA[A-Z]\b/i.test(s)) txt+=' '+s;
+  }
+  var out=[], seen={}, re=/\b(\d+)\s*DA([A-Z])\b/gi, m;
+  while((m=re.exec(txt))){
+    var app=Math.max(0,m[2].toUpperCase().charCodeAt(0)-65), d=_protoAddDays(start,app*(parseInt(intervalo)||0)+parseInt(m[1]));
+    if(d&&!seen[d]){seen[d]=1;out.push(d);}
+  }
+  return out.sort();
+}
+function _protoVariableTitle(title,idx){
+  var s=String(title||'').replace(/AVALIA[CÇ][AÃ]O/ig,'').replace(/[—–]/g,'-').replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g,'').replace(/\b\d+\s*DA[A-Z](?:\s*-\s*[A-Za-z0-9]+)?\b/ig,'').replace(/m[eé]todo de avalia[cç][aã]o/ig,'').replace(/[\/·:]+/g,' ').replace(/\s*-\s*-\s*/g,' ').replace(/\s+/g,' ').trim().replace(/^[-\s]+|[-\s]+$/g,'');
+  if(!s || /^x$/i.test(s) || /-\s*x/i.test(s)) return 'Avaliação '+(idx+1);
+  return s.replace(/^[-\s]+|[-\s]+$/g,'') || ('Avaliação '+(idx+1));
+}
+function _protoDateTitle(title,start,intervalo,fallback){
+  var s=String(title||''), d=_protoIso((s.match(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/)||[])[0]||'');
+  if(d)return d;
+  var m=s.match(/\b(\d+)\s*DA([A-Z])\b/i);
+  if(m) return _protoAddDays(start,(m[2].toUpperCase().charCodeAt(0)-65)*(parseInt(intervalo)||0)+parseInt(m[1]));
+  return fallback||'';
+}
+function _protoClima(rows){
+  /* Bloco "Dados climáticos relativos à aplicação": rótulos numa coluna (onde está "Aplicação"),
+     uma coluna por aplicação (1..8) à direita. Devolve registros na MESMA forma da aplicação
+     do estudo (inicio/fim.clima.temp/umidade/vento, hora, bbch) — fecha o round-trip com o export. */
+  var hr=-1, labCol=-1;
+  for(var r=0;r<Math.min(rows.length,40)&&hr<0;r++){ var row=rows[r]||[];
+    for(var c=10;c<row.length;c++){ if(_protoNorm(row[c])==='aplicacao'){ hr=r; labCol=c; break; } } }
+  if(hr<0) return [];
+  var appCols=[], hrow=rows[hr]||[];
+  for(var c2=labCol+1;c2<hrow.length;c2++){ var n=_protoNum(hrow[c2]); if(n!=null&&n>0&&n<=20) appCols.push({n:Math.round(n),c:c2}); }
+  if(!appCols.length) return [];
+  function lus(v){ return _protoNorm(v).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+  function findRow(labels){
+    var L=labels.map(lus);
+    for(var rr=hr;rr<Math.min(rows.length,hr+40);rr++){ var v=lus((rows[rr]||[])[labCol]);
+      if(!v)continue; for(var i=0;i<L.length;i++) if(v===L[i]||v.indexOf(L[i])===0) return rr; }
+    return -1;
+  }
+  var R={ data:findRow(['data da aplicacao','data de aplicacao']), hIni:findRow(['horario inicial']), hFim:findRow(['horario final']),
+    tIni:findRow(['t c inicial','temperatura inicial']), tFim:findRow(['t c final','temperatura final']),
+    urIni:findRow(['ur inicial','umidade inicial']), urFim:findRow(['ur final','umidade final']),
+    vIni:findRow(['vento km h inicial','vento inicial']), vFim:findRow(['vento km h final','vento final']),
+    neb:findRow(['nebulosidade']), bbch:findRow(['estadio fenologico','estadio']) };
+  function cell(ri,col){ if(ri<0)return ''; var v=(rows[ri]||[])[col]; return _protoEmpty(v)?'':v; }
+  var out=[];
+  appCols.forEach(function(ac){
+    var rec={ aplicacao:ac.n, data:_protoIso(cell(R.data,ac.c))||'', bbch:String(cell(R.bbch,ac.c)||'').trim(),
+      inicio:{ hora:String(cell(R.hIni,ac.c)||'').trim(), clima:{ temp:_protoNum(cell(R.tIni,ac.c)), umidade:_protoNum(cell(R.urIni,ac.c)), vento:_protoNum(cell(R.vIni,ac.c)) } },
+      fim:{ hora:String(cell(R.hFim,ac.c)||'').trim(), clima:{ temp:_protoNum(cell(R.tFim,ac.c)), umidade:_protoNum(cell(R.urFim,ac.c)), vento:_protoNum(cell(R.vFim,ac.c)) } },
+      nebulosidade:_protoNum(cell(R.neb,ac.c)) };
+    var temNum=[rec.inicio.clima.temp,rec.inicio.clima.umidade,rec.inicio.clima.vento,rec.fim.clima.temp,rec.fim.clima.umidade,rec.fim.clima.vento,rec.nebulosidade].some(function(x){return x!=null;});
+    if(rec.data||rec.bbch||rec.inicio.hora||rec.fim.hora||temNum) out.push(rec);
+  });
+  return out;
+}
+function parseStudyProtocolRows(rows,nomeArquivo){
+  rows=(rows||[]).map(function(r){return Array.isArray(r)?r:[];});
+  var meta={
+    status:_protoValue(rows,['status do estudo']), objetivo:_protoValue(rows,['objetivo do estudo']),
+    proposta:_protoValue(rows,['proposta comercial']), ret:_protoValue(rows,['ret ou dispensa']),
+    cultivar:_protoValue(rows,['cultivar']), equipamento:_protoValue(rows,['equipamento']),
+    codigo:_protoValue(rows,['numero de estudo','número de estudo']), diretor:_protoValue(rows,['diretor de estudo']),
+    plantio:_protoIso(_protoValue(rows,['data de plantio','data de planito'])), pressao:_protoValue(rows,['pressao de trabalho']),
+    municipio:_protoValue(rows,['municipio']), tecnico:_protoValue(rows,['tecnico de campo']),
+    emergencia:_protoIso(_protoValue(rows,['data de emergencia'])), volumeCalda:_protoValue(rows,['volume de calda']),
+    uf:_protoValue(rows,['uf']), cultura:_protoValue(rows,['cultura']), espacamento:_protoValue(rows,['espacamento de plantio']),
+    ponta:_protoValue(rows,['ponta de pulverizacao']), latitude:_protoValue(rows,['latitude']), alvo:_protoValue(rows,['alvo']),
+    tamanhoParcela:_protoValue(rows,['tamanho da parcela']), bicos:_protoValue(rows,['n° de bicos','n de bicos']),
+    longitude:_protoValue(rows,['longitude']), inicio:_protoIso(_protoValue(rows,['data de inicio (1a aplicacao)','data de início (1ª aplicação)'])),
+    populacao:_protoValue(rows,['populacao']), distanciaBico:_protoValue(rows,['distancia entre o bico','distancia bico-cultura']),
+    altitude:_protoValue(rows,['altitude']), termino:_protoIso(_protoValue(rows,['data de termino'])),
+    quadra:_protoValue(rows,['quadra']), delineamento:_protoValue(rows,['delineamento estatistico','deliniamento estatistico']),
+    estacao:_protoValue(rows,['estacao experimental']), numTrat:_protoNum(_protoValue(rows,['numero de tratamentos'])),
+    adjuvante:_protoValue(rows,['adjuvante utilizado']), endereco:_protoValue(rows,['endereco']),
+    repeticoes:_protoNum(_protoValue(rows,['numero de repeticoes'])), classeSolo:_protoValue(rows,['classe de solo'])
+  };
+  var hrow=-1;
+  for(var r=0;r<rows.length;r++){
+    var nr=(rows[r]||[]).slice(0,12).map(_protoNorm);
+    if(nr.some(function(x){return x==='tratamentos';}) && nr.some(function(x){return x.indexOf('dose')===0;})){hrow=r;break;}
+  }
+  var trats=[], maxTrat=Math.max(0,parseInt(meta.numTrat)||0), numAp=null, intAp=null;
+  if(hrow>=0){
+    for(var rr=hrow+1;rr<Math.min(rows.length,hrow+80);rr++){
+      var row=rows[rr]||[], n=parseInt(_protoNum(row[0]));
+      if(!(n>0))break;
+      var tem=row.slice(1,10).some(function(v){return !_protoEmpty(v);});
+      if(!tem && (!maxTrat || n>maxTrat))continue;
+      var prod=String(row[1]||'').trim(), testemunha=/testemunha|controle|check/i.test(prod);
+      trats.push({id:'T'+n,produto:prod.replace(/\s*\((testemunha|controle|check)\)\s*/ig,'').trim(),
+        ingredienteAtivo:String(row[2]||'').trim(),concentracao:String(row[3]||'').trim(),dose:String(row[4]||'').trim(),
+        concentracaoAtivo:String(row[5]||'').trim(),volume:String(row[8]||'').trim(),adjuvante:String(row[9]||'').trim(),
+        testemunha:testemunha,obs:''});
+      var _na=_protoNum(row[6]); if(_na!=null&&_na>0&&(numAp==null||_na>numAp))numAp=_na; /* máx. de aplicações entre tratamentos: testemunha (0) não define o estudo */
+      var _ia=_protoNum(row[7]); if(_ia!=null&&_ia>0&&intAp==null)intAp=_ia;
+    }
+  }
+  if(!trats.length && maxTrat) for(var ti=1;ti<=maxTrat;ti++)trats.push(newTratamento(ti));
+  var numAplicacoes=Math.max(1,parseInt(numAp)||1), intervalo=Math.max(0,parseInt(intAp)||0);
+  var schedule=_protoSchedule(rows,meta.inicio,intervalo), avals=[], byDate={};
+  schedule.forEach(function(d){ var a={id:'auto_'+d,data:d,tipo:'',bbch:'',obs:'',variaveis:[],tipos:{},notas:{},auto:true,_ts:_agoraTS()}; avals.push(a);byDate[d]=a; }); /* _ts: lápide de exclusão antiga não engole a avaliação importada agora */
+  var erow=-1;
+  for(var er=0;er<Math.min(rows.length,80);er++){
+    var hits=0; for(var ec=11;ec<(rows[er]||[]).length;ec++)if(_protoNorm(rows[er][ec]).indexOf('avaliacao')===0)hits++;
+    if(hits>=1){erow=er;break;}
+  }
+  if(erow>=0){
+    for(var b=0;b<21;b++){
+      var c0=11+b*8, title=(rows[erow]||[])[c0], vals=[], hasNonZero=false, hasAny=false;
+      for(var tix=0;tix<trats.length;tix++) for(var rp=1;rp<=4;rp++){
+        var raw=(rows[erow+2+tix]||[])[c0+rp]; vals.push(raw);
+        if(!_protoEmpty(raw)){hasAny=true;var nn=_protoNum(raw);if(nn!=null&&Math.abs(nn)>1e-12)hasNonZero=true;}
+      }
+      var customTitle=title && !/x daa-x|m[eé]todo de avalia[cç][aã]o\s*-\s*x/i.test(String(title));
+      if(!hasAny || (!hasNonZero&&!customTitle))continue;
+      var date=_protoDateTitle(title,meta.inicio,intervalo,schedule[b]||''), variable=_protoVariableTitle(title,b);
+      if(!date)date=_protoAddDays(meta.inicio,b*7);
+      var av=byDate[date]; if(!av){av={id:'xls_'+date,data:date,tipo:variable,bbch:'',obs:'',variaveis:[],tipos:{},notas:{},auto:false};byDate[date]=av;avals.push(av);}
+      if(av.variaveis.indexOf(variable)<0)av.variaveis.push(variable);
+      for(var tj=0;tj<trats.length;tj++) for(var rep=1;rep<=4;rep++){
+        var rawv=(rows[erow+2+tj]||[])[c0+rep]; if(_protoEmpty(rawv))continue;
+        var key=trats[tj].id+'R'+rep; (av.notas[key]=av.notas[key]||{})[variable]=rawv;
+      }
+    }
+  }
+  avals.sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
+  return {meta:meta,tratamentos:trats,numAplicacoes:numAplicacoes,intervaloDias:intervalo,
+    numRepeticoes:Math.max(1,parseInt(meta.repeticoes)||4),avaliacoes:avals,clima:_protoClima(rows),
+    origem:{nome:nomeArquivo||'conteúdo colado',importadoEm:new Date().toISOString(),formato:'modelo.xls Agracta'}};
+}
+function _mergeProtocolAvaliacoes(existing,incoming){
+  var out=(existing||[]).map(function(a){return JSON.parse(JSON.stringify(a));}), by={}; out.forEach(function(a){if(a.data)by[a.data]=a;});
+  (incoming||[]).forEach(function(a){ if(a.data&&by[a.data])_fundeAval(by[a.data],a); else{out.push(a);if(a.data)by[a.data]=a;} });
+  return out.sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
+}
+function _mergeProtocolClima(existing,clima){
+  /* Mescla clima do protocolo nas aplicações do estudo sem clobberar dados já registrados em campo:
+     casa por data; se não houver, casa por nº de aplicação importada antes; senão cria registro novo. */
+  var out=(existing||[]).map(function(a){return JSON.parse(JSON.stringify(a));});
+  function fillClima(dst,src){ dst.clima=dst.clima||{}; ['temp','umidade','vento'].forEach(function(k){ if((dst.clima[k]==null||dst.clima[k]==='')&&src.clima&&src.clima[k]!=null)dst.clima[k]=src.clima[k]; }); if(!dst.hora&&src.hora)dst.hora=src.hora; }
+  (clima||[]).forEach(function(c){
+    var m=null;
+    if(c.data) m=out.find(function(a){return a.data===c.data;});
+    if(!m) m=out.find(function(a){return a._fromProtocolo&&a.aplicacao===c.aplicacao;});
+    if(m){
+      if(!m.data&&c.data)m.data=c.data; if(!m.bbch&&c.bbch)m.bbch=c.bbch;
+      m.inicio=m.inicio||{}; fillClima(m.inicio,c.inicio);
+      m.fim=m.fim||{}; fillClima(m.fim,c.fim);
+      if(m.nebulosidade==null&&c.nebulosidade!=null)m.nebulosidade=c.nebulosidade;
+    } else {
+      out.push({ id:(typeof uid==='function'?uid():'apl_'+c.aplicacao+'_'+Date.now()), data:c.data||'', bbch:c.bbch||'',
+        aplicacao:c.aplicacao, inicio:c.inicio, fim:c.fim, nebulosidade:c.nebulosidade, _fromProtocolo:true });
+    }
+  });
+  return out.sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
+}
+function applyStudyProtocol(parsed){
+  if(!workingStudy||!parsed)return;
+  var m=parsed.meta||{};
+  if(m.codigo)workingStudy.codigo=String(m.codigo);
+  if(m.objetivo)workingStudy.descricao=String(m.objetivo);
+  if(m.inicio)workingStudy.dataInicio=m.inicio;
+  if(m.cultura)workingStudy.cultura=String(m.cultura);
+  if(m.cultivar)workingStudy.variedade=String(m.cultivar);
+  if(m.plantio)workingStudy.plantio=_impDateISO(m.plantio)||String(m.plantio);
+  workingStudy.numAplicacoes=parsed.numAplicacoes||workingStudy.numAplicacoes||1;
+  workingStudy.intervaloDias=parsed.intervaloDias!=null?parsed.intervaloDias:workingStudy.intervaloDias;
+  workingStudy.numRepeticoes=parsed.numRepeticoes||workingStudy.numRepeticoes||4;
+  if(parsed.tratamentos&&parsed.tratamentos.length)workingStudy.tratamentos=parsed.tratamentos;
+  if(parsed.avaliacoes&&parsed.avaliacoes.length)workingStudy.avaliacoes=_mergeProtocolAvaliacoes(workingStudy.avaliacoes,parsed.avaliacoes);
+  if(parsed.clima&&parsed.clima.length)workingStudy.aplicacoes=_mergeProtocolClima(workingStudy.aplicacoes,parsed.clima);
+  workingStudy.objetivo=m.objetivo||workingStudy.objetivo||'';
+  workingStudy.alvo=m.alvo||workingStudy.alvo||'';
+  workingStudy.delineamento=m.delineamento||workingStudy.delineamento||'';
+  if(/dbc|blocos/i.test(workingStudy.delineamento||''))workingStudy.randomizado=true;
+  workingStudy.protocolo=m; workingStudy.protocoloOrigem=parsed.origem;
+  var ft=(workingStudy.tratamentos||[]).find(function(t){return t.testemunha;}); if(ft)workingStudy.testemunha=ft.id;
+  renderStudyEditModal();
+  _stxToast('✓ Protocolo lido: '+workingStudy.tratamentos.length+' tratamentos e '+workingStudy.avaliacoes.length+' avaliações');
+}
+function importStudyProtocolPaste(){
+  var ta=document.getElementById('protoPaste'), text=ta?ta.value:'';
+  if(!text.trim()){_stxToast('Cole a planilha começando em A1.');return;}
+  try{applyStudyProtocol(parseStudyProtocolRows(_protoRowsText(text),'conteúdo colado'));}catch(e){console.error(e);alert('Não foi possível reconhecer este protocolo: '+e.message);}
+}
+function importStudyProtocolFile(inp){
+  var file=inp&&inp.files&&inp.files[0]; if(!file)return;
+  _libXLSX().then(function(){ _importStudyProtocolLer(inp,file); },function(e){ alert('Não foi possível ler a planilha: '+e.message); inp.value=''; });
+}
+function _importStudyProtocolLer(inp,file){
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var wb=XLSX.read(rd.result,{type:'array',cellDates:true,cellFormula:true});
+      var ws=wb.Sheets[wb.SheetNames[0]], rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+      applyStudyProtocol(parseStudyProtocolRows(rows,file.name));
+    }catch(e){console.error(e);alert('Não foi possível ler a planilha: '+e.message);}
+    inp.value='';
+  };
+  rd.readAsArrayBuffer(file);
+}
