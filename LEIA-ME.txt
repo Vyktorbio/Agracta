@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 13: FINALIZACAO, PROTOCOLO VIVO, ASSINATURA E DIARIO DAS AVALIACOES EM ARQUIVO PROPRIO (492)     15/12/2026
+
+O QUE MUDOU
+- O que da valor de registro BPL ao estudo sai do app.js para modulos/registro-bpl.js (cerca de 650 linhas), sem mudar o corpo de nenhuma funcao: a finalizacao do estudo e a reabertura, o protocolo vivo (aprovacao, emendas e desvios), a assinatura eletronica, o diario das avaliacoes no aparelho (com exportar e recuperar) e o gravar e assinar a avaliacao.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 4.9.2 (492).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/registro-bpl.js carrega sozinho, depois dos backups e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; nenhuma assinatura aberta ao carregar; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma das 4 variaveis do registro era tocada antes do lugar onde era declarada no app.js.
+- Testes de finalizacao, protocolo vivo, assinatura, diario e gravacao da avaliacao rodam contra o codigo juntado (modulos + app.js).
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 12: BACKUPS, HISTORICO, INTEGRIDADE E EXPORTAR EM ARQUIVO PROPRIO (491)     15/12/2026
 
 O QUE MUDOU
