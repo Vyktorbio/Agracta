@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 33: PRANCHA DE GRAFICOS DO ESTUDO EM ARQUIVO PROPRIO (512)     15/12/2026
+
+O QUE MUDOU
+- A prancha de graficos do estudo sai do app.js para modulos/prancha-estudo.js (cerca de 280 linhas), sem mudar o corpo de nenhuma funcao: o nome do produto ou ativo em ingles (cada parte de uma mistura traduzida por si), o numero da aplicacao para a prancha, o pacote de dados que vai para prancha.html e abrir a prancha.
+- A prancha do croqui do mapa continua no app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.1.2 (512).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/prancha-estudo.js carrega sozinho, depois dos achados do estudo e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; o numero da aplicacao le virgula e vazio igual; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): a variavel _pranchaMetVaria nao era tocada antes do lugar onde era declarada no app.js.
+- Nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo deste arquivo na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 32: ACHADOS DO ESTUDO E FOLHA FORENSE EM ARQUIVO PROPRIO (511)     15/12/2026
 
 O QUE MUDOU

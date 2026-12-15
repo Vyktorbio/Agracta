@@ -453,4 +453,15 @@ for(const fn of ['_agrofitCultCarregar','agrofitAchadosCultura','protocoloVerifi
 assert.equal(lidas30,0,'os achados do estudo não leem o aparelho ao carregar');
 assert.ok(acctx._agrofitCult===null&&acctx._agrofitCultCarregando===false,'o catálogo de culturas do Agrofit só carrega quando pedido');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense rodam sozinhos OK.');
+let lidas31=0;
+const pcctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas31++;return null;},setItem:()=>{}}};
+pcctx.window=pcctx; vm.createContext(pcctx);
+vm.runInContext(fs.readFileSync('modulos/prancha-estudo.js','utf8'),pcctx);
+for(const fn of ['_pranchaNomeEN','_pnum','_pranchaPayload','openPranchaEstudo'])
+  assert.equal(typeof pcctx[fn],'function',fn+' existe em modulos/prancha-estudo.js');
+assert.equal(lidas31,0,'a prancha do estudo não lê o aparelho ao carregar');
+assert.equal(pcctx._pranchaMetVaria,false,'a prancha começa sem métodos que variam');
+assert.ok(pcctx._pnum('1,5')===1.5&&pcctx._pnum('')===null,'o número da aplicação na prancha continua lendo vírgula e vazio');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo rodam sozinhos OK.');
