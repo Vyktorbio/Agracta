@@ -1,3 +1,15 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 28: EVENTOS DE UM ESTUDO EM ARQUIVO PROPRIO (507)     15/12/2026
+
+O QUE MUDOU
+- Os eventos do estudo saem do app.js para modulos/eventos-estudo.js (cerca de 235 linhas), sem mudar o corpo de nenhuma funcao: quando uma avaliacao conta como registrada, a lista de eventos que a agenda e a linha do tempo usam, os avisos do estoque sobre o que ainda vai ser feito, as observacoes de campo do estudo, o proximo evento e a proxima acao.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.0.7 (507).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/eventos-estudo.js carrega sozinho, depois do sorteio das parcelas e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; avaliacao sem nota nao conta e uma nota ja conta; nenhuma funcao declarada duas vezes.
+- O arquivo nao declara variaveis; nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dele na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 27: SORTEIO DAS PARCELAS E DELINEAMENTO EM ARQUIVO PROPRIO (506)     15/12/2026
 
 O QUE MUDOU
