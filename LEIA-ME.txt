@@ -1,3 +1,18 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 12: BACKUPS, HISTORICO, INTEGRIDADE E EXPORTAR EM ARQUIVO PROPRIO (491)     15/12/2026
+
+O QUE MUDOU
+- A rede de seguranca do aparelho sai do app.js para modulos/backup-exportar.js (cerca de 800 linhas), sem mudar o corpo de nenhuma funcao: os backups locais tirados antes de acoes destrutivas e a restauracao deles, o historico da nuvem, o verificador de integridade, a tela de armazenamento do aparelho, o exportar e importar o arquivo JSON (com o backup cifrado do banco) e o exportar planilha Excel.
+- openStudyEdit, que vinha logo depois, continua no app.js: e da edicao do estudo.
+- O historico da nuvem parado desde as 16:41 que a rodada no navegador achou NAO foi corrigido aqui: tem tarefa propria, depois da divisao.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 4.9.1 (491).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/backup-exportar.js carrega sozinho, depois do laboratorio e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; nenhum backup listado ao carregar; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma das 2 variaveis dos backups era tocada antes do lugar onde era declarada no app.js.
+- Testes de backup, historico, integridade, exportar e importar rodam contra o codigo juntado (modulos + app.js).
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 11: LABORATORIO (BANCADA, ARENA E BIOENSAIOS) EM ARQUIVO PROPRIO (490)     14/12/2026
 
 O QUE MUDOU
