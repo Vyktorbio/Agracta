@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 43: CADASTRO DO ESTUDO, ESTADO, ASSISTENTE E CAPACIDADE DO FRASCO EM ARQUIVO PROPRIO (522)     15/12/2026
+
+O QUE MUDOU
+- O comeco do cadastro do estudo sai do app.js para modulos/cadastro-assistente.js (cerca de 200 linhas), sem mudar o corpo de nenhuma funcao: o estudo em edicao e os estados do compositor de mistura, as unidades por componente, as quatro etapas do assistente (navegar, acoes, resumo), o nome da unidade experimental, abrir um estudo para editar ou um estudo novo, trocar horas e dias e a capacidade do frasco.
+- O estudo em edicao (workingStudy) e os estados do compositor passam a ser declarados nesse arquivo; o teste que conferia isso no app.js agora confere no arquivo novo.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.2.2 (522).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/cadastro-assistente.js carrega sozinho, depois do sorteio e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; nenhum estudo em edicao ao carregar, assistente na primeira etapa, capacidade do frasco em mL e L lida e escrita igual; nenhuma funcao declarada duas vezes.
+- As sete variaveis movidas nao eram tocadas por nada carregado antes delas (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo delas na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 42: SORTEIO NA FICHA E ACOES RAPIDAS DO ESTUDO EM ARQUIVO PROPRIO (521)     15/12/2026
 
 O QUE MUDOU
