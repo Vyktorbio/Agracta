@@ -650,7 +650,7 @@ for(const fn of ['croquiCss','croquiEditRedraw','croquiEditPanel','croquiSetColu
   assert.equal(typeof cedctx[fn],'function',fn+' existe em modulos/croqui-editor.js');
 assert.equal(lidas46,0,'o editor do croqui não lê o aparelho ao carregar');
 assert.ok(!/\nfunction abrirCroquiEditor\(/.test(app),'o editor do croqui saiu do app.js');
-assert.ok(/\nfunction render\(\)\{/.test(app),'o render() continua no app.js');
+assert.ok(/\nfunction render\(\)\{/.test(fs.readFileSync('modulos/mapa-desenho.js','utf8')),'o render() continua fora do editor do croqui (mora em modulos/mapa-desenho.js)');
 }
 { let lidas47=0;
 const cmactx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
@@ -801,4 +801,15 @@ assert.equal(minctx.isAdmin(),false,'sem conta logada ninguém é admin');
 assert.ok(/\nvar _deferredPrompt=null;\nwindow\.addEventListener\('beforeinstallprompt'/.test(app),'o pedido de instalação continua guardado pelo app.js na carga');
 assert.ok(!/\nfunction toggleMainMenu\(/.test(app),'o menu saiu do app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área, base do mapa, momento e acompanhamento da cultura, eventos do estudo e lembretes da agenda, menu e instalação do app rodam sozinhos OK.');
+{ let lidas58=0;
+const mdsctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas58++;return null;},setItem:()=>{}}};
+mdsctx.window=mdsctx; vm.createContext(mdsctx);
+vm.runInContext(fs.readFileSync('modulos/mapa-desenho.js','utf8'),mdsctx);
+for(const fn of ['_rrRenderSoon','renderQuadraLab','_labRotulosDesempatar','render','renderLeg'])
+  assert.equal(typeof mdsctx[fn],'function',fn+' existe em modulos/mapa-desenho.js');
+assert.equal(lidas58,0,'o desenho do mapa não lê o aparelho ao carregar');
+assert.equal(mdsctx.renderLeg(),undefined,'a legenda continua vazia');
+assert.ok(!/\nfunction render\(\)\{/.test(app),'o desenho do mapa saiu do app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área, base do mapa, momento e acompanhamento da cultura, eventos do estudo e lembretes da agenda, menu e instalação do app, desenho do mapa rodam sozinhos OK.');

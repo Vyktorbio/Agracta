@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 60: DESENHO DO MAPA EM ARQUIVO PROPRIO (539)     15/12/2026
+
+O QUE MUDOU
+- O desenho do mapa sai do app.js para modulos/mapa-desenho.js (cerca de 140 linhas), sem mudar o corpo de nenhuma funcao: redesenhar logo depois de gravar, o pino da quadra de laboratorio, o desempate dos rotulos do laboratorio, o desenho das quadras no mapa (render) e a legenda vazia.
+- A regulagem da mascara e as variaveis do croqui, que leem o aparelho na carga, continuam no app.js.
+- tests/test_modulos.js: a checagem do passo 47 que dizia que o render() continuava no app.js agora confere que ele esta em modulos/mapa-desenho.js, fora do editor do croqui.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.3.9 (539).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/mapa-desenho.js carrega sozinho, depois do menu e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; nenhuma funcao declarada duas vezes.
+- Nenhuma variavel mudou de arquivo; nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo do modulo na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 59: MENU DE FERRAMENTAS E INSTALACAO DO APP EM ARQUIVO PROPRIO (538)     15/12/2026
 
 O QUE MUDOU
