@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 38: AUTO-CARIMBO E SALVAR A APLICACAO EM ARQUIVO PROPRIO (517)     15/12/2026
+
+O QUE MUDOU
+- O auto-carimbo e o salvar a aplicacao saem do app.js para modulos/carimbo-aplicacao.js (cerca de 290 linhas), sem mudar o corpo de nenhuma funcao: o carimbo de cada registro (data e hora com fuso, centro da quadra, GPS do aparelho ou o ultimo conhecido, clima da estacao ou do modelo, NDVI), o recarimbo quando a data ou a hora do evento muda, o texto do carimbo na tela e na planilha, e o salvar a aplicacao (nova, edicao ou correcao com trilha).
+- A marca do app no carimbo (APP_VER) passa a existir um pouco mais cedo na carga; quem a le ja conferia se ela existe, e nada a le antes do app terminar de abrir.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.1.7 (517).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/carimbo-aplicacao.js carrega sozinho, depois da tela da aplicacao e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; a marca do app e o GPS guardado comecam iguais; a data e a hora do evento no carimbo saem iguais; nenhuma funcao declarada duas vezes.
+- As duas variaveis movidas nao eram tocadas por nada carregado antes delas (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo delas na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 37: TELA DA APLICACAO (ESTADO, CLIMA, CONDICOES E CORRECAO) EM ARQUIVO PROPRIO (516)     15/12/2026
 
 O QUE MUDOU
