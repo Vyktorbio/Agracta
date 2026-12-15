@@ -511,4 +511,18 @@ assert.equal(aplcctx._aplGrausDir(0),'N'); assert.equal(aplcctx._aplGrausDir(200
 assert.equal(aplcctx._aplValorBR('2026-12-15'),'15/12/2026'); assert.equal(aplcctx._aplValorBR('2.5'),'2,5'); assert.equal(aplcctx._aplValorBR(''),'(vazio)');
 assert.equal(aplcctx._aplFonteClima({fonte:'estacao_x'}),'estacao'); assert.equal(aplcctx._aplFonteClima(null),'modelo');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação rodam sozinhos OK.');
+{ let lidas36=0;
+const carctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas36++;return null;},setItem:()=>{}}};
+carctx.window=carctx; vm.createContext(carctx);
+vm.runInContext(fs.readFileSync('modulos/carimbo-aplicacao.js','utf8'),carctx);
+for(const fn of ['_carimboFind','_carimboSet','_carimboLoc','_carimboClima','_carimboNdvi','carimbar','_recarimbaEvento','_carimboQuando','_carimboTSV','carimboHtml','saveAplicacao'])
+  assert.equal(typeof carctx[fn],'function',fn+' existe em modulos/carimbo-aplicacao.js');
+assert.equal(lidas36,0,'o carimbo não lê o aparelho ao carregar');
+assert.equal(carctx.APP_VER,'matriz','marca do app no carimbo');
+assert.equal(carctx._lastGps,null,'sem GPS guardado ao carregar');
+assert.equal(carctx._carimboQuando(null,'2026-12-15','08:30:00'),'2026-12-15 08:30');
+assert.equal(carctx._carimboQuando({dataEvento:'2026-12-14'},'2026-12-15',''),'2026-12-14');
+assert.equal(carctx._carimboTSV(null),'');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação rodam sozinhos OK.');
