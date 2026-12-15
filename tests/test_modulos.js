@@ -298,7 +298,6 @@ for(const fn of ['proxyFetch','ndviToggleZonas','computeQuadraMeans','renderNdvi
 assert.equal(lidas17,0,'o NDVI e o GPS não leem o aparelho ao carregar');
 assert.ok(/^https:\/\//.test(ngctx.NDVI_PROXY)&&ngctx.SOLO_PROXY===ngctx.NDVI_PROXY,'fora do localhost o proxy é o da nuvem, e o do solo é o mesmo');
 assert.equal(ngctx._navWatch,null,'nenhuma navegação ligada ao carregar');
-assert.ok(/^var CLIMA_PROXY=NDVI_PROXY;/m.test(app),'o proxy do clima continua no app.js, copiando o do NDVI');
 assert.ok(/^function deleteQuadraFromEdit\(/m.test(app),'apagar a quadra na edição continua no app.js');
 
 assert.ok(arquivos.indexOf('modulos/notas-campo.js')>arquivos.indexOf('modulos/ndvi-gps.js'),'as notas de campo carregam depois do NDVI e do GPS');
@@ -314,4 +313,19 @@ assert.equal(ncctx.NOTAS_CAMPO,null,'a lista de notas só é lida quando alguém
 assert.equal(ncctx.scoutingModeActive,false,'o modo observação começa desligado');
 assert.ok(/^function toggleToolDock\(/m.test(app)&&/^try\{ toggleToolDock\(false\); \}catch\(e\)\{\}/m.test(app),'a gaveta de ferramentas e o seu estado inicial continuam no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/clima.js')>arquivos.indexOf('modulos/ndvi-gps.js'),'o clima carrega depois do NDVI, de onde copia o proxy');
+let lidas19=0;
+const clctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  NDVI_PROXY:'https://proxy.exemplo',
+  localStorage:{getItem:()=>{lidas19++;return null;},setItem:()=>{}}};
+clctx.window=clctx; vm.createContext(clctx);
+vm.runInContext(fs.readFileSync('modulos/clima.js','utf8'),clctx);
+for(const fn of ['_climaStationForCoord','climaMatch','toggleClima','buildClimaPanel','_climaMapCoord','climaLocalLoad','climaLocalRender','climaChipPinta','climaChipAtualiza','climaChipIniciar','climaFonteSet','climaInit','climaLoad','sunriseSunset','_kmEntre','climaRender'])
+  assert.equal(typeof clctx[fn],'function',fn+' existe em modulos/clima.js');
+assert.equal(lidas19,0,'o clima não lê o aparelho ao carregar');
+assert.equal(clctx.CLIMA_PROXY,'https://proxy.exemplo','o proxy do clima copia o do NDVI');
+assert.equal(clctx.CLIMA_STATION_RADIUS_KM,10,'raio da estação continua 10 km');
+assert.ok(clctx._climaTimer===null&&clctx._climaChipTimer===null&&clctx._climaChipUltimo===null,'nenhum relógio do clima ligado e nenhuma leitura ao carregar');
+assert.ok(/^function quadraAreaHa\(/m.test(app)&&/^function quadraCenter\(/m.test(app),'a área e o centro da quadra continuam no app.js');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima rodam sozinhos OK.');
