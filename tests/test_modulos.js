@@ -788,4 +788,17 @@ assert.equal(eabctx._agEvKey({type:'app',idx:2}),'app:2','aplicação dispensada
 assert.ok(!/\nfunction studyEvents\(/.test(app),'os eventos do estudo saíram do app.js');
 assert.ok(app.indexOf('/* ============ STUDY UTILS ============ */')>app.indexOf('function save(){'),'o marcador STUDY UTILS continua logo depois do save() no app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área, base do mapa, momento e acompanhamento da cultura, eventos do estudo e lembretes da agenda rodam sozinhos OK.');
+{ let lidas57=0;
+const minctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas57++;return null;},setItem:()=>{}}};
+minctx.window=minctx; vm.createContext(minctx);
+vm.runInContext(fs.readFileSync('modulos/menu-instalar.js','utf8'),minctx);
+for(const fn of ['_menuCss','closeMainMenu','_mainMenuOutside','isStandalone','isiOS','_avisoApp','installApp','forcarAtualizacao','isAdmin','toggleMainMenu'])
+  assert.equal(typeof minctx[fn],'function',fn+' existe em modulos/menu-instalar.js');
+assert.equal(lidas57,0,'o menu e a instalação não leem o aparelho ao carregar');
+assert.ok(/Adicionar à Tela de Início/.test(minctx.INSTALAR_IOS_TXT),'os passos do iPhone continuam no texto');
+assert.equal(minctx.isAdmin(),false,'sem conta logada ninguém é admin');
+assert.ok(/\nvar _deferredPrompt=null;\nwindow\.addEventListener\('beforeinstallprompt'/.test(app),'o pedido de instalação continua guardado pelo app.js na carga');
+assert.ok(!/\nfunction toggleMainMenu\(/.test(app),'o menu saiu do app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área, base do mapa, momento e acompanhamento da cultura, eventos do estudo e lembretes da agenda, menu e instalação do app rodam sozinhos OK.');
