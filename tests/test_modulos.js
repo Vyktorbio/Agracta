@@ -603,4 +603,18 @@ assert.equal(typeof ctctx.renderStudyEditModal,'function','renderStudyEditModal 
 assert.equal(lidas42,0,'a tela do cadastro não lê o aparelho ao carregar');
 assert.ok(!/^function renderStudyEditModal\(/m.test(app),'a tela do cadastro saiu do app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro rodam sozinhos OK.');
+{ let lidas43=0;
+const csctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas43++;return null;},setItem:()=>{}}};
+csctx.window=csctx; vm.createContext(csctx);
+vm.runInContext(fs.readFileSync('modulos/cadastro-salvar.js','utf8'),csctx);
+for(const fn of ['addTrat','_remapTratIds','_notasDoTrat','removeTrat','syncStudyInputs','seTrocarTipoLab','_seSyncTudo','syncTratInputs','saveStudyV2','closeStudyEditV2'])
+  assert.equal(typeof csctx[fn],'function',fn+' existe em modulos/cadastro-salvar.js');
+assert.equal(lidas43,0,'tratamentos e salvar o estudo não leem o aparelho ao carregar');
+assert.equal(csctx.LAB_TIPO_OPCOES.length,7,'lista de ensaios do laboratório');
+{ const st={avaliacoes:[{notas:{T1R1:5,T2R1:7},bruto:{T2R2:1}}],testemunha:'T2',randomizacao:{ordem:[{tratId:'T1'},{tratId:'T2'}]}};
+  csctx._remapTratIds(st,{T1:null,T2:'T1'});
+  assert.deepEqual(JSON.parse(JSON.stringify(st.avaliacoes[0].notas)),{T1R1:7},'nota do tratamento renomeado vai junto e a do removido some');
+  assert.equal(st.testemunha,'T1'); assert.equal(st.randomizacao.ordem.length,1); assert.equal(st.randomizacao.ordem[0].tratId,'T1'); }
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo rodam sozinhos OK.');

@@ -1,3 +1,15 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 45: TRATAMENTOS, LER OS CAMPOS E SALVAR O ESTUDO EM ARQUIVO PROPRIO (524)     15/12/2026
+
+O QUE MUDOU
+- O fim do cadastro do estudo sai do app.js para modulos/cadastro-salvar.js (cerca de 455 linhas), sem mudar o corpo de nenhuma funcao: incluir, renomear (levando junto notas, testemunha, faixas e sorteio) e remover tratamento, ler os campos do estudo e dos tratamentos, a lista de ensaios do laboratorio e a troca do tipo de ensaio, salvar o estudo e fechar o cadastro.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.2.4 (524).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/cadastro-salvar.js carrega sozinho, depois da tela do cadastro e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; renomear um tratamento leva a nota junto, o removido some da grade, da testemunha e do sorteio; nenhuma funcao declarada duas vezes.
+- A lista movida (LAB_TIPO_OPCOES) nao era tocada por nada carregado antes dela (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dela na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 44: TELA DO CADASTRO DO ESTUDO EM ARQUIVO PROPRIO (523)     15/12/2026
 
 O QUE MUDOU
