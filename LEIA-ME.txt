@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 50: MASCARA DAS QUADRAS EM ARQUIVO PROPRIO (529)     15/12/2026
+
+O QUE MUDOU
+- A mascara das quadras (a cor que diz o estado do lancamento) sai do app.js para modulos/mascara-mapa.js (cerca de 200 linhas), sem mudar o corpo de nenhuma funcao: a contagem do que ja foi lancado em cada quadra, os prazos, o andamento, o estilo, o liga e desliga, o painel com a legenda e o controle que desliza a opacidade.
+- A regulagem do aparelho (quanto da mascara aparece) continua no app.js, porque le o aparelho ao carregar.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.2.9 (529).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/mascara-mapa.js carrega sozinho, depois do croqui no mapa e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; o padrao de fabrica fica no meio do controle; a leitura da regulagem continua no app.js; nenhuma funcao declarada duas vezes.
+- As duas variaveis movidas (_mascaraPrazoCache, _mascaraPolys) nao eram tocadas por nada carregado antes delas (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo delas na carga.
+- tests/test_mascara_opacidade.js passa a juntar a regulagem (no app.js) com o miolo da mascara (no arquivo novo); as contas conferidas sao as mesmas.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 49: CROQUI DO ENSAIO NO MAPA EM ARQUIVO PROPRIO (528)     15/12/2026
 
 O QUE MUDOU

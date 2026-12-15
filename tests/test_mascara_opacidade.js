@@ -48,7 +48,10 @@ function fazerCtx(guardado){
   /* Só o miolo: o estado, _mascaraFill e mascaraSetOpac. As funções do painel
      ficam de fora porque mexem em DOM, e o que se mede aqui é a conta. */
   vm.runInContext('var _mascaraPainelValor=function(){};\n'+
-    src.slice(src.indexOf("var MASCARA_OPAC_KEY="), src.indexOf("function toggleMascara("))+
+    /* Desde a 5.2.9 a regulagem (que lê o aparelho) fica no app.js e o resto da
+       máscara em modulos/mascara-mapa.js: junta-se o estado de um e o miolo do outro. */
+    src.slice(src.indexOf("var MASCARA_OPAC_KEY="), src.indexOf("}catch(e){}",src.indexOf("var mascaraOpac=1;"))+"}catch(e){}".length)+
+    '\nvar _mascaraPolys=[];\n'+fatia('function _mascaraFill(poly){')+
     '\n'+fatia('function mascaraPct(){')+
     '\n'+fatia('function mascaraSetOpacPct(p){')+
     '\n'+fatia('function mascaraSetOpac(v){'),ctx);

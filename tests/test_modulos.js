@@ -663,4 +663,18 @@ assert.equal(lidas47,0,'o croqui no mapa não lê o aparelho ao carregar');
 assert.ok(/\nvar _croquiOn=\(function\(\)\{ try\{ return localStorage\.getItem\(CROQUI_ON_KEY\)/.test(app),'a leitura do liga e desliga do croqui continua no app.js');
 assert.ok(!/\nfunction croquiDesenhar\(/.test(app),'o desenho do croqui saiu do app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui e croqui no mapa rodam sozinhos OK.');
+{ let lidas48=0;
+const mmactx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas48++;return null;},setItem:()=>{}}};
+mmactx.window=mmactx; vm.createContext(mmactx);
+vm.runInContext(fs.readFileSync('modulos/mascara-mapa.js','utf8'),mmactx);
+for(const fn of ['_mascaraContagem','_mascaraPrazos','_mascaraAndamento','_mascaraEstilo','_mascaraFill','toggleMascara','buildMascaraPanel','_mascaraLegendaHtml','_mascaraPainelValor','mascaraPct','mascaraSetOpacPct','mascaraSetOpac'])
+  assert.equal(typeof mmactx[fn],'function',fn+' existe em modulos/mascara-mapa.js');
+assert.equal(lidas48,0,'a máscara não lê o aparelho ao carregar');
+assert.equal(mmactx._mascaraPrazoCache,null,'sem prazos guardados ao carregar');
+assert.deepEqual(Array.from(mmactx._mascaraPolys),[],'sem quadras pintadas ao carregar');
+mmactx.mascaraOpac=1; mmactx.MASCARA_OPAC_MAX=2;
+assert.equal(mmactx.mascaraPct(),50,'o padrão de fábrica fica no meio do controle');
+assert.ok(/\nvar mascaraOpac=1;\ntry\{\n  var _mo=parseFloat\(localStorage\.getItem\(MASCARA_OPAC_KEY\)\)/.test(app),'a leitura da regulagem da máscara continua no app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa e máscara das quadras rodam sozinhos OK.');
