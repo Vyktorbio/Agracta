@@ -464,4 +464,14 @@ assert.equal(lidas31,0,'a prancha do estudo não lê o aparelho ao carregar');
 assert.equal(pcctx._pranchaMetVaria,false,'a prancha começa sem métodos que variam');
 assert.ok(pcctx._pnum('1,5')===1.5&&pcctx._pnum('')===null,'o número da aplicação na prancha continua lendo vírgula e vazio');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo rodam sozinhos OK.');
+let lidas32=0;
+const cpctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas32++;return null;},setItem:()=>{}}};
+cpctx.window=cpctx; vm.createContext(cpctx);
+vm.runInContext(fs.readFileSync('modulos/croqui-prancha.js','utf8'),cpctx);
+for(const fn of ['_croquiSolo','_croquiPayload','openCroqui','_openPranchaFrame','_probitTextoDoEstudo','abrirProbit','closePrancha'])
+  assert.equal(typeof cpctx[fn],'function',fn+' existe em modulos/croqui-prancha.js');
+assert.equal(lidas32,0,'o croqui e a moldura das pranchas não leem o aparelho ao carregar');
+assert.ok(/^window\.addEventListener\('message',function\(ev\)\{/m.test(app),'o ouvinte de mensagens das pranchas continua no app.js');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit rodam sozinhos OK.');
