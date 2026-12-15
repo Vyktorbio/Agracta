@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 40: IMPORTAR O PROTOCOLO DA PLANILHA EM ARQUIVO PROPRIO (519)     15/12/2026
+
+O QUE MUDOU
+- A importacao do protocolo pela planilha modelo sai do app.js para modulos/protocolo-planilha.js (cerca de 270 linhas), sem mudar o corpo de nenhuma funcao: colar a tabela ou abrir o arquivo (.xls ou .xlsx), ler cada campo pelo rotulo, as datas, os tratamentos, a previa e criar o estudo na quadra escolhida.
+- O titulo da secao continua no app.js, porque o teste de vida do motor usa ele para achar o fim do ouvinte de mensagens.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.1.9 (519).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/protocolo-planilha.js carrega sozinho, depois do admin e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; rotulo sem acento, data e valor ao lado do rotulo lidos iguais; nenhuma funcao declarada duas vezes.
+- As tres variaveis movidas nao eram tocadas por nada carregado antes delas (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo delas na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 39: PAINEL DO ADMINISTRADOR, CONFORMIDADE E CONTAS DE TECNICO EM ARQUIVO PROPRIO (518)     15/12/2026
 
 O QUE MUDOU
