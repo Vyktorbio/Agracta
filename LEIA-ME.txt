@@ -1,3 +1,15 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 52: EDITOR DAS QUADRAS NO MAPA EM ARQUIVO PROPRIO (531)     15/12/2026
+
+O QUE MUDOU
+- O editor das quadras sai do app.js para modulos/editor-quadras.js (cerca de 315 linhas), sem mudar o corpo de nenhuma funcao: ligar e desligar a edicao, escolher a quadra, o desfazer e a trilha da geometria, os pegadores dos vertices, a nova quadra de campo (desenhada ponto a ponto) ou de laboratorio (marcada pelo GPS ou no mapa), o canto pelo GPS, apagar a quadra, trocar o tipo e o painel de edicao.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.3.1 (531).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/editor-quadras.js carrega sozinho, depois do login e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; comeca fora da edicao e sem pontos desenhados; o relogio que redesenha o mapa continua no app.js e respeita a edicao; nenhuma funcao declarada duas vezes.
+- As doze variaveis movidas (editMode, drawMode, drawPts, _geoUndo, _labPend, _drawGpsBusy e companhia) nao eram tocadas por nada carregado antes delas (sonda no codigo antigo); a unica linha de topo que as usa (o relogio do app.js) so le dentro da funcao, depois que tudo carregou.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 51: LOGIN, SENHA ANTES DE APAGAR E PAPEIS EM ARQUIVO PROPRIO (530)     15/12/2026
 
 O QUE MUDOU

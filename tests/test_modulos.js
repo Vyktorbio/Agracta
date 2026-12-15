@@ -690,4 +690,18 @@ assert.equal(lacctx._appStarted,false,'o app ainda não começou ao carregar');
 assert.equal(lacctx._deletePwdCb,null,'nenhuma exclusão esperando senha ao carregar');
 assert.ok(!/\nvar _authUser=/.test(app),'o estado do login saiu do app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras e login rodam sozinhos OK.');
+{ let lidas50=0;
+const edqctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas50++;return null;},setItem:()=>{}}};
+edqctx.window=edqctx; vm.createContext(edqctx);
+vm.runInContext(fs.readFileSync('modulos/editor-quadras.js','utf8'),edqctx);
+for(const fn of ['toggleQuadraEdit','editExitCleanup','selectQuadra','_geoGuardar','geoDesfazer','_geoRegistrarTrilha','drawVertexHandles','novaQuadraTipo','criarQuadraLab','labOndeFica','labPontoGps','labFinalizar','startDrawQuadra','finishDrawQuadra','drawCantoGps','endDraw','cancelDrawQuadra','deleteQuadra','trocarTipoQuadra','buildEditPanel'])
+  assert.equal(typeof edqctx[fn],'function',fn+' existe em modulos/editor-quadras.js');
+assert.equal(lidas50,0,'o editor das quadras não lê o aparelho ao carregar');
+assert.equal(edqctx.editMode,false,'começa fora da edição');
+assert.equal(edqctx.drawMode,false,'e sem desenhar');
+assert.deepEqual(Array.from(edqctx.drawPts),[],'sem pontos desenhados');
+assert.ok(!/\nvar editMode=/.test(app),'o estado do editor saiu do app.js');
+assert.ok(/setInterval\(function\(\)\{try\{if\(editMode\|\|drawMode\)return;render\(\)/.test(app),'o relógio que redesenha o mapa continua no app.js e respeita a edição');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login e editor das quadras rodam sozinhos OK.');
