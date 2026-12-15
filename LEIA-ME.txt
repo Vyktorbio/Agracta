@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 34: CROQUI, MOLDURA DAS PRANCHAS E PROBIT EM ARQUIVO PROPRIO (513)     15/12/2026
+
+O QUE MUDOU
+- A folha do croqui, a moldura das pranchas e a abertura do Probit saem do app.js para modulos/croqui-prancha.js (cerca de 195 linhas), sem mudar o corpo de nenhuma funcao: o recorte do solo e o pacote de dados da folha vetorial do croqui, abrir o croqui, a moldura em que as pranchas e o Probit abrem, o texto do Probit a partir do estudo da bancada, abrir o Probit e fechar a moldura.
+- Os ouvintes de visibilidade e de mensagens das pranchas continuam no app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.1.3 (513).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/croqui-prancha.js carrega sozinho, depois da prancha do estudo e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; o ouvinte de mensagens continua no app.js; nenhuma funcao declarada duas vezes.
+- O arquivo nao declara variaveis; nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dele na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 33: PRANCHA DE GRAFICOS DO ESTUDO EM ARQUIVO PROPRIO (512)     15/12/2026
 
 O QUE MUDOU
