@@ -236,4 +236,16 @@ for(const fn of ['openToday','closeToday','collectTodayEvents','renderToday','re
 assert.equal(lidas12,0,'o painel Hoje não lê o aparelho ao carregar');
 assert.equal(hjctx._searchTimer,null,'nenhuma busca pendente ao carregar');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL e painel Hoje rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/janela-ambiental.js')>arquivos.indexOf('modulos/hoje-busca.js'),'a janela ambiental carrega depois do painel Hoje');
+let lidas13=0;
+const jactx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas13++;return null;},setItem:()=>{}}};
+jactx.window=jactx; vm.createContext(jactx);
+vm.runInContext(fs.readFileSync('modulos/janela-ambiental.js','utf8'),jactx);
+for(const fn of ['posDaAplicacao','consultarPos','posResumo','posRessalvas','posBlocoHtml','posManual','posBuscar','janelaAplicacaoAnterior','janelaDaAvaliacao','consultarJanela','janelaResumo','janelaCobertura'])
+  assert.equal(typeof jactx[fn],'function',fn+' existe em modulos/janela-ambiental.js');
+assert.equal(lidas13,0,'a janela ambiental não lê o aparelho ao carregar');
+assert.equal(jactx.POS_HORAS_PADRAO,48,'a chuva depois da aplicação olha 48 horas por padrão');
+assert.deepEqual(Object.keys(jactx._posEstado).concat(Object.keys(jactx._janelaEstado)),[],'nenhuma consulta pendente ao carregar');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje e janela ambiental rodam sozinhos OK.');
