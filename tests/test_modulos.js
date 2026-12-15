@@ -704,4 +704,21 @@ assert.deepEqual(Array.from(edqctx.drawPts),[],'sem pontos desenhados');
 assert.ok(!/\nvar editMode=/.test(app),'o estado do editor saiu do app.js');
 assert.ok(/setInterval\(function\(\)\{try\{if\(editMode\|\|drawMode\)return;render\(\)/.test(app),'o relógio que redesenha o mapa continua no app.js e respeita a edição');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login e editor das quadras rodam sozinhos OK.');
+{ let lidas51=0;
+const lqdctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas51++;return null;},setItem:()=>{}}};
+lqdctx.window=lqdctx; vm.createContext(lqdctx);
+vm.runInContext(fs.readFileSync('modulos/locais-quadras.js','utf8'),lqdctx);
+for(const fn of ['ensureCfgTS','saveCfgTS','loadLocais','saveLocais','loadQLocal','saveQLocal','loadQNome','saveQNome','quadraNome','novoQuadraId','quadraTipo','isQuadraLab','quadraLabTipo','estudoLabTipo','quadraPonto','setQuadraTipo','ensureLocais','_resolveLocalAtivo','quadrasDoLocal','quadrasAtivas','enquadrarLocalInicial','flyToLocal','setLocalAtivo','_localAplicaTroca'])
+  assert.equal(typeof lqdctx[fn],'function',fn+' existe em modulos/locais-quadras.js');
+assert.equal(lidas51,0,'locais e tipo da quadra não leem o aparelho ao carregar');
+assert.equal(lqdctx.HOME_LOCAL,'iracemapolis','o local de origem continua o mesmo');
+assert.equal(lqdctx.LOCAIS,null,'os locais só são lidos quando alguém pede');
+assert.equal(lqdctx._mapInitialLocalPending,true,'o mapa ainda vai enquadrar o local inicial');
+assert.deepEqual(Array.from(lqdctx.LAB_TIPOS),['Entomologia','Fitopatologia'],'as áreas do laboratório não mudaram');
+lqdctx.data={q1:{tipo:'lab'},q2:{}};
+assert.equal(lqdctx.isQuadraLab('q1'),true,'quadra de laboratório reconhecida');
+assert.equal(lqdctx.quadraTipo('q2'),'campo','e a sem tipo é de campo');
+assert.ok(!/\nvar LOCAIS_KEY=/.test(app),'os locais saíram do app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra rodam sozinhos OK.');

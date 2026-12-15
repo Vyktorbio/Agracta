@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 53: LOCAIS E TIPO DA QUADRA EM ARQUIVO PROPRIO (532)     15/12/2026
+
+O QUE MUDOU
+- Os locais e o tipo da quadra saem do app.js para modulos/locais-quadras.js (cerca de 395 linhas), sem mudar o corpo de nenhuma funcao: carregar e salvar os locais no aparelho, os carimbos que fazem a edicao mais nova vencer na mescla, os locais criados sozinhos e sem uso, o local ativo e como ele e resolvido quando o id some, voar ate o local, os nomes das quadras e o tipo da quadra (campo ou laboratorio, com as areas do lab).
+- A tela do local (chip, menu, novo local e localidades) continua no app.js e sai no proximo passo.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.3.2 (532).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/locais-quadras.js carrega sozinho, depois do editor das quadras e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; o local de origem e as areas do laboratorio nao mudaram; quadra de laboratorio e de campo reconhecidas; nenhuma funcao declarada duas vezes.
+- As 24 variaveis movidas (chaves do aparelho, LOCAIS, localAtivo, QNOME, carimbos, LAB_TIPOS e companhia) nao eram tocadas por nada carregado antes delas (sonda no codigo antigo); o firebase-sync.js, que usa o local ativo, carrega depois do app.js.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 52: EDITOR DAS QUADRAS NO MAPA EM ARQUIVO PROPRIO (531)     15/12/2026
 
 O QUE MUDOU
