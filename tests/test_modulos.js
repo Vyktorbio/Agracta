@@ -563,4 +563,17 @@ assert.equal(fectx._origemEstudos,null,'nenhuma lista de origem ao carregar');
   fectx._origemEstudos={tela:'lista'}; vm.runInContext('closeStudyDetail(true)',fectx);
   assert.equal(aberta,'lista','fechar a ficha volta à lista de onde veio'); assert.equal(fectx._origemEstudos,null); }
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo rodam sozinhos OK.');
+{ let lidas40=0;
+const sactx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas40++;return null;},setItem:()=>{}}};
+sactx.window=sactx; vm.createContext(sactx);
+vm.runInContext(fs.readFileSync('modulos/sorteio-acoes.js','utf8'),sactx);
+for(const fn of ['toggleStudyRandomizado','openRandomizacaoModal','closeRandomizacaoModal','saveRandomizacaoModal','saveRandomizacaoLibrary','applyRandomizacaoLibrary','deleteRandomizacaoLibrary','resetRandomizacaoAuto','quickAddAplicacao','quickAddAvaliacao','removeAplicacao','removeAvaliacaoV2','confirmDeleteStudy'])
+  assert.equal(typeof sactx[fn],'function',fn+' existe em modulos/sorteio-acoes.js');
+assert.equal(lidas40,0,'o sorteio e as ações rápidas não leem o aparelho ao carregar');
+assert.equal(sactx._rzCtx,null,'janela do sorteio fechada ao carregar');
+{ let pediu=0; sactx._bloqueadoPorFinalizacao=()=>true; sactx.requireDeletePassword=()=>{pediu++;};
+  vm.runInContext("confirmDeleteStudy('Q1','S1')",sactx);
+  assert.equal(pediu,0,'estudo finalizado não chega a pedir a senha de exclusão'); }
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas rodam sozinhos OK.');
