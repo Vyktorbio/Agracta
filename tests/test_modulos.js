@@ -365,4 +365,16 @@ assert.ok(Array.isArray(emctx.TIPOS_AVALIACAO)&&emctx.TIPOS_AVALIACAO.length>0,'
 assert.equal(emctx._numBR('1,5'),1.5,'número com vírgula continua lido igual');
 assert.ok(/^function _avHoraAgora\(/m.test(app),'carimbar a hora da avaliação continua no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/identidade.js')>arquivos.indexOf('modulos/estudo-modelo.js'),'quem assina carrega depois do modelo do estudo');
+let lidas23=0;
+const idctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas23++;return null;},setItem:()=>{}}};
+idctx.window=idctx; vm.createContext(idctx);
+vm.runInContext(fs.readFileSync('modulos/identidade.js','utf8'),idctx);
+for(const fn of ['_identidadeEhEmail','_identidadeNomeValido','_nomeCadastradoPorEmail','_identidadeBPL','_currentUserName','_nomeParaAssinatura','_gravarNomeAssinatura','definirMeuNome','_definirMeuNomeAplicar'])
+  assert.equal(typeof idctx[fn],'function',fn+' existe em modulos/identidade.js');
+assert.equal(lidas23,0,'quem assina não lê o aparelho ao carregar');
+assert.equal(idctx._identidadeEhEmail('a@b.com'),true,'e-mail continua reconhecido como e-mail');
+assert.ok(/^function logStudyAuditInObject\(/m.test(app),'a trilha de auditoria continua no app.js');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina rodam sozinhos OK.');

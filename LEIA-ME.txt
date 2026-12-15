@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 25: QUEM ASSINA (IDENTIDADE BPL) EM ARQUIVO PROPRIO (504)     15/12/2026
+
+O QUE MUDOU
+- A identidade de quem executa e assina sai do app.js para modulos/identidade.js (cerca de 180 linhas), sem mudar o corpo de nenhuma funcao: separar nome de e-mail, achar o nome cadastrado de uma conta, o nome legivel do usuario logado, o nome para a assinatura e a tela de definir o proprio nome.
+- A trilha de auditoria (logStudyAuditInObject) continua no app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.0.4 (504).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/identidade.js carrega sozinho, depois do modelo do estudo e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; e-mail continua reconhecido; nenhuma funcao declarada duas vezes.
+- O arquivo nao declara variaveis; nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dele na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 24: MODELO DO ESTUDO EM ARQUIVO PROPRIO (503)     15/12/2026
 
 O QUE MUDOU
