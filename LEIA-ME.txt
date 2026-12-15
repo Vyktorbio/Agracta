@@ -1,3 +1,18 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 20: NOTAS DE CAMPO EM ARQUIVO PROPRIO (499)     15/12/2026
+
+O QUE MUDOU
+- As notas de campo saem do app.js para modulos/notas-campo.js (cerca de 680 linhas, em dois pedacos), sem mudar o corpo de nenhuma funcao: ler e guardar a lista, a foto que fica no aparelho (IndexedDB) com so a etiqueta sincronizando, o modo observacao com toque no mapa ou GPS, o formulario unico de criar e editar, a lista e o balao no mapa, ir ate a nota, marcar resolvida e excluir.
+- A gaveta de ferramentas do mapa (toggleToolDock) e o seu estado inicial fechado continuam no app.js.
+- tests/test_versao_app.py (do conserto do Agrofit): a comparacao trocava o numero da versao as cegas e confundia as fontes "-500" do sw.js com a versao 500; agora mascara so os lugares da versao. O atualizador nao muda: ja usava os lugares exatos.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 4.9.9 (499).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/notas-campo.js carrega sozinho, depois do NDVI e do GPS e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga (a lista so e lida quando alguem chama ensureNotas); o modo observacao comeca desligado; a gaveta de ferramentas continua no app.js; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma das 18 variaveis das notas era tocada antes do lugar onde era declarada no app.js.
+- Nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo deste arquivo na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 19: NDVI, GPS E NAVEGACAO ATE A QUADRA EM ARQUIVO PROPRIO (498)     15/12/2026
 
 O QUE MUDOU
