@@ -375,6 +375,18 @@ for(const fn of ['_identidadeEhEmail','_identidadeNomeValido','_nomeCadastradoPo
   assert.equal(typeof idctx[fn],'function',fn+' existe em modulos/identidade.js');
 assert.equal(lidas23,0,'quem assina não lê o aparelho ao carregar');
 assert.equal(idctx._identidadeEhEmail('a@b.com'),true,'e-mail continua reconhecido como e-mail');
-assert.ok(/^function logStudyAuditInObject\(/m.test(app),'a trilha de auditoria continua no app.js');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/trilha-avaliacao.js')>arquivos.indexOf('modulos/identidade.js'),'a trilha carrega depois de quem assina');
+let lidas24=0;
+const trctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas24++;return null;},setItem:()=>{}}};
+trctx.window=trctx; vm.createContext(trctx);
+vm.runInContext(fs.readFileSync('modulos/trilha-avaliacao.js','utf8'),trctx);
+for(const fn of ['_trilhaAcaoRotulo','logStudyAuditInObject','_avDiffCells','_avPendLer','_avPendGravar','_avBaseGuardar','_avBaseSoltar','_avPendMarcar','_avTrilhaRecuperar','_avBaseDe','_avValorBR','_avDiffBruto','_avTrilhaResumo','_avTrilhaPendente','reabrirAvaliacao','studyAuditHtml'])
+  assert.equal(typeof trctx[fn],'function',fn+' existe em modulos/trilha-avaliacao.js');
+assert.equal(lidas24,0,'a trilha não lê o aparelho ao carregar');
+assert.ok(trctx._avBase===null&&trctx._avReopen===null,'nenhuma avaliação aberta nem reaberta ao carregar');
+assert.equal(trctx._AV_TRILHA_KEY,'agracta-av-trilha-pendente','a chave do pendente no aparelho não muda');
+assert.ok(/^if\(typeof window!=='undefined' && !window\.__avTrilhaEv\)\{/m.test(app),'os ouvintes de sair e voltar à página continuam no app.js');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha rodam sozinhos OK.');

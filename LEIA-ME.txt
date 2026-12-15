@@ -1,3 +1,17 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 26: TRILHA BPL DO ESTUDO E DA AVALIACAO EM ARQUIVO PROPRIO (505)     15/12/2026
+
+O QUE MUDOU
+- A trilha sai do app.js para modulos/trilha-avaliacao.js (cerca de 230 linhas, em dois pedacos), sem mudar o corpo de nenhuma funcao: gravar uma acao na trilha do estudo, o estado de quando o editor da avaliacao abriu (guardado tambem no aparelho com a aba que o abriu), a recuperacao do que ficou pendente depois de uma queda, o resumo do que mudou, reabrir uma avaliacao assinada com motivo e o historico do estudo na tela.
+- Os ouvintes de sair e voltar a pagina e o relogio de 30 s que renova a aba viva continuam no app.js.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.0.5 (505).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/trilha-avaliacao.js carrega sozinho, depois de quem assina e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; a chave do pendente nao muda; os ouvintes continuam no app.js; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): nenhuma das 6 variaveis da trilha era tocada antes do lugar onde era declarada no app.js.
+- A unica linha de topo do app.js que cita algo deste arquivo sao os ouvintes, que so leem _avBase quando disparam, bem depois da carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 25: QUEM ASSINA (IDENTIDADE BPL) EM ARQUIVO PROPRIO (504)     15/12/2026
 
 O QUE MUDOU
