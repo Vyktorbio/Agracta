@@ -1,3 +1,15 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 36: AVALIACOES PROGRAMADAS PELO PROTOCOLO EM ARQUIVO PROPRIO (515)     15/12/2026
+
+O QUE MUDOU
+- Segundo pedaco do cadastro do estudo: as avaliacoes programadas saem do app.js para modulos/avaliacoes-programadas.js (cerca de 120 linhas), sem mudar o corpo de nenhuma funcao: ler a lista de momentos misturando horas e dias ("2h, 1d, 2d"), o instante de cada momento, gerar as avaliacoes do estudo sem repetir data ja existente e o de-para dos tratamentos que vai para a trilha.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.1.5 (515).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/avaliacoes-programadas.js carrega sozinho, depois da mistura do tratamento e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; horas e dias misturados sao lidos igual; nenhuma funcao declarada duas vezes.
+- O arquivo nao declara variaveis; nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dele na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 35: MISTURA E UNIDADE DE CADA TRATAMENTO EM ARQUIVO PROPRIO (514)     15/12/2026
 
 O QUE MUDOU
