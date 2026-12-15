@@ -525,4 +525,15 @@ assert.equal(carctx._carimboQuando(null,'2026-12-15','08:30:00'),'2026-12-15 08:
 assert.equal(carctx._carimboQuando({dataEvento:'2026-12-14'},'2026-12-15',''),'2026-12-14');
 assert.equal(carctx._carimboTSV(null),'');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação rodam sozinhos OK.');
+{ let lidas37=0;
+const admctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas37++;return null;},setItem:()=>{}}};
+admctx.window=admctx; vm.createContext(admctx);
+vm.runInContext(fs.readFileSync('modulos/admin-conformidade.js','utf8'),admctx);
+for(const fn of ['ensureISMS','openComplianceISMS','saveISMS','exportISMS','openAdminPanel','showAdminDashboard','closeAdminDashboard','renderAdminDashboard','_genSenhaTec','adminGenSenha','criarAcessoTecnico','_renderPerfisList','_esquecerDoRoster','addAllowedUser','removeAllowedUser'])
+  assert.equal(typeof admctx[fn],'function',fn+' existe em modulos/admin-conformidade.js');
+assert.equal(lidas37,0,'o painel do administrador não lê o aparelho ao carregar');
+assert.equal(admctx._ISMS_FIELDS.length,9,'campos do ISMS'); assert.equal(admctx._ISMS_MAPA.length,11,'quadro de conformidade');
+{ const sx=admctx._genSenhaTec(); assert.ok(/^[A-HJ-NP-Za-km-z2-9]{10}$/.test(sx),'senha gerada sem letras ambíguas'); }
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade rodam sozinhos OK.');
