@@ -745,4 +745,19 @@ assert.equal(mdactx.fmtHa(25000),'2,5 ha','hectare em português');
 assert.equal(mdactx.fmtDist(1500),'1,5 km','distância em quilômetro');
 assert.ok(!/\nvar _measure=/.test(app),'a medição saiu do app.js');
 }
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área rodam sozinhos OK.');
+{ let lidas54=0;
+const mbsctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas54++;return null;},setItem:()=>{}}};
+mbsctx.window=mbsctx; vm.createContext(mbsctx);
+vm.runInContext(fs.readFileSync('modulos/mapa-base.js','utf8'),mbsctx);
+for(const fn of ['_adj','_mmm','_mv','_basis','_homography','buildH','loadGeoref','saveGeoref','pxToLL','geoBounds','polyCentroid','initMap','haCorners','haRotPos','haUpdate','haRemove','haCss','toggleHaRef','addRotateControl','addMapCtlToggle','addMenuControl','grMeters','loadQGEO','saveQGEO','loadQGEOTS','saveQGEOTS','_touchQGEO','loadGeorefTS','saveGeorefTS','_touchGeoref','_mergeQGEO','_mergeMapTS','buildQGEOfromP','ensureQGEO'])
+  assert.equal(typeof mbsctx[fn],'function',fn+' existe em modulos/mapa-base.js');
+assert.equal(lidas54,0,'a base do mapa não lê o aparelho ao carregar');
+assert.equal(mbsctx.IMG_W,1280,'largura da imagem de referência');
+assert.equal(mbsctx._map,null,'o mapa começa sem montar');
+assert.equal(mbsctx.QGEO,null,'a geometria das quadras começa vazia');
+assert.equal(JSON.stringify(mbsctx.polyCentroid([[0,0],[0,2],[2,2],[2,0]])),'[1,1]','centro do quadrado');
+assert.equal(mbsctx.grMeters(0).mlat,110540,'metros por grau de latitude');
+assert.ok(!/\nvar QGEO_KEY=/.test(app),'a base do mapa saiu do app.js');
+}
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área, base do mapa rodam sozinhos OK.');

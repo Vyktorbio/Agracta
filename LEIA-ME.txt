@@ -1,3 +1,15 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 56: BASE DO MAPA (SATELITE, GEORREFERENCIA, CONTROLES E GEOMETRIA) EM ARQUIVO PROPRIO (535)     15/12/2026
+
+O QUE MUDOU
+- A base do mapa sai do app.js para modulos/mapa-base.js (cerca de 235 linhas), sem mudar o corpo de nenhuma funcao: a homografia dos 4 cantos que leva a imagem para latitude e longitude, a georreferencia salva no aparelho, montar o mapa com o satelite, os pegadores de girar e ajustar a imagem, os controles de giro, menu e esconder controles, os metros por grau, e a geometria das quadras com os carimbos que fazem a edicao mais nova vencer na mescla.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.3.5 (535).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/mapa-base.js carrega sozinho, depois da medicao de area e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; o mapa comeca sem montar e a geometria vazia; o centro de um quadrado e os metros por grau continuam certos; nenhuma funcao declarada duas vezes.
+- As 20 variaveis movidas nao eram tocadas por nada carregado antes delas (sonda no codigo antigo); nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo delas na carga.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 55: MEDIR AREA E DISTANCIA EM ARQUIVO PROPRIO (534)     15/12/2026
 
 O QUE MUDOU
