@@ -225,4 +225,15 @@ for(const fn of ['estudoFinalizado','finalizarEstudo','reabrirEstudo','protocolo
 assert.equal(lidas11,0,'o registro BPL não lê o aparelho ao carregar');
 assert.equal(rgctx._rubricaCb,null,'nenhuma assinatura aberta ao carregar');
 
-console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups e registro BPL rodam sozinhos OK.');
+assert.ok(arquivos.indexOf('modulos/hoje-busca.js')>arquivos.indexOf('modulos/registro-bpl.js'),'o painel Hoje carrega depois do registro BPL');
+let lidas12=0;
+const hjctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  localStorage:{getItem:()=>{lidas12++;return null;},setItem:()=>{}}};
+hjctx.window=hjctx; vm.createContext(hjctx);
+vm.runInContext(fs.readFileSync('modulos/hoje-busca.js','utf8'),hjctx);
+for(const fn of ['openToday','closeToday','collectTodayEvents','renderToday','renderTodayCard','goToStudy','quickRegisterAplicacao','quickRegisterAvaliacao','openSearch','closeSearch','onSearchInput','renderSearchResults','jumpToQuadra','jumpToStudy','injectTopbarButtons','updateTodayBadge'])
+  assert.equal(typeof hjctx[fn],'function',fn+' existe em modulos/hoje-busca.js');
+assert.equal(lidas12,0,'o painel Hoje não lê o aparelho ao carregar');
+assert.equal(hjctx._searchTimer,null,'nenhuma busca pendente ao carregar');
+
+console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL e painel Hoje rodam sozinhos OK.');

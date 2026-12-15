@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 14: PAINEL HOJE, ATALHO DE REGISTRO E BUSCA EM ARQUIVO PROPRIO (493)     15/12/2026
+
+O QUE MUDOU
+- O painel "Hoje", o atalho rapido de registro (aplicacao e avaliacao em dois toques), a busca de quadras e estudos, os botoes "Hoje" e busca na barra do topo e o numero de pendencias no botao "Hoje" saem do app.js para modulos/hoje-busca.js (cerca de 510 linhas), sem mudar o corpo de nenhuma funcao.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 4.9.3 (493).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/hoje-busca.js carrega sozinho, depois do registro BPL e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; nenhuma busca pendente ao carregar; nenhuma funcao declarada duas vezes.
+- Carga do app num navegador simulado (jsdom): a variavel da busca nao era tocada antes do lugar onde era declarada no app.js.
+- Testes do painel Hoje, da busca e do atalho rodam contra o codigo juntado (modulos + app.js).
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 13: FINALIZACAO, PROTOCOLO VIVO, ASSINATURA E DIARIO DAS AVALIACOES EM ARQUIVO PROPRIO (492)     15/12/2026
 
 O QUE MUDOU
