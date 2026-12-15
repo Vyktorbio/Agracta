@@ -1,3 +1,16 @@
+AGRACTA — DIVISAO DO APP.JS, PASSO 48: EDITOR DO CROQUI EM ARQUIVO PROPRIO (527)     15/12/2026
+
+O QUE MUDOU
+- O editor do croqui sai do app.js para modulos/croqui-editor.js (cerca de 370 linhas), sem mudar o corpo de nenhuma funcao: o estilo e o painel do editor (colunas, serpentina, vaos), abrir e fechar, arrastar e girar, ancorar no GPS com a precisao do aparelho, enquadrar, salvar e remover o croqui, e o atalho que abre o editor pela ficha do estudo.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.2.7 (527).
+
+VERIFICADO
+- tests/test_modulos.js: modulos/croqui-editor.js carrega sozinho, depois do Onde eu estou e antes do app.js, e esta no sw.js com a mesma versao; nao le o aparelho na carga; o render() continua no app.js; nenhuma funcao declarada duas vezes.
+- O arquivo nao declara variaveis; nenhuma linha de topo do app.js, dos outros modulos ou do firebase-sync.js usa algo dele na carga.
+- tests/test_croqui_campo.js segue conferindo serpentina, carreador, giro e o desligar do Onde estou ao abrir o editor, agora no arquivo novo.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 47: ONDE EU ESTOU NO CROQUI EM ARQUIVO PROPRIO (526)     15/12/2026
 
 O QUE MUDOU
