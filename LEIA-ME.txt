@@ -1,3 +1,17 @@
+AGRACTA — LIMPEZA, PASSO 62: ESTILOS ANTIGOS SEM USO APAGADOS (541)     15/12/2026
+
+O QUE MUDOU
+- Saem do styles.css onze regras de um cartao de estudo antigo que nenhum arquivo usa mais: .study-next, .next-apl, .next-eval, .next-today, .next-overdue, .study-timeline e .tl-item (com .done, .today e .soon). O cartao atual usa .study-card-v2-next.
+- styles.css passa para ?v=62 no index.html e no sw.js.
+- A funcao nextEvent continua em modulos/estudo-agenda-base.js: ninguem a chama, mas o alerta do mapa e a etiqueta do cartao usam nextEventV2, que pula o que venceu ha mais de um dia. Fica como referencia ate a tarefa dos achados decidir isso.
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.4.1 (541).
+
+VERIFICADO
+- Nenhum .js nem .html do app usa essas classes (procura por nome inteiro e por pedaco montado em texto).
+- tests/test_modulos.js: as sete classes nao estao mais no styles.css e os estilos vizinhos continuam.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — DIVISAO DO APP.JS, PASSO 61: JANELA NO CARTAO DA AVALIACAO E FRASE DE ERRO DE REDE EM ARQUIVO PROPRIO (540)     15/12/2026
 
 O QUE MUDOU

@@ -826,4 +826,10 @@ assert.equal(jcrctx._msgRede(new Error('outro erro')),'outro erro','os outros er
 assert.ok(/\nwindow\._msgRede=_msgRede;/.test(app),'o app.js continua publicando _msgRede na janela');
 assert.ok(!/\nfunction janelaBlocoHtml\(/.test(app),'o bloco da janela saiu do app.js');
 }
+{ /* PASSO 62: estilos antigos sem uso apagados do styles.css */
+const css=fs.readFileSync('styles.css','utf8');
+for(const c of ['study-next','next-apl','next-eval','next-today','next-overdue','study-timeline','tl-item'])
+  assert.ok(!new RegExp('\\.'+c+'\\b').test(css),'o estilo .'+c+' saiu do styles.css');
+assert.ok(/\.study-meta b\{/.test(css) && /\.panel-btns\{/.test(css),'os estilos vizinhos continuam no styles.css');
+}
 console.log('Módulos: '+arquivos.length+' arquivos, todos antes do app.js e no sw.js, sem função repetida; utilitários, dados de base, solo, mescla, estatística do estudo, itens, calculadora, equipamento, memória de cálculo, avaliação e laboratório, backups, registro BPL, painel Hoje, janela ambiental, conferência da avaliação, exportar, agenda, NDVI e GPS, notas de campo, clima, quadra, fenologia, modelo do estudo, quem assina, trilha, sorteio das parcelas, eventos do estudo, jornada e pendências, protocolo inteligente, janela do protocolo, achados e folha forense, prancha do estudo, croqui e Probit, mistura do tratamento, avaliações programadas, condições da aplicação, carimbo e salvar a aplicação, admin e conformidade, protocolo da planilha, ficha do estudo, sorteio e ações rápidas, assistente do cadastro, tela do cadastro, tratamentos e salvar o estudo, ajudantes do cadastro, onde eu estou, editor do croqui, croqui no mapa, máscara das quadras, login, editor das quadras, locais e tipo da quadra, tela do local, medir área, base do mapa, momento e acompanhamento da cultura, eventos do estudo e lembretes da agenda, menu e instalação do app, desenho do mapa, janela no cartão e frase de erro de rede rodam sozinhos OK.');
