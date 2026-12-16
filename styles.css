@@ -98,18 +98,6 @@ html.light .clima-chip .cc-src.sat{color:#2f6098;border-color:rgba(47,96,152,.28
 .study-btn.del:hover{color:#ff5252}
 .study-meta{font-size:11px;margin-top:4px;line-height:1.4}
 .study-meta b{color:#8a8;font-weight:600}
-.study-next{margin-top:6px;padding:5px 8px;border-radius:5px;font-size:11px;display:flex;justify-content:space-between;align-items:center}
-.next-apl{background:rgba(66,165,245,0.1);color:#64b5f6}
-.next-eval{background:rgba(255,179,0,0.1);color:#ffb74d}
-.next-today{background:rgba(255,82,82,0.15);color:#ff8a80;font-weight:600}
-.next-overdue{background:rgba(255,82,82,0.25);color:#ff5252;font-weight:600}
-
-.study-timeline{margin-top:6px;display:flex;gap:3px;flex-wrap:wrap}
-.tl-item{padding:3px 6px;border-radius:4px;font-size:11px;font-weight:600;background:#111;border:1px solid #222;color:#888}
-.tl-item.done{background:#1a2a1a;color:#5a8a5a;border-color:#2e4a2e}
-.tl-item.today{background:rgba(255,82,82,0.2);color:#ff8a80;border-color:#ff5252}
-.tl-item.soon{background:rgba(255,179,0,0.15);color:#ffb74d;border-color:#ffb300}
-
 .panel-btns{padding:0 20px 14px;display:flex;gap:8px}
 .p-btn{flex:1;padding:8px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;letter-spacing:1px}
 .p-btn:hover{filter:brightness(1.2)}
