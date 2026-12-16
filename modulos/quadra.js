@@ -192,20 +192,16 @@ function toggleEstudosFinalizados(){
 }
 function renderStudyCard(qid,study){
   study=normalizeStudy(study);
-  /* ESTUDO FINALIZADO NÃO TEM PRÓXIMO: ele acabou. nextEventV2() não sabe disso
-     — devolve o primeiro evento ainda não registrado a partir de ontem, e um
-     estudo encerrado hoje com avaliação marcada para hoje aparecia com a
-     etiqueta vermelha "HOJE" no cartão. Etiqueta de urgência em ensaio
-     terminado é a pior forma de ruído: ela compete com o que está rodando
-     de verdade. A regra já valia na ficha do estudo; faltava no cartão. */
+  /* Encerrado não tem próximo evento. Para um estudo ativo, mantém a
+     próxima data prevista; se só restou atraso, mostra o mais antigo. */
   var fim=(typeof estudoFinalizado==='function')&&estudoFinalizado(study);
-  var ne=fim?null:nextEventV2(study);
+  var ev=fim?null:nextEvent(study);
   var nextHtml='',cls='normal';
-  if(ne){
-    var diff=ne.diff;
+  if(ev){
+    var diff=daysBetween(today0(),ev.date);
     var label=diff===0?'HOJE':(diff<0?'atrasado '+Math.abs(diff)+'d':'em '+diff+'d');
     cls=diff<=0?'urgent':(diff<=3?'soon':'normal');
-    var tname=ne.ev.type==='apl'?('Aplicação '+ne.ev.idx+'/'+ne.ev.total):('Avaliação'+(ne.ev.tipo?' — '+ne.ev.tipo:''));
+    var tname=ev.type==='apl'?('Aplicação '+ev.idx+'/'+ev.total):('Avaliação'+(ev.tipo?' — '+ev.tipo:''));
     nextHtml='<div class="study-card-v2-next '+cls+'"><span>'+esc(tname)+'</span><span>'+label+'</span></div>';
   }
   var code=study.codigo||study.nome||'(sem código)';

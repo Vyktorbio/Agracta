@@ -38,7 +38,7 @@ assert.equal(src.split('function renderStudyCard(').length,2,'um cartão só no 
 assert.match(CARTAO,/study-card-v2/,'a fatia extraída é mesmo o cartão em uso');
 
 /* ---------------------------------------------------------------- 1. cartão ---
-   Com o estudo finalizado, nextEventV2 é DELIBERADAMENTE preparado para devolver
+   Com o estudo finalizado, o motor de eventos é preparado para devolver
    um evento de hoje. Se a etiqueta aparecer, a regra não está valendo. */
 const ctx={ console, String, Number, Math, JSON, Object, Array, isFinite,
   esc:v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
@@ -47,14 +47,16 @@ const ctx={ console, String, Number, Math, JSON, Object, Array, isFinite,
   _avTemNota:()=>false,
   _agFormatDateTime:v=>'20/11/2025, 11:30',
   estudoFinalizado:s=>!!(s&&s.finalizacao&&s.finalizacao.em),
-  nextEventV2:()=>({ev:{type:'aval',idx:1},diff:0}),  /* HOJE, urgente */
+  today0:()=>new Date(2026,11,15),
+  daysBetween:(a,b)=>Math.round((b-a)/86400000),
+  studyEventsV2:s=>s.events||[{type:'eval',idx:1,date:new Date(2026,11,15)}],
   ic:n=>'<svg data-ic="'+n+'"></svg>'
 };
 ctx.window=ctx; ctx.globalThis=ctx;
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('vendor/avaliacao-core.js','utf8'),ctx);
 vm.runInContext(fatia('function _nP('),ctx);
-vm.runInContext(CARTAO,ctx);
+vm.runInContext(fatia('function nextEvent(study){')+'\n'+CARTAO,ctx);
 
 const rodando={id:'S1',codigo:'24-118'};
 const findo={id:'S2',codigo:'24-090',finalizacao:{em:'2025-11-20T14:30:00Z',por:'Victor'}};
@@ -64,6 +66,9 @@ const hFim=ctx.renderStudyCard('Q1',findo);
 
 assert.match(hVivo,/study-card-v2-next/,'o estudo em andamento continua mostrando o próximo evento');
 assert.match(hVivo,/HOJE/,'com a etiqueta de urgência de sempre');
+const pendente={id:'S3',events:[{type:'eval',date:new Date(2026,10,24)},{type:'eval',date:new Date(2026,11,11)}]};
+assert.match(ctx.renderStudyCard('Q1',pendente),/atrasado 21d/,'o cartão recupera o atraso mais antigo');
+assert.doesNotMatch(ctx.renderStudyCard('Q1',{id:'S4',events:[{type:'eval',date:new Date(2026,10,24),realizada:true}]}),/study-card-v2-next/,'evento concluído não vira atraso');
 
 assert.ok(!/study-card-v2-next/.test(hFim),
   'ESTUDO FINALIZADO NÃO TEM PRÓXIMO: nenhuma etiqueta de evento no cartão dele');
