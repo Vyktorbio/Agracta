@@ -104,26 +104,37 @@ assert.match(LINHA,/estudosAtivos\(id\)\.length/,
   'a ficha do laboratório conta os EM ANDAMENTO, a mesma conta do pino e da lista abaixo dela');
 
 /* ------------------------------------------------- 3. o alerta vermelho ---
-   `quadraHasAlert` já foi sobrescrito no fim do app.js para usar o motor v2, e
-   o override tinha perdido o filtro de finalizado. Agora é uma função só: lê
-   `estudosAtivos` (que tira o finalizado) e pergunta o próximo evento ao v2. */
+   O mapa olha todos os eventos pendentes do estudo ativo, sem esconder atraso
+   antigo quando também existe um evento futuro. */
 const ALERTA=fatia('function quadraHasAlert(qid){');
-assert.equal(src.split('function quadraHasAlert(').length,2,'um alerta só no app.js');
-assert.match(ALERTA,/estudosAtivos\(qid\)/,
-  'o alerta pula o finalizado — era por ele que a bolinha ficava vermelha');
-assert.match(ALERTA,/nextEventV2\(/,'e usa o motor v2 de eventos');
+assert.equal(src.split('function quadraHasAlert(').length,2,'um alerta só no app');
+assert.match(ALERTA,/estudosAtivos\(qid\)/,'o alerta pula o finalizado');
+assert.match(ALERTA,/studyEventsV2\(/,'usa os eventos v2 sem o corte do cartão');
 
+const ev=(dias, realizada=false, type='eval')=>({type,realizada,date:new Date(2026,11,15+dias)});
+const antigo=ev(-21), futuro=ev(5), hoje=ev(0);
+const comEventos=(events)=>({id:'S9',codigo:'24-118',events});
 const ctxA={ console, Array, Object, estudoFinalizado,
   normalizeStudy:s=>s,
-  nextEventV2:()=>({ev:{type:'aval'},diff:0}),   /* HOJE, urgente, para todo estudo */
+  studyEventsV2:s=>s.events||[hoje],
+  today0:()=>new Date(2026,11,15),
+  daysBetween:(a,b)=>Math.round((b-a)/86400000),
   data:{ LAB1:{estudos:seisFinalizados},
-         Q9:{estudos:[{id:'S9',codigo:'24-118'}]} } };
+         Q9:{estudos:[comEventos([hoje])]} } };
 ctxA.window=ctxA; ctxA.globalThis=ctxA;
 vm.createContext(ctxA);
 vm.runInContext(fatia('function estudosAtivos(qid){')+'\n'+ALERTA,ctxA);
-assert.equal(ctxA.quadraHasAlert('LAB1'),false,
-  'quadra só com ensaio encerrado não alerta — não há o que lançar nem o que fazer');
-assert.equal(ctxA.quadraHasAlert('Q9'),true,
-  'e a quadra com ensaio rodando e avaliação para hoje alerta, como sempre alertou');
-
-console.log('Laboratório no mapa: o pino conta só o que está rodando, a ficha concorda com ele e ensaio finalizado não pinta alerta OK.');
+assert.equal(ctxA.quadraHasAlert('LAB1'),false,'estudo finalizado não alerta');
+for (const [label,events,want] of [
+  ['avaliação hoje',[hoje],true],
+  ['avaliação atrasada 21 dias e outra daqui a 5 dias',[antigo,futuro],true],
+  ['aplicação atrasada 40 dias',[ev(-40,false,'apl')],true],
+  ['atraso já concluído e evento distante',[ev(-21,true),futuro],false],
+  ['prazo em dois dias',[ev(2)],true],
+  ['prazo em três dias',[ev(3)],false],
+  ['sem evento',[],false]
+]){
+  ctxA.data.Q9.estudos=[comEventos(events)];
+  assert.equal(ctxA.quadraHasAlert('Q9'),want,label);
+}
+console.log('Mapa: estudos finalizados, atrasos antigos e janela futura de 2 dias OK.');

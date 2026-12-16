@@ -249,13 +249,16 @@ function _refazTelasDoEstudo(){
 /* Bolinha vermelha da quadra: algum ensaio EM ANDAMENTO tem aplicação ou
    avaliação hoje, atrasada ou nos próximos 2 dias, pelo motor v2 de eventos.
    Ensaio finalizado fica de fora (estudosAtivos): ele não tem próximo evento,
-   e alerta é chamado para agir. Antes havia aqui uma versão antiga e, no fim
-   do arquivo, outra que a substituía; ficou uma só. */
+   e alerta é chamado para agir. A regra do mapa olha todas as pendências,
+   sem a janela curta de nextEventV2, que continua valendo para os cartões. */
 function quadraHasAlert(qid){
-  var ativos=estudosAtivos(qid);
+  var ativos=estudosAtivos(qid), hoje=today0();
   for(var i=0;i<ativos.length;i++){
-    var ne=nextEventV2(normalizeStudy(ativos[i]));
-    if(ne&&ne.diff<=2)return true;
+    var eventos=studyEventsV2(normalizeStudy(ativos[i]));
+    for(var j=0;j<eventos.length;j++){
+      var ev=eventos[j];
+      if(!ev.realizada && daysBetween(hoje,ev.date)<=2)return true;
+    }
   }
   return false;
 }
