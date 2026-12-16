@@ -20,14 +20,26 @@ var _climaStations=null, climaMac=null, _climaTimer=null, _climaWhere=null, _cli
 var _climaMapLast=null, _climaMoveTimer=null;
 var climaFonte='auto'; /* seleção do painel: auto, modelo, climapi ou estacao:<MAC> */
 function _climaCss(){ if(document.getElementById('climaCss'))return; var s=document.createElement('style'); s.id='climaCss';
-  s.textContent='.clima-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}'+
-  '.clima-card{background:var(--surface-2,#11210f);border:1px solid var(--border,#26322b);border-radius:10px;padding:8px 10px;min-width:0}'+
-  '.clima-card .lab{font-size:10px;color:var(--text-3,#8aa88a);font-weight:600;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
-  '.clima-card .val{font-size:17px;font-weight:800;color:var(--text,#eaf3ed);margin-top:2px;line-height:1.1}'+
-  '.clima-card .val small{font-size:10px;font-weight:600;color:var(--text-3,#8aa88a)}'+
-  '.clima-temp{grid-column:1/3;display:flex;align-items:center;justify-content:space-between;gap:10px}'+
-  '.clima-temp .t{font-size:32px;font-weight:800;color:var(--text,#eaf3ed);line-height:1}'+
-  '.clima-foot{font-size:10px;color:var(--text-3,#7a8a7a);margin-top:2px;text-align:center}';
+  s.textContent="#climaPanel{box-sizing:border-box;width:340px;padding:14px;border-radius:var(--ag-radius-lg,18px)!important;background:var(--gp-s1,var(--surface))!important;color:var(--gp-text,var(--text));border-color:var(--gp-line,var(--border))!important;font:500 13px/1.4 var(--ag-font,Inter,system-ui,sans-serif);overscroll-behavior:contain}"+
+    "#climaPanel .clima-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}"+
+    "#climaPanel .clima-title{margin:0;display:flex;align-items:center;gap:8px;color:var(--gp-text,var(--text));font:650 21px/1.2 var(--ag-display,var(--ag-font,system-ui))}"+
+    "#climaPanel .clima-close{width:44px;height:44px;flex:none;border:1px solid var(--gp-line,var(--border));border-radius:12px;background:var(--gp-s2,var(--surface-2));color:var(--gp-text,var(--text));font:500 24px/1 system-ui;cursor:pointer}"+
+    "#climaPanel .clima-source{display:grid;gap:4px;color:var(--gp-text-2,var(--text-2));font-weight:600}"+
+    "#climaPanel #climaFonte{box-sizing:border-box;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--gp-line-2,var(--border));border-radius:12px;background:var(--gp-s2,var(--surface-2));color:var(--gp-text,var(--text));font:inherit}"+
+    "#climaPanel .clima-coord{margin:7px 0 10px;color:var(--gp-text-3,var(--text-3));font-size:12px}"+
+    "#climaPanel .clima-mais{margin:0 0 12px}"+
+    "#climaPanel :is(.clima-close,.clima-mais):hover{background:var(--gp-s3,var(--surface-2))}"+
+    "#climaPanel :is(button,select):focus-visible{outline:2px solid var(--gp-text,var(--text));outline-offset:2px}"+
+    "#climaPanel .clima-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}"+
+    "#climaPanel .clima-card{min-width:0;padding:9px 10px;border:1px solid var(--gp-line,var(--border));border-radius:12px;background:var(--gp-s2,var(--surface-2))}"+
+    "#climaPanel .clima-card .lab{font-size:11px;color:var(--gp-text-2,var(--text-2));font-weight:600}"+
+    "#climaPanel .clima-card .val{margin-top:3px;color:var(--gp-text,var(--text));font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}"+
+    "#climaPanel .clima-card .val small{font-size:11px;color:var(--gp-text-2,var(--text-2));font-weight:600}"+
+    "#climaPanel .clima-temp{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px}"+
+    "#climaPanel .clima-temp .t{margin-top:3px;font:650 33px/1.05 var(--ag-display,var(--ag-font,system-ui));font-variant-numeric:tabular-nums}"+
+    "#climaPanel .clima-foot{margin-top:9px;color:var(--gp-text-3,var(--text-3));font-size:11px;text-align:center}"+
+    "@media(min-width:941px){#climaPanel{left:calc(var(--ec-rail,204px) + 12px)}}"+
+    "@media(max-width:420px){#climaPanel :is(select,select option){font-size:16px}}";
   document.head.appendChild(s);
 }
 function _climaNorm(t){ return (t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,''); }
@@ -82,7 +94,7 @@ function toggleClima(){
 function climaModeInit(){ climaInit(); }
 function buildClimaPanel(){
   var p=document.getElementById('climaPanel');
-  if(!p){ p=document.createElement('div'); p.id='climaPanel'; p.className='ndvi-panel'; document.body.appendChild(p); }
+  if(!p){ p=document.createElement('div'); p.id='climaPanel'; p.className='ndvi-panel'; p.setAttribute('role','region'); p.setAttribute('aria-labelledby','climaPanelTitle'); document.body.appendChild(p); }
   var ll=_climaMapCoord(),st=_climaStationForCoord(ll),fonte=!_climaStations?'Identificando a fonte…':(st?('Estação Ecowitt · '+st.name):'Previsão para o centro do mapa');
   var coord=ll?((+ll[0]).toFixed(4)+', '+(+ll[1]).toFixed(4)).replace(/\./g,','):'sem coordenada';
   function opt(value,label){return '<option value="'+esc(value)+'"'+(climaFonte===value?' selected':'')+'>'+esc(label)+'</option>';}
@@ -90,8 +102,8 @@ function buildClimaPanel(){
      cortado. O "centro do mapa" já está na linha de baixo. */
   var escolhas=opt('auto','Automática · '+(!_climaStations?'identificando…':(st?('estação '+st.name):'modelo Open-Meteo')))+opt('modelo','Previsão · Open-Meteo')+opt('climapi','Embrapa · ClimAPI (previsão)');
   (_climaStations||[]).forEach(function(s){if(s&&s.mac)escolhas+=opt('estacao:'+s.mac,'Estação Ecowitt · '+(s.name||s.mac));});
-  var ctrl='<div class="gr-ctl"><label for="climaFonte">Fonte</label><select id="climaFonte" onchange="climaFonteSet(this.value)">'+escolhas+'</select></div>'+
-    '<div style="font-size:10px;color:var(--text-3,#7a8a7a);margin:2px 3px 7px">'+ic('pin',11)+' Centro do mapa · '+esc(coord)+'</div>';
+  var ctrl='<div class="clima-source"><label for="climaFonte">Fonte</label><select id="climaFonte" onchange="climaFonteSet(this.value)">'+escolhas+'</select></div>'+
+    '<div class="clima-coord">'+ic('pin',11)+' Centro do mapa · '+esc(coord)+'</div>';
   /* O cartão é o relance: tempo de agora e os próximos dias, na altura do
      polegar. O que não cabe nele — 30 dias de histórico, as estações e a
      janela hora a hora — mora na página, e este é o caminho até ela. Sem o
@@ -104,7 +116,7 @@ function buildClimaPanel(){
   var maisClima=(typeof abrirClimaPagina==='function')
     ? '<button type="button" class="clima-mais" onclick="abrirClimaPagina()">Ver o clima completo · histórico, estações e janela</button>'
     : '';
-  p.innerHTML='<div class="gr-head"><div class="gr-title">'+ic('weather',14)+' CLIMA</div><button class="gr-x" onclick="toggleClima()" aria-label="Fechar" title="Fechar">×</button></div>'+ctrl+
+  p.innerHTML='<div class="clima-head"><h2 id="climaPanelTitle" class="clima-title">'+ic('weather',18)+' Clima no mapa</h2><button type="button" class="clima-close" onclick="toggleClima()" aria-label="Fechar clima" title="Fechar clima">×</button></div>'+ctrl+
     maisClima+
     '<div id="climaBody"></div>';
   p.style.display='block';
