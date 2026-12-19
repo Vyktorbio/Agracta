@@ -758,7 +758,7 @@ function _avFichaHtml(rows,vs){
     '<button type="button" class="av-ficha-x" onclick="avFichaFechar()" aria-label="Fechar a ficha da parcela">×</button></div>';
   if(vs.length){
     h+='<div class="av-ficha-vars">'+vs.map(function(v){
-      var cfg=_avCfg(_avGrid,v), suf=cfg.tipo==='pct'?' %':cfg.tipo==='razao'?' n/N':cfg.tipo==='escala'?' '+(cfg.escalaMin||0)+'–'+cfg.escalaMax:'';
+      var cfg=_avCfg(_avGrid,v), suf=cfg.tipo==='pct'?(/%/.test(v)?'':' %'):cfg.tipo==='razao'?' n/N':cfg.tipo==='escala'?' '+(cfg.escalaMin||0)+'–'+cfg.escalaMax:'';
       if(cfg.sub>1) suf+=' ×'+cfg.sub;
       if(typeof _avEhFormula==='function'&&_avEhFormula(_avGrid,v)) suf+=' ƒ';
       return '<div class="av-ficha-var"><span class="av-ficha-nome">'+esc(v)+(suf?'<small style="opacity:.65">'+esc(suf)+'</small>':'')+'</span>'+_avCellHtml(rw,v)+'</div>';
@@ -815,7 +815,7 @@ function renderAvGrid(){
   html+='<div class="av-scroll"><table class="av-table"><thead><tr><th>Parc.</th>';
   vs.forEach(function(v){
     var cfg=_avCfg(_avGrid,v), suf='';
-    if(cfg.tipo==='pct' && (typeof _avTetoPct!=='function' || _avTetoPct(v))) suf=' <small style="opacity:.6">%</small>'; /* 'Altura (cm) %' confundia */
+    if(cfg.tipo==='pct' && !/%/.test(v) && (typeof _avTetoPct!=='function' || _avTetoPct(v))) suf=' <small style="opacity:.6">%</small>'; /* 'Altura (cm) %' confundia */
     else if(cfg.tipo==='razao') suf=' <small style="opacity:.6">n/N</small>';
     else if(cfg.tipo==='escala') suf=' <small style="opacity:.6">'+(cfg.escalaMin||0)+'–'+cfg.escalaMax+'</small>';
     if(cfg.sub>1) suf+=' <small style="opacity:.6">×'+cfg.sub+'</small>';
@@ -1261,7 +1261,7 @@ function renderAvAutoBox(){
     if(d!=='') der='<div class="av-auto-sub">'+rot+': <b style="color:var(--marca-tinta,#9fe0b6)">'+esc(d)+suf+'</b></div>';
   }
   return '<div class="av-auto-box">'+
-    '<div class="av-auto-top"><span>'+esc(locLabel)+'</span><span>'+(_unA==='parcela'?'parc':_unA)+' '+(a.ri+1)+'/'+rows.length+' · var '+(a.vi+1)+'/'+vars.length+'</span></div>'+
+    '<div class="av-auto-top"><span>'+esc(locLabel)+'</span><span>'+(_unA==='parcela'?'parc':_unA)+' '+(a.ri+1)+'/'+rows.length+' · var '+(function(){ /* coluna calculada não é passo: não entra na conta */ var vv=vars.filter(function(x){ return !(typeof _avEhFormula==='function'&&_avEhFormula(_avGrid,x)); }); return (vv.indexOf(a.v)+1)+'/'+vv.length; })()+'</span></div>'+
     '<div class="av-auto-prog"><div class="av-auto-prog-fill" style="width:'+pctDone+'%"></div></div>'+
     '<div class="av-auto-progtxt">'+filled+' de '+a.total+' preenchidas'+(filled>=a.total?' ✓':'')+'</div>'+
     '<div class="av-auto-card"><div><div class="av-auto-main">'+passo+'</div><div class="av-auto-sub">'+esc((st&&st.codigo?st.codigo+' · ':'')+rowInfo+prod)+'</div>'+_avLegendaHtml(_avGrid,a.v)+der+'</div>'+input+'</div>'+

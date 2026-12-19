@@ -101,6 +101,10 @@ eq(/<input/.test(html),false,'a célula calculada não tem campo de digitar');
 eq(/av-formula/.test(html)&&/3\.750|3750/.test(html.replace(/\./g,'')),true,'mostra o valor');
 eq(R("_avAutoSteps().filter(function(s){return s.v==='"+N+"';}).length"),0,'o modo automático pula a calculada');
 eq(R("_avAutoSteps().length"),8,'e passa pelas duas colunas digitadas nas 4 parcelas');
+R("_avAuto.on=true; _avAuto.pos=0;");
+eq(/var 1\/2</.test(R("renderAvAutoBox()")),true,'o contador do modo automático conta só as duas colunas digitadas (era var 1/3)');
+R("_avAuto.on=false;");
+eq(/cfg\.tipo==='pct' && !\/%\/\.test\(v\)/.test(fs.readFileSync(AG+'modulos/avaliacao.js','utf8')),true,'cabeçalho: coluna de % cujo nome já tem "%" não ganha outro "%"');
 R("avTipoCol('"+N+"');");
 eq(R("_avGrid.tipos['"+N+"']"),'numero','trocar o tipo da calculada é recusado');
 
