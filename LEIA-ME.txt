@@ -12,7 +12,7 @@ O QUE MUDOU
 - Cada ação entra na trilha do estudo.
 - Não altera firestore.rules nem os papéis.
 - Arquivos: vendor/gq-core.js (motor), modulos/garantia-qualidade.js (tela), uma linha em modulos/ficha-estudo.js (v=3) e uma em modulos/sync-mescla.js (v=3).
-- Versao 5.4.3 (544).
+- Versao 5.4.4 (544).
 
 VERIFICADO
 - tests/test_gq_core.js: plano, registro, achados, declaração, independência e mescla entre dois aparelhos.
