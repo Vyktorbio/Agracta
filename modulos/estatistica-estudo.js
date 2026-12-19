@@ -846,6 +846,8 @@ function _bioestatJobs(qid,study){
     aoa.slice(1).forEach(function(r){groups[r[7]]=(groups[r[7]]||0)+1;});
     if(Object.keys(groups).filter(function(k){return groups[k]>=2;}).length<2)return;
     var job={jobKey:(av.id||av.data)+'|'+v,avId:av.id,date:av.data,variavel:v,tipo:_avTipo(av,v),aoa:aoa};
+    /* coluna calculada por fórmula (produtividade corrigida…): entra na análise como medida */
+    if(typeof _avEhFormula==='function'&&_avEhFormula(av,v)) job.calculada=true;
     /* Contagem com subamostras: o valor da parcela é a MÉDIA das amostras (0,8
        lagarta/planta), e o modelo de contagem do motor exige inteiros — toda
        análise saía "Erro de cálculo: Uma contagem precisa conter inteiros".
@@ -879,6 +881,9 @@ function _bioestatJobsForense(qid,study,celulas){
   var porVar={}, ordem=[];
   (celulas||_bioestatJobs(qid,study)).forEach(function(j){
     if(!j||!j.aoa||!j.aoa.length) return;
+    /* Valor calculado não foi digitado: dígito final, arredondamento e
+       duplicata não dizem nada sobre ele. A triagem olha as colunas de entrada. */
+    if(j.calculada) return;
     if(!porVar[j.variavel]){ porVar[j.variavel]=[]; ordem.push(j.variavel); }
     porVar[j.variavel].push(j);
   });

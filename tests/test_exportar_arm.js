@@ -123,7 +123,8 @@ ok(d.y === 2026 && d.m === 2 && d.d === 1, 'a data volta como 01/02/2026');
 
 console.log('\nLigado no app');
 const idx = fs.readFileSync('index.html', 'utf8'), sw = fs.readFileSync('sw.js', 'utf8'), app = require('./_fonte_app.cjs')();
-ok(/vendor\/arm-core\.js\?v=1/.test(idx) && /vendor\/arm-core\.js\?v=1/.test(sw), 'arm-core.js no index e no cache do service worker');
+const vArm = (idx.match(/vendor\/arm-core\.js\?v=(\d+)/) || [])[1];
+ok(vArm && new RegExp('vendor\\/arm-core\\.js\\?v=' + vArm + "'").test(sw), 'arm-core.js no index e no cache do service worker, na mesma versão');
 ok(/onclick="downloadStudyARM\(/.test(app), 'botão "Baixar para o ARM" na janela de planilhas');
 
 console.log('\n' + n + ' verificações ok');

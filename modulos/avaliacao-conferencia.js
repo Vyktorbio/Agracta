@@ -429,6 +429,7 @@ function avForenseCompletaPintar(){
  if(_pedir) rodando=true;
  (_avGrid.variaveis||[]).forEach(function(v){
   var j=porVar[v];
+  if(!j&&typeof _avEhFormula==='function'&&_avEhFormula(_avGrid,v)){itens.push('<li><b>'+esc(v)+'</b>: calculada por fórmula, fica fora da triagem; as colunas que entram na conta são triadas.</li>');return;}
   if(!j){itens.push('<li><b>'+esc(v)+'</b>: começa quando houver ao menos 2 tratamentos com 2 repetições lançados.</li>');return;}
   var r=(c&&c.sig===sig&&c.results)?c.results[j.jobKey]:null,velho=false;
   if(r&&r.ok)_avFcUltimo[key+'|'+v]=r;
