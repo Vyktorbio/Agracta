@@ -1,3 +1,26 @@
+AGRACTA — PRODUTIVIDADE CORRIGIDA E COLUNAS CALCULADAS POR FORMULA (549)     19/12/2026
+
+O QUE MUDOU
+- Grade de avaliacao, "+ coluna": novo tipo "Calculada ƒ". Uma coluna calculada tira o valor de cada parcela das outras colunas da MESMA parcela. Nao se digita nada nela: a celula so mostra o valor e, vazia, diz o que falta (toque ou passe o dedo).
+- Modelo "Produtividade corrigida": escolhe a coluna da massa colhida (g ou kg por parcela, ou kg/ha), a umidade dos graos (uma coluna por parcela ou um valor so para todas), a umidade-alvo (13% por padrao), a area colhida em m2 (sugere o tamanho da parcela do protocolo; confira, normalmente e a area util) e o resultado em kg/ha, sacas/ha (saca de 60 kg, ajustavel) ou t/ha. Se faltar a coluna da massa ou da umidade, o app cria "Peso da parcela (g)" e "Umidade dos graos (%)" para lancar.
+  Conta: massa x (100 - umidade) / (100 - umidade-alvo), convertida para a area. Ex.: 4500 g a 18,2% em 12 m2 = 3525,9 kg/ha a 13% = 58,76 sc/ha.
+- "Formula livre": qualquer conta com as colunas entre colchetes, + - * / ^ e parenteses, e as funcoes min, max, media, soma, raiz, abs, ln, log, exp, arred(x; casas) e umid(massa; umidade; alvo). Ponto e virgula separa os valores; a virgula e a casa decimal. Tocar no nome de uma coluna escreve ela na formula, e a previa mostra a conta e o valor de uma parcela antes de gravar. Erro de digitacao, coluna que nao existe, formula que usa a si mesma ou que entra em roda com outra sao recusados com o motivo.
+- Nada se inventa: coluna vazia, divisao por zero e umidade fora de 0 a 100 deixam a calculada vazia, com o motivo.
+- O valor calculado e gravado em notas, como o indice de McKinney e a razao n/N: estatistica (entra como medida continua, maior = melhor), prancha, % de controle, exportacao e mescla entre aparelhos tratam a coluna como qualquer medida. A formula fica na variavel (varcfg) e a avaliacao seguinte a herda.
+- Recalcula a cada gravacao da grade (autosave de cada celula e Salvar). O modo automatico pula a coluna calculada.
+- Botao ƒ no cabecalho: ver e trocar a formula (vale para a avaliacao aberta; recalcula as parcelas). Criar e trocar formula entram na trilha do estudo.
+- Renomear uma coluna troca o nome dentro das formulas que a usam. Remover uma coluna usada por formula pergunta antes; sem ela, a calculada fica vazia.
+- Triagem forense: a coluna calculada fica de fora (valor calculado nao foi digitado; digito final e arredondamento nao dizem nada sobre ele). As colunas de entrada continuam triadas.
+- Exportar para o ARM: a linha "Escala no Agracta" descreve a formula, e a unidade sugerida sai do nome ("(kg/ha)").
+- Nao altera firestore.rules nem dados gravados.
+- Arquivos: vendor/formulas-core.js (motor, sem DOM), modulos/formulas-avaliacao.js (tela e ligacao com a grade). Ajustes em modulos/avaliacao.js (v=3), estatistica-estudo.js (v=4), avaliacao-conferencia.js (v=2), exportar-estudo.js (v=3) e vendor/arm-core.js (v=2).
+- Versao 5.4.9 (549).
+
+VERIFICADO
+- tests/test_formulas_core.js: linguagem, erros em portugues, vazio com motivo, produtividade corrigida conferida a mao (kg/ha, sc/ha, t/ha, kg/ha ja por hectare, umidade unica), ordem entre calculadas e formula em roda, renomear dentro da formula.
+- tests/test_formulas_avaliacao.js: no app inteiro, o modelo cria as colunas e grava a formula com trilha; o valor sai por parcela a cada gravacao e esvazia sem umidade; a celula nao e campo de digitar; o modo automatico pula; formula livre com erros recusados e edicao com trilha; renomear e remover; estatistica (medida continua), triagem forense (fora) e ARM (descricao e unidade); index.html e sw.js. Num DOM de verdade (jsdom): a janela, a previa, os campos que aparecem e somem, a umidade unica, a formula livre pelos botoes das colunas e a grade travada.
+- Conferencia completa (bash conferir.sh --pull-request).
+
 AGRACTA — AVISO DE ATUALIZACAO QUE DESISTIA CEDO DEMAIS (548)     19/12/2026
 
 O QUE MUDOU
