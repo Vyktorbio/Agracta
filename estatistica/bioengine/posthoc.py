@@ -47,6 +47,23 @@ def especificacao(modelo):
     raise AttributeError('O modelo não guarda a especificação da fórmula (design_info/model_spec).')
 
 
+def grade_media(df):
+    """Pontos sobre os quais se tira a média marginal de cada tratamento.
+
+    Todos os níveis de cada controle local (bloco; linha e coluna no quadrado
+    latino) e, com covariável, o valor MÉDIO dela: a média ajustada da ANCOVA é
+    a média que cada tratamento teria se todas as parcelas tivessem a mesma
+    covariável (a média geral)."""
+    grade = [{}]
+    for c in ('bloco', 'linha', 'coluna'):
+        if c in df:
+            grade = [{**g, c: v} for g in grade for v in sorted(df[c].unique())]
+    if 'covariavel' in df:
+        m = float(df['covariavel'].astype(float).mean())
+        grade = [{**g, 'covariavel': m} for g in grade]
+    return grade
+
+
 # --------------------------------------------------------------------------- #
 # Compact Letter Display (algoritmo insere-e-absorve, Piepho 2004)
 # --------------------------------------------------------------------------- #
@@ -105,7 +122,7 @@ def _ordenar_por_media(medias, maior_melhor=True):
                                  reverse=bool(maior_melhor))]
 
 
-def comparar_modelo(a, alfa=0.05, maior_melhor=True):
+def comparar_modelo(a, alfa=0.05, maior_melhor=True, com_vetores=False):
     """Médias marginais e contrastes do MESMO modelo da ANOVA.
 
     DBC completo/equilibrado: Tukey com QME e GL residuais do modelo.
@@ -117,9 +134,7 @@ def comparar_modelo(a, alfa=0.05, maior_melhor=True):
     # Controles locais (bloco; linha e coluna no quadrado latino): a média
     # marginal do tratamento é a média sobre TODOS os níveis de cada controle.
     controles = [c for c in ('bloco', 'linha', 'coluna') if c in df]
-    grade = [{}]
-    for c in controles:
-        grade = [{**g, c: v} for g in grade for v in sorted(df[c].unique())]
+    grade = grade_media(df)
     vetores, medias, erros = {}, {}, {}
     beta, cov = np.asarray(modelo.params), np.asarray(modelo.cov_params())
     for _, cel in celulas.iterrows():
@@ -163,9 +178,84 @@ def comparar_modelo(a, alfa=0.05, maior_melhor=True):
         if p < alfa:
             difere.add(frozenset((d['g1'],d['g2'])))
     ordem = _ordenar_por_media(medias, maior_melhor)
-    return {'metodo': 'Tukey HSD — erro do modelo' if balanceado else 'Médias ajustadas — contrastes t com Holm',
-            'alfa': alfa, 'medias': medias, 'erros_padrao': erros, 'ajustadas': True,
-            'balanceado': balanceado, 'letras': compact_letters(ordem,difere), 'ordem': ordem,
+    cov = 'covariavel' in df
+    metodo = 'Tukey HSD — erro do modelo' if balanceado else 'Médias ajustadas — contrastes t com Holm'
+    if cov and balanceado:
+        metodo = 'Tukey — médias ajustadas pela covariável'
+    out = {'metodo': metodo,
+           'alfa': alfa, 'medias': medias, 'erros_padrao': erros, 'ajustadas': True,
+           'ajustadas_covariavel': cov,
+           'balanceado': balanceado, 'letras': compact_letters(ordem,difere), 'ordem': ordem,
+           'comparacoes': detalhes, 'df_erro': gl, 'mse': float(modelo.mse_resid)}
+    if com_vetores:
+        out['_vetores'] = vetores   # só para o SNK; não vai para a tela
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# SNK — Student-Newman-Keuls
+# --------------------------------------------------------------------------- #
+def snk_modelo(a, alfa=0.05, maior_melhor=True):
+    """Student-Newman-Keuls sobre as médias do MESMO modelo da ANOVA.
+
+    As médias são ordenadas; um par que abrange p médias (ele e as que ficam
+    entre os dois) é comparado com a amplitude studentizada q(1-α; p; gl do
+    erro), e não com q(1-α; k; gl) como no Tukey. Por isso o SNK separa mais
+    que o Tukey nos pares vizinhos e igual a ele no par dos extremos.
+
+    Fechamento passo a passo (Newman 1939; Keuls 1952): se uma amplitude não é
+    significativa, nenhum par dentro dela é declarado diferente, mesmo que o
+    q dele passe do seu valor crítico. Sem isso o teste contradiz a si mesmo.
+
+    O erro de cada contraste vem da matriz de covariância do modelo: no ensaio
+    balanceado é sqrt(2·QME/r), a fórmula do livro; com parcela perdida ou
+    covariável é o erro exato daquele par (a adaptação de Kramer).
+    """
+    base = comparar_modelo(a, alfa, maior_melhor, com_vetores=True)
+    modelo = a['_modelo']
+    vetores = base.pop('_vetores')
+    beta, cov = np.asarray(modelo.params), np.asarray(modelo.cov_params())
+    gl = float(modelo.df_resid)
+    medias = base['medias']
+    nomes = sorted(medias, key=lambda t: medias[t])   # crescente
+    k = len(nomes)
+    if k < 2:
+        raise ValueError('São necessários ao menos dois tratamentos estimáveis.')
+    pares = {}
+    for span in range(k, 1, -1):
+        for i in range(0, k - span + 1):
+            j = i + span - 1
+            g1, g2 = nomes[i], nomes[j]
+            c = vetores[g2] - vetores[g1]
+            dif = float(c @ beta)
+            se = float(np.sqrt(max(0, c @ cov @ c)))
+            if not se > 0:
+                raise ValueError('Não há erro residual estimável para comparar tratamentos.')
+            q = abs(dif) / (se / np.sqrt(2))
+            crit = float(stats.studentized_range.ppf(1 - alfa, span, gl))
+            p = float(stats.studentized_range.sf(q, span, gl))
+            # dentro de uma amplitude já declarada igual?
+            protegido = any(not pares[(i2, j2)]['significativo']
+                            for (i2, j2) in pares if i2 <= i and j2 >= j and (i2, j2) != (i, j))
+            sig = bool(q > crit) and not protegido
+            pares[(i, j)] = {'g1': g1, 'g2': g2, 'diferenca': dif, 'ep_diferenca': se,
+                             'amplitude': span, 'q': float(q), 'q_critico': crit,
+                             'dms': float(crit * se / np.sqrt(2)),
+                             'p': p, 'significativo': sig,
+                             'parado_pela_amplitude_maior': bool(protegido and q > crit)}
+    detalhes = sorted(pares.values(), key=lambda d: (d['g1'], d['g2']))
+    difere = {frozenset((d['g1'], d['g2'])) for d in detalhes if d['significativo']}
+    ordem = _ordenar_por_media(medias, maior_melhor)
+    cov_ = base.get('ajustadas_covariavel')
+    metodo = 'SNK (Student-Newman-Keuls)'
+    if cov_:
+        metodo += ' — médias ajustadas pela covariável'
+    elif not base.get('balanceado'):
+        metodo += ' — médias ajustadas, erro de cada par'
+    return {'metodo': metodo, 'alfa': alfa, 'medias': medias,
+            'erros_padrao': base.get('erros_padrao'), 'ajustadas': True,
+            'ajustadas_covariavel': cov_, 'balanceado': base.get('balanceado'),
+            'letras': compact_letters(ordem, difere), 'ordem': ordem,
             'comparacoes': detalhes, 'df_erro': gl, 'mse': float(modelo.mse_resid)}
 
 

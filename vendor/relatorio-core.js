@@ -95,14 +95,17 @@ function estatLegivel(st,an){
    rows:comAnova.map(j=>{const a=res[j.jobKey].analise,nm=a.normalidade||{},h=a.homogeneidade||{};
     return [jobRotulo(st,j),txt(a.tipo_analise),txt(a.transformacao)||'Nenhuma',cvTxt(a),
      nm.teste?nm.teste+' p='+pTxt(nm.p):'—',h.teste?h.teste+' p='+pTxt(h.p):'—'];})});
-  const linhas=[];comAnova.forEach(j=>{const cm=res[j.jobKey].comparacao_medias||{},tk=cm.tukey||{},sk=cm.scott_knott||{},base=tk.medias_exibicao?tk:sk;
+  const linhas=[];comAnova.forEach(j=>{const cm=res[j.jobKey].comparacao_medias||{},tk=cm.tukey||{},sk=cm.scott_knott||{},sn=cm.snk||{},base=tk.medias_exibicao?tk:(sn.medias_exibicao?sn:sk);
    const ids=A(base.ordem).length?A(base.ordem):Object.keys(base.medias_exibicao||{});
-   ids.forEach(t=>linhas.push([jobRotulo(st,j),t,brNum((base.medias_exibicao||{})[t],2),txt((tk.letras||{})[t]),txt((sk.letras||{})[t])]));});
-  /* Tukey é o padrão; a coluna de Scott-Knott só entra quando algum resultado
-     a tem (escolhido na análise, ou estudo calculado antes da 4.7.2). */
-  const comSK=linhas.some(l=>l[4]!=='');
+   ids.forEach(t=>linhas.push([jobRotulo(st,j),t,brNum((base.medias_exibicao||{})[t],2),txt((tk.letras||{})[t]),txt((sn.letras||{})[t]),txt((sk.letras||{})[t])]));});
+  /* Tukey é o padrão; as colunas de SNK e Scott-Knott só entram quando algum
+     resultado as tem (escolhidos no cadastro do estudo, ou estudo calculado
+     antes da 4.7.2, que trazia o Scott-Knott sempre). */
+  const comSN=linhas.some(l=>l[4]!==''), comSK=linhas.some(l=>l[5]!=='');
+  const cols=[0,1,2,3].concat(comSN?[4]:[],comSK?[5]:[]);
+  const comCov=comAnova.some(j=>{const a=res[j.jobKey].analise||{};return a.covariavel&&!a.transformacao;});
   const notaSub=comAnova.map(j=>((res[j.jobKey].comparacao_medias||{}).subdividida||{}).nota).find(Boolean);
-  if(linhas.length)out.push({title:'Médias e agrupamentos',text:'Médias na escala original. Letras iguais na mesma avaliação não diferem (α = 0,05); o teste roda na escala da análise.'+(notaSub?' Parcelas subdivididas: '+notaSub:''),headers:['Avaliação','Tratamento','Média','Tukey'].concat(comSK?['Scott-Knott']:[]),rows:comSK?linhas:linhas.map(l=>l.slice(0,4))});
+  if(linhas.length)out.push({title:'Médias e agrupamentos',text:(comCov?'Médias ajustadas pela covariável (ANCOVA), no valor médio dela. ':'Médias na escala original. ')+'Letras iguais na mesma avaliação não diferem (α = 0,05); o teste roda na escala da análise.'+(notaSub?' Parcelas subdivididas: '+notaSub:''),headers:['Avaliação','Tratamento','Média','Tukey'].concat(comSN?['SNK']:[],comSK?['Scott-Knott']:[]),rows:linhas.map(l=>cols.map(i=>l[i]))});
  }
  const probit=jobs.filter(j=>{const r=res[j.jobKey];return r&&r.ok&&r.analise&&A(r.analise.doses_letais).length;});
  if(probit.length){probit.forEach(j=>usados[j.jobKey]=1);

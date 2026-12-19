@@ -458,7 +458,7 @@ function _xlsClearValue(ws,r,c){
 }
 function _bioestatLetters(qid,s,av,v){
   var c=_bioAutoCache[qid+'|'+s.id], rel=c&&c.results&&c.results[(av.id||av.data)+'|'+v]; if(!rel||!rel.ok)return {};
-  var cm=rel.comparacao_medias||{}, cmp=cm.ajustadas||cm.tukey||cm.scott_knott||cm.dunn;
+  var cm=rel.comparacao_medias||{}, cmp=(typeof _bioCmpEscolhido==='function'&&_bioCmpEscolhido(cm))||cm.ajustadas||cm.tukey||cm.scott_knott||cm.dunn;
   return (cmp&&cmp.letras)||(rel.analise&&rel.analise.letras)||{};
 }
 /* Resumo completo do resultado do motor BioEstat (cache) p/ as saídas rápidas usarem o MESMO motor do xls.
@@ -466,7 +466,7 @@ function _bioestatLetters(qid,s,av,v){
 function _bioestatResumo(qid,s,av,v){
   var c=_bioAutoCache[qid+'|'+s.id], rel=c&&c.results&&c.results[(av.id||av.data)+'|'+v];
   if(!rel||!rel.ok) return null;
-  var a=rel.analise||{}, cm=rel.comparacao_medias||{}, cmp=cm.ajustadas||cm.tukey||cm.scott_knott||cm.dunn||null;
+  var a=rel.analise||{}, cm=rel.comparacao_medias||{}, cmp=(typeof _bioCmpEscolhido==='function'&&_bioCmpEscolhido(cm))||cm.ajustadas||cm.tukey||cm.scott_knott||cm.dunn||null;
   var desc={}; (rel.descritiva||[]).forEach(function(d){ desc[d.tratamento]=(d.media!=null?d.media:d.proporcao); });
   var order=(cmp&&cmp.ordem)||a.ordem||Object.keys(desc);
   var vals=(cmp&&(cmp.medias_exibicao||cmp.medias||cmp.medianas))||a.medias_estimadas||a.proporcoes_estimadas||desc;
