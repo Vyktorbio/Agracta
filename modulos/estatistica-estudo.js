@@ -547,6 +547,35 @@ function _pranchaBase(s){
    Agora a pré-aplicação (DAA<0) continua fora (é linha de base, não resultado), o DAA 0
    entra quando não há nada depois, e a data incompleta é DESCARTADA com aviso — só falha
    quando não sobra nenhuma data com a grade cheia. */
+/* AVALIAÇÃO INCOMPLETA (rodada da 4.7.8). A folha de gráficos já deixava de
+   fora a data com grade incompleta, mas a AACPD, o ranking e a exportação para
+   o ARM usavam a média do que estava lançado: uma AV 2 com metade das notas
+   entrava na curva, o ranking escolhia justamente essa data e as contagens de
+   avaliações não batiam entre as telas. Esta é a régua única: quantas notas
+   faltam na grade da variável (em faixas, quantos tratamentos sem nenhum
+   trecho lido, a mesma regra de _pranchaDatas). 0 = completa. */
+function _avNotasFaltando(s, av, v){
+  if(!s||!av||!v) return 0;
+  var trats=(s.tratamentos||[]).filter(function(t){ return t&&t.id; }), reps=Math.max(1,parseInt(s.numRepeticoes)||1);
+  var faixa=(s.desenho==='faixas'), faltam=0;
+  trats.forEach(function(t){
+    var lidos=0, vazios=0;
+    for(var r=1;r<=reps;r++){
+      var raw=_avNota(av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v,s);
+      if(isNaN(parseFloat(String(raw==null?'':raw).replace(',','.')))) vazios++; else lidos++;
+    }
+    if(faixa){ if(!lidos) faltam++; } else faltam+=vazios;
+  });
+  return faltam;
+}
+/* Avaliações da variável que têm alguma nota lançada mas não todas. */
+function _avIncompletas(s, v){
+  return (s&&s.avaliacoes||[]).filter(function(a){
+    if(!a||(a.variaveis||[]).indexOf(v)<0) return false;
+    var m=_avMeans(s,a); if(!Object.keys(m).some(function(k){ return m[k]&&m[k][v]!=null; })) return false;
+    return _avNotasFaltando(s,a,v)>0;
+  });
+}
 function _pranchaDatas(s, variavel, trats, reps, base){
   var todas=[];
   (s.avaliacoes||[]).forEach(function(a){
@@ -749,7 +778,7 @@ function _bioestatJobAoa(qid,study,av,v){
 }
 /* Versão da casca do motor estatístico. Subir aqui força o navegador a buscar
    o estatistica/index.html novo — e com ele o app.js e os .py novos. */
-var MOTOR_VERSAO='agracta-25';
+var MOTOR_VERSAO='agracta-26';
 /* MOTOR_VERSAO fazia DUAS coisas, e elas não andam juntas:
    (1) trocar a URL da engrenagem, para o navegador buscar a casca nova;
    (2) entrar na assinatura do cache, invalidando o que está guardado.
@@ -776,7 +805,7 @@ var MOTOR_VERSAO='agracta-25';
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-28'; /* 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-29'; /* 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
@@ -1100,7 +1129,11 @@ function _bioestatForenseTipo(j){
     return (regulada && !organismo) ? 'cont' : 'count';
   }
   if(tipo==='escala') return 'pct';
-  if(tipo==='pct' && (typeof _avEhPercentual==='function'?_avEhPercentual(nome):/sever|incid|%/.test(nome))) return 'pct';
+  /* Coluna em % com nome de doença ("Ferrugem asiática", "Oídio") também é
+     estimativa visual: na rodada da 4.7.8 a ferrugem em % passava como
+     contínua e o teste de dígito acusava a estimativa honesta. */
+  var doenca=/ferrug|o[íi]dio|m[íi]ldio|antracnos|cercospor|septori|brusone|giberel|helminto|mofo|podrid|ramul[áa]ria|requeima|pinta preta|crestament|ascoquit|ferrugem|mela|carv[ãa]o|bacterios|virose|doen[çc]a/.test(nome);
+  if(tipo==='pct' && ((typeof _avEhPercentual==='function'?_avEhPercentual(nome):/sever|incid|%/.test(nome)) || (doenca && !(typeof _avEhMedidaLivre==='function'&&_avEhMedidaLivre(nome))))) return 'pct';
   return 'cont';
 }
 /* A testemunha que vai ao motor para o "% contra a testemunha" ao lado das
@@ -2185,7 +2218,11 @@ function studyAudpcHtml(study){
   if(avs.length<2) return '';
   /* Só datas com valor lançado: com duas avaliações ainda vazias, a tabela dizia
      "3 datas, 7 dias" e saía inteira em "—". */
-  var byVar={}; avs.forEach(function(av){ var m=_avMeans(study,av); (av.variaveis||[]).forEach(function(v){ if(!Object.keys(m).some(function(k){ return m[k]&&m[k][v]!=null; })) return; (byVar[v]=byVar[v]||[]).push({date:av.data,m:m}); }); });
+  /* Data com a grade incompleta fica fora da curva, como na folha de gráficos;
+     o título diz quantas ficaram de fora. */
+  var byVar={}, foraVar={}; avs.forEach(function(av){ var m=_avMeans(study,av); (av.variaveis||[]).forEach(function(v){ if(!Object.keys(m).some(function(k){ return m[k]&&m[k][v]!=null; })) return;
+    if(_avNotasFaltando(study,av,v)>0){ foraVar[v]=(foraVar[v]||0)+1; return; }
+    (byVar[v]=byVar[v]||[]).push({date:av.data,m:m}); }); });
   var test=studyTestemunha(study), ts=(study.tratamentos||[]), h='';
   Object.keys(byVar).forEach(function(v){
     var pts=byVar[v]; if(pts.length<2) return;
@@ -2210,7 +2247,9 @@ function studyAudpcHtml(study){
     var ta=audpc(test);
     /* Só chega aqui variável de dano/doença — em 'maior' a seção já saiu acima.
        A conta é a redução de Abbott sobre a AACPD, que é o que ela sempre foi. */
-    h+='<div class="res-title">'+esc(v)+' · '+pts.length+' datas, '+days[days.length-1]+' dias'+(_audPrev?' (sem a prévia)':'')+'</div><div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>AUDPC</th><th>% ctrl</th></tr></thead><tbody>';
+    var _fora=foraVar[v]||0;
+    h+='<div class="res-title">'+esc(v)+' · '+pts.length+' datas, '+days[days.length-1]+' dias'+(_audPrev?' (sem a prévia)':'')+'</div>'+
+      (_fora?'<div class="e-hint" style="margin:0 0 6px">'+_fora+' '+_nP(_fora,'avaliação incompleta ficou','avaliações incompletas ficaram')+' fora da AACPD. Complete as notas para ela entrar.</div>':'')+'<div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>AUDPC</th><th>% ctrl</th></tr></thead><tbody>';
     ts.forEach(function(t){ var a=audpc(t.id), ctrl;
       if(t.id===test) ctrl='<b>test.</b>';
       else if(t.papelControle==='sem_alvo')ctrl='—';
@@ -2326,7 +2365,16 @@ function studyChartsHtml(study,qid){
        ainda vazia — com todas as barras em "—", e a curva no tempo esticava o
        eixo até ela. */
     var _temV=function(a){ var mm=_avMeans(study,a); return Object.keys(mm).some(function(k){ return mm[k]&&mm[k][v]!=null; }); };
-    var lastAv=null,i; for(i=avsR.length-1;i>=0;i--){ if((avsR[i].variaveis||[]).indexOf(v)>=0 && _temV(avsR[i])){ lastAv=avsR[i]; break; } }
+    /* O ranking usa a última leitura COMPLETA. A incompleta mais nova fica de
+       fora e o título diz qual foi pulada; sem nenhuma completa, ranqueia a
+       incompleta e avisa. */
+    var lastAv=null,i,_pulada=null,_soIncompleta=false;
+    for(i=avsR.length-1;i>=0;i--){ if((avsR[i].variaveis||[]).indexOf(v)>=0 && _temV(avsR[i])){
+      if(_avNotasFaltando(study,avsR[i],v)>0){ if(!_pulada) _pulada=avsR[i]; continue; }
+      lastAv=avsR[i]; break; } }
+    if(!lastAv && _pulada){ lastAv=_pulada; _soIncompleta=true; _pulada=null; }
+    var _notaInc=_soIncompleta?'<div class="e-hint" style="margin:0 0 6px">Leitura incompleta: faltam '+_avNotasFaltando(study,lastAv,v)+' '+_nP(_avNotasFaltando(study,lastAv,v),'nota','notas')+'. O ranking pode mudar quando ela for completada.</div>'
+      :(_pulada?'<div class="e-hint" style="margin:0 0 6px">A leitura de '+esc(_momentoRotulo(_pulada))+' está incompleta (faltam '+_avNotasFaltando(study,_pulada,v)+' '+_nP(_avNotasFaltando(study,_pulada,v),'nota','notas')+') e ficou fora do ranking.</div>':'');
     if(lastAv){ test=((lastAv.varcfg||{})[v]||{}).referencia||studyTestemunha(study);var _mai=(_avSentido(lastAv,v)==='maior'), _metR=_avMetodoEficacia(study,lastAv,v);
       var m=_avMeans(study,lastAv), tm=m[test]&&m[test][v], bars=[];
       ts.forEach(function(t,ti){ if(t.id===test||t.papelControle==='sem_alvo')return; var mv=m[t.id]&&m[t.id][v];
@@ -2345,7 +2393,7 @@ function studyChartsHtml(study,qid){
       if(_placaVar && v===_placaVar){}
       else if(bars.length && _invAv[lastAv.id+'|'+v]) H+='<div class="res-title">'+esc(v)+' — ranking em '+esc(_momentoRotulo(lastAv))+'</div><div class="e-hint" style="margin:0 0 6px">Sem ranking: a testemunha passou do limite e a leitura precisa ser repetida.</div>';
       else if(bars.length && _metR.metodo!=='previa' && _metR.metodo!=='nenhum') H+='<div class="res-title">'+esc(v)+' · '+(_metR.metodo==='ganho'?'diferença sobre a testemunha (%)':_metR.metodo==='ht'?'eficácia de Henderson & Tilton':(_mai?(_avTipo(lastAv,v)==='numero'?'ganho sobre a testemunha':'eficácia de Abbott'):'% de controle'))+
-        ' — ranking em '+esc(_momentoRotulo(lastAv))+'</div>'+_barsSvg(bars,_metR.metodo==='ganho');
+        ' — ranking em '+esc(_momentoRotulo(lastAv))+(_soIncompleta?' (incompleta)':'')+'</div>'+_notaInc+_barsSvg(bars,_metR.metodo==='ganho');
     }
     var pts=avsR.filter(function(a){return (a.variaveis||[]).indexOf(v)>=0 && _temV(a);});
     /* "severidade × tempo" era cravado: numa mortalidade o título dizia a coisa

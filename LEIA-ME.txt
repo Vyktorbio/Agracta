@@ -1,3 +1,24 @@
+AGRACTA — CORRECOES DA RODADA NO NAVEGADOR DA 4.7.8 (542)     19/12/2026
+
+O QUE MUDOU
+- Historico da nuvem: a rodada de 14/12 viu 49 gravacoes em 12 minutos alternando os mesmos resumos, sem ninguem editando, e depois nada novo a partir das 16:41. A causa mais provavel: abas abertas em versoes diferentes do app (varias publicacoes por hora naquele dia) normalizavam o mesmo dado de jeitos diferentes e cada leitura regravava o que a outra tinha acabado de gravar. Agora:
+  - a raiz guarda a versao do app que gravou (appVersion); um aparelho com versao mais antiga nao regrava sozinho por cima da mais nova e oferece a atualizacao;
+  - qualquer versao: mais de 3 regravacoes so de leitura em 3 minutos e um laco; elas param e o selo diz por que. Edicao de verdade continua subindo;
+  - aviso de envio que nao subiu fica no selo ate um envio dar certo (antes, a leitura seguinte o escondia), e edicao que nao sobe em 1 minuto vira aviso visivel, qualquer que seja o motivo; falta de cota diz que e o limite diario do banco;
+  - a tela do historico ganha "Ver gravacoes mais antigas": antes parava nos 600 registros mais recentes.
+- Triagem forense (F02): estrato com todos os valores iguais (previa T0 em zero) fica fora tambem dos testes de digito final, arredondamento, variancia e extremos, com o motivo dito. Coluna em % com nome de doenca (ex.: Ferrugem asiatica) conta como estimativa visual. Motor agracta-26 / calculo agracta-29; estatistica v79.
+- Sorteio da parcela subdividida e do quadrado latino: sementes independentes por bloco e por parcela principal, com gerador que espalha bem a semente (mulberry32). Antes os blocos alternavam T1-T4 e T4-T1. A semente fica registrada no sorteio. DBC e DIC nao mudam, nem os sorteios ja salvos.
+- Avaliacao incompleta: fica fora da AACPD e do ranking (o ranking usa a ultima leitura completa e diz qual pulou), e a exportacao para o ARM avisa antes de levar.
+- Versao 5.4.2 (542). Tambem entrega aos aparelhos instalados a correcao do alerta de atraso do mapa (PR 365), que tinha saido sem subir o CACHE.
+- Nao altera regras do Firestore. Os dados gravados nao mudam.
+
+VERIFICADO
+- tests/test_sync_eco_laco.js (novo): sem a correcao, 24 gravacoes em 24 leituras; com ela o laco para, versao antiga nao regrava a nova, edicao real sobe, aviso de envio parado fica visivel.
+- tests/motor_forense.py: previa zerada sem sinal de digito, arredondamento ou variancia (antes: dois sinais fortes em todos os casos).
+- tests/test_sorteio_subdividida.js (novo): 64 de 64 combinacoes de dois blocos (antes 12), quadrado latino uniforme.
+- tests/test_avaliacao_incompleta_contas.js (novo).
+- Conferencia completa (bash conferir.sh --pull-request): PODE SUBIR.
+
 AGRACTA — LIMPEZA, PASSO 62: ESTILOS ANTIGOS SEM USO APAGADOS (541)     15/12/2026
 
 O QUE MUDOU

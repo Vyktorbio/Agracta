@@ -280,25 +280,42 @@ function openCloudHistory(){
       '<button onclick="document.getElementById(\'chModal\').style.display=\'none\';openBackups()" style="margin-top:10px;width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px">Abrir os backups deste aparelho</button>');
     return;
   }
-  V.listar(600).then(function(grupos){
-    if(!grupos.length){
-      m.innerHTML=_chShell('<div style="color:var(--text-2);font-size:13px;margin-top:12px">Nenhuma versão guardada ainda. A partir desta atualização, cada gravação deixa a versão anterior no servidor — a lista começa na próxima vez que você salvar algo.</div>');
-      return;
-    }
-    var html=grupos.slice(0,60).map(function(g){
-      var dt=g.em?new Date(g.em):null;
-      var quando=(dt&&!isNaN(dt.getTime()))?_agFormatDateTime(dt,{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'hora do servidor pendente';
-      var quem=_identidadeBPL(g.porNome,g.por).nome;
-      return '<div style="border:1px solid var(--border);border-radius:9px;padding:9px 11px;margin-top:7px;display:flex;justify-content:space-between;align-items:center;gap:10px">'+
-        '<div style="min-width:0"><div style="font-size:13px;color:var(--text);font-weight:600">'+esc(quando)+'</div>'+
-        '<div style="font-size:11px;color:var(--text-2)">'+esc(quem||'—')+' · gravação '+esc(String(g.rev))+'</div>'+
-        '<div style="font-size:11px;color:var(--text-2)">'+esc(VersoesCore.resumo(g))+(g.grandes?' · '+g.grandes+' '+_nP(g.grandes,'grande','grandes')+' demais para guardar':'')+'</div></div>'+
-        '<button onclick="cloudHistoryRestore('+(+g.rev)+')" style="flex:none;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer" title="Volta tudo para como estava logo antes desta gravação">Voltar para antes</button></div>';
-    }).join('');
-    m.innerHTML=_chShell('<div style="font-size:11px;color:var(--text-2);margin-top:8px">Hora e autor são os do servidor. Estes registros não podem ser editados nem apagados pelo app.</div>'+html);
-  }, function(e){
-    m.innerHTML=_chShell('<div style="color:var(--ag-warn);font-size:13px;margin-top:12px">Não foi possível ler o histórico: '+esc((e&&e.message)||'rede')+'.</div>');
-  });
+  var _todos=[];
+  function _linha(g){
+    var dt=g.em?new Date(g.em):null;
+    var quando=(dt&&!isNaN(dt.getTime()))?_agFormatDateTime(dt,{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'hora do servidor pendente';
+    var quem=_identidadeBPL(g.porNome,g.por).nome;
+    return '<div style="border:1px solid var(--border);border-radius:9px;padding:9px 11px;margin-top:7px;display:flex;justify-content:space-between;align-items:center;gap:10px">'+
+      '<div style="min-width:0"><div style="font-size:13px;color:var(--text);font-weight:600">'+esc(quando)+'</div>'+
+      '<div style="font-size:11px;color:var(--text-2)">'+esc(quem||'—')+' · gravação '+esc(String(g.rev))+'</div>'+
+      '<div style="font-size:11px;color:var(--text-2)">'+esc(VersoesCore.resumo(g))+(g.grandes?' · '+g.grandes+' '+_nP(g.grandes,'grande','grandes')+' demais para guardar':'')+'</div></div>'+
+      '<button onclick="cloudHistoryRestore('+(+g.rev)+')" style="flex:none;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer" title="Volta tudo para como estava logo antes desta gravação">Voltar para antes</button></div>';
+  }
+  /* Uma página por vez, do mais novo para o mais antigo. Antes a lista parava
+     nos 600 registros mais recentes, o que num laço de regravação cobria só
+     12 minutos (rodada de 14/12). */
+  function _pagina(antesDe){
+    V.listar(600,antesDe).then(function(grupos){
+      if(!grupos.length && !_todos.length){
+        m.innerHTML=_chShell('<div style="color:var(--text-2);font-size:13px;margin-top:12px">Nenhuma versão guardada ainda. A partir desta atualização, cada gravação deixa a versão anterior no servidor — a lista começa na próxima vez que você salvar algo.</div>');
+        return;
+      }
+      _todos=_todos.concat(grupos);
+      var mais=grupos.maisAntigas;
+      window._chMaisAntigas=function(){
+        var b=document.getElementById('chMais'); if(b){ b.disabled=true; b.textContent='Carregando…'; }
+        _pagina(mais);
+      };
+      m.innerHTML=_chShell('<div style="font-size:11px;color:var(--text-2);margin-top:8px">Hora e autor são os do servidor. Estes registros não podem ser editados nem apagados pelo app.</div>'+
+        _todos.map(_linha).join('')+
+        (mais?'<button id="chMais" onclick="_chMaisAntigas()" style="margin-top:10px;width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-weight:600;cursor:pointer">Ver gravações mais antigas</button>'
+             :(_todos.length?'<div style="font-size:11px;color:var(--text-2);margin-top:10px;text-align:center">Início do histórico.</div>':'')));
+    }, function(e){
+      if(_todos.length){ var b=document.getElementById('chMais'); if(b){ b.disabled=false; b.textContent='Não carregou ('+((e&&e.message)||'rede')+'). Tentar de novo'; } return; }
+      m.innerHTML=_chShell('<div style="color:var(--ag-warn);font-size:13px;margin-top:12px">Não foi possível ler o histórico: '+esc((e&&e.message)||'rede')+'.</div>');
+    });
+  }
+  _pagina(null);
 }
 function cloudHistoryRestore(rev){
   if(!_papelPermite('restaurar')) return;

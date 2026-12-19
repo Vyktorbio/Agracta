@@ -71,12 +71,18 @@ function cloudBadge(kind,txt){
     /* Envio parado na fila do SDK: tocar não adianta mandar de novo (o lote já
        está lá, e mandar outro só empilha). O toque explica o motivo. */
     if(window._syncParado && typeof window.agractaSyncExplicar==='function'){ window.agractaSyncExplicar(); return; }
+    if(window._agSyncAviso && typeof window.agractaSyncAvisoToque==='function'){ window.agractaSyncAvisoToque(); return; }
     if(_unsavedChanges && typeof cloudSave==='function'){ cloudBadge('saving'); cloudSave(); } else if(typeof cloudResync==='function'){ cloudResync(); } }catch(e){} }; document.body.appendChild(el); }
   /* "sem internet" era impreciso e assustava sem razão: clima, NDVI e solo seguem
      consultando a rede normalmente nesse estado. O que está parado é a SINCRONIZAÇÃO
      com a nuvem — e é isso que o selo deve dizer. */
   var L={saving:'↻ salvando na nuvem…', error:'⚠ não subiu — toque para salvar', offline:'⌁ sessão local · sem sincronização', idle:''};
   kind=kind||'idle';
+  /* AVISO QUE AINDA VALE NÃO SOME. Um envio que não subiu (ou a pausa de um
+     laço de regravação) fica no selo até um envio dar certo: antes, a leitura
+     seguinte chamava cloudBadge('saving') e escondia o aviso, e a pessoa via
+     "Estudo salvo!" sem saber que nada tinha chegado à nuvem. */
+  if(kind!=='error' && kind!=='offline' && window._agSyncAviso){ kind='error'; txt=window._agSyncAviso; }
   clearTimeout(window._cbHideT); clearTimeout(window._cbShowT);
   function _paint(){
     var msg=(L[kind]||'');

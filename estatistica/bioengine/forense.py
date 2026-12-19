@@ -1413,16 +1413,53 @@ def analisar_forense(dados, papeis, opcoes=None):
     nulo = _gerar_nulo(estratos, tipo, _rng(seed, "nulo"), N,
                        desenho=mats, escala_reg=escala_reg)
 
+    # ESTRATO SEM VARIAÇÃO (rodada da 4.7.8, F02). A prévia T0 com zero em
+    # todas as parcelas dava três sinais fortes: dígito final 0, múltiplos de 5
+    # e variâncias iguais demais. Todos por construção: dezesseis zeros SÃO
+    # múltiplos de 5, terminam em 0 e têm variância igual (zero). A duplicidade
+    # já deixava esse estrato de fora; agora dígito, arredondamento, variância e
+    # extremos também, com o motivo dito. O dado não é tocado.
+    sem_var = _estratos_sem_variacao(estratos)
+    est_t, val_t, nulo_t, mats_t = estratos, valores, nulo, mats
+    nota_sv = ""
+    if sem_var:
+        est_t = [e for i, e in enumerate(estratos) if i not in set(sem_var)]
+        rots = [str(estratos[i]["rotulo"]) for i in sem_var]
+        nota_sv = (f"{_pl(len(sem_var), 'Estrato sem variação', 'Estratos sem variação')} "
+                   f"({', '.join(rots[:4])}{'…' if len(rots) > 4 else ''}) "
+                   f"{_pl(len(sem_var), 'ficou', 'ficaram')} fora dos testes de dígito, "
+                   "arredondamento, variância e extremos: com todos os valores iguais "
+                   "(ex.: leitura basal T0 em zero), esses testes acusariam por construção. "
+                   "Os dados não foram alterados.")
+        avisos.append(nota_sv)
+        if est_t:
+            val_t = _todos_valores(est_t)
+            mats_t = _desenho_bidirecional(est_t) if rep is not None else None
+            nulo_t = _gerar_nulo(est_t, tipo, _rng(seed, "nulo"), N,
+                                 desenho=mats_t, escala_reg=_escala_registro(val_t))
+
+    def _so_sem_variacao(nome, chave):
+        return _inconclusivo(nome, "todos os valores iguais",
+                             "Não foi executado. " + nota_sv, chave=chave)
+
     testes = []
     if tipo == "count":
         testes.append(teste_subdispersao(estratos, tipo))
-    testes.append(teste_homogeneidade_var(estratos, _rng(seed, "homog_var"), N, mats))
-    testes.append(teste_extremos(estratos, _rng(seed, "extremos"), N, mats))
-    frac_int = float(np.mean(np.abs(valores - np.round(valores)) < 1e-9))
+    if est_t:
+        testes.append(teste_homogeneidade_var(est_t, _rng(seed, "homog_var"), N, mats_t))
+        testes.append(teste_extremos(est_t, _rng(seed, "extremos"), N, mats_t))
+    else:
+        testes.append(_so_sem_variacao("Homogeneidade anômala de variância", "homog_var"))
+        testes.append(_so_sem_variacao("Ausência de valores extremos", "extremos"))
+    frac_int = float(np.mean(np.abs(val_t - np.round(val_t)) < 1e-9)) if val_t.size else 0.0
     visual = (escala == "pct")
     if not visual and (tipo == "count" or frac_int >= 0.8):
-        testes.append(teste_ultimo_digito(estratos, nulo, valores))
-        testes.append(teste_heaping(estratos, nulo, valores))
+        if est_t:
+            testes.append(teste_ultimo_digito(est_t, nulo_t, val_t))
+            testes.append(teste_heaping(est_t, nulo_t, val_t))
+        else:
+            testes.append(_so_sem_variacao("Preferência por dígito final", "digito"))
+            testes.append(_so_sem_variacao("Arredondamento preferencial (múltiplos de 5)", "heaping"))
     testes.append(teste_duplicatas(estratos, nulo, valores, _rng(seed, "duplicatas")))
     if rep is not None:
         testes.append(teste_gradiente_campo(estratos))

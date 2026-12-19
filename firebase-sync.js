@@ -1182,6 +1182,9 @@
               updatedAt:window.firebase.firestore.FieldValue.serverTimestamp(),
               updatedBy:FB.user.email||'',
               updatedByName:(typeof window._currentUserName==='function'?window._currentUserName():(FB.user.displayName||'')),
+              /* Qual versão do app gravou. Um aparelho com versão mais antiga
+                 que esta não regrava por cima sozinho (ver _ecoRecusado). */
+              appVersion:_minhaVersao(),
               schema:2
             },{merge:true});
           });
@@ -1225,6 +1228,95 @@
     }
     throw syncConflict();
   }
+  /* ===== ECO: DOIS APARELHOS REGRAVANDO UM AO OUTRO ==========================
+     Rodada no navegador da 4.7.8 (14/12): o histórico da nuvem mostrou 49
+     gravações em 12 minutos alternando os mesmos resumos ("7 avaliações · 1
+     configuração", "3 avaliações · 9 estudos · 5 quadras"), sem ninguém
+     editando. Abas abertas em versões diferentes do app (publicavam-se várias
+     por hora) normalizavam o mesmo dado de jeitos diferentes: cada leitura
+     achava a nuvem "diferente" do que a mescla local produzia e regravava, o
+     outro lado lia e regravava de volta. Cada volta gasta cota de gravação e
+     empurra as edições reais para fora da lista do histórico.
+
+     Eco é a gravação que nasce SÓ da leitura: este aparelho não tinha edição
+     pendente, leu a nuvem, e a mescla saiu diferente dela. Duas regras:
+     1. Quem gravou por último usava versão MAIS NOVA do app que a deste
+        aparelho: este não regrava por cima. Avisa para atualizar.
+     2. Qualquer versão: mais de ECO_MAX ecos em ECO_JANELA_MS é um laço. Os
+        ecos param e o selo diz por quê. Uma edição de verdade sobe normalmente
+        (cloudSaveSoon zera a pausa). */
+  var ECO_MAX=3,ECO_JANELA_MS=3*60*1000;
+  function _minhaVersao(){
+    var v=parseInt(window.AgractaRuntime&&window.AgractaRuntime.version,10);
+    return isFinite(v)?v:0;
+  }
+  function _ecoRecusado(meta){
+    meta=meta||{};
+    var deles=parseInt(meta.appVersion,10),minha=_minhaVersao();
+    if(isFinite(deles)&&minha&&deles>minha){
+      FB.versaoNovaNaNuvem=deles;
+      _avisoSync('=⚠ Outro aparelho usa uma versão mais nova do Agracta · atualize este para continuar salvando · toque');
+      /* Uma vez por sessão: oferece a versão nova (o painel do pwa-update.js). */
+      if(!FB.atualizacaoPedida&&typeof window.agractaSolicitarAtualizacao==='function'){
+        FB.atualizacaoPedida=true;try{window.agractaSolicitarAtualizacao();}catch(_e){}
+      }
+      return true;
+    }
+    var agora=Date.now();
+    if(FB.ecoPausado)return true;
+    FB.ecos=(FB.ecos||[]).filter(function(t){return agora-t<ECO_JANELA_MS;});
+    if(FB.ecos.length>=ECO_MAX){
+      FB.ecoPausado=agora;
+      console.warn('[Agracta Firebase] laço de regravação interrompido: '+FB.ecos.length+' ecos em '+Math.round(ECO_JANELA_MS/60000)+' min');
+      _avisoSync('=⚠ Este aparelho e outro estavam regravando os mesmos dados sem parar · parei · atualize o app nas outras abas e aparelhos · toque');
+      return true;
+    }
+    FB.ecos.push(agora);
+    return false;
+  }
+
+  /* ===== "ESTUDO SALVO!" E NADA NA NUVEM ======================================
+     Na mesma rodada, uma descrição salva às 17:24 nunca apareceu no histórico
+     e nenhum selo avisou: "salvando" e "salvo" são invisíveis de propósito, e
+     uma leitura começando escondia um aviso de erro que ainda valia.
+     Agora (1) o aviso de envio que não subiu fica até um envio dar certo
+     (_avisoSync / window._agSyncAviso, respeitado pelo cloudBadge), e (2) uma
+     edição que não sobe em PENDENTE_AVISO_MS vira aviso visível, qualquer que
+     seja o motivo, e tenta de novo. */
+  var PENDENTE_AVISO_MS=60000;
+  function _avisoSync(txt){
+    window._agSyncAviso=txt;
+    try{cloudBadge('error',txt);}catch(_e){}
+  }
+  function _limpaAvisoSync(){
+    if(!window._agSyncAviso)return;
+    window._agSyncAviso='';
+    try{cloudBadge('saved');}catch(_e){}
+  }
+  function _horaCurta(t){
+    try{var d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}catch(_e){return '';}
+  }
+  function _conferePendente(){
+    if(!window._unsavedChanges){FB.pendenteDesde=0;return;}
+    if(!FB.user||!FB.pendenteDesde)return;
+    if(Date.now()-FB.pendenteDesde<PENDENTE_AVISO_MS)return;
+    if(FB.ecoPausado||FB.versaoNovaNaNuvem)return;
+    if(!FB.espera)_avisoSync('=⚠ Alterações de '+_horaCurta(FB.pendenteDesde)+' ainda não subiram · salvas neste aparelho · toque para tentar de novo');
+    if(!FB.pushing&&typeof window.cloudSave==='function')window.cloudSave();
+  }
+  window.agractaConferePendente=_conferePendente;
+  window.agractaSyncAvisoToque=function(){
+    if(FB.versaoNovaNaNuvem){
+      if(typeof window.agractaSolicitarAtualizacao==='function')window.agractaSolicitarAtualizacao();
+      return;
+    }
+    if(FB.ecoPausado){
+      try{alert('Este aparelho e outro estavam gravando os mesmos dados um por cima do outro, sem ninguém editar. Isso costuma acontecer quando há abas ou aparelhos com versões diferentes do Agracta abertos ao mesmo tempo.\n\nAtualize o app nas outras abas e aparelhos. O que você editar aqui continua subindo normalmente.');}catch(_e){}
+      FB.ecoPausado=0;FB.ecos=[];_limpaAvisoSync();
+      return;
+    }
+    if(typeof window.cloudSave==='function')window.cloudSave();
+  };
   function commitState(st){
     if(!firebaseInit()||!FB.user){
       cloudBadge('offline','=↻ salvando neste aparelho…');
@@ -1265,7 +1357,9 @@
       var changed=!sameWritable(splitState(current),result.flat);
       setUnsavedChanges(false);cloudApply(current);
       window._cloudRev=current.rev;FB.pendingWrites=0;FB.writePlan=null;
-      setUnsavedChanges(changed);cloudBadge(changed?'saving':'saved');
+      setUnsavedChanges(changed);
+      if(!changed){FB.pendenteDesde=0;if(!FB.versaoNovaNaNuvem&&!FB.ecoPausado)_limpaAvisoSync();}
+      cloudBadge(changed?'saving':'saved');
       if(FB.retidos&&FB.retidos.length){
         var _r=FB.retidos[0];
         cloudBadge('error','=⚠ não subiu: '+_r.nome+' passou de 1 MB ('+_r.kb+' KB)'+(FB.retidos.length>1?' e mais '+(FB.retidos.length-1):'')+' · o resto subiu · salvo neste aparelho');
@@ -1295,8 +1389,10 @@
       }
       /* Uma recusa não autoriza reenviar sem histórico. O dado fica pendente. */
       if(grandeDemais)
-        cloudBadge('error','=⚠ não subiu: '+grandeDemais.nome+' passou de 1 MB ('+grandeDemais.kb+' KB) · salvo neste aparelho');
-      else cloudBadge('error','=⚠ não subiu ('+cod+') · salvo neste aparelho · toque para tentar de novo');
+        _avisoSync('=⚠ não subiu: '+grandeDemais.nome+' passou de 1 MB ('+grandeDemais.kb+' KB) · salvo neste aparelho');
+      else if(cod==='resource-exhausted')
+        _avisoSync('=⚠ O banco atingiu o limite diário de gravações · salvo neste aparelho · sobe sozinho quando o limite renovar');
+      else _avisoSync('=⚠ não subiu ('+cod+') · salvo neste aparelho · toque para tentar de novo');
       /* Tentar de novo não encolhe o documento: sem nova tentativa automática. */
       if(!grandeDemais)_agendarNovaTentativa();
       throw e;
@@ -1565,6 +1661,9 @@
   window.cloudSaveSoon=function(){
     if(window._cloudApplying)return Promise.resolve(false);
     setUnsavedChanges(true);
+    if(!FB.pendenteDesde)FB.pendenteDesde=Date.now();
+    /* Edição de verdade sobe mesmo com os ecos pausados. */
+    FB.ecoPausado=0;FB.ecos=[];
     var localPromise=checkpointPut(localState());
     /* O P2P envia o estado depois que o checkpoint local foi concluído. */
     localPromise.then(function(){try{window.dispatchEvent(new CustomEvent('agracta:local-change'));}catch(_e){}},function(){});
@@ -1765,11 +1864,15 @@
       window._agractaLeituraOk=Date.now();
       FB.recusaTentada=0;
       var current=stateForCommit();
+      /* Havia edição deste aparelho esperando? Sem ela, a diferença entre a
+         mescla e a nuvem não é trabalho de ninguém: é eco (ver _ecoRecusado). */
+      var tinhaEdicao=!!window._unsavedChanges;
       /* Quem entrou recusou enviar a pendência de outra pessoa: vale a nuvem. */
       var semAlheio=!!FB.descartarAlheio;FB.descartarAlheio=null;
       var merged=(!semAlheio&&typeof cloudMerge==='function')?cloudMerge(current,r.state):r.state;
       merged.rev=r.meta.rev||0;
       var changed=!sameWritable(splitState(merged),r.flat);
+      if(changed&&!tinhaEdicao&&!FB.pushing&&_ecoRecusado(r.meta))changed=false;
       setUnsavedChanges(false);cloudApply(merged);setUnsavedChanges(changed||FB.pushing);
       checkpointPut(merged).catch(checkpointFalhou);
       try{syncAllowedUsersToMembers();}catch(e){}
@@ -1866,6 +1969,7 @@
     cloudPull().then(function(){if(sessao===FB.sessao)cloudSubscribe();});
     if(!window.__firebaseNet){
       window.__firebaseNet=true;
+      try{setInterval(_conferePendente,20000);}catch(_e){}
       window.addEventListener('online',function(){cloudResync();});
       window.addEventListener('offline',function(){cloudBadge('offline','=⌁ salvo no aparelho · aguardando conexão');});
       document.addEventListener('visibilitychange',function(){
@@ -1907,10 +2011,26 @@
     disponivel:function(){return !!(firebaseInit()&&FB.user&&window.VersoesCore);},
     /* As gravações mais recentes, agrupadas. `limite` conta REGISTROS, não
        gravações: uma gravação grande ocupa muitos. */
-    listar:function(limite){
+    listar:function(limite,antesDe){
       if(!firebaseInit()||!FB.user)return Promise.reject(new Error('sem login'));
-      return lerHistorico(collectionRef('historico').orderBy('rev','desc').limit(limite||600))
-        .then(function(l){return window.VersoesCore.porGravacao(l);});
+      limite=limite||600;
+      /* PÁGINAS. 600 registros cobriam só uns 12 minutos durante um laço de
+         regravação (rodada de 14/12), e o que vinha antes ficava fora de vista.
+         `antesDe` pede a página seguinte: só gravações com rev menor. A última
+         gravação de uma página cheia pode ter vindo cortada, então ela sai desta
+         página e volta inteira na próxima (`maisAntigas` diz de onde seguir). */
+      var q=collectionRef('historico');
+      if(antesDe)q=q.where('rev','<',antesDe);
+      return lerHistorico(q.orderBy('rev','desc').limit(limite))
+        .then(function(l){
+          var grupos=window.VersoesCore.porGravacao(l),mais=null;
+          if(l.length>=limite&&grupos.length){
+            if(grupos.length>1)grupos=grupos.slice(0,-1);
+            mais=grupos[grupos.length-1].rev;
+          }
+          try{Object.defineProperty(grupos,'maisAntigas',{value:mais,enumerable:false});}catch(_e){grupos.maisAntigas=mais;}
+          return grupos;
+        });
     },
     /* Estado completo como estava ANTES da gravação `rev`, já no formato que
        safetyApply() entende. Lê o estado vivo do servidor na hora, não o cache. */
