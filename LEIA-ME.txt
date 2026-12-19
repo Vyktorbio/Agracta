@@ -1,3 +1,19 @@
+AGRACTA — ETIQUETAS COM QR DE PARCELA, ESTACA E FRASCO, E LEITURA DO QR NA GRADE (542)     19/12/2026
+
+O QUE MUDOU
+- Ficha do estudo, cartao Planejamento: botao "Etiquetas QR" (campo e bancada). Escolhe o tipo (parcela ou pote, estaca, frasco de amostra), a folha (A4 de 24, 10 ou 40 etiquetas, ou rolo termico 50 x 30 e 60 x 40 mm), a repeticao, a etiqueta onde comecar numa folha ja usada, quantos frascos por parcela, mostrar ou nao o tratamento (as cegas) e linha de corte. Mostra a primeira folha antes de imprimir.
+- Imprime pelo proprio app (vale no iPhone instalado) ou baixa um CSV com o texto do QR, para o programa de impressora termica.
+- Grade de avaliacao: botao "Ler QR". Le a etiqueta pela camera, por uma foto, por leitor Bluetooth ou pelo numero digitado, e abre a ficha daquela parcela (a mesma do toque no croqui). Nao grava nada.
+- O QR leva quadra, estudo e parcela (tratamento + repeticao), nao nomes. Etiqueta de outro estudo e avisada e nao abre parcela nenhuma.
+- Arquivos novos: etiquetas-qr.js, vendor/etiquetas-core.js, vendor/qrcode-generator.js (MIT) e vendor/jsqr.min.js (Apache-2.0, so carrega no aparelho sem leitor de QR no navegador, como o iPhone). Todos no pre-cache: funciona sem sinal.
+- modulos/avaliacao.js e modulos/ficha-estudo.js ganham um botao cada (?v=2).
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.4.2 (542).
+
+VERIFICADO
+- tests/test_etiquetas_qr.js: o texto do QR vai e volta (com "|" e acento nos ids); o QR desenhado pelo gerador e lido de volta pelo leitor do iPhone, inclusive com id de estudo do tamanho real; outro estudo nao abre parcela; numero de campo e codigo 1A digitados acham a parcela e numero repetido avisa; frasco com copias, filtro de repeticao e modo as cegas; folhas e "comecar na etiqueta"; todos os modelos cabem na pagina; tela de leitura abre a ficha da parcela; impressao monta as folhas e fechar limpa tudo.
+- Conferencia completa (bash conferir.sh --pull-request): sintaxe, testes JS e Python e pre-cache. Os testes do motor estatistico (tests/motor_*.py) nao rodaram aqui (bibliotecas nao instalaram); esta versao nao mexe no motor.
+
 AGRACTA — LIMPEZA, PASSO 62: ESTILOS ANTIGOS SEM USO APAGADOS (541)     15/12/2026
 
 O QUE MUDOU

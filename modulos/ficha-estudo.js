@@ -161,6 +161,7 @@ function openStudyDetail(qid,sid,origem){
        '<div><span>Delineamento</span><b>'+esc(rotuloDelineamento(study.delineamento||study.desenho))+'</b></div><div><span>'+(_ueNome(study,qid,true)==='placas'?'Placas':'Potes')+'</span><b>'+esc(String(_bb.potes.length))+'</b></div><div><span>Na bancada</span><b>'+esc(_bancadaRotuloRotacao(_bb))+'</b></div></div><div class="study-plan-actions">'+
        '<button type="button" onclick="openBancada(\''+_bq+'\',\''+_bs+'\')">Ver bancada</button>'+
        (!_fin?'<button type="button" class="secondary" onclick="bancadaNovaRotacao(\''+_bq+'\',\''+_bs+'\')">Nova rotação</button>':'')+
+       '<button type="button" class="secondary" onclick="abrirEtiquetasQR(\''+_bq+'\',\''+_bs+'\')">Etiquetas QR</button>'+
        (!_fin?'<button type="button" class="secondary" onclick="openStudyEditV2(\''+_bq+'\',\''+_bs+'\')">Editar planejamento</button>':'')+'</div></div>';
   }else{
     h+='<div id="study-stage-planejamento" class="study-stage-anchor" aria-hidden="true"></div>'+
@@ -170,6 +171,7 @@ function openStudyDetail(qid,sid,origem){
        /* O croqui de papel diz a ORDEM; o croqui no mapa diz o LUGAR. Os dois
           botoes ficam lado a lado porque a pergunta e a mesma, em dois passos. */
        (!_fin?'<button type="button" class="secondary" onclick="posicionarCroquiDoEstudo(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">'+((study.croqui&&study.croqui.lat!=null)?'Ajustar no mapa':'Posicionar no mapa')+'</button>':'')+
+       '<button type="button" class="secondary" onclick="abrirEtiquetasQR(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Etiquetas QR</button>'+
        (!_fin?'<button type="button" class="secondary" onclick="openStudyEditV2(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Editar planejamento</button>':'')+'</div></div>';
   }
   /* O que o DESENHO do ensaio tem a dizer sobre si mesmo. Fica junto do
