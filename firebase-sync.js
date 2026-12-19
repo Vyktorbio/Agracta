@@ -709,11 +709,17 @@
       deletedLocais:st._deletedLocais||{},
       deletedNotas:st._deletedNotas||{},
       deletedItens:st._deletedItens||{},
-      deletedEquipamentos:st._deletedEquipamentos||{},
       /* Remoções da biblioteca de randomizações: sem isto a lápide ficava só no
          aparelho que excluiu, e outro aparelho devolvia a randomização à nuvem. */
       deletedRandomizacoes:st._deletedRandomizacoes||{}
     });
+    /* Lápides das fichas de equipamento (5.4.6) só entram quando existem.
+       Um campo vazio novo na configuração fazia versões diferentes do app
+       discordarem do mesmo documento: a nova escrevia `{}`, a antiga apagava,
+       e a configuração era regravada sem ninguém editar. buildState aceita a
+       ausência (vira `{}`). */
+    if(Object.keys(st._deletedEquipamentos||{}).length)
+      flat.config.main.deletedEquipamentos=clean(st._deletedEquipamentos);
     /* O banco de itens e global para a organizacao. Cada item ocupa um documento:
        alterar uma dose ou um lote nao regrava o catalogo inteiro, e dois aparelhos
        que criam itens diferentes podem sincronizar sem se atropelar. */
@@ -1161,6 +1167,13 @@
          nova tentativa a cada 60 s gastava leituras para sempre. O documento
          retido continua no aparelho e o selo avisa qual é. */
       var envio=_semGrandes(next,r.flat);
+      /* Mesma mudança só na configuração, gravação após gravação: é laço,
+         venha de onde vier (ver _configEmLaco). A configuração fica como está
+         na nuvem; o resto sobe normalmente. */
+      var _sigCfg=_configEmLaco(envio.flat,r.flat);
+      if(_sigCfg){
+        envio.flat=Object.assign({},envio.flat,{config:r.flat.config||{}});
+      }
       var todosOps=queueOps(envio.flat,r.flat,newRev);
       FB.writePlan={next:envio.flat,ops:todosOps};FB.pendingWrites=todosOps.length;
       FB.retidos=envio.retidos;
@@ -1333,6 +1346,68 @@
     }
     if(typeof window.cloudSave==='function')window.cloudSave();
   };
+  var REGRAVA_MAX=4;
+  /* LAÇO SÓ NA CONFIGURAÇÃO. Em 19/12 (5.4.6) um aparelho regravou
+     config/main ~30 vezes por minuto, sempre só ela, sem ninguém editar.
+     Configuração (usuários, perfis, lápides) não muda 8 vezes por minuto nos
+     mesmos campos por edição de gente. Se as últimas gravações mexeram SÓ na
+     configuração e sempre nos mesmos campos, segura a configuração por 5 min,
+     avisa e registra em Versão e diagnóstico quais campos eram. */
+  var LACO_CFG_N=8,LACO_CFG_JANELA=60000,LACO_CFG_PAUSA=5*60000;
+  function _camposConfig(a,b){
+    var x=(a&&a.main)||{},y=(b&&b.main)||{},ks={},out=[];
+    Object.keys(x).forEach(function(k){ks[k]=1;});Object.keys(y).forEach(function(k){ks[k]=1;});
+    Object.keys(ks).sort().forEach(function(k){
+      var vx=x[k]===undefined?null:x[k],vy=y[k]===undefined?null:y[k];
+      if(stable(vx)===stable(vy))return;
+      if(k==='data'&&vx&&vy&&typeof vx==='object'&&typeof vy==='object'){
+        var ss={};Object.keys(vx).forEach(function(j){ss[j]=1;});Object.keys(vy).forEach(function(j){ss[j]=1;});
+        Object.keys(ss).sort().forEach(function(j){
+          if(stable(vx[j]===undefined?null:vx[j])!==stable(vy[j]===undefined?null:vy[j]))out.push('data.'+j);
+        });
+      }else out.push(k);
+    });
+    return out;
+  }
+  function _configEmLaco(next,prev){
+    var agora=Date.now();
+    var outro=COLLECTIONS_GRAVACAO.some(function(c){
+      return c!=='config'&&stable(next[c]||{})!==stable(prev[c]||{});
+    });
+    var campos=_camposConfig(next.config,prev.config);
+    if(outro||!campos.length)return null;
+    var sig=campos.join(',');
+    if(FB.lacoCfg&&FB.lacoCfg.bloqueio===sig&&agora<FB.lacoCfg.ate)return sig;
+    var L=FB.lacoCfg;
+    if(!L||L.sig!==sig||agora-L.desde>LACO_CFG_JANELA)L=FB.lacoCfg={sig:sig,n:0,desde:agora};
+    L.n++;
+    if(L.n<LACO_CFG_N)return null;
+    L.bloqueio=sig;L.ate=agora+LACO_CFG_PAUSA;
+    console.warn('[Agracta Firebase] configuração regravada em sequência, campos:',sig);
+    try{if(window.AgractaRuntime&&typeof window.AgractaRuntime.report==='function')
+      window.AgractaRuntime.report('sincronização','Configuração regravada '+L.n+' vezes em 1 min sem outra mudança. Campos: '+sig,'firebase-sync');}catch(_e){}
+    _avisoSync('=⚠ Este aparelho estava regravando a configuração sem parar · parei · atualize o app · toque');
+    return sig;
+  }
+  /* Onde dois retratos graváveis diferem: "colecao/doc" e, na configuração,
+     os campos de primeiro nível. Só para o diagnóstico. */
+  function _diferencasGravaveis(a,b){
+    var out=[];
+    COLLECTIONS_GRAVACAO.forEach(function(c){
+      var x=a[c]||{},y=b[c]||{},ids={};
+      Object.keys(x).forEach(function(k){ids[k]=1;});Object.keys(y).forEach(function(k){ids[k]=1;});
+      Object.keys(ids).forEach(function(id){
+        if(stable(x[id]===undefined?null:x[id])===stable(y[id]===undefined?null:y[id]))return;
+        var campos=[];
+        if(c==='config'&&x[id]&&y[id]&&typeof x[id]==='object'&&typeof y[id]==='object'){
+          var ks={};Object.keys(x[id]).forEach(function(k){ks[k]=1;});Object.keys(y[id]).forEach(function(k){ks[k]=1;});
+          Object.keys(ks).forEach(function(k){if(stable(x[id][k]===undefined?null:x[id][k])!==stable(y[id][k]===undefined?null:y[id][k]))campos.push(k);});
+        }
+        out.push(c+'/'+id+(campos.length?' ('+campos.slice(0,6).join(', ')+')':''));
+      });
+    });
+    return out.slice(0,8);
+  }
   function commitState(st){
     if(!firebaseInit()||!FB.user){
       cloudBadge('offline','=↻ salvando neste aparelho…');
@@ -1370,7 +1445,34 @@
       var latest=stateForCommit()||FB.queuedState||st;FB.queuedState=null;
       var current=typeof cloudMerge==='function'?cloudMerge(latest,result.state):result.state;
       current.rev=Math.max(result.rev,latest.rev||0);
-      var changed=!sameWritable(splitState(current),result.flat);
+      var proximo=splitState(current);
+      var changed=!sameWritable(proximo,result.flat);
+      /* FREIO DA REGRAVAÇÃO EM SEQUÊNCIA. Depois de gravar, se a mescla com o
+         que está na memória ainda sai diferente do que acabou de subir, grava
+         de novo. Isso costuma convergir em uma ou duas voltas; se algum campo
+         nunca converge, o aparelho regravava a configuração dezenas de vezes
+         por minuto (19/12, 5.4.6) sem ninguém editar, gastando a cota diária
+         do banco. Passou de REGRAVA_MAX voltas seguidas sem edição: para, diz
+         no selo e registra em Versão e diagnóstico QUAL documento e campo não
+         convergem. Uma edição de verdade (cloudSaveSoon) libera de novo. */
+      if(changed){
+        FB.regravacoes=(FB.regravacoes||0)+1;
+        if(FB.regravacoes>REGRAVA_MAX){
+          var dif=_diferencasGravaveis(proximo,result.flat);
+          FB.regravacoes=0;FB.ecoPausado=Date.now();
+          console.warn('[Agracta Firebase] regravação em sequência interrompida:',dif.join(', '));
+          try{if(window.AgractaRuntime&&typeof window.AgractaRuntime.report==='function')
+            window.AgractaRuntime.report('sincronização','Regravação em sequência interrompida. Não converge: '+(dif.join(', ')||'?'),'firebase-sync');}catch(_e){}
+          changed=false;
+          setUnsavedChanges(false);cloudApply(current);
+          window._cloudRev=current.rev;FB.pendingWrites=0;FB.writePlan=null;
+          setUnsavedChanges(true);
+          _avisoSync('=⚠ Este aparelho estava regravando a configuração sem parar · parei · atualize o app · toque');
+          checkpointPut(current).catch(checkpointFalhou);
+          clearTimeout(FB.timer);FB.timer=null;
+          return true;
+        }
+      }else FB.regravacoes=0;
       setUnsavedChanges(false);cloudApply(current);
       window._cloudRev=current.rev;FB.pendingWrites=0;FB.writePlan=null;
       setUnsavedChanges(changed);
@@ -1679,7 +1781,7 @@
     setUnsavedChanges(true);
     if(!FB.pendenteDesde)FB.pendenteDesde=Date.now();
     /* Edição de verdade sobe mesmo com os ecos pausados. */
-    FB.ecoPausado=0;FB.ecos=[];
+    FB.ecoPausado=0;FB.ecos=[];FB.regravacoes=0;
     var localPromise=checkpointPut(localState());
     /* O P2P envia o estado depois que o checkpoint local foi concluído. */
     localPromise.then(function(){try{window.dispatchEvent(new CustomEvent('agracta:local-change'));}catch(_e){}},function(){});

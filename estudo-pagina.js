@@ -360,14 +360,18 @@ function analyses(st,s){
   var r=a.results[j.jobKey], status=!r?'Pendente':r.ok===true?'Calculado':'Erro de cálculo', title=(j.modo==='forense'?'Triagem forense':j.modo==='tempo'?'Sobrevivência no tempo':'Estatística')+' · '+j.variavel+(j.date?' · '+momentoDe(st,j.avId,j.date):'');
   html+='<article class="ep-analysis-card"><h4>'+e(title)+'</h4><p class="ep-analysis-status">'+status+'</p>';
   if(j.avId)html+='<button class="con-btn" data-ep-source="'+e(j.avId)+'">Ver repetições desta avaliação</button>';
-  if(!r)html+='<p>'+(s.finalizado?'Não estava calculado no fechamento.':'Toque em Iniciar cálculos estatísticos.')+'</p>';
+  /* A triagem forense roda sozinha no estudo em andamento: pendente é "calculando", não "toque no botão". */
+  if(!r)html+='<p>'+(s.finalizado?'Não estava calculado no fechamento.':j.modo==='forense'?'Calculando no aparelho. Aparece aqui quando terminar.':'Toque em Iniciar cálculos estatísticos.')+'</p>';
   else if(r.ok!==true)html+='<p>'+e(r.erro||'O motor não retornou um relatório válido.')+'</p>';
   else{
    if(j.modo==='forense'){
     var v=r.veredito||{};
+    /* O nível do motor (INVESTIGAR, OBSERVAR…) e a severidade de cada teste
+       saíam como o código interno: "Dígito final · flag". */
+    if(v.nivel)html+='<p><b>Resultado da triagem:</b> '+e(v.nivel.charAt(0)+v.nivel.slice(1).toLowerCase())+'</p>';
     html+='<p>'+e(v.resumo||'Consulte os testes e sua cobertura abaixo.')+'</p>';
     html+='<p>Testes executados: '+e(v.testes_executados==null?'Não informado':v.testes_executados)+' · Inconclusivos: '+e(v.testes_inconclusivos==null?'Não informado':v.testes_inconclusivos)+'</p>';
-    html+=arr(r.achados).map(function(f){return '<details class="ep-finding"><summary>'+e(f.nome)+' · '+e(f.executado===false?'Inconclusivo':f.severidade==='clear'?'Sem sinal neste teste':f.severidade||'Conferir')+'</summary><p>'+e(f.leitura||'')+'</p><p>'+e(f.explicacao_inocente||'')+'</p></details>';}).join('');
+    html+=arr(r.achados).map(function(f){return '<details class="ep-finding"><summary>'+e(f.nome)+' · '+e(f.executado===false||f.severidade==='na'?'Não rodou':f.severidade==='clear'?'Sem sinal neste teste':f.severidade==='flag'?'Sinal forte':f.severidade==='watch'?'Atenção':'Conferir')+'</summary><p>'+e(f.leitura||'')+'</p><p>'+e(f.explicacao_inocente||'')+'</p></details>';}).join('');
    }else if(j.modo==='tempo'&&typeof w._bioestatTempoCard==='function')html+=w._bioestatTempoCard(j,r,s.qid,s.sid);
    /* qid/sid: sem eles o cartão não acha a avaliação e trata a prévia como resultado (letras e "vs test.") */
    else if(typeof w._bioestatResumoCard==='function')html+=w._bioestatResumoCard(j,r,s.qid,s.sid);

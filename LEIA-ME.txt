@@ -1,13 +1,40 @@
-AGRACTA — O QUE SO EXISTE NO APARELHO NAO SOME NA LEITURA DA NUVEM (550)     19/12/2026
+AGRACTA — O QUE SO EXISTE NO APARELHO NAO SOME NA LEITURA DA NUVEM (552)     19/12/2026
 
 O QUE MUDOU
 - Teste no ar de 19/12: os estudos de teste da quadra G1 (Matriz Iracemapolis) sumiram da tela e a busca geral so acha os 9 da Agracta Vitrine. Nao houve gravacao na nuvem nem exclusao. Os estudos foram criados em 14/12 num aparelho cuja gravacao nao subia (historico parado as 16:41), entao existiam so nele. Quando o sinal de "alteracao pendente" esta desligado, a leitura da nuvem trocava os dados do aparelho inteiros pelos da nuvem, e o que so existia ali sumia. O sinal e um so para o aparelho todo: outra aba que grava com sucesso o desliga.
 - Agora, se o aparelho tem estudo, avaliacao, aplicacao ou nota de campo que a nuvem nao tem e nao excluiu (sem lapide), a leitura junta os dois lados em vez de trocar, marca como pendente e manda para a nuvem. Exclusao feita em outro aparelho continua valendo (lapide), restauracao continua substituindo tudo, e avaliacao prevista vazia que a agenda tirou nao conta.
 - Os estudos de teste de 14/12 nao voltam: nao estao na nuvem, e o backup diario do banco nunca rodou (falta configurar a conta de servico, apendice B da validacao).
-- Versao 5.5.0 (550). modulos/sync-mescla.js?v=5. Nao altera Firestore, regras nem dados gravados.
+- Versao 5.5.2 (552). modulos/sync-mescla.js?v=5. Nao altera Firestore, regras nem dados gravados.
 
 VERIFICADO
 - tests/test_sync_so_neste_aparelho.js (novo): sem a correcao o estudo so local some; com ela fica e fica pendente para subir; lapide, restauracao e prevista vazia seguem como antes.
+- Conferencia completa (bash conferir.sh --pull-request): PODE SUBIR.
+
+AGRACTA — FREIO DA REGRAVACAO DA CONFIGURACAO (551)     19/12/2026
+
+O QUE MUDOU
+- Com a 5.4.6 no ar, a configuracao foi regravada na nuvem dezenas de vezes por minuto sem ninguem editar (Historico da nuvem cheio de "1 configuracao"), gastando a cota diaria de gravacoes.
+- As lapides das fichas de equipamento so entram na configuracao quando existem. Sem lapide, a configuracao fica igual a das versoes anteriores (antes ia um campo vazio novo que versoes diferentes nao concordavam).
+- Freio: depois de gravar, se a mescla continua saindo diferente do que subiu por mais de 4 voltas seguidas sem edicao, o aparelho para, avisa no selo ("estava regravando a configuracao sem parar · parei") e registra em Menu > Preferencias > Versao e diagnostico qual documento e campo nao convergem. Uma edicao de verdade sobe normalmente e libera de novo.
+- Segundo freio, para quando o pedido de gravacao vem de fora: se 8 gravacoes em 1 minuto mexem SO na configuracao e sempre nos mesmos campos, a configuracao fica como esta na nuvem por 5 minutos (o resto continua subindo), o selo avisa e Versao e diagnostico mostra os campos.
+- Nao muda regras do Firestore nem dados gravados.
+- Versao 5.4.8 (551).
+
+VERIFICADO
+- tests/test_sync_regravacao.js: mescla que nunca converge para em ate 6 gravacoes, avisa no selo, registra o documento e o campo, a conferencia de pendentes nao religa o laco, e uma edicao de verdade depois sobe e converge. Laco por fora so na configuracao para em 8, registra o campo, e uma avaliacao continua subindo durante a pausa.
+- tests/test_equipamentos.js: configuracao sem o campo quando nao ha lapide, ida e volta estavel.
+
+AGRACTA — TRIAGEM FORENSE REVISADA (550)     19/12/2026
+
+O QUE MUDOU
+- Estudo em DIC (bancada, laboratorio): a triagem forense nao trata mais a repeticao como bloco. Antes ela rodava "efeito de bloco" e "ordem das repeticoes" e o laudo dizia "bloco descontado: sim" num ensaio sem bloco. DBC, quadrado latino e subdividida continuam com bloco. Motor agracta-27 / calculo agracta-30 (a triagem recalcula sozinha); estatistica v81.
+- Cartao da triagem na ficha do estudo: o selo conta os sinais fortes e os pontos de atencao mesmo quando algum teste nao rodou (antes dizia so "Triagem parcial / inconclusiva" por cima dos sinais). Teste que nao rodou fica numa linha a parte, so com o nome, e nao na lista de sinais.
+- Dossie do estudo (Estudos e resultados): mostra o resultado da triagem e a severidade em portugues ("Sinal forte", "Atencao", "Nao rodou"), no lugar de "flag" e "watch". Triagem pendente diz que esta calculando, nao "toque em Iniciar".
+- Planilha, aba Forense, triagem rapida (quando o motor ainda nao rodou): a data com todos os valores iguais (previa T0 em zero) fica fora, e estimativa visual (%) nao conta multiplos de 5, como no motor.
+- Versao 5.5.0 (550). Nao altera Firestore, regras nem dados gravados.
+
+VERIFICADO
+- tests/test_forense_revisao.js (novo): DIC sem papel de bloco e DBC com bloco no pedido ao motor, selo do cartao, dossie e triagem rapida.
 - Conferencia completa (bash conferir.sh --pull-request).
 AGRACTA — PRODUTIVIDADE CORRIGIDA E COLUNAS CALCULADAS POR FORMULA (549)     19/12/2026
 
