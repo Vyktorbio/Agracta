@@ -1,3 +1,15 @@
+AGRACTA — TRIAGEM FORENSE REVISADA (550)     19/12/2026
+
+O QUE MUDOU
+- Estudo em DIC (bancada, laboratorio): a triagem forense nao trata mais a repeticao como bloco. Antes ela rodava "efeito de bloco" e "ordem das repeticoes" e o laudo dizia "bloco descontado: sim" num ensaio sem bloco. DBC, quadrado latino e subdividida continuam com bloco. Motor agracta-27 / calculo agracta-30 (a triagem recalcula sozinha); estatistica v81.
+- Cartao da triagem na ficha do estudo: o selo conta os sinais fortes e os pontos de atencao mesmo quando algum teste nao rodou (antes dizia so "Triagem parcial / inconclusiva" por cima dos sinais). Teste que nao rodou fica numa linha a parte, so com o nome, e nao na lista de sinais.
+- Dossie do estudo (Estudos e resultados): mostra o resultado da triagem e a severidade em portugues ("Sinal forte", "Atencao", "Nao rodou"), no lugar de "flag" e "watch". Triagem pendente diz que esta calculando, nao "toque em Iniciar".
+- Planilha, aba Forense, triagem rapida (quando o motor ainda nao rodou): a data com todos os valores iguais (previa T0 em zero) fica fora, e estimativa visual (%) nao conta multiplos de 5, como no motor.
+- Versao 5.5.0 (550). Nao altera Firestore, regras nem dados gravados.
+
+VERIFICADO
+- tests/test_forense_revisao.js (novo): DIC sem papel de bloco e DBC com bloco no pedido ao motor, selo do cartao, dossie e triagem rapida.
+- Conferencia completa (bash conferir.sh --pull-request).
 AGRACTA — PRODUTIVIDADE CORRIGIDA E COLUNAS CALCULADAS POR FORMULA (549)     19/12/2026
 
 O QUE MUDOU
