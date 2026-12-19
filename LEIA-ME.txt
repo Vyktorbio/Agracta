@@ -1,3 +1,24 @@
+AGRACTA — INSPEÇÕES DA GARANTIA DA QUALIDADE NA FICHA DO ESTUDO (544)     19/12/2026
+
+O QUE MUDOU
+- Nova seção "Garantia da qualidade" na ficha do estudo, logo antes da trilha:
+  - Planejar inspeção: tipo (estudo, instalação ou processo), fase do estudo (protocolo, implantação, preparo da calda, aplicação, avaliação, colheita, bancada, dados brutos, relatório final ou outra), data prevista e inspetor.
+  - Registrar inspeção feita: data, datas do relato ao Diretor de Estudo e à gerência, resumo. Inspeção planejada que não aconteceu é cancelada com motivo; nada se apaga.
+  - Achados: descrição, gravidade (crítico, maior, menor, observação) e requisito ou POP. O Diretor de Estudo responde (com ação corretiva) e a GQ encerra.
+  - Declaração da GQ: o app prepara o texto com tipo, fase, data da inspeção e datas de relato, e diz o que falta (data de relato, auditoria do relatório final e dos dados brutos). Quem responde pela GQ assina: no app, com a assinatura eletrônica de sempre (o app nunca assina sozinho), ou no papel, pelo botão "Baixar para imprimir", que gera uma página com a tabela e as linhas de nome, assinatura e data.
+  - Aviso de independência: quando quem registra a inspeção ou assina a declaração é o responsável pelo estudo.
+- Os dados ficam no próprio estudo (study.gq) e sobem com ele. A assinatura da finalização não cobre a GQ, então dá para registrar inspeções e assinar a declaração com o estudo finalizado.
+- Mescla entre aparelhos: inspeções e achados se juntam por id; resposta e encerramento não somem por causa de uma edição mais nova do outro aparelho.
+- Cada ação entra na trilha do estudo.
+- Não altera firestore.rules nem os papéis.
+- Arquivos: vendor/gq-core.js (motor), modulos/garantia-qualidade.js (tela), uma linha em modulos/ficha-estudo.js (v=3) e uma em modulos/sync-mescla.js (v=3).
+- Versao 5.4.4 (544).
+
+VERIFICADO
+- tests/test_gq_core.js: plano, registro, achados, declaração, independência e mescla entre dois aparelhos.
+- tests/test_garantia_qualidade.js: a seção na ficha, os formulários gravando com trilha, a declaração só assinada quando pronta e por quem está logado, o arquivo para imprimir e o aviso quando a declaração muda depois de assinada.
+- Conferencia completa (bash conferir.sh --pull-request): JS, Python e motor estatistico.
+
 AGRACTA — CORRECOES DA RODADA NO NAVEGADOR DA 4.7.8 (543)     19/12/2026
 
 O QUE MUDOU

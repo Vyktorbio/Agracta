@@ -41,6 +41,7 @@ Resultados ainda se chama Conhecimento: `integracoes.js`, `abrirConhecimento`.)
 | Etiquetas QR | `etiquetas-qr.js` (botão **Etiquetas QR** no Planejamento da ficha do estudo e **Ler QR** na grade de avaliação) · motor `vendor/etiquetas-core.js` · gerador `vendor/qrcode-generator.js` (MIT) · leitor `vendor/jsqr.min.js` (Apache-2.0), carregado só no aparelho sem BarcodeDetector |
 | Fotos e relatório | `fotos-estudo.js` · `galeria-fotos.js` · `relatorio-estudo.js` (abrem as páginas isoladas `galeria-local.html` e `relatorio-local.html`) |
 | Trilha BPL | `eventos-app.js` (eventos formais ao lado da trilha de sempre) · `trilha-formal.js` (a trilha na ficha do estudo) |
+| Garantia da qualidade | `modulos/garantia-qualidade.js` (plano de inspeção, inspeções feitas, achados com resposta do Diretor de Estudo e declaração da GQ na ficha do estudo; arquivo para imprimir e assinar) · motor em `vendor/gq-core.js` |
 | Conhecimento | `integracoes.js` (+ `integracoes-fontes.js`) · `conhecimento-canonico.js` (aba "Entre estudos") · `estudo-pagina.js` (página do estudo) · `alvos-catalogo.js` |
 | Ver no campo (sob demanda) | `campo-3d.js` / `campo-3d.css` · `campo-3d-exportar.js` e `campo-3d-realista.js` (PNG e MP4). Não estão no `index.html`: entram no primeiro uso |
 | Clima | `clima-pagina.js` / `clima-pagina.css` |
