@@ -536,6 +536,8 @@ function _mergeStudy(ls,cs){
   if(_estadoFechamentoPelaTrilha(m.audit)==='aberto' && !(ls.finalizacao&&ls.finalizacao.em&&cs.finalizacao&&cs.finalizacao.em)){ delete m.finalizacao; delete m.estatisticaFinal; }
   if(ls.condicaoInicial||cs.condicaoInicial) m.condicaoInicial=_mergeCondInicial(ls.condicaoInicial,cs.condicaoInicial,ct>=lt);
   if(typeof ConhecimentoCore!=="undefined" && (ls.integracoes||cs.integracoes)) m.integracoes=ConhecimentoCore.merge(ls.integracoes,cs.integracoes);
+  /* GQ: inspeções e achados juntam por id (vendor/gq-core.js); a edição mais nova de cada um vence. */
+  if(typeof GqCore!=="undefined" && (ls.gq||cs.gq)) m.gq=GqCore.merge(ls.gq,cs.gq);
   if(!(ls.tratamentos&&ls.tratamentos.length)&&(cs.tratamentos&&cs.tratamentos.length)) m.tratamentos=cs.tratamentos;
   return m;
 }
