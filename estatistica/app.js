@@ -4349,6 +4349,10 @@ function __agractaHandoff(payload){
            continua na tabela (identifica a parcela), mas não vira fator. */
         if(papeis && modo === 'analise' && payload.delineamento === 'dic') delete papeis.bloco;
         if(papeis && conjunta) papeis.local = 'local';
+        /* Na triagem forense também: em DIC a repetição só numera a parcela.
+           Com ela no papel de bloco o motor rodava "efeito de bloco" e "ordem
+           das repetições" e descontava um bloco que não existe. */
+        if(papeis && modo === 'forense' && payload.delineamento === 'dic') delete papeis.repeticao;
         /* Quadrado latino e parcela subdividida: os papéis vêm das colunas que
            o Agracta manda (Coluna; FatorA/FatorB). */
         if(papeis && modo === 'analise' && (payload.delineamento === 'dql' || payload.delineamento === 'subdividida'))
