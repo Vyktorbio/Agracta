@@ -1,3 +1,19 @@
+AGRACTA — ESCALA DIAGRAMATICA NA GRADE DE AVALIACAO (557)     19/12/2026
+
+O QUE MUDOU
+- Grade de avaliacao: a coluna de severidade (ou de nota) pode mostrar as figuras da escala diagramatica, para os avaliadores estimarem parecido. O painel fica logo abaixo do modo automatico e uma faixa pequena aparece na ficha da parcela.
+- Escalas prontas, com os niveis publicados: ferrugem-asiatica da soja (Godoy, Koga e Canteri, 2006: 0,6 / 2 / 7 / 18 / 42 / 78,5%) e crestamento de Cercospora na soja (Lavilla, Ivancovich e Diaz-Paleo, 2022: 1 / 4,5 / 17,5 / 50 / 82,2 / 95 / 99%). Tambem aceita escala propria, com os niveis em % e a referencia.
+- As figuras sao desenhadas pelo Agracta (nao sao copia das figuras dos artigos): cada folha tem exatamente a area doente do nivel, conferida numa grade de pontos.
+- Escolher a escala: botao "Mostrar escala diagramatica" na grade (so em coluna de doenca) ou no protocolo de avaliacoes. Fica em varcfg da coluna e passa para as avaliacoes seguintes. Avaliacao travada mostra as figuras, mas nao deixa trocar.
+- Nao muda nenhuma nota lancada. A prancha do estudo cita a escala na legenda da figura.
+- Arquivos: modulos/escala-diagramatica.js (novo, ?v=1), modulos/avaliacao.js (?v=5), protocolo-avaliacoes.js (?v=7), modulos/prancha-estudo.js (?v=2). Nao altera Firestore nem regras.
+- Versao 5.5.7 (557).
+
+VERIFICADO
+- tests/test_escala_diagramatica.js: niveis publicados, area de cada figura dentro de 0,5%, figura sempre igual, escala propria, painel e ficha, travada, protocolo e prancha.
+- Grade real (renderAvGrid) com dados de teste num DOM simulado, sem nuvem: painel, ficha e modo automatico com as figuras; nota lancada intacta.
+- Conferencia completa (bash conferir.sh --pull-request).
+
 AGRACTA — O QUE SO EXISTE NO APARELHO NAO SOME NA LEITURA DA NUVEM (556)     19/12/2026
 
 O QUE MUDOU
