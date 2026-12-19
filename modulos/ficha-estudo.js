@@ -313,6 +313,7 @@ function openStudyDetail(qid,sid,origem){
     try{ h+=arenaGraficosHtml(study,qid); }catch(e){}
   }
   try{ h+=protocoloVivoHtml(qid,sid,study); }catch(e){}
+  try{ h+=gqSecaoHtml(qid,sid,study); }catch(e){ console.error('[garantia da qualidade]',e); }
   h+='<div id="study-audit">'+studyAuditHtml(study)+'</div>';
 
   /* Finalizar / reabrir — o fecho BPL do estudo */
