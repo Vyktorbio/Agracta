@@ -2,10 +2,10 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v547';
+var CACHE = 'agracta-app-v548';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
-  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=547',
+  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=548',
   './tipografia.css?v=4',
   './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=5',
   './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=6', './protocolo-menu.js?v=8', './protocolo-avaliacoes.css?v=2',
@@ -39,7 +39,7 @@ var ASSETS = [
   './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js',
   './vendor/firebase-firestore-compat.js', './firebase-config.js', './firebase-sync.js?v=48', './backup-cripto.js?v=1',
   './acesso-horario.js?v=9', './vendor/papeis-core.js?v=2', './vendor/equipamentos-core.js?v=1', './papeis-app.js?v=6', './ui-campo.js?v=38', './voltar.js?v=5', './alvos-catalogo.js?v=2',
-  './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=33', './p2p-sync.js?v=5',
+  './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=34', './p2p-sync.js?v=5',
   /* Núcleo estatístico auditado + as pranchas de figura do relatório */
   './estatistica.js?v=5', './croqui.html', './prancha.html',
   './fontes/plex.css?v=1', './fontes/IBMPlexSans.woff2', './fontes/IBMPlexSansCondensed-400.woff2', './fontes/IBMPlexSansCondensed-500.woff2', './fontes/IBMPlexSansCondensed-600.woff2',

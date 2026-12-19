@@ -75,6 +75,14 @@ const termina=(p,ms)=>Promise.race([Promise.resolve(p).then(()=>true,()=>true),n
   ck(travado&&travado.indexOf('location.reload')<0&&/feche o Agracta/i.test(travado),
     'aviso travado pede para fechar e abrir o app, sem o "Recarregar" que congelava');
 
+  /* Teste no ar da 5.4.3 (19/12): o aviso desistia em 10 s, o worker antigo
+     ainda podia ficar ocupado até 20 s, e a versão nova assumia sem a página
+     recarregar. O prazo da página cobre o do worker e, passado o prazo, a
+     página continua esperando a ativação. */
+  const swSrc=fs.readFileSync('sw.js','utf8');
+  const fundo=+((swSrc.match(/PRAZO_FUNDO_MS\s*=\s*(\d+)/)||[])[1]||0), ativar=+((aviso.match(/PRAZO_ATIVAR_MS=(\d+)/)||[])[1]||0);
+  ck(fundo>0&&ativar>fundo,'a página espera a ativação mais que o worker antigo pode ficar ocupado ('+ativar+' > '+fundo+' ms)');
+  ck(travado&&!/return;\s*\n\s*reloadAfterActivate\s*=\s*false;/.test(travado),'passado o prazo, a página continua esperando e recarrega quando a versão nova assumir');
   if(f){console.log('\n'+f+' falha(s).'); process.exitCode=1;}
   else console.log('Atualização: o worker antigo não fica ocupado sem prazo.');
   setTimeout(()=>process.exit(process.exitCode||0),50);

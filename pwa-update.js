@@ -1,7 +1,7 @@
 (function(w,d,n){
   'use strict';
   if(!n.serviceWorker) return;
-  var swUrl='sw.js?v=547', reg=null, waiting=null, reloadAfterActivate=false, hadController=!!n.serviceWorker.controller, panel=null;
+  var swUrl='sw.js?v=548', reg=null, waiting=null, reloadAfterActivate=false, hadController=!!n.serviceWorker.controller, panel=null;
   function closePanel(){ if(panel&&panel.parentNode) panel.parentNode.removeChild(panel); panel=null; }
   function show(message, actions){
     if(!panel){
@@ -40,7 +40,12 @@
      aviso "Aplicando atualização…" parado para sempre. Recarrega quando o
      worker fica ativo (além do controllerchange) e, passado o prazo sem
      resposta, devolve os botões em vez de ficar esperando. */
-  var PRAZO_ATIVAR_MS=10000, prazoAtivar=null;
+  /* 25 s, acima do PRAZO_FUNDO_MS do sw.js (20 s): o worker antigo pode ficar
+     até lá terminando de atualizar o cache, e só então a versão nova assume.
+     Com 10 s, o aviso desistia antes (teste no ar da 5.4.3, 19/12): a versão
+     nova assumia alguns segundos depois, mas a página já tinha mandado fechar
+     todas as abas e não recarregava mais. */
+  var PRAZO_ATIVAR_MS=25000, prazoAtivar=null;
   function reloadOnce(){
     if(!reloadAfterActivate) return;
     reloadAfterActivate=false;
@@ -50,14 +55,15 @@
   function stuck(){
     prazoAtivar=null;
     if(!reloadAfterActivate) return;
-    reloadAfterActivate=false;
+    /* Continua esperando: se a versão nova assumir depois do prazo, a página
+       recarrega sozinha (reloadOnce). "Depois" desiste de vez. */
     /* Sem "Recarregar": com a versão nova esperando para assumir, recarregar
        deixava a página parada por minutos. Fechar o app de verdade (todas as
        abas, ou tirar o app da lista de abertos) solta a versão antiga, e na
        próxima abertura a nova já está valendo. */
-    show('A versão nova já baixou, mas a atual ainda está terminando uma tarefa. Para usar a nova, feche o Agracta por completo (todas as abas) e abra de novo.',[
+    show('A versão nova já baixou e entra assim que a atual terminar uma tarefa; a página recarrega sozinha. Se demorar, feche o Agracta por completo (todas as abas) e abra de novo.',[
       {label:'Tentar novamente',primary:true,run:applyWaiting},
-      {label:'Depois',run:closePanel}
+      {label:'Depois',run:function(){ reloadAfterActivate=false; closePanel(); }}
     ]);
   }
   function applyWaiting(){

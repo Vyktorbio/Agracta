@@ -1,3 +1,13 @@
+AGRACTA — AVISO DE ATUALIZACAO QUE DESISTIA CEDO DEMAIS (548)     19/12/2026
+
+O QUE MUDOU
+- Teste no ar da 5.4.3 (19/12): em "Atualizar agora", depois de 10 s o aviso mandava fechar todas as abas, mas a versao nova assumia alguns segundos depois e a pagina nao recarregava mais. O worker antigo pode levar ate 20 s terminando de atualizar o cache (PRAZO_FUNDO_MS do sw.js), e o aviso desistia em 10 s.
+- Agora o aviso espera 25 s, e mesmo depois do prazo continua esperando: quando a versao nova assume, a pagina recarrega sozinha. O texto diz isso; "Depois" desiste de vez.
+- Versao 5.4.8 (548). pwa-update.js?v=34. Nao altera Firestore, regras nem dados gravados.
+
+VERIFICADO
+- tests/test_sw_nao_trava_atualizacao.js: prazo do aviso maior que o do worker e aviso que nao para de esperar (falha no codigo antigo).
+- Conferencia completa (bash conferir.sh --pull-request).
 AGRACTA — ANALISE CONJUNTA DOS ENSAIOS DO MESMO PROTOCOLO (547)     19/12/2026
 
 O QUE MUDOU
