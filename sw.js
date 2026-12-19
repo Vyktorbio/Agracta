@@ -2,16 +2,16 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v552';
+var CACHE = 'agracta-app-v553';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
-  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=552',
+  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=553',
   './tipografia.css?v=4',
   './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=5',
   './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=6', './protocolo-menu.js?v=8', './protocolo-avaliacoes.css?v=2',
   './interface-neutra.css?v=12', './clima-pagina.css?v=11', './clima-pagina.js?v=11',
   './relatorio-estudo.js?v=3', './relatorio-local.html', './relatorio-local.js?v=6', './relatorio-local.css?v=2', './vendor/relatorio-core.js?v=12', './vendor/relatorio-docx.js?v=2',
-  './galeria-fotos.js?v=11', './fotos-estudo.js?v=6', './fotos-estudo.css?v=5', './vendor/fotos-core.js?v=3', './vendor/colonia-core.js?v=1', './colonia-medida.js?v=3', './vendor/qrcode-generator.js?v=1', './vendor/etiquetas-core.js?v=1', './etiquetas-qr.js?v=1', './vendor/folhas-campo-core.js?v=1', './vendor/geo-exportar-core.js?v=1', './folhas-campo.js?v=1', './vendor/mapa-calor-core.js?v=1', './mapa-calor.js?v=1', './vendor/conjunta-core.js?v=1', './modulos/analise-conjunta.js?v=1', './vendor/jsqr.min.js?v=1', './galeria-local.html', './galeria-local.js?v=12', './galeria-local.css?v=4', './vendor/fotos-store.js?v=1', './vendor/fotos-drive-core.js?v=1', './fotos-drive.js?v=1', './vendor/fotos-pptx.js?v=5', './vendor/pdf-figura.js?v=1', './vendor/clima-correlacao-core.js?v=1',
+  './galeria-fotos.js?v=11', './fotos-estudo.js?v=6', './fotos-estudo.css?v=5', './vendor/fotos-core.js?v=3', './vendor/colonia-core.js?v=1', './colonia-medida.js?v=3', './vendor/qrcode-generator.js?v=1', './vendor/etiquetas-core.js?v=1', './etiquetas-qr.js?v=1', './vendor/folhas-campo-core.js?v=2', './vendor/geo-exportar-core.js?v=1', './folhas-campo.js?v=1', './vendor/mapa-calor-core.js?v=1', './mapa-calor.js?v=1', './vendor/conjunta-core.js?v=1', './modulos/analise-conjunta.js?v=1', './vendor/jsqr.min.js?v=1', './galeria-local.html', './galeria-local.js?v=12', './galeria-local.css?v=4', './vendor/fotos-store.js?v=1', './vendor/fotos-drive-core.js?v=1', './fotos-drive.js?v=1', './vendor/fotos-pptx.js?v=5', './vendor/pdf-figura.js?v=1', './vendor/clima-correlacao-core.js?v=1',
   './croqui-parcelas.js?v=16', './mapa-medir.js?v=5', './notas-local.js?v=6', './croqui-livre.js?v=5', './mapa-inicio.js?v=8', './cores-padrao.css?v=5', './agracta-visual.css?v=14', './croqui-parcelas.css?v=9',
   './profundidade.css?v=5',
   './aplicacoes-recolhiveis.js?v=2', './protocolo-vivo.css?v=1',

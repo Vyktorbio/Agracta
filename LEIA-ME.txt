@@ -1,3 +1,15 @@
+AGRACTA — FOLHA DE COLETA CABE NA FOLHA (553)     19/12/2026
+
+O QUE MUDOU
+- Folha de coleta: a tabela passava da margem direita na impressao (a coluna Obs. ficava cortada): a largura de cada coluna nao contava o recuo da celula. Agora conta, em pe e deitada.
+- Celula de variavel que nao se avalia (ou parcela perdida) sai com fundo cinza e um traco escrito. Antes era so um listrado de fundo, que some quando o aparelho imprime sem graficos de fundo.
+- So vendor/folhas-campo-core.js (?v=2). Nao altera Firestore, regras nem dados gravados.
+- Versao 5.5.3 (553).
+
+VERIFICADO
+- Folhas renderizadas em PDF A4 (em pe com 2 variaveis, deitada com 9 colunas de nota): tabela dentro da margem, traco visivel.
+- tests/test_folhas_mapa_calor.js e conferencia completa (bash conferir.sh --pull-request).
+
 AGRACTA — FOLHAS DE CAMPO, KML/GeoJSON E MAPA DE CALOR (552)     19/12/2026
 
 O QUE MUDOU
