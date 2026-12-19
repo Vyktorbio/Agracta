@@ -738,7 +738,8 @@ function _armEntrada(qid,s,eppo){
         variaveis:(a.variaveis||[]).map(function(v){
           var cfg={}; try{ cfg=_avCfg(a,v); }catch(e){}
           var vals={}; rows.forEach(function(r){ vals[r.key]=_avNota(a,r,v,s); });
-          return {nome:v, tipo:cfg.tipo||'pct', escalaMin:cfg.escalaMin, escalaMax:cfg.escalaMax, escalaModo:cfg.escalaModo, escalaNome:cfg.escalaNome, N:cfg.N, sub:cfg.sub, valores:vals};
+          var _fx=(a.varcfg&&a.varcfg[v]&&a.varcfg[v].formula)||'';
+          return {nome:v, tipo:cfg.tipo||'pct', escalaMin:cfg.escalaMin, escalaMax:cfg.escalaMax, escalaModo:cfg.escalaModo, escalaNome:cfg.escalaNome, N:cfg.N, sub:cfg.sub, formula:_fx, valores:vals};
         })};
     }),
     aplicacoes:(s.aplicacoes||[]).map(function(a){ var c={}; try{ c=_aplClimaIni(a)||{}; }catch(e){}

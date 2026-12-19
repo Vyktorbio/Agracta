@@ -90,8 +90,14 @@
     if(tipo==='escala') return escalaModo==='nota'?'':'%';
     return '';
   }
+  /* Medida com a unidade no nome: "Produtividade corrigida (kg/ha)" → kg/ha. */
+  function unidadeDoNome(nome){
+    var m=/\((kg\/ha|sc\/ha|t\/ha|g|kg|cm|mm|m)\)\s*$/i.exec(txt(nome));
+    return m?m[1].toLowerCase():'';
+  }
   function descreverEscala(v){
     var t=v.tipo||'pct';
+    if(v.formula) return 'calculada pela fórmula '+v.formula;
     if(t==='pct') return 'porcentagem (0 a 100)';
     if(t==='razao') return 'razão n/N em porcentagem'+(v.N?' (N = '+v.N+')':'');
     if(t==='escala'){
@@ -133,7 +139,7 @@
        parcelas     [{key, tratId, tratNum, rep, campo, colQL,
                       parcelaPrincipal}]  — na ordem do campo
        avaliacoes   [{data, bbch, momento, previa, variaveis:[{nome, tipo,
-                      escalaMin, escalaMax, escalaModo, escalaNome, N, sub,
+                      escalaMin, escalaMax, escalaModo, escalaNome, N, sub, formula,
                       valores:{key:valor}}]}]
        aplicacoes   [{data, bbch, horaInicio, horaFim, temp, umidade, vento}]
      devolve {abas:[{nome, aoa, larguras}], avisos:[], colunas:n} */
@@ -170,7 +176,7 @@
     function linha(rotulo,fn){ cab.push([rotulo].concat(colunas.map(fn))); }
     linha('Rating Date (data da avaliação)', function(c){ return celData(c.av.data); });
     linha('Rating Type (sugestão; conferir na lista do ARM)', function(c){ return sugerirRatingType(c.v.nome,c.v.tipo)||null; });
-    linha('Rating Unit (sugestão)', function(c){ return sugerirUnidade(c.v.tipo,c.v.escalaModo)||null; });
+    linha('Rating Unit (sugestão)', function(c){ return sugerirUnidade(c.v.tipo,c.v.escalaModo)||(c.v.tipo==='numero'?unidadeDoNome(c.v.nome):'')||null; });
     linha('Part Rated (escolher na lista do ARM)', function(){ return null; });
     linha('Pest Code (EPPO)', function(c){ return levaAlvo(sugerirRatingType(c.v.nome,c.v.tipo),c.v.nome)?(txt(est.alvoEppo)||null):null; });
     linha('Pest Name', function(c){ return levaAlvo(sugerirRatingType(c.v.nome,c.v.tipo),c.v.nome)?(txt(est.alvoSci)||txt(est.alvo)||null):null; });

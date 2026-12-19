@@ -716,6 +716,8 @@ function avCroquiSelect(key){
 function _avCellHtml(rw,v){
   var _pd=(typeof _avPerdida==='function')?_avPerdida(rw):null; if(_pd) return '<span class="av-na av-perdida" title="Parcela perdida desde '+esc(isoToBR(_pd.desde))+' — '+esc(_pd.motivo||'')+'">perdida</span>';
   if(AvaliacaoCore.naoAplicavel(_avGrid,rw,v))return '<span class="av-na" title="Não se aplica — definido no protocolo">—</span>';
+  /* coluna calculada (modulos/formulas-avaliacao.js): só mostra, não se digita */
+  if(typeof _avEhFormula==='function'&&_avEhFormula(_avGrid,v)) return _avFormulaCelHtml(rw,v);
   var row=_avGrid.notas[rw.key]||{}, old=(rw.rep===1&&_avGrid.notas[rw.tratId])?_avGrid.notas[rw.tratId]:{};
   var val=(row[v]!=null&&row[v]!=='')?row[v]:((old&&old[v]!=null)?old[v]:'');
   var cfg=_avCfg(_avGrid,v), k=esc(rw.key), ev=esc(v);
@@ -758,6 +760,7 @@ function _avFichaHtml(rows,vs){
     h+='<div class="av-ficha-vars">'+vs.map(function(v){
       var cfg=_avCfg(_avGrid,v), suf=cfg.tipo==='pct'?' %':cfg.tipo==='razao'?' n/N':cfg.tipo==='escala'?' '+(cfg.escalaMin||0)+'–'+cfg.escalaMax:'';
       if(cfg.sub>1) suf+=' ×'+cfg.sub;
+      if(typeof _avEhFormula==='function'&&_avEhFormula(_avGrid,v)) suf+=' ƒ';
       return '<div class="av-ficha-var"><span class="av-ficha-nome">'+esc(v)+(suf?'<small style="opacity:.65">'+esc(suf)+'</small>':'')+'</span>'+_avCellHtml(rw,v)+'</div>';
     }).join('')+'</div>'+
     /* a queda desta parcela, dita na própria ficha (quem lança no campo olha aqui) */
@@ -816,6 +819,8 @@ function renderAvGrid(){
     else if(cfg.tipo==='razao') suf=' <small style="opacity:.6">n/N</small>';
     else if(cfg.tipo==='escala') suf=' <small style="opacity:.6">'+(cfg.escalaMin||0)+'–'+cfg.escalaMax+'</small>';
     if(cfg.sub>1) suf+=' <small style="opacity:.6">×'+cfg.sub+'</small>';
+    var _fx=(typeof _avEhFormula==='function')&&_avEhFormula(_avGrid,v);
+    if(_fx) suf+=' <small style="opacity:.6" title="'+esc('Calculada: '+_avGrid.varcfg[v].formula)+'">ƒ</small>';
     var _vjs=esc(v).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
     /* ↗ = "não diminui": avisa quando a leitura fica menor que a da avaliação
        anterior na mesma parcela. Nasce ligado pelo nome (mortos, severidade…). */
@@ -825,7 +830,8 @@ function renderAvGrid(){
       '<button type="button" class="av-delcol av-acum'+(_ac?' on':'')+'" aria-pressed="'+_ac+'" title="'+(_ac
         ?'Não diminui: avisa (sem impedir) quando a leitura fica menor que na avaliação anterior. Tocar para desligar.'
         :'Pode diminuir: sem aviso de queda. Tocar para avisar quando a leitura ficar menor que na avaliação anterior.')+'" onclick="avAcumulaCol(\''+_vjs+'\')">↗</button>'+
-      ((cfg.tipo==='pct'||cfg.tipo==='contagem'||cfg.tipo==='numero')?'<button type="button" class="av-delcol" title="'+(cfg.tipo==='numero'?'Tipo: número — tocar para voltar a %':'Transformar em número (medida sem teto de 100, com decimais)')+'" onclick="avTipoCol(\''+_vjs+'\')">'+(cfg.tipo==='numero'?'№':'#')+'</button>':'')+
+      (_fx?'<button type="button" class="av-delcol" title="Ver ou trocar a fórmula desta coluna" onclick="avFormulaEditar(\''+_vjs+'\')">ƒ</button>':
+      (cfg.tipo==='pct'||cfg.tipo==='contagem'||cfg.tipo==='numero')?'<button type="button" class="av-delcol" title="'+(cfg.tipo==='numero'?'Tipo: número — tocar para voltar a %':'Transformar em número (medida sem teto de 100, com decimais)')+'" onclick="avTipoCol(\''+_vjs+'\')">'+(cfg.tipo==='numero'?'№':'#')+'</button>':'')+
       '<button type="button" class="av-delcol" title="Remover coluna" onclick="avDelCol(\''+_vjs+'\')">×</button></th>';
   });
   html+='<th><button type="button" class="av-addcol" onclick="avAddCol()">+ coluna</button></th></tr></thead><tbody>';
@@ -848,7 +854,8 @@ function renderAvGrid(){
 }
 
 function _avSyncInputs(){
-  var w=document.getElementById('avGridWrap'); if(!w) return;
+  var w=document.getElementById('avGridWrap');
+  if(!w){ if(typeof _avFormulasRecalc==='function') _avFormulasRecalc(); return; }
   var _recusados=0;
   Array.prototype.forEach.call(w.querySelectorAll('.av-cell'), function(inp){
     var t=inp.getAttribute('data-t'), v=inp.getAttribute('data-v'), b=inp.getAttribute('data-b');
@@ -879,6 +886,9 @@ function _avSyncInputs(){
     }
   });
   if(_recusados) _avAviso(_recusados+(_recusados>1?' valores não foram gravados':' valor não foi gravado')+' (inválido ou fora da faixa). Confira as células vazias.');
+  /* Colunas calculadas: refeitas a partir do que acabou de ser lido. Todo
+     caminho de gravação da grade passa por aqui (autosave e Salvar). */
+  if(typeof _avFormulasRecalc==='function') _avFormulasRecalc();
 }
 
 function avBump(el,delta){
@@ -1055,6 +1065,7 @@ function _avAutoSteps(){
     if(AvaliacaoCore.perdida && typeof _avRefPerda==='function' && AvaliacaoCore.perdida(_avStudy(),rw,_avRefPerda()))return;
     vars.forEach(function(v,vi){
       if(AvaliacaoCore.naoAplicavel(_avGrid,rw,v))return;
+      if(typeof _avEhFormula==='function'&&_avEhFormula(_avGrid,v))return; /* calculada: nada a digitar */
       var cfg=_avCfg(_avGrid,v);
       if(cfg.tipo==='razao') steps.push({row:rw,ri:ri,v:v,vi:vi,cfg:cfg,si:-1,campo:'n'});
       else if(_avUsaBruto(cfg)){ for(var i=0;i<cfg.sub;i++) steps.push({row:rw,ri:ri,v:v,vi:vi,cfg:cfg,si:i,campo:'s'+i}); }
@@ -1358,6 +1369,7 @@ function avAddCol(){
       '<button type="button" class="avcol-type" data-t="contagem" onclick="_avColType(\'contagem\',true)">Contagem<small>botões − / +</small></button>'+
       '<button type="button" class="avcol-type" data-t="razao" onclick="_avColType(\'razao\',true)">Razão n/N<small>mortalidade, incidência</small></button>'+
       '<button type="button" class="avcol-type" data-t="escala" onclick="_avColType(\'escala\',true)">Escala<small>nota de classe → índice</small></button>'+
+      (typeof avFormulaNova==='function'?'<button type="button" class="avcol-type avcol-type-formula" onclick="avFormulaNova()">Calculada ƒ<small>produtividade corrigida, fórmula</small></button>':'')+
     '</div>'+
     '<div id="avColOpts"></div>'+
     '<div class="avcol-btns"><button type="button" class="avcol-ok" onclick="avColConfirm()">Adicionar</button>'+
@@ -1564,6 +1576,8 @@ function avRenameCol(name){
     ['tipos','varcfg'].forEach(function(k){
       if(o[k] && Object.prototype.hasOwnProperty.call(o[k],name)){ o[k][novo]=o[k][name]; delete o[k][name]; mexeu=1; }
     });
+    /* as fórmulas que usavam o nome antigo passam a usar o novo */
+    if(typeof _avFormulasRenomear==='function' && _avFormulasRenomear(o,name,novo)) mexeu=1;
     /* notas, meta e bruto são por PARCELA: a variável é a segunda chave */
     ['notas','meta','notasMeta','bruto'].forEach(function(k){
       var m=o[k]; if(!m) return;
@@ -1596,6 +1610,7 @@ function avTipoCol(name){
   var st=_avStudy(), atual=_avTipo(_avGrid,name);
   if(st && typeof estudoFinalizado==='function' && estudoFinalizado(st)){ if(typeof _stxToast==='function') _stxToast('Estudo finalizado: reabra para mudar o tipo da variável.'); return; }
   if(atual==='razao'||atual==='escala'){ alert('Razão n/N e escala guardam o dado de outro jeito (n e N, classes). Trocar o tipo exigiria relançar as notas.'); return; }
+  if(typeof _avEhFormula==='function'&&_avEhFormula(_avGrid,name)){ if(typeof _stxToast==='function') _stxToast('"'+name+'" é calculada: para mudar a conta, toque em ƒ.'); return; }
   var novo=(atual==='numero')?'pct':'numero';
   var msg=(novo==='numero')
     ? 'Transformar "'+name+'" em NÚMERO (medida livre: sem teto de 100 e com decimais)?\n\nVale para todas as avaliações deste estudo. Os valores já lançados não mudam; a estatística passa a tratar a variável como contínua.'
@@ -1647,6 +1662,9 @@ function _avTipoLeitura(tipo){
 }
 function avDelCol(name){
   _avSyncInputs();
+  /* Coluna usada numa fórmula: a calculada fica vazia sem ela. Avisa antes. */
+  var _usam=(typeof _avFormulasQueUsam==='function')?_avFormulasQueUsam(_avGrid,name):[];
+  if(_usam.length && !confirm('"'+name+'" entra na fórmula de '+_usam.map(function(x){ return '"'+x+'"'; }).join(', ')+'.\n\nSem ela, '+(_usam.length>1?'essas colunas ficam vazias':'essa coluna fica vazia')+'. Remover mesmo assim?')) return;
   (_avGrid._varsDel=_avGrid._varsDel||{})[name]=_agoraTS();
   _avGrid.variaveis=_avGrid.variaveis.filter(function(v){return v!==name;});
   if(_avGrid.tipos) delete _avGrid.tipos[name];
@@ -1684,6 +1702,7 @@ function avGridHtml(a){
     if(cfg.tipo==='razao') suf=' <small style="opacity:.6">%</small>';
     else if(cfg.tipo==='escala') suf=' <small style="opacity:.6">índice</small>';
     if(cfg.sub>1) suf+=' <small style="opacity:.6">×'+cfg.sub+'</small>';
+    if(typeof _avEhFormula==='function'&&_avEhFormula(a,v)) suf+=' <small style="opacity:.6" title="'+esc('Calculada: '+a.varcfg[v].formula)+'">ƒ</small>';
     /* O canto da matriz é fixo em 70 px (coluna grudada na rolagem): "Severidade
        ×10" não cabe e transbordaria por cima da coluna do primeiro bloco. */
     if(a.variaveis.length>1) h+='<div class="av-varlab">'+esc(v)+suf+'</div>';
