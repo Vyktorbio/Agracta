@@ -1,4 +1,4 @@
-AGRACTA — COVARIAVEL NA ANOVA (ANCOVA) E TESTE SNK (557)     19/12/2026
+AGRACTA — COVARIAVEL NA ANOVA (ANCOVA) E TESTE SNK (558)     19/12/2026
 
 O QUE MUDOU
 - Cadastro do estudo, secao nova "Analise estatistica":
@@ -13,11 +13,27 @@ O QUE MUDOU
   - SNK: amplitude studentizada q(1-a; p; gl) para cada par, onde p e o numero de medias que o par abrange, com o fechamento passo a passo (par dentro de amplitude nao significativa nunca e diferente). O erro de cada par vem do modelo (com parcela perdida ou covariavel, o erro exato do par).
 - Tela da Estatistica: papel "Covariavel (ANCOVA)" na lista de colunas, SNK no teste de medias, conferencia da covariavel antes de analisar e o quadro da covariavel no resultado.
 - Motor agracta-28 (a tela do motor muda); calculo continua agracta-30, nada guardado e recalculado. Nao altera Firestore, regras nem dados gravados.
-- Versao 5.5.7 (557).
+- Versao 5.5.6 (558).
 
 VERIFICADO
 - tests/motor_ancova_snk.py: ANCOVA do exemplo da fibra do Montgomery (b = 0,954; QME = 2,544 com 11 gl; F = 2,61; p = 0,118; medias ajustadas 40,38 / 41,42 / 38,80), ANCOVA em blocos contra as formulas classicas (b = Exy/Exx, SQ ajustada pelos totais), SNK e Tukey do exemplo sweetpotato do agricolae (QME 22,489; SNK oo a, ff a, cc b, fc c), DMS do livro, 40 ensaios sorteados (SNK nunca separa menos que o Tukey, fechamento e letras coerentes), Dunnett e % da testemunha com medias ajustadas, avisos e recusas.
 - tests/test_ancova_snk.js: cadastro (ida e volta), origem da covariavel, coluna na tabela do motor, pedido com o teste e o nome, Estatistica marcando o papel, cartao e relatorio com a coluna SNK.
+- Conferencia completa (bash conferir.sh --pull-request).
+
+AGRACTA — ESCALA DIAGRAMATICA NA GRADE DE AVALIACAO (557)     19/12/2026
+
+O QUE MUDOU
+- Grade de avaliacao: a coluna de severidade (ou de nota) pode mostrar as figuras da escala diagramatica, para os avaliadores estimarem parecido. O painel fica logo abaixo do modo automatico e uma faixa pequena aparece na ficha da parcela.
+- Escalas prontas, com os niveis publicados: ferrugem-asiatica da soja (Godoy, Koga e Canteri, 2006: 0,6 / 2 / 7 / 18 / 42 / 78,5%) e crestamento de Cercospora na soja (Lavilla, Ivancovich e Diaz-Paleo, 2022: 1 / 4,5 / 17,5 / 50 / 82,2 / 95 / 99%). Tambem aceita escala propria, com os niveis em % e a referencia.
+- As figuras sao desenhadas pelo Agracta (nao sao copia das figuras dos artigos): cada folha tem exatamente a area doente do nivel, conferida numa grade de pontos.
+- Escolher a escala: botao "Mostrar escala diagramatica" na grade (so em coluna de doenca) ou no protocolo de avaliacoes. Fica em varcfg da coluna e passa para as avaliacoes seguintes. Avaliacao travada mostra as figuras, mas nao deixa trocar.
+- Nao muda nenhuma nota lancada. A prancha do estudo cita a escala na legenda da figura.
+- Arquivos: modulos/escala-diagramatica.js (novo, ?v=1), modulos/avaliacao.js (?v=5), protocolo-avaliacoes.js (?v=7), modulos/prancha-estudo.js (?v=2). Nao altera Firestore nem regras.
+- Versao 5.5.7 (557).
+
+VERIFICADO
+- tests/test_escala_diagramatica.js: niveis publicados, area de cada figura dentro de 0,5%, figura sempre igual, escala propria, painel e ficha, travada, protocolo e prancha.
+- Grade real (renderAvGrid) com dados de teste num DOM simulado, sem nuvem: painel, ficha e modo automatico com as figuras; nota lancada intacta.
 - Conferencia completa (bash conferir.sh --pull-request).
 
 AGRACTA — O QUE SO EXISTE NO APARELHO NAO SOME NA LEITURA DA NUVEM (556)     19/12/2026

@@ -138,6 +138,9 @@ function _pranchaPayload(qid, sid, variavel){
   var avRef=(_avCfgDoEstudo(s,variavel)||avs[avs.length-1].av);
   var _vc=_avCfg(avRef,variavel);
   var escalaTxt=(_vc.tipo==='escala')?(_vc.escalaNome||('Escala de notas '+(_vc.escalaMin||0)+'–'+_vc.escalaMax)):'';
+  /* estimativa visual feita com escala diagramática: a legenda da figura diz qual */
+  var _diag=(typeof EscalaDiagramatica!=='undefined')?EscalaDiagramatica.daConfig(((avRef&&avRef.varcfg)||{})[variavel]):null;
+  if(_diag) escalaTxt=(escalaTxt?escalaTxt+'; ':'')+'Estimativa visual com a escala diagramática '+(_diag.id==='personalizada'?(_diag.ref?'de '+_diag.ref:'declarada no protocolo'):'de '+_diag.curto);
   /* cultura: o estudo manda, a quadra é o padrão */
   var _cultura=studyCultura(s,q);
 

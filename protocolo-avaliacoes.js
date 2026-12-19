@@ -18,6 +18,29 @@ function tipoPeloNome(n){n=String(n||'');
  if(/^n[ºo°.]|\bn[ºo°]\s|contagem|n[uú]mero de/i.test(n))return 'contagem';
  if(/\bnota\b|escala/i.test(n))return 'escala';
  return 'numero';}
+/* Escala diagramática da variável: as figuras aparecem na grade e na ficha da
+   parcela (modulos/escala-diagramatica.js). Não muda leitura nenhuma. */
+function diagCampos(c){
+ var ED=w.EscalaDiagramatica;if(!ED)return '';
+ var d=c.diagramatica||null;if(typeof d==='string')d={id:d};d=d||{};
+ var ops=option('','Nenhuma',d.id||'')+Object.keys(ED.ESCALAS).map(function(k){var e=ED.ESCALAS[k];return option(k,e.nome+' — '+e.curto,d.id||'');}).join('')+option('personalizada','Escala própria (níveis abaixo)',d.id||'');
+ var h='<details'+(d.id?' open':'')+'><summary>Escala diagramática (figuras na hora da nota)</summary>';
+ h+=campo('Escala','<select data-pa="diagId">'+ops+'</select>');
+ h+=campo('Escala própria: níveis em % (separados por ponto e vírgula)',input('diagNiveis',(d.id==='personalizada'?(d.niveis||[]).map(function(n){return String(n).replace('.',',');}).join('; '):'')));
+ h+=campo('Escala própria: desenho','<select data-pa="diagEstilo">'+Object.keys(ED.ESTILOS).map(function(k){return option(k,ED.ESTILOS[k],d.estilo||'pontos');}).join('')+'</select>');
+ h+=campo('Escala própria: referência (autor, ano, revista)',input('diagRef',d.id==='personalizada'?(d.ref||''):''));
+ return h+'</details>';
+}
+function diagLer(el,r){
+ var ED=w.EscalaDiagramatica,sel=el.querySelector('[data-pa="diagId"]');if(!ED||!sel)return;
+ var id=sel.value,g=function(k){var x=el.querySelector('[data-pa="'+k+'"]');return x?x.value:'';};
+ delete r._diagInvalida;
+ if(!id){delete r.cfg.diagramatica;return;}
+ if(id!=='personalizada'){r.cfg.diagramatica={id:id};return;}
+ var nv=ED.niveisLimpos(g('diagNiveis'));
+ if(nv.length<2){r._diagInvalida=true;delete r.cfg.diagramatica;return;}
+ r.cfg.diagramatica={id:'personalizada',niveis:nv,estilo:g('diagEstilo')||'pontos',ref:g('diagRef').trim()};
+}
 w.openProtocoloAvaliacoes=function(qid,sid){
  var s=(data[qid].estudos||[]).find(function(s){return s.id===sid;});if(!s||estudoFinalizado(s))return;
  var p=copy(s.avaliacaoProtocolo||{variaveis:[]}),seen={};p.variaveis.forEach(function(r){seen[r.nome]=true;});
@@ -51,7 +74,8 @@ function render(){
   h+='<details'+(r.tipo==='escala'?' open':'')+'><summary>Escala: limites e significado das notas</summary>';
   h+=campo('Nota mínima',input('escalaMin',c.escalaMin||0,'number'))+campo('Nota máxima',input('escalaMax',c.escalaMax||4,'number'));
   h+=campo('Resumo da escala','<select data-pa="escalaModo">'+option('nota','Manter notas (sem conversão percentual)',c.escalaModo||'indice')+option('indice','Índice percentual (McKinney)',c.escalaModo||'indice')+'</select>');
-  h+=campo('Uma nota e descrição por linha','<textarea data-pa="escalaLegenda" placeholder="0 — normal&#10;1 — atividade reduzida">'+esc(c.escalaLegenda||c.escalaNome||'')+'</textarea>')+'</details></fieldset>';
+  h+=campo('Uma nota e descrição por linha','<textarea data-pa="escalaLegenda" placeholder="0 — normal&#10;1 — atividade reduzida">'+esc(c.escalaLegenda||c.escalaNome||'')+'</textarea>')+'</details>';
+  h+=diagCampos(c)+'</fieldset>';
  });
  h+='</div><div class="pa-nova"><input id="paNovaVar" type="text" placeholder="Nome da nova variável, ex.: Plantas com dano (%)"><button type="button" data-action="add">+ Variável</button></div><h3>Aplicar alterações</h3><p>Novas avaliações usarão estas regras. Selecione explicitamente quais avaliações existentes atualizar. Leituras preenchidas e assinaturas são protegidas.</p>';
  /* "AV 1 · 25/11/2026", não "2026-11-25 · auto_2026-11-25": o id é chave interna */
@@ -67,10 +91,12 @@ function ler(){
  ctx.p.variaveis.forEach(function(r,i){var el=d.querySelector('[data-rule="'+i+'"]'),get=function(k){return el.querySelector('[data-pa="'+k+'"]').value;};
  r.tipo=get('tipo');r.datas=get('datas').split(/[,;]/).map(iso).filter(Boolean);
  r.cfg=Object.assign({},r.cfg,{sub:Math.max(1,Number(get('sub'))||1),N:Math.max(0,Number(get('N'))||0),calculoControle:get('calculoControle'),referencia:get('referencia'),sentido:get('sentido'),escalaMin:Number(get('escalaMin')),escalaMax:Number(get('escalaMax')),escalaModo:get('escalaModo'),escalaLegenda:get('escalaLegenda').trim(),naTratamentos:Array.from(el.querySelectorAll('[data-trat]')).filter(function(x){return !x.checked;}).map(function(x){return x.dataset.trat;})});
+ diagLer(el,r);
  });return d;
 }
 function preparar(){
  var d=ler(),s=estudo(),ids=Array.from(d.querySelectorAll('[data-av]:checked')).map(function(x){return x.dataset.av;}),motivo=d.querySelector('#paMotivo').value.trim();
+ ctx.p.variaveis.forEach(function(r){if(r._diagInvalida)throw Error('Escala diagramática de '+r.nome+': informe pelo menos dois níveis entre 0 e 100%.');});
  if(!motivo)throw Error('Informe o motivo para o histórico.');
  var mudancas=ProtocoloAvaliacaoCore.preparar(s,ctx.p,ids);
  return {s:s,ids:ids,motivo:motivo,mudancas:mudancas};

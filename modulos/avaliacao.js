@@ -764,7 +764,9 @@ function _avFichaHtml(rows,vs){
       return '<div class="av-ficha-var"><span class="av-ficha-nome">'+esc(v)+(suf?'<small style="opacity:.65">'+esc(suf)+'</small>':'')+'</span>'+_avCellHtml(rw,v)+'</div>';
     }).join('')+'</div>'+
     /* a queda desta parcela, dita na própria ficha (quem lança no campo olha aqui) */
-    '<div class="av-queda-msg" data-ficha-queda="'+esc(rw.key)+'" role="status" aria-live="polite"></div>';
+    '<div class="av-queda-msg" data-ficha-queda="'+esc(rw.key)+'" role="status" aria-live="polite"></div>'+
+    /* a escala diagramática na própria ficha: quem estima no campo olha aqui */
+    vs.map(function(v){ return (typeof avDiagramaticaFaixa==='function')?avDiagramaticaFaixa(_avGrid,v):''; }).join('');
   } else h+='<div class="av-hint" style="margin:10px 0">Adicione uma coluna na tabela abaixo para lançar valores nesta parcela.</div>';
   h+='<div class="av-ficha-nav"><button type="button" onclick="avFichaIr(-1)"'+(prev?' aria-label="Parcela anterior: '+nome(prev)+'"':' disabled')+'>‹ '+(prev?nome(prev):'')+'</button>'+
     '<span style="display:inline-flex;align-items:center;justify-content:center"><button type="button" class="av-photo-btn" data-av-photo="'+esc(rw.key)+'">Foto</button><button type="button" class="av-foto-n" data-av-fotos="'+esc(rw.key)+'" hidden></button></span>'+
@@ -804,6 +806,8 @@ function renderAvGrid(){
     if(_avAuto.on)html+=renderAvAutoBox();
   }
   vs.forEach(function(v){html+=_avLegendaHtml(_avGrid,v);});
+  /* figuras da escala diagramática ao lado das leituras (modulos/escala-diagramatica.js) */
+  if(typeof avDiagramaticaHtml==='function') html+=avDiagramaticaHtml(_avGrid,vs);
   html+='<div id="avForenseLive" class="av-forense-live" role="status" aria-live="polite"></div>';
   /* A tela de "fotos seguidas": tira a foto e a identificação já passa para a
      próxima parcela, sem voltar à grade (fotos-estudo.js, fotosEmSequencia). */
