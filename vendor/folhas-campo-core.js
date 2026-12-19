@@ -63,11 +63,13 @@
     '.fc-campos b{display:block;font-size:7.5pt;font-weight:600;color:#333;text-transform:uppercase;letter-spacing:.02em}'+
     '.fc-campos .fc-dois{grid-column:span 2}.fc-campos .fc-quatro{grid-column:span 4}'+
     'table.fc-tab{width:100%;border-collapse:collapse;table-layout:fixed}'+
-    'table.fc-tab th,table.fc-tab td{border:.25mm solid #000;padding:0 1.2mm;height:7.4mm;vertical-align:middle;overflow:hidden}'+
+    'table.fc-tab th,table.fc-tab td{box-sizing:border-box;border:.25mm solid #000;padding:0 1.2mm;height:7.4mm;vertical-align:middle;overflow:hidden}'+
     'table.fc-tab th{font-size:8pt;font-weight:700;background:#eee;height:auto;padding:1mm 1.2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;word-break:break-word}'+
     'table.fc-tab td.fc-cod{font-weight:800;font-size:11pt;white-space:nowrap}'+
     'table.fc-tab td.fc-pq{font-size:8pt;color:#222;white-space:nowrap;text-overflow:ellipsis}'+
-    'table.fc-tab td.fc-na{background:repeating-linear-gradient(135deg,#fff 0 1.2mm,#bbb 1.2mm 1.5mm);-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+    /* Traço escrito e fundo cinza: o traço sai mesmo quando a impressora (ou o
+       iPhone) não imprime fundo. */
+    'table.fc-tab td.fc-na{background:#dcdcdc;color:#444;text-align:center;font-size:11pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
     'table.fc-tab tr.fc-bloco td{border-top:.7mm solid #000}'+
     'table.fc-tab td.fc-livre{height:9mm}'+
     '.fc-nota{font-size:8pt;color:#333;margin:2mm 0 0}'+
@@ -128,7 +130,7 @@
         blocoAnt=l.bloco;
         return '<tr'+(novoBloco?' class="fc-bloco"':'')+'><td>'+esc(l.ordem)+'</td><td class="fc-cod">'+esc(l.campo)+'</td><td>'+esc(l.bloco)+'</td>'+
           (cego?'':'<td class="fc-pq">'+esc(l.tratId)+(l.produto?' · '+esc(l.produto):'')+'</td>')+
-          cols.map(function(c){ return c.na&&c.na[l.key]?'<td class="fc-na" title="não se avalia"></td>':'<td></td>'; }).join('')+
+          cols.map(function(c){ return c.na&&c.na[l.key]?'<td class="fc-na" title="não se avalia">—</td>':'<td></td>'; }).join('')+
           '<td></td></tr>';
       }).join('');
       if(!fatia.length) corpo='<tr><td colspan="'+(4+cols.length+(cego?-1:0)+1)+'">Sem parcelas cadastradas.</td></tr>';
@@ -137,7 +139,7 @@
         (p===0?campos([{rotulo:'Data',valor:a.data||''},{rotulo:'Hora início'},{rotulo:'Hora fim'},{rotulo:'Momento',valor:a.momento||''},
                        {rotulo:'Avaliador',larg:2},{rotulo:'Estádio (BBCH)'},{rotulo:'Clima no momento'}]):'')+
         '<table class="fc-tab"><thead>'+head+'</thead><tbody>'+corpo+'</tbody></table>'+
-        (p===total-1?('<p class="fc-nota">Áreas listradas: variável que não se avalia nesta parcela. '+
+        (p===total-1?('<p class="fc-nota">Célula com traço: variável que não se avalia nesta parcela ou parcela perdida. '+
           (C.juntou?'Há variáveis com subamostras que não couberam em colunas: anote cada subamostra no verso, com o código da parcela. ':'')+
           'Digite depois na grade do Agracta; o papel fica com o estudo.</p>'+assinatura()):'')+
         '</section>');
