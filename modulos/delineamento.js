@@ -124,9 +124,31 @@ function _rzConfereDesenho(s,ordem){
   }
   return '';
 }
+/* SORTEIO COM SEMENTE INDEPENDENTE (rodada da 4.7.8). Os sorteios do quadrado
+   latino e da subdividida usavam sementes vizinhas (base+101, base+202…, ou
+   base + bloco×7919) no mesmo gerador xorshift, que mistura mal sementes
+   próximas: os primeiros números saíam quase iguais. Na subdividida 4×4 os
+   blocos alternavam T1–T4 e T4–T1, e em 4.000 estudos só 12 das 64 ordens
+   possíveis de dois blocos apareciam. Aqui cada sorteio tem a sua chave, a
+   chave passa por um hash, e o gerador (mulberry32) espalha bem a semente.
+   O DBC e o DIC continuam com o gerador de antes: as randomizações já
+   geradas para eles não mudam. */
+function _rndSemente(chave){
+  var a=_hashSeed(String(chave))>>>0;
+  return function(){
+    a=(a+0x6D2B79F5)>>>0; var t=a;
+    t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61);
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+function _embaralhar(arr,chave){
+  var a=arr.slice(), rnd=_rndSemente(chave);
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(rnd()*(i+1)), t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
 function _rzDQL(s,ids,base){
   var t=ids.length, idx=[]; for(var i=0;i<t;i++) idx.push(i);
-  var rp=_shuffleCopy(idx,base+101), cp=_shuffleCopy(idx,base+202), sp=_shuffleCopy(idx,base+303), ordem=[], parcela=1;
+  var rp=_embaralhar(idx,base+'|dql|linhas'), cp=_embaralhar(idx,base+'|dql|colunas'), sp=_embaralhar(idx,base+'|dql|tratamentos'), ordem=[], parcela=1;
   for(var r=0;r<t;r++) for(var c=0;c<t;c++){
     var tn=sp[(rp[r]+cp[c])%t]+1;
     ordem.push({parcela:parcela++,tratId:ids[tn-1],tratNum:tn,rep:r+1,repLabel:_repLetter(r+1),campo:_campoCode(tn,r+1),colQL:c+1});
@@ -137,8 +159,8 @@ function _rzSubdividida(s,ids,reps,base){
   var nv=_niveisSub(s), byA={}, ordem=[], parcela=1;
   (s.tratamentos||[]).forEach(function(t){ if(t&&t.id){ (byA[t.nivelA]=byA[t.nivelA]||[]).push(t.id); } });
   for(var r=1;r<=reps;r++){
-    _shuffleCopy(nv.A,base+r*7919).forEach(function(a,ia){
-      _shuffleCopy(byA[a]||[],base+r*7919+(ia+1)*131).forEach(function(tid){
+    _embaralhar(nv.A,base+'|sub|bloco'+r).forEach(function(a,ia){
+      _embaralhar(byA[a]||[],base+'|sub|bloco'+r+'|principal|'+a).forEach(function(tid){
         var tn=ids.indexOf(tid)+1;
         ordem.push({parcela:parcela++,tratId:tid,tratNum:tn,rep:r,repLabel:_repLetter(r),campo:_campoCode(tn,r),parcelaPrincipal:ia+1});
       });
@@ -190,7 +212,9 @@ function buildRandomizacao(s){
   var reps=Math.max(1,parseInt(s.numRepeticoes)||1), ordem=[], parcela=1;
   if((s.desenho==='dql'||s.desenho==='subdividida') && !delineamentoPendencia(s)){
     var _b=_hashSeed((s.id||'estudo')+'|'+_studyProtocolKey(s));
-    return {key:_studyProtocolKey(s),ordem:(s.desenho==='dql'?_rzDQL(s,ids,_b):_rzSubdividida(s,ids,reps,_b)),geradaEm:todayISO(),modelo:'gerada',desenho:s.desenho};
+    /* `semente` e `gerador` ficam registrados: com eles e a lista de
+       tratamentos, qualquer pessoa refaz o mesmo sorteio. */
+    return {key:_studyProtocolKey(s),ordem:(s.desenho==='dql'?_rzDQL(s,ids,_b):_rzSubdividida(s,ids,reps,_b)),geradaEm:todayISO(),modelo:'gerada',desenho:s.desenho,semente:_b,gerador:'mulberry32/fnv1a-v2'};
   }
   var modelo=(s.desenho==='dql'||s.desenho==='subdividida')?null:_modeloRandomizacao(s,ids,reps);
   if(modelo) return modelo;

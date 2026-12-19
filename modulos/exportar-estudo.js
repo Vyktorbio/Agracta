@@ -762,6 +762,15 @@ async function downloadStudyARM(qid,sid){
     var q=data[qid]||{}, s=(q.estudos||[]).find(function(x){return x.id===sid;}); if(!s)throw new Error('Estudo não encontrado.');
     if(typeof ArmCore==='undefined')throw new Error('O módulo do ARM não carregou. Atualize o app e tente de novo.');
     s=normalizeStudy(s);
+    /* Avaliação incompleta não vai para o ARM sem a pessoa saber (rodada da
+       4.7.8): as notas que faltam saem em branco e o ARM calcula com o resto. */
+    var _inc=[]; try{
+      var _vs={}; (s.avaliacoes||[]).forEach(function(a){ (a&&a.variaveis||[]).forEach(function(v){ _vs[v]=1; }); });
+      Object.keys(_vs).forEach(function(v){ _avIncompletas(s,v).forEach(function(a){
+        _inc.push('• '+(_momentoRotulo(a)||a.data||'')+' · '+v+': faltam '+_avNotasFaltando(s,a,v)+' '+_nP(_avNotasFaltando(s,a,v),'nota','notas')); }); });
+    }catch(e){}
+    if(_inc.length && !confirm('Há '+_inc.length+' '+_nP(_inc.length,'avaliação incompleta','avaliações incompletas')+' neste estudo:\n\n'+_inc.slice(0,8).join('\n')+(_inc.length>8?'\n• …':'')+
+        '\n\nAs notas que faltam vão em branco para o ARM. Exportar assim mesmo?')) return;
     var eppo=null; try{ if(window.EppoCore) eppo=await EppoCore.carregar(); }catch(e){}
     var res=ArmCore.montar(_armEntrada(qid,s,eppo));
     var nome=(s.codigo||'estudo').replace(/[^\w.-]+/g,'_')+'-ARM.xlsx';

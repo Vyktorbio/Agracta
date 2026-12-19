@@ -122,6 +122,29 @@ for t in range(5):
 a = dup(F.analisar_forense(d0, PAP, {"tipo": "count", "reamostras": 1000}))
 assert not a["executado"] and "sem variação" in a["leitura"], a
 
+# Rodada da 4.7.8 (F02): subdividida 4x4, AV 1 "Prévia" com 16 zeros e AV 2 com
+# notas honestas. Os zeros davam dígito final 0, múltiplos de 5 e variâncias
+# iguais como SINAL FORTE. Agora o estrato sem variação fica fora desses testes.
+def previa_zerada(rng):
+    d = {"trat": [], "rep": [], "y": [], "est": []}
+    medias = [40, 22, 30, 12]
+    for k, est in enumerate(["AV1 Prévia", "AV2"]):
+        for t in range(4):
+            for r in range(4):
+                v = 0.0 if k == 0 else float(np.clip(round(medias[t] + rng.normal(0, 6)), 0, 100))
+                d["trat"].append("T%d" % (t + 1)); d["rep"].append(str(r + 1)); d["y"].append(v); d["est"].append(est)
+    return d
+for sd in range(6):
+    rel = F.analisar_forense(previa_zerada(np.random.default_rng(sd)), PAP, {"tipo": "cont", "reamostras": 1000})
+    por = {a["chave"]: a for a in rel["achados"]}
+    for k in ("digito", "heaping", "homog_var"):
+        assert por[k]["severidade"] in ("clear", "na"), ("prévia zerada ainda acusa " + k, por[k])
+    assert any("Prévia" in str(x) and "não foram alterados" in str(x) for x in rel.get("avisos", [])), rel.get("avisos")
+# só a prévia zerada: os testes dizem por que não rodaram
+rel = F.analisar_forense(d0, PAP, {"tipo": "cont", "reamostras": 1000})
+por = {a["chave"]: a for a in rel["achados"]}
+assert not por["homog_var"]["executado"] and "sem variação" in por["homog_var"]["leitura"], por["homog_var"]
+
 # o resumo não diz mais que o padrão "não se explica por acaso"
 import inspect
 assert "não se explica por acaso" not in inspect.getsource(F)
