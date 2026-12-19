@@ -1,3 +1,18 @@
+AGRACTA — AVISO NO CELULAR DO QUE VENCE NO DIA (559)     19/12/2026
+
+O QUE MUDOU
+- Painel Hoje, no fim: botao "Avisar no celular o que vence no dia". O toque pede a permissao de notificacao do navegador; a escolha fica no aparelho (cada pessoa liga no seu celular).
+- Todo dia, a partir das 6 h (horario de Sao Paulo), sai UM aviso com o que falta: "Para hoje: 2 avaliacoes e 1 aplicacao", quantas ja estao atrasadas e as quadras. Conta como o painel Hoje: estudos ativos, atrasado junto, lembrete dispensado fora, visita de BBCH das quadras acompanhadas. Sem pendente, sem aviso. Tocar no aviso abre o Agracta no Hoje.
+- Nome e codigo de estudo nunca vao para o aviso (a tela bloqueada e vista por qualquer um): so quantas e em quais quadras.
+- Com o app fechado: no Android, com o Agracta instalado (Chrome), o navegador acorda o app uma vez por dia e o aviso sai sozinho (sincronizacao periodica; o Chrome decide a hora exata, conforme o uso). No iPhone (Agracta na tela de inicio, iOS 16.4+) e no computador, o aviso sai quando o app abre ou esta em segundo plano. Aviso com o app fechado no iPhone precisaria de um servidor de envio (Firebase Cloud Messaging + funcao na nuvem); fica para depois.
+- A lista do aviso e montada pela pagina a cada mudanca do selo do Hoje e guardada no aparelho (caixa "agracta-aviso" do CacheStorage), com o texto dos proximos 7 dias; o service worker so escolhe o do dia. Lista de dias atras diz a data ("Lista de 18/12; abra o Agracta para conferir"). Depois de 7 dias sem abrir o app, para de avisar.
+- Arquivos: vendor/aviso-dia-core.js (novo, ?v=1), modulos/aviso-celular.js (novo, ?v=1), modulos/hoje-busca.js (?v=2), sw.js (avisoDoDia, periodicsync, notificationclick). Nao altera Firestore, regras nem dados gravados.
+- Versao 5.5.9 (559).
+
+VERIFICADO
+- tests/test_aviso_celular.js (novo, 30 casos): texto do aviso, atrasado, quadras, nenhum estudo no texto, lista velha, 6 h no fuso de Sao Paulo, um aviso por dia, 7 dias; decisao do worker igual a do motor hora a hora por duas semanas; worker avisando sozinho, sem repetir, com permissao negada e desligado; toque no aviso com o app aberto e fechado; faxina de versoes nao apaga a caixa; botao ligar/desligar, permissao recusada, bloqueada, sem suporte (iPhone fora da tela de inicio); ?hoje=1 esperando o login; e as funcoes reais do Hoje com um ensaio de teste (selo 2, aviso "Para hoje: 1 avaliacao e 1 aplicacao", a de amanha fora).
+- Conferencia completa (bash conferir.sh --pull-request).
+
 AGRACTA — COVARIAVEL NA ANOVA (ANCOVA) E TESTE SNK (558)     19/12/2026
 
 O QUE MUDOU

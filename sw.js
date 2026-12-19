@@ -2,10 +2,10 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v558';
+var CACHE = 'agracta-app-v559';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
-  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=558',
+  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=559',
   './tipografia.css?v=4',
   './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=5',
   './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=7', './protocolo-menu.js?v=8', './protocolo-avaliacoes.css?v=2',
@@ -24,11 +24,11 @@ var ASSETS = [
   './vendor/drone-core.js?v=2', './calculadora-drone.js?v=7', './planejar-campo.js?v=2',
   './', './index.html',
   './integracoes.css?v=11', './integracoes.js?v=36', './integracoes-fontes.js?v=5',
-  './vendor/avaliacao-core.js?v=5', './vendor/formulas-core.js?v=1', './vendor/pendencias-core.js?v=4', './vendor/agenda-core.js?v=3', './vendor/conhecimento-core.js?v=4', './vendor/mascara-core.js?v=5', './vendor/croqui-campo-core.js?v=5', './vendor/fontes-core.js?v=1',
+  './vendor/avaliacao-core.js?v=5', './vendor/formulas-core.js?v=1', './vendor/pendencias-core.js?v=4', './vendor/agenda-core.js?v=3', './vendor/aviso-dia-core.js?v=1', './vendor/conhecimento-core.js?v=4', './vendor/mascara-core.js?v=5', './vendor/croqui-campo-core.js?v=5', './vendor/fontes-core.js?v=1',
  
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
-  './styles.css?v=62', './theme-2026.css?v=18', './ui-campo.css?v=24', './modulos/agracta-util.js?v=1', './modulos/agracta-dados.js?v=1', './modulos/solo.js?v=1', './modulos/sync-mescla.js?v=5', './modulos/estatistica-estudo.js?v=6', './modulos/itens.js?v=1', './modulos/calc-aplicacao.js?v=1', './modulos/equipamento.js?v=1', './modulos/equipamentos.js?v=1', './modulos/aplicacao-memoria.js?v=1', './modulos/avaliacao.js?v=5', './modulos/escala-diagramatica.js?v=1', './modulos/formulas-avaliacao.js?v=1', './modulos/laboratorio.js?v=1', './modulos/backup-exportar.js?v=3', './modulos/registro-bpl.js?v=1', './modulos/hoje-busca.js?v=1', './modulos/janela-ambiental.js?v=1', './modulos/avaliacao-conferencia.js?v=2', './modulos/exportar-estudo.js?v=5', './modulos/agenda.js?v=1', './modulos/ndvi-gps.js?v=1', './modulos/notas-campo.js?v=1', './modulos/clima.js?v=2', './modulos/quadra.js?v=2', './modulos/fenologia.js?v=1', './modulos/estudo-modelo.js?v=1', './modulos/identidade.js?v=1', './modulos/trilha-avaliacao.js?v=1', './modulos/delineamento.js?v=2', './modulos/eventos-estudo.js?v=1', './modulos/painel-estudo.js?v=1', './modulos/protocolo-importar.js?v=1', './modulos/janela-protocolo.js?v=1', './modulos/achados-estudo.js?v=1', './modulos/prancha-estudo.js?v=2', './modulos/croqui-prancha.js?v=1', './modulos/tratamento-mistura.js?v=1', './modulos/avaliacoes-programadas.js?v=1', './modulos/aplicacao-condicoes.js?v=2', './modulos/carimbo-aplicacao.js?v=1', './modulos/admin-conformidade.js?v=1', './modulos/protocolo-planilha.js?v=1', './modulos/ficha-estudo.js?v=4', './modulos/garantia-qualidade.js?v=1', './modulos/sorteio-acoes.js?v=1', './modulos/cadastro-assistente.js?v=1', './modulos/cadastro-tela.js?v=2', './modulos/cadastro-salvar.js?v=2', './modulos/cadastro-ajudantes.js?v=1', './modulos/croqui-onde-estou.js?v=1', './modulos/croqui-editor.js?v=1', './modulos/croqui-mapa.js?v=1', './modulos/mascara-mapa.js?v=1', './modulos/login-acesso.js?v=1', './modulos/editor-quadras.js?v=1', './modulos/locais-quadras.js?v=1', './modulos/locais-tela.js?v=1', './modulos/medir-area.js?v=1', './modulos/mapa-base.js?v=1', './modulos/momento-acompanhamento.js?v=1', './modulos/estudo-agenda-base.js?v=2', './modulos/menu-instalar.js?v=1', './modulos/mapa-desenho.js?v=1', './modulos/janela-cartao-rede.js?v=1', './app.js?v=372',
+  './styles.css?v=62', './theme-2026.css?v=18', './ui-campo.css?v=24', './modulos/agracta-util.js?v=1', './modulos/agracta-dados.js?v=1', './modulos/solo.js?v=1', './modulos/sync-mescla.js?v=5', './modulos/estatistica-estudo.js?v=6', './modulos/itens.js?v=1', './modulos/calc-aplicacao.js?v=1', './modulos/equipamento.js?v=1', './modulos/equipamentos.js?v=1', './modulos/aplicacao-memoria.js?v=1', './modulos/avaliacao.js?v=5', './modulos/escala-diagramatica.js?v=1', './modulos/formulas-avaliacao.js?v=1', './modulos/laboratorio.js?v=1', './modulos/backup-exportar.js?v=3', './modulos/registro-bpl.js?v=1', './modulos/hoje-busca.js?v=2', './modulos/janela-ambiental.js?v=1', './modulos/avaliacao-conferencia.js?v=2', './modulos/exportar-estudo.js?v=5', './modulos/agenda.js?v=1', './modulos/aviso-celular.js?v=1', './modulos/ndvi-gps.js?v=1', './modulos/notas-campo.js?v=1', './modulos/clima.js?v=2', './modulos/quadra.js?v=2', './modulos/fenologia.js?v=1', './modulos/estudo-modelo.js?v=1', './modulos/identidade.js?v=1', './modulos/trilha-avaliacao.js?v=1', './modulos/delineamento.js?v=2', './modulos/eventos-estudo.js?v=1', './modulos/painel-estudo.js?v=1', './modulos/protocolo-importar.js?v=1', './modulos/janela-protocolo.js?v=1', './modulos/achados-estudo.js?v=1', './modulos/prancha-estudo.js?v=2', './modulos/croqui-prancha.js?v=1', './modulos/tratamento-mistura.js?v=1', './modulos/avaliacoes-programadas.js?v=1', './modulos/aplicacao-condicoes.js?v=2', './modulos/carimbo-aplicacao.js?v=1', './modulos/admin-conformidade.js?v=1', './modulos/protocolo-planilha.js?v=1', './modulos/ficha-estudo.js?v=4', './modulos/garantia-qualidade.js?v=1', './modulos/sorteio-acoes.js?v=1', './modulos/cadastro-assistente.js?v=1', './modulos/cadastro-tela.js?v=2', './modulos/cadastro-salvar.js?v=2', './modulos/cadastro-ajudantes.js?v=1', './modulos/croqui-onde-estou.js?v=1', './modulos/croqui-editor.js?v=1', './modulos/croqui-mapa.js?v=1', './modulos/mascara-mapa.js?v=1', './modulos/login-acesso.js?v=1', './modulos/editor-quadras.js?v=1', './modulos/locais-quadras.js?v=1', './modulos/locais-tela.js?v=1', './modulos/medir-area.js?v=1', './modulos/mapa-base.js?v=1', './modulos/momento-acompanhamento.js?v=1', './modulos/estudo-agenda-base.js?v=2', './modulos/menu-instalar.js?v=1', './modulos/mapa-desenho.js?v=1', './modulos/janela-cartao-rede.js?v=1', './app.js?v=372',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=6',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './vendor/gq-core.js?v=1', './eventos-app.js?v=7', './trilha-formal.js?v=7',
   './vendor/eppo-core.js?v=1', './vendor/arm-core.js?v=2', './data/eppo.json?v=1', './conhecimento-canonico.js?v=5',
@@ -74,6 +74,78 @@ self.addEventListener('install', function(e){
 });
 self.addEventListener('message', function(e){
   if(e.data && e.data.type === 'AGR_ACTIVATE_UPDATE') self.skipWaiting();
+});
+/* AVISO NO CELULAR DO QUE VENCE NO DIA.
+   Pedido de uso: "notificação no celular das avaliações e aplicações que vencem
+   no dia, para ninguém esquecer". Os estudos moram no localStorage da página,
+   que este worker não enxerga; a página (modulos/aviso-celular.js, com o
+   vendor/aviso-dia-core.js) deixa o texto de cada dia pronto na caixa
+   'agracta-aviso'. Aqui só se escolhe o do dia e se mostra, quando o navegador
+   acorda o app fechado (sincronização periódica: Android, app instalado).
+   A decisão é a mesma do AvisoDiaCore.deveAvisar; o teste confere as duas.
+   A caixa tem nome próprio, fora do prefixo 'agracta-app-v': a faxina das
+   versões velhas não a apaga. */
+var AVISO_CAIXA = 'agracta-aviso', AVISO_CHAVE = './__aviso-dia.json', AVISO_HORA = 6, AVISO_DIAS = 7;
+function avisoPartes(agora, fuso){
+  var o = {};
+  try{
+    new Intl.DateTimeFormat('en-CA', {timeZone: fuso || 'America/Sao_Paulo', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', hourCycle:'h23'})
+      .formatToParts(agora).forEach(function(p){ if(p.type !== 'literal') o[p.type] = p.value; });
+    return {iso: o.year + '-' + o.month + '-' + o.day, hora: +o.hour % 24};
+  }catch(err){
+    return {iso: agora.getFullYear() + '-' + String(agora.getMonth() + 1).padStart(2, '0') + '-' + String(agora.getDate()).padStart(2, '0'), hora: agora.getHours()};
+  }
+}
+function avisoEscolher(est, agora){
+  if(!est || !est.ligado || !est.dias) return null;
+  var p = avisoPartes(agora, est.fuso);
+  if(p.hora < AVISO_HORA) return null;
+  if(est.ultimoAviso && est.ultimoAviso >= p.iso) return null;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(est.geradoEm || '') &&
+     Math.round((Date.parse(p.iso + 'T00:00:00Z') - Date.parse(est.geradoEm + 'T00:00:00Z')) / 864e5) >= AVISO_DIAS) return null;
+  var t = est.dias[p.iso];
+  if(!t || !t.titulo) return null;
+  return {iso: p.iso, titulo: String(t.titulo), corpo: String(t.corpo || ''), tag: 'agracta-hoje-' + p.iso};
+}
+function avisoDoDia(agora){
+  if(!self.registration || !self.registration.showNotification) return Promise.resolve(null);
+  if(typeof Notification !== 'undefined' && Notification.permission && Notification.permission !== 'granted') return Promise.resolve(null);
+  /* A chave é o endereço inteiro: a página grava pelo endereço dela (a raiz do
+     app), e um endereço relativo aqui seria resolvido a partir do sw.js. */
+  var chave = new URL(AVISO_CHAVE, self.registration.scope).href;
+  return caches.open(AVISO_CAIXA).then(function(c){
+    return c.match(chave).then(function(r){ return r ? r.json() : null; }).then(function(est){
+      var a = avisoEscolher(est, agora || new Date());
+      if(!a) return null;
+      /* Grava o dia ANTES de mostrar: se a página avisar ao mesmo tempo, a
+         etiqueta do dia faz o segundo aviso substituir o primeiro em silêncio. */
+      est.ultimoAviso = a.iso;
+      return c.put(chave, new Response(JSON.stringify(est), {headers: {'Content-Type': 'application/json'}})).then(function(){
+        return self.registration.showNotification(a.titulo, {body: a.corpo, tag: a.tag, renotify: false,
+          icon: './icon-192.png?v=3', badge: './icon-192.png?v=3', data: {url: './?hoje=1'}});
+      }).then(function(){ return a; });
+    });
+  }).catch(function(){ return null; });
+}
+self.addEventListener('periodicsync', function(e){
+  if(e.tag === 'agracta-aviso-dia') e.waitUntil(avisoDoDia());
+});
+/* Tocar no aviso abre o Agracta no painel Hoje: se o app já está aberto, ele
+   vem para a frente e abre o Hoje; senão, abre com ?hoje=1. */
+self.addEventListener('notificationclick', function(e){
+  if(!e.notification || !/^agracta-hoje-/.test(e.notification.tag || '')) return;
+  e.notification.close();
+  var raiz = new URL('./', self.registration.scope);
+  e.waitUntil(self.clients.matchAll({type: 'window'}).then(function(cs){
+    for(var i = 0; i < cs.length; i++){
+      var u = new URL(cs[i].url);
+      if(u.origin === raiz.origin && (u.pathname === raiz.pathname || u.pathname === raiz.pathname + 'index.html')){
+        try{ cs[i].postMessage({type: 'AGR_ABRIR_HOJE'}); }catch(err){}
+        return cs[i].focus ? cs[i].focus() : null;
+      }
+    }
+    return self.clients.openWindow ? self.clients.openWindow(new URL('./?hoje=1', self.registration.scope).href) : null;
+  }));
 });
 /* CADA MÓDULO LIMPA SÓ A PRÓPRIA CASA.
    O CacheStorage é da ORIGEM, não do escopo: este service worker e o da
