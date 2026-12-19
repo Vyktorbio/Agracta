@@ -805,6 +805,8 @@ function renderAvGrid(){
   /* A tela de "fotos seguidas": tira a foto e a identificação já passa para a
      próxima parcela, sem voltar à grade (fotos-estudo.js, fotosEmSequencia). */
   if(croquiRows.length>1) html+='<div class="av-foto-seq"><button type="button" class="av-photo-btn" data-av-photo-seq="1">Fotos em sequência</button><span>parcela por parcela, sem voltar à grade</span></div>';
+  /* Ler a etiqueta QR da estaca ou do frasco abre a ficha da parcela (etiquetas-qr.js). */
+  if(croquiRows.length&&typeof avLerQR==='function') html+='<div class="av-foto-seq av-qr-bar"><button type="button" class="av-photo-btn" onclick="avLerQR()">Ler QR</button><span>aponte para a etiqueta da estaca ou do frasco</span></div>';
   html+=avCroquiHtml(st,croquiRows,vs);
   html+=_avFichaHtml(croquiRows,vs);
   html+='<div class="av-scroll"><table class="av-table"><thead><tr><th>Parc.</th>';
