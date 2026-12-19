@@ -153,7 +153,7 @@ var APL_COND_CAMPOS=[
   ['deposito','Depósito (mg/cm²)','num']];
 var APL_DIRS=['N','NE','L','SE','S','SO','O','NO'];
 var APL_CEU=[['limpo','Céu limpo'],['poucas','Poucas nuvens'],['parcial','Parcialmente nublado'],['nublado','Nublado'],['garoa','Garoa']];
-var APL_FONTE_ROT={estacao:'estação',modelo:'modelo meteorológico',manual:'medição manual',anterior:'da aplicação anterior',protocolo:'do protocolo'};
+var APL_FONTE_ROT={estacao:'estação',modelo:'modelo meteorológico',manual:'medição manual',anterior:'da aplicação anterior',protocolo:'do protocolo',ficha:'da ficha do equipamento'};
 function _aplGrausDir(g){ g=parseFloat(g); if(!isFinite(g)) return ''; return APL_DIRS[Math.round((((g%360)+360)%360)/45)%8]; }
 function _aplFonteClima(cl){ return (cl&&String(cl.fonte||'').indexOf('estacao')===0)?'estacao':'modelo'; }
 function _aplCondInicial(study, ap){
@@ -193,6 +193,8 @@ function _aplCondHtml(study, ap){
     if(f[2]==='dir') inp='<select'+at+'><option value="">—</option>'+APL_DIRS.map(function(d){ return '<option'+(d===val?' selected':'')+'>'+d+'</option>'; }).join('')+'</select>';
     else if(f[2]==='ceu') inp='<select'+at+'><option value="">—</option>'+APL_CEU.map(function(c){ return '<option value="'+c[0]+'"'+(c[0]===val?' selected':'')+'>'+esc(c[1])+'</option>'; }).join('')+'</select>';
     else inp='<input type="text"'+(f[2]==='num'?' inputmode="decimal"':'')+at+' value="'+esc(f[2]==='num'?val.replace('.',','):val)+'">';
+    /* Equipamento: a escolha opcional de um aparelho da ficha (modulos/equipamentos.js). */
+    if(k==='equipamento'){ try{ if(typeof equipSeletorHtml==='function') inp+=equipSeletorHtml(study, ap); }catch(e){} }
     return '<div class="se-field"><label>'+esc(f[1])+_aplCondTag(k,fo[k])+'</label>'+inp+'</div>';
   }
   var h='<div class="se-field"><label>Condições e execução</label>'+
@@ -243,6 +245,8 @@ function _aplCondLer(){
     if(f[2]==='num'){ var n=_numBR(raw,NaN); if(!isFinite(n)) return; val=n; }
     out[f[0]]=val; fonte[f[0]]=el.getAttribute('data-fonte')||'manual'; algum=true;
   });
+  /* Aparelho da ficha escolhido: grava o id e o retrato dele no dia. */
+  try{ if(typeof equipCondLer==='function' && equipCondLer(out, fonte)) algum=true; }catch(e){}
   if(!algum) return null;
   out.fonte=fonte; return out;
 }

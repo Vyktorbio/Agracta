@@ -22,7 +22,7 @@
   var ADMIN_EMAILS={
     'machadovictorchaves@gmail.com':true
   };
-  var COLLECTIONS=['locais','quadras','estudos_arquivo','estudos','aplicacoes','avaliacoes','lancamentos','notas_campo','randomizacoes','itens','config','media'];
+  var COLLECTIONS=['locais','quadras','estudos_arquivo','estudos','aplicacoes','avaliacoes','lancamentos','notas_campo','randomizacoes','itens','equipamentos','config','media'];
   /* `media` (fotos das notas em fatias de base64) é só LEITURA desde a 14a
      publicação: a foto mora no aparelho (vendor/fotos-notas-core.js). As fatias
      antigas continuam sendo lidas, para cada aparelho migrar as suas, mas o app
@@ -135,6 +135,7 @@
   function meaningful(st){
     if(!st)return false;
     if(Object.keys(st.itens||{}).length)return true;
+    if(Object.keys(st.equipamentos||{}).length)return true;
     if((st.notas_campo||[]).length||(st.randomizacoes||[]).length)return true;
     /* Mapa desenhado e trabalho, e trabalho que ninguem refaz de cabeca. */
     if(Object.keys(st.qgeo||{}).length)return true;
@@ -317,6 +318,9 @@
       if(st.itens)localStorage.setItem('agracta-itens-v1',JSON.stringify(st.itens));
       if(st.itensts)localStorage.setItem('agracta-itens-ts-v1',JSON.stringify(st.itensts));
       if(st._deletedItens)localStorage.setItem('agracta-itens-del-v1',JSON.stringify(st._deletedItens));
+      if(st.equipamentos)localStorage.setItem('agracta-equip-v1',JSON.stringify(st.equipamentos));
+      if(st.equipamentosts)localStorage.setItem('agracta-equip-ts-v1',JSON.stringify(st.equipamentosts));
+      if(st._deletedEquipamentos)localStorage.setItem('agracta-equip-del-v1',JSON.stringify(st._deletedEquipamentos));
       if(st._deletedRandomizacoes)localStorage.setItem('iracema-randomizacoes-del-v1',JSON.stringify(st._deletedRandomizacoes));
       /* Devolve o lugar em que a pessoa estava. So quando ele ainda existe entre
          os lugares restaurados: apontar para um lugar apagado faria o app cair no
@@ -705,6 +709,7 @@
       deletedLocais:st._deletedLocais||{},
       deletedNotas:st._deletedNotas||{},
       deletedItens:st._deletedItens||{},
+      deletedEquipamentos:st._deletedEquipamentos||{},
       /* Remoções da biblioteca de randomizações: sem isto a lápide ficava só no
          aparelho que excluiu, e outro aparelho devolvia a randomização à nuvem. */
       deletedRandomizacoes:st._deletedRandomizacoes||{}
@@ -715,6 +720,11 @@
     Object.keys(st.itens||{}).forEach(function(id){
       if((st._deletedItens||{})[id] && (((st.itensts||{})[id]||0)<=(st._deletedItens||{})[id])) return;
       flat.itens[docId(id)]=clean({id:id,value:st.itens[id],ts:(st.itensts||{})[id]||0});
+    });
+    /* Fichas de equipamento: um documento por aparelho, como os itens. */
+    Object.keys(st.equipamentos||{}).forEach(function(id){
+      if((st._deletedEquipamentos||{})[id] && (((st.equipamentosts||{})[id]||0)<=(st._deletedEquipamentos||{})[id])) return;
+      flat.equipamentos[docId(id)]=clean({id:id,value:st.equipamentos[id],ts:(st.equipamentosts||{})[id]||0});
     });
     Object.keys(st.locais||{}).forEach(function(id){
       /* "Local principal" que o app criou sozinho e ninguém usou: fica no aparelho. */
@@ -816,6 +826,7 @@
     return {data:{},qgeo:{},qgeots:{},georef:null,georefts:0,locais:{},qlocal:{},qnome:{},
       qnomets:{},qlocalts:{},locaists:{},randomizacoes:[],notas_campo:[],
       itens:{},itensts:{},_deletedItens:{},
+      equipamentos:{},equipamentosts:{},_deletedEquipamentos:{},
       _deletedQuadras:{},_deletedLocais:{},_deletedNotas:{},_deletedRandomizacoes:{},rev:0};
   }
   function buildState(flat,meta){
@@ -833,10 +844,15 @@
     st._deletedLocais=clone(cfg.deletedLocais||{});
     st._deletedNotas=clone(cfg.deletedNotas||{});
     st._deletedItens=clone(cfg.deletedItens||{});
+    st._deletedEquipamentos=clone(cfg.deletedEquipamentos||{});
     st._deletedRandomizacoes=clone(cfg.deletedRandomizacoes||{});
     Object.keys(flat.itens).forEach(function(k){
       var r=flat.itens[k]; if(!r||!r.id)return;
       st.itens[r.id]=clone(r.value||{});st.itensts[r.id]=r.ts||0;
+    });
+    Object.keys(flat.equipamentos||{}).forEach(function(k){
+      var r=flat.equipamentos[k]; if(!r||!r.id)return;
+      st.equipamentos[r.id]=clone(r.value||{});st.equipamentosts[r.id]=r.ts||0;
     });
     Object.keys(flat.locais).forEach(function(k){var r=flat.locais[k];st.locais[r.id]=clone(r.value||{});st.locaists[r.id]=r.ts||0;});
     Object.keys(flat.quadras).forEach(function(k){
