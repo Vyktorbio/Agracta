@@ -56,6 +56,10 @@ function cloudState(){
     itens:(typeof ITENS!=='undefined'?ITENS:null),
     itensts:(typeof ITENS_TS!=='undefined'?ITENS_TS:null),
     _deletedItens:(typeof _delItens!=='undefined'?_delItens:null),
+    /* Fichas de equipamento (modulos/equipamentos.js): globais, como os itens. */
+    equipamentos:(typeof EQUIP!=='undefined'&&typeof ensureEquip==='function'?ensureEquip():null),
+    equipamentosts:(typeof EQUIP_TS!=='undefined'?EQUIP_TS:null),
+    _deletedEquipamentos:(typeof _delEquip!=='undefined'?_delEquip:null),
     rev:(_cloudRev||0)
   };
 }
@@ -138,6 +142,7 @@ function cloudApply(st){
   try{
     if(restored){
       _delQuadras={};_delLocais={};_delNotas={};_delItens={};_delRZ={};saveDelRZ();
+      if(typeof _delEquip!=='undefined') _delEquip={};
     }
     if(st.rev!=null) _cloudRev=st.rev;
     if(st.data && typeof st.data==='object'){ data=st.data; try{ localStorage.setItem("iracema-v7", JSON.stringify(data)); }catch(e){} }
@@ -162,6 +167,12 @@ function cloudApply(st){
     if(st.itensts && typeof st.itensts==='object'){ ITENS_TS=st.itensts; }
     if(st._deletedItens && typeof st._deletedItens==='object'){ _delItens=_mergeTombs(_delItens, st._deletedItens); }
     try{ saveItens(); }catch(e){}
+    if(typeof ensureEquip==='function'){
+      if(st.equipamentos && typeof st.equipamentos==='object'){ ensureEquip(); EQUIP=st.equipamentos; }
+      if(st.equipamentosts && typeof st.equipamentosts==='object'){ EQUIP_TS=st.equipamentosts; }
+      if(st._deletedEquipamentos && typeof st._deletedEquipamentos==='object'){ _delEquip=_mergeTombs(_delEquip, st._deletedEquipamentos); }
+      try{ saveEquip(); }catch(e){}
+    }
     saveDelTombs();
     if(QGEO){ Object.keys(QGEO).forEach(function(id){ if(!data[id]) data[id]={cultura:'',cultivar:'',plantio:'',area:null,estudos:[]}; }); }
     ensureLocais(); if(typeof buildLocalChip==='function') buildLocalChip();
@@ -608,6 +619,16 @@ function cloudMerge(local,cloud){
     out.itens[id]=_mi.map[id];
     if(_mi.ts[id]) out.itensts[id]=_mi.ts[id];
   });
+  /* Fichas de equipamento: por id, e os registros de duas cópias da mesma
+     ficha se UNEM (vendor/equipamentos-core.js) — nenhum aparelho offline
+     apaga a calibração que o outro registrou. */
+  if(local.equipamentos||cloud.equipamentos||local._deletedEquipamentos||cloud._deletedEquipamentos){
+    var delE=_mergeTombs(local._deletedEquipamentos,cloud._deletedEquipamentos)||{};
+    out._deletedEquipamentos=delE;
+    var EC=(typeof window!=='undefined'&&window.EquipamentosCore)||null;
+    if(EC){ var _me=EC.juntarMapa(local.equipamentos,cloud.equipamentos,local.equipamentosts,cloud.equipamentosts,delE); out.equipamentos=_me.map; out.equipamentosts=_me.ts; }
+    else{ out.equipamentos=cloud.equipamentos||local.equipamentos||{}; out.equipamentosts=cloud.equipamentosts||local.equipamentosts||{}; }
+  }
   var delRZ=_mergeTombs(local._deletedRandomizacoes,cloud._deletedRandomizacoes);
   out._deletedRandomizacoes=delRZ;
   out.randomizacoes=_mergeRZLib(local.randomizacoes,cloud.randomizacoes,delRZ);

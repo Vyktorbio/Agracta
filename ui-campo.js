@@ -904,6 +904,8 @@
         /* O banco de itens e da ORGANIZACAO, nao de uma quadra: por isso mora aqui,
            e nao dentro de um estudo. */
         linha(I.caixa, 'Banco de itens', 'Produtos e doses usados nos protocolos', 'agMenuAcao(\'abrirItens\')')+
+        /* Fichas de equipamento: também da organização (modulos/equipamentos.js). */
+        linha(I.engrenagem, 'Equipamentos', 'Calibração e manutenção de cada aparelho', 'agMenuAcao(\'abrirEquipamentos\')')+
         /* Conhecimento saiu daqui: tem botão dedicado na barra, ao lado de Hoje
            e Agenda. Duas portas para a mesma tela é o que já confundiu uma vez. */
       '</div><details class="ag-sec ag-menu-details"><summary>Cópias e recuperação</summary>'+

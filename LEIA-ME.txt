@@ -1,3 +1,22 @@
+AGRACTA — FICHAS DE EQUIPAMENTO COM CALIBRACAO E MANUTENCAO (546)     19/12/2026
+
+O QUE MUDOU
+- Menu > Dados > Equipamentos: uma ficha por aparelho (pulverizador costal ou tratorizado, drone, atomizador, Torre de Potter, balanca, pipeta, estacao, termo-higrometro, pHmetro, camara/BOD, outro). Nome, patrimonio, fabricante, modelo, serie, local, responsavel e intervalos de calibracao, verificacao e manutencao (sugeridos pelo tipo; vale o POP do laboratorio).
+- Na ficha: registrar calibracao (resultado, quem calibrou, certificado, padrao, incerteza, proxima), verificacao intermediaria, manutencao preventiva ou corretiva, ocorrencia (pode tirar o aparelho de uso) e mudanca de situacao (em uso, em manutencao, fora de uso, baixado). Cada registro leva data, autor e hora.
+- Registro nao se apaga: anula com motivo e fica riscado na ficha. Editar a ficha grava de -> para.
+- Estado do aparelho: Em dia, Vence em breve, Pendente (vencido, sem registro ou nao conforme), Fora de uso. A lista tem filtro "So pendentes".
+- Ficha impressa pelo proprio app: identificacao, prazos, todos os registros e o uso em aplicacoes.
+- Aplicacao: o campo Equipamento das condicoes ganha a escolha opcional de um aparelho da ficha. Escolher preenche o texto e grava o id e um retrato do aparelho NO DIA da aplicacao (estado, calibracao, certificado). Aparelho vencido ou nao conforme so AVISA; sem ficha cadastrada nada muda e nada e exigido. Nunca impede registrar.
+- A ficha mostra em que estudos e aplicacoes o aparelho foi usado, com o CV e o desvio da calibracao da barra quando houver.
+- Sincronizacao: colecao global nova `equipamentos` (um documento por aparelho, com historico do servidor como as demais). Na juncao de dois aparelhos offline os registros se UNEM por id: ninguem perde a calibracao que o outro registrou. Lapides como as do banco de itens. Copia de seguranca, arquivo exportado e checkpoint offline levam as fichas.
+- Nao muda as regras do Firestore (a regra generica ja cobre a colecao nova) nem nenhum dado gravado.
+- Versao 5.4.6 (546).
+
+VERIFICADO
+- tests/test_equipamentos.js: cadastro, intervalos, edicao com de -> para; registros com validacao; estado na data (aplicacao antiga julgada pela calibracao da epoca); nao conforme, ocorrencia que tira de uso, anulacao; juncao de duas copias e lapides; cloudMerge, nuvem (um documento por aparelho, volta com carimbos e lapides), cloudState e backup; seletor na aplicacao; uso nos estudos; ficha impressa com escape.
+- tests/test_equipamentos_tela.js (jsdom): cadastro pelo formulario, patrimonio repetido recusado, calibracao vencida aparece, data futura recusada, anular pede motivo; aplicacao sem ficha salva como sempre; aplicacao com aparelho vencido avisa e SALVA com id e retrato; a ficha lista o uso.
+- Conferencia completa (bash conferir.sh --pull-request).
+
 AGRACTA — INSPEÇÕES DA GARANTIA DA QUALIDADE NA FICHA DO ESTUDO (544)     19/12/2026
 
 O QUE MUDOU
