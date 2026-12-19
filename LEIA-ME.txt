@@ -1,3 +1,25 @@
+AGRACTA — COVARIAVEL NA ANOVA (ANCOVA) E TESTE SNK (557)     19/12/2026
+
+O QUE MUDOU
+- Cadastro do estudo, secao nova "Analise estatistica":
+  - Teste de medias: Tukey (padrao), SNK (Student-Newman-Keuls) ou Scott-Knott. O escolhido vem na frente no cartao, na planilha e no relatorio; o Tukey continua calculado junto, como referencia. O relatorio ganha a coluna SNK.
+  - Covariavel: nenhuma, a leitura previa da mesma variavel, ou a primeira leitura de outra variavel (estande). A previa e a propria leitura de origem ficam sem covariavel; quadrado latino, subdividida e faixas tambem.
+  - Gravado em estudo.estatisticaPlanejada (que ja entrava na assinatura do calculo): mudar o teste ou a covariavel recalcula o estudo em andamento. Padrao (Tukey, sem covariavel) nao grava nada.
+- Motor estatistico (bioengine):
+  - ANCOVA: a covariavel entra como termo numerico com uma inclinacao comum; as medias comparadas sao as ajustadas para o valor medio dela (Tukey, SNK, Dunnett, % da testemunha e equivalencia). Mostra a inclinacao com o p, o CV sem e com a covariavel e a eficiencia relativa.
+  - Avisos: covariavel que difere entre os tratamentos (estande que o produto alterou, leitura depois da aplicacao), inclinacoes diferentes por tratamento (interacao tratamento x covariavel) e covariavel que nao explica nada.
+  - Recusa, com motivo: parcela com resposta sem covariavel, covariavel constante ou nao numerica, covariavel igual a resposta, quadrado latino, subdividida, modelo misto, curva de dose e x de n. Contagem com covariavel vai pela ANCOVA, com aviso.
+  - Scott-Knott com covariavel nao e calculado (as medias ajustadas nao tem a mesma precisao); fica o Tukey das ajustadas, com aviso.
+  - SNK: amplitude studentizada q(1-a; p; gl) para cada par, onde p e o numero de medias que o par abrange, com o fechamento passo a passo (par dentro de amplitude nao significativa nunca e diferente). O erro de cada par vem do modelo (com parcela perdida ou covariavel, o erro exato do par).
+- Tela da Estatistica: papel "Covariavel (ANCOVA)" na lista de colunas, SNK no teste de medias, conferencia da covariavel antes de analisar e o quadro da covariavel no resultado.
+- Motor agracta-28 (a tela do motor muda); calculo continua agracta-30, nada guardado e recalculado. Nao altera Firestore, regras nem dados gravados.
+- Versao 5.5.7 (557).
+
+VERIFICADO
+- tests/motor_ancova_snk.py: ANCOVA do exemplo da fibra do Montgomery (b = 0,954; QME = 2,544 com 11 gl; F = 2,61; p = 0,118; medias ajustadas 40,38 / 41,42 / 38,80), ANCOVA em blocos contra as formulas classicas (b = Exy/Exx, SQ ajustada pelos totais), SNK e Tukey do exemplo sweetpotato do agricolae (QME 22,489; SNK oo a, ff a, cc b, fc c), DMS do livro, 40 ensaios sorteados (SNK nunca separa menos que o Tukey, fechamento e letras coerentes), Dunnett e % da testemunha com medias ajustadas, avisos e recusas.
+- tests/test_ancova_snk.js: cadastro (ida e volta), origem da covariavel, coluna na tabela do motor, pedido com o teste e o nome, Estatistica marcando o papel, cartao e relatorio com a coluna SNK.
+- Conferencia completa (bash conferir.sh --pull-request).
+
 AGRACTA — O QUE SO EXISTE NO APARELHO NAO SOME NA LEITURA DA NUVEM (556)     19/12/2026
 
 O QUE MUDOU

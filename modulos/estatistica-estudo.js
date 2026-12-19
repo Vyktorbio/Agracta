@@ -807,7 +807,7 @@ function _bioestatJobAoa(qid,study,av,v){
   if(comNN) header=header.concat(['Afetados','N_total']);
   var _dx=_bioestatDelineamentoExtras(study);
   if(_dx) header=header.concat(_dx.header);
-  var _cov=_bioestatCovariavelFonte(study,av,v);
+  var _cov=(typeof _bioestatCovariavelFonte==='function')?_bioestatCovariavelFonte(study,av,v):null;
   if(_cov) header.push('Covariavel');
   var rows=[header];
   var reps=Math.max(1,parseInt(study.numRepeticoes)||1);
@@ -835,7 +835,7 @@ function _bioestatJobAoa(qid,study,av,v){
 }
 /* Versão da casca do motor estatístico. Subir aqui força o navegador a buscar
    o estatistica/index.html novo — e com ele o app.js e os .py novos. */
-var MOTOR_VERSAO='agracta-27';
+var MOTOR_VERSAO='agracta-28';
 /* MOTOR_VERSAO fazia DUAS coisas, e elas não andam juntas:
    (1) trocar a URL da engrenagem, para o navegador buscar a casca nova;
    (2) entrar na assinatura do cache, invalidando o que está guardado.
@@ -1227,7 +1227,8 @@ function _bioestatEnfileirar(qid,sid,study,key,sig,jobs,c,jobsT,jobsF){
       var item={requestId:req,key:key,sig:sig,job:fjob,payload:{requestId:req,aoa:(j.modelo==='curva'?_bioestatAoaCrescimento(j.aoa,j.desconto):j.aoa),modo:m[0],titulo:tit,
         responsavel:resp,tipo:j.tipo,doseUnit:doseUnit,forenseTipo:m[2],local:loc,quadra:qn,
         maiorMelhor:_mm, modelo:(j.modelo||''), controle:_bioestatTestemunhaBase(study), delineamento:_bioestatDelineamentoPayload(study), fatoresSub:(study.desenho==='subdividida'?(study.fatoresSub||null):null),
-        posteste:_bioestatPosteste(study), covariavelNome:_bioestatCovariavelNome(study,j)}};
+        posteste:(typeof _bioestatPosteste==='function'?_bioestatPosteste(study):'tukey'),
+        covariavelNome:(typeof _bioestatCovariavelNome==='function'?_bioestatCovariavelNome(study,j):'')}};
       _bioAutoQueue.push(item);_bioAutoPending[req]=item;
     });
   });
@@ -1627,7 +1628,7 @@ function _bioestatResumoCard(job,rel,qid,sid){
   /* `controle` faltava nesta lista: com comparação contra testemunha o
      relatório traz só essa chave, então Dunnett/Dunn saía calculado e o cartão
      caía no ramo "sem comparação". */
-  var cmp=cm.controle||_bioCmpEscolhido(cm)||cm.ajustadas||cm.tukey||cm.scott_knott||cm.dunn||null;
+  var cmp=cm.controle||(typeof _bioCmpEscolhido==='function'&&_bioCmpEscolhido(cm))||cm.ajustadas||cm.tukey||cm.scott_knott||cm.dunn||null;
   var nf=function(x,d){ return (x==null||isNaN(x))?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:(d==null?1:d)}); };
   var pf=function(x){ return x==null?'—':(x<0.001?'<0,001':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:3})); };
   var ok=function(b){ return b?'<span style="color:var(--marca-tinta,#1f6f43)">✓</span>':'<span style="color:var(--ag-warn,#b07d18)">✗</span>'; };
@@ -1702,7 +1703,7 @@ function _bioestatResumoCard(job,rel,qid,sid){
     '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="color:var(--gp-text,#26352c)">'+esc(job.variavel)+' · '+esc(isoToBR(job.date)||job.date)+(_pvR?' · prévia':'')+'</b><span style="font-size:9px;padding:3px 6px;border-radius:999px;background:'+(p!=null&&p<.05&&!_pvR?'var(--ag-ok-bg,#e1f3e8)':'var(--gp-s2,#edf0ee)')+';color:var(--gp-text-2,#486053);white-space:nowrap">'+esc(statTxt)+'</span></div>'+
     '<div style="font-size:10px;color:var(--gp-text-2,#5f6f66);margin-top:5px;line-height:1.5"><b>'+esc(a.tipo_analise||'Análise')+'</b>'+(cv!=null?' · <span title="Pimentel-Gomes (2009): &lt; 10% baixo; 10–20% médio; 20–30% alto; &gt; 30% muito alto">CV residual '+nf(cv,1)+'%'+((typeof _cvClassePG==='function')?(' ('+_cvClassePG(cv)+')'):'')+'</span>':'')+(cmp?' · comparação <b>'+esc(metodoCmp)+'</b>':'')+(transf?' · transf. '+esc(transf):'')+'</div>'+
     pressHtml+
-    _bioestatCovariavelHtml(a,nf,pf)+
+    (typeof _bioestatCovariavelHtml==='function'?_bioestatCovariavelHtml(a,nf,pf):'')+
     (_pvR?_statPreviaLeitura(p):(_avR?_statPreviaPergunta(_stR,_avR):''))+
     (_cvR?'<div class="stat-cv-alerta" style="font-size:10px;color:var(--ag-warn,#b07d18);margin-top:3px">⚠ '+esc(_cvR)+'</div>':'')+
     (rows?'<div class="av-scroll" style="margin-top:7px"><table class="av-table"><thead><tr><th>Trat.</th><th>'+labelMedia+'</th><th>'+labelErro+'</th>'+(_pvR?'':'<th>Grupo</th>')+(comRel?'<th>vs test.</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+relNota:'')+
