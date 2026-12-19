@@ -588,17 +588,26 @@ function _bioestatForensicSheet(qid,s){
      mesmo no primeiro uso offline. Não substitui a forense avançada e não faz
      acusação; apenas torna explícitos repetição exata e arredondamento. */
   function addRapida(job,erro){
-    var rows=(job&&job.aoa||[]).slice(1),vals=rows.map(function(r){return parseFloat(String(r[11]).replace(',','.'));}).filter(isFinite),n=vals.length;
+    /* As mesmas duas regras do motor (revisão da triagem): data em que todas as
+       parcelas têm o mesmo valor (prévia T0 em zero) fica fora — dezesseis
+       zeros SÃO repetição exata e múltiplos de 5 por construção —, e estimativa
+       visual (%, escala de notas) não conta múltiplos de 5, que é o jeito normal
+       de estimar a olho. */
+    var porData={};(job&&job.aoa||[]).slice(1).forEach(function(r){var k=String(r[4]);(porData[k]=porData[k]||[]).push(r);});
+    var rows=[],semVar=0;Object.keys(porData).forEach(function(k){var vs=porData[k].map(function(r){return parseFloat(String(r[11]).replace(',','.'));}).filter(isFinite);
+      if(vs.length>1&&vs.every(function(x){return x===vs[0];})){semVar++;return;} rows=rows.concat(porData[k]);});
+    var visual=false;try{visual=(typeof _bioestatForenseTipo==='function'&&_bioestatForenseTipo(job)==='pct');}catch(e){}
+    var vals=rows.map(function(r){return parseFloat(String(r[11]).replace(',','.'));}).filter(isFinite),n=vals.length;
     if(!n){add(job,'SEM_DADOS','Resumo',{}, {}, {}, {aviso:'Sem valores numéricos para triagem.'});return;}
     var freq={},sum=0,inteiros=0,mult5=0,digitos={};
     vals.forEach(function(x){var k=String(Math.round(x*1000000)/1000000);freq[k]=(freq[k]||0)+1;sum+=x;if(Math.abs(x-Math.round(x))<1e-9)inteiros++;if(Math.abs(x/5-Math.round(x/5))<1e-9)mult5++;var d=Math.abs(Math.round(x))%10;digitos[d]=(digitos[d]||0)+1;});
     var distintos=Object.keys(freq).length,dup=n-distintos,media=sum/n,ss=0;vals.forEach(function(x){ss+=Math.pow(x-media,2);});var dp=n>1?Math.sqrt(ss/(n-1)):0;
     var ach=[];
     if(n>=12&&dup/n>=.5)ach.push({nome:'Repetição exata elevada',severidade:'watch',executado:true,estatistica:Math.round(dup/n*1000)/10+'%',leitura:dup+' de '+n+' observações repetem um valor já usado.',explicacao_inocente:'Escalas discretas, baixa incidência e limites 0/100 podem produzir muitas repetições legítimas.'});
-    if(n>=12&&mult5/n>=.7)ach.push({nome:'Concentração em múltiplos de 5',severidade:'watch',executado:true,estatistica:Math.round(mult5/n*1000)/10+'%',leitura:'Muitos valores terminam em 0 ou 5.',explicacao_inocente:'A escala de avaliação ou o treinamento do avaliador pode trabalhar naturalmente em passos de 5.'});
+    if(n>=12&&!visual&&mult5/n>=.7)ach.push({nome:'Concentração em múltiplos de 5',severidade:'watch',executado:true,estatistica:Math.round(mult5/n*1000)/10+'%',leitura:'Muitos valores terminam em 0 ou 5.',explicacao_inocente:'A escala de avaliação ou o treinamento do avaliador pode trabalhar naturalmente em passos de 5.'});
     var v={nivel:ach.length?'ATENÇÃO':'SEM SINAL FORTE',classe:'preliminar',modo:'local-rapido',flags:0,watches:ach.length,testes_previstos:2,testes_executados:2,testes_inconclusivos:0,cobertura:1,cobertura_suficiente:true,resumo:n+' observações · '+distintos+' valores distintos · média '+(Math.round(media*100)/100)+' · DP '+(Math.round(dp*100)/100)};
     var p={modo:'local-rapido',tipo_dado:'numérico',controle:studyTestemunha(s)||'',n_grupos:Object.keys(rows.reduce(function(o,r){o[r[7]]=1;return o;},{})).length,tem_segundo_conjunto:false};
-    var det={aviso:(erro?('Motor avançado indisponível: '+erro+'. '):'')+'Triagem rápida incluída; rebaixe a planilha após o motor avançado concluir para os testes completos.',n:n,distintos:distintos,duplicados:dup,duplicados_pct:dup/n*100,inteiros_pct:inteiros/n*100,multiplos_5_pct:mult5/n*100,min:Math.min.apply(null,vals),max:Math.max.apply(null,vals),media:media,dp:dp,digito_final:digitos};
+    var det={aviso:(erro?('Motor avançado indisponível: '+erro+'. '):'')+'Triagem rápida incluída; rebaixe a planilha após o motor avançado concluir para os testes completos.'+(semVar?(' '+semVar+' '+(semVar>1?'datas com todos os valores iguais ficaram':'data com todos os valores iguais ficou')+' fora (ex.: prévia T0 em zero).'):''),n:n,distintos:distintos,duplicados:dup,duplicados_pct:dup/n*100,inteiros_pct:inteiros/n*100,multiplos_5_pct:mult5/n*100,min:Math.min.apply(null,vals),max:Math.max.apply(null,vals),media:media,dp:dp,digito_final:digitos};
     add(job,'TRIAGEM_RAPIDA','Resumo',v,p,{},det);
     ach.forEach(function(a){add(job,'TRIAGEM_RAPIDA','Achado',v,p,a,{aviso:det.aviso,achado:a,indicadores:det});});
   }

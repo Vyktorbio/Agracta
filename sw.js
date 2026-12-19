@@ -2,10 +2,10 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v549';
+var CACHE = 'agracta-app-v550';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
-  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=549',
+  './estudos-campo.js?v=7', './culturas.webp', './lavoura.svg', './runtime-status.js?v=550',
   './tipografia.css?v=4',
   './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=5',
   './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=6', './protocolo-menu.js?v=8', './protocolo-avaliacoes.css?v=2',
@@ -15,7 +15,7 @@ var ASSETS = [
   './croqui-parcelas.js?v=15', './mapa-medir.js?v=5', './notas-local.js?v=6', './croqui-livre.js?v=5', './mapa-inicio.js?v=8', './cores-padrao.css?v=5', './agracta-visual.css?v=14', './croqui-parcelas.css?v=9',
   './profundidade.css?v=5',
   './aplicacoes-recolhiveis.js?v=2', './protocolo-vivo.css?v=1',
-  './estudo-figuras.js?v=5', './estudo-pagina.js?v=50', './estudo-pagina.css?v=19',
+  './estudo-figuras.js?v=5', './estudo-pagina.js?v=51', './estudo-pagina.css?v=19',
   /* Vista do campo em 3D: carregada sob demanda pelo estudo-pagina.js, nunca
      no index.html. Fica no pre-cache para abrir offline sem pesar o arranque.
      Sem aspas neste comentario: o portao le strings entre aspas como se fossem
@@ -28,7 +28,7 @@ var ASSETS = [
  
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
-  './styles.css?v=62', './theme-2026.css?v=18', './ui-campo.css?v=24', './modulos/agracta-util.js?v=1', './modulos/agracta-dados.js?v=1', './modulos/solo.js?v=1', './modulos/sync-mescla.js?v=4', './modulos/estatistica-estudo.js?v=4', './modulos/itens.js?v=1', './modulos/calc-aplicacao.js?v=1', './modulos/equipamento.js?v=1', './modulos/equipamentos.js?v=1', './modulos/aplicacao-memoria.js?v=1', './modulos/avaliacao.js?v=3', './modulos/formulas-avaliacao.js?v=1', './modulos/laboratorio.js?v=1', './modulos/backup-exportar.js?v=3', './modulos/registro-bpl.js?v=1', './modulos/hoje-busca.js?v=1', './modulos/janela-ambiental.js?v=1', './modulos/avaliacao-conferencia.js?v=2', './modulos/exportar-estudo.js?v=3', './modulos/agenda.js?v=1', './modulos/ndvi-gps.js?v=1', './modulos/notas-campo.js?v=1', './modulos/clima.js?v=2', './modulos/quadra.js?v=2', './modulos/fenologia.js?v=1', './modulos/estudo-modelo.js?v=1', './modulos/identidade.js?v=1', './modulos/trilha-avaliacao.js?v=1', './modulos/delineamento.js?v=2', './modulos/eventos-estudo.js?v=1', './modulos/painel-estudo.js?v=1', './modulos/protocolo-importar.js?v=1', './modulos/janela-protocolo.js?v=1', './modulos/achados-estudo.js?v=1', './modulos/prancha-estudo.js?v=1', './modulos/croqui-prancha.js?v=1', './modulos/tratamento-mistura.js?v=1', './modulos/avaliacoes-programadas.js?v=1', './modulos/aplicacao-condicoes.js?v=2', './modulos/carimbo-aplicacao.js?v=1', './modulos/admin-conformidade.js?v=1', './modulos/protocolo-planilha.js?v=1', './modulos/ficha-estudo.js?v=3', './modulos/garantia-qualidade.js?v=1', './modulos/sorteio-acoes.js?v=1', './modulos/cadastro-assistente.js?v=1', './modulos/cadastro-tela.js?v=1', './modulos/cadastro-salvar.js?v=1', './modulos/cadastro-ajudantes.js?v=1', './modulos/croqui-onde-estou.js?v=1', './modulos/croqui-editor.js?v=1', './modulos/croqui-mapa.js?v=1', './modulos/mascara-mapa.js?v=1', './modulos/login-acesso.js?v=1', './modulos/editor-quadras.js?v=1', './modulos/locais-quadras.js?v=1', './modulos/locais-tela.js?v=1', './modulos/medir-area.js?v=1', './modulos/mapa-base.js?v=1', './modulos/momento-acompanhamento.js?v=1', './modulos/estudo-agenda-base.js?v=2', './modulos/menu-instalar.js?v=1', './modulos/mapa-desenho.js?v=1', './modulos/janela-cartao-rede.js?v=1', './app.js?v=372',
+  './styles.css?v=62', './theme-2026.css?v=18', './ui-campo.css?v=24', './modulos/agracta-util.js?v=1', './modulos/agracta-dados.js?v=1', './modulos/solo.js?v=1', './modulos/sync-mescla.js?v=4', './modulos/estatistica-estudo.js?v=5', './modulos/itens.js?v=1', './modulos/calc-aplicacao.js?v=1', './modulos/equipamento.js?v=1', './modulos/equipamentos.js?v=1', './modulos/aplicacao-memoria.js?v=1', './modulos/avaliacao.js?v=3', './modulos/formulas-avaliacao.js?v=1', './modulos/laboratorio.js?v=1', './modulos/backup-exportar.js?v=3', './modulos/registro-bpl.js?v=1', './modulos/hoje-busca.js?v=1', './modulos/janela-ambiental.js?v=1', './modulos/avaliacao-conferencia.js?v=2', './modulos/exportar-estudo.js?v=4', './modulos/agenda.js?v=1', './modulos/ndvi-gps.js?v=1', './modulos/notas-campo.js?v=1', './modulos/clima.js?v=2', './modulos/quadra.js?v=2', './modulos/fenologia.js?v=1', './modulos/estudo-modelo.js?v=1', './modulos/identidade.js?v=1', './modulos/trilha-avaliacao.js?v=1', './modulos/delineamento.js?v=2', './modulos/eventos-estudo.js?v=1', './modulos/painel-estudo.js?v=1', './modulos/protocolo-importar.js?v=1', './modulos/janela-protocolo.js?v=1', './modulos/achados-estudo.js?v=1', './modulos/prancha-estudo.js?v=1', './modulos/croqui-prancha.js?v=1', './modulos/tratamento-mistura.js?v=1', './modulos/avaliacoes-programadas.js?v=1', './modulos/aplicacao-condicoes.js?v=2', './modulos/carimbo-aplicacao.js?v=1', './modulos/admin-conformidade.js?v=1', './modulos/protocolo-planilha.js?v=1', './modulos/ficha-estudo.js?v=3', './modulos/garantia-qualidade.js?v=1', './modulos/sorteio-acoes.js?v=1', './modulos/cadastro-assistente.js?v=1', './modulos/cadastro-tela.js?v=1', './modulos/cadastro-salvar.js?v=1', './modulos/cadastro-ajudantes.js?v=1', './modulos/croqui-onde-estou.js?v=1', './modulos/croqui-editor.js?v=1', './modulos/croqui-mapa.js?v=1', './modulos/mascara-mapa.js?v=1', './modulos/login-acesso.js?v=1', './modulos/editor-quadras.js?v=1', './modulos/locais-quadras.js?v=1', './modulos/locais-tela.js?v=1', './modulos/medir-area.js?v=1', './modulos/mapa-base.js?v=1', './modulos/momento-acompanhamento.js?v=1', './modulos/estudo-agenda-base.js?v=2', './modulos/menu-instalar.js?v=1', './modulos/mapa-desenho.js?v=1', './modulos/janela-cartao-rede.js?v=1', './app.js?v=372',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=6',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './vendor/gq-core.js?v=1', './eventos-app.js?v=7', './trilha-formal.js?v=7',
   './vendor/eppo-core.js?v=1', './vendor/arm-core.js?v=2', './data/eppo.json?v=1', './conhecimento-canonico.js?v=5',
@@ -47,7 +47,7 @@ var ASSETS = [
   /* Análise probit da bancada (botão Probit na ficha do laboratório) */
   './probit.html', './probit.js?v=3', './probit.css?v=6', './vendor/probit-core.js?v=2',
   /* Shell do BioEstat embutido (estatística). Pyodide pesado fica em cache próprio (runtime, 1º uso). */
-  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-36', './estatistica/styles.css?v=bioensaio-auditoria-31',
+  './estatistica/index.html', './estatistica/app.js?v=bioensaio-auditoria-37', './estatistica/styles.css?v=bioensaio-auditoria-31',
   './estatistica/exemplos.js?v=bioensaio-auditoria-25', './estatistica/motor-worker.js?v=bioensaio-auditoria-26',
   './estatistica/manifest.webmanifest?v=bioensaio-auditoria-25', './estatistica/lib/xlsx.full.min.js',
   './estatistica/pyodide/pyodide.js',

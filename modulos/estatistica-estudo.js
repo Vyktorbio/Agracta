@@ -778,7 +778,7 @@ function _bioestatJobAoa(qid,study,av,v){
 }
 /* Versão da casca do motor estatístico. Subir aqui força o navegador a buscar
    o estatistica/index.html novo — e com ele o app.js e os .py novos. */
-var MOTOR_VERSAO='agracta-26';
+var MOTOR_VERSAO='agracta-27';
 /* MOTOR_VERSAO fazia DUAS coisas, e elas não andam juntas:
    (1) trocar a URL da engrenagem, para o navegador buscar a casca nova;
    (2) entrar na assinatura do cache, invalidando o que está guardado.
@@ -805,7 +805,7 @@ var MOTOR_VERSAO='agracta-26';
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-29'; /* 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-30'; /* 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
@@ -1177,8 +1177,13 @@ function _bioestatEnfileirar(qid,sid,study,key,sig,jobs,c,jobsT,jobsF){
   (jobsF||[]).forEach(function(j,i){
     var req=key+'|'+sig+'|F'+i+'|'+Date.now();
     var item={requestId:req,key:key,sig:sig,job:{jobKey:j.jobKey,variavel:j.variavel,tipo:j.tipo,datas:j.datas,datasTexto:j.datasTexto},
+      /* O delineamento vai junto (revisão da triagem, 5.4.x): sem ele o motor
+         tratava a repetição do DIC como BLOCO, rodava "efeito de bloco" e
+         "ordem das repetições" num ensaio que não tem bloco e dizia "bloco
+         descontado: sim" no laudo de um estudo de laboratório. */
       payload:{requestId:req,aoa:j.aoa,modo:'forense',titulo:tit,responsavel:resp,tipo:j.tipo,
-               doseUnit:doseUnit,forenseTipo:_ftipo(j),local:loc,quadra:qn}};
+               doseUnit:doseUnit,forenseTipo:_ftipo(j),local:loc,quadra:qn,
+               delineamento:_bioestatDelineamentoPayload(study)}};
     _bioAutoQueue.push(item);_bioAutoPending[req]=item;
   });
   /* A curva de sobrevivência vai por último: ela é a mais cara e as prévias de
@@ -1772,18 +1777,32 @@ function _bioestatPendentesHtml(qid,study){
 function _bioestatForenseCard(job,rel){
   if(!rel||!rel.ok) return _bioestatResumoCard(job,rel);
   var v=rel.veredito||{}, flags=v.flags||0, watches=v.watches||0;
-  var achados=(rel.achados||[]).filter(function(a){ return a.severidade && a.severidade!=='clear' && a.severidade!=='ok'; });
+  /* SINAL e TESTE QUE NÃO RODOU são coisas diferentes (revisão da triagem).
+     O cartão listava os dois juntos ("Ausência de gradiente de campo — Exige
+     repetição… Não foi executado." ao lado de um sinal forte) e, bastando um
+     teste inconclusivo, o selo dizia "Triagem parcial / inconclusiva" POR CIMA
+     dos sinais fortes. Agora o selo conta os sinais e diz "parcial" depois; os
+     testes que não rodaram ficam numa linha à parte, só com o nome. */
+  var sinais=(rel.achados||[]).filter(function(a){ return a.severidade==='flag'||a.severidade==='watch'; });
+  var naoRodaram=(rel.achados||[]).filter(function(a){ return a.executado===false||a.severidade==='na'; }).map(function(a){ return a.nome; });
+  var parcial=(v.cobertura_suficiente===false);
   /* Cores do tema (cores-padrao.css): o cartão era branco fixo e acendia no
      tema escuro. */
   var _k=flags?'err':(watches?'warn':'ok');
   var cor='var(--ag-'+_k+')', bd='var(--ag-'+_k+'-line)', bg='var(--ag-'+_k+'-bg)', chipbg='var(--ag-'+_k+'-bg)';
-  var rot=(!v.cobertura_suficiente||achados.some(function(a){return a.executado===false;}))?'Triagem parcial / inconclusiva':flags?(flags+' '+_nP(flags,'sinal forte','sinais fortes')+''):(watches?(watches+' atenção'):'sem anomalias');
-  var lis=achados.map(function(a){ return '<li style="margin:2px 0"><b>'+esc(a.nome)+'</b>'+(a.leitura?' — '+esc(a.leitura):(a.estatistica?' — '+esc(a.estatistica):''))+'</li>'; }).join('');
+  var rot=flags?(flags+' '+_nP(flags,'sinal forte','sinais fortes')):(watches?(watches+' '+_nP(watches,'ponto','pontos')+' de atenção'):'sem anomalias');
+  if(parcial) rot+=' · parcial';
+  var lis=sinais.map(function(a){ return '<li style="margin:2px 0"><b>'+esc(a.severidade==='flag'?'Sinal forte':'Atenção')+':</b> '+esc(a.nome)+(a.leitura?' — '+esc(a.leitura):(a.estatistica?' — '+esc(a.estatistica):''))+'</li>'; }).join('');
+  /* O resumo do motor às vezes já lista o que não rodou; aí não repete. */
+  if(/N[ãa]o rodaram|Fora do alcance/.test(String(v.resumo||''))) naoRodaram=[];
+  var nr=naoRodaram.length?'<div style="font-size:10.5px;color:var(--gp-text-3,#8a948e);margin-top:5px">'+(parcial?'Triagem parcial, poucos dados ainda. ':'')+'Não '+(naoRodaram.length>1?'rodaram':'rodou')+' por falta de dados ou de desenho: '+esc(naoRodaram.join('; '))+'.</div>'
+    :(parcial?'<div style="font-size:10.5px;color:var(--gp-text-3,#8a948e);margin-top:5px">Triagem parcial, poucos dados ainda.</div>':'');
   return '<div style="padding:9px 11px;border:1px solid '+bd+';background:'+bg+';border-radius:9px;margin-top:7px">'+
     '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="color:'+cor+'">'+esc(job.variavel)+' · '+esc(job.datasTexto?(job.datasTexto+(job.datas>1?' ('+job.datas+' avaliações)':'')):(isoToBR(job.date)||job.date||''))+'</b>'+
     '<span style="font-size:9px;padding:3px 6px;border-radius:999px;background:'+chipbg+';color:'+cor+';white-space:nowrap">'+esc(rot)+'</span></div>'+
     (v.resumo?'<div style="font-size:11px;color:var(--gp-text-2,#6a766f);margin-top:3px">'+esc(v.resumo)+'</div>':'')+
     (lis?'<ul style="margin:6px 0 0;padding-left:18px;font-size:11px;color:var(--gp-text-2,#5a655e)">'+lis+'</ul>':'')+
+    nr+
   '</div>';
 }
 /* A linha de status leva o estudo consigo (data-qid/sid) para ser reescrita no
