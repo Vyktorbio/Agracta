@@ -13,7 +13,7 @@ O QUE MUDOU
   - SNK: amplitude studentizada q(1-a; p; gl) para cada par, onde p e o numero de medias que o par abrange, com o fechamento passo a passo (par dentro de amplitude nao significativa nunca e diferente). O erro de cada par vem do modelo (com parcela perdida ou covariavel, o erro exato do par).
 - Tela da Estatistica: papel "Covariavel (ANCOVA)" na lista de colunas, SNK no teste de medias, conferencia da covariavel antes de analisar e o quadro da covariavel no resultado.
 - Motor agracta-28 (a tela do motor muda); calculo continua agracta-30, nada guardado e recalculado. Nao altera Firestore, regras nem dados gravados.
-- Versao 5.5.6 (558).
+- Versao 5.5.8 (558).
 
 VERIFICADO
 - tests/motor_ancova_snk.py: ANCOVA do exemplo da fibra do Montgomery (b = 0,954; QME = 2,544 com 11 gl; F = 2,61; p = 0,118; medias ajustadas 40,38 / 41,42 / 38,80), ANCOVA em blocos contra as formulas classicas (b = Exy/Exx, SQ ajustada pelos totais), SNK e Tukey do exemplo sweetpotato do agricolae (QME 22,489; SNK oo a, ff a, cc b, fc c), DMS do livro, 40 ensaios sorteados (SNK nunca separa menos que o Tukey, fechamento e letras coerentes), Dunnett e % da testemunha com medias ajustadas, avisos e recusas.
