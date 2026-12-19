@@ -908,13 +908,18 @@ function unicoOrdenado(arr){
 function addOpcao(sel, valor, texto){
   const o=el("option"); o.value=valor; o.textContent=texto==null?valor:texto; sel.appendChild(o);
 }
+/* Análise conjunta (Agracta, modulos/analise-conjunta.js): os ensaios do mesmo
+   protocolo chegam juntos, um local por ensaio, e o "estudo" escolhido é todos
+   eles de uma vez. Cada local já vem com UMA avaliação, alinhada pelo momento. */
+function matrizEstudoCasa(r, estudo){ return !estudo || estudo==='__conjunta' || matrizKey(r)===estudo; }
+function matrizConjuntaAtiva(){ return !!(MATRIZ_IMPORT && MATRIZ_IMPORT.conjunta && $("#matriz-estudo") && $("#matriz-estudo").value==='__conjunta'); }
 function matrizLinhasFiltradas(){
   if(!MATRIZ_IMPORT) return [];
   const estudo=$("#matriz-estudo") ? $("#matriz-estudo").value : "";
   const data=$("#matriz-data") ? $("#matriz-data").value : "";
   const variavel=$("#matriz-variavel") ? $("#matriz-variavel").value : "";
   return MATRIZ_IMPORT.linhas.filter(r=>
-    (!estudo || matrizKey(r)===estudo) &&
+    matrizEstudoCasa(r, estudo) &&
     (!data || data==='__todas' || r.data===data) &&
     (!variavel || r.variavel===variavel)
   );
@@ -926,16 +931,16 @@ function atualizarMatrizFiltros(){
   if(!estudoSel || !dataSel || !varSel) return;
 
   const estudo=estudoSel.value;
-  const datas=unicoOrdenado(linhas.filter(r=>!estudo || matrizKey(r)===estudo).map(r=>r.data));
+  const datas=unicoOrdenado(linhas.filter(r=>matrizEstudoCasa(r, estudo)).map(r=>r.data));
   const dataAtual=dataSel.value;
   dataSel.innerHTML="";
   datas.forEach(d=>addOpcao(dataSel,d,d));
-  if(datas.length>1) addOpcao(dataSel,'__todas','Todas as datas — mesmas parcelas');
+  if(datas.length>1 && estudo!=='__conjunta') addOpcao(dataSel,'__todas','Todas as datas — mesmas parcelas');
   if(datas.includes(dataAtual) || dataAtual==='__todas'&&datas.length>1) dataSel.value=dataAtual;
 
   const data=dataSel.value;
   const vars=unicoOrdenado(linhas.filter(r=>
-    (!estudo || matrizKey(r)===estudo) && (!data || data==='__todas' || r.data===data)
+    matrizEstudoCasa(r, estudo) && (!data || data==='__todas' || r.data===data)
   ).map(r=>r.variavel));
   const varAtual=varSel.value;
   varSel.innerHTML="";
@@ -949,7 +954,8 @@ function atualizarMatrizPreview(){
   const trats=unicoOrdenado(linhas.map(r=>r.tratamento));
   const reps=unicoOrdenado(linhas.map(r=>r.repeticao));
   out.innerHTML="";
-  out.appendChild(el("p","dica",`${linhas.length} valores prontos - ${trats.length} ${pl(trats.length,'tratamento','tratamentos')} x ${reps.length} ${pl(reps.length,'repetição','repetições')}.`));
+  const locs=matrizConjuntaAtiva() ? unicoOrdenado(linhas.map(r=>r.local)) : [];
+  out.appendChild(el("p","dica",`${linhas.length} valores prontos - ${locs.length>1?`${locs.length} locais x `:''}${trats.length} ${pl(trats.length,'tratamento','tratamentos')} x ${reps.length} ${pl(reps.length,'repetição','repetições')}.`));
   if(linhas.length){
     const tab=el("table");
     const thead=el("thead"), htr=el("tr");
@@ -973,6 +979,7 @@ function renderMatrizImportador(){
   const grid=el("div","matriz-grid");
   const estudoWrap=el("label",null,"Estudo");
   const estudoSel=el("select"); estudoSel.id="matriz-estudo";
+  if(MATRIZ_IMPORT.conjunta) addOpcao(estudoSel,'__conjunta',`Análise conjunta — ${unicoOrdenado(MATRIZ_IMPORT.linhas.map(r=>r.local)).length} locais`);
   unicoOrdenado(MATRIZ_IMPORT.linhas.map(matrizKey)).forEach(k=>addOpcao(estudoSel,k,matrizLabel(k)));
   estudoWrap.appendChild(estudoSel); grid.appendChild(estudoWrap);
 
@@ -1051,15 +1058,18 @@ function usarMatrizNoBioensaio(){
   if(!linhas.length){ avisar("Escolha um estudo/data/variável com valores numéricos."); return; }
   const resposta=$("#matriz-variavel").value || "valor";
   const incluirProduto=$("#matriz-produto") && $("#matriz-produto").checked;
-  const repetidas=$("#matriz-data")?.value==='__todas';
+  const conjunta=matrizConjuntaAtiva();
+  const repetidas=!conjunta && $("#matriz-data")?.value==='__todas';
   const cols=colunasBioensaioDeMatriz(linhas, resposta, incluirProduto,repetidas);
+  if(conjunta) cols.push({nome:"local", valores:linhas.map(r=>r.local)});
   const ref=linhas[0] || {};
   preencherIdentificacaoSeVazia(
     gerarIdAuditoria("MATRIZ", [ref.estudo, ref.data, resposta].filter(Boolean).join(" ")),
     "Importação Agracta"
   );
   setModo("analise");
-  carregarColunas(cols, repetidas ? {resposta:resposta, fatores:["tratamento"], bloco:"bloco", unidade:'parcela', tempo:'data_avaliacao'}
+  carregarColunas(cols, conjunta ? {resposta:resposta, fatores:["tratamento"], bloco:"bloco", local:"local"}
+                     : repetidas ? {resposta:resposta, fatores:["tratamento"], bloco:"bloco", unidade:'parcela', tempo:'data_avaliacao'}
                                   : papeisDoDelineamento(cols, {resposta:resposta, fatores:["tratamento"], bloco:"bloco"}), {
     origem: "matriz",
     arquivo: MATRIZ_IMPORT?.arquivo || "",
@@ -1069,7 +1079,7 @@ function usarMatrizNoBioensaio(){
     variavel: resposta,
     incluir_produto: !!incluirProduto,
   });
-  $('#opt-modelo').value=repetidas?'repetidas':'auto';
+  $('#opt-modelo').value=conjunta?'misto':(repetidas?'repetidas':'auto');
   $('#opt-tipo').value=_agTipoResp((MATRIZ_IMPORT.tipos||{})[resposta])||_agTipoResp(resposta);
   window.__agractaMaiorMelhor=(MATRIZ_IMPORT.sentidos||{})[resposta]??null;
   window.__agractaEscala=_agEscala((MATRIZ_IMPORT.tipos||{})[resposta]);
@@ -4268,7 +4278,10 @@ function __agractaHandoff(payload){
     var modo = payload.modo || 'analise';
     var linhas = linhasMatrizDeAoa(payload.aoa);
     if(!linhas.length){ avisar('Não encontrei valores (Tratamento/Variável/Valor) para analisar.'); return false; }
-    MATRIZ_IMPORT = { arquivo: payload.titulo || 'Agracta', sheet: 'Dados', linhas: linhas,controle:payload.controle||'',tipos:payload.tipos||{},sentidos:payload.sentidos||{} };
+    /* Análise conjunta: os ensaios do mesmo protocolo, um local cada. Só vale
+       pela análise geral; o resto dos modos é de um estudo. */
+    var conjunta = (modo==='analise' && payload.conjunta && typeof payload.conjunta==='object') ? payload.conjunta : null;
+    MATRIZ_IMPORT = { arquivo: payload.titulo || 'Agracta', sheet: 'Dados', linhas: linhas,controle:payload.controle||'',tipos:payload.tipos||{},sentidos:payload.sentidos||{},conjunta:conjunta };
     renderMatrizImportador(); /* seletor de estudo/data/variável continua disponível p/ re-escolher */
     /* O importador abre na PRIMEIRA data. O modo Tempo precisa das leituras
        todas — e as colunas são montadas AQUI, antes de setModo, então ajustar
@@ -4295,7 +4308,7 @@ function __agractaHandoff(payload){
     var _n = function(v){ var t=String(v==null?'':v).trim(); return t===''?NaN:Number(t.replace(',','.')); };
     /* Quadrado latino e subdividida ainda não têm GLM x de n: a porcentagem
        por parcela vai como medida contínua pela ANOVA do delineamento. */
-    var _binom = modo==='analise' && payload.delineamento!=='dql' && payload.delineamento!=='subdividida' && lv.length>0 && lv.every(function(r){
+    var _binom = modo==='analise' && !conjunta && payload.delineamento!=='dql' && payload.delineamento!=='subdividida' && lv.length>0 && lv.every(function(r){
       var a=_n(r.afetados), n=_n(r.n_total);
       return Number.isFinite(a) && Number.isFinite(n) && n>0 && a>=0 && a<=n;
     });
@@ -4305,6 +4318,9 @@ function __agractaHandoff(payload){
       });
       cols.push({nome:'n_total', valores:lv.map(function(r){ return String(_n(r.n_total)); })});
     }
+    /* Local de cada parcela: o modelo misto separa local, bloco dentro do local
+       e tratamento × local (bioengine/mistos.py). */
+    if(conjunta) cols.push({nome:'local', valores:lv.map(function(r){ return r.local; })});
     var ref = lv[0] || {};
     /* Cada handoff é uma nova execução, inclusive quando reutiliza o iframe.
        Campo ausente também substitui o anterior: a custódia pertence ao estudo atual. */
@@ -4316,7 +4332,9 @@ function __agractaHandoff(payload){
         _set('audit-estudo', payload.titulo || ref.estudo);
         _set('audit-responsavel', payload.responsavel);
         _setSel('audit-origem-bruta','matriz');
-        _set('audit-registro-bruto', [payload.local, payload.quadra, payload.titulo].filter(Boolean).join(' · '));
+        _set('audit-registro-bruto', conjunta
+          ? ('Análise conjunta: '+(conjunta.estudos||[]).map(function(e){ return [e.codigo, e.local, e.data, e.momento].filter(Boolean).join(' · '); }).join('; '))
+          : [payload.local, payload.quadra, payload.titulo].filter(Boolean).join(' · '));
         _set('audit-coletor', payload.responsavel);
         _set('audit-data-coleta', '');
         _set('audit-local-equipamento', '');
@@ -4330,6 +4348,7 @@ function __agractaHandoff(payload){
         /* DIC declarado no estudo: sem termo de bloco no modelo. A repetição
            continua na tabela (identifica a parcela), mas não vira fator. */
         if(papeis && modo === 'analise' && payload.delineamento === 'dic') delete papeis.bloco;
+        if(papeis && conjunta) papeis.local = 'local';
         /* Quadrado latino e parcela subdividida: os papéis vêm das colunas que
            o Agracta manda (Coluna; FatorA/FatorB). */
         if(papeis && modo === 'analise' && (payload.delineamento === 'dql' || payload.delineamento === 'subdividida'))
@@ -4347,7 +4366,7 @@ function __agractaHandoff(payload){
         carregarColunas(cols, papeis, {origem:'agracta', estudo: ref.estudo||'', data: ref.data||'', variavel: resposta});
         /* O Agracta pode pedir o modelo: crescimento micelial numa série de
            concentrações vai para a curva de dose (CE50), não para a ANOVA. */
-        $('#opt-modelo').value=(payload.modelo==='curva' && papeis && papeis.dose) ? 'curva' : 'auto';
+        $('#opt-modelo').value=conjunta ? 'misto' : ((payload.modelo==='curva' && papeis && papeis.dose) ? 'curva' : 'auto');
         $('#opt-comparacao').value='todos';
         /* O Agracta usa Tukey, a menos que o pedido traga outro teste. */
         _setSel('opt-posteste', payload.posteste==='scott_knott'?'scott_knott':'tukey');

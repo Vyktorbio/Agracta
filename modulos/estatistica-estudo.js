@@ -1802,6 +1802,8 @@ function _relNaoNegativo(job){
 function _bioestatIntegratedHtml(qid,sid,study){
   var jobs=_bioestatJobs(qid,study);
   var abrir=study.desenho==='faixas'?'':'<button class="bio-configurar" onclick="openBioestat('+esc(JSON.stringify(qid))+','+esc(JSON.stringify(sid))+')">Configurar análise <span>Testemunha, modelos mistos e evolução no tempo</span></button>';
+  /* Mesmo protocolo em outros locais: modulos/analise-conjunta.js. */
+  try{ if(typeof conjuntaBotaoHtml==='function') abrir+=conjuntaBotaoHtml(qid,sid,study); }catch(e){}
   /* Nenhum job NÃO é o mesmo que nada a dizer. Antes o painel inteiro sumia da
      tela do estudo — e sumir é a única resposta que a pessoa não consegue
      interpretar. Se há avaliação lançada, ela merece saber o que falta. */
