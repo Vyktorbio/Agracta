@@ -68,6 +68,9 @@ function safetySnap(){
     itens:(typeof ITENS!=='undefined'?ITENS:{}),
     itensts:(typeof ITENS_TS!=='undefined'?ITENS_TS:{}),
     _deletedItens:(typeof _delItens!=='undefined'?_delItens:{}),
+    equipamentos:(typeof ensureEquip==='function'?ensureEquip():{}),
+    equipamentosts:(typeof EQUIP_TS!=='undefined'&&EQUIP_TS?EQUIP_TS:{}),
+    _deletedEquipamentos:(typeof _delEquip!=='undefined'?_delEquip:{}),
     randomizacoes:(typeof RZLIB!=='undefined'?RZLIB:[])
   }));
   (snap.notas_campo||[]).forEach(function(n){
@@ -104,6 +107,8 @@ function _markStateRestored(previous,snapshot){
   if(!Object.prototype.hasOwnProperty.call(snapshot,'_deletedLocais'))Object.keys(snapshot.locais||{}).forEach(function(id){delete _delLocais[id];});
   if(!Object.prototype.hasOwnProperty.call(snapshot,'_deletedNotas'))(snapshot.notas_campo||[]).forEach(function(n){delete _delNotas[n.id];});
   if(!Object.prototype.hasOwnProperty.call(snapshot,'_deletedItens'))Object.keys(snapshot.itens||{}).forEach(function(id){delete _delItens[id];});
+  if(typeof _delEquip!=='undefined'&&!Object.prototype.hasOwnProperty.call(snapshot,'_deletedEquipamentos'))Object.keys(snapshot.equipamentos||{}).forEach(function(id){delete _delEquip[id];});
+  try{ if(typeof saveEquip==='function') saveEquip(); }catch(e){}
   if(typeof saveDelTombs==='function')saveDelTombs();
   try{localStorage.setItem(DELN_KEY,JSON.stringify(_delNotas));if(typeof saveItens==='function')saveItens();}catch(e){}
   _cloudPending=null;
@@ -249,6 +254,12 @@ function safetyApply(snap){
       ITENS=snap.itens; ITENS_TS=(snap.itensts&&typeof snap.itensts==='object')?snap.itensts:{};
       _delItens=(snap._deletedItens&&typeof snap._deletedItens==='object')?snap._deletedItens:{};
       if(typeof saveItens==='function') saveItens();
+    }
+    /* Fichas de equipamento: cópia sem o campo (anterior a elas) não apaga as atuais. */
+    if(snap.equipamentos && typeof snap.equipamentos==='object' && typeof saveEquip==='function'){
+      EQUIP=snap.equipamentos; EQUIP_TS=(snap.equipamentosts&&typeof snap.equipamentosts==='object')?snap.equipamentosts:{};
+      _delEquip=(snap._deletedEquipamentos&&typeof snap._deletedEquipamentos==='object')?snap._deletedEquipamentos:{};
+      saveEquip();
     }
     if(Array.isArray(snap.randomizacoes)){ RZLIB=normalizeRZLib(snap.randomizacoes); saveRZLib(); }
     if(typeof ensureLocais==='function'){ ensureLocais(); if(typeof buildLocalChip==='function') buildLocalChip(); }
@@ -632,6 +643,9 @@ function exportData(){
       itens:(typeof ITENS!=='undefined'?ITENS:{}),
       itensts:(typeof ITENS_TS!=='undefined'?ITENS_TS:{}),
       _deletedItens:(typeof _delItens!=='undefined'?_delItens:{}),
+      equipamentos:(typeof ensureEquip==='function'?ensureEquip():{}),
+      equipamentosts:(typeof EQUIP_TS!=='undefined'&&EQUIP_TS?EQUIP_TS:{}),
+      _deletedEquipamentos:(typeof _delEquip!=='undefined'?_delEquip:{}),
       randomizacoes:(typeof RZLIB!=='undefined'?RZLIB:[])
     };
     var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -747,6 +761,12 @@ function importData(ev){
           ITENS_TS=(imported.itensts&&typeof imported.itensts==='object')?imported.itensts:{};
           _delItens=(imported._deletedItens&&typeof imported._deletedItens==='object')?imported._deletedItens:{};
           if(typeof saveItens==='function') saveItens();
+        }
+        if(imported.equipamentos && typeof imported.equipamentos==='object' && typeof saveEquip==='function'){
+          EQUIP=imported.equipamentos;
+          EQUIP_TS=(imported.equipamentosts&&typeof imported.equipamentosts==='object')?imported.equipamentosts:{};
+          _delEquip=(imported._deletedEquipamentos&&typeof imported._deletedEquipamentos==='object')?imported._deletedEquipamentos:{};
+          saveEquip();
         }
       }
       if(typeof ensureLocais==='function'){ ensureLocais(); if(typeof buildLocalChip==='function') buildLocalChip(); }

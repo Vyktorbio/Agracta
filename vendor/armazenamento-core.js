@@ -37,6 +37,7 @@
     {re:/^agracta-ndvi-(datas-v1|indice)$/, grupo:'cache', rotulo:'Datas de NDVI (refeitas quando precisar)', descartavel:true},
     {re:/^iracema-(qgeo|qgeots|georef|georefts|locais|qlocal|qnome|qnomets|qlocalts|locaists|randomizacoes|delq|dell|deln)(-v1)?$/, grupo:'dados', rotulo:'Mapa, locais e sorteios'},
     {re:/^agracta-itens/, grupo:'dados', rotulo:'Banco de itens'},
+    {re:/^agracta-equip/, grupo:'dados', rotulo:'Fichas de equipamento'},
     {re:/^agracta-solo-tabelas/, grupo:'outros', rotulo:'Tabelas de solo carregadas'},
     {re:/^agracta-calc-drone-/, grupo:'outros', rotulo:'Rascunhos da calculadora do drone'},
     /* Uso 6: estas chaves apareciam cruas na tela ("agracta-calc-barra-smx…",
