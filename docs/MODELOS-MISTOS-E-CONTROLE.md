@@ -83,8 +83,20 @@ ajuste, mas só como um número na tabela de variâncias. Agora ele ganha leitur
   melhor, e o otimizador recomeça do ajuste reduzido.
 
 Com poucos locais o teste tem pouco poder: "não detectada" não demonstra efeito
-igual em toda parte, e o aviso diz isso. A análise conjunta é de **um** arquivo
-com a coluna de local (a aba "Entre estudos" continua não combinando estudos).
+igual em toda parte, e o aviso diz isso.
+
+### Análise conjunta dos ensaios do mesmo protocolo (dezembro de 2026)
+
+Na ficha do estudo, **Análise conjunta** junta numa tabela só os ensaios com os
+mesmos tratamentos (número, produto e dose) em blocos ao acaso, em outras quadras
+ou locais (`vendor/conjunta-core.js`, `modulos/analise-conjunta.js`). Vai o valor
+de cada parcela, uma avaliação por local, alinhada pelo momento (DAA, HAT ou
+DAT), e a estatística abre no modelo misto de vários locais. O bloco vem
+numerado 1..r em todos os locais; o motor o aninha no local
+(`tests/motor_conjunta.py`). Contagem é recusada (o modelo é gaussiano). A aba
+"Entre estudos" do Conhecimento continua não combinando estudos diferentes: ela
+compara resumos de protocolos distintos, e juntar as médias ali seria somar
+ensaios que não são o mesmo.
 
 ## Modelos mistos gaussianos
 

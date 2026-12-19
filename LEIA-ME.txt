@@ -1,3 +1,20 @@
+AGRACTA — ANALISE CONJUNTA DOS ENSAIOS DO MESMO PROTOCOLO (547)     19/12/2026
+
+O QUE MUDOU
+- Ficha do estudo, cartao Analise estatistica: botao "Analise conjunta". So aparece quando existe outro ensaio da mesma cultura com os mesmos tratamentos (numero, produto e dose) em blocos ao acaso, em outra quadra ou outro local.
+- A janela mostra os ensaios que entram (os da mesma proposta comercial ja vem marcados; os outros compativeis ficam a vista para marcar) e os que nao entram, com o motivo (dose diferente no T2, produto diferente no T3, faixas...).
+- Escolhe a variavel comum e, em cada local, a avaliacao que entra. A sugerida e a do mesmo momento da avaliacao do ensaio aberto (DAA mais proximo, ou o HAT/DAT declarado igual); a data e o DAA de cada local ficam a vista.
+- Confere antes de mandar: recusa contagem (o modelo e gaussiano), um local so, tratamento com menos de dois blocos num local e texto no lugar de numero; avisa parcela sem nota, avaliacoes em epocas diferentes, testemunha diferente e quando sao so dois locais.
+- "Analisar na Estatistica" abre a estatistica completa ja no modelo misto de varios locais: local, bloco dentro do local e tratamento x local aleatorios. O resultado traz a media geral de cada tratamento, o teste da interacao tratamento x local, a faixa num local novo e as medias e diferencas contra a testemunha em cada local (o que ja existia no motor, bioengine/mistos.py).
+- Na estatistica, o seletor de estudo ganha "Analise conjunta — N locais"; o registro de custodia lista os ensaios, locais, datas e DAA.
+- So le. Nada e gravado nos estudos. Nao altera Firestore, regras nem dados gravados.
+- Arquivos novos: vendor/conjunta-core.js (a juncao e as conferencias) e modulos/analise-conjunta.js (a janela). modulos/estatistica-estudo.js ganha o botao (?v=3); estatistica/app.js (?v=bioensaio-auditoria-36).
+- Versao 5.4.7 (547).
+
+VERIFICADO
+- tests/test_analise_conjunta.js (66 verificacoes): compatibilidade (dose com virgula ou ponto, produto e dose diferentes, faixas, um bloco so), candidatos da mesma cultura e da mesma proposta, avaliacao do mesmo momento (DAA e HAT), tabela com 48 parcelas de 3 locais, recusas e avisos, nomes dos locais repetidos, a janela no Agracta e o pedido que ela manda, e a estatistica recebendo o pedido (seletor, coluna local, papeis, modelo misto, conferencia sem bloqueio, "Usar na analise" de novo e o pedido de um estudo so como antes).
+- tests/motor_conjunta.py: a tabela da analise conjunta no motor de verdade. O bloco numerado 1..4 em cada local da o mesmo resultado que blocos com nome unico (o motor aninha o bloco no local); interacao e medias de cada local com os nomes dos locais; contagem recusada.
+
 AGRACTA — FICHAS DE EQUIPAMENTO COM CALIBRACAO E MANUTENCAO (546)     19/12/2026
 
 O QUE MUDOU
