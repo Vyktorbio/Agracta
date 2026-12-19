@@ -173,6 +173,16 @@ assert.deepEqual(JSON.parse(JSON.stringify(flat.config.main.deletedEquipamentos)
 const volta2=ctx.AgractaFirebase.buildState(flat,{rev:2});
 assert.equal(volta2.equipamentos.E1.eventos.length,j.eventos.length,'fichas voltam da nuvem com os registros');
 assert.equal(volta2.equipamentosts.E1,3002); assert.equal(volta2._deletedEquipamentos.E2,60);
+/* Sem lápide, a configuração fica igual à das versões anteriores (sem o
+   campo): um `{}` novo fazia versões diferentes regravarem o mesmo documento. */
+const semLapide=Object.assign({},m,{_deletedEquipamentos:{}});
+const flatSem=ctx.AgractaFirebase.splitState(semLapide);
+assert.ok(!('deletedEquipamentos' in flatSem.config.main),'lápide vazia não entra na configuração');
+const flatAusente=ctx.AgractaFirebase.splitState(Object.assign({},m,{_deletedEquipamentos:undefined}));
+assert.ok(!('deletedEquipamentos' in flatAusente.config.main),'sem lápides: configuração como a das versões antigas');
+const voltaSem=ctx.AgractaFirebase.buildState(flatSem,{rev:3});
+assert.deepEqual(JSON.parse(JSON.stringify(voltaSem._deletedEquipamentos)),{},'ausência volta como nenhuma lápide');
+assert.equal(JSON.stringify(ctx.AgractaFirebase.splitState(voltaSem).config.main),JSON.stringify(flatSem.config.main),'ida e volta estável');
 const fsync=fs.readFileSync(path.join(raiz,'firebase-sync.js'),'utf8');
 assert.ok(fsync.indexOf("localStorage.setItem('agracta-equip-v1'")>=0,'checkpoint offline devolve as fichas');
 

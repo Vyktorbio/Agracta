@@ -1,3 +1,17 @@
+AGRACTA — FREIO DA REGRAVACAO DA CONFIGURACAO (551)     19/12/2026
+
+O QUE MUDOU
+- Com a 5.4.6 no ar, a configuracao foi regravada na nuvem dezenas de vezes por minuto sem ninguem editar (Historico da nuvem cheio de "1 configuracao"), gastando a cota diaria de gravacoes.
+- As lapides das fichas de equipamento so entram na configuracao quando existem. Sem lapide, a configuracao fica igual a das versoes anteriores (antes ia um campo vazio novo que versoes diferentes nao concordavam).
+- Freio: depois de gravar, se a mescla continua saindo diferente do que subiu por mais de 4 voltas seguidas sem edicao, o aparelho para, avisa no selo ("estava regravando a configuracao sem parar · parei") e registra em Menu > Preferencias > Versao e diagnostico qual documento e campo nao convergem. Uma edicao de verdade sobe normalmente e libera de novo.
+- Segundo freio, para quando o pedido de gravacao vem de fora: se 8 gravacoes em 1 minuto mexem SO na configuracao e sempre nos mesmos campos, a configuracao fica como esta na nuvem por 5 minutos (o resto continua subindo), o selo avisa e Versao e diagnostico mostra os campos.
+- Nao muda regras do Firestore nem dados gravados.
+- Versao 5.4.8 (551).
+
+VERIFICADO
+- tests/test_sync_regravacao.js: mescla que nunca converge para em ate 6 gravacoes, avisa no selo, registra o documento e o campo, a conferencia de pendentes nao religa o laco, e uma edicao de verdade depois sobe e converge. Laco por fora so na configuracao para em 8, registra o campo, e uma avaliacao continua subindo durante a pausa.
+- tests/test_equipamentos.js: configuracao sem o campo quando nao ha lapide, ida e volta estavel.
+
 AGRACTA — TRIAGEM FORENSE REVISADA (550)     19/12/2026
 
 O QUE MUDOU
