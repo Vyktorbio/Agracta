@@ -1,6 +1,6 @@
 /* Service worker - cache local do app.
    App shell, ícones, fontes, bioengine e Pyodide ficam em cache para uso offline. */
-const CACHE = "bioensaio-v81-agracta";
+const CACHE = "bioensaio-v82-agracta";
 const PYO_CACHE = "agracta-pyodide-v1";
 const SHELL = [
   "../interface-neutra.css?v=8",
@@ -10,7 +10,7 @@ const SHELL = [
      defasada aqui pré-carrega um arquivo que ninguém mais pede, e deixa sem
      pré-carga justamente o que o HTML vai buscar — a casa parece offline e
      não está. O portão passa a conferir este pareamento (conferir.sh). */
-  "./", "./index.html", "./styles.css?v=bioensaio-auditoria-31", "./app.js?v=bioensaio-auditoria-37", "./exemplos.js?v=bioensaio-auditoria-25", "./motor-worker.js?v=bioensaio-auditoria-26",
+  "./", "./index.html", "./styles.css?v=bioensaio-auditoria-31", "./app.js?v=bioensaio-auditoria-38", "./exemplos.js?v=bioensaio-auditoria-25", "./motor-worker.js?v=bioensaio-auditoria-26",
   "./manifest.webmanifest", "./manifest.webmanifest?v=bioensaio-auditoria-25",
   "./lib/xlsx.full.min.js",
   "./pyodide/pyodide.js",

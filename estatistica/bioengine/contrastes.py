@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import patsy
 from scipy import stats, optimize
-from .posthoc import _ajuste_p, especificacao
+from .posthoc import _ajuste_p, especificacao, grade_media
 from . import efeito
 
 
@@ -46,10 +46,7 @@ def _vetores_modelo(a):
     beta, cov = np.asarray(modelo.params), np.asarray(modelo.cov_params())
     # Média sobre todos os níveis de cada controle local (bloco; linha e coluna
     # no quadrado latino), como em posthoc.comparar_modelo.
-    grade = [{}]
-    for c in ('bloco', 'linha', 'coluna'):
-        if c in df:
-            grade = [{**g, c: v} for g in grade for v in sorted(df[c].unique())]
+    grade = grade_media(df)
     vetores = {}
     for _, cel in df[fatores].drop_duplicates().sort_values(fatores).iterrows():
         nome = ' × '.join(str(cel[f]) for f in fatores)

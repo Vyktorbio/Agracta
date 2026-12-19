@@ -27,7 +27,7 @@ def _pl(n, um, varios):
     return um if n == 1 else varios
 
 
-def _df(resp, fatores, bloco=None, linha=None, coluna=None):
+def _df(resp, fatores, bloco=None, linha=None, coluna=None, covariavel=None):
     dados = {"y": np.asarray(resp, float)}
     if np.any(np.isinf(dados['y'])):
         raise ValueError('A resposta contém valor infinito. Confira a entrada.')
@@ -50,7 +50,29 @@ def _df(resp, fatores, bloco=None, linha=None, coluna=None):
         dados["linha"] = [str(v) for v in linha]
     if coluna is not None:
         dados["coluna"] = [str(v) for v in coluna]
+    # Covariável (ANCOVA): número medido em cada parcela que explica parte da
+    # variação da resposta e não é efeito do tratamento (nota prévia, estande).
+    # Entra como termo numérico, com uma inclinação comum a todos os tratamentos.
+    if covariavel is not None:
+        if len(covariavel) != len(resp):
+            raise ValueError('Resposta e covariável precisam ter o mesmo número de linhas.')
+        dados["covariavel"] = _numeros(covariavel)
     return pd.DataFrame(dados), nomes_fatores
+
+
+def _numeros(valores):
+    out = []
+    for v in valores:
+        if v is None or (isinstance(v, float) and np.isnan(v)):
+            out.append(np.nan); continue
+        t = str(v).strip().replace(',', '.')
+        if t.lower() in ('', 'na', 'nan', 'null', 'none'):
+            out.append(np.nan); continue
+        try:
+            out.append(float(t))
+        except ValueError:
+            raise ValueError(f'A covariável tem valor que não é número: "{v}". Corrija a coluna.')
+    return np.asarray(out, float)
 
 
 def _controles(df):
@@ -58,7 +80,7 @@ def _controles(df):
     return [c for c in ("bloco", "linha", "coluna") if c in df.columns]
 
 
-def _formula(nomes_fatores, bloco, com_interacao, controles=None):
+def _formula(nomes_fatores, bloco, com_interacao, controles=None, covariavel=False):
     termos = nomes_fatores[:]
     if com_interacao and len(nomes_fatores) >= 2:
         termos = ["*".join(nomes_fatores)] if len(nomes_fatores) == 2 else nomes_fatores
@@ -70,6 +92,8 @@ def _formula(nomes_fatores, bloco, com_interacao, controles=None):
         controles = ["bloco"] if bloco else []
     for c in controles:
         rhs += f" + C({c})"
+    if covariavel:
+        rhs += " + covariavel"
     return f"y ~ {rhs}"
 
 
@@ -100,9 +124,10 @@ def _conferir_quadrado(df, nomes_fatores):
     return None
 
 
-def _ajustar(df, nomes_fatores, tem_bloco, com_interacao=True):
+def _ajustar(df, nomes_fatores, tem_bloco, com_interacao=True, usar_covariavel=True):
     formula = _formula(nomes_fatores, "bloco" if tem_bloco else None, com_interacao,
-                       controles=_controles(df))
+                       controles=_controles(df),
+                       covariavel=usar_covariavel and "covariavel" in df.columns)
     modelo = smf.ols(formula, data=df).fit()
     if modelo.df_resid < 1 or np.linalg.matrix_rank(modelo.model.exog) < modelo.model.exog.shape[1]:
         raise ValueError('Delineamento sem erro residual ou com efeitos confundidos. Confira repetições, blocos e combinações de fatores.')
@@ -111,18 +136,29 @@ def _ajustar(df, nomes_fatores, tem_bloco, com_interacao=True):
 
 
 def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
-          tipo_resposta="continua", escala_proporcao=None, linha=None, coluna=None):
+          tipo_resposta="continua", escala_proporcao=None, linha=None, coluna=None,
+          covariavel=None, nome_covariavel=None):
     if (linha is None) != (coluna is None):
         return {'ok': False, 'erro': 'Quadrado latino precisa das duas identificações: linha e coluna.'}
     quadrado = linha is not None
     if quadrado and bloco is not None:
         return {'ok': False, 'erro': 'No quadrado latino, linha e coluna já fazem o papel do bloco. Informe só linha e coluna.'}
+    if quadrado and covariavel is not None:
+        return {'ok': False, 'erro': 'A covariável ainda não entra no quadrado latino. Analise sem ela, ou em DBC/DIC.'}
     try:
-        df, nomes_fatores = _df(resp, fatores, bloco, linha, coluna)
+        df, nomes_fatores = _df(resp, fatores, bloco, linha, coluna, covariavel)
     except ValueError as e:
         return {'ok': False, 'erro': str(e)}
     df = df.dropna(subset=["y"])
     tem_bloco = bloco is not None
+    tem_cov = "covariavel" in df.columns
+    if tem_cov:
+        faltam = int(df["covariavel"].isna().sum())
+        if faltam:
+            return {'ok': False, 'erro': (f'{faltam} {_pl(faltam, "parcela tem", "parcelas têm")} resposta sem o valor da covariável. '
+                                          'Complete a covariável ou tire a covariável da análise; nenhuma parcela foi excluída.')}
+        if float(df["covariavel"].std(ddof=0)) <= 1e-12 * max(1.0, abs(float(df["covariavel"].mean()))):
+            return {'ok': False, 'erro': 'A covariável tem o mesmo valor em todas as parcelas: ela não explica nada. Tire-a da análise.'}
     if quadrado:
         erro_q = _conferir_quadrado(df, nomes_fatores)
         if erro_q:
@@ -142,6 +178,8 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
         n_par += max(int(df[nome].nunique()) - 1, 0)
     for c in _controles(df):
         n_par += max(int(df[c].nunique()) - 1, 0)
+    if tem_cov:
+        n_par += 1
     if n_obs - n_par < 1:
         combin = df.groupby(nomes_fatores).size() if nomes_fatores else None
         max_rep = int(combin.max()) if combin is not None and len(combin) else 0
@@ -224,9 +262,11 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
         linha = aov.loc[termo]
         F = float(linha.get("F", np.nan)) if not pd.isna(linha.get("F", np.nan)) else None
         gl = float(linha.get("df", np.nan))
-        efeito_termo = termo != "Residual" and not any(c in termo for c in ("bloco", "linha", "coluna"))
+        efeito_termo = (termo != "Residual" and termo != "covariavel"
+                        and not any(c in termo for c in ("bloco", "linha", "coluna")))
         tabela.append({
-            "fonte": termo.replace("C(", "").replace(")", ""),
+            "fonte": (("Covariável (" + str(nome_covariavel) + ")" if nome_covariavel else "Covariável")
+                      if termo == "covariavel" else termo.replace("C(", "").replace(")", "")),
             "gl": gl,
             "sq": float(linha.get("sum_sq", np.nan)),
             "qm": float(linha.get("sum_sq", np.nan) / linha.get("df", np.nan))
@@ -252,20 +292,25 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
 
     # alternativa não-paramétrica (Kruskal) quando pressupostos seguem violados
     kruskal = None
-    if not pressupostos_ok and len(nomes_fatores) == 1 and not tem_bloco and not quadrado:
+    if not pressupostos_ok and len(nomes_fatores) == 1 and not tem_bloco and not quadrado and not tem_cov:
         try:
             H, pk = stats.kruskal(*grupos)
             kruskal = {"H": float(H), "p": float(pk), "significativo": bool(pk < alfa)}
         except Exception:
             pass
 
+    info_cov = _resumo_covariavel(df, nomes_fatores, tem_bloco, modelo, alfa, usada,
+                                  media_geral, nome_covariavel) if tem_cov else None
+
     resp_modelo = np.full(len(resp), np.nan, dtype=float)
     resp_modelo[df.index.to_numpy(dtype=int)] = df["y"].to_numpy(dtype=float)
 
     return {
         "tipo_analise": ("ANOVA em quadrado latino" if quadrado else
-                         "ANOVA" + (" fatorial" if len(nomes_fatores) > 1 else " (uma via)")
+                         ("ANCOVA" if tem_cov else "ANOVA")
+                         + (" fatorial" if len(nomes_fatores) > 1 else " (uma via)")
                          + (" em blocos" if tem_bloco else "")),
+        "covariavel": info_cov,
         "delineamento": "dql" if quadrado else ("dbc" if tem_bloco else "dic"),
         "formula": formula,
         "transformacao": transformacao,
@@ -286,3 +331,86 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
         "_inversa": inversa,
         "_resp_modelo": resp_modelo,
     }
+
+
+def _resumo_covariavel(df, nomes_fatores, tem_bloco, modelo, alfa, escala, media_geral, nome):
+    """O que a pessoa precisa saber para confiar no ajuste pela covariável.
+
+    1. Inclinação (b): quanto a resposta muda por unidade da covariável, com o p.
+    2. CV sem e com a covariável: é o ganho que motivou usá-la.
+    3. Inclinação comum: a ANCOVA usa UMA reta para todos os tratamentos. Se a
+       interação tratamento × covariável é significativa, as retas não são
+       paralelas e a média ajustada depende de onde se ajusta.
+    4. Covariável afetada pelo tratamento: se a covariável difere entre os
+       tratamentos (estande que o produto reduziu, nota tomada depois da
+       aplicação), o ajuste tira do tratamento parte do próprio efeito dele.
+    """
+    avisos = []
+    nome_txt = str(nome) if nome else 'a covariável'
+    b = float(modelo.params.get("covariavel", np.nan))
+    ep = float(modelo.bse.get("covariavel", np.nan))
+    p_b = float(modelo.pvalues.get("covariavel", np.nan))
+    x = df["covariavel"].astype(float)
+    info = {
+        "nome": str(nome) if nome else None,
+        "media": float(x.mean()),
+        "inclinacao": b, "ep_inclinacao": ep, "p_inclinacao": p_b,
+        "significativa": bool(np.isfinite(p_b) and p_b < alfa),
+        "escala": escala,
+    }
+    # CV e QME sem a covariável, no mesmo modelo e na mesma escala.
+    try:
+        sem = smf.ols(_formula(nomes_fatores, "bloco" if tem_bloco else None, True,
+                               controles=_controles(df), covariavel=False), data=df).fit()
+        info["qme_sem"] = float(sem.mse_resid)
+        info["qme_com"] = float(modelo.mse_resid)
+        info["gl_erro_sem"] = int(sem.df_resid)
+        info["gl_erro_com"] = int(modelo.df_resid)
+        # Eficiência relativa: quantas repetições "a mais" o ajuste valeu.
+        info["eficiencia_relativa"] = (float(sem.mse_resid) / float(modelo.mse_resid)
+                                       if modelo.mse_resid > 0 else None)
+        if escala == "original" and media_geral > 0:
+            info["cv_sem"] = 100.0 * float(np.sqrt(sem.mse_resid)) / media_geral
+            info["cv_com"] = 100.0 * float(np.sqrt(modelo.mse_resid)) / media_geral
+    except Exception:
+        pass
+    if not info["significativa"]:
+        avisos.append(f"{nome_txt[:1].upper() + nome_txt[1:]} não explicou variação significativa da resposta "
+                      f"(p = {p_b:.3g}). O ajuste quase não muda o resultado e custa um grau de liberdade do erro; "
+                      "a ANOVA sem covariável é a mais simples de defender.")
+    # Inclinação comum (paralelismo das retas)
+    try:
+        trat = " + ".join(f"C({f})" for f in nomes_fatores)
+        inter = ":".join(f"C({f})" for f in nomes_fatores)
+        ctrl = "".join(f" + C({c})" for c in _controles(df))
+        cheio = smf.ols(f"y ~ {trat}{ctrl} + covariavel + {inter}:covariavel", data=df).fit()
+        if cheio.df_resid >= 1:
+            F, p_int, gl_int = cheio.compare_f_test(modelo)
+            info["paralelismo"] = {"F": float(F), "p": float(p_int), "gl": float(gl_int)}
+            if p_int < alfa:
+                avisos.append("A relação entre a resposta e a covariável muda de um tratamento para outro "
+                              f"(interação tratamento × covariável, p = {p_int:.3g}). A ANCOVA supõe a mesma "
+                              "inclinação em todos; com inclinações diferentes as médias ajustadas dependem do "
+                              "ponto de ajuste. Confira os dados antes de usar o ajuste.")
+    except Exception:
+        pass
+    # Covariável afetada pelo tratamento
+    try:
+        dfx = df.assign(y=df["covariavel"])
+        fx = smf.ols(_formula(nomes_fatores, "bloco" if tem_bloco else None, True,
+                              controles=_controles(df), covariavel=False), data=dfx).fit()
+        tab = sm.stats.anova_lm(fx, typ=2)
+        ps = [float(tab.loc[t, "PR(>F)"]) for t in tab.index
+              if t.startswith("C(F") and np.isfinite(tab.loc[t, "PR(>F)"])]
+        if ps:
+            p_t = min(ps)
+            info["p_tratamento_na_covariavel"] = p_t
+            if p_t < alfa:
+                avisos.append(f"{nome_txt[:1].upper() + nome_txt[1:]} difere entre os tratamentos (p = {p_t:.3g}). "
+                              "Se ela foi medida depois da aplicação, ou o produto pode alterá-la (estande, "
+                              "fitotoxicidade), o ajuste tira do tratamento parte do próprio efeito dele. "
+                              "Use covariável medida antes da aplicação, como a nota prévia.")
+    except Exception:
+        pass
+    info["avisos"] = avisos
+    return info

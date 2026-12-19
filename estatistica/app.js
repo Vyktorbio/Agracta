@@ -890,7 +890,10 @@ function linhasMatrizDeAoa(aoa){
          nível da parcela principal e FatorB o da subparcela. */
       coluna:textoLimpo(valorLinha(obj,["Coluna"])),
       fator_a:textoLimpo(valorLinha(obj,["FatorA","Fator_A","Fator A"])),
-      fator_b:textoLimpo(valorLinha(obj,["FatorB","Fator_B","Fator B"]))
+      fator_b:textoLimpo(valorLinha(obj,["FatorB","Fator_B","Fator B"])),
+      /* Covariável da parcela (ANCOVA), quando o estudo declara uma: a leitura
+         prévia da mesma variável ou a primeira leitura de outra (estande). */
+      covariavel:textoLimpo(valorLinha(obj,["Covariavel","Covariável"]))
     });
   });
   return linhas;
@@ -1026,6 +1029,9 @@ function colunasBioensaioDeMatriz(linhas, resposta, incluirProduto, repetidas){
   if(temCampo("tempo")) coluna("tempo","tempo");
   if(temCampo("n_total")) coluna("tempo_n_total","n_total");
   if(temCampo("n_vivos")) coluna("tempo_n_vivos","n_vivos");
+  /* Entra quando ALGUMA parcela tem o valor: com parcela sem covariável o
+     motor recusa dizendo qual falta, em vez de analisar sem ela calado. */
+  if(temCampo("covariavel")) coluna("covariavel","covariavel");
   /* Quadrado latino: a repetição é a linha. Sem coluna "bloco", para que
      ninguém (nem o adivinhador de papéis) ponha um bloco no modelo junto. */
   if(linhas.length && linhas.every(r=>String(r.coluna||"").trim()!=="")){
@@ -1210,6 +1216,10 @@ function adivinharPapeis(){
     else if(n==="linha" && COLUNAS.some(c=>c.nome.toLowerCase()==="coluna")) papel="linha";
     else if(n==="coluna" && COLUNAS.some(c=>c.nome.toLowerCase()==="linha")) papel="coluna";
     else if(n==="fator_parcela") papel="fator_parcela";
+    /* Covariável só pelo nome explícito: estande e nota prévia também são
+       analisados como resposta, e trocar o papel deles sem a pessoa pedir
+       mudaria o resultado em silêncio. */
+    else if(/^covari[aá]vel|^covariate/.test(n)) papel="covariavel";
     else if(n==="fator_subparcela") papel="fator";
     else if(/^trat/.test(n) && COLUNAS.some(c=>c.nome.toLowerCase()==="fator_parcela")) papel="ignorar";
     else if(/bloco|block|repet|^rep$|^rep\d/.test(n)) papel="bloco";
@@ -1281,7 +1291,7 @@ function papeisDeExemplo(p){
   if(p.n_total) map[p.n_total]="n_total";
   if(p.dose) map[p.dose]="dose";
   if(p.bloco) map[p.bloco]="bloco";
-  ['local','unidade','tempo','linha','coluna','fator_parcela','rotulo'].forEach(k=>{if(p[k])map[p[k]]=k;});
+  ['local','unidade','tempo','linha','coluna','fator_parcela','rotulo','covariavel'].forEach(k=>{if(p[k])map[p[k]]=k;});
   (p.fatores||[]).forEach(f=>map[f]="fator");
   return map;
 }
@@ -1323,7 +1333,7 @@ function renderPreview(){
   wrap.appendChild(cap);
   const rol=el("div","tab-rolavel"); rol.appendChild(tab); wrap.appendChild(rol);
 }
-const PAPEL_OPCOES = [["resposta","Resposta"],["dose","Dose/concentração"],["fator","Fator/tratamento"],["fator_parcela","Fator da parcela principal (subdividida)"],["bloco","Bloco/repetição"],["linha","Linha (quadrado latino)"],["coluna","Coluna (quadrado latino)"],["rotulo","Nome do tratamento (só rotula a subdividida)"],["local","Local / ambiente"],["unidade","Parcela / unidade independente"],["tempo","Data / tempo (repetidas)"],["n_total","n total (x de n)"],["ignorar","Ignorar"]];
+const PAPEL_OPCOES = [["resposta","Resposta"],["dose","Dose/concentração"],["fator","Fator/tratamento"],["fator_parcela","Fator da parcela principal (subdividida)"],["bloco","Bloco/repetição"],["linha","Linha (quadrado latino)"],["coluna","Coluna (quadrado latino)"],["rotulo","Nome do tratamento (só rotula a subdividida)"],["covariavel","Covariável (ANCOVA: nota prévia, estande)"],["local","Local / ambiente"],["unidade","Parcela / unidade independente"],["tempo","Data / tempo (repetidas)"],["n_total","n total (x de n)"],["ignorar","Ignorar"]];
 const PAPEL_OPCOES_TEMPO = [["tratamento","Tratamento"],["tempo","Tempo (dia/hora)"],["n_total","N total (inicial)"],["n_vivos","N vivos"],["repeticao","Repetição"],["item_teste","Item/produto"],["ignorar","Ignorar"]];
 const PAPEL_OPCOES_VALIDACAO = [
   ["resposta","Resposta/resultado"],
@@ -1482,7 +1492,7 @@ function lerPapeis(){
     if(p==="resposta") r.resposta=col;
     else if(p==="dose") r.dose=col;
     else if(p==="bloco") r.bloco=col;
-    else if(['local','unidade','tempo','linha','coluna','fator_parcela','rotulo'].includes(p)) r[p]=col;
+    else if(['local','unidade','tempo','linha','coluna','fator_parcela','rotulo','covariavel'].includes(p)) r[p]=col;
     else if(p==="n_total") r.n_total=col;
     else if(p==="fator") r.fatores.push(col);
   });
@@ -1690,8 +1700,12 @@ function rotaGeral(papeis, tipo){
   if(tipo==="contagem" && fatores){
     return {titulo:"GLM de contagem", descricao:"Usar Poisson e trocar para binomial negativa se houver sobredispersão.", chips:["Poisson","sobredispersão"]};
   }
+  const _pt=$('#opt-posteste')?.value, _ptNome=_pt==='scott_knott'?"Scott-Knott":(_pt==='snk'?"SNK":"Tukey");
+  if(papeis.covariavel && ["continua","proporcao","contagem"].includes(tipo) && fatores){
+    return {titulo:"ANCOVA + pós-teste", descricao:`ANOVA com ${papeis.covariavel} como covariável: uma inclinação comum, médias ajustadas para o valor médio dela e comparação das médias ajustadas.`, chips:["ANCOVA","médias ajustadas",_ptNome]};
+  }
   if(["continua","proporcao"].includes(tipo) && fatores){
-    return {titulo:"ANOVA + pós-teste", descricao:"Checar pressupostos, transformar se necessário e comparar médias.", chips:["ANOVA",$('#opt-posteste')?.value==='scott_knott'?"Scott-Knott":"Tukey"]};
+    return {titulo:"ANOVA + pós-teste", descricao:"Checar pressupostos, transformar se necessário e comparar médias.", chips:["ANOVA",_ptNome]};
   }
   return {titulo:"Descritiva", descricao:"Sem fator/tratamento suficiente; apresentar estatística descritiva e normalidade.", chips:["resumo"]};
 }
@@ -1714,7 +1728,7 @@ function avaliarPipelineGeral(){
   const nLin=COLUNAS[0]?.valores.length || 0;
   pushCheck(checks,"ok","Dados carregados",`${nLin} ${pl(nLin,'linha','linhas')} e ${COLUNAS.length} ${pl(COLUNAS.length,'coluna','colunas')}.`);
 
-  ["resposta","dose","bloco","n_total","local","unidade","tempo","linha","coluna","fator_parcela"].forEach(p=>{
+  ["resposta","dose","bloco","n_total","local","unidade","tempo","linha","coluna","fator_parcela","covariavel"].forEach(p=>{
     if((sel.porPapel[p]||[]).length>1) pushCheck(checks,"critico","Papéis conflitantes",`Mais de uma coluna marcada como ${p}: ${sel.porPapel[p].join(", ")}.`, true);
   });
   if(!papeis.resposta) pushCheck(checks,"critico","Resposta ausente","Marque uma coluna como Resposta.", true);
@@ -1746,6 +1760,19 @@ function avaliarPipelineGeral(){
     else if(!papeis.bloco) pushCheck(checks,'critico','Bloco ausente','A parcela subdividida aqui é em blocos: marque a coluna do bloco.',true);
     else if(papeis.fatores.length!==1) pushCheck(checks,'critico','Fator da subparcela','Marque exatamente um fator para a subparcela, além do fator da parcela principal.',true);
     else pushCheck(checks,'ok','Parcela subdividida',`${papeis.fator_parcela} na parcela principal (erro a) e ${papeis.fatores[0]} na subparcela (erro b).`);
+  }
+  if(papeis.covariavel){
+    const cx=valoresColuna(papeis.covariavel), ry=papeis.resposta?valoresColuna(papeis.resposta):[];
+    const semCov=cx.filter((v,i)=>textoValor(ry[i])!==""&&textoValor(v)==="").length;
+    const nx=numsColuna(papeis.covariavel).filter(v=>Number.isFinite(v));
+    const txc=taxaNumerica(cx);
+    if(papeis.covariavel===papeis.resposta) pushCheck(checks,'critico','Covariável','A covariável não pode ser a própria resposta.',true);
+    else if(txc.total&&txc.ok<txc.total) pushCheck(checks,'critico','Covariável não-numérica',`Apenas ${txc.ok}/${txc.total} valores de ${papeis.covariavel} são números.`,true);
+    else if(semCov) pushCheck(checks,'critico','Covariável incompleta',`${semCov} ${pl(semCov,'parcela tem','parcelas têm')} resposta sem valor de ${papeis.covariavel}.`,true);
+    else if(nx.length&&Math.max(...nx)===Math.min(...nx)) pushCheck(checks,'critico','Covariável constante',`${papeis.covariavel} tem o mesmo valor em todas as parcelas: não explica nada.`,true);
+    else if(modelo!=='auto'||(papeis.linha&&papeis.coluna)||papeis.fator_parcela||papeis.dose&&['binario','binomial'].includes(tipo)||['binario','binomial'].includes(tipo))
+      pushCheck(checks,'critico','Covariável fora da ANOVA','A covariável entra na ANOVA de uma avaliação, com resposta contínua ou em %, em DIC ou DBC.',true);
+    else pushCheck(checks,'ok','Covariável',`${papeis.covariavel} entra no modelo (ANCOVA). Use uma medida tomada antes da aplicação, ou que o produto não altera.`);
   }
   if(modelo==='auto'&&(papeis.unidade||papeis.tempo||papeis.local))pushCheck(checks,'critico','Preserve o delineamento','Selecione modelo misto ou medidas repetidas para usar unidade, tempo ou local.',true);
 
@@ -2817,6 +2844,7 @@ async function executarAnalise(){
   opcoes.comparacao=$('#opt-comparacao').value;
   /* Tukey é o padrão (é o que o MAPA pede); Scott-Knott só quando escolhido. */
   opcoes.posteste=$('#opt-posteste')?.value||'tukey';
+  if(papeis.covariavel==='covariavel' && window.__agractaCovNome) opcoes.nome_covariavel=window.__agractaCovNome;
   const pedeReferencia=['controle','equivalencia','nao_inferioridade'].includes(opcoes.comparacao);
   if(pedeReferencia)opcoes.controle=$('#opt-testemunha').value;
   /* Em "todos entre si", a testemunha marcada não muda o teste: só acrescenta,
@@ -3132,12 +3160,28 @@ function renderAnova(out, rel){
     if(a.cv_a_percent!=null) h+=`<p class="dica">CV(a): <b>${fmt(a.cv_a_percent,1)}%</b> · CV(b): <b>${fmt(a.cv_b_percent,1)}%</b> · ${fmt(a.n_observacoes,0)} subparcelas.</p>`;
   } else if(a.cv_percent!=null) h+=`<p class="dica">CV do ensaio: <b>${fmt(a.cv_percent,1)}%</b> (${classeCV(a.cv_percent)} — Pimentel-Gomes, 2009) · ${fmt(a.n_observacoes,0)} parcelas.</p>`;
   if(a.delineamento==='dql') h+=`<p class="dica">Quadrado latino: linha e coluna são controles locais e ficam fora do ω².</p>`;
+  if(a.covariavel) h+=htmlCovariavel(a.covariavel);
   if(a.kruskal) h+=`<p class="dica">Kruskal-Wallis (não-paramétrico): H=${fmt(a.kruskal.H,2)}, p=${fmt(a.kruskal.p,4)}.</p>`;
   out.appendChild(secao("Tabela da ANOVA", h));
 
   const cm = rel.comparacao_medias || {};
   if(cm.subdividida){ renderSubdividida(out, cm.subdividida, a); return; }
   renderComparacoes(out, cm, rel.descritiva);
+}
+
+/* ---- ANCOVA: o que a covariável fez, para a pessoa decidir se o ajuste
+   vale. A inclinação com o p, o CV antes e depois (o motivo de usar a
+   covariável) e a eficiência relativa: quantas vezes o erro diminuiu. */
+function htmlCovariavel(c){
+  const nome=esc(c.nome||'covariável'), pTxt=v=>v!=null&&v<1e-4?'p < 0,0001':'p = '+fmtP(v);
+  let h=`<p class="dica"><b>Covariável ${nome}</b>: inclinação ${fmt(c.inclinacao,4)} ± ${fmt(c.ep_inclinacao,4)} por unidade (${pTxt(c.p_inclinacao)}), ajuste no valor médio ${fmt(c.media,3)}.`;
+  if(c.cv_sem!=null&&c.cv_com!=null) h+=` CV sem a covariável <b>${fmt(c.cv_sem,1)}%</b>, com ela <b>${fmt(c.cv_com,1)}%</b>.`;
+  else if(c.qme_sem!=null) h+=` QME sem a covariável ${fmt(c.qme_sem,4)}, com ela ${fmt(c.qme_com,4)}.`;
+  if(c.eficiencia_relativa!=null) h+=` Eficiência relativa ${fmt(c.eficiencia_relativa,2)}.`;
+  h+='</p>';
+  if(c.paralelismo) h+=`<p class="dica">Inclinação comum aos tratamentos: ${c.paralelismo.p<0.05?chip('não confirmada','chip-alerta'):chip('confirmada','chip-ok')} (interação tratamento × covariável, ${pTxt(c.paralelismo.p)}).</p>`;
+  if(c.p_tratamento_na_covariavel!=null&&c.p_tratamento_na_covariavel<0.05) h+=`<p class="dica">${chip('covariável difere entre tratamentos','chip-alerta')} ${pTxt(c.p_tratamento_na_covariavel)}: veja os avisos.</p>`;
+  return h;
 }
 
 /* ---- Parcelas subdivididas: com interação, quadro de dupla entrada com
@@ -3259,8 +3303,8 @@ function renderComparacoes(out, cm, descritiva){
   /* Scott-Knott só aparece quando foi escolhido, e aí vem na frente; o Tukey
      fica logo abaixo como referência. Resultado antigo, que trazia os dois sem
      escolha, continua com o Tukey na frente. */
-  const ordemMetodos=["equivalencia","controle","misto","ajustadas","tukey","scott_knott","dunn"];
-  if(cm.scott_knott?.escolhido){ ordemMetodos.splice(ordemMetodos.indexOf("scott_knott"),1); ordemMetodos.splice(ordemMetodos.indexOf("ajustadas"),0,"scott_knott"); }
+  const ordemMetodos=["equivalencia","controle","misto","ajustadas","tukey","scott_knott","snk","dunn"];
+  ["scott_knott","snk"].forEach(k=>{ if(cm[k]?.escolhido){ ordemMetodos.splice(ordemMetodos.indexOf(k),1); ordemMetodos.splice(ordemMetodos.indexOf("ajustadas"),0,k); } });
   ordemMetodos.forEach(metodo=>{
     const r=cm[metodo]; if(!r) return;
     const ordem = r.ordem || Object.keys(r.letras);
@@ -4363,6 +4407,12 @@ function __agractaHandoff(payload){
            comparação de médias. */
         if(papeis && cols.some(function(c){ return c.nome==='dose'; })) papeis.dose='dose';
         if(papeis && _binom) papeis.n_total='n_total';
+        /* Covariável declarada no cadastro do estudo (ANCOVA). O nome que
+           aparece no resultado é o da origem ("Severidade (prévia)"). */
+        window.__agractaCovNome = '';
+        if(papeis && modo === 'analise' && !conjunta && cols.some(function(c){ return c.nome==='covariavel'; })){
+          papeis.covariavel='covariavel'; window.__agractaCovNome = String(payload.covariavelNome||'');
+        }
         /* Série de doses do MESMO produto é UMA curva: a dose já identifica o
            tratamento. Com "tratamento" como fator, o motor fazia uma curva por
            tratamento — cada uma com uma dose só — e nenhuma CL50 saía. */
@@ -4373,7 +4423,7 @@ function __agractaHandoff(payload){
         $('#opt-modelo').value=conjunta ? 'misto' : ((payload.modelo==='curva' && papeis && papeis.dose) ? 'curva' : 'auto');
         $('#opt-comparacao').value='todos';
         /* O Agracta usa Tukey, a menos que o pedido traga outro teste. */
-        _setSel('opt-posteste', payload.posteste==='scott_knott'?'scott_knott':'tukey');
+        _setSel('opt-posteste', (payload.posteste==='scott_knott'||payload.posteste==='snk')?payload.posteste:'tukey');
         _setSel('opt-posteste-tempo', payload.posteste==='scott_knott'?'scott_knott':'tukey');
         if(typeof atualizarCamposComparacao==='function') atualizarCamposComparacao();
         $('#opt-testemunha').value=payload.controle||'';

@@ -183,6 +183,7 @@ function syncStudyInputs(){
     else if(/^(dic|dql|parcelas subdivididas.*)$/i.test(String(workingStudy.delineamento||'').trim())) workingStudy.delineamento='DBC';
     /* Esses dois delineamentos SÃO o sorteio: sem ele não existem. */
     if(workingStudy.desenho==='dql'||workingStudy.desenho==='subdividida') workingStudy.randomizado=true; }
+  if(typeof _seAnaliseEstatLer==='function') _seAnaliseEstatLer(workingStudy);
   x=el("seSubA"); if(x && workingStudy.desenho==='subdividida'){ var _y=el("seSubB");
     workingStudy.fatoresSub={a:String(x.value||'').trim()||'Parcela principal', b:String((_y&&_y.value)||'').trim()||'Subparcela'}; }
   /* §7-bis. Estudo de bancada que tenha herdado 'faixas' de uma edição antiga é

@@ -318,6 +318,8 @@ function renderStudyEditModal(){
        '</select><div class="e-hint">A análise segue o que estiver aqui: no DIC o motor não desconta efeito de bloco.</div></div>';
   }
 
+  h+=_seAnaliseEstatHtml(s);
+
   h+='<div class="se-section-title">Tratamentos</div>';
   var _lblRep=(_des==='faixas')?'Trechos por faixa (subamostras)':'Repetições por tratamento';
   h+='<div class="se-field"><label id="seRepsLbl">'+_lblRep+'</label><input type="number" inputmode="numeric" id="seReps" value="'+s.numRepeticoes+'" min="1" max="10" style="width:80px"></div>';
@@ -506,4 +508,49 @@ function renderStudyEditModal(){
      tratamentos já renderizados. addTrat/removeTrat redesenham o modal inteiro,
      então ela se refaz sozinha quando um tratamento entra ou sai. */
   try{ if((workingStudy||{}).desenho==='faixas') _seFaixasRender(); }catch(e){}
+}
+
+
+/* ===== ANÁLISE ESTATÍSTICA PLANEJADA (5.5.4) ==============================
+   Teste de médias e covariável são decisões do protocolo: alguns
+   patrocinadores pedem SNK no laudo, e a covariável (nota prévia, estande)
+   baixa o CV quando a parcela já começa diferente. Ficam no cadastro, com o
+   resto do protocolo, e não na tela do resultado: escolher o teste depois de
+   ver as letras é o vício que a trilha de auditoria existe para mostrar.
+   Gravado em estudo.estatisticaPlanejada = {posteste, covariavel}. */
+function _seVariaveisDoEstudo(s){
+  var vs=[], visto={};
+  (s&&s.avaliacoes||[]).forEach(function(av){ (av&&av.variaveis||[]).forEach(function(v){
+    var t=String(v||'').trim(); if(t&&!visto[t]){ visto[t]=1; vs.push(t); }
+  }); });
+  return vs;
+}
+function _seAnaliseEstatHtml(s){
+  var ep=(s&&s.estatisticaPlanejada&&typeof s.estatisticaPlanejada==='object')?s.estatisticaPlanejada:{};
+  var pt=(ep.posteste==='snk'||ep.posteste==='scott_knott')?ep.posteste:'tukey';
+  var cv=ep.covariavel||null, cvVal=!cv?'':(cv.modo==='previa'?'previa':(cv.modo==='variavel'&&cv.variavel?'var:'+cv.variavel:''));
+  var h='<div class="se-section-title">Análise estatística</div>';
+  h+='<div class="se-field"><label>Teste de médias</label><select id="seTesteMedias">'+
+     '<option value="tukey"'+(pt==='tukey'?' selected':'')+'>Tukey (padrão)</option>'+
+     '<option value="snk"'+(pt==='snk'?' selected':'')+'>SNK (Student-Newman-Keuls)</option>'+
+     '<option value="scott_knott"'+(pt==='scott_knott'?' selected':'')+'>Scott-Knott</option>'+
+     '</select><div class="e-hint">Use o que o protocolo do patrocinador pede. O Tukey continua calculado junto, como referência.</div></div>';
+  var vs=_seVariaveisDoEstudo(s);
+  if(cv&&cv.modo==='variavel'&&cv.variavel&&vs.indexOf(cv.variavel)<0) vs.push(cv.variavel);
+  h+='<div class="se-field"><label>Covariável (ANCOVA)</label><select id="seCovariavel">'+
+     '<option value=""'+(cvVal===''?' selected':'')+'>Nenhuma</option>'+
+     '<option value="previa"'+(cvVal==='previa'?' selected':'')+'>Leitura prévia da mesma variável</option>'+
+     vs.map(function(v){ var k='var:'+v; return '<option value="'+esc(k)+'"'+(cvVal===k?' selected':'')+'>'+esc(v)+' (primeira leitura)</option>'; }).join('')+
+     '</select><div class="e-hint">A covariável tira da comparação a diferença que a parcela já tinha antes do produto, e o CV cai. Use medida tomada antes da aplicação, ou que o produto não altera: um estande que o produto reduziu levaria junto parte do efeito dele.</div></div>';
+  return h;
+}
+function _seAnaliseEstatLer(ws){
+  var a=document.getElementById('seTesteMedias'), b=document.getElementById('seCovariavel');
+  if(!a&&!b) return;
+  var pt=a&&(a.value==='snk'||a.value==='scott_knott')?a.value:'tukey';
+  var bv=b?String(b.value||''):'', cv=null;
+  if(bv==='previa') cv={modo:'previa'};
+  else if(bv.indexOf('var:')===0&&bv.length>4) cv={modo:'variavel', variavel:bv.slice(4)};
+  if(pt==='tukey'&&!cv){ delete ws.estatisticaPlanejada; return; }
+  ws.estatisticaPlanejada={posteste:pt, covariavel:cv};
 }

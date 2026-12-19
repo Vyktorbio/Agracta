@@ -40,16 +40,20 @@ from . import posthoc, contrastes, mistos, equivalencia, dosecontinua, efeito, s
 # pessoa escolhe por nome, e nunca entra sozinho no resultado. Antes o motor
 # devolvia os dois sempre, e o relatório punha as duas colunas de letras lado a
 # lado, deixando para quem lia escolher qual valia.
-POSTESTES = ("tukey", "scott_knott")
+# SNK (Student-Newman-Keuls) é o que alguns patrocinadores pedem no laudo,
+# porque é o padrão de saída do ARM; entra pelo nome, como o Scott-Knott.
+POSTESTES = ("tukey", "scott_knott", "snk")
 
 
 def _posteste(opcoes):
-    v = str((opcoes or {}).get("posteste") or "tukey").strip().lower().replace("-", "_")
+    v = str((opcoes or {}).get("posteste") or "tukey").strip().lower().replace("-", "_").replace(" ", "_")
     if v in ("sk", "scottknott"):
         v = "scott_knott"
+    if v in ("s_n_k", "newman_keuls", "student_newman_keuls", "studentnewmankeuls"):
+        v = "snk"
     if v not in POSTESTES:
         raise ValueError("Pós-teste desconhecido: " + str((opcoes or {}).get("posteste"))
-                         + ". Use Tukey (padrão) ou Scott-Knott.")
+                         + ". Use Tukey (padrão), SNK ou Scott-Knott.")
     return v
 
 
@@ -123,6 +127,11 @@ def _analisar(dados, papeis, opcoes=None):
     # "None" nem fazer uma resposta observada desaparecer no dropna do GLM.
     obrigatorias=list(papeis.get('fatores') or [])+[papeis[k] for k in
                    ('bloco','local','unidade','tempo','dose','n_total','linha','coluna','fator_parcela') if papeis.get(k)]
+    cov_col = papeis.get('covariavel') or None
+    if cov_col and (cov_col not in dados or len(dados[cov_col]) != len(resp)):
+        raise ValueError('Resposta e covariável '+str(cov_col)+' precisam existir e ter o mesmo número de linhas.')
+    if cov_col and cov_col == resp_col:
+        raise ValueError('A covariável não pode ser a própria resposta. Escolha outra coluna (nota prévia, estande).')
     for col in obrigatorias:
         if col not in dados or len(dados[col])!=len(resp):
             raise ValueError('Resposta e coluna '+str(col)+' precisam existir e ter o mesmo número de linhas.')
@@ -217,6 +226,25 @@ def _analisar(dados, papeis, opcoes=None):
     relatorio["deteccao"]["tipo_resposta"] = tipo
 
     modelo=opcoes.get('modelo','auto')
+    if cov_col:
+        # A covariável entra na ANOVA de resposta contínua ou % em DIC ou DBC.
+        # Nos outros caminhos o modelo é outro e o ajuste não foi validado:
+        # recusar é melhor que ignorar a covariável em silêncio.
+        onde = None
+        if quadrado: onde = 'no quadrado latino'
+        elif fator_parcela: onde = 'na parcela subdividida'
+        elif modelo in ('misto', 'repetidas'): onde = 'no modelo misto ou de medidas repetidas'
+        elif modelo == 'curva': onde = 'na curva de dose'
+        elif papeis.get('unidade') or papeis.get('tempo') or papeis.get('local'): onde = 'com unidade, tempo ou local no delineamento'
+        elif tipo in ('binario', 'binomial'): onde = 'em resposta x de n ou sim/não'
+        if onde:
+            return {'ok': False, 'erro': 'A covariável ainda não entra ' + onde + '. Ela vale para a ANOVA de '
+                                          'uma avaliação, com resposta contínua ou em %, em DIC ou DBC.'}
+        if tipo == 'contagem':
+            avisos.append('Contagem com covariável: analisada pela ANCOVA (resposta tratada como contínua, com '
+                          'busca de transformação se os pressupostos falharem); o GLM de contagem não leva covariável.')
+            tipo = 'continua'
+            relatorio['deteccao']['tipo_resposta'] = tipo
     if (quadrado or fator_parcela) and modelo not in (None, '', 'auto'):
         return {'ok':False,'erro':'Quadrado latino e parcela subdividida usam a ANOVA do próprio delineamento. '
                                   'Deixe o modelo em automático.'}
@@ -460,10 +488,13 @@ def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
 
     relatorio["descritiva"] = _descritiva(valores, chaves)
 
+    cov_col = (opcoes.get('_papeis') or {}).get('covariavel') or None
     res_anova = anova_mod.anova(
         valores, fatores_vals, bloco=bloco, alfa=alfa, tipo_resposta=tipo,
         transformar_auto=bool(opcoes.get('transformar_auto', True)),
-        escala_proporcao=opcoes.get('escala_proporcao'), linha=linha, coluna=coluna)
+        escala_proporcao=opcoes.get('escala_proporcao'), linha=linha, coluna=coluna,
+        covariavel=(dados[cov_col] if cov_col else None),
+        nome_covariavel=(str(opcoes.get('nome_covariavel') or '').strip() or cov_col) if cov_col else None)
 
     # A ANOVA pode recusar antes de calcular — ensaio sem repetição, por exemplo,
     # onde não sobra grau de liberdade para o erro. Sem esta guarda o código
@@ -499,6 +530,18 @@ def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
         decisao += ('Pressupostos não confirmados. O modelo mantém os blocos; '
                     'Kruskal-Wallis/Dunn não substitui um ensaio em blocos. '
                     'Interprete a análise paramétrica com cautela e revise o modelo.')
+    info_cov = res_anova.get("covariavel")
+    if info_cov:
+        decisao += (" Covariável " + str(info_cov.get("nome") or cov_col) + " no modelo (ANCOVA): uma inclinação comum a todos os "
+                    "tratamentos, e as médias comparadas são as ajustadas para o valor médio da covariável.")
+        if info_cov.get("cv_sem") is not None and info_cov.get("cv_com") is not None:
+            decisao += (" CV de {:.1f}% sem a covariável para {:.1f}% com ela.".format(
+                info_cov["cv_sem"], info_cov["cv_com"]).replace(".", ",").rstrip(",") + ".")
+        avisos.extend(info_cov.get("avisos") or [])
+        if res_anova["transformacao"]:
+            avisos.append("Com transformação, as letras comparam as médias ajustadas na escala "
+                          + str(res_anova["escala_usada"]) + "; as médias mostradas são as observadas, "
+                          "sem o ajuste pela covariável.")
     relatorio["decisao"] = decisao
     relatorio["analise"] = {k: v for k, v in res_anova.items() if not k.startswith("_")}
 
@@ -557,8 +600,20 @@ def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
             comparacoes['tukey' if tukey['balanceado'] else 'ajustadas'] = tukey
         except Exception as e:
             avisos.append(f"Tukey falhou: {e}")
+        if posteste == "snk":
+            try:
+                snk = posthoc.snk_modelo(res_anova, alfa, maior_melhor)
+                snk["medias_exibicao"] = medias if res_anova['transformacao'] else snk['medias']
+                snk["escala_teste"] = res_anova["escala_usada"]
+                snk["escolhido"] = True
+                comparacoes = {"snk": snk, **comparacoes}
+            except Exception as e:
+                avisos.append(f"SNK não calculado: {e}")
         if posteste == "scott_knott":
             try:
+                if info_cov:
+                    raise ValueError('com covariável as médias ajustadas não têm a mesma precisão, e o '
+                                     'Scott-Knott supõe que tenham; ficou o Tukey das médias ajustadas.')
                 if not comparacoes.get('tukey', {}).get('balanceado'):
                     raise ValueError('Scott-Knott pede dados balanceados; ficaram os contrastes '
                                      'das médias ajustadas.')
@@ -598,7 +653,7 @@ def analisar(dados,papeis,opcoes=None):
         if equiv and opcoes.get('margem') in (None,'') and opcoes.get('margem_pct') in (None,''):
             raise ValueError('Declare a margem de equivalência antes de analisar: a maior perda que ainda não '
                              'mudaria sua decisão. Sem ela não há pergunta de equivalência.')
-        rel=_analisar(dados,papeis,opcoes)
+        rel=_analisar(dados,papeis,{**opcoes,'_papeis':papeis})
         a=rel.get('analise',{})
         if opcoes.get('comparacao')=='controle' and (a.get('medias_estimadas') or a.get('proporcoes_estimadas')):
             rel['analise']=contrastes.restringir_controle(a,opcoes['controle'])

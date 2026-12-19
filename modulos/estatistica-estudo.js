@@ -735,6 +735,59 @@ function _doseSerieDoEstudo(study){
   return {doses:doses, unidade:un, niveis:Object.keys(niveis).length, item:Object.keys(itens)[0]};
 }
 
+/* ===== ANÁLISE PLANEJADA NO CADASTRO (5.5.4) =============================
+   estudo.estatisticaPlanejada = {posteste:'tukey'|'snk'|'scott_knott',
+   covariavel:{modo:'previa'} | {modo:'variavel', variavel:'Estande'}}.
+   Entra na assinatura do cache (_bioestatSignature já leva o campo), então
+   mudar o teste ou a covariável recalcula o estudo em andamento. */
+function _bioestatPlano(study){
+  var ep=study&&study.estatisticaPlanejada;
+  return (ep&&typeof ep==='object')?ep:{};
+}
+function _bioestatPosteste(study){
+  var pt=_bioestatPlano(study).posteste;
+  return (pt==='snk'||pt==='scott_knott')?pt:'tukey';
+}
+/* De onde vem a covariável desta avaliação/variável: a leitura prévia da
+   MESMA variável, ou a primeira leitura de outra (estande). As prévias e a
+   própria leitura que serve de covariável ficam sem: elas são a base. */
+function _bioestatCovariavelFonte(study,av,v){
+  var cv=_bioestatPlano(study).covariavel; if(!cv||!av) return null;
+  if(study.desenho==='dql'||study.desenho==='subdividida'||study.desenho==='faixas') return null;
+  var avs=(study.avaliacoes||[]).slice();
+  var temVar=function(x,nome){ return !!(x&&(x.variaveis||[]).indexOf(nome)>=0); };
+  var ehPrevia=function(x){ try{ return _avEhPrevia(study,x); }catch(e){ return false; } };
+  var porData=function(a,b){ return String(a.data||'').localeCompare(String(b.data||'')); };
+  if(ehPrevia(av)) return null;
+  if(cv.modo==='previa'){
+    var pv=avs.filter(function(x){ return x!==av&&temVar(x,v)&&ehPrevia(x); }).sort(porData);
+    return pv.length?{av:pv[pv.length-1],variavel:v,rotulo:v+' (prévia)'}:null;
+  }
+  if(cv.modo==='variavel'&&cv.variavel){
+    if(cv.variavel===v) return null;
+    var pr=avs.filter(function(x){ return temVar(x,cv.variavel); }).sort(porData)[0];
+    if(!pr||pr===av) return null;
+    return {av:pr,variavel:cv.variavel,rotulo:cv.variavel+' ('+((typeof isoToBR==='function'&&isoToBR(pr.data))||pr.data||'1ª leitura')+')'};
+  }
+  return null;
+}
+function _bioestatCovariavelNome(study,job){
+  try{ var av=(study.avaliacoes||[]).find(function(x){ return x&&x.id===job.avId; });
+       var f=_bioestatCovariavelFonte(study,av,job.variavel); return f?f.rotulo:''; }catch(e){ return ''; }
+}
+/* O teste escolhido no cadastro vem na frente; sem escolha, o de sempre. */
+function _bioCmpEscolhido(cm){
+  if(!cm) return null;
+  if(cm.snk&&cm.snk.escolhido) return cm.snk;
+  if(cm.scott_knott&&cm.scott_knott.escolhido) return cm.scott_knott;
+  return null;
+}
+function _bioestatCovariavelHtml(a,nf,pf){
+  var c=a&&a.covariavel; if(!c) return '';
+  var h='Covariável '+esc(c.nome||'')+': inclinação '+nf(c.inclinacao,3)+' ('+_pTxt(pf(c.p_inclinacao))+')';
+  if(c.cv_sem!=null&&c.cv_com!=null) h+=' · CV sem ela '+nf(c.cv_sem,1)+'%, com ela '+nf(c.cv_com,1)+'%';
+  return '<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:1px">'+h+'</div>';
+}
 function _bioestatJobAoa(qid,study,av,v){
   var q=data[qid]||{}, loc=(typeof LOCAIS!=='undefined'&&typeof QLOCAL!=='undefined'&&LOCAIS[QLOCAL[qid]])||{};
   /* A DOSE só entra quando o ensaio É uma série de doses — ver
@@ -754,6 +807,8 @@ function _bioestatJobAoa(qid,study,av,v){
   if(comNN) header=header.concat(['Afetados','N_total']);
   var _dx=_bioestatDelineamentoExtras(study);
   if(_dx) header=header.concat(_dx.header);
+  var _cov=(typeof _bioestatCovariavelFonte==='function')?_bioestatCovariavelFonte(study,av,v):null;
+  if(_cov) header.push('Covariavel');
   var rows=[header];
   var reps=Math.max(1,parseInt(study.numRepeticoes)||1);
   (study.tratamentos||[]).forEach(function(t){ if(serie&&(t.papelControle==='sem_alvo'||t.papelControle==='positivo'))return;for(var r=1;r<=reps;r++){
@@ -772,13 +827,15 @@ function _bioestatJobAoa(qid,study,av,v){
       linha.push(nn, NN);
     }
     if(_dx) linha=linha.concat(_dx.valores(t,r));
+    if(_cov){ var _cx=_avNota(_cov.av,{key:key,tratId:t.id,rep:r},_cov.variavel,study);
+      linha.push((_cx==null||isNaN(parseFloat(String(_cx).replace(',','.'))))?'':_cx); }
     rows.push(linha);
   }});
   return rows;
 }
 /* Versão da casca do motor estatístico. Subir aqui força o navegador a buscar
    o estatistica/index.html novo — e com ele o app.js e os .py novos. */
-var MOTOR_VERSAO='agracta-27';
+var MOTOR_VERSAO='agracta-28';
 /* MOTOR_VERSAO fazia DUAS coisas, e elas não andam juntas:
    (1) trocar a URL da engrenagem, para o navegador buscar a casca nova;
    (2) entrar na assinatura do cache, invalidando o que está guardado.
@@ -1169,7 +1226,9 @@ function _bioestatEnfileirar(qid,sid,study,key,sig,jobs,c,jobsT,jobsF){
       }catch(e){}
       var item={requestId:req,key:key,sig:sig,job:fjob,payload:{requestId:req,aoa:(j.modelo==='curva'?_bioestatAoaCrescimento(j.aoa,j.desconto):j.aoa),modo:m[0],titulo:tit,
         responsavel:resp,tipo:j.tipo,doseUnit:doseUnit,forenseTipo:m[2],local:loc,quadra:qn,
-        maiorMelhor:_mm, modelo:(j.modelo||''), controle:_bioestatTestemunhaBase(study), delineamento:_bioestatDelineamentoPayload(study), fatoresSub:(study.desenho==='subdividida'?(study.fatoresSub||null):null)}};
+        maiorMelhor:_mm, modelo:(j.modelo||''), controle:_bioestatTestemunhaBase(study), delineamento:_bioestatDelineamentoPayload(study), fatoresSub:(study.desenho==='subdividida'?(study.fatoresSub||null):null),
+        posteste:(typeof _bioestatPosteste==='function'?_bioestatPosteste(study):'tukey'),
+        covariavelNome:(typeof _bioestatCovariavelNome==='function'?_bioestatCovariavelNome(study,j):'')}};
       _bioAutoQueue.push(item);_bioAutoPending[req]=item;
     });
   });
@@ -1569,7 +1628,7 @@ function _bioestatResumoCard(job,rel,qid,sid){
   /* `controle` faltava nesta lista: com comparação contra testemunha o
      relatório traz só essa chave, então Dunnett/Dunn saía calculado e o cartão
      caía no ramo "sem comparação". */
-  var cmp=cm.controle||cm.ajustadas||cm.tukey||cm.scott_knott||cm.dunn||null;
+  var cmp=cm.controle||(typeof _bioCmpEscolhido==='function'&&_bioCmpEscolhido(cm))||cm.ajustadas||cm.tukey||cm.scott_knott||cm.dunn||null;
   var nf=function(x,d){ return (x==null||isNaN(x))?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:(d==null?1:d)}); };
   var pf=function(x){ return x==null?'—':(x<0.001?'<0,001':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:3})); };
   var ok=function(b){ return b?'<span style="color:var(--marca-tinta,#1f6f43)">✓</span>':'<span style="color:var(--ag-warn,#b07d18)">✗</span>'; };
@@ -1644,6 +1703,7 @@ function _bioestatResumoCard(job,rel,qid,sid){
     '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="color:var(--gp-text,#26352c)">'+esc(job.variavel)+' · '+esc(isoToBR(job.date)||job.date)+(_pvR?' · prévia':'')+'</b><span style="font-size:9px;padding:3px 6px;border-radius:999px;background:'+(p!=null&&p<.05&&!_pvR?'var(--ag-ok-bg,#e1f3e8)':'var(--gp-s2,#edf0ee)')+';color:var(--gp-text-2,#486053);white-space:nowrap">'+esc(statTxt)+'</span></div>'+
     '<div style="font-size:10px;color:var(--gp-text-2,#5f6f66);margin-top:5px;line-height:1.5"><b>'+esc(a.tipo_analise||'Análise')+'</b>'+(cv!=null?' · <span title="Pimentel-Gomes (2009): &lt; 10% baixo; 10–20% médio; 20–30% alto; &gt; 30% muito alto">CV residual '+nf(cv,1)+'%'+((typeof _cvClassePG==='function')?(' ('+_cvClassePG(cv)+')'):'')+'</span>':'')+(cmp?' · comparação <b>'+esc(metodoCmp)+'</b>':'')+(transf?' · transf. '+esc(transf):'')+'</div>'+
     pressHtml+
+    (typeof _bioestatCovariavelHtml==='function'?_bioestatCovariavelHtml(a,nf,pf):'')+
     (_pvR?_statPreviaLeitura(p):(_avR?_statPreviaPergunta(_stR,_avR):''))+
     (_cvR?'<div class="stat-cv-alerta" style="font-size:10px;color:var(--ag-warn,#b07d18);margin-top:3px">⚠ '+esc(_cvR)+'</div>':'')+
     (rows?'<div class="av-scroll" style="margin-top:7px"><table class="av-table"><thead><tr><th>Trat.</th><th>'+labelMedia+'</th><th>'+labelErro+'</th>'+(_pvR?'':'<th>Grupo</th>')+(comRel?'<th>vs test.</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+relNota:'')+
