@@ -130,8 +130,17 @@ function cloudApply(st){
   if(window._qEditing || window._avEditing){ _cloudPending=st; _cloudPendingParked=true; return; }
   /* não aplica um estado MAIS ANTIGO sobre um mais novo (protege de push obsoleto/realtime) */
   if(st.rev!=null && _cloudRev!=null && st.rev < _cloudRev){ return; }
-  if(_unsavedChanges || _parked){
+  /* Registro que só existe neste aparelho (estudo, avaliação, aplicação ou
+     quadra com estudos) entra pelo merge mesmo com o sinal de pendente
+     desligado. O sinal é um só para o aparelho inteiro e pode estar desligado
+     com coisa local que nunca subiu (outra aba gravou e o desligou, envio que
+     falhou sem marcar). Antes, a leitura da nuvem trocava tudo e esses
+     registros sumiam (19/12: estudos de teste da quadra G1). Lápide da nuvem
+     continua tirando o que outro aparelho excluiu. */
+  var _soAqui=!_unsavedChanges && !_parked && _restoreGeneration(st)===_restoreGeneration(cloudState()) && _temSoNesteAparelho(cloudState(), st);
+  if(_unsavedChanges || _parked || _soAqui){
     st=cloudMerge(cloudState(), st);
+    if(_soAqui){ try{ setUnsavedChanges(true); }catch(e){} }
     setTimeout(cloudSaveSoon, 50);
   }
   var restored=_restoreGeneration(st)>_restoreGeneration(cloudState());
@@ -581,6 +590,39 @@ function _mergeNota(la,ca){
   if(!m.foto) m.foto = la.foto || ca.foto;
   if(!m.fotoLocal) m.fotoLocal = la.fotoLocal || ca.fotoLocal;
   return m;
+}
+/* Há no estado local algum estudo, avaliação, aplicação, nota de campo ou
+   quadra com estudos que a nuvem não tem e não excluiu (sem lápide)? */
+function _avPrevistaVazia(a){
+  if(!a||!a.auto) return false;
+  if((a.variaveis&&a.variaveis.length)||a.obs||a.tipo||a.bbch) return false;
+  for(var k in (a.notas||{})) return false;
+  return true;
+}
+function _temSoNesteAparelho(local,cloud){
+  if(!local||!cloud) return false;
+  var ld=local.data||{}, cd=cloud.data||{}, dq=cloud._deletedQuadras||{};
+  function ids(arr){ var o={}; (arr||[]).forEach(function(x){ if(x&&x.id!=null) o[x.id]=x; }); return o; }
+  for(var qid in ld){
+    if(qid==='__config'||!Object.prototype.hasOwnProperty.call(ld,qid)) continue;
+    var lq=ld[qid]||{}, cq=cd[qid], le=lq.estudos||[];
+    if(!le.length) continue;
+    if(!cq){ if(!dq[qid]) return true; continue; }
+    var ds=cq._deletedStudies||{}, ce=ids(cq.estudos);
+    for(var i=0;i<le.length;i++){
+      var s=le[i]; if(!s||s.id==null||ds[s.id]) continue;
+      var c=ce[s.id]; if(!c) return true;
+      var dav=c._deletedAvaliacoes||{}, dap=c._deletedAplicacoes||{}, cav=ids(c.avaliacoes), cap=ids(c.aplicacoes);
+      var la=s.avaliacoes||[], lp=s.aplicacoes||[], j;
+      /* Avaliação prevista vazia (gerada pela agenda) não conta: a agenda a
+         tira sem lápide quando o cronograma muda. */
+      for(j=0;j<la.length;j++){ var a=la[j]; if(a&&a.id!=null&&!cav[a.id]&&!dav[a.id]&&!_avPrevistaVazia(a)) return true; }
+      for(j=0;j<lp.length;j++){ if(lp[j]&&lp[j].id!=null&&!cap[lp[j].id]&&!dap[lp[j].id]) return true; }
+    }
+  }
+  var dn=cloud._deletedNotas||{}, cn=ids(cloud.notas_campo), ln=local.notas_campo||[];
+  for(var k=0;k<ln.length;k++){ if(ln[k]&&ln[k].id!=null&&!cn[ln[k].id]&&!dn[ln[k].id]) return true; }
+  return false;
 }
 function _restoreGeneration(st){
   return Number(st&&st.data&&st.data.__config&&st.data.__config.restoreGeneration)||0;
