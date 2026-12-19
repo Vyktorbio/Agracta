@@ -97,7 +97,9 @@ function diagram(st,g,av,selected,mode,grid){
    Leva título, norte, escala em metros e a tabela de tratamentos da
    projeção que a ficha já mostra (cegada quando o estudo é cego). O rodapé
    segue a prancha do croqui de quadras: sem nome do app nem de quem gerou. */
-function figura(st,g){
+function figura(st,g,qidFora){
+ /* Fora do diálogo (folhas de campo) quem chama diz a quadra. */
+ const QID=qidFora||(current&&current.qid);
  const F='Arial, sans-serif',TINTA='#15181a',GRAF='#5b6470',LINHA='#c9ced3';
  const angle=g.pos.ang||0,ca=Math.cos(angle),sa=Math.sin(angle);
  const rot=(x,y)=>[x*ca-y*sa,-(x*sa+y*ca)];
@@ -110,7 +112,7 @@ function figura(st,g){
  const menor=Math.max(0.5,Math.min(...g.parcelas.map(p=>Math.max(p.w||0,p.h||0)||1)));
  const k=Math.max(Math.min(1000/larg,1300/alt),g.livre?Math.min(30,Math.max(4,48/menor)):48/menor);
  const M=48,TOPO=118,DW=larg*k,DH=alt*k;
- const proj=w.agConhecimento&&w.agConhecimento.projetar?w.agConhecimento.projetar(current.qid,st,w.data[current.qid]):null;
+ const proj=w.agConhecimento&&w.agConhecimento.projetar?w.agConhecimento.projetar(QID,st,w.data[QID]):null;
  const trats=((proj&&proj.tratamentos)||(st.tratamentos||[])).map(t=>({id:t.id,txt:[t.produto||t.nome||'',t.dose||''].filter(Boolean).join(' · ')}));
  const COLW=trats.length?300:0,W=Math.ceil(Math.max(DW+2*M+(COLW?COLW+32:0),720)),H0=Math.ceil(TOPO+DH+M+90);
  const linhaTab=22,H=Math.max(H0,TOPO+40+trats.length*linhaTab+70);
@@ -119,7 +121,7 @@ function figura(st,g){
  let s='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="#fff"/>';
  const hoje=(()=>{const d=w.todayISO();return d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4);})();
  s+=t(M,40,'Croqui das parcelas — '+(st.codigo||st.nome||st.id),{t:22,w:700});
- s+=t(M,66,[w.quadraNome(current.qid),dimTxt((st.protocolo||{}).tamanhoParcela),g.parcelas.length+' parcelas',(st.tratamentos||[]).length+' tratamentos'].filter(Boolean).join(' · '),{t:14,c:GRAF});
+ s+=t(M,66,[w.quadraNome(QID),dimTxt((st.protocolo||{}).tamanhoParcela),g.parcelas.length+' parcelas',(st.tratamentos||[]).length+' tratamentos'].filter(Boolean).join(' · '),{t:14,c:GRAF});
  s+='<line x1="'+M+'" y1="84" x2="'+(W-M)+'" y2="84" stroke="'+LINHA+'"/>';
  g.parcelas.forEach((p,i)=>{
   s+='<g>'+aneis[i].map(a=>'<polygon points="'+a.map(pt).join(' ')+'" fill="#f3f5f4" stroke="'+TINTA+'" stroke-width="1.2"/>').join('');
@@ -198,7 +200,7 @@ function render(){
  const st=study(current.qid,current.sid);if(!st||!allowed()){close();return;}
  const old=dialog.querySelector('.pc-viewport'),scroll=old?{top:old.scrollTop,left:old.scrollLeft}:null;
  const g=layout(st),av=chosen(st);
- dialog.innerHTML='<header class="pc-head"><div><p>Croqui das parcelas</p><h2>'+e(st.codigo||st.nome||st.id)+'</h2><span>'+e(w.quadraNome(current.qid))+' · '+e(dimTxt((st.protocolo||{}).tamanhoParcela)||'Dimensões não informadas')+'</span></div><button type="button" data-pc-action="close" aria-label="Fechar croqui">×</button></header><div class="pc-toolbar"><label>Avaliação<select id="pc-assessment">'+(av?assessments(st).map(a=>'<option value="'+e(a.id)+'"'+(a.id===av.id?' selected':'')+'>'+e(dateText(a))+'</option>').join(''):'<option value="">Nenhuma avaliação cadastrada</option>')+'</select></label><button type="button" data-pc-action="fit">'+(current.fit?'Ampliar croqui':'Enquadrar tudo')+'</button>'+(!w.estudoFinalizado(st)?'<button type="button" data-pc-action="position">'+(g.pos?'Ajustar posição':'Posicionar no mapa')+'</button>':'')+(g.parcelas.length?'<button type="button" data-pc-action="png">Baixar PNG</button><button type="button" data-pc-action="svg">Baixar SVG</button>':'')+'</div><div class="pc-body"><section class="pc-drawing">'+diagram(st,g,av,current.key,'pick')+rowList(st,g)+(g.parcelas.length&&(g.problemas||[]).length?'<p class="pc-notice">'+e(g.problemas.join(' '))+'</p>':'')+'</section><aside class="pc-detail" aria-labelledby="pc-detail-title">'+detail(st)+'</aside></div>';
+ dialog.innerHTML='<header class="pc-head"><div><p>Croqui das parcelas</p><h2>'+e(st.codigo||st.nome||st.id)+'</h2><span>'+e(w.quadraNome(current.qid))+' · '+e(dimTxt((st.protocolo||{}).tamanhoParcela)||'Dimensões não informadas')+'</span></div><button type="button" data-pc-action="close" aria-label="Fechar croqui">×</button></header><div class="pc-toolbar"><label>Avaliação<select id="pc-assessment">'+(av?assessments(st).map(a=>'<option value="'+e(a.id)+'"'+(a.id===av.id?' selected':'')+'>'+e(dateText(a))+'</option>').join(''):'<option value="">Nenhuma avaliação cadastrada</option>')+'</select></label><button type="button" data-pc-action="fit">'+(current.fit?'Ampliar croqui':'Enquadrar tudo')+'</button>'+(!w.estudoFinalizado(st)?'<button type="button" data-pc-action="position">'+(g.pos?'Ajustar posição':'Posicionar no mapa')+'</button>':'')+(g.parcelas.length?'<button type="button" data-pc-action="png">Baixar PNG</button><button type="button" data-pc-action="svg">Baixar SVG</button>'+(g.pos&&w.exportarEstudoGeo?'<button type="button" data-pc-action="kml">Baixar KML</button><button type="button" data-pc-action="geojson">Baixar GeoJSON</button>':''):'')+'</div><div class="pc-body"><section class="pc-drawing">'+diagram(st,g,av,current.key,'pick')+rowList(st,g)+(g.parcelas.length&&(g.problemas||[]).length?'<p class="pc-notice">'+e(g.problemas.join(' '))+'</p>':'')+'</section><aside class="pc-detail" aria-labelledby="pc-detail-title">'+detail(st)+'</aside></div>';
  const next=dialog.querySelector('.pc-viewport');if(next)next.classList.toggle('pc-fit',!!current.fit);if(scroll&&next){next.scrollTop=scroll.top;next.scrollLeft=scroll.left;}
 }
 function close(){if(dialog&&dialog.open)dialog.close();}
@@ -225,6 +227,7 @@ function open(qid,sid,key){
    if(action==='close'){close();return;}
    if(action==='fit'){current.fit=!current.fit;render();const vp=dialog.querySelector('.pc-viewport');if(vp){vp.scrollTop=0;vp.scrollLeft=0;}if(!current.fit)locate();return;}
    if(action==='position'){if(w.estudoFinalizado(s))return;close();w.posicionarCroquiDoEstudo(current.qid,current.sid);return;}
+   if(action==='kml'||action==='geojson'){if(w.exportarEstudoGeo)w.exportarEstudoGeo(current.qid,current.sid,action);return;}
    if(action==='png'||action==='svg'){
     const g=layout(s);if(!g.parcelas.length)return;
     if(!w.AgractaFiguras||!w.AgractaFiguras.exportar){alert('O módulo de imagens não carregou. Reabra o Agracta e tente novamente.');return;}

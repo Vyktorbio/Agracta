@@ -162,6 +162,9 @@ function openStudyDetail(qid,sid,origem){
        '<button type="button" onclick="openBancada(\''+_bq+'\',\''+_bs+'\')">Ver bancada</button>'+
        (!_fin?'<button type="button" class="secondary" onclick="bancadaNovaRotacao(\''+_bq+'\',\''+_bs+'\')">Nova rotação</button>':'')+
        '<button type="button" class="secondary" onclick="abrirEtiquetasQR(\''+_bq+'\',\''+_bs+'\')">Etiquetas QR</button>'+
+       /* Folhas de papel e mapa de calor (folhas-campo.js, mapa-calor.js). */
+       '<button type="button" class="secondary" onclick="abrirFolhasCampo(\''+_bq+'\',\''+_bs+'\')">Folhas de campo</button>'+
+       '<button type="button" class="secondary" onclick="abrirMapaCalor(\''+_bq+'\',\''+_bs+'\')">Mapa de calor</button>'+
        (!_fin?'<button type="button" class="secondary" onclick="openStudyEditV2(\''+_bq+'\',\''+_bs+'\')">Editar planejamento</button>':'')+'</div></div>';
   }else{
     h+='<div id="study-stage-planejamento" class="study-stage-anchor" aria-hidden="true"></div>'+
@@ -172,6 +175,8 @@ function openStudyDetail(qid,sid,origem){
           botoes ficam lado a lado porque a pergunta e a mesma, em dois passos. */
        (!_fin?'<button type="button" class="secondary" onclick="posicionarCroquiDoEstudo(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">'+((study.croqui&&study.croqui.lat!=null)?'Ajustar no mapa':'Posicionar no mapa')+'</button>':'')+
        '<button type="button" class="secondary" onclick="abrirEtiquetasQR(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Etiquetas QR</button>'+
+       '<button type="button" class="secondary" onclick="abrirFolhasCampo(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Folhas de campo</button>'+
+       '<button type="button" class="secondary" onclick="abrirMapaCalor(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Mapa de calor</button>'+
        (!_fin?'<button type="button" class="secondary" onclick="openStudyEditV2(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Editar planejamento</button>':'')+'</div></div>';
   }
   /* O que o DESENHO do ensaio tem a dizer sobre si mesmo. Fica junto do
