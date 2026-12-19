@@ -1,15 +1,48 @@
-AGRACTA — O QUE SO EXISTE NO APARELHO NAO SOME NA LEITURA DA NUVEM (552)     19/12/2026
+AGRACTA — O QUE SO EXISTE NO APARELHO NAO SOME NA LEITURA DA NUVEM (554)     19/12/2026
 
 O QUE MUDOU
 - Teste no ar de 19/12: os estudos de teste da quadra G1 (Matriz Iracemapolis) sumiram da tela e a busca geral so acha os 9 da Agracta Vitrine. Nao houve gravacao na nuvem nem exclusao. Os estudos foram criados em 14/12 num aparelho cuja gravacao nao subia (historico parado as 16:41), entao existiam so nele. Quando o sinal de "alteracao pendente" esta desligado, a leitura da nuvem trocava os dados do aparelho inteiros pelos da nuvem, e o que so existia ali sumia. O sinal e um so para o aparelho todo: outra aba que grava com sucesso o desliga.
 - Agora, se o aparelho tem estudo, avaliacao, aplicacao ou nota de campo que a nuvem nao tem e nao excluiu (sem lapide), a leitura junta os dois lados em vez de trocar, marca como pendente e manda para a nuvem. Exclusao feita em outro aparelho continua valendo (lapide), restauracao continua substituindo tudo, e avaliacao prevista vazia que a agenda tirou nao conta.
 - Os estudos de teste de 14/12 nao voltam: nao estao na nuvem, e o backup diario do banco nunca rodou (falta configurar a conta de servico, apendice B da validacao).
-- Versao 5.5.2 (552). modulos/sync-mescla.js?v=5. Nao altera Firestore, regras nem dados gravados.
+- Versao 5.5.4 (554). modulos/sync-mescla.js?v=5. Nao altera Firestore, regras nem dados gravados.
 
 VERIFICADO
 - tests/test_sync_so_neste_aparelho.js (novo): sem a correcao o estudo so local some; com ela fica e fica pendente para subir; lapide, restauracao e prevista vazia seguem como antes.
 - Conferencia completa (bash conferir.sh --pull-request): PODE SUBIR.
 
+AGRACTA — FOLHA DE COLETA CABE NA FOLHA (553)     19/12/2026
+
+O QUE MUDOU
+- Folha de coleta: a tabela passava da margem direita na impressao (a coluna Obs. ficava cortada): a largura de cada coluna nao contava o recuo da celula. Agora conta, em pe e deitada.
+- Celula de variavel que nao se avalia (ou parcela perdida) sai com fundo cinza e um traco escrito. Antes era so um listrado de fundo, que some quando o aparelho imprime sem graficos de fundo.
+- So vendor/folhas-campo-core.js (?v=2). Nao altera Firestore, regras nem dados gravados.
+- Versao 5.5.3 (553).
+
+VERIFICADO
+- Folhas renderizadas em PDF A4 (em pe com 2 variaveis, deitada com 9 colunas de nota): tabela dentro da margem, traco visivel.
+- tests/test_folhas_mapa_calor.js e conferencia completa (bash conferir.sh --pull-request).
+
+AGRACTA — FOLHAS DE CAMPO, KML/GeoJSON E MAPA DE CALOR (552)     19/12/2026
+
+O QUE MUDOU
+- Ficha do estudo, cartao Planejamento: botoes "Folhas de campo" e "Mapa de calor" (campo e bancada).
+- Folhas de campo (A4, impressas pelo proprio app, como as etiquetas QR): o plano B em papel quando o celular falha.
+  - Folha de coleta: parcelas na ordem de campo, bloco a bloco, com linha grossa na troca de bloco; uma coluna por variavel e por subamostra (ate 14 colunas; acima disso, uma por variavel e o aviso de anotar as subamostras no verso); area listrada onde a variavel nao se avalia ou a parcela esta perdida; cabecalho com data, hora, momento, avaliador, BBCH e clima; assinatura na ultima folha. Mais de 5 colunas de nota: folha deitada.
+  - Plano de aplicacao: tratamento, produto, dose, calda e as parcelas de cada tratamento na ordem de campo, com colunas para quantidade pesada, calda preparada e conferencia, e campos em branco para as condicoes (hora, temperatura, UR, vento, ceu, aplicador, equipamento, bicos, pressao, volume, lote).
+  - Croqui: o desenho do croqui posicionado (o mesmo do "Baixar SVG"); sem posicao, o esquema por bloco na ordem do sorteio.
+  - "As cegas": a coleta e o croqui saem sem tratamento nem produto; o codigo vira o numero da parcela ou a ordem de caminhada (o codigo de campo 1A entregaria o tratamento).
+  - Escolhe a avaliacao (abre na proxima) e pode editar as variaveis. Nao grava nada no estudo.
+- Exportar KML e GeoJSON:
+  - Croqui das parcelas: "Baixar KML" e "Baixar GeoJSON" quando o croqui esta posicionado. Leva a quadra, a moldura do ensaio e cada parcela com tratamento, produto, dose, bloco e ordem de caminhada. Parcela de plantas sai como multipoligono.
+  - Gaveta do mapa > Consultar > "Exportar quadras": quadras do local ativo ou de todos, com as parcelas dos ensaios posicionados (opcional).
+  - GeoJSON em [lng, lat] com anel fechado e anti-horario (RFC 7946); KML com uma pasta por grupo, estilo e dados de cada parcela; nomes escapados. Datum WGS 84.
+- Mapa de calor: escolhe a avaliacao e a variavel (so as que tem numero). Mostra as parcelas coloridas pelo valor no desenho do croqui, girado para o norte (sem posicao, um esquema por bloco), em uma cor so do claro ao escuro, com o codigo e o valor escritos em cada parcela; sem nota fica cinza tracejado (zero e nota). Gráfico de caixa por tratamento com cada parcela como ponto, tabela por tratamento e a lista das parcelas fora do padrao do proprio tratamento (regra de Tukey, 1,5 x IQR, so com 4 ou mais notas), com "Ver parcela". Usa a mesma nota da analise (_avNota). Nao grava nada.
+- Arquivos novos: vendor/folhas-campo-core.js, vendor/geo-exportar-core.js, vendor/mapa-calor-core.js (motores), folhas-campo.js e mapa-calor.js (telas). Mudados: modulos/ficha-estudo.js (?v=4), croqui-parcelas.js (?v=16: botoes KML/GeoJSON; a figura aceita a quadra de fora do dialogo), ui-campo.js (?v=39: linha na gaveta).
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.5.2 (552).
+
+VERIFICADO
+- tests/test_folhas_mapa_calor.js: coleta (ordem de campo, quebra de bloco, subamostras, area listrada, as cegas, varias folhas, escape), plano de aplicacao, croqui posicionado e esquema; GeoJSON (lng/lat, anel fechado e anti-horario, multipoligono, coordenada impossivel fora) e KML (lng,lat,0, escape, pastas, dados); quartis tipo 7, fora do padrao dentro do tratamento, zero e vazio, escala do claro ao escuro, SVG; e a tela em jsdom: impressao na raiz, as cegas, KML e GeoJSON do estudo no lugar do croqui, exportar quadras do local e de todos, mapa de calor com a parcela fora do padrao e "Ver parcela".
 AGRACTA — FREIO DA REGRAVACAO DA CONFIGURACAO (551)     19/12/2026
 
 O QUE MUDOU

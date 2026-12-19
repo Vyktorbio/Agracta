@@ -144,6 +144,7 @@
           '<div class="ag-sec-t">Consultar</div>'+
           linha('agRowClima', IC.clima, 'Clima do local', 'Estação Ecowitt · atualiza a cada 5 min', 'agAcao(\'toggleClima\')')+
           linha('agRowCroqui', IC.croqui, 'Croqui das quadras', 'Desenho das quadras para o relatório', 'agAcao(\'openCroqui\')')+
+          linha('agRowGeoExp', IC.croqui, 'Exportar quadras', 'KML para o Google Earth e GPS, GeoJSON para o QGIS', 'agAcao(\'abrirExportarQuadras\')')+
         '</div>'+
       '</div>';
     document.body.appendChild(d);
