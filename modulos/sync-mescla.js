@@ -790,6 +790,10 @@ function cloudMerge(local,cloud){
   var delL=_mergeTombs(local._deletedLocais,cloud._deletedLocais)||{};
   var delN=_mergeTombs(local._deletedNotas,cloud._deletedNotas)||{};
   var delI=_mergeTombs(local._deletedItens,cloud._deletedItens)||{};
+  /* `__config` mora em data, mas não é quadra. Uma lápide com esse nome
+     apagava a configuração inteira na mescla (usuários autorizados, nomes) e a
+     gravação seguinte subia a configuração vazia. Nunca vale. */
+  if(delQ.__config) delete delQ.__config;
   out._deletedQuadras=delQ; out._deletedLocais=delL; out._deletedNotas=delN; out._deletedItens=delI;
   function strip(obj,tomb){ var o={},k; for(k in (obj||{})){ if(!tomb[k]) o[k]=obj[k]; } return o; }
   var _mq=_mergeQGEO(local.qgeo,cloud.qgeo,local.qgeots,cloud.qgeots,delQ); out.qgeo=_mq.geo; out.qgeots=_mq.ts; /* mapa: vale o mais recente por quadra */
