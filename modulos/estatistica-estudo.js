@@ -627,11 +627,24 @@ function _avIncompletas(s, v){
     return _avNotasFaltando(s,a,v)>0;
   });
 }
+/* O protocolo de avaliação diz em que datas cada variável é lida. A marca
+   naoAvaliar vai para a avaliação quando a grade abre; uma avaliação gravada
+   antes do protocolo não a tem, então a regra do protocolo é lida também. */
+function _protocoloNaoAvalia(st, av, v){
+  if(!av) return false;
+  if((((av.varcfg||{})[v])||{}).naoAvaliar===true) return true;
+  if(av.protocoloIgnorar || !st || !st.avaliacaoProtocolo || !av.data) return false;
+  var r=((st.avaliacaoProtocolo.variaveis)||[]).find(function(x){ return x && x.nome===v; });
+  return !!(r && Array.isArray(r.datas) && r.datas.length && r.datas.indexOf(av.data)<0);
+}
 function _pranchaDatas(s, variavel, trats, reps, base){
   var todas=[];
   (s.avaliacoes||[]).forEach(function(a){
     var d=pD(isoToBR(a.data))||pD(a.data); if(!d||isNaN(d)) return;
     if((a.variaveis||[]).indexOf(variavel)<0) return;
+    /* Data em que o protocolo não avalia esta variável: não é data da série
+       (nem "completa", nem "faltando"). Estudo completo, 20/12. */
+    if(typeof _protocoloNaoAvalia==='function' && _protocoloNaoAvalia(s,a,variavel)) return;
     var daa=(base?daysBetween(base,d):0);
     var _pv=false; try{ _pv=_avEhPrevia(s,a); }catch(e){}
     todas.push({ av:a, daa:daa, data:d, mom:avMomento(a, daa), previa:_pv });
@@ -961,6 +974,8 @@ function _bioestatJobs(qid,study){
   var jobs=[];
   if(study.desenho==='faixas') return jobs;
   (study.avaliacoes||[]).forEach(function(av){ (av.variaveis||[]).forEach(function(v){
+    /* O protocolo não avalia esta variável nesta data: nada a analisar. */
+    if(typeof _protocoloNaoAvalia==='function' && _protocoloNaoAvalia(study,av,v)) return;
     var aoa=_bioestatJobAoa(qid,study,av,v), groups={};
     aoa.slice(1).forEach(function(r){groups[r[7]]=(groups[r[7]]||0)+1;});
     if(Object.keys(groups).filter(function(k){return groups[k]>=2;}).length<2)return;
@@ -1045,8 +1060,14 @@ function _bioestatJobsTempo(qid,study){
   var eixo=null; try{ eixo=_bioestatEixoTempo(study); }catch(e){}
   if(!eixo) return out;
   var vars={};
+  /* Sobrevivência no tempo é de quem MORRE: insetos mortos, knockdown,
+     óbitos. Razão n/N também é incidência (folíolos com pústula, plantas com
+     sintoma), e ali "vivos" não existe: o cartão dizia "mortalidade do
+     controle 95%" e os "vivos" aumentavam de uma data para a outra (estudo
+     completo, 20/12). Só variável que diz morte ou sobrevivência vira tempo. */
+  var MORTE=/mortal|mort[oa]s?\b|morte|[óo]bito|sobreviv|vivos?\b|knock|derrub|paralis|letal/i;
   (study.avaliacoes||[]).forEach(function(av){ (av.variaveis||[]).forEach(function(v){
-    if(_avTipo(av,v)==='razao') vars[v]=1;
+    if(_avTipo(av,v)==='razao' && MORTE.test(String(v))) vars[v]=1;
   }); });
   Object.keys(vars).forEach(function(v){
     var aoa=null; try{ aoa=_bioestatTempoAoa(qid,study,v); }catch(e){}

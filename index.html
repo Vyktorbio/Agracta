@@ -98,7 +98,7 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
     <div style="margin:12px 0;padding:10px 12px;border-radius:10px;background:#eef3ef">Assina como <b id="rubricaQuem"></b></div>
     <div style="font-size:12px;color:#5c6b62">O app grava o SHA-256 do conteúdo assinado, com o seu nome, a data e a hora. Se o dado mudar depois, a assinatura deixa de conferir e o app avisa.</div>
     <div style="display:flex;gap:10px;margin-top:14px">
-      <button type="button" onclick="rubricaSkip()" style="padding:12px 16px;border:1px solid #c2cdc2;background:#fff;color:#33443a;border-radius:10px;font:700 13px system-ui;cursor:pointer">Cancelar</button>
+      <button type="button" id="rubricaCancelar" onclick="rubricaSkip()" style="padding:12px 16px;border:1px solid #c2cdc2;background:#fff;color:#33443a;border-radius:10px;font:700 13px system-ui;cursor:pointer">Cancelar</button>
       <button type="button" id="rubricaAssinar" onclick="rubricaConfirm()" style="flex:1;padding:12px 16px;border:0;background:#1f7a3a;color:#fff;border-radius:10px;font:800 13px system-ui;cursor:pointer">✓ Assinar</button>
     </div>
   </div>

@@ -143,6 +143,11 @@
        nao e. Ou a marca esta errada, ou o produto esta no lugar errado. */
     trats.forEach(function(t){
       if(!ehTestemunha(study,t)) return;
+      /* Padrão de referência (controle positivo) e referência sem alvo levam
+         produto por definição e não são a base do % de controle: a base é a
+         testemunha de verdade (estudo completo, 20/12: o T4 padrão aparecia
+         aqui como "testemunha com produto" e os gráficos usavam o T1). */
+      if(t.papelControle==='positivo' || t.papelControle==='sem_alvo') return;
       var r=receitaDe(t);
       if(r===null || !r.length) return;
       var comDose=r.filter(function(c){ return c.valor!=null && c.valor>0; });
