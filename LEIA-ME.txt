@@ -16,6 +16,7 @@ O QUE MUDOU
 - Segurança: nome de produto e código da parcela escapados no balão do mapa; link "ver os ensaios" do histórico protegido.
 - Datas no fuso da operação: lote recebido, eventos do lote e foto sem avaliação (antes, depois das 21h saía a data de amanhã).
 - Doses já testadas: dose de mistura não é lida com a unidade de outro componente. Tarefa sem prazo não conta como "para amanhã". Tabela da arena marca a testemunha.
+- Leitura dupla: a sincronização não para mais com "Não converge: notasOrigem.em" quando a nuvem devolve as notas em outra ordem.
 - Local pelo GPS: respeita "Abrir o app em: <local>" e não troca o local de quem começou a desenhar ou medir enquanto o GPS procurava.
 - Garantia da qualidade: corrigir uma inspeção feita guarda o registro anterior inteiro, com o resumo.
 - Reprodução da coleta e notas no mapa: horas no fuso da operação, mesmo num computador fora do Brasil.
