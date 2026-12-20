@@ -191,7 +191,7 @@
     }
     var pol = politica();
     box.innerHTML =
-      '<div style="font-weight:700;color:var(--text);margin-bottom:3px">Quem pode o quê</div>' +
+      '<div style="font-weight:700;color:#e6efe6;margin-bottom:3px">Quem pode o quê</div>' +
       '<div style="font-size:10px;color:var(--gp-text-3,#8aa88a);line-height:1.45;margin-bottom:8px">Papel mínimo de cada ação. ' +
         'Técnico &lt; supervisor &lt; diretor; o administrador pode tudo. ' +
         '<b>Banco</b>: o servidor recusa quem não pode. <b>Tela</b>: o app barra e o evento formal registra o papel. ' +

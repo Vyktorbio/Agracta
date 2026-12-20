@@ -101,6 +101,14 @@ function _studyFinalizationReview(qid,s){
     if(_pvi && _pvi.aprovado) notes.push('Protocolo versão '+_pvi.versao+(_pvi.emendas?(' · '+_pvi.emendas+' '+_nP(_pvi.emendas,'emenda','emendas')+''):''));
     if((s.desvios||[]).length) notes.push((s.desvios||[]).length+' '+_nP((s.desvios||[]).length,'desvio de protocolo registrado','desvios de protocolo registrados'));
   }catch(e){}
+  /* Achado da GQ em aberto não impede finalizar (a GQ trabalha depois do
+     fechamento), mas quem assina precisa saber que ele existe. */
+  try{
+    if(window.GqCore){
+      var _gqAb=GqCore.resumo(GqCore.doEstudo(s),(typeof todayISO==='function'?todayISO():new Date().toISOString().slice(0,10))).achadosAbertos;
+      if(_gqAb) notes.push(_gqAb+' '+_nP(_gqAb,'achado da garantia da qualidade em aberto','achados da garantia da qualidade em aberto'));
+    }
+  }catch(e){}
   /* As contagens acima são o que o dossiê sempre guardou e continuam intactas.
      A lista concreta entra ao lado: três anos depois, "2 parcelas sem avaliação
      · 7 DAA" diz o que "3 avaliação(ões) sem lançamento" nunca disse. */
@@ -527,6 +535,17 @@ function saveAvaliacao(){
     if(_temLeitura && _vdEl && _hjAv && /^\d{4}-\d{2}-\d{2}$/.test(_vdEl.value) && _vdEl.value>_hjAv &&
        confirm('A data desta avaliação é '+isoToBR(_vdEl.value)+' (no futuro).\n\nAvaliação salva é leitura feita. OK = mudar a data para hoje, '+isoToBR(_hjAv)+' · Cancelar = manter '+isoToBR(_vdEl.value)+'.'))
       _vdEl.value=_hjAv;
+    /* Leitura lançada SEM nenhuma aplicação registrada: o app a trata como
+       resultado (% de controle, letras) e, quando a aplicação for registrada
+       depois, ela vira prévia e o resultado some. Pergunta na primeira leitura
+       desta avaliação, não a cada edição. */
+    var _tpEl=document.getElementById("vTipo");
+    var _baseTinha=_base&&_base.notas&&Object.keys(_base.notas).some(function(r){ var row=_base.notas[r]||{}; return Object.keys(row).some(function(v){ return row[v]!=null && String(row[v]).trim()!==''; }); });
+    if(_temLeitura && !_baseTinha && _tpEl && _tpEl.value!=='Prévia' && !(study.aplicacoes||[]).length){
+      var _opt=[].slice.call(_tpEl.options||[]).some(function(o){ return o.value==='Prévia'; });
+      if(_opt && confirm('Este estudo ainda não tem aplicação registrada.\n\nSe esta leitura é a prévia (antes de aplicar), toque OK para marcar o tipo "Prévia". Se a aplicação já foi feita, toque Cancelar e registre a aplicação: sem ela, esta leitura sai com % de controle e muda quando a aplicação entrar.'))
+        _tpEl.value='Prévia';
+    }
   }catch(e){}
   av.data=document.getElementById("vData").value;
   /* Momento explícito: só grava se valor E unidade vierem juntos. Qualquer um dos
@@ -593,6 +612,19 @@ function saveAvaliacao(){
   var _mud = _res.mudancas;
   var _reab = (_avReopen && _avReopen.avid===av.id) ? _avReopen : null;
   var _motivo = _reab ? _reab.motivo : null;
+  /* Nota JÁ LANÇADA que mudou (15 → 18) é correção de dado bruto: a BPL pede
+     o motivo, assinada ou não. Lançar onde estava vazio não pergunta nada. O
+     valor já está gravado (gravação automática): sem resposta, a trilha diz
+     "motivo não informado" em vez de ficar calada. */
+  if(!_motivo && !(_base&&_base.nova) && _mud && _mud.length){
+    var _corr=_mud.filter(function(m){ return m && m.de!=null && String(m.de)!==''; });
+    if(_corr.length){
+      var _ex=_corr.slice(0,3).map(function(m){ return m.parcela+' · '+m.variavel+': '+_avValorBR(m.de)+' → '+_avValorBR(m.para); }).join('\n');
+      var _resp=null;
+      try{ _resp=prompt('Você corrigiu '+_corr.length+' '+_nP(_corr.length,'nota já lançada','notas já lançadas')+':\n'+_ex+(_corr.length>3?'\n…':'')+'\n\nQual o motivo da correção? (ex.: erro de digitação). Fica na trilha BPL.',''); }catch(e){}
+      _motivo=(_resp&&String(_resp).trim())?String(_resp).trim():'motivo não informado';
+    }
+  }
   /* editar avaliação ASSINADA invalida a assinatura → exige NOVA (exigência BPL) */
   if(_reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
   /* avid: de qual avaliação é a edição — é o que deixa ver o histórico de UMA nota (vendor/historico-nota-core.js). */

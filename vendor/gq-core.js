@@ -187,6 +187,20 @@
     return achado;
   }
 
+  /* Reabrir: o encerramento não some. Vai para `reaberturas`, com o motivo e
+     quem reabriu, e o achado volta a pedir resposta e encerramento. */
+  function reabrir(achado, motivo, autor) {
+    if (!achado) throw new Error('Achado não encontrado.');
+    if (!achado.encerrado) throw new Error('Este achado não está encerrado.');
+    var m = txt(motivo);
+    if (!m) throw new Error('Escreva o motivo para reabrir o achado.');
+    if (!Array.isArray(achado.reaberturas)) achado.reaberturas = [];
+    achado.reaberturas.push({ motivo: m, encerramento: achado.encerrado, por: quem(autor) });
+    achado.encerrado = null;
+    achado._ts = ts(autor);
+    return achado;
+  }
+
   function achar(gq, inspId, achadoId) {
     var i = lista(obj(gq).inspecoes).filter(function (x) { return x.id === inspId; })[0] || null;
     if (!achadoId) return i;
@@ -319,12 +333,26 @@
     });
     return ordem.map(function (id) { return m[id]; });
   }
+  function emDe(x) { return (x && x.por && x.por.em) || ''; }
   function juntarAchado(l, c) {
     var v = maisNovo(l, c), o = {}, k;
     for (k in v) o[k] = v[k];
     /* resposta e encerramento são registros: não somem porque o outro lado é mais novo */
     if (!o.resposta && (l.resposta || c.resposta)) o.resposta = (l.resposta || c.resposta);
-    if (!o.encerrado && (l.encerrado || c.encerrado)) o.encerrado = (l.encerrado || c.encerrado);
+    /* reaberturas: junta as dos dois lados; o encerramento que vale é o mais
+       recente, e só se nenhuma reabertura veio depois dele */
+    var vistas = {}, reab = [];
+    lista(l.reaberturas).concat(lista(c.reaberturas)).forEach(function (r) {
+      var k = emDe(r) + '|' + txt(r && r.motivo);
+      if (!vistas[k]) { vistas[k] = 1; reab.push(r); }
+    });
+    reab.sort(function (a, b) { return emDe(a) < emDe(b) ? -1 : emDe(a) > emDe(b) ? 1 : 0; });
+    if (reab.length) o.reaberturas = reab; else delete o.reaberturas;
+    var enc = [l.encerrado, c.encerrado].filter(Boolean)
+      .sort(function (a, b) { return emDe(a) < emDe(b) ? 1 : emDe(a) > emDe(b) ? -1 : 0; })[0] || null;
+    var ultReab = reab.length ? emDe(reab[reab.length - 1]) : '';
+    o.encerrado = enc && (!ultReab || emDe(enc) > ultReab) ? enc : null;
+    if (!o.encerrado) delete o.encerrado;
     return o;
   }
   function juntarInspecao(l, c) {
@@ -349,7 +377,7 @@
   var API = {
     VERSAO: VERSAO, TIPOS: TIPOS, FASES: FASES, GRAVIDADES: GRAVIDADES, ESTADOS: ESTADOS,
     doEstudo: doEstudo, planejar: planejar, realizar: realizar, cancelar: cancelar,
-    novoAchado: novoAchado, responder: responder, encerrar: encerrar, achar: achar,
+    novoAchado: novoAchado, responder: responder, encerrar: encerrar, reabrir: reabrir, achar: achar,
     estado: estado, abertos: abertos, rotuloFase: rotuloFase, ordenar: ordenar, resumo: resumo,
     semIndependencia: semIndependencia, linhasDeclaracao: linhasDeclaracao,
     conteudoDeclaracao: conteudoDeclaracao, conferirDeclaracao: conferirDeclaracao,

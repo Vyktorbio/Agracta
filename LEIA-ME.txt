@@ -1,3 +1,17 @@
+AGRACTA — LOTE DA RODADA COMPLETA (571)     20/12/2026
+
+O QUE MUDOU
+- GQ: achado encerrado pode ser reaberto com motivo (o encerramento fica no registro); encerrar sendo quem conduz o estudo ou quem respondeu pede confirmação e fica na trilha; sem ponto duplo na trilha.
+- Correção de nota já lançada (15 -> 18) pede o motivo e ele vai para a trilha; sem resposta, a trilha diz "motivo não informado".
+- Dossiê: Dados por repetição marca a nota corrigida com o valor lançado e cada troca com motivo.
+- Aplicação: hora de hoje ainda por vir pede confirmação; avaliação com notas que vira prévia por causa da aplicação avisa antes e ganha linha na trilha.
+- Avaliação com notas e sem aplicação registrada pergunta se é a prévia.
+- Finalização lista achados da GQ em aberto.
+- Estudos: o selo diz Aplicação atrasada ou Avaliação atrasada.
+- Dossiê: leitura prévia não aponta "Melhor tratamento".
+- Folhas de campo: Aplicação nº não passa das previstas. Equipamentos: hora no fuso do Agracta. Painel Admin: título visível. Comparar: botão com rótulo fixo. Bioinsumos sem credencial não manda tocar em botão desativado.
+- Versao 5.7.1 (571).
+
 AGRACTA — ZIP QUE REPRODUZ O RELATORIO DA ESTATISTICA (570)     20/12/2026
 
 O QUE MUDOU

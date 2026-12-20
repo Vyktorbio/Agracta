@@ -108,4 +108,32 @@ const r = G.resumo({ inspecoes: [rel, ap, col, novaA] }, '2026-12-19');
 assert.equal(r.total, 3); assert.equal(r.canceladas, 1); assert.equal(r.realizadas, 2); assert.equal(r.planejadas, 1);
 assert.deepEqual(G.doEstudo({}), { inspecoes: [], declaracao: null });
 
-console.log('OK gq-core: plano, registro, achados, declaração, independência e mescla');
+/* reabrir: o encerramento fica no registro e a mescla respeita a reabertura */
+{
+  const au = (n, em) => ({ por: n + '@teste.claude', nome: 'TESTE Claude ' + n, em, ts: Date.parse(em) });
+  const insp = G.planejar({ tipo: 'estudo', fase: 'aplicacao', prevista: '2026-12-10' }, au('gq', '2026-12-10T10:00:00Z'));
+  G.realizar(insp, { data: '2026-12-10' }, au('gq', '2026-12-10T11:00:00Z'), '2026-12-19');
+  const ach = G.novoAchado(insp, { descricao: 'TESTE Claude achado' }, au('gq', '2026-12-10T12:00:00Z'));
+  assert.throws(() => G.reabrir(ach, 'x', au('gq', '2026-12-10T12:30:00Z')), /não está encerrado/);
+  G.responder(ach, { texto: 'feito' }, au('diretor', '2026-12-11T09:00:00Z'));
+  G.encerrar(ach, 'ok', au('gq', '2026-12-11T10:00:00Z'));
+  const antes = JSON.parse(JSON.stringify({ inspecoes: [insp] }));
+  assert.throws(() => G.reabrir(ach, '  ', au('gq', '2026-12-12T10:00:00Z')), /motivo/);
+  G.reabrir(ach, 'TESTE Claude: resposta incompleta', au('gq', '2026-12-12T10:00:00Z'));
+  assert.equal(ach.encerrado, null);
+  assert.equal(ach.reaberturas.length, 1);
+  assert.equal(ach.reaberturas[0].encerramento.comentario, 'ok', 'o encerramento antigo fica no registro');
+  assert.equal(G.abertos(insp).length, 1, 'reaberto volta a contar como aberto');
+  const depois = { inspecoes: [insp] };
+  /* o outro aparelho ainda tem o achado encerrado: a reabertura vence */
+  const m1 = G.merge(antes, depois), m2 = G.merge(depois, antes);
+  assert.equal(m1.inspecoes[0].achados[0].encerrado, undefined);
+  assert.equal(m2.inspecoes[0].achados[0].encerrado, undefined);
+  assert.equal(m2.inspecoes[0].achados[0].reaberturas.length, 1);
+  /* encerrado de novo depois da reabertura: o novo encerramento vence */
+  G.encerrar(ach, 'agora sim', au('gq', '2026-12-13T10:00:00Z'));
+  const m3 = G.merge(antes, { inspecoes: [insp] });
+  assert.equal(m3.inspecoes[0].achados[0].encerrado.comentario, 'agora sim');
+}
+
+console.log('OK gq-core: plano, registro, achados, declaração, independência, reabertura e mescla');

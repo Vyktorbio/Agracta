@@ -49,12 +49,15 @@ c._avGrid = grade({ T1R1: { Sev: '15' }, T2R1: { Sev: '4' } });
 c._avPersistNow(); c.saveAvaliacao();
 ok(ultima().action === 'Registro de Avaliação' && ultima().avid === 'A1', 'registro da avaliação leva avid');
 
-/* Edição comum (não assinada): sem motivo */
+/* Correção de nota já lançada (não assinada): pede o motivo (BPL) */
 c.editingAvId = 'A1'; c.draftAv = null;
 c._avBase = c._avBaseDe(av, false, 'Q', 'S'); editor(av);
 c._avGrid = grade(av.notas); c._avGrid.notas.T1R1.Sev = '18';
+let _perguntas = 0; c.prompt = () => { _perguntas++; return 'erro de digitação'; };
 c._avPersistNow(); c.saveAvaliacao();
-ok(ultima().action === 'Edição de Avaliação' && ultima().avid === 'A1' && !ultima().motivo, 'edição pelo Salvar leva avid, sem motivo (não assinada)');
+ok(ultima().action === 'Edição de Avaliação' && ultima().avid === 'A1' && ultima().motivo === 'erro de digitação' && _perguntas === 1,
+  'correção de nota já lançada pelo Salvar leva avid e o motivo perguntado');
+delete c.prompt;
 
 /* Assinada, reaberta com motivo, corrigida */
 av.carimbo = { rubrica: 'sha256:x', assinatura: { hash: 'x' } };
@@ -83,7 +86,7 @@ c.editingAvId = 'A2'; c.draftAv = null;
 c._avBase = c._avBaseDe(av2, false, 'Q', 'S'); editor(av2);
 c._avGrid = grade(av2.notas); c._avGrid.notas.T1R1.Sev = '31';
 c._avPersistNow(); c.saveAvaliacao();
-ok(ultima().avid === 'A2', 'a outra avaliação leva o avid dela');
+ok(ultima().avid === 'A2' && ultima().motivo === 'motivo não informado', 'a outra avaliação leva o avid dela; sem resposta ao motivo, a trilha diz isso');
 
 /* ---- 2. O motor ------------------------------------------------------------- */
 console.log('\n2. O histórico de uma nota');
@@ -91,7 +94,7 @@ const study = JSON.parse(JSON.stringify(st));
 let h = H.daNota(study, 'A1', 'T1R1', 'Sev', { atual: '20' });
 ok(h.lancamento && h.lancamento.valor === '15', 'lançada com 15');
 ok(h.mudancas.length === 2, 'duas correções: ' + h.mudancas.map(H.rotulo).join(' | '));
-ok(H.rotulo(h.mudancas[0]) === '15 → 18', 'primeira: 15 → 18 (sem motivo)');
+ok(H.rotulo(h.mudancas[0]) === '15 → 18 · erro de digitação', 'primeira: «15 → 18 · erro de digitação» (motivo perguntado no Salvar)');
 ok(H.rotulo(h.mudancas[1]) === '18 → 20 · correção de digitação', 'segunda: «18 → 20 · correção de digitação»');
 ok(h.mudancas.every((m) => m.ts > 0), 'cada correção tem quando');
 ok(!h.incompleto, 'nada ficou de fora');
@@ -99,7 +102,7 @@ ok(!h.incompleto, 'nada ficou de fora');
 h = H.daNota(study, 'A1', 'T2R1', 'Sev', { atual: '5' });
 ok(h.lancamento.valor === '4' && h.mudancas.length === 1 && h.mudancas[0].interrompida, 'fechada sem Salvar aparece como gravação automática');
 h = H.daNota(study, 'A2', 'T1R1', 'Sev', { atual: '31' });
-ok(h.lancamento.valor === '30' && h.mudancas.length === 1 && H.rotulo(h.mudancas[0]) === '30 → 31', 'outra avaliação: só o que é dela');
+ok(h.lancamento.valor === '30' && h.mudancas.length === 1 && H.rotulo(h.mudancas[0]) === '30 → 31 · motivo não informado', 'outra avaliação: só o que é dela');
 h = H.daNota(study, 'A1', 'T1R2', 'Sev', { atual: '' });
 ok(!h.lancamento && !h.mudancas.length, 'parcela sem nota: nada');
 h = H.daNota(study, 'A1', 'T2R2', 'Sev', { atual: '7' });

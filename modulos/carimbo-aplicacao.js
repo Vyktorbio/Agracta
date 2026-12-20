@@ -237,6 +237,37 @@ function saveAplicacao(){
      agenda). Avisa antes de gravar; quem confirma segue — o forense ainda aponta. */
   var _novaData=document.getElementById("aeData").value;
   try{ var _hj=todayISO(); if(_novaData && _hj && _novaData>_hj && !confirm('A data da aplicação ('+(isoToBR(_novaData)||_novaData)+') está no futuro.\n\nUma aplicação registrada é algo que já aconteceu. Gravar mesmo assim?')) return; }catch(e){}
+  /* Hora de hoje ainda por vir (06:25 gravado às 06:23) é o mesmo engano da
+     data no futuro, só que no relógio. Tolera 5 minutos de relógio adiantado. */
+  try{
+    var _novaHora=(document.getElementById("aeHora")||{}).value||'';
+    if(_novaData && _novaHora && _novaData===todayISO()){
+      var _ag=String(_agNowHHMM()||'').split(':'), _agMin=(+_ag[0])*60+(+_ag[1]), _hm=String(_novaHora).split(':'), _apMin=(+_hm[0])*60+(+_hm[1]||0);
+      if(isFinite(_apMin) && _apMin>_agMin+5 && !confirm('A hora da aplicação ('+_novaHora+') ainda não chegou: agora são '+_agNowHHMM()+'.\n\nUma aplicação registrada é algo que já aconteceu. Gravar mesmo assim?')) return;
+    }
+  }catch(e){}
+  /* Avaliação com nota lançada ANTES da 1ª aplicação vira leitura prévia (sem
+     % de controle nem letras). Isso mudava o resultado em silêncio: avisa
+     antes e deixa uma linha na trilha. */
+  var _viraPrevia=[];
+  try{
+    var _quando=function(d,h){ return String(d||'')+' '+String(h||'99:99'); };
+    var _apQ=_quando(_novaData, (document.getElementById("aeHora")||{}).value||(ap.inicio&&ap.inicio.hora)||'');
+    var _antesDeOutra=(study.aplicacoes||[]).some(function(o){ return o && o!==ap && o.id!==ap.id && o.data && _quando(o.data,o.hora)<=_apQ; });
+    var _primAnt=(study.aplicacoes||[]).filter(function(o){ return o && o!==ap && o.id!==ap.id && o.data; }).map(function(o){ return _quando(o.data,o.hora); }).sort()[0]||'';
+    if(_novaData && !_antesDeOutra){
+      (study.avaliacoes||[]).forEach(function(av,ix){
+        if(!av||!av.data) return;
+        var temNota=Object.keys(av.notas||{}).some(function(k){ var r=av.notas[k]||{}; return Object.keys(r).some(function(c){ return r[c]!=null && String(r[c])!==''; }); });
+        if(!temNota) return;
+        var avQ=_quando(av.data,av.hora||'00:00');
+        /* era depois da 1ª aplicação de antes (ou não havia nenhuma) e agora fica antes desta */
+        if(avQ<_apQ && (!_primAnt || avQ>=_primAnt)) _viraPrevia.push(av);
+      });
+    }
+    if(_viraPrevia.length && !confirm(_viraPrevia.length+' '+_nP(_viraPrevia.length,'avaliação com notas fica','avaliações com notas ficam')+' antes desta aplicação e '+_nP(_viraPrevia.length,'passa','passam')+' a ser leitura prévia, sem % de controle nem letras:\n• '+
+        _viraPrevia.map(function(av){ return (isoToBR(av.data)||av.data)+(av.hora?(' '+av.hora):''); }).join('\n• ')+'\n\nConfira a data e a hora. Gravar mesmo assim?')) return;
+  }catch(e){ _viraPrevia=[]; }
   ap.data=_novaData;
   /* Corrigir a data corrige também o carimbo do ▶/⏹: início e fim são da mesma
      aplicação; deixá-los no dia antigo fazia o registro discordar de si mesmo. */
@@ -296,6 +327,10 @@ function saveAplicacao(){
   if(_cor) logStudyAuditInObject(study, action, details, {motivo:_motivo, mudancas:_mud, total_mudancas:(_mud||[]).length});
   else if(_mud) logStudyAuditInObject(study, action, details, {mudancas:_mud, total_mudancas:_mud.length});
   else logStudyAuditInObject(study, action, details);
+  if(_viraPrevia.length) logStudyAuditInObject(study, 'Leitura prévia',
+    _viraPrevia.length+' '+_nP(_viraPrevia.length,'avaliação com notas ficou','avaliações com notas ficaram')+' antes da aplicação de '+(isoToBR(ap.data)||ap.data)+(ap.hora?(' às '+ap.hora):'')+
+    ' e '+_nP(_viraPrevia.length,'passou','passaram')+' a ser leitura prévia (sem % de controle nem letras): '+
+    _viraPrevia.map(function(av){ return (isoToBR(av.data)||av.data)+(av.hora?(' '+av.hora):''); }).join(', ')+'.', {aplicacao:ap.id});
   save();
   _stxToast(_cor?'✓ Correção salva na trilha':'✓ Aplicação salva!');
   if(typeof updateTodayBadge==='function') updateTodayBadge();
