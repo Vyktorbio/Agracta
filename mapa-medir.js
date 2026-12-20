@@ -615,7 +615,7 @@
     box.innerHTML = '<div style="font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3,#7c8a80)">Planejar parcelas</div>' +
       '<div class="measure-actions" style="grid-template-columns:1fr 1fr"><button type="button" data-medir-atalho-acao="grade">Grupos de estudos</button>' +
       '<button type="button" data-medir-atalho-acao="livre"' + (est.length ? '' : ' disabled title="Nenhum estudo com tratamentos neste local"') + '>Parcelas de um estudo</button></div>' +
-      '<div data-medir-atalho-lista style="display:none;gap:6px"><select style="width:100%;background:var(--surface-2,#0c1210);border:1px solid var(--border,#26322b);color:var(--text,#e8efe9);border-radius:9px;padding:8px">' +
+      '<div data-medir-atalho-lista style="display:none;gap:6px"><select aria-label="Estudo para marcar as parcelas" style="width:100%;background:var(--surface-2,#0c1210);border:1px solid var(--border,#26322b);color:var(--text,#e8efe9);border-radius:9px;padding:8px">' +
       est.map(function (x, i) { return '<option value="' + i + '">' + esc(x.nome) + '</option>'; }).join('') + '</select>' +
       '<div class="measure-actions" style="grid-template-columns:1fr"><button type="button" class="on" data-medir-atalho-acao="abrir">Marcar parcelas no mapa</button></div></div>';
     p.appendChild(box);

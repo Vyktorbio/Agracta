@@ -350,7 +350,7 @@ html.light body .clima-chip .cc-v{color:#fff!important}
   background:var(--gp-s1,#111c16);color:var(--gp-text-2,#bdc9c0);
   border-radius:10px;padding:7px 12px;font:600 11px var(--ag-font,system-ui)
 }
-.ag-rotbar button.ok{background:var(--gp-green,#3bd27f);color:#062015;border-color:transparent}
+.ag-rotbar button.ok{background:var(--skin-selection,#178048);color:var(--skin-selection-ink,#fff);border-color:transparent}
 /* Rótulo da régua da máscara: a de giro não precisa (a palavra "Norte" no
    botão já diz do que se trata), esta precisa dizer o que está regulando. */
 .ag-rotbar .rb-t{

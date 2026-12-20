@@ -22,6 +22,8 @@
   var MESES    = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
   var _datas = [];       /* [{date, cloud}] mais recente primeiro */
+  var _semDado = {};     /* datas que abriram sem pixel válido nas quadras nesta sessão */
+  var _pulosSemDado = 0; /* quantas datas vazias a abertura automática já pulou */
   var _warm  = false;
 
   function $(id){ return document.getElementById(id); }
@@ -142,7 +144,7 @@
         '</div>'+
         '<div class="ag-sec">'+
           '<div class="ag-sec-t">Consultar</div>'+
-          linha('agRowClima', IC.clima, 'Clima do local', 'Estação Ecowitt · atualiza a cada 5 min', 'agAcao(\'toggleClima\')')+
+          linha('agRowClima', IC.clima, 'Clima do local', 'Estação do local ou previsão do modelo', 'agAcao(\'toggleClima\')')+
           linha('agRowCroqui', IC.croqui, 'Croqui das quadras', 'Desenho das quadras para o relatório', 'agAcao(\'openCroqui\')')+
           linha('agRowGeoExp', IC.croqui, 'Exportar quadras', 'KML para o Google Earth e GPS, GeoJSON para o QGIS', 'agAcao(\'abrirExportarQuadras\')')+
         '</div>'+
@@ -323,11 +325,11 @@
       return;
     }
     box.innerHTML = _datas.slice(0,24).map(function(d, i){
-      var sel = (d.date === window.ndviDate);
+      var sel = (d.date === window.ndviDate), vazia = !!(d.semDado || _semDado[d.date]);
       return '<button class="nb-d'+(sel?' on':'')+(i===0?' novo':'')+'" style="--nb-c:'+corNuvem(d.cloud)+'" '+
-        'onclick="ndviSetDate(\''+d.date+'\')" title="'+d.date+(d.cloud!=null?(' · '+Math.round(d.cloud)+'% de nuvem'):'')+'">'+
+        'onclick="ndviSetDate(\''+d.date+'\')" title="'+d.date+(vazia?' · sem dado nas quadras (nuvem)':(d.cloud!=null?(' · '+Math.round(d.cloud)+'% de nuvem'):''))+'">'+
         '<b>'+rotulo(d.date)+'</b>'+
-        '<i>'+(d.cloud!=null?(Math.round(d.cloud)+'%'):'—')+'</i>'+
+        '<i>'+(vazia?'sem dado':(d.cloud!=null?(Math.round(d.cloud)+'%'):'—'))+'</i>'+
       '</button>';
     }).join('');
     var on = box.querySelector('.nb-d.on');
@@ -381,11 +383,13 @@
   function melhor(arr){
     if(!arr || !arr.length) return null;
     var i, lim = [NUVEM_OK, 45, 70];
+    function vazia(d){ return !!(d.semDado || _semDado[d.date]); }
     for(var k=0; k<lim.length; k++){
       for(i=0; i<arr.length; i++){
-        if(arr[i].cloud != null && arr[i].cloud <= lim[k]) return arr[i];
+        if(arr[i].cloud != null && arr[i].cloud <= lim[k] && !vazia(arr[i])) return arr[i];
       }
     }
+    for(i=0; i<arr.length; i++){ if(!vazia(arr[i])) return arr[i]; }
     return arr[0];
   }
   /* O que ficou para tras da data escolhida -- separando o que se SABE nublado
@@ -485,7 +489,7 @@
 
   window.ndviRefresh = function(){
     try{ localStorage.removeItem(DCACHE); }catch(e){}
-    window._ndviAutoLatest = true;
+    window._ndviAutoLatest = true; _pulosSemDado = 0;
     ndviLoadDates();
   };
 
@@ -531,7 +535,7 @@
       window.ndviIndex = salvo || 'NDVI';
     }
     p.style.display = 'block';
-    window._ndviAutoLatest = true;
+    window._ndviAutoLatest = true; _pulosSemDado = 0;
     mostrarBarra(true);
     aquecerProxy();
 
@@ -579,6 +583,30 @@
     pintarSeg();
     ndviStatus('Carregando ' + ix + '…');
     ndviLoadImage();
+  };
+
+  /* Chamada pelo ndvi-gps.js quando a imagem da data não tem pixel válido em
+     nenhuma quadra. Marca a data e, se foi o app que escolheu a data (abertura
+     automática), abre a próxima mais antiga que ainda não falhou. Escolha manual
+     da pessoa fica onde ela pôs: só o chip passa a dizer "sem dado". */
+  window.ndviPularDataSemDado = function(date){
+    if(!date) return false;
+    _semDado[date] = true;
+    _datas.forEach(function(d){ if(d.date === date) d.semDado = true; });
+    pintarDatas();
+    if(!window._ndviAutoLatest || _pulosSemDado >= 4) return false;
+    var prox = null;
+    for(var i=0; i<_datas.length; i++){
+      var d = _datas[i];
+      if(String(d.date) < String(date) && !d.semDado && !_semDado[d.date]){ prox = d; break; }
+    }
+    if(!prox) return false;
+    _pulosSemDado++;
+    window.ndviDate = prox.date;
+    pintarDatas();
+    ndviStatus(rotulo(date) + ' veio sem dado nas quadras (nuvem); abrindo ' + rotulo(prox.date) + '…', 'wait');
+    ndviLoadImage();
+    return true;
   };
 
   window.ndviSetDate = function(d){
@@ -1004,7 +1032,7 @@
     el.id = 'agRotBar'; el.className = 'ag-rotbar';
     el.innerHTML =
       '<button onclick="agRotSet(0)">Norte</button>'+
-      '<input type="range" id="agRotRange" min="0" max="359" step="1" value="0" oninput="agRotSet(this.value)">'+
+      '<input type="range" id="agRotRange" aria-label="Giro do mapa, em graus" min="0" max="359" step="1" value="0" oninput="agRotSet(this.value)">'+
       '<span class="rb-v" id="agRotVal">0°</span>'+
       '<button class="ok" onclick="agRotBar(false)">Pronto</button>';
     document.body.appendChild(el);
