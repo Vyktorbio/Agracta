@@ -688,7 +688,10 @@ function _mergeStudy(ls,cs){
   var lt=ls._ts||0, ct=cs._ts||0;
   var m=_mescla2(ls,cs,lt,ct);
   var delAp=_mergeTombs(ls._deletedAplicacoes,cs._deletedAplicacoes), delAv=_mergeTombs(ls._deletedAvaliacoes,cs._deletedAvaliacoes);
-  m._deletedAplicacoes=delAp; m._deletedAvaliacoes=delAv;
+  /* Lápide vazia não vai para o documento (ver _deletedStudies em cloudMerge):
+     `{}` de um lado e ausente do outro regravava estudos sem ninguém editar. */
+  if(Object.keys(delAp).length) m._deletedAplicacoes=delAp; else delete m._deletedAplicacoes;
+  if(Object.keys(delAv).length) m._deletedAvaliacoes=delAv; else delete m._deletedAvaliacoes;
   m.aplicacoes=_mergeById(ls.aplicacoes,cs.aplicacoes,_mergeAplicacao,delAp);
   m.avaliacoes=_mergeById(ls.avaliacoes,cs.avaliacoes,_mergeAval,delAv);
   if(Array.isArray(ls.audit)||Array.isArray(cs.audit)) m.audit=_mergeTrilha(ls.audit,cs.audit);

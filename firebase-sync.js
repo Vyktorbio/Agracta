@@ -704,6 +704,14 @@
     });
     return out.sort(function(a,b){return String(a.reabertoEm||'').localeCompare(String(b.reabertoEm||''));});
   }
+  function _semLapideVazia(o){
+    if(!o||typeof o!=='object')return o;
+    Object.keys(o).forEach(function(k){
+      var v=o[k];
+      if(k.indexOf('_deleted')===0&&v&&typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length)delete o[k];
+    });
+    return o;
+  }
   function splitState(st){
     var flat={};
     COLLECTIONS.forEach(function(c){flat[c]={};});
@@ -754,9 +762,9 @@
       if(qid==='__config')return;
       var q=clone(st.data[qid]||{}),studies=q.estudos||[];
       delete q.estudos;
-      /* Lápide de estudo vazia não é gravada (ver cloudMerge): `{}` de um lado
-         e ausente do outro nunca convergia. */
-      if(q._deletedStudies&&typeof q._deletedStudies==='object'&&!Object.keys(q._deletedStudies).length)delete q._deletedStudies;
+      /* Lápide vazia não é gravada (ver cloudMerge): `{}` de um lado e
+         ausente do outro nunca convergia (quadras na 5.6.1, estudos na 5.6.2). */
+      _semLapideVazia(q);
       flat.quadras[docId(qid)]=clean({
         id:qid,data:q,geo:(st.qgeo||{})[qid]||null,
         geoTs:(st.qgeots||{})[qid]||0,
@@ -767,6 +775,7 @@
         if(!s||!s.id)return;
         var study=clone(s),apps=study.aplicacoes||[],avs=study.avaliacoes||[];
         delete study.aplicacoes;delete study.avaliacoes;
+        _semLapideVazia(study);
         /* O arquivo de finalizações anteriores sai do documento do estudo: cada
            reabertura guarda a finalização inteira (com rubrica desenhada antiga,
            ~110 KB) e ele só cresce — algumas reaberturas levariam o estudo além
