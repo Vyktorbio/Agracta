@@ -65,8 +65,9 @@ function estudoTemReplicacao(s, av, v){
   }
   if(s.desenho!=='faixas'){
     var r=Math.max(1, parseInt(s.numRepeticoes)||1);
-    return { ok:(r>=2 && trats.length>=2), blocos:r, desenho:'dbc',
-             rotulo:r+' blocos ao acaso',
+    var _dic=(s.desenho==='dic');
+    return { ok:(r>=2 && trats.length>=2), blocos:r, desenho:_dic?'dic':'dbc',
+             rotulo:_dic?('inteiramente casualizado, '+r+' repetições'):(r+' blocos ao acaso'),
              motivo:(r>=2&&trats.length>=2)?'':'delineamento precisa de 2+ tratamentos e 2+ repetições' };
   }
   /* Em faixas, conta quantos trechos de fato têm nota para CADA tratamento —
@@ -144,9 +145,15 @@ function statDBC(s, av, v){
   var tM={}; ts.forEach(function(tid){ tM[tid]=Y[tid].reduce(function(a,b){return a+b;},0)/r; });
   var bM=[],j; for(j=0;j<r;j++){ var sb=0; ts.forEach(function(tid){ sb+=Y[tid][j]; }); bM.push(sb/t); }
   var SSt=0; ts.forEach(function(tid){ SSt+=Math.pow(tM[tid]-grand,2); }); SSt*=r;
+  /* DIC não tem bloco: a repetição é só um número, então nada sai do erro por
+     ela e o erro fica com t(r−1) graus de liberdade. Antes o DIC era lido como
+     DBC, tirava uma soma de quadrados de "bloco" que não existe e mostrava
+     diferença onde o motor não acha. */
+  var _dic=(s.desenho==='dic');
+  if(_dic){ bM=[]; for(j=0;j<r;j++) bM.push(grand); }
   var SSb=0; for(j=0;j<r;j++) SSb+=Math.pow(bM[j]-grand,2); SSb*=t;
   var SStot=0; all.forEach(function(x){ SStot+=Math.pow(x-grand,2); });
-  var SSe=Math.max(0,SStot-SSt-SSb), dft=t-1, dfb=r-1, dfe=(t-1)*(r-1);
+  var SSe=Math.max(0,SStot-SSt-SSb), dft=t-1, dfb=_dic?0:r-1, dfe=_dic?t*(r-1):(t-1)*(r-1);
   var MSt=SSt/dft, MSe=dfe>0?SSe/dfe:0, F=MSe>0?MSt/MSe:Infinity, p=_fpval(F,dft,dfe);
   /* ===== SEM VARIACAO RESIDUAL NAO EXISTE TESTE =============================
      Caso real de bancada: testemunha 0/0/0 e produto 10/10/10. As repeticoes
@@ -301,7 +308,25 @@ function buildStudyRecord(qid,s){
   if(_avsR.length){
     /* médias POR AVALIAÇÃO (não por data): duas avaliações no mesmo dia se sobrescreviam e a 1ª sumia do resumo e do AUDPC */
     var _meansAv=_avsR.map(function(a){ return _avMeans(s,a); });
-    var _bv={}; _avsR.forEach(function(a,ai){ if(!a.data)return; (a.variaveis||[]).forEach(function(v){ (_bv[v]=_bv[v]||[]).push({date:a.data,m:_meansAv[ai]}); }); });
+    /* A AACPD do registro segue a da tela (studyAudpcHtml): sem a prévia, sem
+       data de grade incompleta, e só onde a tela calcula (nada de escala em
+       nota, medida ou variável de sentido 'maior'). Antes as duas davam
+       números diferentes para o mesmo estudo. */
+    var _bv={}; _avsR.forEach(function(a,ai){ if(!a.data)return;
+      var _pvR=false; try{ _pvR=(typeof _avEhPrevia==='function') && _avEhPrevia(s,a); }catch(e){}
+      if(_pvR) return;
+      (a.variaveis||[]).forEach(function(v){
+        try{ if(_avNotasFaltando(s,a,v)>0) return; }catch(e){}
+        (_bv[v]=_bv[v]||[]).push({date:a.data,m:_meansAv[ai]}); }); });
+    function _semAudpc(v){
+      try{
+        var _ac=_avCfgDoEstudo(s,v), _ar=(_ac&&_ac.varcfg||{})[v]||{};
+        if(_ar.calculoControle==='nenhum'||(_avTipo(_ac,v)==='escala'&&_ar.escalaModo==='nota')) return true;
+        if(_avSentido(_ac,v)==='maior') return true;
+        if(s.tipoEstudo==='Fungo in vitro' && window.BioensaioCore && BioensaioCore.papelDaVariavel('placa',v)==='diametro') return true;
+      }catch(e){}
+      return false;
+    }
     function _audpc(v,tr){ var pts=_bv[v]; if(!pts||pts.length<2)return null; var t0=new Date(pts[0].date), days=pts.map(function(p){return Math.max(0,Math.round((new Date(p.date)-t0)/864e5));}); var ss=0,prev=null,pt=null; for(var i=0;i<pts.length;i++){ var mm=pts[i].m, y=mm&&mm[tr]&&mm[tr][v]; if(y==null)return null; if(prev!=null)ss+=(prev+y)/2*(days[i]-pt); prev=y; pt=days[i]; } return ss; }
     L.push(''); L.push('RESUMO — média por avaliação · (% controle vs testemunha '+_test+'; em medida como altura ou produtividade, ± % sobre a testemunha) · AUDPC');
     var _rh='Variável\tTrat'; _avsR.forEach(function(a){ _rh+='\t'+(isoToBR(a.data)||''); }); _rh+='\tAUDPC';
@@ -316,6 +341,7 @@ function buildStudyRecord(qid,s){
           line+='\t'+cell;
         });
         var _med=_avsR.some(function(a){ return (a.variaveis||[]).indexOf(v)>=0 && _avEhMedida(a,v); });
+        if(!_med && _semAudpc(v)) _med=true;
         var au=_med?null:_audpc(v,t.id), tau=_med?null:_audpc(v,_test), ac=(au!=null?String(Math.round(au)):'');
         if(!isT && tau!=null && tau>0 && au!=null) ac+=' ('+_r1t((tau-au)/tau*100)+'%)';
         line+='\t'+ac;
@@ -670,13 +696,19 @@ function _pranchaDatas(s, variavel, trats, reps, base){
      data — e o número de trechos de cada um vai impresso na folha.
      `faltam` aqui conta TRATAMENTOS sem trecho nenhum. */
   var faixa=(s.desenho==='faixas');
+  /* A folha faz a ANOVA de cada data com a grade INTEIRA (cubo tratamento ×
+     bloco × data). Parcela perdida ou tratamento "não se avalia" deixam um
+     buraco que a folha não sabe estimar: antes a data contava como completa e
+     a prancha abria em branco ("valor não numérico"). Fora das faixas, essas
+     células tiram a data da folha e o motivo diz por quê; a AACPD e a
+     pendência continuam tratando a célula como fora (_avNotasFaltando). */
   unicas.forEach(function(x){
-    var faltam=0;
+    var faltam=0, fora=0;
     trats.forEach(function(t){
       var lidos=0, conta=0;
       for(var r=1;r<=reps;r++){
         var row={key:_avRowKey(t.id,r),tratId:t.id,rep:r};
-        if(typeof _avCelulaFora==='function' && _avCelulaFora(s,x.av,row,variavel)) continue;
+        if(typeof _avCelulaFora==='function' && _avCelulaFora(s,x.av,row,variavel)){ if(!faixa){ faltam++; fora++; } continue; }
         conta++;
         var raw=_avNota(x.av,row,variavel,s);
         if(isNaN(parseFloat(String(raw==null?'':raw).replace(',','.')))){ if(!faixa) faltam++; }
@@ -684,7 +716,7 @@ function _pranchaDatas(s, variavel, trats, reps, base){
       }
       if(faixa && conta && !lidos) faltam++;
     });
-    x.faltam=faltam;
+    x.faltam=faltam; x.fora=fora;
     (faltam?parciais:completas).push(x);
   });
   /* Dado degenerado: doença que não ocorreu (tudo zero) ou nota igual em todo mundo. A ANOVA
@@ -721,10 +753,13 @@ function _pranchaDiag(qid, sid){
     o.datas=dd.usadas.length; o.parciais=dd.parciais.length;
     if(!dd.usadas.length){
       var _falt=dd.parciais.map(function(x){return x.faltam;}).reduce(function(a,b){return a+b;},0);
+      var _fora=dd.parciais.map(function(x){return x.fora||0;}).reduce(function(a,b){return a+b;},0);
       o.motivo = dd.parciais.length
         ? (o.faixa
             ? ('nenhuma data com trecho lido em todos os tratamentos ('+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+' com tratamento sem trecho)')
-            : ('grade incompleta em '+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+' — faltam '+_falt+' notas'))
+            : (_fora && _fora===_falt
+                ? ('a folha precisa da grade inteira, e há parcela perdida ou tratamento que não se avalia em '+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas'))
+                : ('grade incompleta em '+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+' — faltam '+_falt+' notas')))
         : 'sem avaliação com data utilizável';
       return o;
     }

@@ -745,8 +745,18 @@ function _mergeNota(la,ca){
   var lt=la._ts||0, ct=ca._ts||0;
   var m=_mescla2(la,ca,lt,ct);
   if(!lt&&!ct) m.resolvido = la.resolvido || ca.resolvido;
-  if(!m.foto) m.foto = la.foto || ca.foto;
-  if(!m.fotoLocal) m.fotoLocal = la.fotoLocal || ca.fotoLocal;
+  /* A foto do lado que não venceu só entra no EMPATE (a migração para o
+     aparelho grava fotoLocal sem carimbo novo). Com um lado mais novo, vale
+     ele: antes, tirar a foto da nota não pegava e a nota dizia "a foto está
+     em outro aparelho" de uma imagem já apagada. */
+  if(lt===ct){
+    if(!m.foto) m.foto = la.foto || ca.foto;
+    if(!m.fotoLocal) m.fotoLocal = la.fotoLocal || ca.fotoLocal;
+  }else{
+    var nova=(lt>ct)?la:ca;
+    if(!nova.foto) delete m.foto;
+    if(!nova.fotoLocal) delete m.fotoLocal;
+  }
   return m;
 }
 /* Há no estado local algum estudo, avaliação, aplicação, nota de campo ou

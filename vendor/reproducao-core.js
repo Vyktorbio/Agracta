@@ -146,10 +146,18 @@ function resumo(vs,semLocal){
 }
 
 /* -------------------------------------------------------------- CSV --- */
+/* Hora no fuso da operação (America/Sao_Paulo), não no do computador que gera
+   o anexo: um dossiê montado fora do Brasil mudava as horas da coleta. */
 function hora(ts){
   var t=new Date(ts); if(!isFinite(t)) return '';
-  var p=function(x){ return (x<10?'0':'')+x; };
-  return t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate())+' '+p(t.getHours())+':'+p(t.getMinutes())+':'+p(t.getSeconds());
+  try{
+    var f=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+    var o={}; f.formatToParts(t).forEach(function(x){ o[x.type]=x.value; });
+    return o.year+'-'+o.month+'-'+o.day+' '+o.hour+':'+o.minute+':'+o.second;
+  }catch(e){
+    var p=function(x){ return (x<10?'0':'')+x; };
+    return t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate())+' '+p(t.getHours())+':'+p(t.getMinutes())+':'+p(t.getSeconds());
+  }
 }
 var VEREDITO_TXT={dentro:'dentro da parcela', perto:'perto (margem do GPS)', longe:'longe da parcela', 'sem-croqui':'sem croqui posicionado'};
 function csv(vs,meta){

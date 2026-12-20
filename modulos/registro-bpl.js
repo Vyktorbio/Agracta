@@ -595,7 +595,7 @@ function saveAvaliacao(){
   }else{
     av.notas=_avGrid.notas;
   }
-  av.varcfg=_avGrid.varcfg||{}; av.bruto=_avGrid.bruto||{}; /* config e dado bruto das sub-amostras/razão */
+  av.varcfg=_avGrid.varcfg||{}; if(!(typeof avDupla==='function' && avDupla(av) && _quem)) av.bruto=_avGrid.bruto||{}; /* config e dado bruto (na leitura dupla o bruto é de cada avaliador) */
   
   /* Uma avaliação nova continua NOVA para a trilha mesmo depois que a gravação
      automática a pôs no estudo (editingAvId deixa de ser "__new__" no primeiro
@@ -620,7 +620,9 @@ function saveAvaliacao(){
      valor já está gravado (gravação automática): sem resposta, a trilha diz
      "motivo não informado" em vez de ficar calada. */
   if(!_motivo && !(_base&&_base.nova) && _mud && _mud.length){
-    var _corr=_mud.filter(function(m){ return m && m.de!=null && String(m.de)!==''; });
+    /* Leitura dupla: só conta como correção o valor que ESTE avaliador já
+       tinha lançado; a pergunta não mostra a leitura do outro. */
+    var _corr=_mud.filter(function(m){ return m && m.de!=null && String(m.de)!=='' && (!m.leitor || !_quem || m.leitor===_quem); });
     if(_corr.length){
       var _rotC=(typeof _parcelaRotulos==='function')?_parcelaRotulos(study):{};
       var _ex=_corr.slice(0,3).map(function(m){ return (_rotC[m.parcela]||m.parcela)+' · '+m.variavel+': '+_avValorBR(m.de)+' → '+_avValorBR(m.para); }).join('\n');
@@ -691,6 +693,10 @@ function assinarAvaliacao(_rqid,_rsid,_raid){
 function closeEventEdit(){
   document.getElementById("eeOvl").classList.remove("open");
   try{ _avTrilhaPendente(); }catch(e){} /* fechou sem Salvar: o que a gravação automática pôs entra na trilha */
+  /* Fechar o editor encerra a reabertura. Reaberta e fechada sem mudança, ela
+     ficava armada: a correção de OUTRA avaliação saía com o motivo e o id desta,
+     e mudar uma coluna passava por cima desta assinada. */
+  try{ _avReopen=null; }catch(e){}
   try{ _aplTrilhaPendente(); }catch(e){} /* idem para o ▶ Iniciar / ⏹ Terminar da aplicação */
   try{ if(_avCloudTimer){ clearTimeout(_avCloudTimer); _avCloudTimer=null; } if(_unsavedChanges && typeof cloudSave==='function') cloudSave(); }catch(e){} /* ao fechar a avaliação, descarrega o autosave pra nuvem (checkpoint) */
   editingAplId=null;editingAvId=null;

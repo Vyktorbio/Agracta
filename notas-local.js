@@ -162,7 +162,7 @@
   var cam = null;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function m1(v) { var n = v < 10 ? Math.round(v * 10) / 10 : Math.round(v); return String(n).replace('.', ','); }
-  function quando(ts) { var t = new Date(ts); return isFinite(t) ? t.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''; }
+  function quando(ts) { var t = new Date(ts); return isFinite(t) ? t.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''; }
   function texto(n) {
     var v = n.veredito, ver = v.nivel === 'dentro' ? '✓ dentro da parcela' : v.nivel === 'perto' ? (v.dist > 0 ? 'perto da parcela (' + m1(v.dist) + ' m, dentro da margem do GPS)' : 'compatível com a parcela (GPS largo demais para confirmar)')
       : v.nivel === 'longe' ? '✗ a ' + m1(v.dist) + ' m da parcela avaliada' : 'croqui não posicionado: sem conferência de parcela';

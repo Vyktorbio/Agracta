@@ -81,9 +81,9 @@ function ensureItens(){
   return ITENS;
 }
 function saveItens(){
-  try{ localStorage.setItem(ITENS_KEY, JSON.stringify(ITENS||{})); }catch(e){}
-  try{ localStorage.setItem(ITENSTS_KEY, JSON.stringify(ITENS_TS||{})); }catch(e){}
-  try{ localStorage.setItem(DELITENS_KEY, JSON.stringify(_delItens||{})); }catch(e){}
+  try{ localStorage.setItem(ITENS_KEY, JSON.stringify(ITENS||{})); }catch(e){ window._agractaLocalAtrasado=true; }
+  try{ localStorage.setItem(ITENSTS_KEY, JSON.stringify(ITENS_TS||{})); }catch(e){ window._agractaLocalAtrasado=true; }
+  try{ localStorage.setItem(DELITENS_KEY, JSON.stringify(_delItens||{})); }catch(e){ window._agractaLocalAtrasado=true; }
 }
 function _touchItem(id){ ensureItens(); ITENS_TS[id]=(typeof _agoraTS==='function'?_agoraTS():Date.now()); saveItens(); }
 
@@ -336,7 +336,7 @@ function _loteEventoMontar(lote,d){
   var saldo=itemLoteSaldo(lote)+impacto;
   if(saldo < -0.0000001) return {erro:'Saldo insuficiente: este evento deixaria o lote negativo.'};
   return {evento:{
-    id:'ev'+uid().slice(1), tipo:tipo, em:String(d.em||new Date().toISOString().slice(0,10)),
+    id:'ev'+uid().slice(1), tipo:tipo, em:String(d.em||(typeof todayISO==="function"?todayISO():new Date().toISOString().slice(0,10))),
     quantidade:q, unidade:unidade, impacto:impacto,
     origem:String(d.origem||'').trim(), destino:String(d.destino||'').trim(),
     estudoId:String(d.estudoId||'').trim(), tratamentoId:String(d.tratamentoId||'').trim(),
@@ -360,7 +360,7 @@ function itemLoteNovo(itemId,d){
   if(!(q>0)) return {erro:'Informe a quantidade recebida, maior que zero.'};
   if(!unidade) return {erro:'Informe a unidade física do lote.'};
   var lote={
-    id:'lt'+uid().slice(1), codigo:codigo, recebidoEm:String(d.recebidoEm||new Date().toISOString().slice(0,10)),
+    id:'lt'+uid().slice(1), codigo:codigo, recebidoEm:String(d.recebidoEm||(typeof todayISO==="function"?todayISO():new Date().toISOString().slice(0,10))),
     quantidadeInicial:q, unidade:unidade, validade:String(d.validade||'').trim(),
     fabricante:String(d.fabricante||'').trim(), fornecedor:String(d.fornecedor||'').trim(),
     documento:String(d.documento||'').trim(), armazenamento:String(d.armazenamento||it.armazenamento||'').trim(),
@@ -694,7 +694,7 @@ function histTratHtml(t, cultura){
     var aberto=!!_histAbertos[r.chave];
     h+='<div class="e-hint" style="margin:2px 0 0">'+
        'Já usado — <b>'+esc(r.rotulo)+'</b>: '+esc(frase)+
-       ' <a href="javascript:void(0)" onclick="histToggle(\''+esc(r.chave)+'\')" style="color:var(--marca-tinta,#8fbf8f)">'+
+       ' <a href="javascript:void(0)" onclick="histToggle(\''+_jsArg(r.chave)+'\')" style="color:var(--marca-tinta,#8fbf8f)">'+
        (aberto?'ocultar':'ver os ensaios')+'</a>';
     if(!r.resolvido){
       /* Nome que a tabela ISO não conhece casou por texto literal. Dizer isso é
@@ -1468,7 +1468,7 @@ function _itemLotesHtml(it){
       h+='<div class="it-row" style="margin-top:8px"><div class="it-f"><label>Evento</label><select id="ltEvTipo">'+
          ['entrada','movimentacao','consumo','ajuste','descarte','devolucao'].map(function(t){return '<option value="'+t+'">'+_loteTipoRotulo(t)+'</option>';}).join('')+
          '</select></div><div class="it-f"><label>Quantidade</label><input id="ltEvQtd" inputmode="decimal" placeholder="0,0"></div>'+
-         '<div class="it-f"><label>Data</label><input id="ltEvData" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div></div>'+
+         '<div class="it-f"><label>Data</label><input id="ltEvData" type="date" value="'+(typeof todayISO==="function"?todayISO():new Date().toISOString().slice(0,10))+'"></div></div>'+
          '<div class="it-row"><div class="it-f"><label>Origem / destino</label><input id="ltEvDestino" placeholder="almoxarifado, laboratório…"></div>'+
          '<div class="it-f"><label>Documento</label><input id="ltEvDoc" placeholder="NF, ficha, OS…"></div></div>'+
          '<div class="it-row"><div class="it-f"><label>Estudo</label><input id="ltEvEstudo" placeholder="opcional"></div>'+
@@ -1485,7 +1485,7 @@ function _itemLotesHtml(it){
        '</div></div><span class="it-tag">'+esc(String(itemLoteSaldo(l)).replace('.',','))+' '+esc(l.unidade||'')+'</span></div>';
   });
   h+='<div class="it-row" style="margin-top:8px"><div class="it-f"><label>Código do lote *</label><input id="ltCodigo"></div>'+
-     '<div class="it-f"><label>Recebido em *</label><input id="ltRecebido" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div></div>'+
+     '<div class="it-f"><label>Recebido em *</label><input id="ltRecebido" type="date" value="'+(typeof todayISO==="function"?todayISO():new Date().toISOString().slice(0,10))+'"></div></div>'+
      '<div class="it-row"><div class="it-f"><label>Quantidade recebida *</label><input id="ltQtd" inputmode="decimal"></div>'+
      '<div class="it-f"><label>Unidade física *</label><input id="ltUnidade" placeholder="mL, L, g, kg, un"></div>'+
      '<div class="it-f"><label>Validade</label><input id="ltValidade" type="date"></div></div>'+
@@ -1877,6 +1877,10 @@ function _doseLer(raw){
   var DC=window.DoseCore; if(!DC) return null;
   var s=String(raw==null?'':raw).trim();
   if(!s) return null;
+  /* Dose de mistura ("0,5 L/ha + 0,2 % v/v"): o número vinha do primeiro
+     componente e a unidade da mais longa achada na frase inteira, de outro, e
+     a dose ia para a família errada. Sem saber de qual componente é, não lê. */
+  if(s.indexOf('+')>=0) return null;
   var val=_calcNum(s);
   if(!(val>0)) return null;
   var norm=s.toLowerCase().replace(/\s+/g,'');
@@ -1898,6 +1902,7 @@ function _doseLer(raw){
 function _doseMotivo(raw){
   var s=String(raw==null?'':raw).trim();
   if(!s) return 'sem dose registrada';
+  if(s.indexOf('+')>=0) return 'dose de mistura: a dose de cada componente está na receita do tratamento';
   if(!(_calcNum(s)>0)) return 'sem número legível';
   if(/%/.test(s)) return '"%" sozinho não diz se é v/v (volume) ou m/v (massa) — são doses diferentes';
   return 'unidade não reconhecida';

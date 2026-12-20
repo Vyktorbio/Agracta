@@ -94,7 +94,7 @@ function _unNome(v,tipo){
       local:loc&&loc.nome||'Sem local',quadra:typeof w.quadraNome==='function'?w.quadraNome(qid):qid,
       ambiente:lab?'laboratorio':'campo',labTipo:lab?String(st.tipoEstudo||''):'',amostras:Array.isArray(st.amostras)?st.amostras.length:0,inicio:st.dataInicio||'',finalizado:!!(st.finalizacao&&st.finalizacao.em),
       finalizadoEm:(st.finalizacao&&st.finalizacao.em)||'',finalizadoPor:(st.finalizacao&&(st.finalizacao.nome||st.finalizacao.por))||'',
-      desenho:st.desenho==='faixas'?'Faixas / unidades registradas':st.desenho==='dbc'?'Blocos ao acaso':st.desenho==='dic'?'Inteiramente casualizado':'Não informado',metodo:metodo(st,qid),
+      desenho:st.desenho==='faixas'?'Faixas / unidades registradas':st.desenho==='dbc'?'Blocos ao acaso':st.desenho==='dic'?'Inteiramente casualizado':st.desenho==='dql'?'Quadrado latino':st.desenho==='subdividida'?'Parcelas subdivididas':'Não informado',metodo:metodo(st,qid),
       tratamentos:[],resultados:[],aplicacoes:[],consumos:[],integracoes:st.integracoes||null,
       repeticoes:Math.max(1,parseInt(st.numRepeticoes,10)||1),avaliacoes:[],
       solo:q.solo||null,atualizadoEm:isoTimestamp(ultimaMudanca(st))};

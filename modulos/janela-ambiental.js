@@ -125,7 +125,10 @@ function posBlocoHtml(qid, sid, ap){
   /* Fazenda sem estação (o caso comum no campo): o pluviômetro da sede é a
      fonte. Sem isso, "choveu 20 mm 2 h depois" ficava só no caderno. */
   var _temEst=(typeof _stationMacForQuadra==='function')&&!!_stationMacForQuadra(qid);
-  var _pluvBtn='<button class="jan-btn'+(_temEst?' mini':'')+'" onclick="posManual(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\')">'+(p?'corrigir pluviômetro':'Anotar chuva (pluviômetro)')+'</button>';
+  var _fin=false; try{ var _stF=((data[qid]||{}).estudos||[]).filter(function(s){return s&&s.id===sid;})[0]; _fin=!!(_stF && typeof estudoFinalizado==='function' && estudoFinalizado(_stF)); }catch(e){}
+  if(_fin && !p) return ''; /* finalizado: só mostra o que já foi gravado */
+  if(_fin) _temEst=false;
+  var _pluvBtn=_fin?'':'<button class="jan-btn'+(_temEst?' mini':'')+'" onclick="posManual(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\')">'+(p?'corrigir pluviômetro':'Anotar chuva (pluviômetro)')+'</button>';
   if(!p){
     if(estado==='buscando') return '<div class="jan-linha">Lendo a chuva depois da aplicação…</div>';
     return '<div class="jan-linha">'+
@@ -150,9 +153,10 @@ function posBlocoHtml(qid, sid, ap){
   }
   h+='<div class="jan-pe">Estação · lido em '+
      esc((function(){ try{ return new Date(p.ts).toLocaleString('pt-BR'); }catch(e){ return p.iso; } })())+
+     (_fin?'':
      '<button class="jan-btn mini" onclick="posBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\',24,1)">24 h</button>'+
      '<button class="jan-btn mini" onclick="posBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\',48,1)">48 h</button>'+
-     '<button class="jan-btn mini" onclick="posBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\',72,1)">72 h</button>'+
+     '<button class="jan-btn mini" onclick="posBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\',72,1)">72 h</button>')+
      '</div>';
   return h+'</div>';
 }
@@ -160,6 +164,7 @@ function posBlocoHtml(qid, sid, ap){
 /* Chuva anotada à mão (pluviômetro). Mesmo formato do que vem da estação,
    para o alerta de lavagem e o relatório lerem igual; fonte diz a origem. */
 function posManual(qid, sid, apid){
+  if(typeof _bloqueadoPorFinalizacao==='function' && _bloqueadoPorFinalizacao(qid,sid)) return; /* estudo finalizado não recebe chuva nova */
   var study=(data[qid]&&(data[qid].estudos||[]).filter(function(s){return s.id===sid;})[0])||null;
   var ap=study&&(study.aplicacoes||[]).filter(function(a){return a.id===apid;})[0];
   if(!ap) return;
@@ -188,6 +193,7 @@ function posManual(qid, sid, apid){
     });
 }
 function posBuscar(qid, sid, apid, horas, forcar){
+  if(typeof _bloqueadoPorFinalizacao==='function' && _bloqueadoPorFinalizacao(qid,sid)) return;
   var study=(data[qid]&&(data[qid].estudos||[]).filter(function(s){return s.id===sid;})[0])||null;
   var ap=study&&(study.aplicacoes||[]).filter(function(a){return a.id===apid;})[0];
   if(!ap) return;

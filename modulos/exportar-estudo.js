@@ -533,7 +533,7 @@ function _bioestatStatSheet(qid,s){
       interpretacao:(st.semResiduo||aviso)},st);
     [
       {fonte:'Tratamentos',gl:st.dft,sq:st.SSt,qm:st.MSt,F:st.F,p:st.p},
-      {fonte:st.delineamento==='dql'?'Linhas':'Blocos',gl:st.dfb,sq:st.SSb,qm:st.dfb?st.SSb/st.dfb:null},
+      (st.dfb||st.delineamento==='dql')?{fonte:st.delineamento==='dql'?'Linhas':'Blocos',gl:st.dfb,sq:st.SSb,qm:st.dfb?st.SSb/st.dfb:null}:null,
       st.delineamento==='dql'?{fonte:'Colunas',gl:st.dfc,sq:st.SSc,qm:st.dfc?st.SSc/st.dfc:null}:null,
       {fonte:'Resíduo',gl:st.dfe,sq:st.SSe,qm:st.MSe},
       {fonte:'Total',gl:st.N-1,sq:st.SStot}

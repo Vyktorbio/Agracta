@@ -414,7 +414,7 @@
     ms.forEach(function(m){
       var k=num(m);
       if(k==null||!(k>0)) return;
-      var val=v*k;
+      var val=+(v*k).toPrecision(12); /* 0,7 × 1,5 dava 1,0499999999999998 no texto da dose */
       var chave=val.toFixed(6);
       if(vistos[chave]) return;         /* 1x pedido duas vezes nao vira dois degraus */
       vistos[chave]=1;

@@ -29,8 +29,8 @@ function ensureTarefas(){
   return TAREFAS;
 }
 function saveTarefas(){
-  try{ localStorage.setItem(TAREFAS_KEY, JSON.stringify(TAREFAS||{})); }catch(e){}
-  try{ localStorage.setItem(TAREFASTS_KEY, JSON.stringify(TAREFAS_TS||{})); }catch(e){}
+  try{ localStorage.setItem(TAREFAS_KEY, JSON.stringify(TAREFAS||{})); }catch(e){ window._agractaLocalAtrasado=true; }
+  try{ localStorage.setItem(TAREFASTS_KEY, JSON.stringify(TAREFAS_TS||{})); }catch(e){ window._agractaLocalAtrasado=true; }
 }
 function tarefasLista(){
   ensureTarefas();
@@ -558,7 +558,9 @@ function gestaoHojeHtml(){
   var h='<div class="gt-hoje"><div class="gt-hoje-t"><span>Minhas tarefas</span><button class="gt-mini" onclick="abrirMinhasTarefas()">Ver ›</button></div>';
   if(!minhas.length) h+='<div class="gt-hoje-l">Nada com você para hoje e amanhã.</div>';
   else{
-    h+='<div class="gt-hoje-l">'+esc([atr?(atr+' atrasada'+(atr>1?'s':'')):'', hj?(hj+' para hoje'):'', (minhas.length-atr-hj)?((minhas.length-atr-hj)+' para amanhã'):''].filter(Boolean).join(' · '))+'</div>';
+    /* Tarefa sem prazo não é "para amanhã": conta à parte. */
+    var amh=minhas.filter(function(it){ return it.diff===1; }).length, semP=minhas.length-atr-hj-amh;
+    h+='<div class="gt-hoje-l">'+esc([atr?(atr+' atrasada'+(atr>1?'s':'')):'', hj?(hj+' para hoje'):'', amh?(amh+' para amanhã'):'', semP>0?(semP+' sem prazo'):''].filter(Boolean).join(' · '))+'</div>';
     minhas.slice(0,4).forEach(function(it){ h+='<div class="gt-hoje-l">• '+esc(it.rotulo+(it.estudo?(' · '+it.estudo):''))+'</div>'; });
     if(minhas.length>4) h+='<div class="gt-hoje-l">e mais '+(minhas.length-4)+'.</div>';
   }

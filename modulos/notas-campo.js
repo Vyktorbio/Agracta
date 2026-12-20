@@ -37,7 +37,7 @@ function saveNotas(){
   try{
     localStorage.setItem(NOTAS_CAMPO_KEY, JSON.stringify(NOTAS_CAMPO));
     localStorage.setItem(DELN_KEY, JSON.stringify(_delNotas));
-  }catch(e){}
+  }catch(e){ window._agractaLocalAtrasado=true; } /* sem espaço: o cofre offline fica sendo a cópia mais nova */
   if(typeof cloudSaveSoon==='function') cloudSaveSoon();
 }
 

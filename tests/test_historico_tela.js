@@ -48,6 +48,7 @@ var ctx = {
   data:{}, curV:'q1',
   console:console, Object:Object, Math:Math, Date:Date, Array:Array, String:String, JSON:JSON, RegExp:RegExp,
   esc:function(s){ return String(s == null ? '' : s); },
+  _jsArg:function(v){ return String(v==null?'':v).replace(/[\\'"&<>\r\n\u2028\u2029]/g,function(c){ return '\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4); }); },
   itemPorId:function(id){ return ITENS[id] || null; },
   tratItem:function(t){ return (t && t.itemId) ? (ITENS[t.itemId] || null) : null; },
   tratComponentes:function(t){ return (t && Array.isArray(t.componentes)) ? t.componentes : []; },

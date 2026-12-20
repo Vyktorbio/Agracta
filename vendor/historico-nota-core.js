@@ -100,6 +100,8 @@
       var achou = false;
       lista.forEach(function (m) {
         if (!m || m.obs || m.campo) return;
+        /* Leitura dupla: cada avaliador vê só o histórico das próprias notas. */
+        if (opts.leitor && m.leitor && m.leitor !== opts.leitor) return;
         if (txt(m.parcela) !== txt(parcela)) return;
         if (!nomeValeEm(nomes, txt(m.variavel), e.ts)) return;
         achou = true;
@@ -144,7 +146,7 @@
 
   /* As notas desta avaliação que já mudaram depois de lançadas (para marcar a
      célula na grade). Chave: parcela + '\u0001' + variavel (nome ATUAL). */
-  function celulasMudadas(study, avid, variaveisAtuais) {
+  function celulasMudadas(study, avid, variaveisAtuais, leitor) {
     var out = {}, ents = entradasDaAvaliacao(study, avid);
     var nomesPor = {};
     (variaveisAtuais || []).forEach(function (v) { nomesPor[v] = nomesDaColuna(study, v); });
@@ -152,6 +154,7 @@
       if (e.action !== 'Edição de Avaliação' || !Array.isArray(e.mudancas)) return;
       e.mudancas.forEach(function (m) {
         if (!m || m.obs || m.campo || vazio(m.de)) return; /* preencher célula vazia não é correção */
+        if (leitor && m.leitor && m.leitor !== leitor) return;
         Object.keys(nomesPor).forEach(function (v) {
           if (nomeValeEm(nomesPor[v], txt(m.variavel), e.ts)) {
             var k = txt(m.parcela) + '\u0001' + v;

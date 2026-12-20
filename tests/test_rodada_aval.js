@@ -102,7 +102,11 @@ console.log('\nV1. Leitura dupla em razão: o motor não recebe o n/N de um aval
   ok(context._bioestatContagem(av, 'Mortalidade', 'T2R1') === null, 'análise manual (_bioestatContagem) também sem o n/N de um avaliador');
   var aoaM = context._bioestatAoa('Q1', st), cM = aoaM[0], iNT = cM.indexOf('N_total');
   ok(iNT < 0 || aoaM.slice(1).every(function(r){ return r[iNT] === ''; }), 'tabela da Estatística completa: N_total vazio na leitura dupla');
-  /* Sem leitura dupla, nada muda: o n/N vai para o GLM binomial. */
+  /* Sem leitura dupla, nada muda: o n/N vai para o GLM binomial. Desde a 5.7.6
+     o bruto de cima não recebe mais o do último avaliador (cada um tem o seu),
+     então a leitura simples aqui leva o bruto dela. */
+  ok(!Object.keys(av.bruto || {}).length, 'na leitura dupla o bruto de cima não é o do último avaliador');
+  av.bruto = JSON.parse(JSON.stringify(av.avaliadores.B.bruto));
   av.duplaLeitura = false;
   var aoa1 = context._bioestatJobAoa('Q1', st, av, 'Mortalidade'), c1 = aoa1[0];
   ok(c1.indexOf('Afetados') >= 0 && c1.indexOf('N_total') >= 0, 'leitura simples: Afetados e N_total continuam indo');

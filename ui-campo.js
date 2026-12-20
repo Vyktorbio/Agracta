@@ -856,8 +856,14 @@
     /* não interrompe quem está desenhando ou lançando */
     if(typeof editMode !== 'undefined' && editMode) return;
 
+    /* "Abrir o app em: <local>" promete que o GPS não move o mapa ao abrir. */
+    try{ if(!forcado && window.AgMapaInicio && window.AgMapaInicio.pref() === 'local') return; }catch(err){}
     window.gpsBest({target: 1, maxWait: 12000, maxAcc: 200}, null, function(b){
       if(!b) return;
+      /* O GPS leva até 12 s: quem começou a desenhar ou medir nesse tempo não
+         pode ter o local trocado por baixo (a quadra iria para o outro local). */
+      if((typeof editMode !== 'undefined' && editMode) || (typeof drawMode !== 'undefined' && drawMode) ||
+         (typeof _croquiEdit !== 'undefined' && _croquiEdit) || (typeof _measure !== 'undefined' && _measure && _measure.open)) return;
       var perto = window.agLocalMaisProximo(b.lat, b.lng);
       if(!perto) return;
       if(perto.id === localAtivo) return;

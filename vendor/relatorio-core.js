@@ -98,9 +98,15 @@ function estatLegivel(st,an){
   /* Prévia: médias sim, letras não (nada foi aplicado ainda). */
   const previas=A(an&&an.previas).map(String);
   const ehPrevia=j=>{const k=txt(j&&j.jobKey),i=k.indexOf('|');const id=txt((j&&j.avId)||(i>=0?k.slice(0,i):''));return !!id&&previas.indexOf(id)>=0;};
-  const linhas=[];comAnova.forEach(j=>{const cm=res[j.jobKey].comparacao_medias||{},tk=cm.tukey||{},sk=cm.scott_knott||{},sn=cm.snk||{},base=tk.medias_exibicao?tk:(sn.medias_exibicao?sn:sk);
-   const ids=A(base.ordem).length?A(base.ordem):Object.keys(base.medias_exibicao||{}),pv=ehPrevia(j);
-   ids.forEach(t=>linhas.push([jobRotulo(st,j)+(pv?' (prévia)':''),t,brNum((base.medias_exibicao||{})[t],2),pv?'':txt((tk.letras||{})[t]),pv?'':txt((sn.letras||{})[t]),pv?'':txt((sk.letras||{})[t])]));});
+  /* Dado desbalanceado (parcela perdida) guarda o Tukey em "ajustadas"; a via
+     não paramétrica guarda o Dunn com medianas. Antes o relatório lia só
+     tukey/snk/scott_knott e a avaliação sumia da tabela sem aviso. */
+  const linhas=[];comAnova.forEach(j=>{const cm=res[j.jobKey].comparacao_medias||{},tk=cm.tukey||cm.ajustadas||{},sk=cm.scott_knott||{},sn=cm.snk||{},dn=cm.dunn||{},pv=ehPrevia(j);
+   const base=tk.medias_exibicao?tk:(sn.medias_exibicao?sn:(sk.medias_exibicao?sk:null));
+   if(!base&&dn.medianas){const ids=A(dn.ordem).length?A(dn.ordem):Object.keys(dn.medianas);
+    ids.forEach(t=>linhas.push([jobRotulo(st,j)+(pv?' (prévia)':''),t,brNum(dn.medianas[t],2)+' (mediana)',pv?'':(txt((dn.letras||{})[t])?txt((dn.letras||{})[t])+' (Dunn)':''),'','']));return;}
+   const b2=base||{},ids=A(b2.ordem).length?A(b2.ordem):Object.keys(b2.medias_exibicao||{});
+   ids.forEach(t=>linhas.push([jobRotulo(st,j)+(pv?' (prévia)':''),t,brNum((b2.medias_exibicao||{})[t],2),pv?'':txt((tk.letras||{})[t]),pv?'':txt((sn.letras||{})[t]),pv?'':txt((sk.letras||{})[t])]));});
   /* Tukey é o padrão; as colunas de SNK e Scott-Knott só entram quando algum
      resultado as tem (escolhidos no cadastro do estudo, ou estudo calculado
      antes da 4.7.2, que trazia o Scott-Knott sempre). */
