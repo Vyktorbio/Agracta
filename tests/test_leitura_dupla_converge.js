@@ -27,4 +27,14 @@ ctx.avConsolidar(av);
 assert.equal(av.notas.T2R1.sev,5);
 assert.equal(av.notasOrigem.comDuas,2);
 assert.notEqual(av.notasOrigem.em,em1,'consolidação nova, carimbo novo');
+/* Mesma consolidação com as chaves em outra ordem (a mescla une os lados na
+   ordem de quem é mais novo; o Firestore devolve os mapas ordenados): o
+   carimbo fica. Na 5.7.5 isto trocava o carimbo a cada volta. */
+const em2=av.notasOrigem.em;
+const inv=o=>Object.fromEntries(Object.keys(o).reverse().map(k=>[k,(o[k]&&typeof o[k]==='object')?inv(o[k]):o[k]]));
+av.notas=inv(av.notas); /* gravado numa ordem, consolidado na outra */
+assert.notEqual(JSON.stringify(av.notas),JSON.stringify({T1R1:av.notas.T1R1,T2R1:av.notas.T2R1}));
+const t2=Date.now(); while(Date.now()===t2){}
+ctx.avConsolidar(av);
+assert.equal(av.notasOrigem.em,em2,'mesma consolidação em outra ordem, mesmo carimbo');
 console.log('ok - leitura dupla converge na sincronização');
