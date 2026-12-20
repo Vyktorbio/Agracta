@@ -180,6 +180,9 @@
     });
   }
   function checkpointWrite(record){
+    /* Aba que não está trabalhando (uma-aba.js) não grava o cofre: o estado dela
+       pode ser mais velho que o da aba ativa. */
+    if(window._agAbaInativa)return Promise.resolve(false);
     return checkpointOpen().then(function(db){
       return new Promise(function(resolve,reject){
         var done=false;
@@ -577,6 +580,13 @@
         if(email&&FB.db) FB.db.doc(ROOT).collection('members').doc(email).get().then(function(doc){
           if(sessao!==FB.sessao||!doc||!doc.exists)return;
           var m=doc.data()||{}, nome=String(m.nome||'').trim();
+          /* Vínculo da conta: a primeira entrada grava o uid no próprio cadastro
+             (firestore.rules, vinculoProprio). Daí em diante só esta conta usa o
+             cadastro, mesmo que alguém crie outra senha para o mesmo e-mail.
+             Recusado (cadastro "sem login" e e-mail não verificado), segue sem. */
+          if(!m.uid&&user.uid){
+            try{doc.ref.update({uid:user.uid,uidEm:window.firebase.firestore.FieldValue.serverTimestamp()}).catch(function(){});}catch(_e){}
+          }
           if(nome&&window._authUser){window._authUser.displayName=nome;window._authUser.name=nome;}
           var arr=window._perfisCache||[];
           var p=arr.find(function(x){return x&&x.email&&String(x.email).toLowerCase().trim()===email;});
@@ -1518,6 +1528,7 @@
     return out.slice(0,8);
   }
   function commitState(st){
+    if(window._agAbaInativa)return Promise.resolve(false);
     if(!firebaseInit()||!FB.user){
       cloudBadge('offline','=↻ salvando neste aparelho…');
       return checkpointPut(st,true).then(function(){cloudBadge('offline','=⌁ sessão local · sem sincronização');return false;},function(e){
@@ -1896,6 +1907,8 @@
     return u.getIdToken(!!forcar).catch(function(){return null;});
   };
   window.cloudInit=function(){return firebaseInit();};
+  /* uma-aba.js: antes de passar o trabalho para outra aba, o cofre fica em dia. */
+  window.agCheckpointAgora=function(){try{return checkpointPut(localState(),true);}catch(e){return Promise.resolve(false);}};
   window.cloudSaveSoon=function(){
     if(window._cloudApplying)return Promise.resolve(false);
     setUnsavedChanges(true);
@@ -2445,12 +2458,19 @@
       try{secAuth.signOut().catch(function(){});}catch(e){}
       try{secApp.delete();}catch(e){}
     }
+    var uidNovo = null;
     function finishAccount(created){
+      /* Login criado aqui: o cadastro já nasce ligado a ele (uid). Login que já
+         existia: o vínculo antigo sai, e a próxima entrada grava o da conta que
+         o administrador acabou de liberar. */
+      var FV = window.firebase.firestore.FieldValue;
       return FB.db.doc(ROOT).collection('members').doc(email).set({
         email: email,
         nome: nome,
         active: true,
-        updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+        semLogin: false,
+        uid: (created && uidNovo) ? uidNovo : FV.delete(),
+        updatedAt: FV.serverTimestamp()
       }, {merge: true}).then(function(){
         try {
           if(typeof ensureConfig === 'function') ensureConfig();
@@ -2475,6 +2495,7 @@
     try{secAuth.setPersistence(window.firebase.auth.Auth.Persistence.NONE);}catch(e){}
     secAuth.createUserWithEmailAndPassword(email, pass).then(function(userCreds){
       var user = userCreds.user;
+      uidNovo = (user && user.uid) || null;
       if(user && typeof user.updateProfile === 'function'){
         return user.updateProfile({displayName:nome}).then(function(){return true;});
       }
@@ -2682,9 +2703,15 @@
         });
       }catch(e){}
       if(email&&nome&&registered&&FB.user&&FB.db){
-        FB.db.doc(ROOT).collection('members').doc(email).set({
-          email:email,nome:nome,active:true,updatedAt:window.firebase.firestore.FieldValue.serverTimestamp()
-        },{merge:true}).catch(function(e){console.error('[Agracta Firebase] membro:',e);});
+        /* "Só registrar" não cria login: marca semLogin para que só uma entrada
+           com e-mail verificado (Google) possa se ligar a este cadastro. Num
+           cadastro que já existe, não mexe no vínculo. */
+        var ref=FB.db.doc(ROOT).collection('members').doc(email);
+        ref.get().then(function(d){
+          var dados={email:email,nome:nome,active:true,updatedAt:window.firebase.firestore.FieldValue.serverTimestamp()};
+          if(!d||!d.exists) dados.semLogin=true;
+          return ref.set(dados,{merge:true});
+        }).catch(function(e){console.error('[Agracta Firebase] membro:',e);});
       }
       return out;
     };

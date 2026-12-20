@@ -1,0 +1,89 @@
+'use strict';
+/* Revisão do zero (20/12/2026), regras pedidas pelo Victor:
+   - vínculo da conta: cadastro com uid só vale para aquela conta; a pessoa grava
+     o próprio vínculo uma vez; cadastro "sem login" só se liga com e-mail
+     verificado;
+   - histórico de id automático não vale para coleção com trilha obrigatória;
+   - nome de assinatura: cada um muda só o próprio, o administrador muda todos.
+   Roda no emulador pelo `npm run test:regras`. */
+const fs=require('node:fs');
+const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
+const {doc,setDoc,getDoc,updateDoc,runTransaction,serverTimestamp,FieldPath}=require('firebase/firestore');
+const F=(...p)=>new FieldPath(...p);
+const {registrar,comTrilha}=require('./trilha-fixture.cjs');
+let writeId=0;
+function commit(db,write){
+  return runTransaction(db,async tx=>{
+    const root=doc(db,'workspaces/agracta'),snap=await tx.get(root),rev=snap.data().rev+1;
+    write(comTrilha(db,tx,rev),rev,tx);
+    tx.set(root,{rev,syncProtocol:3,writeId:'vinculo-test-'+(++writeId),updatedAt:serverTimestamp()},{merge:true});
+  });
+}
+const W='workspaces/agracta/';
+async function passo(n,f){try{return await f();}catch(e){e.message='[passo '+n+'] '+e.message;console.error('falhou o passo',n);throw e;}}
+(async()=>{
+  const env=await initializeTestEnvironment({projectId:'demo-agracta-integracoes',firestore:{host:'127.0.0.1',port:8088,rules:fs.readFileSync('firestore.rules','utf8')}});
+  try{
+    await env.clearFirestore();
+    const cx=(id,email,verificado)=>registrar(env.authenticatedContext(id,{email,email_verified:verificado!==false}).firestore(),email);
+    const admin=cx('admin','machadovictorchaves@gmail.com'),
+          dono=cx('u-dono','ligado@example.com'),
+          intruso=cx('u-intruso','ligado@example.com',false),
+          legado=cx('u-legado','legado@example.com',false),
+          novoSenha=cx('u-senha','semlogin@example.com',false),
+          novoGoogle=cx('u-google','semlogin2@example.com',true),
+          tec=cx('u-tec','tec@example.com',false),
+          outra=cx('u-outra','outra@example.com',false);
+    await env.withSecurityRulesDisabled(async ctx=>{
+      const db=ctx.firestore();
+      await setDoc(doc(db,'workspaces/agracta'),{rev:1});
+      await setDoc(doc(db,W+'members/ligado@example.com'),{active:true,uid:'u-dono'});
+      await setDoc(doc(db,W+'members/legado@example.com'),{active:true});
+      await setDoc(doc(db,W+'members/semlogin@example.com'),{active:true,semLogin:true});
+      await setDoc(doc(db,W+'members/semlogin2@example.com'),{active:true,semLogin:true});
+      await setDoc(doc(db,W+'members/tec@example.com'),{active:true,papel:'tecnico'});
+      await setDoc(doc(db,W+'members/outra@example.com'),{active:true,papel:'tecnico'});
+      await setDoc(doc(db,W+'estudos/E1'),{id:'E1',data:{codigo:'A'}});
+      await setDoc(doc(db,W+'config/main'),{data:{allowedUsers:[],nomesPorEmail:{'tec@example.com':'Tec','outra@example.com':'Outra'},
+        nomesPorEmailTS:{'tec@example.com':1,'outra@example.com':1}}});
+    });
+    const E1=W+'estudos/E1';
+
+    /* Cadastro ligado: só a conta dele passa. */
+    await passo(1,()=>assertSucceeds(getDoc(doc(dono,E1))));
+    await passo(2,()=>assertFails(getDoc(doc(intruso,E1))));
+    /* Cadastro antigo, sem vínculo, continua entrando. */
+    await passo(3,()=>assertSucceeds(getDoc(doc(legado,E1))));
+    /* A pessoa grava o próprio vínculo uma vez, só com a conta da sessão. */
+    const vinc=(db,email,uid)=>updateDoc(doc(db,W+'members/'+email),{uid,uidEm:serverTimestamp()});
+    await passo(4,()=>assertFails(vinc(legado,'legado@example.com','u-outro')));
+    await passo(5,()=>assertFails(updateDoc(doc(legado,W+'members/legado@example.com'),{uid:'u-legado',uidEm:serverTimestamp(),active:true,papel:'diretor'})));
+    await passo(6,()=>assertSucceeds(vinc(legado,'legado@example.com','u-legado')));
+    await passo(7,()=>assertFails(vinc(legado,'legado@example.com','u-legado')));
+    await passo(8,()=>assertFails(vinc(intruso,'ligado@example.com','u-intruso')));
+    /* Ninguém liga o cadastro de outra pessoa. */
+    await passo(9,()=>assertFails(vinc(tec,'outra@example.com','u-tec')));
+    /* Cadastro "sem login": senha criada por qualquer um não liga; Google (verificado) liga. */
+    await passo(10,()=>assertFails(vinc(novoSenha,'semlogin@example.com','u-senha')));
+    await passo(11,()=>assertSucceeds(vinc(novoGoogle,'semlogin2@example.com','u-google')));
+    /* O administrador refaz o acesso: solta ou troca o vínculo. */
+    await passo(12,()=>assertSucceeds(updateDoc(doc(admin,W+'members/ligado@example.com'),{uid:'u-intruso'})));
+    await passo(13,()=>assertSucceeds(getDoc(doc(intruso,E1))));
+
+    /* Histórico de id automático não descreve coleção com trilha obrigatória. */
+    const reg=(rev,colecao,docId)=>({rev,colecao,docId,acao:'alterar',anterior:{x:1},em:serverTimestamp(),por:'tec@example.com',porNome:'Tec'});
+    await passo(20,()=>assertFails(commit(tec,(t,rev,tx)=>tx.set(doc(tec,W+'historico/auto1'),reg(rev,'avaliacoes','X')))));
+    await passo(21,()=>assertSucceeds(commit(tec,(t,rev,tx)=>tx.set(doc(tec,W+'historico/auto2'),reg(rev,'notas_campo','N1')))));
+
+    /* Nome de assinatura: cada um o seu. */
+    const cfg=W+'config/main';
+    await passo(30,()=>assertSucceeds(commit(tec,t=>t.update(doc(tec,cfg),F('data','nomesPorEmail','tec@example.com'),'Técnico Novo',F('data','nomesPorEmailTS','tec@example.com'),2))));
+    await passo(31,()=>assertFails(commit(tec,t=>t.update(doc(tec,cfg),F('data','nomesPorEmail','outra@example.com'),'Nome Falso'))));
+    await passo(32,()=>assertFails(commit(tec,t=>t.update(doc(tec,cfg),F('data','nomesPorEmailTS','outra@example.com'),99))));
+    await passo(33,()=>assertSucceeds(commit(admin,t=>t.update(doc(admin,cfg),F('data','nomesPorEmail','outra@example.com'),'Outra Silva'))));
+    /* Gravar a configuração sem mexer em nomes continua livre. */
+    await passo(34,()=>assertSucceeds(commit(tec,t=>t.update(doc(tec,cfg),'data.allowedUsers',[{email:'x@example.com'}]))));
+
+    console.log('Vínculo da conta, histórico avulso nas coleções com trilha e nome de assinatura por pessoa OK.');
+  }finally{await env.cleanup();}
+})().catch(e=>{console.error(e);process.exit(1);});

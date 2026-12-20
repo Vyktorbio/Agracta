@@ -1713,7 +1713,7 @@ def _ler_membro(email, token):
             return None      # sem cadastro (ou a regra não deixou ler): não é membro
         raise
 
-def membro_ativo(email, token, agora=None, ler=None):
+def membro_ativo(email, token, agora=None, ler=None, uid=None):
     """Administrador (a lista de firestore.rules) ou members/<e-mail> com active == true.
     O cadastro é lido com o token de quem pediu — a regra deixa cada um ler o próprio —,
     então o proxy não precisa de conta de serviço. A resposta fica guardada 10 min quando
@@ -1722,8 +1722,9 @@ def membro_ativo(email, token, agora=None, ler=None):
     email = (email or "").strip().lower()
     if email in ADMINS:
         return True
+    chave = email + "|" + (uid or "")
     with _trava_login:
-        c = _membros.get(email)
+        c = _membros.get(chave)
     if c and agora < c[1]:
         return c[0] and dentro_da_janela(c[2] if len(c) > 2 else None, agora)
     try:
@@ -1735,9 +1736,14 @@ def membro_ativo(email, token, agora=None, ler=None):
         raise LoginRecusado("indisponivel", "cadastro: %r" % (e,))
     campos = (doc or {}).get("fields") or {}
     ativo = (campos.get("active") or {}).get("booleanValue") is True
+    # Vínculo da conta (firestore.rules, vinculoOk): cadastro ligado a outro uid
+    # não vale para esta conta, mesmo com o mesmo e-mail.
+    uid_cad = (campos.get("uid") or {}).get("stringValue")
+    if uid_cad and uid and uid_cad != uid:
+        ativo = False
     janela = _janela_do_cadastro(campos)
     with _trava_login:
-        _membros[email] = (ativo, agora + (600 if ativo else 60), janela)
+        _membros[chave] = (ativo, agora + (600 if ativo else 60), janela)
     return ativo and dentro_da_janela(janela, agora)
 
 def _valor_rest(v):
@@ -1802,7 +1808,7 @@ def autorizar(cabecalho, rota, agora=None):
         if not token:
             raise LoginRecusado("sem_token")
         dec = verificar_token(token, agora)
-        if not membro_ativo(dec["email"], token, agora):
+        if not membro_ativo(dec["email"], token, agora, uid=dec.get("sub")):
             raise LoginRecusado("nao_membro", dec["email"])
     except LoginRecusado as e:
         motivo, detalhe = e.motivo, str(e)

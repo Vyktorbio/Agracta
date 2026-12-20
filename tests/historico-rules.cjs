@@ -34,7 +34,9 @@ function workspaceCommit(db,write){
     /* O caminho real do app: dado, histórico e revisão na mesma transação. */
     await assertSucceeds(workspaceCommit(staff,(tx,rev)=>{
       tx.set(doc(staff,'workspaces/agracta/estudos/E1'),{id:'E1',data:{codigo:'B'}});
-      tx.set(doc(staff,'workspaces/agracta/historico/h1'),reg('tecnico@example.com',{rev}));
+      /* Registro de id automático só vale em coleção sem trilha obrigatória
+         (revisão do zero, 20/12); o do estudo vai pelo comTrilha, com `~`. */
+      tx.set(doc(staff,'workspaces/agracta/historico/h1'),reg('tecnico@example.com',{rev,colecao:'notas_campo',docId:'N1'}));
     }));
     await assertSucceeds(getDoc(doc(staff,'workspaces/agracta/historico/h1')));
     await assertSucceeds(getDocs(collection(staff,'workspaces/agracta/historico')));

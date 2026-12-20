@@ -110,6 +110,9 @@ check(m.membro_ativo('a@lab.com','t',AGORA+700,ler_quebra),'Google fora do ar de
 eq(motivo(lambda: m.membro_ativo('d@lab.com','t',AGORA,ler_quebra)),'indisponivel','sem sim anterior e Google fora: indisponível (não libera)')
 check(not m.membro_ativo('b@lab.com','t',AGORA+30,ler_ativo),'não guardado por 1 min')
 check(m.membro_ativo('b@lab.com','t',AGORA+90,ler_ativo),'depois de 1 min, reativação vale')
+ler_ligado=lambda em,tk:{'fields':{'active':{'booleanValue':True},'uid':{'stringValue':'u-dono'}}}
+check(m.membro_ativo('v@lab.com','t',AGORA,ler_ligado,uid='u-dono'),'cadastro ligado: a própria conta passa')
+check(not m.membro_ativo('v@lab.com','t',AGORA,ler_ligado,uid='u-estranho'),'cadastro ligado: outra conta com o mesmo e-mail não passa')
 
 print('\nModo: transição, exigido, livre')
 os.environ.pop('EXIGIR_LOGIN',None)
