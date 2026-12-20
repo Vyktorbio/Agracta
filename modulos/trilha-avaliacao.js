@@ -227,6 +227,8 @@ function studyAuditHtml(study){
     '<div class="sd-section-title">Trilha de Auditoria BPL</div>' +
     '<div style="background:var(--surface-2,#0c1210);border:1px solid var(--border,#26322b);border-radius:12px;padding:12px;max-height:250px;overflow-y:auto;display:flex;flex-direction:column;gap:8px">';
     
+  var _rotP=(typeof _parcelaRotulos==='function')?_parcelaRotulos(s):{};
+  var _nomeP=function(k){ return Object.prototype.hasOwnProperty.call(_rotP,k)?_rotP[k]:k; };
   s.audit.slice().reverse().forEach(function(entry){
     var dt = new Date(entry.ts);
     var dateStr = isNaN(dt.getTime()) ? '?' : _agFormatDateTime(dt, {day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'});
@@ -238,7 +240,7 @@ function studyAuditHtml(study){
       '</div>' +
       '<div style="color:var(--text,#e8efe9);word-break:break-word">' + esc(_trilhaTextoBR(entry.details)) + '</div>' +
       (entry.motivo ? '<div style="color:var(--gp-text-3,#d8b6e6);font-size:10px;margin-top:2px">Motivo: <b>'+esc(entry.motivo)+'</b></div>' : '') +
-      ((Array.isArray(entry.mudancas) && entry.mudancas.length) ? '<div style="margin-top:3px;font-size:10px;color:var(--text-2,#9fb1a5);border-left:2px solid var(--border,#26322b);padding-left:6px">'+entry.mudancas.slice(0,12).map(function(m){if(m.obs)return 'Obs alteradas';var _nBR=function(v){return (v!=null&&/^-?\d+\.\d+$/.test(String(v)))?String(v).replace('.',','):v;};var _de=m.campo?_aplValorBR(m.de).replace('(vazio)',''):_nBR(m.de),_pa=m.campo?_aplValorBR(m.para).replace('(vazio)',''):_nBR(m.para);return (m.campo?esc(m.campo):(esc(m.parcela)+'·'+esc(m.variavel)))+': <span style="color:var(--ag-err,#ff9a8a)">'+esc(_de||'∅')+'</span> → <span style="color:var(--marca-tinta,#9fe0b6)">'+esc(_pa||'∅')+'</span>';}).join('<br>')+((entry.total_mudancas&&entry.total_mudancas>12)?('<br>… +'+(entry.total_mudancas-12)+' alterações'):'')+'</div>' : '') +
+      ((Array.isArray(entry.mudancas) && entry.mudancas.length) ? '<div style="margin-top:3px;font-size:10px;color:var(--text-2,#9fb1a5);border-left:2px solid var(--border,#26322b);padding-left:6px">'+entry.mudancas.slice(0,12).map(function(m){if(m.obs)return 'Obs alteradas';var _nBR=function(v){return (v!=null&&/^-?\d+\.\d+$/.test(String(v)))?String(v).replace('.',','):v;};var _de=m.campo?_aplValorBR(m.de).replace('(vazio)',''):_nBR(m.de),_pa=m.campo?_aplValorBR(m.para).replace('(vazio)',''):_nBR(m.para);return (m.campo?esc(m.campo):(esc(_nomeP(m.parcela))+'·'+esc(m.variavel)))+': <span style="color:var(--ag-err,#ff9a8a)">'+esc(_de||'∅')+'</span> → <span style="color:var(--marca-tinta,#9fe0b6)">'+esc(_pa||'∅')+'</span>';}).join('<br>')+((entry.total_mudancas&&entry.total_mudancas>12)?('<br>… +'+(entry.total_mudancas-12)+' alterações'):'')+'</div>' : '') +
       '<div style="color:var(--text-2,#9fb1a5);font-size:9px;margin-top:2px;font-style:italic">Por: <b>' + esc(ident.nome) + '</b>' + (ident.email?(' · ID '+esc(ident.email)):'') + '</div>' +
       '</div>';
   });

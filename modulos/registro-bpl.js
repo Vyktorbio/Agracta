@@ -619,7 +619,8 @@ function saveAvaliacao(){
   if(!_motivo && !(_base&&_base.nova) && _mud && _mud.length){
     var _corr=_mud.filter(function(m){ return m && m.de!=null && String(m.de)!==''; });
     if(_corr.length){
-      var _ex=_corr.slice(0,3).map(function(m){ return m.parcela+' · '+m.variavel+': '+_avValorBR(m.de)+' → '+_avValorBR(m.para); }).join('\n');
+      var _rotC=(typeof _parcelaRotulos==='function')?_parcelaRotulos(study):{};
+      var _ex=_corr.slice(0,3).map(function(m){ return (_rotC[m.parcela]||m.parcela)+' · '+m.variavel+': '+_avValorBR(m.de)+' → '+_avValorBR(m.para); }).join('\n');
       var _resp=null;
       try{ _resp=prompt('Você corrigiu '+_corr.length+' '+_nP(_corr.length,'nota já lançada','notas já lançadas')+':\n'+_ex+(_corr.length>3?'\n…':'')+'\n\nQual o motivo da correção? (ex.: erro de digitação). Fica na trilha BPL.',''); }catch(e){}
       _motivo=(_resp&&String(_resp).trim())?String(_resp).trim():'motivo não informado';
