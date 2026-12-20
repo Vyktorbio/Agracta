@@ -1,3 +1,25 @@
+AGRACTA — GRAUS-DIA E INDICES DE ESTRESSE NO CLIMA DO ESTUDO (564)     20/12/2026
+
+O QUE MUDOU
+- Ficha do estudo, secao nova "Graus-dia e estresse" (depois das avaliacoes; nao aparece em bancada): botao "Calcular desde o plantio" (sem plantio, desde a 1a aplicacao) le a estacao da quadra ate ontem e mostra graus-dia, DPV medio e maximo, maior sequencia sem chuva, dias com maxima acima da TB e dias com minima abaixo da Tb. Abaixo, uma tabela com os graus-dia acumulados ate cada avaliacao, ao lado do estadio registrado: e ai que se ve se o estadio "atrasado" chegou com os graus-dia de sempre. A estacao e lida em no maximo 180 dias (limite do servidor); plantio mais antigo que isso e declarado na tela.
+- Cartao da avaliacao, dentro da janela ambiental: a mesma linha de graus-dia e estresse para o intervalo entre a aplicacao anterior e a leitura, calculada do dia a dia que a janela passa a gravar (av.janela.diario: data, maxima, minima, UR, chuva). Janela gravada antes desta versao nao tem o dia a dia: o cartao diz para tocar em reconsultar. Depois de calcular a secao do estudo, o cartao tambem diz os graus-dia desde o plantio ate a leitura.
+- Temperatura-base: sugerida pela cultura (milho 10/30 C, soja 10, algodao 15,6, amendoim 13,3, trigo 4,4: Fraisse & Paula-Moraes, UF/IFAS AE428, tabela 1; cana 18/38: Teruel et al. 1997). Botao "Base" na secao troca Tb, TB e o metodo; grava em estudo.grausDia, com trilha (graus_dia_base). Tb vazia volta para a sugerida. Estudo finalizado nao troca. Cultura sem base sugerida (cafe, por exemplo): a secao pede a Tb; DPV e sequencia seca saem mesmo sem ela.
+- Formulas, com a fonte no pe da secao e no motor:
+  - Graus-dia, padrao: Ometto (1981), Bioclimatologia vegetal, os cinco casos com Tb e TB.
+  - Graus-dia, alternativa: media com cortes, McMaster & Wilhelm (1997), metodo 2, com o corte superior de Gilmore & Rogers (1958).
+  - DPV: FAO-56 (Allen et al., 1998), eq. 11, 12 e 19 (UR media do dia).
+  - Maior sequencia seca: indice CDD da ETCCDI (Zhang et al., 2011), dia com menos de 1 mm.
+- Dia sem leitura da estacao nao vira zero: nao entra nos graus-dia (a tela diz quantos faltaram e que o total real e maior) e interrompe a sequencia seca ("pelo menos N dias" quando ela encosta num buraco).
+- A secao do estudo NAO grava clima: e consulta (o servidor guarda 6 h). O clima que vira registro continua sendo o da janela, gravado na avaliacao.
+- CONSERTO no servidor de clima (ndvi-proxy.py): o historico do dia, sem hora, nao devolvia o bloco "dia" que a janela ambiental le. Com isso a janela de qualquer estacao real saia "sem leitura em nenhum dia" (o teste antigo simulava o bloco e nao via o erro). Agora o bloco vem, e a janela devolve tambem o dia a dia ("diario"). Janelas gravadas antes, que ficaram sem leitura, se corrigem com "reconsultar" (a anterior vai para o historico, como sempre).
+- Arquivos: vendor/graus-dia-core.js (novo, ?v=1), modulos/graus-dia.js (novo, ?v=1), modulos/janela-ambiental.js (?v=2), modulos/janela-cartao-rede.js (?v=2), modulos/ficha-estudo.js (?v=7), ndvi-proxy.py. Nao altera Firestore nem regras; o campo novo do estudo (grausDia) so existe quando alguem troca a base.
+- Versao 5.6.4 (564).
+
+VERIFICADO
+- tests/test_graus_dia.js (novo, 101 checagens): os cinco casos de Ometto feitos a mao e 2.000 dias sorteados contra a integral que eles resumem (diferenca maxima abaixo de 0,0001 GD); media com cortes; DPV contra a tabela e o exemplo 3 do FAO-56; base sugerida por cultura; resumo e acumulado com dia sem leitura; sequencia seca com buraco; janela gravando o dia a dia; cartao da avaliacao; periodo da secao (plantio, 1a aplicacao, 180 dias, estudo finalizado); tabela por avaliacao com o estadio; troca de base com recusas, trilha e estudo finalizado.
+- tests/test_janela_diario_proxy.py (novo): a janela pelo caminho real do historico (so a Ecowitt e falsa) e o dia a dia sem dia mudo virando zero. Falhava antes do conserto.
+- Conferencia completa (bash conferir.sh --pull-request).
+
 AGRACTA — LAPIDE VAZIA NAO REGRAVA OS ESTUDOS (563)     19/12/2026
 
 O QUE MUDOU

@@ -265,6 +265,13 @@ function consultarJanela(qid, sid, av, forcar, cb){
       tempMedia:d.temp_media, tempMax:d.temp_max, tempMin:d.temp_min,
       urMedia:d.ur_media, ventoMedio:d.vento_medio, rajadaMax:d.rajada_max,
       radiacaoMedia:d.radiacao_media,
+      /* Dia a dia da estação: os graus-dia e o estresse saem dele com a base do
+         estudo (modulos/graus-dia.js). Gravado junto, pela mesma razão da janela. */
+      diario:(Array.isArray(d.diario)?d.diario.map(function(x){
+        /* Só o que as contas usam, com nomes curtos: o estudo inteiro viaja num
+           documento só, e uma janela de 60 dias não pode pesar o dobro. */
+        return {data:x.data, tmax:x.temp_max, tmin:x.temp_min, ur:x.ur, chuva:x.chuva};
+      }):null),
       fonte:d.fonte, mac:mac, ts:Date.now(), iso:new Date().toISOString(),
       app:(typeof APP_VER!=='undefined'?APP_VER:null)
     };

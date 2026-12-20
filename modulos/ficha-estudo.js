@@ -299,6 +299,9 @@ function openStudyDetail(qid,sid,origem){
     h+='</div>';
   }
   h+='</div>';
+  /* Graus-dia e estresse desde o plantio, com o acumulado até cada avaliação
+     (modulos/graus-dia.js). Bancada não tem: ali não há clima de campo. */
+  try{ if(typeof grausDiaSecaoHtml==='function') h+=grausDiaSecaoHtml(qid, sid, study); }catch(e){ console.error('[graus-dia]',e); }
   h+='<div id="study-stage-analise" class="study-stage-anchor" aria-hidden="true"></div>';
   /* Bancada: o resultado do bioensaio (Potter ou placa) vem primeiro — é ele que
      responde o ensaio; a AACPD e a comparação de médias vêm depois. */
