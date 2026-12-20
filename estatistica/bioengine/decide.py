@@ -542,6 +542,8 @@ def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
             avisos.append("Com transformação, as letras comparam as médias ajustadas na escala "
                           + str(res_anova["escala_usada"]) + "; as médias mostradas são as observadas, "
                           "sem o ajuste pela covariável.")
+    # Avisos do próprio ajuste (ex.: blocos que quase não diferem, DBC mantido).
+    avisos.extend(res_anova.get("avisos") or [])
     relatorio["decisao"] = decisao
     relatorio["analise"] = {k: v for k, v in res_anova.items() if not k.startswith("_")}
 

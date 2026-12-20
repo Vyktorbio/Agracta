@@ -81,6 +81,21 @@ const {initial,database,client,seed,tick,clone,edit}=require('./test_sync_envio_
   edit(d,'T1R1',6,400);await d.c.cloudSave();
   for(let i=0;i<30;i++){await tick();await new Promise(r=>setTimeout(r,2));}
   assert.ok(rel3.some(r=>/quadras\/\S+ \(data\.instavel: number \d+ → number \d+\)/.test(r.m)),'diagnóstico diz o campo da quadra: '+JSON.stringify(rel3));
+  /* Campo null de um lado e ausente do outro: o diagnóstico diz qual. */
+  const env4=database(),e=client(env4.db,initial());
+  seed(env4,e.c,initial());await e.c.cloudPull();await tick();
+  const rel4=[];e.c.AgractaRuntime={version:'564',report:(k,m,s)=>rel4.push({k,m,s})};
+  const orig4=e.c.cloudMerge;let volta4=0;
+  e.c.cloudMerge=function(local,nuvem){
+    const out=orig4(local,nuvem);
+    const q=Object.keys(out.data||{}).find(k=>k!=='__config');
+    const c={em:'x'};if((++volta4)%2)c.gps=null;
+    out.data[q]=Object.assign({},out.data[q],{carimbo:c});
+    return out;
+  };
+  edit(e,'T1R1',4,600);await e.c.cloudSave();
+  for(let i=0;i<30;i++){await tick();await new Promise(r=>setTimeout(r,2));}
+  assert.ok(rel4.some(r=>/data\.carimbo\.gps: (null → ausente|ausente → null)/.test(r.m)),'diagnóstico diz o campo null/ausente: '+JSON.stringify(rel4));
   console.log('ok - freio da regravação em sequência');
   process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

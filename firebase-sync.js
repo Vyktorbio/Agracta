@@ -712,6 +712,21 @@
     });
     return o;
   }
+  /* Carimbo no documento sem campo null, como a mescla o devolve
+     (_mergeCarimbo descarta null). O carimbo nasce com gps/clima/ndvi null e
+     a nuvem guardava os 11 campos; a mescla voltava com menos e o aparelho
+     regravava as avaliações sem ninguém editar (5.6.3, "data.carimbo:
+     objeto{10} → objeto{11}"). O grupo da rubrica fica: ali null é a
+     invalidação ao reabrir, que a mescla respeita. */
+  var _RUBRICA_CAMPOS={rubrica:1,rubricaPor:1,rubricaNome:1,rubricaEm:1,rubricaSignificado:1,assinatura:1};
+  function _comCarimboCanonico(r){
+    if(!r||!r.carimbo||typeof r.carimbo!=='object')return r;
+    var c=r.carimbo,o={},mudou=false;
+    Object.keys(c).forEach(function(k){if(c[k]==null&&!_RUBRICA_CAMPOS[k])mudou=true;else o[k]=c[k];});
+    if(!mudou)return r;
+    var out={};Object.keys(r).forEach(function(k){out[k]=r[k];});out.carimbo=o;
+    return out;
+  }
   function splitState(st){
     var flat={};
     COLLECTIONS.forEach(function(c){flat[c]={};});
@@ -791,11 +806,11 @@
         });
         flat.estudos[docId(s.id)]=clean({id:s.id,quadraId:qid,order:si,data:study});
         apps.forEach(function(a,ai){
-          if(a&&a.id)flat.aplicacoes[docId(a.id)]=clean({id:a.id,estudoId:s.id,order:ai,data:a});
+          if(a&&a.id)flat.aplicacoes[docId(a.id)]=clean({id:a.id,estudoId:s.id,order:ai,data:_comCarimboCanonico(a)});
         });
         avs.forEach(function(a,vi){
           if(!a||!a.id)return;
-          var av=clone(a),notas=av.notas||{},metas=av.notasMeta||{};
+          var av=_comCarimboCanonico(clone(a)),notas=av.notas||{},metas=av.notasMeta||{};
           delete av.notas;delete av.notasMeta;
           /* bruto (sub-amostras / razão n-N) e varcfg são indexados por NOME DE VARIÁVEL, que é
              texto livre — e o Firestore recusa campo vazio ou com prefixo '__', derrubando o batch
@@ -1449,7 +1464,11 @@
       var ks={};Object.keys(x).forEach(function(k){ks[k]=1;});Object.keys(y).forEach(function(k){ks[k]=1;});
       var lista=Object.keys(ks).sort();
       for(var i=0;i<lista.length;i++){
-        var r=_caminhoDiferente(x[lista[i]],y[lista[i]],pref?pref+'.'+lista[i]:lista[i],nivel+1);
+        var k=lista[i],cam=pref?pref+'.'+k:k,temX=Object.prototype.hasOwnProperty.call(x,k),temY=Object.prototype.hasOwnProperty.call(y,k);
+        /* null de um lado e campo ausente do outro: o stable() acima os iguala
+           na folha, mas o documento muda. Diz o campo. */
+        if(temX!==temY)return cam+': '+(temX?_resumoValor(x[k]):'ausente')+' → '+(temY?_resumoValor(y[k]):'ausente');
+        var r=_caminhoDiferente(x[k],y[k],cam,nivel+1);
         if(r)return r;
       }
     }
