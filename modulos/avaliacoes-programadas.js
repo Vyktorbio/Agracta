@@ -59,8 +59,9 @@ function _instanteMomento(dataISO, hora0, mom){
 function _gerarAvalMomentos(s){
   var start=s.avalInicio||s.dataInicio; if(!start) return 0;
   var moms=_parseMomentos(s.avalMomentos, s.avalUnidade); if(!moms.length) return 0;
-  var tem={};
+  var tem={}, ids=new Set();
   s.avaliacoes.forEach(function(a){
+    if(a) ids.add(a.id);
     var m=a&&a.momento;
     if(m&&(m.unidade==='HAT'||m.unidade==='DAT')) tem[m.unidade+':'+m.valor]=true;
   });
@@ -71,6 +72,9 @@ function _gerarAvalMomentos(s){
     var q=_instanteMomento(start, s.avalHora0, mo); if(!q) return;
     /* id determinístico pelo MOMENTO: dois aparelhos geram o mesmo id e o merge não duplica */
     var _avid='auto_'+mo.unidade.toLowerCase()+String(mo.valor).replace('.','_');
+    /* A leitura pode ter mudado de data ou momento sem perder o ID original. */
+    if(ids.has(_avid)) return;
+    ids.add(_avid);
     if(s._deletedAvaliacoes) delete s._deletedAvaliacoes[_avid];
     s.avaliacoes.push({id:_avid, data:q.data, hora:q.hora, momento:{valor:mo.valor, unidade:mo.unidade},
       tipo:'', bbch:'', obs:'', variaveis:[], tipos:{}, notas:{}, auto:true, _ts:_agoraTS()});
@@ -95,7 +99,13 @@ function gerarAvaliacoesAuto(s){
   if(!Array.isArray(s.avaliacoes)) s.avaliacoes=[];
   var _tirados=[], _pode=(typeof _podeTirarPrevistas==='function')?_podeTirarPrevistas():true;
   s.avaliacoes=s.avaliacoes.filter(function(a){
-    var vazio=(!a.variaveis||!a.variaveis.length)&&!a.obs&&!a.tipo&&!a.bbch;
+    /* Um registro parcial pode ter leituras mesmo sem a lista de variáveis.
+       Não remover nem propagar exclusão, inclusive quando a nota é zero. */
+    var vazio=(!a.variaveis||!a.variaveis.length)&&!a.obs&&!a.tipo&&!a.bbch&&
+      !a.carimbo&&!a.assinatura&&!a.duplaLeitura&&
+      ![a.notas,a.bruto,a.notasMeta,a.avaliadores,a.varcfg,a.tipos].some(function(m){
+        return m && Object.keys(m).length>0;
+      });
     if(a.auto && vazio && _pode){ if(a.id) _tirados.push(a); return false; }
     return true;
   });
@@ -128,7 +138,8 @@ function _gerarAvaliacoesAutoGrade(s){
      andam junto. Sem isto, salvar o estudo recriaria as datas antigas. */
   var _desl=parseInt(s.avalDeslocamento)||0;
   if(_desl) start=_isoShift(start,_desl);
-  var temData={}; s.avaliacoes.forEach(function(a){ if(a.data) temData[a.data]=true; });
+  var temData={}, ids=new Set();
+  s.avaliacoes.forEach(function(a){ ids.add(a.id); if(a.data) temData[a.data]=true; });
   var add=0;
   for(var i=0;i<n;i++){
     var d=(iv>0)?_isoShift(start,i*iv):start;
@@ -137,6 +148,9 @@ function _gerarAvaliacoesAutoGrade(s){
     var _avid='auto_'+d;
     /* o id é determinístico por data, então ele SEMPRE colide com uma exclusão anterior da
        mesma data. Limpa a lápide local e carimba _ts para o merge saber que esta é nova. */
+    /* A leitura pode ter mudado de data ou momento sem perder o ID original. */
+    if(ids.has(_avid)) continue;
+    ids.add(_avid);
     if(s._deletedAvaliacoes) delete s._deletedAvaliacoes[_avid];
     s.avaliacoes.push({id:_avid,data:d,tipo:'',bbch:'',obs:'',variaveis:[],tipos:{},notas:{},auto:true,_ts:_agoraTS()}); /* id determinístico por data: 2 aparelhos geram o MESMO id -> o merge não duplica */
     temData[d]=true; add++;
