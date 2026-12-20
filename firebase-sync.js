@@ -1391,6 +1391,27 @@
   }
   /* Onde dois retratos graváveis diferem: "colecao/doc" e, na configuração,
      os campos de primeiro nível. Só para o diagnóstico. */
+  function _resumoValor(v){
+    if(v===undefined)return 'ausente';
+    if(v===null)return 'null';
+    if(typeof v==='number'&&!isFinite(v))return String(v);
+    if(Array.isArray(v))return 'lista['+v.length+']';
+    if(typeof v==='object')return 'objeto{'+Object.keys(v).length+'}';
+    var t=JSON.stringify(v);return typeof v+' '+(t.length>24?t.slice(0,24)+'…':t);
+  }
+  function _caminhoDiferente(x,y,pref,nivel){
+    if(stable(x===undefined?null:x)===stable(y===undefined?null:y))return '';
+    var obj=function(v){return v&&typeof v==='object';};
+    if(nivel<8&&obj(x)&&obj(y)&&Array.isArray(x)===Array.isArray(y)){
+      var ks={};Object.keys(x).forEach(function(k){ks[k]=1;});Object.keys(y).forEach(function(k){ks[k]=1;});
+      var lista=Object.keys(ks).sort();
+      for(var i=0;i<lista.length;i++){
+        var r=_caminhoDiferente(x[lista[i]],y[lista[i]],pref?pref+'.'+lista[i]:lista[i],nivel+1);
+        if(r)return r;
+      }
+    }
+    return (pref||'(documento)')+': '+_resumoValor(x)+' → '+_resumoValor(y);
+  }
   function _diferencasGravaveis(a,b){
     var out=[];
     COLLECTIONS_GRAVACAO.forEach(function(c){
@@ -1402,6 +1423,12 @@
         if(c==='config'&&x[id]&&y[id]&&typeof x[id]==='object'&&typeof y[id]==='object'){
           var ks={};Object.keys(x[id]).forEach(function(k){ks[k]=1;});Object.keys(y[id]).forEach(function(k){ks[k]=1;});
           Object.keys(ks).forEach(function(k){if(stable(x[id][k]===undefined?null:x[id][k])!==stable(y[id][k]===undefined?null:y[id][k]))campos.push(k);});
+        }else{
+          /* Fora da configuração, o documento sozinho não diz o que deixou de
+             convergir. Vai o primeiro campo diferente, com o tipo e o começo de
+             cada lado, para o registro de Versão e diagnóstico. */
+          var cam=_caminhoDiferente(x[id],y[id],'',0);
+          if(cam)campos.push(cam);
         }
         out.push(c+'/'+id+(campos.length?' ('+campos.slice(0,6).join(', ')+')':''));
       });

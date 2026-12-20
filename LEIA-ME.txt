@@ -1,3 +1,9 @@
+AGRACTA — DIAGNOSTICO DA REGRAVACAO DIZ O CAMPO (560)     19/12/2026
+
+O QUE MUDOU
+- Quando o freio da regravacao em sequencia para, Versao e diagnostico agora diz, para quadras, estudos e os outros documentos, o primeiro campo que nao converge e o tipo de cada lado (antes so o documento). Nao muda dados, regras nem a sincronizacao.
+- Versao 5.6.0 (560).
+
 AGRACTA — AVISO NO CELULAR DO QUE VENCE NO DIA (559)     19/12/2026
 
 O QUE MUDOU

@@ -66,6 +66,21 @@ const {initial,database,client,seed,tick,clone,edit}=require('./test_sync_envio_
   edit(b,'T1R1',5,300);b.c.cloudSaveSoon();await b.c.cloudSave();
   for(let j=0;j<10;j++)await tick();
   assert.ok(env2.commits.length>antes3,'avaliação continua subindo durante a pausa da configuração');
+  /* Documento fora da configuração (quadra que não converge, 19/12): o
+     diagnóstico diz o campo e o tipo de cada lado, não só o documento. */
+  const env3=database(),d=client(env3.db,initial());
+  seed(env3,d.c,initial());await d.c.cloudPull();await tick();
+  const rel3=[];d.c.AgractaRuntime={version:'559',report:(k,m,s)=>rel3.push({k,m,s})};
+  const orig3=d.c.cloudMerge;let volta3=0;
+  d.c.cloudMerge=function(local,nuvem){
+    const out=orig3(local,nuvem);
+    const q=Object.keys(out.data||{}).find(k=>k!=='__config');
+    out.data[q]=Object.assign({},out.data[q],{instavel:++volta3});
+    return out;
+  };
+  edit(d,'T1R1',6,400);await d.c.cloudSave();
+  for(let i=0;i<30;i++){await tick();await new Promise(r=>setTimeout(r,2));}
+  assert.ok(rel3.some(r=>/quadras\/\S+ \(data\.instavel: number \d+ → number \d+\)/.test(r.m)),'diagnóstico diz o campo da quadra: '+JSON.stringify(rel3));
   console.log('ok - freio da regravação em sequência');
   process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
