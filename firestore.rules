@@ -215,8 +215,10 @@ service cloud.firestore {
        transação; o app manda no máximo LIMITE_TRILHA_POR_ENVIO (12) destes
        documentos por envio. Mesma lista de COLECOES_TRILHA do versoes-core.js
        (tests/test_trilha_obrigatoria.js confere as duas). */
+    /* lancamentos (nota rápida que vira célula da avaliação) e randomizacoes
+       (ordem das parcelas) também são dado bruto de estudo (revisão 20/12). */
     function trilhaObrigatoria(collection) {
-      return collection in ['estudos', 'estudos_arquivo', 'aplicacoes', 'avaliacoes'];
+      return collection in ['estudos', 'estudos_arquivo', 'aplicacoes', 'avaliacoes', 'lancamentos', 'randomizacoes'];
     }
     /* O registro também precisa DIZER a verdade sobre o que acontece com o
        documento (lacuna L2, 14/12/2026). Sem Cloud Functions (plano Blaze) o
@@ -321,6 +323,11 @@ service cloud.firestore {
           /* O registro pertence à gravação em que nasce: mesma revisão da raiz
              depois da transação. Não dá para fabricar registro de outra revisão. */
           && request.resource.data.rev == getAfter(workspacePath()).data.get('rev', -1)
+          /* ...e a raiz avança NESTA gravação. Sem isto, qualquer membro criava
+             um registro avulso na revisão atual, de um documento que ela não
+             tocou, com o "anterior" que quisesse; "Voltar o banco a uma versão
+             anterior" usaria esse conteúdo (revisão 20/12). */
+          && atomicWorkspaceCommit()
           && request.resource.data.colecao is string
           && request.resource.data.docId is string
           && request.resource.data.acao in ['criar','alterar','apagar']

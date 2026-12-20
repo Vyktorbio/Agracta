@@ -46,7 +46,7 @@
      já gastam 4. Cada envio leva no máximo LIMITE_TRILHA_POR_ENVIO documentos
      destas coleções (lotes() divide), com folga para o que a regra ganhar
      depois. O emulador não aplica esse limite: o teste não pegaria o estouro. */
-  var COLECOES_TRILHA=['estudos','estudos_arquivo','aplicacoes','avaliacoes'];
+  var COLECOES_TRILHA=['estudos','estudos_arquivo','aplicacoes','avaliacoes','lancamentos','randomizacoes'];
   var LIMITE_TRILHA_POR_ENVIO=12;
   function trilhaObrigatoria(colecao){ return COLECOES_TRILHA.indexOf(colecao)>=0; }
   /* `<rev>~<coleção>~<id>`. O id do documento já é um id válido do Firestore

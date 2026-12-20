@@ -157,7 +157,7 @@ function cloudApply(st){
      falhou sem marcar). Antes, a leitura da nuvem trocava tudo e esses
      registros sumiam (19/12: estudos de teste da quadra G1). Lápide da nuvem
      continua tirando o que outro aparelho excluiu. */
-  var _soAqui=!_unsavedChanges && !_parked && _restoreGeneration(st)===_restoreGeneration(cloudState()) && _temSoNesteAparelho(cloudState(), st);
+  var _soAqui=!(typeof window!=='undefined'&&window._cloudSemUniao) && !_unsavedChanges && !_parked && _restoreGeneration(st)===_restoreGeneration(cloudState()) && _temSoNesteAparelho(cloudState(), st);
   if(_unsavedChanges || _parked || _soAqui){
     st=cloudMerge(cloudState(), st);
     if(_soAqui){ try{ setUnsavedChanges(true); }catch(e){} }
@@ -305,10 +305,16 @@ function _mergeCarimbo(vence, perde){
    sem parar. O desempate precisa dar o mesmo resultado nos dois aparelhos: no
    empate vence a NUVEM (como _mergeMapTS já faz) — mas o que só um lado tem
    (campo vazio do outro) não se perde. */
+/* CAMPO QUE A PESSOA LIMPA. A mescla parte do lado mais velho e põe o mais
+   novo por cima: o campo que o lado novo APAGOU voltava do velho (limpar o
+   momento ou a hora de uma avaliação, ou voltar a base dos graus-dia ao
+   padrão, durava até a próxima gravação, que subia o valor antigo de novo).
+   Estes campos o app apaga de propósito; quando o lado mais novo não os tem,
+   eles não voltam. Os outros continuam somando os dois lados, como sempre. */
 function _mescla2(la, ca, lt, ct){
-  var m={},k;
-  if(lt>ct){ for(k in ca)m[k]=ca[k]; for(k in la)m[k]=la[k]; }
-  else if(ct>lt){ for(k in la)m[k]=la[k]; for(k in ca)m[k]=ca[k]; }
+  var m={},k, _CAMPOS_APAGAVEIS={momento:1,hora:1,horaAuto:1,grausDia:1};
+  if(lt>ct){ for(k in ca)m[k]=ca[k]; for(k in la)m[k]=la[k]; for(k in _CAMPOS_APAGAVEIS) if(!(k in la)) delete m[k]; }
+  else if(ct>lt){ for(k in la)m[k]=la[k]; for(k in ca)m[k]=ca[k]; for(k in _CAMPOS_APAGAVEIS) if(!(k in ca)) delete m[k]; }
   else {
     /* empate: nuvem vence onde os dois têm valor; vazio não apaga valor */
     for(k in la)m[k]=la[k];

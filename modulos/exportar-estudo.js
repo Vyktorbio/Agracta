@@ -460,15 +460,25 @@ function _xlsClearValue(ws,r,c){
   ws[addr]=Object.assign({},old,{t:'s',v:''});
   delete ws[addr].f;delete ws[addr].w;
 }
+/* As saídas rápidas (Copiar modelo, Registro) só usam o resultado do motor
+   que foi calculado com os dados de AGORA. Sem esta conferência, uma nota
+   mudada (outro aparelho, ou nos 1,5 s antes do recálculo) saía com médias
+   novas e letras e p-valor da rodada anterior. O painel e o xlsx já conferiam. */
+function _bioestatCacheAtual(qid,s){
+  var c=_bioAutoCache[qid+'|'+s.id];
+  if(!c||!c.results) return null;
+  try{ if(typeof _bioestatSignature==='function' && c.sig!==_bioestatSignature(typeof normalizeStudy==='function'?normalizeStudy(s):s)) return null; }catch(e){ return null; }
+  return c;
+}
 function _bioestatLetters(qid,s,av,v){
-  var c=_bioAutoCache[qid+'|'+s.id], rel=c&&c.results&&c.results[(av.id||av.data)+'|'+v]; if(!rel||!rel.ok)return {};
+  var c=_bioestatCacheAtual(qid,s), rel=c&&c.results&&c.results[(av.id||av.data)+'|'+v]; if(!rel||!rel.ok)return {};
   var cm=rel.comparacao_medias||{}, cmp=(typeof _bioCmpEscolhido==='function'&&_bioCmpEscolhido(cm))||cm.ajustadas||cm.tukey||cm.scott_knott||cm.dunn;
   return (cmp&&cmp.letras)||(rel.analise&&rel.analise.letras)||{};
 }
 /* Resumo completo do resultado do motor BioEstat (cache) p/ as saídas rápidas usarem o MESMO motor do xls.
    Retorna {order, vals(médias), letras, p, metodo, tipo, transform} ou null se o motor ainda não rodou. */
 function _bioestatResumo(qid,s,av,v){
-  var c=_bioAutoCache[qid+'|'+s.id], rel=c&&c.results&&c.results[(av.id||av.data)+'|'+v];
+  var c=_bioestatCacheAtual(qid,s), rel=c&&c.results&&c.results[(av.id||av.data)+'|'+v];
   if(!rel||!rel.ok) return null;
   var a=rel.analise||{}, cm=rel.comparacao_medias||{}, cmp=(typeof _bioCmpEscolhido==='function'&&_bioCmpEscolhido(cm))||cm.ajustadas||cm.tukey||cm.scott_knott||cm.dunn||null;
   var desc={}; (rel.descritiva||[]).forEach(function(d){ desc[d.tratamento]=(d.media!=null?d.media:d.proporcao); });

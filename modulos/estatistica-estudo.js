@@ -227,7 +227,9 @@ function statPendencia(s, av, v){
   trats.forEach(function(t){
     var blocos=[];
     for(var r=1;r<=reps;r++){
-      var raw=av?_avNota(av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v,s):null;
+      var row={key:_avRowKey(t.id,r),tratId:t.id,rep:r};
+      if(av && typeof _avCelulaFora==='function' && _avCelulaFora(s,av,row,v)) continue;
+      var raw=av?_avNota(av,row,v,s):null;
       var n=parseFloat(String(raw==null?'':raw).replace(',','.'));
       if(raw==null||raw===''||isNaN(n)) blocos.push(r);
     }
@@ -382,6 +384,24 @@ function studyFetchNdvi(qid,from,to,cb){
 
    Devolve null quando não há eixo: um ponto só não é tempo, e mandar a coluna
    assim mesmo faria o motor aceitar uma curva de um ponto. */
+/* O RÓTULO DA AVALIAÇÃO QUE VAI PARA O MOTOR. É a data; quando duas ou mais
+   avaliações caem no mesmo dia (bioensaio lido a 1, 2 e 4 HAT), a data sozinha
+   as juntava: a triagem forense via o mesmo pote três vezes como duplicata
+   exata, o filtro de data do "Configurar análise" punha três observações por
+   tratamento × bloco na ANOVA e as medidas repetidas perdiam o tempo
+   (revisão 20/12). Só nesses dias o rótulo ganha o momento (ou a hora, ou o
+   número da avaliação); nos outros continua a data de sempre. */
+function _bioestatDataRotulo(study, a){
+  var base=(typeof isoToBR==='function'&&isoToBR(a&&a.data))||(a&&a.data)||'';
+  if(!a||!a.data) return base;
+  var mesmas=((study&&study.avaliacoes)||[]).filter(function(x){ return x&&x.data===a.data; });
+  if(mesmas.length<2) return base;
+  var m=a.momento;
+  if(m&&m.valor!=null&&m.valor!==''&&m.unidade) return base+' · '+String(m.valor).replace('.',',')+' '+m.unidade;
+  if(a.hora) return base+' · '+String(a.hora).slice(0,5);
+  var ord=((study&&study.avaliacoes)||[]).filter(Boolean).slice().sort(function(x,y){ return String(x.data||'').localeCompare(String(y.data||'')); });
+  return base+' · AV '+(ord.indexOf(a)+1);
+}
 function _bioestatEixoTempo(study){
   var avs=(study&&study.avaliacoes||[]).filter(Boolean);
   if(avs.length<2) return null;
@@ -470,7 +490,7 @@ function _bioestatAoa(qid, study){
           var key=_avRowKey(t.id,r);
           var val=_avNota(a,{key:key,tratId:t.id,rep:r},v,study);
           if(val==null||String(val).trim()==='') continue;
-          var linha=[locNome, qn, studyCultura(study,q), (study.codigo||study.nome||study.id), (isoToBR(a.data)||a.data||''), (a.tipo||''), (a.bbch||''), t.id, r, (t.produto||''), v, val];
+          var linha=[locNome, qn, studyCultura(study,q), (study.codigo||study.nome||study.id), (typeof _bioestatDataRotulo==='function'?_bioestatDataRotulo(study,a):(isoToBR(a.data)||a.data||'')), (a.tipo||''), (a.bbch||''), t.id, r, (t.produto||''), v, val];
           if(serie) linha.push(serie.doses[t.id]!=null?serie.doses[t.id]:'');
           if(eixo){ var tv=eixo.valores[a.id||a.data]; linha.push(tv==null?'':tv); }
           if(temRazao){
@@ -570,17 +590,32 @@ function _pranchaBase(s){
    avaliações não batiam entre as telas. Esta é a régua única: quantas notas
    faltam na grade da variável (em faixas, quantos tratamentos sem nenhum
    trecho lido, a mesma regra de _pranchaDatas). 0 = completa. */
+/* CÉLULA QUE NÃO FALTA. Parcela perdida (a partir da data declarada) e
+   variável marcada como "não se avalia" neste tratamento ficam vazias por
+   definição. Contá-las como nota faltando deixava toda avaliação depois da
+   perda "incompleta": fora da AACPD e da prancha, e a pendência pedindo a
+   nota da parcela perdida (revisão 20/12). */
+function _avCelulaFora(s, av, row, v){
+  try{
+    var C=(typeof window!=='undefined'&&window.AvaliacaoCore)||(typeof AvaliacaoCore!=='undefined'?AvaliacaoCore:null);
+    if(!C) return false;
+    return !!(C.naoAplicavel(av,row,v) || C.perdida(s,row,av));
+  }catch(e){ return false; }
+}
 function _avNotasFaltando(s, av, v){
   if(!s||!av||!v) return 0;
   var trats=(s.tratamentos||[]).filter(function(t){ return t&&t.id; }), reps=Math.max(1,parseInt(s.numRepeticoes)||1);
   var faixa=(s.desenho==='faixas'), faltam=0;
   trats.forEach(function(t){
-    var lidos=0, vazios=0;
+    var lidos=0, vazios=0, conta=0;
     for(var r=1;r<=reps;r++){
-      var raw=_avNota(av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v,s);
+      var row={key:_avRowKey(t.id,r),tratId:t.id,rep:r};
+      if(typeof _avCelulaFora==='function' && _avCelulaFora(s,av,row,v)) continue;
+      conta++;
+      var raw=_avNota(av,row,v,s);
       if(isNaN(parseFloat(String(raw==null?'':raw).replace(',','.')))) vazios++; else lidos++;
     }
-    if(faixa){ if(!lidos) faltam++; } else faltam+=vazios;
+    if(faixa){ if(conta && !lidos) faltam++; } else faltam+=vazios;
   });
   return faltam;
 }
@@ -625,13 +660,16 @@ function _pranchaDatas(s, variavel, trats, reps, base){
   unicas.forEach(function(x){
     var faltam=0;
     trats.forEach(function(t){
-      var lidos=0;
+      var lidos=0, conta=0;
       for(var r=1;r<=reps;r++){
-        var raw=_avNota(x.av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},variavel,s);
+        var row={key:_avRowKey(t.id,r),tratId:t.id,rep:r};
+        if(typeof _avCelulaFora==='function' && _avCelulaFora(s,x.av,row,variavel)) continue;
+        conta++;
+        var raw=_avNota(x.av,row,variavel,s);
         if(isNaN(parseFloat(String(raw==null?'':raw).replace(',','.')))){ if(!faixa) faltam++; }
         else lidos++;
       }
-      if(faixa && !lidos) faltam++;
+      if(faixa && conta && !lidos) faltam++;
     });
     x.faltam=faltam;
     (faltam?parciais:completas).push(x);
@@ -839,7 +877,7 @@ function _bioestatJobAoa(qid,study,av,v){
     var key=_avRowKey(t.id,r);
     var raw=_avNota(av,{key:key,tratId:t.id,rep:r},v,study);
     if(raw==null||String(raw).trim()===''||isNaN(parseFloat(String(raw).replace(',','.'))))continue;
-    var linha=[loc.nome||'',quadraNome(qid),studyCultura(study,q),study.codigo||study.id,isoToBR(av.data)||av.data||'',av.tipo||v,av.bbch||'',t.id,r,t.produto||'',v,raw];
+    var linha=[loc.nome||'',quadraNome(qid),studyCultura(study,q),study.codigo||study.id,(typeof _bioestatDataRotulo==='function'?_bioestatDataRotulo(study,av):(isoToBR(av.data)||av.data||'')),av.tipo||v,av.bbch||'',t.id,r,t.produto||'',v,raw];
     if(serie) linha.push(serie.doses[t.id]!=null?serie.doses[t.id]:'');
     if(comNN){
       var cel=(typeof _avCel==='function')?_avCel(av,key,v,false):null;
@@ -1051,7 +1089,7 @@ function _bioestatRepetir(qid,sid){
   _bioestatRefreshOpen(_bioAutoCache[key]);
 }
 function _bioestatSignature(study){
-  var slim={motor:MOTOR_CALCULO,config:study.estatisticaPlanejada,protocolo:study.protocolo,desenho:study.desenho,r:study.numRepeticoes,t:(study.tratamentos||[]).map(function(t){return [t.id,t.produto,t.dose,t.testemunha,t.papelControle];}),
+  var slim={motor:MOTOR_CALCULO,config:study.estatisticaPlanejada,protocolo:study.protocolo,desenho:study.desenho,r:study.numRepeticoes,t:(study.tratamentos||[]).map(function(t){return [t.id,t.produto,t.dose,t.testemunha,t.papelControle,t.nivelA,t.nivelB];}),fs:study.fatoresSub,pp:study.parcelasPerdidas,
     a:(study.avaliacoes||[]).map(function(a){return [a.id,a.data,a.tipo,a.tipos,a.varcfg,a.momento,a.variaveis,a.notas,a.bruto];})};
   return String(_hashSeed(JSON.stringify(slim)));
 }

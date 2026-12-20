@@ -195,6 +195,9 @@ w.campoReancorar=function(qid,sid){
   var s=estudo(qid,sid); if(!s) return;
   if(typeof w._bloqueadoPorFinalizacao==='function'&&w._bloqueadoPorFinalizacao(qid,sid)) return;
   var r=C.reancorar(s,hoje()); if(!r) return;
+  /* Mover prevista é apagar a antiga: o banco pede o papel de excluir. Sem ele,
+     o envio era recusado e o aparelho parava de sincronizar (revisão 20/12). */
+  if(w._authUser&&w.AgractaPapeis&&typeof w.AgractaPapeis.exigir==='function'&&!w.AgractaPapeis.exigir('excluir')) return;
   if(!w.confirm(r.texto+'\n\nMover as avaliações previstas vazias?')) return;
   var movidas=[];
   r.itens.forEach(function(it){
@@ -206,7 +209,7 @@ w.campoReancorar=function(qid,sid){
     if(!jaTem){
       var nid='auto_'+it.para;
       if(s._deletedAvaliacoes) delete s._deletedAvaliacoes[nid];
-      s.avaliacoes.push({id:nid,data:it.para,tipo:'',bbch:'',obs:'',variaveis:[],tipos:{},notas:{},auto:true,_ts:Date.now()});
+      s.avaliacoes.push({id:nid,data:it.para,tipo:'',bbch:'',obs:'',variaveis:[],tipos:{},notas:{},auto:true,_ts:(typeof w._agoraTS==='function'?w._agoraTS():Date.now())});
     }
     movidas.push((w.isoToBR?w.isoToBR(it.de):it.de)+' → '+(w.isoToBR?w.isoToBR(it.para):it.para));
   });
@@ -214,7 +217,7 @@ w.campoReancorar=function(qid,sid){
   s.avalDeslocamento=r.delta;
   try{ w.logStudyAuditInObject(s,'Agenda reancorada na aplicação real',
     '1ª aplicação real em '+r.real+' (prevista '+r.previsto+'): deslocamento de '+r.delta+' dia(s). Avaliações previstas movidas: '+movidas.join('; ')+'.'); }catch(e){}
-  s._ts=Date.now();
+  s._ts=(typeof w._agoraTS==='function'?w._agoraTS():Date.now());
   try{ w.save(); }catch(e){}
   try{ if(typeof w.cloudSaveSoon==='function') w.cloudSaveSoon(); }catch(e){}
   toast('Agenda ajustada: '+movidas.length+(movidas.length===1?' avaliação movida.':' avaliações movidas.'));

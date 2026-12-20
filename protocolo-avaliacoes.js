@@ -107,9 +107,9 @@ function salvar(){
  if(estudoFinalizado(s))throw Error('Estudo finalizado: reabra pelo fluxo normal.');
  // Congela a herança anterior nas avaliações não selecionadas; novas regras não retroagem.
  novo.avaliacoes.forEach(function(a,i){if(!a.variaveis||!a.variaveis.length){var src=AvaliacaoCore.esquema(s,s.avaliacoes[i]);a.variaveis=copy(src.variaveis||[]);a.tipos=copy(src.tipos||{});a.varcfg=copy(src.varcfg||{});a.protocoloIgnorar=true;}});
- x.mudancas.forEach(function(m){var a=novo.avaliacoes.find(function(a){return a.id===m.av.id;});Object.assign(a,m.esquema);a._ts=Date.now();});
+ x.mudancas.forEach(function(m){var a=novo.avaliacoes.find(function(a){return a.id===m.av.id;});Object.assign(a,m.esquema);a._ts=(typeof w._agoraTS==='function'?w._agoraTS():Date.now());});
  novo.tratamentos.forEach(function(t){t.papelControle=d.querySelector('[data-role="'+t.id+'"]').value;t.testemunha=t.papelControle!=='experimental';});
- novo.avaliacaoProtocolo=copy(ctx.p);novo._ts=Date.now();
+ novo.avaliacaoProtocolo=copy(ctx.p);novo._ts=(typeof w._agoraTS==='function'?w._agoraTS():Date.now());
  if(w.ProtocoloVivoCore&&ProtocoloVivoCore.info(s).aprovado)ProtocoloVivoCore.emendar(s,novo,x.motivo,{em:new Date().toISOString(),por:(w._authUser||{}).email||'',nome:_currentUserName()});
  logStudyAuditInObject(novo,'Regras de avaliação',x.motivo,{antes:{protocolo:antes.avaliacaoProtocolo||null,tratamentos:antes.tratamentos,avaliacoes:antes.avaliacoes.filter(function(a){return x.ids.indexOf(a.id)>=0;})},depois:{protocolo:novo.avaliacaoProtocolo,avaliacoes:x.ids}});
  Object.assign(s,novo);save();d.close();openStudyDetail(ctx.qid,ctx.sid);

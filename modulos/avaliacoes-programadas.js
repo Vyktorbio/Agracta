@@ -78,13 +78,25 @@ function _gerarAvalMomentos(s){
   });
   return add;
 }
+/* QUEM PODE TIRAR PREVISTA. Tirar uma avaliação que já está na nuvem é
+   "excluir" para o banco, e a regra pede o papel (supervisor, por padrão).
+   O técnico que mudava a data de início ou o intervalo tinha o envio inteiro
+   recusado, e o aparelho ficava tentando de novo sem subir mais nada
+   (revisão 20/12). Sem o papel, as previstas vazias antigas ficam; as novas
+   entram ao lado e quem pode excluir tira as que sobraram. */
+function _podeTirarPrevistas(){
+  /* Sem sessão não há envio ao banco: nada a recusar. */
+  try{ if(!window._authUser) return true; }catch(e){}
+  try{ if(window.AgractaPapeis && typeof window.AgractaPapeis.permite==='function') return !!window.AgractaPapeis.permite('excluir').ok; }catch(e){ return false; }
+  return true;
+}
 function gerarAvaliacoesAuto(s){
   if(!s) return 0;
   if(!Array.isArray(s.avaliacoes)) s.avaliacoes=[];
-  var _tirados=[];
+  var _tirados=[], _pode=(typeof _podeTirarPrevistas==='function')?_podeTirarPrevistas():true;
   s.avaliacoes=s.avaliacoes.filter(function(a){
     var vazio=(!a.variaveis||!a.variaveis.length)&&!a.obs&&!a.tipo&&!a.bbch;
-    if(a.auto && vazio){ if(a.id) _tirados.push(a); return false; }
+    if(a.auto && vazio && _pode){ if(a.id) _tirados.push(a); return false; }
     return true;
   });
   var add=_gerarAvaliacoesAutoGrade(s);

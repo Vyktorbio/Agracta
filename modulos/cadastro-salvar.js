@@ -56,7 +56,31 @@ function _remapTratIds(study, mapa){
     if(!a) return;
     if(a.notas) a.notas=rechavear(a.notas);
     if(a.bruto) a.bruto=rechavear(a.bruto);
+    /* Também por parcela: a meta das notas e as grades de cada avaliador da
+       leitura dupla. Sem elas, a próxima consolidação refazia av.notas com as
+       chaves antigas e o tratamento que assumiu o número voltava a mostrar as
+       notas do que foi apagado (revisão 20/12). */
+    if(a.notasMeta) a.notasMeta=rechavear(a.notasMeta);
+    if(a.avaliadores && typeof a.avaliadores==='object'){
+      Object.keys(a.avaliadores).forEach(function(k){
+        var x=a.avaliadores[k]; if(!x) return;
+        if(x.notas) x.notas=rechavear(x.notas);
+        if(x.bruto) x.bruto=rechavear(x.bruto);
+      });
+    }
   });
+  /* Parcela perdida é marcada pela chave (T3R2): acompanha o tratamento, e a
+     de tratamento apagado sai junto. */
+  if(Array.isArray(study.parcelasPerdidas)){
+    study.parcelasPerdidas=study.parcelasPerdidas.filter(function(p){
+      var m=p&&/^(.*)R(\d+)$/.exec(String(p.key||''));
+      return !(m && novo(m[1])===null);
+    });
+    study.parcelasPerdidas.forEach(function(p){
+      var m=p&&/^(.*)R(\d+)$/.exec(String(p.key||''));
+      if(m) p.key=novo(m[1])+'R'+m[2];
+    });
+  }
   if(study.testemunha){
     var t=novo(study.testemunha);
     study.testemunha=(t===null)?'':t;

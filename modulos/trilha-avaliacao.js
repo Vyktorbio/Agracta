@@ -204,6 +204,7 @@ function reabrirAvaliacao(aid){
      papel da tabela. Quem assinou é o e-mail do carimbo. */
   var _st=((data[curV]||{}).estudos||[]).find(function(s){return s.id===curSid;})||{};
   var _av=(_st.avaliacoes||[]).find(function(a){return a.id===aid;})||{};
+  if(typeof estudoFinalizado==='function' && estudoFinalizado(_st)){ if(typeof _stxToast==='function')_stxToast('Estudo finalizado: reabra o estudo para corrigir a avaliação.'); return; }
   var _ass=window.PapeisCore?PapeisCore.assinanteDe(_av):null;
   var _eu=String((typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'').trim().toLowerCase();
   var _proprio=!!(_ass&&_eu&&_ass===_eu);
