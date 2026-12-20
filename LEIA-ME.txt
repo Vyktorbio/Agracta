@@ -1,3 +1,19 @@
+AGRACTA — ZIP QUE REPRODUZ O RELATORIO DA ESTATISTICA (570)     20/12/2026
+
+O QUE MUDOU
+- Estatistica (tela completa) > Resultados > "Baixar ZIP de reproducao": o pacote de auditoria de sempre mais os dados brutos na ordem das linhas, o croqui do estudo (posicao e codigo de campo de cada parcela, quando os dados vieram do Agracta), a versao do Agracta, do motor e das bibliotecas, a copia exata do motor e dois scripts que refazem a tabela fora do app.
+- reproduzir/reproduzir.R: so R base, sem instalar pacote. Refaz ANOVA tipo II, medias ajustadas, Tukey (ou t com Holm, desbalanceado) e letras, com a transformacao que o app adotou, e diz "MESMA TABELA" ou a linha que diferiu. Cobre um ou dois fatores, blocos, quadrado latino e covariavel; com SNK/Scott-Knott confere ANOVA e medias.
+- reproduzir/reproduzir.py: roda a copia do motor com os mesmos dados e compara tabelas e resultado completo; confere o SHA-256 de cada arquivo. Cobre todas as rotas (GLM, dose-resposta, subdividida, mistos, Tempo, Validacao, Forense).
+- Documentado no padrao RO-Crate 1.1 (ro-crate-metadata.json com SHA-256 de cada arquivo) e manifesto-sha256.txt. O formato do pacote de auditoria JSON nao mudou.
+- Se o motor foi atualizado depois da analise, o ZIP e recusado com aviso para analisar de novo.
+- Arquivos: estatistica/pacote-reproducao.js (novo), estatistica/reproducao/reproduzir.R e reproduzir.py (novos), estatistica/app.js (?v=bioensaio-auditoria-39), estatistica/sw.js (bioensaio-v84-agracta), modulos/estatistica-estudo.js (?v=9). Ver docs/PACOTE-REPRODUCAO.md.
+- Versao 5.7.0 (570).
+
+VERIFICADO
+- tests/motor_pacote_reproducao.py (novo): monta o ZIP com o codigo do aparelho, extrai numa pasta nova e roda o R e o Python fora do app: DBC, DIC desbalanceado, fatorial com interacao, contagem transformada, SNK, ANCOVA e GLM binomial. Todos "MESMA TABELA" no R 4.3.3 e no Python.
+- tests/test_pacote_reproducao.js e tests/test_pacote_reproducao_app.js (novos): ZIP, RO-Crate, CSV, ligacao com a tela e os caches, motor exato e recusa com motor mudado.
+- Conferencia completa (bash conferir.sh --pull-request).
+
 AGRACTA — LAPIDE DE QUADRA NAO APAGA A CONFIGURACAO (569)     20/12/2026
 
 O QUE MUDOU

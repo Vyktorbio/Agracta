@@ -48,7 +48,7 @@ Resultados ainda se chama Conhecimento: `integracoes.js`, `abrirConhecimento`.)
 | Conhecimento | `integracoes.js` (+ `integracoes-fontes.js`) · `conhecimento-canonico.js` (aba "Entre estudos") · `estudo-pagina.js` (página do estudo) · `alvos-catalogo.js` |
 | Ver no campo (sob demanda) | `campo-3d.js` / `campo-3d.css` · `campo-3d-exportar.js` e `campo-3d-realista.js` (PNG e MP4). Não estão no `index.html`: entram no primeiro uso |
 | Clima | `clima-pagina.js` / `clima-pagina.css` |
-| Estatística | `estatistica.js` (núcleo em JS) · `estatistica/` (motor em Python rodando no navegador pelo Pyodide, com service worker próprio; o código Python fica em `estatistica/bioengine/`) |
+| Estatística | `estatistica.js` (núcleo em JS) · `estatistica/` (motor em Python rodando no navegador pelo Pyodide, com service worker próprio; o código Python fica em `estatistica/bioengine/`) · `estatistica/pacote-reproducao.js` + `estatistica/reproducao/` (ZIP de reprodução: dados brutos, croqui, versões e scripts R e Python que refazem a tabela fora do app — ver [PACOTE-REPRODUCAO.md](docs/PACOTE-REPRODUCAO.md)) |
 | iPhone | `iphone.js` (devolve a página ao lugar quando o iOS a deixa deslocada: teclado, girar no iOS 27) · o ajuste anti-zoom só do iOS fica no `<head>` do `index.html`, logo depois do viewport |
 
 ### Páginas separadas

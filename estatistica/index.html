@@ -24,6 +24,7 @@
   .agracta-motor #card-planejar { display:none !important; }
   /* só o painel de resultados aparece (o app remove o .oculto quando termina) */
   .agracta-motor #card-resultados .export-acoes #btn-audit-json,
+  .agracta-motor #card-resultados .export-acoes #btn-repro-zip,
   .agracta-motor #card-resultados .export-acoes #btn-audit-verificar { display:none !important; }
   .agracta-motor #card-resultados > h2 .num { display:none !important; } /* tira o badge "5" do passo */
   .agracta-motor main { padding:10px !important; }
@@ -418,6 +419,7 @@
       <button class="btn-sec" id="btn-imprimir">Imprimir / PDF</button>
       <button class="btn-sec" id="btn-copiar">Copiar relatório</button>
       <button class="btn-sec" id="btn-audit-json">Baixar pacote de auditoria</button>
+      <button class="btn-sec" id="btn-repro-zip" title="Dados brutos, ordem das parcelas, versões e scripts R e Python que refazem esta tabela fora do Agracta">Baixar ZIP de reprodução</button>
       <button class="btn-sec" id="btn-audit-verificar">Verificar pacote JSON</button>
       <input class="oculto" type="file" id="entrada-audit-json" accept="application/json,.json" />
     </div>
@@ -440,6 +442,7 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script src="pyodide/pyodide.js"></script>
 <script src="exemplos.js?v=bioensaio-auditoria-25"></script>
-<script src="app.js?v=bioensaio-auditoria-38"></script>
+<script src="pacote-reproducao.js?v=bioensaio-auditoria-39"></script>
+<script src="app.js?v=bioensaio-auditoria-39"></script>
 </body>
 </html>
