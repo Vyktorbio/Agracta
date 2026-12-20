@@ -134,7 +134,8 @@ function gqRealizar(qid,sid,iid){
             {id:'resumo', rotulo:'Resumo da inspeção', tipo:'textarea', valor:r.resumo||''}]},
     function(v){
       var s=_estudoDe(qid,sid), i=s?G.achar(_gqDe(s),iid):null; if(!i) return 'Inspeção não encontrada.';
-      var antes=i.realizada?(' (antes: '+_gqData(i.realizada.data)+', DE '+_gqData(i.relatoDE)+', gerência '+_gqData(i.relatoGerencia)+')'):'';
+      var _rAnt=(i.realizada&&i.realizada.resumo&&i.realizada.resumo!==String(v.resumo||'').trim())?(', resumo: "'+String(i.realizada.resumo).slice(0,200)+(String(i.realizada.resumo).length>200?'…':'')+'"'):'';
+      var antes=i.realizada?(' (antes: '+_gqData(i.realizada.data)+', DE '+_gqData(i.relatoDE)+', gerência '+_gqData(i.relatoGerencia)+_rAnt+')'):'';
       var reg=i.realizada&&i.realizada.registradaPor;
       try{ G.realizar(i,v,_gqAutor(),_gqHoje()); }catch(e){ return e.message; }
       if(reg) i.realizada.registradaPor=reg; /* quem inspecionou não muda por uma correção de data */

@@ -134,8 +134,8 @@ function baixar(texto,nome,tipo){
   d.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
 }
 function nomeArq(x){ return String(x||'estudo').replace(/[^\w.-]+/g,'-').replace(/^-+|-+$/g,'')||'estudo'; }
-function horaCurta(ts){ var t=new Date(ts); return isFinite(t)?t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):''; }
-function quando(ts){ var t=new Date(ts); return isFinite(t)?t.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''; }
+function horaCurta(ts){ var t=new Date(ts); return isFinite(t)?t.toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit'}):''; }
+function quando(ts){ var t=new Date(ts); return isFinite(t)?t.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''; }
 
 function textoVeredito(v){
   var ve=v.veredito||{};

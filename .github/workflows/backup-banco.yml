@@ -68,7 +68,7 @@ jobs:
         run: |
           mkdir -p anterior
           id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=backup-banco&per_page=20" \
-                 --jq '[.artifacts[] | select(.expired == false)][0].id // empty' || true)
+                 --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")][0].id // empty' || true)
           if [ -n "$id" ]; then
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > anterior.zip && unzip -q -o anterior.zip -d anterior || true
           fi

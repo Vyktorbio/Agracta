@@ -179,4 +179,19 @@ const ler = f => fs.readFileSync(f, 'utf8');
   ok(/_rzExecucaoRegistrada\(_old0\)/.test(cad) && /'Randomizado: '/.test(cad), 'o editor recusa e a trilha registra a mudança');
 }
 
+/* ---- GQ guarda a inspeção anterior ao corrigir ---- */
+{
+  const G = require('../vendor/gq-core.js');
+  const insp = { id: 'i1', tipo: 'fase' };
+  G.realizar(insp, { data: '2026-12-01', resumo: 'primeiro' }, { email: 'a@x', ts: 1 }, '2026-12-20');
+  G.realizar(insp, { data: '2026-12-02', resumo: 'segundo' }, { email: 'a@x', ts: 2 }, '2026-12-20');
+  ok(insp.realizadaAnteriores && insp.realizadaAnteriores[0].realizada.resumo === 'primeiro', 'o resumo anterior fica guardado');
+}
+
+/* ---- Hora da reprodução da coleta no fuso da operação ---- */
+{
+  ok(/timeZone:'America\/Sao_Paulo'/.test(ler('vendor/reproducao-core.js')), 'CSV da coleta usa o fuso da operação');
+  ok(/AgMapaInicio\.pref\(\) === 'local'/.test(ler('ui-campo.js')), 'troca automática de local respeita "Abrir o app em"');
+}
+
 console.log('Revisão do zero, lote 4: ' + n + ' verificações ok.');

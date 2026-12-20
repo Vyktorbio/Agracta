@@ -130,6 +130,14 @@
       if (p[0] < d) throw new Error('O relato ' + p[1] + ' não pode ser antes da inspeção.');
       if (hoje && p[0] > hoje) throw new Error('A data do relato ' + p[1] + ' ainda não chegou.');
     });
+    /* Corrigir uma inspeção já feita guarda o registro anterior inteiro (o
+       resumo também): antes só as datas antigas iam para a trilha e o resumo
+       anterior se perdia. */
+    if (insp.realizada) {
+      insp.realizadaAnteriores = Array.isArray(insp.realizadaAnteriores) ? insp.realizadaAnteriores : [];
+      insp.realizadaAnteriores.push({ realizada: JSON.parse(JSON.stringify(insp.realizada)), relatoDE: insp.relatoDE || null,
+        relatoGerencia: insp.relatoGerencia || null, ateTs: ts(autor) });
+    }
     insp.realizada = { data: d, resumo: txt(dados.resumo), registradaPor: quem(autor) };
     insp.relatoDE = rde || null;
     insp.relatoGerencia = rge || null;
@@ -362,6 +370,12 @@
     if (!o.cancelada && (l.cancelada || c.cancelada)) o.cancelada = (l.cancelada || c.cancelada);
     ['relatoDE', 'relatoGerencia'].forEach(function (f) { if (!o[f] && (l[f] || c[f])) o[f] = l[f] || c[f]; });
     o.achados = porId(l.achados, c.achados, juntarAchado);
+    /* Histórico de correções da inspeção: soma os dois lados, sem repetir. */
+    var ant = [], vistos = {};
+    [].concat(l.realizadaAnteriores || [], c.realizadaAnteriores || []).forEach(function (x) {
+      var k = JSON.stringify(x); if (!vistos[k]) { vistos[k] = 1; ant.push(x); }
+    });
+    if (ant.length) o.realizadaAnteriores = ant.sort(function (a, b) { return (a.ateTs || 0) - (b.ateTs || 0); });
     return o;
   }
   /* la: o deste aparelho; ca: o da nuvem. */
