@@ -1,3 +1,9 @@
+AGRACTA — LAPIDE VAZIA NAO REGRAVA OS ESTUDOS (563)     19/12/2026
+
+O QUE MUDOU
+- Mesma correcao da 5.6.2, agora no estudo: lapides vazias de aplicacao e de avaliacao ({}) nao vao mais para o documento. Na 5.6.2 o freio parou em estudos com 'data._deletedAplicacoes: objeto{0} -> ausente'. Nada muda nos dados; na primeira gravacao os estudos perdem o campo vazio.
+- Versao 5.6.3 (563).
+
 AGRACTA — LAPIDE VAZIA NAO REGRAVA AS QUADRAS (562)     19/12/2026
 
 O QUE MUDOU
