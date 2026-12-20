@@ -504,6 +504,18 @@ function openBioestat(qid, sid, modo){
     quadra:(typeof quadraNome==='function'?quadraNome(qid):qid), delineamento:_bioestatDelineamentoPayload(s), fatoresSub:(s.desenho==='subdividida'?(s.fatoresSub||null):null) };
   var controles=(s.tratamentos||[]).filter(function(t){return !!t.testemunha;});
   payload.controle=controles.length===1?controles[0].id:'';
+  /* Croqui e versão para o ZIP de reprodução da estatística: a ordem das
+     parcelas no campo (posição e código) e a versão do Agracta. Só lê o que o
+     estudo já guarda; não sorteia nem regrava a randomização. */
+  try{
+    var rzG=s.randomizacao, idsT=(s.tratamentos||[]).map(function(t){ return t.id; });
+    if(rzG && Array.isArray(rzG.ordem)) payload.parcelas=rzG.ordem.filter(function(p){ return p && p.tratId!=null; }).map(function(p){
+      var tn=p.tratNum||idsT.indexOf(p.tratId)+1, rep=parseInt(p.rep,10);
+      return {tratamento:String(p.tratId), repeticao:String(rep), posicao:p.parcela!=null?p.parcela:'',
+        campo:String(p.campo||(typeof _campoCode==='function'?_campoCode(tn,rep):'')), coluna:p.colQL!=null?p.colQL:''};
+    });
+  }catch(e){}
+  try{ var rtV=parseInt(window.AgractaRuntime&&window.AgractaRuntime.version,10); if(isFinite(rtV)) payload.versaoAgracta=rtV; }catch(e){}
   payload.tipos={};payload.sentidos={};
   (s.avaliacoes||[]).forEach(function(av){(av.variaveis||[]).forEach(function(v){
     payload.tipos[v]=_avTipo(av,v);payload.sentidos[v]=_avSentido(av,v)==='maior';

@@ -4166,6 +4166,79 @@ $("#btn-audit-json").addEventListener("click", async ()=>{
     avisar("Não foi possível baixar o pacote de auditoria.");
   }
 });
+/* ZIP de reprodução: o pacote de auditoria + dados brutos, ordem das parcelas,
+   versões, o motor exato e os scripts R e Python que refazem a tabela fora do
+   app (estatistica/pacote-reproducao.js). */
+async function _textoDe(url){
+  const r = await fetch(url);
+  if(!r.ok) throw new Error(`HTTP ${r.status} em ${url}`);
+  return r.text();
+}
+async function _sha256Bytes(bytes){
+  const buf = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function _versaoAgracta(){
+  let n = null;
+  try{ const rt = window.parent && window.parent !== window && window.parent.AgractaRuntime; if(rt && rt.version) n = rt.version; }catch(_e){}
+  if(n == null && window.__agractaVersao != null) n = window.__agractaVersao;
+  if(n == null){ try{ const m = (await _textoDe("../sw.js")).match(/agracta-app-v(\d+)/); if(m) n = m[1]; }catch(_e){} }
+  const num = parseInt(n, 10);
+  return Number.isFinite(num) ? {numero: num, legivel: AgractaReproducao.versaoLegivel(num)} : {numero: null, legivel: null};
+}
+async function _bibliotecasDoMotor(){
+  try{
+    const lock = JSON.parse(await _textoDe("pyodide/pyodide-lock.json")), out = {};
+    if(lock.info && lock.info.python) out.python = lock.info.python;
+    if(lock.info && lock.info.version) out.pyodide = lock.info.version;
+    ["numpy","scipy","pandas","patsy","statsmodels"].forEach(k=>{ const p = lock.packages && lock.packages[k]; if(p && p.version) out[k] = p.version; });
+    return out;
+  }catch(_e){ return {}; }
+}
+function _parcelasDoCroqui(){
+  const origem = FONTE_DADOS && FONTE_DADOS.origem;
+  if(!(origem === "agracta" || origem === "matriz") || !MATRIZ_IMPORT || MATRIZ_IMPORT.conjunta) return null;
+  return Array.isArray(MATRIZ_IMPORT.parcelas) && MATRIZ_IMPORT.parcelas.length ? MATRIZ_IMPORT.parcelas : null;
+}
+async function montarZipReproducao(rel){
+  const pacote = await montarPacoteAuditoria(rel);
+  const motor = {};
+  for(const f of ARQ_ENGINE){
+    const texto = await _textoDe(`bioengine/${f}?v=${ENGINE_VERSION}`);
+    const esperado = (ENGINE_HASHES || {})[f];
+    if(esperado && esperado !== await sha256Hex(texto)){
+      const e = new Error("O motor mudou desde a análise"); e.motorMudou = true; throw e;
+    }
+    motor[f] = texto;
+  }
+  const scripts = {
+    R: await _textoDe(`reproducao/reproduzir.R?v=${APP_VERSION}`),
+    py: await _textoDe(`reproducao/reproduzir.py?v=${APP_VERSION}`),
+  };
+  const z = await AgractaReproducao.montarZip({
+    pacote, motor, scripts, parcelas: _parcelasDoCroqui(),
+    versoes: {agracta: await _versaoAgracta(), estatistica: APP_VERSION, bibliotecas: await _bibliotecasDoMotor()},
+    geradoEm: new Date().toISOString(), sha256: _sha256Bytes,
+  });
+  return {pacote, zip: z};
+}
+const btnReproZip = $("#btn-repro-zip");
+if(btnReproZip) btnReproZip.addEventListener("click", async ()=>{
+  if(!ULTIMO_RELATORIO){ avisar("Gere uma análise antes de baixar o ZIP de reprodução."); return; }
+  if(!window.AgractaReproducao){ avisar("O montador do ZIP não carregou. Recarregue a página."); return; }
+  btnReproZip.disabled = true;
+  try{
+    const r = await montarZipReproducao(ULTIMO_RELATORIO);
+    AUDIT_ATUAL = r.pacote;
+    baixarArquivo(r.zip.nome, r.zip.bytes, "application/zip");
+    avisar("ZIP de reprodução baixado.", "ok");
+  }catch(e){
+    console.error(e);
+    avisar(e && e.motorMudou ? "O motor estatístico foi atualizado depois desta análise. Analise de novo e baixe o ZIP." : "Não foi possível montar o ZIP de reprodução.");
+  }finally{
+    btnReproZip.disabled = false;
+  }
+});
 const btnAuditVerificar = $("#btn-audit-verificar");
 const entradaAuditJson = $("#entrada-audit-json");
 if(btnAuditVerificar && entradaAuditJson){
@@ -4325,7 +4398,11 @@ function __agractaHandoff(payload){
     /* Análise conjunta: os ensaios do mesmo protocolo, um local cada. Só vale
        pela análise geral; o resto dos modos é de um estudo. */
     var conjunta = (modo==='analise' && payload.conjunta && typeof payload.conjunta==='object') ? payload.conjunta : null;
-    MATRIZ_IMPORT = { arquivo: payload.titulo || 'Agracta', sheet: 'Dados', linhas: linhas,controle:payload.controle||'',tipos:payload.tipos||{},sentidos:payload.sentidos||{},conjunta:conjunta };
+    MATRIZ_IMPORT = { arquivo: payload.titulo || 'Agracta', sheet: 'Dados', linhas: linhas,controle:payload.controle||'',tipos:payload.tipos||{},sentidos:payload.sentidos||{},conjunta:conjunta,
+      /* croqui do estudo (posição e código de campo de cada parcela) e a versão
+         do Agracta: vão no ZIP de reprodução, não entram na análise */
+      parcelas: Array.isArray(payload.parcelas) ? payload.parcelas : null };
+    if(payload.versaoAgracta != null) window.__agractaVersao = payload.versaoAgracta;
     renderMatrizImportador(); /* seletor de estudo/data/variável continua disponível p/ re-escolher */
     /* O importador abre na PRIMEIRA data. O modo Tempo precisa das leituras
        todas — e as colunas são montadas AQUI, antes de setModo, então ajustar
