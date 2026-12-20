@@ -595,7 +595,8 @@ function saveAvaliacao(){
   var _motivo = _reab ? _reab.motivo : null;
   /* editar avaliação ASSINADA invalida a assinatura → exige NOVA (exigência BPL) */
   if(_reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
-  logStudyAuditInObject(study, action, details, { mudancas:(_mud&&_mud.length?_mud.slice(0,80):null), total_mudancas:(_mud?_mud.length:_res.total), motivo:_motivo });
+  /* avid: de qual avaliação é a edição — é o que deixa ver o histórico de UMA nota (vendor/historico-nota-core.js). */
+  logStudyAuditInObject(study, action, details, { avid:av.id, mudancas:(_mud&&_mud.length?_mud.slice(0,80):null), total_mudancas:(_mud?_mud.length:_res.total), motivo:_motivo });
   if(_avBase) _avBaseSoltar(_avBase.avid);
   _avBase=null; /* registrado: fechar o editor agora não registra de novo */
   save();
