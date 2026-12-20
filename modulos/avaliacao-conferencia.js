@@ -105,8 +105,15 @@ function avConsolidar(av){
     }
     if(Object.keys(linha).length) out[k]=linha;
   }
+  /* O carimbo "em" só muda quando a consolidação muda. A mescla da
+     sincronização (sync-mescla.js) chama avConsolidar a cada volta; com
+     Date.now() sempre novo o documento nunca convergia e o freio da
+     regravação parava a sincronização ("Não converge: notasOrigem.em"). */
+  var ant=av.notasOrigem, igual=false;
+  try{ igual=!!ant && ant.tipo==='media-dois-avaliadores' && ant.comDuas===dois && ant.comUma===so &&
+    JSON.stringify(av.notas||{})===JSON.stringify(out); }catch(e){ igual=false; }
   av.notas=out;
-  av.notasOrigem={tipo:'media-dois-avaliadores', comDuas:dois, comUma:so, em:Date.now()};
+  av.notasOrigem={tipo:'media-dois-avaliadores', comDuas:dois, comUma:so, em:(igual&&ant.em)?ant.em:Date.now()};
   return av.notasOrigem;
 }
 function _avNum(v){
