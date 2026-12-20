@@ -49,7 +49,12 @@ w.openProtocoloAvaliacoes=function(qid,sid){
      gravado, a tela calculava o % de controle — abrir em 'nenhum' fazia o simples
      salvar do protocolo apagar o % das avaliações seguintes. Escala em notas não tem. */
   var _vc=(a.varcfg||{})[v]||{},_tp=(a.tipos||{})[v]||'pct',_calc=(_tp==='escala'&&_vc.escalaModo==='nota')?'nenhum':'auto';
-  p.variaveis.push({nome:v,tipo:_tp,cfg:Object.assign({calculoControle:_calc,referencia:studyTestemunha(s)},copy(_vc))});
+  var _cfg=Object.assign({calculoControle:_calc,referencia:studyTestemunha(s)},copy(_vc));
+  /* Escala sem limites gravados usa a faixa escrita no nome ("Mancha (0–9)"),
+     como a grade; o editor abria em 0–4 e o salvar travava todas em 0–4. */
+  var _dn=(_tp==='escala'&&typeof w._avEscalaDoNome==='function')?w._avEscalaDoNome(v):null;
+  if(_dn){ if(_cfg.escalaMax==null||_cfg.escalaMax==='') _cfg.escalaMax=_dn.max; if(_cfg.escalaMin==null||_cfg.escalaMin==='') _cfg.escalaMin=_dn.min; }
+  p.variaveis.push({nome:v,tipo:_tp,cfg:_cfg});
  });});
  ctx={qid:qid,sid:sid,p:p,base:s._ts||0,roles:{},ids:[],motivo:""};var d=document.getElementById('paModal');if(!d){d=document.createElement('dialog');d.id='paModal';document.body.appendChild(d);}
  render();d.showModal();
@@ -72,7 +77,8 @@ function render(){
   h+=campo('Referência do cálculo','<select data-pa="referencia">'+option('','Selecione',c.referencia)+s.tratamentos.map(function(t){return option(t.id,t.id+' · '+t.produto,c.referencia);}).join('')+'</select>');
   h+=campo('Sentido','<select data-pa="sentido">'+option('menor','Menor resultado é melhor',c.sentido||'menor')+option('maior','Maior resultado é melhor',c.sentido)+'</select>');
   h+='<details'+(r.tipo==='escala'?' open':'')+'><summary>Escala: limites e significado das notas</summary>';
-  h+=campo('Nota mínima',input('escalaMin',c.escalaMin||0,'number'))+campo('Nota máxima',input('escalaMax',c.escalaMax||4,'number'));
+  var _dnR=(typeof w._avEscalaDoNome==='function')?w._avEscalaDoNome(r.nome):null;
+  h+=campo('Nota mínima',input('escalaMin',(c.escalaMin!=null&&c.escalaMin!=='')?c.escalaMin:(_dnR?_dnR.min:0),'number'))+campo('Nota máxima',input('escalaMax',(c.escalaMax!=null&&c.escalaMax!=='')?c.escalaMax:(_dnR?_dnR.max:4),'number'));
   h+=campo('Resumo da escala','<select data-pa="escalaModo">'+option('nota','Manter notas (sem conversão percentual)',c.escalaModo||'indice')+option('indice','Índice percentual (McKinney)',c.escalaModo||'indice')+'</select>');
   h+=campo('Uma nota e descrição por linha','<textarea data-pa="escalaLegenda" placeholder="0 — normal&#10;1 — atividade reduzida">'+esc(c.escalaLegenda||c.escalaNome||'')+'</textarea>')+'</details>';
   h+=diagCampos(c)+'</fieldset>';

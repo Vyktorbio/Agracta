@@ -44,11 +44,26 @@ function quadraEixo(id){
   var la0=0,lo0=0; pts.forEach(function(p){la0+=p[0];lo0+=p[1];}); la0/=pts.length; lo0/=pts.length;
   var k=Math.cos(la0*Math.PI/180);
   var m=pts.map(function(p){ return {x:(p[1]-lo0)*111320*k, y:(p[0]-la0)*110540}; });
+  /* Retângulo mínimo sobre o contorno convexo, como quadraDims. Antes valia a
+     aresta mais longa do polígono: numa quadra com pontos inseridos no meio dos
+     lados maiores, o lado menor virava a "aresta mais longa" e o croqui nascia
+     girado 90°. */
+  var P=m.slice().sort(function(a,b){ return a.x-b.x || a.y-b.y; });
+  function cross(o,a,b){ return (a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x); }
+  var lo=[],up=[],i;
+  for(i=0;i<P.length;i++){ while(lo.length>=2 && cross(lo[lo.length-2],lo[lo.length-1],P[i])<=0) lo.pop(); lo.push(P[i]); }
+  for(i=P.length-1;i>=0;i--){ while(up.length>=2 && cross(up[up.length-2],up[up.length-1],P[i])<=0) up.pop(); up.push(P[i]); }
+  lo.pop(); up.pop(); var H=lo.concat(up); if(H.length<3) H=m;
   var best=null;
-  for(var i=0;i<m.length;i++){
-    var a=m[i], b=m[(i+1)%m.length], ex=b.x-a.x, ey=b.y-a.y, len=Math.sqrt(ex*ex+ey*ey);
+  for(i=0;i<H.length;i++){
+    var a=H[i], b=H[(i+1)%H.length], ex=b.x-a.x, ey=b.y-a.y, len=Math.sqrt(ex*ex+ey*ey);
     if(len<1e-9) continue;
-    if(!best||len>best.len) best={len:len, ex:ex/len, ey:ey/len};
+    var ux=ex/len, uy=ey/len, minu=1e18,maxu=-1e18,minv=1e18,maxv=-1e18;
+    for(var j=0;j<H.length;j++){ var du=H[j].x*ux+H[j].y*uy, dv=-H[j].x*uy+H[j].y*ux;
+      if(du<minu)minu=du; if(du>maxu)maxu=du; if(dv<minv)minv=dv; if(dv>maxv)maxv=dv; }
+    var wl=maxu-minu, hl=maxv-minv, area=wl*hl;
+    /* direção do lado MAIOR do retângulo: a da aresta, ou a perpendicular */
+    if(!best || area<best.area-1e-9) best = (wl>=hl) ? {area:area, ex:ux, ey:uy} : {area:area, ex:-uy, ey:ux};
   }
   if(!best) return 0;
   /* +y local aponta na direção do lado maior: mesma convenção do motor. */
