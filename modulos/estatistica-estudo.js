@@ -490,7 +490,7 @@ function _bioestatAoa(qid, study){
           var key=_avRowKey(t.id,r);
           var val=_avNota(a,{key:key,tratId:t.id,rep:r},v,study);
           if(val==null||String(val).trim()==='') continue;
-          var linha=[locNome, qn, studyCultura(study,q), (study.codigo||study.nome||study.id), _bioestatDataRotulo(study,a), (a.tipo||''), (a.bbch||''), t.id, r, (t.produto||''), v, val];
+          var linha=[locNome, qn, studyCultura(study,q), (study.codigo||study.nome||study.id), (typeof _bioestatDataRotulo==='function'?_bioestatDataRotulo(study,a):(isoToBR(a.data)||a.data||'')), (a.tipo||''), (a.bbch||''), t.id, r, (t.produto||''), v, val];
           if(serie) linha.push(serie.doses[t.id]!=null?serie.doses[t.id]:'');
           if(eixo){ var tv=eixo.valores[a.id||a.data]; linha.push(tv==null?'':tv); }
           if(temRazao){
@@ -877,7 +877,7 @@ function _bioestatJobAoa(qid,study,av,v){
     var key=_avRowKey(t.id,r);
     var raw=_avNota(av,{key:key,tratId:t.id,rep:r},v,study);
     if(raw==null||String(raw).trim()===''||isNaN(parseFloat(String(raw).replace(',','.'))))continue;
-    var linha=[loc.nome||'',quadraNome(qid),studyCultura(study,q),study.codigo||study.id,_bioestatDataRotulo(study,av),av.tipo||v,av.bbch||'',t.id,r,t.produto||'',v,raw];
+    var linha=[loc.nome||'',quadraNome(qid),studyCultura(study,q),study.codigo||study.id,(typeof _bioestatDataRotulo==='function'?_bioestatDataRotulo(study,av):(isoToBR(av.data)||av.data||'')),av.tipo||v,av.bbch||'',t.id,r,t.produto||'',v,raw];
     if(serie) linha.push(serie.doses[t.id]!=null?serie.doses[t.id]:'');
     if(comNN){
       var cel=(typeof _avCel==='function')?_avCel(av,key,v,false):null;

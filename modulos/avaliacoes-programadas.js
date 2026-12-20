@@ -85,6 +85,8 @@ function _gerarAvalMomentos(s){
    (revisão 20/12). Sem o papel, as previstas vazias antigas ficam; as novas
    entram ao lado e quem pode excluir tira as que sobraram. */
 function _podeTirarPrevistas(){
+  /* Sem sessão não há envio ao banco: nada a recusar. */
+  try{ if(!window._authUser) return true; }catch(e){}
   try{ if(window.AgractaPapeis && typeof window.AgractaPapeis.permite==='function') return !!window.AgractaPapeis.permite('excluir').ok; }catch(e){ return false; }
   return true;
 }

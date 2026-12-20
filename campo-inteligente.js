@@ -197,7 +197,7 @@ w.campoReancorar=function(qid,sid){
   var r=C.reancorar(s,hoje()); if(!r) return;
   /* Mover prevista é apagar a antiga: o banco pede o papel de excluir. Sem ele,
      o envio era recusado e o aparelho parava de sincronizar (revisão 20/12). */
-  if(w.AgractaPapeis&&typeof w.AgractaPapeis.exigir==='function'&&!w.AgractaPapeis.exigir('excluir')) return;
+  if(w._authUser&&w.AgractaPapeis&&typeof w.AgractaPapeis.exigir==='function'&&!w.AgractaPapeis.exigir('excluir')) return;
   if(!w.confirm(r.texto+'\n\nMover as avaliações previstas vazias?')) return;
   var movidas=[];
   r.itens.forEach(function(it){
