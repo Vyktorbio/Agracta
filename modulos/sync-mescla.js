@@ -763,9 +763,14 @@ function _mergeNota(la,ca){
    quadra com estudos que a nuvem não tem e não excluiu (sem lápide)? */
 function _avPrevistaVazia(a){
   if(!a||!a.auto) return false;
-  if((a.variaveis&&a.variaveis.length)||a.obs||a.tipo||a.bbch) return false;
-  for(var k in (a.notas||{})) return false;
-  return true;
+  /* A sincronização também pode rodar antes do módulo de campo carregar. */
+  var core=typeof window!=='undefined' && window.CampoInteligenteCore;
+  if(core && typeof core._vazia==='function') return core._vazia(a);
+  if((a.variaveis&&a.variaveis.length)||a.obs||a.tipo||a.bbch||
+     a.carimbo||a.assinatura||a.duplaLeitura) return false;
+  return ![a.notas,a.bruto,a.notasMeta,a.avaliadores,a.varcfg,a.tipos].some(function(m){
+    return m && Object.keys(m).length>0;
+  });
 }
 function _temSoNesteAparelho(local,cloud){
   if(!local||!cloud) return false;

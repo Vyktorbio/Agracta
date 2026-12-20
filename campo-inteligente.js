@@ -198,6 +198,21 @@ w.campoReancorar=function(qid,sid){
   /* Mover prevista é apagar a antiga: o banco pede o papel de excluir. Sem ele,
      o envio era recusado e o aparelho parava de sincronizar (revisão 20/12). */
   if(w._authUser&&w.AgractaPapeis&&typeof w.AgractaPapeis.exigir==='function'&&!w.AgractaPapeis.exigir('excluir')) return;
+  /* Valide o lote antes de retirar qualquer prevista. Um ID que vai sair
+     pode ser reutilizado (01→08, 08→15). Uma leitura feita em outro dia
+     conserva o ID original e não pode ser confundida com a nova prevista. */
+  var origens=new Set(r.itens.map(function(it){ return it.id; }));
+  var vistos=new Set(), mantidos=new Set();
+  var conflito=s.avaliacoes.some(function(a){
+    if(!a || !a.id || vistos.has(a.id)) return true;
+    vistos.add(a.id);
+    if(!origens.has(a.id)) mantidos.add(a.id);
+    return false;
+  });
+  if(conflito || r.itens.some(function(it){ return mantidos.has('auto_'+it.para); })){
+    toast('Ajuste cancelado. Confira as avaliações remarcadas ou com identificador repetido. Nenhuma data foi alterada.',8000);
+    return;
+  }
   if(!w.confirm(r.texto+'\n\nMover as avaliações previstas vazias?')) return;
   /* Primeiro tira TODAS as que vão mudar de data, depois põe as novas. Uma a
      uma, a prevista do dia 01 indo para o dia 08 achava a do dia 08 ainda no
@@ -207,8 +222,11 @@ w.campoReancorar=function(qid,sid){
   r.itens.forEach(function(it){
     var i=-1; (s.avaliacoes||[]).forEach(function(a,j){ if(a&&a.id===it.id) i=j; });
     if(i<0||!C._vazia(s.avaliacoes[i])) return;
-    s.avaliacoes.splice(i,1);
-    if(typeof w._markDeleted==='function') w._markDeleted(s,'_deletedAvaliacoes',it.id);
+    var prevista=s.avaliacoes.splice(i,1)[0];
+    /* Excluir apenas a versão vista vazia. A hora do ajuste apagaria também
+       a nota lançada sem sinal em outro aparelho antes desta confirmação. */
+    var del=s._deletedAvaliacoes||(s._deletedAvaliacoes={});
+    del[it.id]=Math.max(Number(del[it.id])||0,Number(prevista._ts)||0,1);
     sairam.push(it);
   });
   sairam.forEach(function(it){
