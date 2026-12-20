@@ -11,7 +11,9 @@ O QUE MUDOU
 - Parcela perdida e variável "não se avalia" não deixam a avaliação incompleta (AACPD, prancha e pendência).
 - Dossiê e relatório: % de controle contra a mesma testemunha do resto do app; prévia sem letras de Tukey; Copiar modelo e Registro só usam resultado calculado com os dados atuais.
 - Carimbo de mescla com a hora do servidor em itens e no esquema de avaliações do protocolo. Iniciar navegação por GPS fecha o editor aberto pelo caminho normal.
-- Teste novo: tests/test_revisao_lote_2.js.
+- Técnico sem o papel de excluir: mudar a agenda do estudo não tira mais as previstas vazias (o banco recusava e o aparelho parava de sincronizar); mover as previstas pela aplicação real pede o papel.
+- Regras do banco (publicar pelo workflow "Regras do banco — publicar"): registro do histórico só nasce junto com a gravação da raiz (não dá para fabricar um "anterior" avulso); lançamentos rápidos e sorteios entram na trilha obrigatória.
+- Teste novo: tests/test_revisao_lote_2.js; caso novo em tests/historico-rules.cjs.
 - Versao 5.7.4 (574).
 
 AGRACTA — AJUSTES PEQUENOS DA RODADA (573)     20/12/2026

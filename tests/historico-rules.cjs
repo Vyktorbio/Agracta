@@ -62,6 +62,14 @@ function workspaceCommit(db,write){
     await assertFails(getDoc(doc(anon,'workspaces/agracta/historico/h1')));
     await assertFails(setDoc(doc(fora,'workspaces/agracta/historico/h6'),reg('estranho@example.com')));
 
+    /* Registro avulso na revisão ATUAL, sem gravar a raiz (revisão 20/12): sem a
+       exigência do commit atômico, qualquer membro fabricava "anterior" de um
+       documento que a revisão não tocou, e a restauração o usaria. */
+    const revAtual=(await getDoc(doc(staff,'workspaces/agracta'))).data().rev;
+    await assertFails(setDoc(doc(staff,'workspaces/agracta/historico/avulso'),reg('tecnico@example.com',{rev:revAtual,docId:'E9',acao:'criar',anterior:null})));
+    await assertFails(setDoc(doc(staff,'workspaces/agracta/historico/'+revAtual+'~avaliacoes~X'),
+      reg('tecnico@example.com',{rev:revAtual,colecao:'avaliacoes',docId:'X',acao:'alterar',anterior:{falso:true}})));
+
     /* Dados comuns exigem a revisão atômica; o membro autorizado continua gravando. */
     await assertFails(setDoc(doc(staff,'workspaces/agracta/estudos/E2'),{id:'E2'}));
     await assertSucceeds(workspaceCommit(staff,tx=>tx.set(doc(staff,'workspaces/agracta/estudos/E2'),{id:'E2'})));
