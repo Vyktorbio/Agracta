@@ -182,7 +182,7 @@ function _avTrilhaPendente(baseExt, pend){
     var reab=pend ? ((pend.reab&&pend.reab.avid===av.id)?pend.reab:null)
                   : ((_avReopen && _avReopen.avid===av.id)?_avReopen:null);
     if(reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
-    var extra={ mudancas:(r.mudancas&&r.mudancas.length?r.mudancas.slice(0,80):null), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:reab?reab.motivo:null };
+    var extra={ avid:av.id, mudancas:(r.mudancas&&r.mudancas.length?r.mudancas.slice(0,80):null), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:reab?reab.motivo:null };
     var texto='Fechada sem tocar em Salvar (gravação automática): ';
     if(pend){
       /* Quem lançou foi quem abriu o editor, não quem abriu o app agora. */

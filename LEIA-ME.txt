@@ -1,3 +1,18 @@
+AGRACTA — HISTORICO POR NOTA (565)     20/12/2026
+
+O QUE MUDOU
+- Grade de avaliacao: a nota que ja foi corrigida ganha a marca de historico no canto (e quantas vezes mudou, quando foi mais de uma). Tocar na marca mostra o historico daquela nota: o valor lancado, cada troca com antes e depois ("15 -> 18 · correcao de digitacao"), quando e quem, e o que mudou nesta edicao e ainda nao foi salvo. Funciona tambem com a avaliacao assinada (travada), que e onde mais interessa.
+- Acima da grade: "N notas corrigidas nesta avaliacao · ver historico" abre a lista de todas as correcoes daquela avaliacao.
+- Motivo: continua obrigatorio so ao corrigir avaliacao assinada (concluida), pedido na reabertura. Edicao de avaliacao ainda nao assinada nao pede motivo.
+- Trilha: cada registro e edicao de avaliacao passa a guardar de qual avaliacao e (avid), no Salvar e no fechar sem Salvar. Registro antigo sem essa informacao nao entra no historico por nota (continua na trilha do estudo). Renomear a coluna nao perde o historico. Quando uma edicao mudou mais notas do que a trilha guarda em detalhe (80), o historico avisa.
+- Regras do Firestore: SEM mudanca. Nao precisa de aprovacao no GitHub Actions.
+- Arquivos: vendor/historico-nota-core.js (novo, ?v=1), modulos/historico-nota.js (novo, ?v=1), modulos/registro-bpl.js (?v=3), modulos/trilha-avaliacao.js (?v=2).
+- Versao 5.6.5 (565).
+
+VERIFICADO
+- tests/test_historico_nota.js (novo): a trilha leva o avid no registro, na edicao, na correcao de assinada e no fechar sem Salvar (app.js inteiro, salvar de verdade); o historico da nota (lancada, trocas, motivo, outra avaliacao e outra parcela de fora, vazio preenchido e lancamento, apagada, renomeacao, aviso de detalhe incompleto, registro antigo sem avid); a tela no jsdom (marca so na nota corrigida, num span que funciona com a grade travada, historico, lista, o que mudou nesta edicao).
+- Conferencia completa (bash conferir.sh --pull-request).
+
 AGRACTA — GRAUS-DIA E INDICES DE ESTRESSE NO CLIMA DO ESTUDO (564)     20/12/2026
 
 O QUE MUDOU
