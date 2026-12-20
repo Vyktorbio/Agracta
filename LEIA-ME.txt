@@ -1,3 +1,10 @@
+AGRACTA — AGENDA E LEITURAS SEM SINAL (578)
+- O ajuste pela primeira aplicacao preserva leituras parciais e a versao preenchida em outro aparelho.
+- Se um identificador ja esta em uso por uma avaliacao remarcada, o ajuste para antes de mover o lote.
+- A sincronizacao protege registros parciais que so existem no aparelho.
+- A memoria distingue sementes/ha de dose de produto para calda.
+- Versao 5.7.8 (578).
+
 AGRACTA — INTEGRIDADE DAS AVALIACOES (577)
 - A agenda respeita o ID de leituras remarcadas e preserva registros parciais.
 - O editor bloqueia IDs duplicados em estudos antigos.

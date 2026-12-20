@@ -499,7 +499,9 @@ function calcMemoria(study, cfg){
        calculado com unidade adivinhada seria o pior dos dois mundos — a conta
        errada ganharia a autoridade de um registro assinado. */
     if(!dunit && dval>0){
-      reg.erro='Unidade da dose não declarada no estudo. "'+String(t.dose||'').trim()+
+      if(/\bsementes?\s*\/\s*ha\b/i.test(String(t.dose))){
+        reg.erro='Sementes/ha indica densidade de semeadura. Para calcular a calda, informe a dose do produto por área separadamente.';
+      }else reg.erro='Unidade da dose não declarada no estudo. "'+String(t.dose||'').trim()+
                '" tanto pode ser L/ha quanto g/ha, e entre as duas há mil vezes de diferença. '+
                'Declare a unidade da dose no cadastro do estudo antes de preparar.';
       reg.liberado=false;

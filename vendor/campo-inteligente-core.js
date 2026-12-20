@@ -61,7 +61,16 @@
   function diasEntre(a,b){ var x=isoMs(a),y=isoMs(b); return (x==null||y==null)?null:Math.round((y-x)/DIA); }
   function br(iso){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||'')); return m?(m[3]+'/'+m[2]):String(iso||''); }
   function bbchNum(v){ var m=/(\d{1,2})/.exec(String(v==null?'':v)); return m?parseInt(m[1],10):null; }
+  /* Uma leitura incompleta ainda precisa ser preservada. O critério para
+     pedir clima é separado: só ter metadados não exige consulta à estação. */
   function vazia(a){
+    if(!a) return true;
+    return !a.carimbo&&!a.assinatura&&!a.duplaLeitura&&
+      ![a.notas,a.bruto,a.notasMeta,a.avaliadores,a.varcfg,a.tipos].some(function(m){
+        return m && Object.keys(m).length>0;
+      }) && semLeituraClima(a);
+  }
+  function semLeituraClima(a){
     if(!a) return true;
     var temNota=false;
     Object.keys(a.notas||{}).forEach(function(r){
@@ -94,7 +103,7 @@
     (study.avaliacoes||[]).forEach(function(av){
       if(!av||!av.id||!av.data||av.janela) return;
       if(String(av.data)>hoje) return;             /* futura: ainda não há o que ler */
-      if(vazia(av)) return;                         /* só a que já foi feita */
+      if(semLeituraClima(av)) return;                         /* só a que já foi feita */
       var antes=(study.aplicacoes||[]).filter(function(a){ return a&&a.data&&a.data<=av.data; })
         .sort(function(a,b){ return String(a.data).localeCompare(String(b.data)); });
       var ap=antes[antes.length-1];
