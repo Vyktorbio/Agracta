@@ -233,11 +233,13 @@
       }).join('');
     }).join('');
     p.innerHTML = '<div class="croqui-head"><div class="croqui-title">Notas no mapa</div><button class="croqui-x" data-nm="fechar" aria-label="Fechar">×</button></div>' +
-      '<div class="croqui-sub">Onde cada nota foi lançada. Verde dentro da parcela, âmbar perto (margem do GPS), vermelho longe. O valor da nota não aparece.</div>' +
+      '<div class="croqui-sub">Onde cada nota foi lançada. Verde dentro da parcela, âmbar perto (margem do GPS), vermelho longe. O valor da nota não aparece. Escolha um estudo para reproduzir a coleta na ordem.</div>' +
       '<select data-nm="filtro" style="width:100%;margin-bottom:9px;background:var(--gp-s2,#0c1210);border:1px solid var(--gp-line,#2c3a32);color:var(--gp-text-2,#e8efe9);border-radius:9px;padding:8px">' + sel + '</select>' +
       '<label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:0 0 9px;color:var(--gp-text-2,#e8efe9)"><input type="checkbox" data-nm="rota"> Mostrar a rota (notas ligadas na ordem em que foram lançadas)</label>' +
       '<div class="croqui-info"></div>' +
-      '<div class="croqui-acts"><button data-nm="enquadrar">Ver todas</button><button class="danger" data-nm="fechar">Desligar</button></div>';
+      '<div class="croqui-acts"><button data-nm="enquadrar">Ver todas</button>' +
+      (typeof w.abrirReproducaoColeta === 'function' ? '<button data-nm="reproduzir">Reproduzir a coleta</button>' : '') +
+      '<button class="danger" data-nm="fechar">Desligar</button></div>';
     d.body.appendChild(p);
     try { L.DomEvent.disableClickPropagation(p); L.DomEvent.disableScrollPropagation(p); } catch (e) {}
     p.addEventListener('change', function (ev) {
@@ -247,10 +249,21 @@
     });
     p.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-nm]'); if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
-      if (b.getAttribute('data-nm') === 'fechar') fecharCamada(); else if (b.getAttribute('data-nm') === 'enquadrar') enquadrar(desenhar());
+      var acao = b.getAttribute('data-nm');
+      if (acao === 'fechar') fecharCamada(); else if (acao === 'enquadrar') enquadrar(desenhar());
+      else if (acao === 'reproduzir') reproduzir();
     });
     var bt = d.getElementById('notasMapaBtn'); if (bt) bt.classList.add('on');
     enquadrar(desenhar());
+  }
+  /* A reprodução passo a passo (reproducao-coleta.js) é de UM estudo: a
+     ordem só faz sentido dentro de uma avaliação. */
+  function reproduzir() {
+    var f = cam && cam.filtro;
+    if (!f || !f.sid) { alert('Escolha na lista o estudo (ou a avaliação) para reproduzir a coleta.'); return; }
+    var dados = w.data || {}, qid = null;
+    Object.keys(dados).some(function (q) { return ((dados[q] || {}).estudos || []).some(function (st) { if (st && st.id === f.sid) { qid = q; return true; } return false; }); });
+    if (qid && typeof w.abrirReproducaoColeta === 'function') w.abrirReproducaoColeta(qid, f.sid, f.avId || null);
   }
   function enquadrar(lista) {
     var L = w.LF || w.L, mapa = w._map; if (!lista || !lista.length || !mapa) return;
