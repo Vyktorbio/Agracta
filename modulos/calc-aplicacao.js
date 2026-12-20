@@ -31,12 +31,13 @@ function _calcNum(v){
 }
 function _calcVal(id){ var el=document.getElementById(id); return el?el.value:''; }
 function _calcDoseUnit(raw){
-  var u=String(raw||'').toLowerCase();
-  if(/m\s*l/.test(u)) return 'mL/ha';            /* mL antes de L */
-  if(/k\s*g/.test(u)) return 'kg/ha';            /* kg antes de g */
-  if(/m\s*g/.test(u)) return 'mg/ha';            /* mg antes de g — senão "500 mg" virava 500 g/ha */
-  if(/(^|[^k])g(\b|ramas|\s*\/)/.test(u)) return 'g/ha';
-  return 'L/ha';
+  /* Não confundir densidade de semeadura ou concentração com volume por área. */
+  var m=String(raw||'').trim().toLowerCase().match(/^(?:[\d.,]+\s*)?(m\s*l|k\s*g|m\s*g|g|gramas?|l|litros?)(?:\s*\/\s*ha)?$/);
+  if(!m) return '';
+  var u=m[1].replace(/\s/g,'');
+  if(u==='ml') return 'mL/ha';
+  if(u==='kg'||u==='mg') return u+'/ha';
+  return u.charAt(0)==='g'?'g/ha':'L/ha';
 }
 /* A unidade que o ESTUDO declarou, ou '' se não declarou. Uma função só para
    que "não declarada" tenha um nome, em vez de ser o `else` de um if. */

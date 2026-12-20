@@ -2145,7 +2145,7 @@ function _tratAlinharPapel(t){
   return t;
 }
 function studyTestemunha(s){ /* base do % de controle: 1ª testemunha marcada (preserva a antiga se ainda marcada). */
-  var ts=(s.tratamentos||[]), ids=ts.map(function(t){return t.id;});
+  var ts=s.tratamentos||[];
   /* Controle positivo e referência sem alvo são "checks", mas não podem ser a
      base do % de controle quando existe uma testemunha de verdade marcada. */
   function _testemunhaPodeSerBase(t){ return !!(t && t.testemunha && t.papelControle!=='positivo' && t.papelControle!=='sem_alvo'); }
@@ -2155,7 +2155,9 @@ function studyTestemunha(s){ /* base do % de controle: 1ª testemunha marcada (p
   /* sem testemunha "de verdade": comportamento antigo, intacto */
   if(pt&&pt.testemunha) return s.testemunha;
   for(var i=0;i<ts.length;i++){ if(ts[i]&&ts[i].testemunha) return ts[i].id; }
-  return (s.testemunha&&ids.indexOf(s.testemunha)>=0)?s.testemunha:(ids[0]||'');
+  /* Só o formato antigo não tinha uma escolha explícita por tratamento.
+     Desmarcar a última caixa precisa limpar também a referência do estudo. */
+  return pt && typeof pt.testemunha==='undefined' ? pt.id : '';
 }
 /* Conjunto de testemunhas/checks = referência primária (% controle) + as marcadas por tratamento */
 function studyTestemunhas(s){ var set={}, ref=studyTestemunha(s); if(ref)set[ref]=true; (s.tratamentos||[]).forEach(function(t){ if(t&&t.testemunha)set[t.id]=true; }); return Object.keys(set); }

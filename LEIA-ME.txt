@@ -1,3 +1,10 @@
+AGRACTA — INTEGRIDADE DAS AVALIACOES (577)
+- A agenda respeita o ID de leituras remarcadas e preserva registros parciais.
+- O editor bloqueia IDs duplicados em estudos antigos.
+- Desmarcar a ultima testemunha limpa a referencia de controle.
+- A densidade de semeadura nao define uma unidade de calda.
+- Versao 5.7.7 (577).
+
 AGRACTA — REVISAO DO ZERO, LOTE 1 (576)     20/12/2026
 
 O QUE MUDOU

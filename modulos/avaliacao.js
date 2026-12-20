@@ -1174,7 +1174,9 @@ function _avPersistNow(){
       av=draftAv; if(!av) return;
       if(study.avaliacoes.indexOf(av)<0){ study.avaliacoes.push(av); editingAvId=av.id; } /* a partir daqui é uma avaliação real (não some) */
     } else {
-      av=study.avaliacoes.find(function(a){return a.id===editingAvId;}); if(!av) return;
+      var candidatas=study.avaliacoes.filter(function(a){return a.id===editingAvId;});
+      if(candidatas.length!==1) return;
+      av=candidatas[0];
     }
     var vd=document.getElementById('vData'); if(vd&&vd.value) av.data=vd.value;
     var vt=document.getElementById('vTipo'); if(vt) av.tipo=vt.value;
@@ -1787,7 +1789,13 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
     draftAv=av;
   }else{
     draftAv=null;
-    av=study.avaliacoes.find(function(a){return a.id===aid});
+    var candidatas=study.avaliacoes.filter(function(a){return a.id===aid});
+    if(candidatas.length>1){
+      editingAvId=null;
+      alert('Duas avaliações têm o mesmo identificador. Revise a agenda antes de editar para evitar sobrescrever uma leitura.');
+      return;
+    }
+    av=candidatas[0];
   }
   if(!av)return;
   /* Base da trilha: tirada na PRIMEIRA abertura desta avaliação. As reaberturas
