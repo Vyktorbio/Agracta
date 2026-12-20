@@ -22,7 +22,7 @@
   var ADMIN_EMAILS={
     'machadovictorchaves@gmail.com':true
   };
-  var COLLECTIONS=['locais','quadras','estudos_arquivo','estudos','aplicacoes','avaliacoes','lancamentos','notas_campo','randomizacoes','itens','equipamentos','config','media'];
+  var COLLECTIONS=['locais','quadras','estudos_arquivo','estudos','aplicacoes','avaliacoes','lancamentos','notas_campo','randomizacoes','itens','equipamentos','tarefas','config','media'];
   /* `media` (fotos das notas em fatias de base64) é só LEITURA desde a 14a
      publicação: a foto mora no aparelho (vendor/fotos-notas-core.js). As fatias
      antigas continuam sendo lidas, para cada aparelho migrar as suas, mas o app
@@ -136,6 +136,7 @@
     if(!st)return false;
     if(Object.keys(st.itens||{}).length)return true;
     if(Object.keys(st.equipamentos||{}).length)return true;
+    if(Object.keys(st.tarefas||{}).length)return true;
     if((st.notas_campo||[]).length||(st.randomizacoes||[]).length)return true;
     /* Mapa desenhado e trabalho, e trabalho que ninguem refaz de cabeca. */
     if(Object.keys(st.qgeo||{}).length)return true;
@@ -321,6 +322,8 @@
       if(st.equipamentos)localStorage.setItem('agracta-equip-v1',JSON.stringify(st.equipamentos));
       if(st.equipamentosts)localStorage.setItem('agracta-equip-ts-v1',JSON.stringify(st.equipamentosts));
       if(st._deletedEquipamentos)localStorage.setItem('agracta-equip-del-v1',JSON.stringify(st._deletedEquipamentos));
+      if(st.tarefas)localStorage.setItem('agracta-tarefas-v1',JSON.stringify(st.tarefas));
+      if(st.tarefasts)localStorage.setItem('agracta-tarefas-ts-v1',JSON.stringify(st.tarefasts));
       if(st._deletedRandomizacoes)localStorage.setItem('iracema-randomizacoes-del-v1',JSON.stringify(st._deletedRandomizacoes));
       /* Devolve o lugar em que a pessoa estava. So quando ele ainda existe entre
          os lugares restaurados: apontar para um lugar apagado faria o app cair no
@@ -732,6 +735,12 @@
       if((st._deletedEquipamentos||{})[id] && (((st.equipamentosts||{})[id]||0)<=(st._deletedEquipamentos||{})[id])) return;
       flat.equipamentos[docId(id)]=clean({id:id,value:st.equipamentos[id],ts:(st.equipamentosts||{})[id]||0});
     });
+    /* Tarefas avulsas (modulos/gestao-trabalho.js): uma por documento. Não têm
+       lápide: tarefa não se apaga, conclui ou cancela. */
+    Object.keys(st.tarefas||{}).forEach(function(id){
+      if(!st.tarefas[id])return;
+      flat.tarefas[docId(id)]=clean({id:id,value:st.tarefas[id],ts:(st.tarefasts||{})[id]||0});
+    });
     Object.keys(st.locais||{}).forEach(function(id){
       /* "Local principal" que o app criou sozinho e ninguém usou: fica no aparelho. */
       var Lv=st.locais[id];
@@ -833,6 +842,7 @@
       qnomets:{},qlocalts:{},locaists:{},randomizacoes:[],notas_campo:[],
       itens:{},itensts:{},_deletedItens:{},
       equipamentos:{},equipamentosts:{},_deletedEquipamentos:{},
+      tarefas:{},tarefasts:{},
       _deletedQuadras:{},_deletedLocais:{},_deletedNotas:{},_deletedRandomizacoes:{},rev:0};
   }
   function buildState(flat,meta){
@@ -859,6 +869,10 @@
     Object.keys(flat.equipamentos||{}).forEach(function(k){
       var r=flat.equipamentos[k]; if(!r||!r.id)return;
       st.equipamentos[r.id]=clone(r.value||{});st.equipamentosts[r.id]=r.ts||0;
+    });
+    Object.keys(flat.tarefas||{}).forEach(function(k){
+      var r=flat.tarefas[k]; if(!r||!r.id)return;
+      st.tarefas[r.id]=clone(r.value||{});st.tarefasts[r.id]=r.ts||0;
     });
     Object.keys(flat.locais).forEach(function(k){var r=flat.locais[k];st.locais[r.id]=clone(r.value||{});st.locaists[r.id]=r.ts||0;});
     Object.keys(flat.quadras).forEach(function(k){

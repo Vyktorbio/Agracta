@@ -318,6 +318,8 @@ function openStudyDetail(qid,sid,origem){
     try{ h+=arenaGraficosHtml(study,qid); }catch(e){}
   }
   try{ h+=protocoloVivoHtml(qid,sid,study); }catch(e){}
+  /* Equipe: responsável e quem faz cada evento (modulos/gestao-trabalho.js). */
+  if(typeof gestaoEstudoHtml==='function'){ try{ h+=gestaoEstudoHtml(qid,sid,study); }catch(e){ console.error('[equipe]',e); } }
   try{ h+=gqSecaoHtml(qid,sid,study); }catch(e){ console.error('[garantia da qualidade]',e); }
   h+='<div id="study-audit">'+studyAuditHtml(study)+'</div>';
 

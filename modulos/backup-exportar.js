@@ -71,6 +71,8 @@ function safetySnap(){
     equipamentos:(typeof ensureEquip==='function'?ensureEquip():{}),
     equipamentosts:(typeof EQUIP_TS!=='undefined'&&EQUIP_TS?EQUIP_TS:{}),
     _deletedEquipamentos:(typeof _delEquip!=='undefined'?_delEquip:{}),
+    tarefas:(typeof ensureTarefas==='function'?ensureTarefas():{}),
+    tarefasts:(typeof TAREFAS_TS!=='undefined'&&TAREFAS_TS?TAREFAS_TS:{}),
     randomizacoes:(typeof RZLIB!=='undefined'?RZLIB:[])
   }));
   (snap.notas_campo||[]).forEach(function(n){
@@ -260,6 +262,11 @@ function safetyApply(snap){
       EQUIP=snap.equipamentos; EQUIP_TS=(snap.equipamentosts&&typeof snap.equipamentosts==='object')?snap.equipamentosts:{};
       _delEquip=(snap._deletedEquipamentos&&typeof snap._deletedEquipamentos==='object')?snap._deletedEquipamentos:{};
       saveEquip();
+    }
+    /* Tarefas avulsas (modulos/gestao-trabalho.js): cópia sem o campo não apaga as atuais. */
+    if(snap.tarefas && typeof snap.tarefas==='object' && typeof saveTarefas==='function'){
+      TAREFAS=snap.tarefas; TAREFAS_TS=(snap.tarefasts&&typeof snap.tarefasts==='object')?snap.tarefasts:{};
+      saveTarefas();
     }
     if(Array.isArray(snap.randomizacoes)){ RZLIB=normalizeRZLib(snap.randomizacoes); saveRZLib(); }
     if(typeof ensureLocais==='function'){ ensureLocais(); if(typeof buildLocalChip==='function') buildLocalChip(); }
@@ -646,6 +653,8 @@ function exportData(){
       equipamentos:(typeof ensureEquip==='function'?ensureEquip():{}),
       equipamentosts:(typeof EQUIP_TS!=='undefined'&&EQUIP_TS?EQUIP_TS:{}),
       _deletedEquipamentos:(typeof _delEquip!=='undefined'?_delEquip:{}),
+      tarefas:(typeof ensureTarefas==='function'?ensureTarefas():{}),
+      tarefasts:(typeof TAREFAS_TS!=='undefined'&&TAREFAS_TS?TAREFAS_TS:{}),
       randomizacoes:(typeof RZLIB!=='undefined'?RZLIB:[])
     };
     var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -767,6 +776,11 @@ function importData(ev){
           EQUIP_TS=(imported.equipamentosts&&typeof imported.equipamentosts==='object')?imported.equipamentosts:{};
           _delEquip=(imported._deletedEquipamentos&&typeof imported._deletedEquipamentos==='object')?imported._deletedEquipamentos:{};
           saveEquip();
+        }
+        if(imported.tarefas && typeof imported.tarefas==='object' && typeof saveTarefas==='function'){
+          TAREFAS=imported.tarefas;
+          TAREFAS_TS=(imported.tarefasts&&typeof imported.tarefasts==='object')?imported.tarefasts:{};
+          saveTarefas();
         }
       }
       if(typeof ensureLocais==='function'){ ensureLocais(); if(typeof buildLocalChip==='function') buildLocalChip(); }

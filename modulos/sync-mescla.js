@@ -60,6 +60,9 @@ function cloudState(){
     equipamentos:(typeof EQUIP!=='undefined'&&typeof ensureEquip==='function'?ensureEquip():null),
     equipamentosts:(typeof EQUIP_TS!=='undefined'?EQUIP_TS:null),
     _deletedEquipamentos:(typeof _delEquip!=='undefined'?_delEquip:null),
+    /* Tarefas avulsas (modulos/gestao-trabalho.js): globais, sem lápide. */
+    tarefas:(typeof ensureTarefas==='function'?ensureTarefas():null),
+    tarefasts:(typeof TAREFAS_TS!=='undefined'?TAREFAS_TS:null),
     rev:(_cloudRev||0)
   };
 }
@@ -181,6 +184,11 @@ function cloudApply(st){
       if(st.equipamentosts && typeof st.equipamentosts==='object'){ EQUIP_TS=st.equipamentosts; }
       if(st._deletedEquipamentos && typeof st._deletedEquipamentos==='object'){ _delEquip=_mergeTombs(_delEquip, st._deletedEquipamentos); }
       try{ saveEquip(); }catch(e){}
+    }
+    if(typeof ensureTarefas==='function'){
+      if(st.tarefas && typeof st.tarefas==='object'){ ensureTarefas(); TAREFAS=st.tarefas; }
+      if(st.tarefasts && typeof st.tarefasts==='object'){ TAREFAS_TS=st.tarefasts; }
+      try{ saveTarefas(); }catch(e){}
     }
     saveDelTombs();
     if(QGEO){ Object.keys(QGEO).forEach(function(id){ if(!data[id]) data[id]={cultura:'',cultivar:'',plantio:'',area:null,estudos:[]}; }); }
@@ -558,6 +566,12 @@ function _mergeStudy(ls,cs){
   if(typeof ConhecimentoCore!=="undefined" && (ls.integracoes||cs.integracoes)) m.integracoes=ConhecimentoCore.merge(ls.integracoes,cs.integracoes);
   /* GQ: inspeções e achados juntam por id (vendor/gq-core.js); a edição mais nova de cada um vence. */
   if(typeof GqCore!=="undefined" && (ls.gq||cs.gq)) m.gq=GqCore.merge(ls.gq,cs.gq);
+  /* Equipe e quem faz cada evento (vendor/gestao-core.js): por chave, a mais
+     nova vence — duas pessoas atribuindo ao mesmo tempo não se apagam. */
+  if(typeof GestaoCore!=="undefined"){
+    if(ls.equipe||cs.equipe) m.equipe=GestaoCore.juntarEquipe(ls.equipe,cs.equipe);
+    if(ls.atribuicoes||cs.atribuicoes) m.atribuicoes=GestaoCore.juntarAtribuicoes(ls.atribuicoes,cs.atribuicoes);
+  }
   if(!(ls.tratamentos&&ls.tratamentos.length)&&(cs.tratamentos&&cs.tratamentos.length)) m.tratamentos=cs.tratamentos;
   return m;
 }
@@ -670,6 +684,13 @@ function cloudMerge(local,cloud){
     var EC=(typeof window!=='undefined'&&window.EquipamentosCore)||null;
     if(EC){ var _me=EC.juntarMapa(local.equipamentos,cloud.equipamentos,local.equipamentosts,cloud.equipamentosts,delE); out.equipamentos=_me.map; out.equipamentosts=_me.ts; }
     else{ out.equipamentos=cloud.equipamentos||local.equipamentos||{}; out.equipamentosts=cloud.equipamentosts||local.equipamentosts||{}; }
+  }
+  /* Tarefas avulsas: por id, a edição mais nova vence e o histórico das duas
+     cópias se une (vendor/gestao-core.js). Sem lápide: tarefa não se apaga. */
+  if(local.tarefas||cloud.tarefas){
+    var GC=(typeof window!=='undefined'&&window.GestaoCore)||null;
+    if(GC){ var _mt=GC.juntarTarefas(local.tarefas,cloud.tarefas,local.tarefasts,cloud.tarefasts); out.tarefas=_mt.map; out.tarefasts=_mt.ts; }
+    else{ var _mtt=_mergeMapTS(local.tarefas,cloud.tarefas,local.tarefasts,cloud.tarefasts); out.tarefas=_mtt.map; out.tarefasts=_mtt.ts; }
   }
   var delRZ=_mergeTombs(local._deletedRandomizacoes,cloud._deletedRandomizacoes);
   out._deletedRandomizacoes=delRZ;
