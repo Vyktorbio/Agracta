@@ -46,7 +46,7 @@ function buildStudyModelo(qid, s, opts){
   lbl(3,0,'Número de Estudo:'); put(3,1,s.codigo||s.nome||''); lbl(3,2,'Diretor de Estudo:'); lbl(3,4,'Data de Plantio:'); put(3,5,BR(studyPlantio(s,q))); lbl(3,6,'Pressão de trabalho:');
   lbl(4,0,'Município:'); put(4,1,lx.municipio||''); lbl(4,2,'Técnico de Campo:'); put(4,3,(typeof _currentUserName==='function'?_currentUserName():'')); lbl(4,4,'Data de Emergência:'); lbl(4,6,'Volume de calda:');
   lbl(5,0,'UF:'); put(5,1,lx.uf||''); lbl(5,2,'Cultura:'); put(5,3,studyCultura(s,q)); lbl(5,4,'Espaçamento de plantio:'); put(5,5,q.espacamento||''); lbl(5,6,'Ponta de pulverização:');
-  lbl(6,0,'Latitude (S):'); put(6,1,ctr?ctr[0].toFixed(6):''); lbl(6,2,'Alvo:'); put(6,3,s.alvo||q.alvo||''); lbl(6,4,'Tamanho da Parcela'); put(6,5,parc?(parc.comprimento+'x'+parc.largura+' m'):''); lbl(6,6,'N° de Bicos:');
+  lbl(6,0,'Latitude (S):'); put(6,1,ctr?ctr[0].toFixed(6):''); lbl(6,2,'Alvo:'); put(6,3,s.alvo||q.alvo||''); lbl(6,4,'Tamanho da Parcela'); put(6,5,parc?(parc.comprimento+'x'+parc.largura+' m'):''); lbl(6,6,'Nº de Bicos:');
   lbl(7,0,'Longitude (O):'); put(7,1,ctr?ctr[1].toFixed(6):''); lbl(7,2,'Data de Início (1ª aplicação):'); put(7,3,BR(s.dataInicio)); lbl(7,4,'População:'); lbl(7,6,'Distância bico-cultura:');
   lbl(8,0,'Altitude:'); lbl(8,2,'Data de Término:'); lbl(8,4,'Quadra:'); put(8,5,(typeof quadraNome==='function'?quadraNome(qid):qid)); lbl(8,6,'Delineamento estatístico'); put(8,7,s.delineamento||'DBC');
   lbl(9,0,'Estação Experimental:'); put(9,1,loc.nome||''); lbl(9,2,'Número de Tratamentos:'); put(9,3,trats.length); lbl(9,4,'Adjuvante Utilizado:');
@@ -54,7 +54,7 @@ function buildStudyModelo(qid, s, opts){
   lbl(12,0,'PROTOCOLO');
   /* TRATAMENTOS — DESCRIÇÃO linha 13, cabeçalho 14, dados 15+ (igual ao modelo.xls) */
   lbl(13,0,'DESCRIÇÃO DOS TRATAMENTOS');
-  ['N°','Tratamentos','Ingrediente Ativo','Concentração (g/kg) (g/l)','Dose (g/ha) (ml/ha)','Concentração de g i.a./ha','Nº de Aplicações','Intervalo de Aplicação (Dias)','Volume de Calda','Adjuvante'].forEach(function(h,c){ lbl(14,c,h); });
+  ['Nº','Tratamentos','Ingrediente Ativo','Concentração (g/kg) (g/l)','Dose (g/ha) (ml/ha)','Concentração de g i.a./ha','Nº de Aplicações','Intervalo de Aplicação (Dias)','Volume de Calda','Adjuvante'].forEach(function(h,c){ lbl(14,c,h); });
   trats.forEach(function(t,i){ var r=15+i; var nm=(t.produto||'').trim(); if(test===t.id) nm=nm?(/test|untreat|controle|check/i.test(nm)?nm:(nm+' (testemunha)')):'Testemunha'; put(r,0,i+1); put(r,1,nm); put(r,2,t.ia||''); put(r,4,t.dose||''); put(r,6,s.numAplicacoes||''); put(r,7,s.intervaloDias||''); put(r,8,t.volume||''); });
   /* CLIMA (rótulos col 11 ; aplicações cols 12+) — linhas 0–12, igual ao modelo.xls */
   lbl(0,11,'Dados climáticos relativos à aplicação');
@@ -172,7 +172,7 @@ function copyStudyDados(qid,sid){
      rótulos nem suas anotações. */
   try{ var q=data[qid]||{}; var s=(q.estudos||[]).find(function(x){return x.id===sid;}); if(!s){ _stxToast('Estudo não encontrado'); return; }
     var tsv=buildStudyModelo(qid,s,{soDados:true});
-    _stxCopy(tsv).then(function(ok){ _stxToast(ok?'✓ Só os dados copiados — no Excel: Colar Especial → Pular vazios, em A1 do seu modelo':'Selecione e copie'); });
+    _stxCopy(tsv).then(function(ok){ _stxToast(ok?'✓ Só os dados copiados — no Excel: Colar Especial → Ignorar em branco, em A1 do seu modelo':'Selecione e copie'); });
   }catch(e){ _stxToast('Erro: '+e.message); }
 }
 
@@ -379,7 +379,7 @@ function copyStudySinergistaModelo(qid,sid){
 }
 function copyStudySinergistaDados(qid,sid){
   try{var q=data[qid]||{},s=(q.estudos||[]).find(function(x){return x.id===sid;});if(!s)throw new Error('Estudo não encontrado.');
-    _stxCopy(buildStudySinergista(qid,s,{soDados:true})).then(function(ok){_stxToast(ok?'✓ Dados do Sinergista copiados — em A1, use Colar Especial → Pular vazios':'Selecione e copie');});
+    _stxCopy(buildStudySinergista(qid,s,{soDados:true})).then(function(ok){_stxToast(ok?'✓ Dados do Sinergista copiados — em A1, use Colar Especial → Ignorar em branco':'Selecione e copie');});
   }catch(e){_stxToast('Erro: '+e.message);}
 }
 function _sinergistaXmlEscape(v){return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -621,7 +621,7 @@ function _bioestatForensicSheet(qid,s){
     if(n>=12&&!visual&&mult5/n>=.7)ach.push({nome:'Concentração em múltiplos de 5',severidade:'watch',executado:true,estatistica:Math.round(mult5/n*1000)/10+'%',leitura:'Muitos valores terminam em 0 ou 5.',explicacao_inocente:'A escala de avaliação ou o treinamento do avaliador pode trabalhar naturalmente em passos de 5.'});
     var v={nivel:ach.length?'ATENÇÃO':'SEM SINAL FORTE',classe:'preliminar',modo:'local-rapido',flags:0,watches:ach.length,testes_previstos:2,testes_executados:2,testes_inconclusivos:0,cobertura:1,cobertura_suficiente:true,resumo:n+' observações · '+distintos+' valores distintos · média '+(Math.round(media*100)/100)+' · DP '+(Math.round(dp*100)/100)};
     var p={modo:'local-rapido',tipo_dado:'numérico',controle:studyTestemunha(s)||'',n_grupos:Object.keys(rows.reduce(function(o,r){o[r[7]]=1;return o;},{})).length,tem_segundo_conjunto:false};
-    var det={aviso:(erro?('Motor avançado indisponível: '+erro+'. '):'')+'Triagem rápida incluída; rebaixe a planilha após o motor avançado concluir para os testes completos.'+(semVar?(' '+semVar+' '+(semVar>1?'datas com todos os valores iguais ficaram':'data com todos os valores iguais ficou')+' fora (ex.: prévia T0 em zero).'):''),n:n,distintos:distintos,duplicados:dup,duplicados_pct:dup/n*100,inteiros_pct:inteiros/n*100,multiplos_5_pct:mult5/n*100,min:Math.min.apply(null,vals),max:Math.max.apply(null,vals),media:media,dp:dp,digito_final:digitos};
+    var det={aviso:(erro?('Motor avançado indisponível: '+erro+'. '):'')+'Triagem rápida incluída; baixe a planilha de novo após o motor avançado concluir para os testes completos.'+(semVar?(' '+semVar+' '+(semVar>1?'datas com todos os valores iguais ficaram':'data com todos os valores iguais ficou')+' fora (ex.: prévia T0 em zero).'):''),n:n,distintos:distintos,duplicados:dup,duplicados_pct:dup/n*100,inteiros_pct:inteiros/n*100,multiplos_5_pct:mult5/n*100,min:Math.min.apply(null,vals),max:Math.max.apply(null,vals),media:media,dp:dp,digito_final:digitos};
     add(job,'TRIAGEM_RAPIDA','Resumo',v,p,{},det);
     ach.forEach(function(a){add(job,'TRIAGEM_RAPIDA','Achado',v,p,a,{aviso:det.aviso,achado:a,indicadores:det});});
   }
@@ -827,7 +827,7 @@ function showStudyExportModal(qid,s,from,to){
   var title=esc((s.codigo||'(sem código)')+' — '+quadraNome(qid));
   m.innerHTML='<div class="ndvi-modal-box" style="max-width:620px">'+
     '<div class="ndvi-modal-top"><b>'+title+'</b><button onclick="document.getElementById(\'stxModal\').style.display=\'none\'">✕</button></div>'+
-    '<div class="ndvi-status"><b>Para a sua planilha (modelo.xls):</b> cabeçalho, tratamentos, clima e grade (a/b/c/d/média/E%/grupo) nas células certas — <b>sem rótulos nem seções extras</b>.<br>• <b>Modelo limpo</b>: cole em <b>A1</b> de uma cópia <b>em branco</b> do modelo (Excel ou Sheets).<br>• <b>Só dados</b>: no <b>Excel</b>, sobre o seu arquivo já preenchido — <b>Colar Especial → Pular células em branco</b> em A1 (preenche só os dados, não apaga nada).</div>'+
+    '<div class="ndvi-status"><b>Para a sua planilha (modelo.xls):</b> cabeçalho, tratamentos, clima e grade (a/b/c/d/média/E%/grupo) nas células certas — <b>sem rótulos nem seções extras</b>.<br>• <b>Modelo limpo</b>: cole em <b>A1</b> de uma cópia <b>em branco</b> do modelo (Excel ou Sheets).<br>• <b>Só dados</b>: no <b>Excel</b>, sobre o seu arquivo já preenchido — <b>Colar Especial → Ignorar em branco</b> em A1 (preenche só os dados, não apaga nada).</div>'+
     '<textarea id="stxText" readonly style="width:100%;height:148px;box-sizing:border-box;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:8px;font:11px/1.45 ui-monospace,Menlo,monospace;padding:8px;white-space:pre;overflow:auto">'+esc(_stxText)+'</textarea>'+
     '<div id="stxNdvi" style="margin-top:8px"></div>'+
     '<div class="gr-btns" style="margin-top:10px;flex-wrap:wrap"><button class="ndvi-ix" style="flex:1 1 46%;background:var(--acao-bg);color:var(--acao-ink);border-color:var(--acao-bg)" onclick="copyStudyModelo(\''+qid+'\',\''+s.id+'\')">Copiar modelo Agracta</button><button class="ndvi-ix" style="flex:1 1 46%;background:var(--acao-bg);color:var(--acao-ink);border-color:var(--acao-bg)" onclick="copyStudyDados(\''+qid+'\',\''+s.id+'\')">Só dados Agracta</button><button class="ndvi-ix" style="flex:1 1 46%" onclick="showStudyWorkbookFormats(\''+qid+'\',\''+s.id+'\')">'+ic('download',13)+' Escolher planilha</button><button class="ndvi-ix" style="flex:1 1 46%" onclick="_stxCopy(document.getElementById(\'stxText\').value).then(function(ok){_stxToast(ok?\'✓ Copiado (registro + NDVI)\':\'Selecione e copie\');})">Copiar tudo (livre)</button></div>'+

@@ -30,7 +30,6 @@
     ['eeOvl',aberta,chama('closeEventEdit')],
     ['seOvl',aberta,confirma('Sair da edição do estudo? O que não foi salvo se perde.',chama('closeStudyEditV2'))],
     ['studyParcelasOvl',visivel,chama('closeStudyParcelas')],
-    ['nemOvl',visivel,chama('closeNemAmostras')],
     ['calcLabOvl',visivel,chama('closeCalcLab')],
     ['impOvl',visivel,chama('closeImport')],
     ['adminDashboardModal',visivel,chama('closeAdminDashboard')],
@@ -51,7 +50,7 @@
      para que cada uma faça a limpeza de sempre. Antes não estavam na lista e o
      voltar saía do app com elas abertas (a Agenda também). */
   var DINAMICAS=['deletePwdModal','rubricaOvl','agFormOvl','avSubModal','photoFullOvl','bkpModal','chModal','avalRecModal',
-    'armModal','integModal','ismsOvl','itensOvl','locModal','qtipoOvl','stxModal','stxWorkbookModal','ndviModal','calcOvl','croquiPanel'];
+    'armModal','integModal','ismsOvl','itensOvl','locModal','qtipoOvl','stxModal','stxWorkbookModal','ndviModal','calcOvl','croquiPanel','medirPanel'];
   function botaoFechar(e){
     var bs=e.querySelectorAll('button,[role=button]');
     for(var i=0;i<bs.length;i++){var b=bs[i],t=(b.getAttribute('aria-label')||'')+'|'+(b.textContent||'').trim();
@@ -67,7 +66,12 @@
     ['estudosCampo',aberta,chama('fecharEstudosCampo')],
     ['agendaPanel',aberta,chama('toggleAgenda')],
     ['notasMapaPanel',visivel,function(){if(w.AgNotasLocal&&typeof w.AgNotasLocal.fechar==='function')w.AgNotasLocal.fechar();}],
-    ['climaPanel',function(id){var e=el(id);return !!(e&&e.style.display==='block');},chama('toggleClima')]
+    ['climaPanel',function(id){var e=el(id);return !!(e&&e.style.display==='block');},chama('toggleClima')],
+    /* Sem estes, o voltar do Android saía do app com o editor de quadras, o
+       "onde estou" do croqui (GPS ligado) ou a navegação abertos. */
+    ['croquiEuHud',existe,chama('croquiEuDesligar')],
+    ['navHud',existe,chama('navStop')],
+    ['edPanel',function(id){return visivel(id)&&typeof w.editMode!=='undefined'&&!!w.editMode;},chama('toggleQuadraEdit')]
   ];
   function topo(){
     for(var j=0;j<DINAMICAS.length;j++){try{if(visivel(DINAMICAS[j]))return [DINAMICAS[j],visivel,function(id){return function(){fecharDinamica(id);};}(DINAMICAS[j])];}catch(e){}}

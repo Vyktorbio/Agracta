@@ -218,7 +218,7 @@ function grausDiaSecaoHtml(qid, sid, study){
   var r=e.resumo, p=e.periodo;
   h+='<div class="jan-bloco"><div class="jan-t">De '+esc(_gdBR(p.de))+' a '+esc(_gdBR(p.ate))+' ('+r.dias+' dias)</div>'+
      '<div class="jan-resumo">'+esc(grausDiaResumoTexto(r)||'sem máxima e mínima da estação no período')+'</div>';
-  if(p.cortado) h+='<div class="jan-cob">⚠ '+esc('O '+(p.origem==='plantio'?'plantio':'início')+' foi em '+_gdBR(p.inicio)+'. A estação é lida em no máximo '+GD_MAX_DIAS+' dias, então a conta começa em '+_gdBR(p.de)+' e os graus-dia acumulados abaixo partem daí.')+'</div>';
+  if(p.cortado) h+='<div class="jan-cob">⚠ '+esc('O '+(p.origem==='plantio'?'plantio':'início')+' foi em '+_gdBR(p.inicio)+'. A leitura da estação cobre no máximo '+GD_MAX_DIAS+' dias, então a conta começa em '+_gdBR(p.de)+' e os graus-dia acumulados abaixo partem daí.')+'</div>';
   var cob=grausDiaCoberturaTexto(r); if(cob) h+='<div class="jan-cob">⚠ '+esc(cob)+'</div>';
   /* Acumulado até cada avaliação, ao lado do estádio registrado. */
   var avs=(study.avaliacoes||[]).slice().sort(function(a,c){return String(a.data||'').localeCompare(String(c.data||''));});

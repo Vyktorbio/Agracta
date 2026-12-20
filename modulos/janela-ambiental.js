@@ -128,7 +128,7 @@ function posBlocoHtml(qid, sid, ap){
   var _fin=false; try{ var _stF=((data[qid]||{}).estudos||[]).filter(function(s){return s&&s.id===sid;})[0]; _fin=!!(_stF && typeof estudoFinalizado==='function' && estudoFinalizado(_stF)); }catch(e){}
   if(_fin && !p) return ''; /* finalizado: só mostra o que já foi gravado */
   if(_fin) _temEst=false;
-  var _pluvBtn=_fin?'':'<button class="jan-btn'+(_temEst?' mini':'')+'" onclick="posManual(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\')">'+(p?'corrigir pluviômetro':'Anotar chuva (pluviômetro)')+'</button>';
+  var _pluvBtn=_fin?'':'<button class="jan-btn'+(_temEst?' mini':'')+'" onclick="posManual(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\')">'+(p?'Corrigir leitura do pluviômetro':'Anotar chuva (pluviômetro)')+'</button>';
   if(!p){
     if(estado==='buscando') return '<div class="jan-linha">Lendo a chuva depois da aplicação…</div>';
     return '<div class="jan-linha">'+

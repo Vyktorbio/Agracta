@@ -270,16 +270,16 @@ function buildStudyRecord(qid,s){
   add('Início',isoToBR(s.dataInicio)||''); add('Nº de aplicações',s.numAplicacoes);
   add('Intervalo (dias)',s.intervaloDias); add('Repetições',s.numRepeticoes);
   add('Tratamentos',s.tratamentos.length); add('Parcelas (trat. × rep.)', s.tratamentos.length*s.numRepeticoes);
-  add('Area (ha)', aHa!=null?aHa.toFixed(2):''); if(dim) add('Dimensoes C x L (m)', Math.round(dim.comprimento)+' x '+Math.round(dim.largura));
+  add('Área (ha)', aHa!=null?aHa.toFixed(2):''); if(dim) add('Dimensões C x L (m)', Math.round(dim.comprimento)+' x '+Math.round(dim.largura));
   if(ctr) add('Coordenadas (lat, lng)', ctr[0].toFixed(6)+', '+ctr[1].toFixed(6));
   function byData(a,b){ return (a.data||'').localeCompare(b.data||''); }
   if(s.tratamentos.length){ L.push(''); L.push('TRATAMENTOS'); L.push('#\tProduto\tDose\tV.Calda\tTestemunha\tObs');
     s.tratamentos.forEach(function(t){ L.push((t.id||'')+'\t'+(t.produto||'')+'\t'+(t.dose||'')+'\t'+(t.volume||'')+'\t'+(isTestemunha(s,t.id)?(studyTestemunha(s)===t.id?'sim (ref)':'sim'):'')+'\t'+(t.obs||'')); }); }
-  if(s.aplicacoes.length){ L.push(''); L.push('APLICACOES'); L.push('Data\tBBCH\tObs');
+  if(s.aplicacoes.length){ L.push(''); L.push('APLICAÇÕES'); L.push('Data\tBBCH\tObs');
     s.aplicacoes.slice().sort(byData).forEach(function(a){ L.push((isoToBR(a.data)||'')+'\t'+(a.bbch||'')+'\t'+(a.obs||'')); var ct=_carimboTSV(a.carimbo,a.data,a.hora); if(ct)L.push(ct); }); }
   /* AVALIAÇÕES: só as datas/metadados + carimbo (os valores por parcela vão na MATRIZ — sem duplicar) */
   var _avsM=s.avaliacoes.slice().sort(byData).filter(function(a){return a.variaveis&&a.variaveis.length;});
-  if(s.avaliacoes.length){ L.push(''); L.push('AVALIACOES (datas e carimbo)'); L.push('Data\tTipo\tBBCH\tObs');
+  if(s.avaliacoes.length){ L.push(''); L.push('AVALIAÇÕES (datas e carimbo)'); L.push('Data\tTipo\tBBCH\tObs');
     s.avaliacoes.slice().sort(byData).forEach(function(a){
       L.push((isoToBR(a.data)||'')+'\t'+(a.tipo||'')+'\t'+(a.bbch||'')+'\t'+(a.obs||''));
       var ct=_carimboTSV(a.carimbo,a.data,a.hora); if(ct)L.push(ct);

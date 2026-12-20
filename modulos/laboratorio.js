@@ -203,7 +203,7 @@ function bancadaAvaliacaoHtml(st,vars){
   var h='<div class="av-croqui bancada-av"><div class="av-croqui-head"><span class="av-croqui-title">Bancada · '+esc(_bancadaRotuloRotacao(b))+'</span><span class="av-croqui-sub">'+b.potes.length+' '+_ueNome(st,(typeof curV!=='undefined'?curV:''),true)+'</span><button type="button" class="av-croqui-toggle" onclick="toggleAvCroqui()">'+(_avCroquiOpen?'Ocultar':'Mostrar')+'</button></div>';
   if(!_avCroquiOpen) return h+'</div>';
   h+='<div class="av-croqui-body">'+bancadaGradeHtml(st,b,{estado:estado,selecionado:_avCroquiKey,onclick:"avCroquiSelect('{KEY}')"});
-  h+='<div class="av-croqui-legend"><span><i class="empty"></i> '+n.empty+' pendente'+(n.empty===1?'':'s')+'</span><span><i class="partial"></i> '+n.partial+' parcial</span><span><i class="done"></i> '+n.done+' concluído'+(n.done===1?'':'s')+'</span></div>'+
+  h+='<div class="av-croqui-legend"><span><i class="empty"></i> '+n.empty+' pendente'+(n.empty===1?'':'s')+'</span><span><i class="partial"></i> '+n.partial+' parcia'+(n.partial===1?'l':'is')+'</span><span><i class="done"></i> '+n.done+' concluído'+(n.done===1?'':'s')+'</span></div>'+
      '<div class="av-croqui-hint">'+(_ueNome(st,(typeof curV!=='undefined'?curV:''))==='placa'?'Toque numa placa para ir à nota dela.':'Toque num pote para ir à nota dele.')+'</div></div></div>';
   return h;
 }
@@ -569,7 +569,7 @@ function bioensaioEditorHtml(s){
     var _vias=BioensaioCore.VIAS||{pulverizacao:'Pulverização em Torre de Potter'};
     h+='<div class="se-field"><label>Via de exposição</label><select id="seBio_via">'+Object.keys(_vias).map(function(k){
       return '<option value="'+k+'"'+(P.via===k?' selected':'')+'>'+esc(_vias[k])+'</option>'; }).join('')+'</select>'+
-      '<div class="e-hint">Volume, pressão e depósito valem para a Torre; nas outras vias ficam em branco e descreva o preparo em Critério de morte ou nas observações.</div></div>';
+      '<div class="e-hint">Volume, pressão e depósito valem para a Torre; nas outras vias, deixe-os em branco e descreva o preparo em Critério de morte ou nas observações.</div></div>';
     h+='<div class="se-row">'+_bioCampoHtml('volumeMl','Volume pulverizado (mL)',v('volumeMl'),pd('volumeMl'))+
        _bioCampoHtml('pressaoKpa','Pressão (kPa)',v('pressaoKpa'),'ex.: 68,9')+'</div>';
     h+='<div class="se-row">'+_bioCampoHtml('depositoAlvo','Depósito alvo (mg/cm²)',v('depositoAlvo'),'do POP do laboratório',true)+
@@ -591,7 +591,7 @@ function bioensaioEditorHtml(s){
     h+='<div class="e-hint" style="margin:2px 0 8px">Anote o diâmetro da colônia em cruz; média, crescimento e inibição são calculados. O Ø da placa serve de escala na medição por foto.</div>';
     h+='<div class="se-row">'+_bioCampoHtml('placaMm','Ø interno da placa (mm)',v('placaMm'),pd('placaMm'))+
        _bioCampoHtml('discoMm','Disco de micélio (mm)',v('discoMm'),pd('discoMm'))+
-       _bioCampoHtml('bordaPct','Fim: testemunha a (% da placa)',v('bordaPct'),pd('bordaPct'))+'</div>';
+       _bioCampoHtml('bordaPct','Fim: testemunha chega a (% da placa)',v('bordaPct'),pd('bordaPct'))+'</div>';
     h+='<div class="se-row">'+_bioCampoHtml('meio','Meio de cultura',v('meio'),pd('meio'),false,true)+
        _bioCampoHtml('temperaturaC','Temperatura (°C)',v('temperaturaC'),pd('temperaturaC'))+
        _bioCampoHtml('fotoperiodo','Fotoperíodo',v('fotoperiodo'),'12 h luz / 12 h escuro',false,true)+'</div>';

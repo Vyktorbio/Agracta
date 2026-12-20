@@ -43,7 +43,13 @@ function preparar(st,p,ids){
     var before=(a.varcfg||{})[v]||{},after=s.varcfg[v];
     if(!after||na(s,row,v))throw Error(a.data+' · '+row.key+' · '+v+': existe leitura. Não é possível ocultá-la como não aplicável.');
     if(((a.tipos||{})[v]||'pct')!==s.tipos[v]||['escalaModo','escalaMin','escalaMax','sub'].some(function(k){
-     var defaults={escalaModo:'indice',escalaMin:0,escalaMax:4,sub:1};return (before[k]==null?defaults[k]:before[k])!==(after[k]==null?defaults[k]:after[k]);
+     /* O padrão da escala vem do NOME quando ele traz a faixa ("Mancha (0–9)"),
+        como em _avCfg: comparar com 0–4 fixo recusava (ou deixava passar)
+        mudanças que não reinterpretam nada. */
+     var dn=(typeof root._avEscalaDoNome==='function')?root._avEscalaDoNome(v):null;
+     var defaults={escalaModo:'indice',escalaMin:dn?dn.min:0,escalaMax:dn?dn.max:4,sub:1};
+     function val(o){ return (o[k]==null||o[k]==='')?defaults[k]:o[k]; }
+     return val(before)!==val(after);
     }))throw Error(a.data+' · '+v+': não é permitido reinterpretar leituras existentes mudando o tipo, escala ou subamostras.');
    });
   }});

@@ -201,7 +201,7 @@
       '<div class="lk">'+
         '<div class="lk-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>'+
         '<div class="lk-t">Fora do horário de acesso</div>'+
-        '<div class="lk-s">O horário de acesso terminou. Confira o selo de sincronização: registros pendentes serão enviados quando o acesso e a conexão estiverem disponíveis. O gestor pode ampliar a janela de trabalho.</div>'+
+        '<div class="lk-s">O horário de acesso terminou. Confira o selo de sincronização: registros pendentes serão enviados quando o acesso e a conexão estiverem disponíveis. O administrador pode ampliar a janela de trabalho.</div>'+
         '<div class="lk-w">'+String(motivo||'').replace(/[<>&]/g,'')+'</div>'+
         '<button class="lk-b" onclick="location.reload()">Tentar de novo</button>'+
       '</div>';
@@ -223,7 +223,7 @@
       document.body.appendChild(a);
     }
     a.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'+
-      '<span>Seu acesso encerra em '+minutos+' min — finalize o lançamento.</span>';
+      '<span>Seu acesso termina em '+minutos+' min — finalize o lançamento.</span>';
     a.classList.add('on');
   }
 

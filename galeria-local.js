@@ -135,7 +135,7 @@ async function exportFiles(kind){
   if(kind==='pptx')download(FotosPptx.build(entries,Number($('per-slide').value),{titulo:context.codigo,subtitulo:[context.cultura,context.alvo,context.local].filter(Boolean).join(' · ')}),filename()+'_fotos.pptx');
   else{entries.push({nome:'legendas.json',dados:new TextEncoder().encode(JSON.stringify(manifest,null,2))});download(new Blob([FotosPptx.zip(entries)],{type:'application/zip'}),filename()+'_originais.zip');}
   if(kind==='zip'){const t=photos.length,n=chosen.length;message('ZIP preparado com '+zipQuantas(n)+'. Confira o arquivo na pasta de downloads. As fotos continuam salvas neste aparelho.'+(n<t?' Para copiar todas as fotos do estudo, escolha Todas as parcelas e confira a seleção antes de baixar o ZIP.':''));}
-  else message('Download preparado. Confira o arquivo na pasta de downloads. As fotos continuam salvas neste aparelho.');
+  else message('Arquivo preparado. Confira o arquivo na pasta de downloads. As fotos continuam salvas neste aparelho.');
  }catch(err){message('Não foi possível exportar: '+err.message+'. As fotos salvas continuam na galeria.',true);}
  finally{setBusy(false);draw();}
 }

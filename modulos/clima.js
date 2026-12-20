@@ -166,7 +166,7 @@ function climaLocalLoad(ll,fromGps){
   }
   /* Só avisa quando NÃO HÁ mesmo posição nenhuma: nem centro do Local, nem
      quadra desenhada. Aí o aviso é informação, não obstáculo. */
-  if(!ll){ climaSay('Este Local ainda não tem quadra desenhada no mapa. Desenhe uma quadra, ou toque em GPS para ver o clima de onde você está agora.'); return; }
+  if(!ll){ climaSay('Este local ainda não tem quadra desenhada no mapa. Desenhe uma quadra, ou toque em GPS para ver o clima de onde você está agora.'); return; }
   _climaWhere=ll;
   climaSay('Buscando previsão do local…');
   var url='https://api.open-meteo.com/v1/forecast?latitude='+(+ll[0]).toFixed(4)+'&longitude='+(+ll[1]).toFixed(4)+

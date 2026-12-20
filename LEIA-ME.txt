@@ -1,3 +1,13 @@
+AGRACTA — REVISAO DO ZERO, ULTIMO LOTE E TEXTOS (579)     20/12/2026
+
+O QUE MUDOU
+- Voltar do Android: fecha "Medir área", o editor de quadras, o "onde estou" do croqui e a navegação antes de sair do app.
+- Croqui novo nasce alinhado com o lado maior da quadra também quando ela tem pontos inseridos no meio dos lados (antes podia nascer girado 90°).
+- Protocolo de avaliações: escala com a faixa no nome ("Mancha (0–9)") abre e grava 0–9, e não é mais recusada como "reinterpretar leituras".
+- Textos revisados módulo por módulo (49 mudanças): acentos em títulos da exportação (Área, Dimensões, APLICAÇÕES, AVALIAÇÕES), plurais ("1 alteração", "1 tratamento", "1 parcial", "1 item de cache removido"), concordância, vírgulas, maiúsculas fora de lugar, "zoom-out" e "talhão" trocados pelos termos do app, "Ignorar em branco" como no Excel em português.
+- Teste novo: tests/test_revisao_lote_5.js.
+- Versao 5.7.9 (579).
+
 AGRACTA — AGENDA E LEITURAS SEM SINAL (578)
 - O ajuste pela primeira aplicacao preserva leituras parciais e a versao preenchida em outro aparelho.
 - Se um identificador ja esta em uso por uma avaliacao remarcada, o ajuste para antes de mover o lote.

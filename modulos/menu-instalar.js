@@ -40,7 +40,7 @@ var INSTALAR_IOS_TXT='Instalar no iPhone:\n\n'+
   '3) Role e toque em "Adicionar à Tela de Início".\n'+
   '4) Deixe ligado "Abrir como App Web" e toque em "Adicionar".\n\n'+
   'Por que instalar: no Safari, o iPhone pode apagar os dados guardados no aparelho por um site que fica 7 dias sem uso. Instalado, o Agracta fica fora dessa limpeza.\n\n'+
-  'Antes, deixe a nuvem em dia. O app instalado guarda os dados separado do Safari: abra pelo ícone novo e entre de novo. Fotos guardadas só neste aparelho ficam no Safari.';
+  'Antes, deixe a nuvem em dia. O app instalado guarda os dados separados do Safari: abra pelo ícone novo e entre de novo. Fotos guardadas só neste aparelho ficam no Safari.';
 function installApp(){
   if(typeof closeMainMenu==='function') closeMainMenu();
   if(_deferredPrompt){ _deferredPrompt.prompt(); try{ _deferredPrompt.userChoice.then(function(){ _deferredPrompt=null; }); }catch(e){} return; }

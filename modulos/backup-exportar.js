@@ -400,12 +400,12 @@ function integridadeScan(){
     Object.keys(data||{}).forEach(function(qid){
       var q=data[qid]; if(!q) return;
       /* quadra de laboratório não tem polígono POR DEFINIÇÃO — o aviso só vale para campo */
-      if(QGEO && !QGEO[qid] && !isQuadraLab(qid) && q.estudos && q.estudos.length) out.push({sev:'baixa',msg:'Quadra “'+quadraNome(qid)+'” tem estudo mas não tem polígono no mapa.'});
+      if(QGEO && !QGEO[qid] && !isQuadraLab(qid) && q.estudos && q.estudos.length) out.push({sev:'baixa',msg:'Quadra “'+quadraNome(qid)+'” tem estudo, mas não tem polígono no mapa.'});
       (q.estudos||[]).forEach(function(s){
         if(!s) return; var cod=s.codigo||'(sem código)', loc=quadraNome(qid);
         var tids={}; (s.tratamentos||[]).forEach(function(t){ if(t&&t.id) tids[t.id]=1; });
         var nTrat=(s.tratamentos||[]).length, nAval=(s.avaliacoes||[]).length;
-        if(!nTrat && nAval) out.push({sev:'alta',msg:'Estudo “'+cod+'” ('+loc+') tem avaliação mas nenhum tratamento cadastrado.'});
+        if(!nTrat && nAval) out.push({sev:'alta',msg:'Estudo “'+cod+'” ('+loc+') tem avaliação, mas nenhum tratamento cadastrado.'});
         /* FINALIZACAO QUE SUMIU — a trilha sabe o que o estudo esqueceu.
            Finalizar grava o campo `finalizacao` E uma entrada "Finalizacao do
            Estudo" na trilha. Reabrir apaga o campo E grava "Reabertura do
@@ -553,7 +553,7 @@ function _armMsg(t){ var el=document.getElementById('armMsg'); if(el) el.innerHT
 function armLimparCache(){
   var AC=window.ArmazenamentoCore; if(!AC) return;
   var n=0,c=0; AC.medir(localStorage).itens.forEach(function(i){ if(i.descartavel){ try{ localStorage.removeItem(i.chave); n++; c+=i.chars; }catch(e){} } });
-  openArmazenamento(); _armMsg('✓ '+n+' '+_nP(n,'item','itens')+' de cache removidos · '+_armMB(c)+' liberados. Eles se refazem quando precisar.');
+  openArmazenamento(); _armMsg('✓ '+n+' '+_nP(n,'item de cache removido','itens de cache removidos')+' · '+_armMB(c)+' liberados. Eles se refazem quando precisar.');
 }
 function armAjustarCopias(){
   var arr=safetyList(); if(!arr.length) return;
@@ -594,7 +594,7 @@ var _safetyView=[];
 function safetyRestoreAt(i){
   var snap=_safetyView[i];if(!snap)return;
   if(!_papelPermite('restaurar')) return;
-  if(confirm('Restaurar este backup? O estado atual será guardado antes.')){
+  if(confirm('Restaurar esta cópia de segurança? O estado atual será guardado antes.')){
     if(!safetyApply(snap))return;
     document.getElementById('bkpModal').style.display='none';alert('✓ Restaurado.');
   }

@@ -121,7 +121,7 @@ function toggleScoutingMode(forceState){
   
   if(scoutingModeActive){
     if(typeof editMode!=='undefined' && (editMode || drawMode)){
-      _stxToast("Conclua ou cancele a edição do talhão antes.");
+      _stxToast("Conclua ou cancele a edição das quadras antes.");
       scoutingModeActive=false;
       return;
     }

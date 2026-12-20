@@ -254,7 +254,8 @@ function applyStudyProtocol(parsed){
   workingStudy.protocolo=m; workingStudy.protocoloOrigem=parsed.origem;
   var ft=(workingStudy.tratamentos||[]).find(function(t){return t.testemunha;}); if(ft)workingStudy.testemunha=ft.id;
   renderStudyEditModal();
-  _stxToast('✓ Protocolo lido: '+workingStudy.tratamentos.length+' tratamentos e '+workingStudy.avaliacoes.length+' avaliações');
+  var _nt=workingStudy.tratamentos.length, _na=workingStudy.avaliacoes.length;
+  _stxToast('✓ Protocolo lido: '+_nt+(_nt===1?' tratamento':' tratamentos')+' e '+_na+(_na===1?' avaliação':' avaliações'));
 }
 function importStudyProtocolPaste(){
   var ta=document.getElementById('protoPaste'), text=ta?ta.value:'';

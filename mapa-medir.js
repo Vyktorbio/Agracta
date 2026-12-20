@@ -447,7 +447,7 @@
         guardarPasso();
         pos.forEach(function (n) { n.cor = M.grupos[M.ativo].cor; M.grupos.push(n); });
         M.aviso = 'Cabem mais <b>' + pos.length + '</b> grupo(s) igual(is) ao ' + k + ', no mesmo giro' +
-          (todas.length > livre ? ' (parou no teto de ' + MAX_GRUPOS + ' grupos no mapa)' : '') + '. Girar ou mudar a disposição pode caber mais.';
+          (todas.length > livre ? ' (parou no teto de ' + MAX_GRUPOS + ' grupos no mapa)' : '') + '. Girar ou mudar a disposição pode fazer caber mais.';
       }
     } else if (a === 'remover') {
       if (M.grupos.length < 2) return;
