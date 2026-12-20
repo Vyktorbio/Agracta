@@ -2157,7 +2157,8 @@ function studyTestemunha(s){ /* base do % de controle: 1ª testemunha marcada (p
   for(var i=0;i<ts.length;i++){ if(ts[i]&&ts[i].testemunha) return ts[i].id; }
   /* Só o formato antigo não tinha uma escolha explícita por tratamento.
      Desmarcar a última caixa precisa limpar também a referência do estudo. */
-  return pt && typeof pt.testemunha==='undefined' ? pt.id : '';
+  if(ts.some(function(t){ return t && typeof t.testemunha!=='undefined'; })) return '';
+  return pt ? pt.id : (ts[0] && ts[0].id || '');
 }
 /* Conjunto de testemunhas/checks = referência primária (% controle) + as marcadas por tratamento */
 function studyTestemunhas(s){ var set={}, ref=studyTestemunha(s); if(ref)set[ref]=true; (s.tratamentos||[]).forEach(function(t){ if(t&&t.testemunha)set[t.id]=true; }); return Object.keys(set); }
