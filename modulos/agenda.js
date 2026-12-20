@@ -174,6 +174,8 @@ function _agItemHtml(e,cls){
   gh+='<div class="ag-item-name">'+esc(_agNm||'(estudo sem código)')+'</div>';
   var _fer=(window.AgendaCore&&AgendaCore.diaSemExpediente)?AgendaCore.diaSemExpediente((e.event.date instanceof Date)?fDIso(e.event.date):String(e.event.date||'').slice(0,10)):'';
   gh+='<div class="ag-item-type">'+typeLabel+' · '+fD(e.event.date)+(_fer?' <span class="ag-feriado">· '+esc(_fer)+'</span>':'')+'</div>';
+  /* De quem é (modulos/gestao-trabalho.js). */
+  if(typeof gestaoCartaoHtml==='function'){ try{ gh+=gestaoCartaoHtml(e.qid,e.study,e.event); }catch(err){} }
   gh+='</div>';
   return gh;
 }
@@ -224,6 +226,8 @@ function renderAgenda(){
 /* A lista de sempre: 30 dias, agrupados por urgência. */
 function _agListaHtml(){
   var events=allUpcomingEvents(30, agVerDispensados);
+  /* Filtro por pessoa (modulos/gestao-trabalho.js). */
+  if(typeof gestaoAgendaPassa==='function') events=events.filter(function(e){ try{ return gestaoAgendaPassa(e); }catch(err){ return true; } });
   var groups={overdue:[],today:[],soon:[],week:[],month:[]};
   events.forEach(function(e){
     if(e.diff<0)groups.overdue.push(e);
@@ -234,6 +238,7 @@ function _agListaHtml(){
   });
   var _nDisp=_agTotalDispensados();
   var h=_agAcoesHtml();
+  if(typeof gestaoAgendaFiltroHtml==='function'){ try{ h+=gestaoAgendaFiltroHtml(); }catch(err){} }
   function renderGroup(title,arr,cls){
     if(!arr.length)return "";
     var gh='<div class="ag-group"><div class="today-section-title">'+title+' ('+arr.length+')</div>';

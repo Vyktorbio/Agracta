@@ -888,6 +888,8 @@
     var instalar = true;
     try{ instalar = existe('isStandalone') ? !window.isStandalone() : true; }catch(e){}
     var escuro = document.documentElement.classList.contains('light');
+    var gestaoPainel = false;
+    try{ gestaoPainel = !!(window.GestaoCore && window.AgractaPapeis && window.GestaoCore.podeVerPainel(window.AgractaPapeis.papel())); }catch(e){}
     /* Importar pede papel: quem não tem descobria só depois de tocar. */
     var subImportar = 'Restaura de um backup .json';
     try{
@@ -907,6 +909,13 @@
         linha(I.caixa, 'Banco de itens', 'Produtos e doses usados nos protocolos', 'agMenuAcao(\'abrirItens\')')+
         /* Fichas de equipamento: também da organização (modulos/equipamentos.js). */
         linha(I.engrenagem, 'Equipamentos', 'Calibração e manutenção de cada aparelho', 'agMenuAcao(\'abrirEquipamentos\')')+
+      '</div>'+
+      /* Trabalho por pessoa (modulos/gestao-trabalho.js). O painel é para
+         supervisor ou acima; Minhas tarefas é de todo mundo. */
+      '<div class="ag-sec">'+
+        '<div class="ag-sec-t">Trabalho</div>'+
+        linha(I.caixa, 'Minhas tarefas', 'O que está com você e o que está sem dono', 'agMenuAcao(\'abrirMinhasTarefas\')')+
+        (gestaoPainel ? linha(I.info, 'Gestão do trabalho', 'Prazos, andamento, responsáveis e pendências', 'agMenuAcao(\'abrirGestao\')') : '')+
         /* Conhecimento saiu daqui: tem botão dedicado na barra, ao lado de Hoje
            e Agenda. Duas portas para a mesma tela é o que já confundiu uma vez. */
       '</div><details class="ag-sec ag-menu-details"><summary>Cópias e recuperação</summary>'+

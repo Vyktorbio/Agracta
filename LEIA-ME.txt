@@ -1,3 +1,21 @@
+AGRACTA — PAINEL DE GESTAO E TAREFAS POR PESSOA (560)     20/12/2026
+
+O QUE MUDOU
+- Menu > Trabalho > Gestao do trabalho (supervisor ou acima): quatro blocos. Resumo (estudos ativos, atrasadas, para hoje, proximos dias, sem dono, estudos sem responsavel, tarefas avulsas abertas); Prazos (atrasadas e os proximos 7, 14 ou 30 dias, com quem faz cada uma); Andamento de cada estudo (responsavel, aplicacoes e avaliacoes feitas/planejadas, proximo evento, situacao); Pendencias (atrasada sem dono, estudo sem responsavel, protocolo nao aprovado perto da primeira aplicacao, estudo com tudo registrado esperando finalizar). Filtros por pessoa (ou "sem dono"), local e campo/laboratorio. Sem carga da equipe: o painel mostra quem e o responsavel e filtra por pessoa, mas nao conta nem compara o volume de trabalho de cada um (plano aprovado em 15/12).
+- Menu > Trabalho > Minhas tarefas (todo mundo): o que esta com a pessoa (atribuido a ela ou dos estudos em que ela e a responsavel), o que esta sem dono e a tarefa avulsa nova. O tecnico pega para si o que esta sem dono e cria tarefa so para si; atribuir para outra pessoa pede supervisor ou acima.
+- Estudo: bloco "Equipe" com o responsavel (botao "Usar o autor" para estudos antigos), quem faz cada aplicacao e avaliacao que falta e as tarefas avulsas do estudo. Sem atribuicao, a aplicacao ou avaliacao fica com o responsavel.
+- HOJE: linha "Minhas tarefas" (so aparece para quem usa) e, em cada cartao, de quem e. AGENDA (lista): filtro "De todos / So os meus / Sem dono / pessoa" e o dono em cada item.
+- Tarefa avulsa (o que nao e aplicacao nem avaliacao): titulo, prazo, quem faz, estudo opcional e observacao. Nao se apaga: conclui ou cancela com motivo, e o historico fica na propria tarefa e na trilha do estudo ligado.
+- Trilha: definir responsavel, atribuir, pegar e mexer em tarefa ligada a estudo entram na trilha do estudo (gestao.responsavel, gestao.atribuir, gestao.tarefa). Estudo finalizado nao muda de equipe.
+- Dados: responsavel em study.equipe e atribuicoes em study.atribuicoes (vao com o estudo); tarefas avulsas na colecao nova `tarefas` (uma por documento, como as fichas de equipamento). Mescla entre aparelhos: atribuicao por chave e tarefa pela edicao mais nova, historico unido. A copia de seguranca e o arquivo exportado levam as tarefas.
+- Regras do Firestore: SEM mudanca. A colecao `tarefas` passa pela regra generica; o papel minimo do painel e de atribuir e fixo (supervisor), fora da tabela de papeis do banco, porque nao muda o que o banco deixa gravar. Nao precisa de aprovacao no GitHub Actions.
+- Arquivos: vendor/gestao-core.js (novo, ?v=1), modulos/gestao-trabalho.js (novo, ?v=1), firebase-sync.js (?v=50), modulos/sync-mescla.js (?v=6), modulos/backup-exportar.js (?v=4), modulos/hoje-busca.js (?v=3), modulos/agenda.js (?v=2), modulos/ficha-estudo.js (?v=5), ui-campo.js (?v=40).
+- Versao 5.6.0 (560).
+
+VERIFICADO
+- tests/test_gestao.js (novo, 77 casos): quem pode; dono de cada evento (atribuicao > responsavel > ninguem); mescla de atribuicoes, equipe e tarefas; painel com resumo, janela, dispensado fora, andamento, pendencias e filtros; colecao `tarefas` ida e volta, cloudMerge, cloudState, copia de seguranca; telas no jsdom (painel do supervisor, tecnico vai para Minhas tarefas, atribuir, pegar, criar e concluir tarefa, trilha, estudo finalizado travado) e o HOJE e a AGENDA de verdade com os ganchos.
+- Conferencia completa (bash conferir.sh --pull-request) e regras no emulador (npm run test:regras).
+
 AGRACTA — AVISO NO CELULAR DO QUE VENCE NO DIA (559)     19/12/2026
 
 O QUE MUDOU

@@ -119,6 +119,9 @@ function renderToday(){
   h+='<div class="today-sum-item '+(adiante>0?"soon":"")+'"><div class="today-sum-n">'+adiante+'</div><div class="today-sum-l">'+(R?'próx. 7 dias':'amanhã')+'</div></div>';
   h+='</div>';
 
+  /* Minhas tarefas: o que é desta pessoa (modulos/gestao-trabalho.js). */
+  if(typeof gestaoHojeHtml==='function'){ try{ h+=gestaoHojeHtml(); }catch(e){} }
+
   var _nD=_agTotalDispensados(), _escondidos=(_nD && !agVerDispensados);
   h+='<div class="today-section-title">Para fazer hoje'+(paraHoje.length?(' ('+paraHoje.length+')'):'')+'</div>';
   if(!paraHoje.length){
@@ -283,6 +286,8 @@ function renderTodayCard(e){
   if(e.ev.progresso){var pr=e.ev.progresso;h+='<div class="today-card-evt">'+(pr.total?pr.filled+' de '+pr.total+' valores completos':'Definir as variáveis da avaliação')+'</div>';}
   if(guia) h+='<div class="today-card-guia">'+esc(guia.texto)+'</div>';
   avisos.slice(0,2).forEach(function(a){ h+='<div class="today-card-aviso">⚠ '+esc(a.texto)+'</div>'; });
+  /* De quem é (modulos/gestao-trabalho.js). */
+  if(typeof gestaoCartaoHtml==='function'){ try{ h+=gestaoCartaoHtml(e.qid,e.study,e.ev); }catch(err){} }
   if(avisos.length>2) h+='<div class="today-card-aviso">⚠ e mais '+(avisos.length-2)+' aviso'+(avisos.length-2>1?'s':'')+' de estoque no estudo.</div>';
   h+='</div>';
   h+='<div class="today-card-actions">';
