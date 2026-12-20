@@ -1,3 +1,9 @@
+AGRACTA — DIAGNOSTICO DA CONFIGURACAO ATE O CAMPO (568)     20/12/2026
+
+O QUE MUDOU
+- Diagnostico da regravacao na configuracao diz o caminho ate o campo que nao converge (na 5.6.6 o freio parava em config/main e dizia so 'data').
+- Versao 5.6.8 (568).
+
 AGRACTA — REPRODUCAO DA COLETA NO MAPA (567)     20/12/2026
 
 O QUE MUDOU
