@@ -754,6 +754,9 @@
       if(qid==='__config')return;
       var q=clone(st.data[qid]||{}),studies=q.estudos||[];
       delete q.estudos;
+      /* Lápide de estudo vazia não é gravada (ver cloudMerge): `{}` de um lado
+         e ausente do outro nunca convergia. */
+      if(q._deletedStudies&&typeof q._deletedStudies==='object'&&!Object.keys(q._deletedStudies).length)delete q._deletedStudies;
       flat.quadras[docId(qid)]=clean({
         id:qid,data:q,geo:(st.qgeo||{})[qid]||null,
         geoTs:(st.qgeots||{})[qid]||0,

@@ -861,7 +861,12 @@ function cloudMerge(local,cloud){
     var lts2=lq._ts||0, cts2=cq._ts||0, base=(lts2>cts2)?cq:lq, top=(lts2>cts2)?lq:cq;
     var m={},kk; for(kk in base)m[kk]=base[kk]; for(kk in top)m[kk]=top[kk];
     if(lts2||cts2) m._ts=Math.max(lts2,cts2);
-    var delS=_mergeTombs(lq._deletedStudies,cq._deletedStudies); m._deletedStudies=delS;
+    /* Lápide vazia não vai para o documento. Um lado com `{}` e o outro sem
+       o campo faziam a mescla e o envio discordarem para sempre (20/12: 8
+       quadras regravadas sem ninguém editar, "data._deletedStudies: objeto{0}
+       → ausente"). Sem exclusão nenhuma, o campo simplesmente não existe. */
+    var delS=_mergeTombs(lq._deletedStudies,cq._deletedStudies);
+    if(Object.keys(delS).length) m._deletedStudies=delS; else delete m._deletedStudies;
     m.estudos=_mergeById(lq.estudos,cq.estudos,_mergeStudy,delS);
     /* Acompanhamento da cultura: todos da equipe registram, às vezes sem sinal.
        "A edição mais nova vence" (acima) levaria o objeto inteiro de um aparelho
