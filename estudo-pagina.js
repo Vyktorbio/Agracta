@@ -345,6 +345,9 @@ function exportContext(st,s){
  /* O bioensaio (Potter, placa) entra no laudo com as mesmas contas do painel e os
     números do motor preservados; passa pelo mesmo cegamento que o resto. */
  var analysis=analysisData(st,s),bioensaio=null;
+ /* Leitura prévia (antes da aplicação) não tem letras no relatório, como no
+    cartão e nas planilhas: nada foi aplicado ainda (revisão 20/12). */
+ if(analysis&&typeof w._avEhPrevia==='function'){try{var _pv=arr(st.avaliacoes).filter(function(a){return a&&w._avEhPrevia(st,a);}).map(function(a){return a.id||a.data;});if(_pv.length)analysis=Object.assign({},analysis,{previas:_pv});}catch(err){}}
  try{if(typeof w.bioensaioRelatorio==='function')bioensaio=w.bioensaioRelatorio(s.qid,st,analysis,!!s.finalizado);}catch(err){bioensaio=null;}
  return clean(protectedReport({schema:'agracta-relatorio-1',generated:new Date().toISOString(),projection:s,study:st,context:context,analysis:analysis,bioensaio:bioensaio,forensics:{estudo:findings,eventos:arr(st.avaliacoes).concat(arr(st.aplicacoes)).map(function(a){return {id:a.id,data:a.data,achados:typeof w._forenseAchados==='function'?w._forenseAchados(a):[]};})}},st,s));
 }

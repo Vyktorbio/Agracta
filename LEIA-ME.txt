@@ -1,3 +1,19 @@
+AGRACTA — REVISAO GERAL, LOTE 1 (574)     20/12/2026
+
+O QUE MUDOU
+- Estudo finalizado: a avaliação abre só para leitura (antes, uma avaliação sem assinatura abria editável e a gravação automática mudava o dado travado). Reabrir avaliação e mudar coluna também recusam.
+- Avaliação assinada reaberta: se o app cair no meio da edição, a recuperação apaga a assinatura e grava o motivo (antes a reabertura feita depois de abrir não ficava no aparelho).
+- Renomear ou trocar o tipo de uma coluna espera a reabertura das avaliações assinadas que a têm; renomear passa também pelas grades da leitura dupla.
+- Apagar um tratamento rechaveia também a leitura dupla, a meta das notas e as parcelas perdidas.
+- Depois de aplicação ou leitura registrada, incluir/tirar tratamento ou mudar repetições não sorteia a ordem das parcelas de novo: as instaladas ficam, as novas entram no fim, e a trilha registra.
+- Limpar o momento ou a hora de uma avaliação, ou a base dos graus-dia, não volta mais na sincronização.
+- "Cancelar" a pendência de outra pessoa no login não a sobe mais em nome de quem entrou.
+- Parcela perdida e variável "não se avalia" não deixam a avaliação incompleta (AACPD, prancha e pendência).
+- Dossiê e relatório: % de controle contra a mesma testemunha do resto do app; prévia sem letras de Tukey; Copiar modelo e Registro só usam resultado calculado com os dados atuais.
+- Carimbo de mescla com a hora do servidor em itens e no esquema de avaliações do protocolo. Iniciar navegação por GPS fecha o editor aberto pelo caminho normal.
+- Teste novo: tests/test_revisao_lote_2.js.
+- Versao 5.7.4 (574).
+
 AGRACTA — AJUSTES PEQUENOS DA RODADA (573)     20/12/2026
 
 O QUE MUDOU

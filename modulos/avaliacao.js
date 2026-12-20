@@ -1164,6 +1164,7 @@ function _avPersistNow(){
   try{
     var q=data[curV]; if(!q) return;
     var study=(q.estudos||[]).find(function(s){return s.id===curSid;}); if(!study) return;
+    if(typeof estudoFinalizado==='function' && estudoFinalizado(study)) return; /* estudo travado: nada grava */
     var av;
     if(editingAvId==='__new__'){
       av=draftAv; if(!av) return;
@@ -1559,8 +1560,23 @@ function avColConfirm(){
    avaliação partiria o ensaio em duas variáveis com o mesmo significado — a
    curva perderia metade dos pontos, sem erro nenhum na tela. Por isso a troca
    percorre TODAS as avaliações do estudo, e fica na trilha de auditoria. */
+/* Renomear ou trocar o tipo mexe em TODAS as avaliações do estudo. Avaliação
+   assinada tem esses campos dentro do conteúdo assinado: mudar por aqui deixava
+   a rubrica sobre dado alterado (o selo passava a dizer "conteúdo alterado").
+   Com alguma assinada, a troca espera a reabertura com motivo. */
+function _avColunaBloqueio(st,name){
+  if(st && typeof estudoFinalizado==='function' && estudoFinalizado(st)) return 'Estudo finalizado: reabra o estudo para mudar a variável.';
+  var abertaId=(_avReopen&&_avReopen.avid)||null;
+  var assinadas=((st&&st.avaliacoes)||[]).filter(function(a){
+    return a && a.id!==abertaId && a.carimbo && a.carimbo.rubrica && (a.variaveis||[]).indexOf(name)>=0;
+  });
+  if(assinadas.length) return '"'+name+'" está em '+assinadas.length+(assinadas.length===1?' avaliação assinada':' avaliações assinadas')+'. Reabra cada uma com o motivo antes de mudar a variável.';
+  return '';
+}
 function avRenameCol(name){
   _avSyncInputs();
+  var _bloq=_avColunaBloqueio(_avStudy(),name);
+  if(_bloq){ if(typeof _stxToast==='function') _stxToast(_bloq); else alert(_bloq); return; }
   var novo=(window.prompt('Corrigir o nome da coluna.\n\nEle é a chave da variável: a troca vale para TODAS as avaliações deste estudo, para a série do gráfico não se partir em duas.', name)||'').trim();
   if(!novo || novo===name) return;
   var st=_avStudy();
@@ -1585,12 +1601,19 @@ function avRenameCol(name){
     /* as fórmulas que usavam o nome antigo passam a usar o novo */
     if(typeof _avFormulasRenomear==='function' && _avFormulasRenomear(o,name,novo)) mexeu=1;
     /* notas, meta e bruto são por PARCELA: a variável é a segunda chave */
-    ['notas','meta','notasMeta','bruto'].forEach(function(k){
-      var m=o[k]; if(!m) return;
+    function porParcela(m){
+      if(!m) return;
       Object.keys(m).forEach(function(p){
         if(m[p] && Object.prototype.hasOwnProperty.call(m[p],name)){ m[p][novo]=m[p][name]; delete m[p][name]; mexeu=1; }
       });
-    });
+    }
+    ['notas','meta','notasMeta','bruto'].forEach(function(k){ porParcela(o[k]); });
+    /* Leitura dupla: cada avaliador tem a própria grade, e a consolidação
+       refaz av.notas a partir delas. Sem renomear lá, a coluna nova voltava
+       vazia e a antiga reaparecia na próxima consolidação. */
+    if(o.avaliadores && typeof o.avaliadores==='object'){
+      Object.keys(o.avaliadores).forEach(function(k){ var x=o.avaliadores[k]; if(x){ porParcela(x.notas); porParcela(x.bruto); } });
+    }
     return mexeu;
   }
   var n=trocaEm(_avGrid), _tsRen=_agoraTS();
@@ -1615,6 +1638,7 @@ function avTipoCol(name){
   _avSyncInputs();
   var st=_avStudy(), atual=_avTipo(_avGrid,name);
   if(st && typeof estudoFinalizado==='function' && estudoFinalizado(st)){ if(typeof _stxToast==='function') _stxToast('Estudo finalizado: reabra para mudar o tipo da variável.'); return; }
+  var _bloqT=_avColunaBloqueio(st,name); if(_bloqT){ if(typeof _stxToast==='function') _stxToast(_bloqT); else alert(_bloqT); return; }
   if(atual==='razao'||atual==='escala'){ alert('Razão n/N e escala guardam o dado de outro jeito (n e N, classes). Trocar o tipo exigiria relançar as notas.'); return; }
   if(typeof _avEhFormula==='function'&&_avEhFormula(_avGrid,name)){ if(typeof _stxToast==='function') _stxToast('"'+name+'" é calculada: para mudar a conta, toque em ƒ.'); return; }
   var novo=(atual==='numero')?'pct':'numero';
@@ -1760,6 +1784,12 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
     try{ _avTrilhaRecuperar(av.id); }catch(e){} /* o que ficou de uma sessão interrompida entra antes */
     _avBase=_avBaseDe(av, aid==="__new__", curV, curSid);
     _avBaseGuardar(_avBase);
+  }else if(_avReopen && _avReopen.avid===av.id){
+    /* REABRIR DEPOIS DE ABRIR. O caminho real é abrir a avaliação assinada
+       (base guardada sem reabertura) e tocar "Reabrir para editar". A base fica
+       a mesma, mas a reabertura precisa ir junto para o aparelho: se o app cair
+       no meio da edição, a recuperação apaga a assinatura e grava o motivo. */
+    _avBaseGuardar(_avBase);
   }
   /* Avaliações da mesma série medem, em geral, o mesmo conjunto de variáveis.
      Herdamos somente o ESQUEMA da leitura anterior — nunca os valores — para
@@ -1807,7 +1837,12 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
 
   var signed=!!(av.carimbo && av.carimbo.rubrica);
   var reopened=!!(_avReopen && _avReopen.avid===av.id);
-  var locked=signed && !forceUnlock && !reopened;
+  /* ESTUDO FINALIZADO NÃO SE EDITA POR AQUI. O editor só travava avaliação
+     assinada: uma avaliação sem assinatura num estudo finalizado abria
+     editável e a gravação automática mudava o dado travado (e a assinatura da
+     finalização deixava de conferir). Para mudar, reabre-se o estudo. */
+  var finalizado=(typeof estudoFinalizado==='function') && estudoFinalizado(study);
+  var locked=finalizado || (signed && !forceUnlock && !reopened);
   var assinEm=''; try{ if(av.carimbo&&av.carimbo.rubricaEm){ var _dd=new Date(av.carimbo.rubricaEm); assinEm=isNaN(_dd)?'':_agFormatDateTime(_dd,{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}); } }catch(e){}
   var assinPor='';
   if(av.carimbo){ assinPor=_identidadeBPL(av.carimbo.rubricaNome,av.carimbo.rubricaPor).nome; }
@@ -1890,7 +1925,8 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   h+='<div class="se-field"><label>Notas por tratamento</label><div id="avGridWrap"></div></div>';
   h+='<div class="se-field"><label>Observações / Resultados</label><textarea id="vObs" rows="4" placeholder="Dados coletados, notas de campo...">'+esc(av.obs||"")+'</textarea></div>';
   h+='</fieldset>';
-  if(locked){ h+='<div class="se-actions"><button class="btn-save" onclick="reabrirAvaliacao(\''+av.id+'\')">Reabrir para editar</button><button class="btn-cancel" onclick="closeEventEdit()">Fechar</button></div>'; }
+  if(locked && finalizado){ h+='<p style="margin:8px 0 0;font-size:12px;color:var(--text-2,#9fb1a5)">Estudo finalizado: as avaliações ficam só para leitura. Para corrigir, reabra o estudo.</p><div class="se-actions"><button class="btn-cancel" onclick="closeEventEdit()">Fechar</button></div>'; }
+  else if(locked){ h+='<div class="se-actions"><button class="btn-save" onclick="reabrirAvaliacao(\''+av.id+'\')">Reabrir para editar</button><button class="btn-cancel" onclick="closeEventEdit()">Fechar</button></div>'; }
   else { h+='<div class="se-actions"><button class="btn-save" onclick="saveAvaliacao()">Salvar avaliação</button><button class="btn-cancel" onclick="closeEventEdit()">Cancelar</button></div>'; }
 
   document.getElementById("eePnl").innerHTML=h;

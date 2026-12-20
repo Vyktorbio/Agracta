@@ -2118,7 +2118,12 @@
       merged.rev=r.meta.rev||0;
       var changed=!sameWritable(splitState(merged),r.flat);
       if(changed&&!tinhaEdicao&&!FB.pushing&&_ecoRecusado(r.meta))changed=false;
-      setUnsavedChanges(false);cloudApply(merged);setUnsavedChanges(changed||FB.pushing);
+      /* Recusou a pendência alheia: a nuvem entra INTEIRA. Sem o aviso, o
+         cloudApply via o registro que só existe aqui (o da outra pessoa), mesclava
+         de volta e subia em nome de quem acabou de entrar. */
+      if(semAlheio)window._cloudSemUniao=true;
+      try{setUnsavedChanges(false);cloudApply(merged);}finally{window._cloudSemUniao=false;}
+      setUnsavedChanges(changed||FB.pushing);
       checkpointPut(merged).catch(checkpointFalhou);
       try{syncAllowedUsersToMembers();}catch(e){}
       try{authBusy(false);authErr('');hideAuthGate();}catch(e){}

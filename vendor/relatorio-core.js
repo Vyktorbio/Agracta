@@ -95,9 +95,12 @@ function estatLegivel(st,an){
    rows:comAnova.map(j=>{const a=res[j.jobKey].analise,nm=a.normalidade||{},h=a.homogeneidade||{};
     return [jobRotulo(st,j),txt(a.tipo_analise),txt(a.transformacao)||'Nenhuma',cvTxt(a),
      nm.teste?nm.teste+' p='+pTxt(nm.p):'—',h.teste?h.teste+' p='+pTxt(h.p):'—'];})});
+  /* Prévia: médias sim, letras não (nada foi aplicado ainda). */
+  const previas=A(an&&an.previas).map(String);
+  const ehPrevia=j=>{const k=txt(j&&j.jobKey),i=k.indexOf('|');const id=txt((j&&j.avId)||(i>=0?k.slice(0,i):''));return !!id&&previas.indexOf(id)>=0;};
   const linhas=[];comAnova.forEach(j=>{const cm=res[j.jobKey].comparacao_medias||{},tk=cm.tukey||{},sk=cm.scott_knott||{},sn=cm.snk||{},base=tk.medias_exibicao?tk:(sn.medias_exibicao?sn:sk);
-   const ids=A(base.ordem).length?A(base.ordem):Object.keys(base.medias_exibicao||{});
-   ids.forEach(t=>linhas.push([jobRotulo(st,j),t,brNum((base.medias_exibicao||{})[t],2),txt((tk.letras||{})[t]),txt((sn.letras||{})[t]),txt((sk.letras||{})[t])]));});
+   const ids=A(base.ordem).length?A(base.ordem):Object.keys(base.medias_exibicao||{}),pv=ehPrevia(j);
+   ids.forEach(t=>linhas.push([jobRotulo(st,j)+(pv?' (prévia)':''),t,brNum((base.medias_exibicao||{})[t],2),pv?'':txt((tk.letras||{})[t]),pv?'':txt((sn.letras||{})[t]),pv?'':txt((sk.letras||{})[t])]));});
   /* Tukey é o padrão; as colunas de SNK e Scott-Knott só entram quando algum
      resultado as tem (escolhidos no cadastro do estudo, ou estudo calculado
      antes da 4.7.2, que trazia o Scott-Knott sempre). */

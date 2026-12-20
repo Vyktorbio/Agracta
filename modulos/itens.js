@@ -85,7 +85,7 @@ function saveItens(){
   try{ localStorage.setItem(ITENSTS_KEY, JSON.stringify(ITENS_TS||{})); }catch(e){}
   try{ localStorage.setItem(DELITENS_KEY, JSON.stringify(_delItens||{})); }catch(e){}
 }
-function _touchItem(id){ ensureItens(); ITENS_TS[id]=Date.now(); saveItens(); }
+function _touchItem(id){ ensureItens(); ITENS_TS[id]=(typeof _agoraTS==='function'?_agoraTS():Date.now()); saveItens(); }
 
 /* Chave de comparação para achar duplicata. Sem isto o catálogo vira lista de
    sinônimos em dois meses e para de ser identidade — que é a única coisa que ele
@@ -168,7 +168,7 @@ function itemAtualizar(id, patch){
    depois ressuscita o item apagado. */
 function itemExcluir(id){
   if(!itemPorId(id)) return false;
-  _delItens[id]=Date.now();
+  _delItens[id]=(typeof _agoraTS==='function'?_agoraTS():Date.now());
   saveItens();
   try{ if(typeof save==='function') save(); }catch(e){}
   return true;

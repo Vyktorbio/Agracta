@@ -101,7 +101,12 @@ function _unNome(v,tipo){
     lista(st.tratamentos).forEach(function(t){if(!t)return;var ids=identidades(t,qid,st.id,ctx);
       out.tratamentos.push({id:t.id,produto:ids.nome,identidades:ids.ids,dose:((typeof w.doseTextoDe==='function'?w.doseTextoDe(st,t.dose):t.dose)||''),metodo:((typeof w._tratSemAplicacao==='function'&&w._tratSemAplicacao(t))?'—':metodo(st,qid,t)),testemunha:t.testemunha===true||(!lista(st.tratamentos).some(function(x){return x&&x.testemunha;})&&st.testemunha===t.id)});
     });
-    var test=out.tratamentos.find(function(t){return t.testemunha&&t.id===st.testemunha;})||out.tratamentos.find(function(t){return t.testemunha;});
+    /* A base do % de controle é a mesma do resto do app (studyTestemunha): o
+       controle positivo e a referência sem alvo não servem de base quando há
+       testemunha de verdade. Antes o dossiê podia calcular o Abbott contra o
+       padrão enquanto os cartões e as exportações usavam a testemunha. */
+    var _baseId=(typeof w.studyTestemunha==='function')?(function(){ try{ return w.studyTestemunha(st); }catch(e){ return null; } })():null;
+    var test=(_baseId&&out.tratamentos.find(function(t){return t.testemunha&&t.id===_baseId;}))||out.tratamentos.find(function(t){return t.testemunha&&t.id===st.testemunha;})||out.tratamentos.find(function(t){return t.testemunha;});
     var reps=Math.max(1,parseInt(st.numRepeticoes,10)||1);
     lista(st.avaliacoes).forEach(function(av,ai){
       if(!av||typeof av!=='object')return;

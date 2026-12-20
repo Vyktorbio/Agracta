@@ -227,9 +227,47 @@ function buildRandomizacao(s){
   }
   return {key:_studyProtocolKey(s),ordem:ordem,geradaEm:todayISO(),modelo:'gerada'};
 }
+/* DEPOIS DA EXECUÇÃO, A ORDEM DAS PARCELAS É FATO DE CAMPO. Incluir ou tirar
+   um tratamento, ou mudar o número de repetições, trocava a chave e o app
+   sorteava tudo de novo em silêncio: o croqui instalado e os números das
+   parcelas mudavam sem trilha, justo o que o interruptor e a janela do sorteio
+   já recusavam (revisão 20/12). Agora, com aplicação ou leitura registrada, as
+   parcelas que existem ficam onde estão; as novas entram no fim, e a trilha
+   registra o ajuste. */
+function _rzAjustarAposExecucao(s, antiga, key, reps){
+  var ts=s.tratamentos||[], ids=ts.map(function(t){ return t.id; });
+  var tem={}, maxP=0, ordem=[], fora=0;
+  antiga.ordem.forEach(function(p){
+    if(!p) return;
+    var rep=parseInt(p.rep)||1;
+    if(ids.indexOf(p.tratId)<0 || rep>reps){ fora++; return; }
+    ordem.push(p); tem[p.tratId+'R'+rep]=1;
+    if((parseInt(p.parcela)||0)>maxP) maxP=parseInt(p.parcela)||0;
+  });
+  var novas=[];
+  ts.forEach(function(t,i){
+    for(var r=1;r<=reps;r++){
+      if(tem[t.id+'R'+r]) continue;
+      var p={parcela:++maxP,tratId:t.id,tratNum:i+1,rep:r,repLabel:_repLetter(r),campo:_campoCode(i+1,r)};
+      ordem.push(p); novas.push(t.id+_repDisplay(r));
+    }
+  });
+  var rz=Object.assign({},antiga,{key:key,ordem:ordem});
+  try{
+    logStudyAuditInObject(s,'Randomização','Ordem das parcelas mantida depois da execução (mudou a lista de tratamentos ou de repetições): '+
+      (novas.length?('parcelas novas no fim: '+novas.join(', ')):'nenhuma parcela nova')+(fora?('; '+fora+' parcela(s) de tratamento ou repetição que saiu'):'')+'.',
+      {mudancas:[{campo:'Chave da randomização',de:String(antiga.key||''),para:key}]});
+  }catch(e){}
+  return rz;
+}
 function ensureStudyRandomizacao(s){
   s=normalizeStudy(s);
   var key=_studyProtocolKey(s), reps=Math.max(1,parseInt(s.numRepeticoes)||1);
+  if(s.randomizacao && Array.isArray(s.randomizacao.ordem) && s.randomizacao.ordem.length &&
+     typeof _rzExecucaoRegistrada==='function' && _rzExecucaoRegistrada(s)){
+    if(s.randomizacao.key!==key) s.randomizacao=_rzAjustarAposExecucao(s, s.randomizacao, key, reps);
+    return s.randomizacao;
+  }
   var novo=(s.desenho==='dql'||s.desenho==='subdividida');
   var hasModelo=!novo && !!RANDOMIZACAO_MODELOS[(s.tratamentos||[]).length] && reps<=4;
   if(!s.randomizacao || s.randomizacao.key!==key || !Array.isArray(s.randomizacao.ordem) || (hasModelo && !s.randomizacao.manual && s.randomizacao.modelo!=='planilha')

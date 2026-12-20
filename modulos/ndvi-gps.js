@@ -310,6 +310,10 @@ function navStart(lat,lng,label){
   document.body.classList.add('nav-gps-active');
   _navTarget=[lat,lng]; _navLabel=label||'destino'; _navCentered=false;
   try{ if(typeof closeDetail==='function') closeDetail(); }catch(e){}
+  /* Editor de aplicação/avaliação aberto fecha pelo caminho de sempre: só
+     tirar a classe deixava _avEditing ligado (a nuvem ficava estacionada) e a
+     edição fora da trilha (revisão 20/12). */
+  try{ var _ee=document.getElementById('eeOvl'); if(_ee&&_ee.classList.contains('open')&&typeof closeEventEdit==='function') closeEventEdit(); }catch(e){}
   ['sdOvl','dOvl','eeOvl'].forEach(function(o){ var el=document.getElementById(o); if(el) el.classList.remove('open'); });
   _navCss();
   _navTgtMarker=LF.marker(_navTarget,{icon:LF.divIcon({className:'nav-target',html:'<div class="nav-tg"></div>',iconSize:[26,26],iconAnchor:[13,13]}),zIndexOffset:1500}).addTo(_map);

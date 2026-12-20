@@ -227,7 +227,9 @@ function statPendencia(s, av, v){
   trats.forEach(function(t){
     var blocos=[];
     for(var r=1;r<=reps;r++){
-      var raw=av?_avNota(av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v,s):null;
+      var row={key:_avRowKey(t.id,r),tratId:t.id,rep:r};
+      if(av && typeof _avCelulaFora==='function' && _avCelulaFora(s,av,row,v)) continue;
+      var raw=av?_avNota(av,row,v,s):null;
       var n=parseFloat(String(raw==null?'':raw).replace(',','.'));
       if(raw==null||raw===''||isNaN(n)) blocos.push(r);
     }
@@ -570,17 +572,32 @@ function _pranchaBase(s){
    avaliações não batiam entre as telas. Esta é a régua única: quantas notas
    faltam na grade da variável (em faixas, quantos tratamentos sem nenhum
    trecho lido, a mesma regra de _pranchaDatas). 0 = completa. */
+/* CÉLULA QUE NÃO FALTA. Parcela perdida (a partir da data declarada) e
+   variável marcada como "não se avalia" neste tratamento ficam vazias por
+   definição. Contá-las como nota faltando deixava toda avaliação depois da
+   perda "incompleta": fora da AACPD e da prancha, e a pendência pedindo a
+   nota da parcela perdida (revisão 20/12). */
+function _avCelulaFora(s, av, row, v){
+  try{
+    var C=(typeof window!=='undefined'&&window.AvaliacaoCore)||(typeof AvaliacaoCore!=='undefined'?AvaliacaoCore:null);
+    if(!C) return false;
+    return !!(C.naoAplicavel(av,row,v) || C.perdida(s,row,av));
+  }catch(e){ return false; }
+}
 function _avNotasFaltando(s, av, v){
   if(!s||!av||!v) return 0;
   var trats=(s.tratamentos||[]).filter(function(t){ return t&&t.id; }), reps=Math.max(1,parseInt(s.numRepeticoes)||1);
   var faixa=(s.desenho==='faixas'), faltam=0;
   trats.forEach(function(t){
-    var lidos=0, vazios=0;
+    var lidos=0, vazios=0, conta=0;
     for(var r=1;r<=reps;r++){
-      var raw=_avNota(av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v,s);
+      var row={key:_avRowKey(t.id,r),tratId:t.id,rep:r};
+      if(typeof _avCelulaFora==='function' && _avCelulaFora(s,av,row,v)) continue;
+      conta++;
+      var raw=_avNota(av,row,v,s);
       if(isNaN(parseFloat(String(raw==null?'':raw).replace(',','.')))) vazios++; else lidos++;
     }
-    if(faixa){ if(!lidos) faltam++; } else faltam+=vazios;
+    if(faixa){ if(conta && !lidos) faltam++; } else faltam+=vazios;
   });
   return faltam;
 }
@@ -625,13 +642,16 @@ function _pranchaDatas(s, variavel, trats, reps, base){
   unicas.forEach(function(x){
     var faltam=0;
     trats.forEach(function(t){
-      var lidos=0;
+      var lidos=0, conta=0;
       for(var r=1;r<=reps;r++){
-        var raw=_avNota(x.av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},variavel,s);
+        var row={key:_avRowKey(t.id,r),tratId:t.id,rep:r};
+        if(typeof _avCelulaFora==='function' && _avCelulaFora(s,x.av,row,variavel)) continue;
+        conta++;
+        var raw=_avNota(x.av,row,variavel,s);
         if(isNaN(parseFloat(String(raw==null?'':raw).replace(',','.')))){ if(!faixa) faltam++; }
         else lidos++;
       }
-      if(faixa && !lidos) faltam++;
+      if(faixa && conta && !lidos) faltam++;
     });
     x.faltam=faltam;
     (faltam?parciais:completas).push(x);
@@ -1051,7 +1071,7 @@ function _bioestatRepetir(qid,sid){
   _bioestatRefreshOpen(_bioAutoCache[key]);
 }
 function _bioestatSignature(study){
-  var slim={motor:MOTOR_CALCULO,config:study.estatisticaPlanejada,protocolo:study.protocolo,desenho:study.desenho,r:study.numRepeticoes,t:(study.tratamentos||[]).map(function(t){return [t.id,t.produto,t.dose,t.testemunha,t.papelControle];}),
+  var slim={motor:MOTOR_CALCULO,config:study.estatisticaPlanejada,protocolo:study.protocolo,desenho:study.desenho,r:study.numRepeticoes,t:(study.tratamentos||[]).map(function(t){return [t.id,t.produto,t.dose,t.testemunha,t.papelControle,t.nivelA,t.nivelB];}),fs:study.fatoresSub,pp:study.parcelasPerdidas,
     a:(study.avaliacoes||[]).map(function(a){return [a.id,a.data,a.tipo,a.tipos,a.varcfg,a.momento,a.variaveis,a.notas,a.bruto];})};
   return String(_hashSeed(JSON.stringify(slim)));
 }

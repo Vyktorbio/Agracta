@@ -214,7 +214,7 @@ w.campoReancorar=function(qid,sid){
   s.avalDeslocamento=r.delta;
   try{ w.logStudyAuditInObject(s,'Agenda reancorada na aplicação real',
     '1ª aplicação real em '+r.real+' (prevista '+r.previsto+'): deslocamento de '+r.delta+' dia(s). Avaliações previstas movidas: '+movidas.join('; ')+'.'); }catch(e){}
-  s._ts=Date.now();
+  s._ts=(typeof w._agoraTS==='function'?w._agoraTS():Date.now());
   try{ w.save(); }catch(e){}
   try{ if(typeof w.cloudSaveSoon==='function') w.cloudSaveSoon(); }catch(e){}
   toast('Agenda ajustada: '+movidas.length+(movidas.length===1?' avaliação movida.':' avaliações movidas.'));

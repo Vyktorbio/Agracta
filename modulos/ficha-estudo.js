@@ -270,7 +270,8 @@ function openStudyDetail(qid,sid,origem){
       /* feriado/domingo só importa no que ainda vai ser feito */
       var _ferAv=''; try{ if(!AvaliacaoCore.avaliacao(study,a).complete && window.AgendaCore && AgendaCore.diaSemExpediente){ var _fx=AgendaCore.diaSemExpediente(String(a.data||'').slice(0,10)); if(_fx) _ferAv=' <span class="ag-feriado" style="font-size:11px">· '+esc(_fx)+'</span>'; } }catch(e){}
       h+='<div class="evento-head"><span class="evento-tipo eval">AV '+(i+1)+'</span><span class="evento-data">'+esc(isoToBR(a.data))+_mrot+_ferAv+'</span>'+_pvRot+((a.carimbo&&a.carimbo.rubrica)?'<span title="Avaliação assinada" style="margin-left:6px;font-size:12px">'+ic('pencil',12)+'</span>':'');
-      h+='<button class="evento-del" style="color:var(--marca-tinta,#9ac49a)" onclick="openStudyEditAvaliacao(\''+_jsArg(a.id)+'\')" title="Editar avaliação" aria-label="Editar avaliação AV '+(i+1)+'">✎</button>';
+      /* Estudo finalizado: o mesmo botão abre a avaliação só para leitura. */
+      h+='<button class="evento-del" style="color:var(--marca-tinta,#9ac49a)" onclick="openStudyEditAvaliacao(\''+_jsArg(a.id)+'\')" title="'+(_fin?'Ver avaliação':'Editar avaliação')+'" aria-label="'+(_fin?'Ver':'Editar')+' avaliação AV '+(i+1)+'">'+(_fin?ic('lock',12):'✎')+'</button>';
       h+='<button class="evento-del" onclick="removeAvaliacaoV2(\''+_jsArg(a.id)+'\')" title="Excluir avaliação" aria-label="Excluir avaliação AV '+(i+1)+'">×</button></div>';
       /* Fechar a janela da assinatura deixava a avaliação "Concluída" sem que a
          lista dissesse que falta assinar. Agora diz, e assina dali mesmo. */
