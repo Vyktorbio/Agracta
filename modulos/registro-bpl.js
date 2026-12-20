@@ -408,7 +408,10 @@ function openRubrica(onDone,info){
   var quem=document.getElementById('rubricaQuem');
   if(quem){ var email=(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||''; quem.textContent=_currentUserName()+(email?(' · '+email):''); }
   ovl.style.display='flex';
-  var b=document.getElementById('rubricaAssinar'); if(b) try{ b.focus(); }catch(e){}
+  /* O foco vai para Cancelar, nunca para Assinar: um Enter (ou o teclado
+     ainda aberto do último campo) assinava sem a pessoa ler o que assina.
+     Assinar é um ato que a BPL quer deliberado (estudo completo, 20/12). */
+  var b=document.getElementById('rubricaCancelar'); if(b) try{ b.focus(); }catch(e){}
 }
 function _rubricaClose(){ var ovl=document.getElementById('rubricaOvl'); if(ovl) ovl.style.display='none'; }
 function rubricaSkip(){ _rubricaClose(); var cb=_rubricaCb; _rubricaCb=null; if(cb)cb(null); }

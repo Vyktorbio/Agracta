@@ -14,7 +14,7 @@
      no <html> fica para a regra de CSS que só deva valer no iPhone/iPad. -->
 <script>(function(){try{var n=navigator,ios=/iP(hone|od|ad)/.test(n.userAgent||'')||(n.platform==='MacIntel'&&n.maxTouchPoints>1);if(!ios)return;document.documentElement.classList.add('ios');var m=document.querySelector('meta[name="viewport"]');if(m&&!/maximum-scale/.test(m.content))m.content+=', maximum-scale=1';}catch(e){}})();</script>
 <title>Agracta</title>
-<script src="runtime-status.js?v=574"></script>
+<script src="runtime-status.js?v=575"></script>
 <link rel="stylesheet" href="styles.css?v=62">
 <link rel="stylesheet" href="integracoes.css?v=11">
 <link rel="stylesheet" href="estudo-pagina.css?v=19">
@@ -98,7 +98,7 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
     <div style="margin:12px 0;padding:10px 12px;border-radius:10px;background:#eef3ef">Assina como <b id="rubricaQuem"></b></div>
     <div style="font-size:12px;color:#5c6b62">O app grava o SHA-256 do conteúdo assinado, com o seu nome, a data e a hora. Se o dado mudar depois, a assinatura deixa de conferir e o app avisa.</div>
     <div style="display:flex;gap:10px;margin-top:14px">
-      <button type="button" onclick="rubricaSkip()" style="padding:12px 16px;border:1px solid #c2cdc2;background:#fff;color:#33443a;border-radius:10px;font:700 13px system-ui;cursor:pointer">Cancelar</button>
+      <button type="button" id="rubricaCancelar" onclick="rubricaSkip()" style="padding:12px 16px;border:1px solid #c2cdc2;background:#fff;color:#33443a;border-radius:10px;font:700 13px system-ui;cursor:pointer">Cancelar</button>
       <button type="button" id="rubricaAssinar" onclick="rubricaConfirm()" style="flex:1;padding:12px 16px;border:0;background:#1f7a3a;color:#fff;border-radius:10px;font:800 13px system-ui;cursor:pointer">✓ Assinar</button>
     </div>
   </div>
@@ -152,7 +152,7 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="vendor/concordancia-core.js"></script>
 <script src="vendor/dose-core.js?v=8"></script>
 <script src="vendor/consumo-core.js"></script>
-<script src="vendor/protocolo-core.js?v=4"></script>
+<script src="vendor/protocolo-core.js?v=5"></script>
 <script src="vendor/protocolo-vivo-core.js?v=2"></script>
 <script src="vendor/papeis-core.js?v=2"></script>
 <script src="vendor/equipamentos-core.js?v=1"></script>
@@ -188,7 +188,7 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="modulos/agracta-dados.js?v=1"></script>
 <script src="modulos/solo.js?v=1"></script>
 <script src="modulos/sync-mescla.js?v=11"></script>
-<script src="modulos/estatistica-estudo.js?v=10"></script>
+<script src="modulos/estatistica-estudo.js?v=11"></script>
 <script src="modulos/itens.js?v=2"></script>
 <script src="modulos/calc-aplicacao.js?v=2"></script>
 <script src="modulos/equipamento.js?v=1"></script>
@@ -201,11 +201,11 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="modulos/historico-nota.js?v=1"></script>
 <script src="modulos/laboratorio.js?v=2"></script>
 <script src="modulos/backup-exportar.js?v=5"></script>
-<script src="modulos/registro-bpl.js?v=5"></script>
+<script src="modulos/registro-bpl.js?v=6"></script>
 <script src="modulos/hoje-busca.js?v=3"></script>
 <script src="modulos/janela-ambiental.js?v=2"></script>
 <script src="modulos/graus-dia.js?v=1"></script>
-<script src="modulos/avaliacao-conferencia.js?v=3"></script>
+<script src="modulos/avaliacao-conferencia.js?v=4"></script>
 <script src="modulos/exportar-estudo.js?v=7"></script>
 <script src="modulos/agenda.js?v=2"></script>
 <script src="modulos/aviso-celular.js?v=1"></script>
@@ -244,7 +244,7 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="modulos/croqui-editor.js?v=1"></script>
 <script src="modulos/croqui-mapa.js?v=1"></script>
 <script src="modulos/mascara-mapa.js?v=1"></script>
-<script src="modulos/login-acesso.js?v=2"></script>
+<script src="modulos/login-acesso.js?v=3"></script>
 <script src="modulos/editor-quadras.js?v=1"></script>
 <script src="modulos/locais-quadras.js?v=2"></script>
 <script src="modulos/locais-tela.js?v=1"></script>

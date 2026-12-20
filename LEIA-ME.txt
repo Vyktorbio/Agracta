@@ -1,3 +1,15 @@
+AGRACTA — ACHADOS DO ESTUDO COMPLETO (575)     20/12/2026
+
+O QUE MUDOU
+- Leitura dupla: a consolidação não regrava mais a avaliação a cada sincronização (o freio parava a sincronização com "Não converge: notasOrigem.em").
+- Assinatura eletrônica: o diálogo abre com o foco em Cancelar; um Enter não assina mais sem querer.
+- Sobrevivência no tempo só para variável de morte (mortalidade, mortos, knockdown, sobrevivência). Incidência n/N, como folíolos com pústula, não vira mais "mortalidade do controle".
+- Datas em que o protocolo não avalia a variável ficam fora da análise e da prancha.
+- Conferência do desenho: o padrão de referência (controle positivo) não aparece mais como "testemunha com produto".
+- Login: depois de entrar, a senha não fica mais escondida e preenchida na página; a caixa de senha da exclusão também é limpa ao fechar (isso travava o navegador de testes).
+- Teste novo: tests/test_estudo_completo_ajustes.js, tests/test_leitura_dupla_converge.js e tests/test_senha_nao_fica_na_pagina.js.
+- Versao 5.7.5 (575).
+
 AGRACTA — REVISAO GERAL, LOTE 1 (574)     20/12/2026
 
 O QUE MUDOU
