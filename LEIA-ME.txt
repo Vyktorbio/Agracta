@@ -1,3 +1,9 @@
+AGRACTA — LAPIDE VAZIA NAO REGRAVA AS QUADRAS (562)     19/12/2026
+
+O QUE MUDOU
+- Corrige o laco das 8 quadras (Fragmento, Horto Florestal, Horto Trail, Vitrine V1 a V4): a mescla devolvia sempre uma lapide de estudo vazia ({}) que o documento na nuvem nao tinha, e o aparelho regravava as quadras sem ninguem editar ate o freio parar. Lapide vazia agora nao vai para o documento. Na primeira gravacao, quadras que tinham a lapide vazia na nuvem perdem esse campo vazio (nada muda nos estudos).
+- Versao 5.6.2 (562).
+
 AGRACTA — CORRECOES DA RODADA DE 19-20/12 (561)     19/12/2026
 
 O QUE MUDOU
