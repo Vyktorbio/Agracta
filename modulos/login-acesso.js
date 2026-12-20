@@ -94,7 +94,7 @@ function _papelPermiteMudanca(novo){
    quem pode, em vez de um botão que só avisa depois do toque. */
 function _sdExcluirEstudoHtml(qid,sid){
   if(!_papelPode('excluir')){ var m=_papelExigeTexto('excluir'); return '<div class="sd-danger-zone"><div style="font-size:11px;color:var(--gp-text-3,#8a948e)">'+esc(m||'Excluir estudo pede supervisor ou acima.')+'</div></div>'; }
-  return '<div class="sd-danger-zone"><button class="btn-danger" onclick="confirmDeleteStudy(\''+qid+'\',\''+sid+'\')">Excluir estudo</button></div>';
+  return '<div class="sd-danger-zone"><button class="btn-danger" onclick="confirmDeleteStudy(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Excluir estudo</button></div>';
 }
 function _quadraTemEstudo(qid){ return !!(((data||{})[qid]||{}).estudos||[]).length; }
 /* A senha é conferida pela nuvem (reautenticação). Sem conta conectada nela —

@@ -212,6 +212,14 @@ ck(regra !== '', 'a regra que esconde o app antes do login existe');
 ck(/visibility:\s*hidden/.test(regra), 'ela esconde por visibilidade');
 ck(!/display:\s*none/.test(regra), 'ela NÃO usa display:none (mataria a medida do mapa)');
 
+titulo('Aviso de 10 minutos já sobe o que está pendente');
+/* No fim da janela a sessão cai; o que não subiu ficava para o próximo login,
+   que podia ser de outra pessoa. No aviso, uma tentativa de envio por aviso. */
+var fonteAcesso = fs.readFileSync(path.join(__dirname, '..', 'acesso-horario.js'), 'utf8');
+var blocoAviso = (/if\(rest <= AVISO_MIN\)\{([\s\S]*?)\n    \}/.exec(fonteAcesso) || [])[1] || '';
+ck(/mostrarAviso\(rest\)/.test(blocoAviso) && /cloudSave\(\)/.test(blocoAviso), 'no aviso, chama cloudSave');
+ck(/if\(!estado\.salvouNoAviso\)/.test(blocoAviso), 'uma vez por aviso, não a cada checagem');
+
 console.log('');
 if(falhas){ console.log(falhas + ' FALHA(S)'); process.exit(1); }
 console.log('tudo certo');

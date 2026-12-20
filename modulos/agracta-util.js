@@ -112,6 +112,12 @@ function _nP(n,s,p){
   return (Number(n)===1||Number(n)===-1)?s:p;
 }
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+/* Texto que vai DENTRO de uma string JS entre aspas simples num atributo HTML
+   (onclick="f('...')"). esc() não serve: o navegador desfaz &#39; antes de
+   rodar o JS, e um id vindo da nuvem com aspa saía da string e virava código.
+   Aqui cada caractere perigoso vira \uXXXX, que o HTML não toca e o JS lê de
+   volta como o mesmo caractere: o id chega idêntico à função. */
+function _jsArg(v){ return String(v==null?'':v).replace(/[\\'"&<>\r\n\u2028\u2029]/g,function(c){ return '\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4); }); }
 function uid(){ try{ if(window.crypto&&crypto.randomUUID) return 's'+crypto.randomUUID(); }catch(e){} return 's'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6); }
 /* Ícones SVG (estilo Lucide, monocromáticos, herdam a cor do texto via currentColor) */
 function ic(n,sz){ var P={

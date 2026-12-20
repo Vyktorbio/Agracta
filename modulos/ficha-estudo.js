@@ -45,19 +45,19 @@ function openStudyDetail(qid,sid,origem){
   h+='<div class="sd-codigo">'+esc(study.codigo||"(sem código)")+'</div>';
   h+='<div class="sd-actions">';
   h+='<button class="btn-sm" data-ag-conhecimento-qid="'+esc(qid)+'" data-ag-conhecimento-sid="'+esc(sid)+'" title="Análise de resultados (dossiê do estudo)" aria-label="Análise de resultados">Resultados</button>';
-  h+='<button class="btn-sm" onclick="showStudyWorkbookFormats(\''+qid+'\',\''+sid+'\')" title="Escolher entre o modelo Agracta e o protocolo Sinergista">'+ic('sheet',15)+' Planilha</button>';
-  h+='<button class="btn-sm" onclick="studyExport(\''+qid+'\',\''+sid+'\')" title="Copiar dados do ensaio + NDVI do período">'+ic('copy',15)+' Copiar</button>';
+  h+='<button class="btn-sm" onclick="showStudyWorkbookFormats(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')" title="Escolher entre o modelo Agracta e o protocolo Sinergista">'+ic('sheet',15)+' Planilha</button>';
+  h+='<button class="btn-sm" onclick="studyExport(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')" title="Copiar dados do ensaio + NDVI do período">'+ic('copy',15)+' Copiar</button>';
   /* Grânulos não têm calda: a quantidade por pote já está na ficha. */
   if(isQuadraLab(qid) && studyMetodo(study,qid)==='granulado'){}
   else h+=isQuadraLab(qid)
-    ? '<button class="btn-sm" onclick="openCalcLab(\''+qid+'\',\''+sid+'\')" title="Calculadora de laboratório: a receita de cada tratamento deste estudo, mais o ajuste de i.a.">Calc lab</button>'
-    : '<button class="btn-sm" onclick="openCalcAplicacao(\''+qid+'\',\''+sid+'\')" title="Calculadora de aplicação (calda/dose) com os tratamentos deste estudo">Calculadora</button>';
-  h+='<button class="btn-sm" onclick="navStartQuadra(\''+qid+'\')" title="Navegar (GPS) até a quadra deste estudo">'+ic('pin',15)+' Ir até</button>';
+    ? '<button class="btn-sm" onclick="openCalcLab(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')" title="Calculadora de laboratório: a receita de cada tratamento deste estudo, mais o ajuste de i.a.">Calc lab</button>'
+    : '<button class="btn-sm" onclick="openCalcAplicacao(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')" title="Calculadora de aplicação (calda/dose) com os tratamentos deste estudo">Calculadora</button>';
+  h+='<button class="btn-sm" onclick="navStartQuadra(\''+_jsArg(qid)+'\')" title="Navegar (GPS) até a quadra deste estudo">'+ic('pin',15)+' Ir até</button>';
   /* Finalizado: some tudo que escreve. Ler, copiar e baixar continuam valendo. */
   if(!_fin){
-    h+='<button class="btn-sm'+(study.randomizado?' active':'')+'" onclick="toggleStudyRandomizado(\''+qid+'\',\''+sid+'\')" title="Configurar a randomização do estudo">'+(study.randomizado?'Randomizado':'Randomizar')+'</button>';
-    if(study.randomizado) h+='<button class="btn-sm" onclick="openRandomizacaoModal(\''+qid+'\',\''+sid+'\')" title="Colar ou editar a ordem de parcelas randomizadas">Ordem</button>';
-    h+='<button class="btn-sm" onclick="openStudyEditV2(\''+qid+'\',\''+sid+'\')">Editar</button>';
+    h+='<button class="btn-sm'+(study.randomizado?' active':'')+'" onclick="toggleStudyRandomizado(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')" title="Configurar a randomização do estudo">'+(study.randomizado?'Randomizado':'Randomizar')+'</button>';
+    if(study.randomizado) h+='<button class="btn-sm" onclick="openRandomizacaoModal(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')" title="Colar ou editar a ordem de parcelas randomizadas">Ordem</button>';
+    h+='<button class="btn-sm" onclick="openStudyEditV2(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Editar</button>';
   }
   h+='</div>';
   h+='</div>';
@@ -159,13 +159,13 @@ function openStudyDetail(qid,sid,origem){
     h+='<div id="study-stage-planejamento" class="study-stage-anchor" aria-hidden="true"></div>'+
        '<div class="sd-section study-plan-card"><div class="sd-section-title">Planejamento</div><div class="study-plan-grid">'+
        '<div><span>Delineamento</span><b>'+esc(rotuloDelineamento(study.delineamento||study.desenho))+'</b></div><div><span>'+(_ueNome(study,qid,true)==='placas'?'Placas':'Potes')+'</span><b>'+esc(String(_bb.potes.length))+'</b></div><div><span>Na bancada</span><b>'+esc(_bancadaRotuloRotacao(_bb))+'</b></div></div><div class="study-plan-actions">'+
-       '<button type="button" onclick="openBancada(\''+_bq+'\',\''+_bs+'\')">Ver bancada</button>'+
-       (!_fin?'<button type="button" class="secondary" onclick="bancadaNovaRotacao(\''+_bq+'\',\''+_bs+'\')">Nova rotação</button>':'')+
-       '<button type="button" class="secondary" onclick="abrirEtiquetasQR(\''+_bq+'\',\''+_bs+'\')">Etiquetas QR</button>'+
+       '<button type="button" onclick="openBancada(\''+_jsArg(_bq)+'\',\''+_jsArg(_bs)+'\')">Ver bancada</button>'+
+       (!_fin?'<button type="button" class="secondary" onclick="bancadaNovaRotacao(\''+_jsArg(_bq)+'\',\''+_jsArg(_bs)+'\')">Nova rotação</button>':'')+
+       '<button type="button" class="secondary" onclick="abrirEtiquetasQR(\''+_jsArg(_bq)+'\',\''+_jsArg(_bs)+'\')">Etiquetas QR</button>'+
        /* Folhas de papel e mapa de calor (folhas-campo.js, mapa-calor.js). */
-       '<button type="button" class="secondary" onclick="abrirFolhasCampo(\''+_bq+'\',\''+_bs+'\')">Folhas de campo</button>'+
-       '<button type="button" class="secondary" onclick="abrirMapaCalor(\''+_bq+'\',\''+_bs+'\')">Mapa de calor</button>'+
-       (!_fin?'<button type="button" class="secondary" onclick="openStudyEditV2(\''+_bq+'\',\''+_bs+'\')">Editar planejamento</button>':'')+'</div></div>';
+       '<button type="button" class="secondary" onclick="abrirFolhasCampo(\''+_jsArg(_bq)+'\',\''+_jsArg(_bs)+'\')">Folhas de campo</button>'+
+       '<button type="button" class="secondary" onclick="abrirMapaCalor(\''+_jsArg(_bq)+'\',\''+_jsArg(_bs)+'\')">Mapa de calor</button>'+
+       (!_fin?'<button type="button" class="secondary" onclick="openStudyEditV2(\''+_jsArg(_bq)+'\',\''+_jsArg(_bs)+'\')">Editar planejamento</button>':'')+'</div></div>';
   }else{
     h+='<div id="study-stage-planejamento" class="study-stage-anchor" aria-hidden="true"></div>'+
        '<div class="sd-section study-plan-card"><div class="sd-section-title">Planejamento</div><div class="study-plan-grid">'+
@@ -203,8 +203,8 @@ function openStudyDetail(qid,sid,origem){
     study.aplicacoes.forEach(function(a,i){
       h+='<div class="evento-item">';
       h+='<div class="evento-head"><span class="evento-tipo apl">APL '+(i+1)+'</span><span class="evento-data">'+esc(isoToBR(a.data))+'</span>';
-      if(!_fin) h+='<button class="evento-del" onclick="corrigirAplicacao(\''+a.id+'\')" title="Corrigir aplicação (pede motivo)" aria-label="Corrigir aplicação APL '+(i+1)+'" style="margin-left:auto">✎</button>';
-      h+='<button class="evento-del" onclick="removeAplicacao(\''+a.id+'\')" title="Excluir aplicação" aria-label="Excluir aplicação APL '+(i+1)+'"'+(_fin?'':' style="margin-left:4px"')+'>×</button></div>';
+      if(!_fin) h+='<button class="evento-del" onclick="corrigirAplicacao(\''+_jsArg(a.id)+'\')" title="Corrigir aplicação (pede motivo)" aria-label="Corrigir aplicação APL '+(i+1)+'" style="margin-left:auto">✎</button>';
+      h+='<button class="evento-del" onclick="removeAplicacao(\''+_jsArg(a.id)+'\')" title="Excluir aplicação" aria-label="Excluir aplicação APL '+(i+1)+'"'+(_fin?'':' style="margin-left:4px"')+'>×</button></div>';
       if(a.bbch){
         h+='<div class="evento-bbch">'+esc(bbchRotulo(studyCrop,a.bbch))+'</div>';
       }
@@ -268,12 +268,12 @@ function openStudyDetail(qid,sid,origem){
       /* feriado/domingo só importa no que ainda vai ser feito */
       var _ferAv=''; try{ if(!AvaliacaoCore.avaliacao(study,a).complete && window.AgendaCore && AgendaCore.diaSemExpediente){ var _fx=AgendaCore.diaSemExpediente(String(a.data||'').slice(0,10)); if(_fx) _ferAv=' <span class="ag-feriado" style="font-size:11px">· '+esc(_fx)+'</span>'; } }catch(e){}
       h+='<div class="evento-head"><span class="evento-tipo eval">AV '+(i+1)+'</span><span class="evento-data">'+esc(isoToBR(a.data))+_mrot+_ferAv+'</span>'+_pvRot+((a.carimbo&&a.carimbo.rubrica)?'<span title="Avaliação assinada" style="margin-left:6px;font-size:12px">'+ic('pencil',12)+'</span>':'');
-      h+='<button class="evento-del" style="color:var(--marca-tinta,#9ac49a)" onclick="openStudyEditAvaliacao(\''+a.id+'\')" title="Editar avaliação" aria-label="Editar avaliação AV '+(i+1)+'">✎</button>';
-      h+='<button class="evento-del" onclick="removeAvaliacaoV2(\''+a.id+'\')" title="Excluir avaliação" aria-label="Excluir avaliação AV '+(i+1)+'">×</button></div>';
+      h+='<button class="evento-del" style="color:var(--marca-tinta,#9ac49a)" onclick="openStudyEditAvaliacao(\''+_jsArg(a.id)+'\')" title="Editar avaliação" aria-label="Editar avaliação AV '+(i+1)+'">✎</button>';
+      h+='<button class="evento-del" onclick="removeAvaliacaoV2(\''+_jsArg(a.id)+'\')" title="Excluir avaliação" aria-label="Excluir avaliação AV '+(i+1)+'">×</button></div>';
       /* Fechar a janela da assinatura deixava a avaliação "Concluída" sem que a
          lista dissesse que falta assinar. Agora diz, e assina dali mesmo. */
       var _semAss=!(a.carimbo&&a.carimbo.rubrica) && !estudoFinalizado(study);
-      var _prog=AvaliacaoCore.avaliacao(study,a);h+='<small>'+(_prog.complete?('Concluída'+(_semAss?' · <span class="av-sem-ass" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();assinarAvaliacao(\''+curV+'\',\''+study.id+'\',\''+a.id+'\')" title="Esta avaliação não foi assinada">sem assinatura — assinar</span>':'')):(_prog.started?'Parcial · '+_prog.pending+' campos pendentes':'Pendente'))+'</small></summary>';
+      var _prog=AvaliacaoCore.avaliacao(study,a);h+='<small>'+(_prog.complete?('Concluída'+(_semAss?' · <span class="av-sem-ass" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();assinarAvaliacao(\''+_jsArg(curV)+'\',\''+_jsArg(study.id)+'\',\''+_jsArg(a.id)+'\')" title="Esta avaliação não foi assinada">sem assinatura — assinar</span>':'')):(_prog.started?'Parcial · '+_prog.pending+' campos pendentes':'Pendente'))+'</small></summary>';
       /* Quais são os pendentes e por quê. Só na parcial: na avaliação vazia a
          lista seria a grade inteira. Até 40 linhas; o resto vira contagem. */
       if(_prog.started&&!_prog.complete&&typeof AvaliacaoCore.pendentes==='function'){
@@ -333,7 +333,7 @@ function openStudyDetail(qid,sid,origem){
        (_finFuso?('<small>Fuso do carimbo: '+esc(_finFuso)+'</small>'):'')+
        _seloAssinatura(study.finalizacao.assinatura,(window.AssinaturaCore&&study.finalizacao.assinatura)?AssinaturaCore.conteudoFinalizacao(study):null,study.finalizacao.rubrica,'Rubrica de quem finalizou')+
        '</div>'+
-       '<button class="btn-sm" style="margin-top:9px" onclick="reabrirEstudo(\''+qid+'\',\''+sid+'\')">Reabrir estudo</button>';
+       '<button class="btn-sm" style="margin-top:9px" onclick="reabrirEstudo(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Reabrir estudo</button>';
   }else{
     var _closeReview=_studyFinalizationReview(qid,study);
     /* CONFERÊNCIA ANTES DE FINALIZAR. Antes daqui saía a contagem — "3
@@ -351,7 +351,7 @@ function openStudyDetail(qid,sid,origem){
        (_closeReview.notes.length?'<small>'+_notasFinalizacao(qid,study,_closeReview,true).map(esc).join('<br>')+'</small>':'')+'</div>'+
        '<div style="font-size:11px;color:var(--gp-text-3,#9a8);line-height:1.55;margin:9px 0 8px">Ao finalizar, você assina com a senha e o estudo fica <b>somente para leitura</b>.</div>'+
        (_papelPode('finalizar')
-         ? '<button class="btn-sm" onclick="finalizarEstudo(\''+qid+'\',\''+sid+'\')">Finalizar estudo</button>'
+         ? '<button class="btn-sm" onclick="finalizarEstudo(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Finalizar estudo</button>'
          : '<div class="pv-sem-papel">'+esc(_papelExigeTexto('finalizar')||'Finalizar pede outro papel.')+'</div>');
   }
   h+='</div>';

@@ -41,6 +41,7 @@ const relatorio=()=>({schema:1,codigo:'E1',resultados:[],tratamentos:[],sourceRe
       await setDoc(doc(db,W+'estudos/A1'),estudo('A1',{_deletedAvaliacoes:{V1:100}}));
       await setDoc(doc(db,W+'quadras/Q1'),{id:'Q1',data:{_deletedStudies:{X:1}}});
       await setDoc(doc(db,W+'config/main'),{data:{restoreGeneration:5,allowedUsers:[]}});
+      await setDoc(doc(db,W+'config/sobra'),{data:{}});
       await setDoc(doc(db,W+'estudos_arquivo/R1'),{chave:'R1',estudoId:'F1',data:{em:'x'}});
       await setDoc(doc(db,'clientPortals/P1'),{nome:'P',active:true,auto:false,studies:['E1'],schema:1,accessVersion:'v1'});
       await setDoc(doc(db,'clientPortals/P2'),{nome:'P',active:true,auto:true,studies:['E1'],schema:1,accessVersion:'v1'});
@@ -58,6 +59,10 @@ const relatorio=()=>({schema:1,codigo:'E1',resultados:[],tratamentos:[],sourceRe
     await passo(5,()=>assertSucceeds(commit(tec,tx=>tx.update(ref(tec,'estudos/F1'),'data.cultura','Soja'))));
     /* O supervisor reabre apagando só o `em` (tem o papel). */
     await passo(6,()=>assertSucceeds(commit(sup,tx=>tx.update(ref(sup,'estudos/F1'),'data.finalizacao.em',deleteField()))));
+    /* Revisão de acesso (19/12/2026): reassinar um estudo que segue fechado é
+       finalizar. O papel de reabrir não basta. */
+    await passo(61,()=>assertFails(commit(sup,tx=>tx.update(ref(sup,'estudos/F2'),'data.finalizacao.por','sup@example.com'))));
+    await passo(62,()=>assertFails(commit(sup,tx=>tx.update(ref(sup,'estudos/F2'),'data.finalizacao.nome','Supervisor'))));
 
     /* Item 12: lápide nova no estudo ou na quadra é exclusão. */
     await passo(7,()=>assertFails(commit(tec,tx=>tx.update(ref(tec,'estudos/A1'),'data._deletedAvaliacoes.V2',200))));
@@ -70,11 +75,25 @@ const relatorio=()=>({schema:1,codigo:'E1',resultados:[],tratamentos:[],sourceRe
     await passo(13,()=>assertSucceeds(commit(sup,tx=>tx.update(ref(sup,'quadras/Q1'),'data._deletedStudies.E9',200))));
     /* Estudo novo do técnico, sem lápide, segue normal. */
     await passo(14,()=>assertSucceeds(commit(tec,tx=>tx.set(ref(tec,'estudos/N1'),estudo('N1')))));
+    /* Finalizar é assinar em nome próprio: finalizacao.por = a conta da sessão. */
+    const fin=por=>Object.assign({},FIN,{em:'2026-12-19T10:00:00.000Z',por});
+    await passo(141,()=>assertFails(commit(dir,tx=>tx.update(ref(dir,'estudos/N1'),'data.finalizacao',fin('outra@example.com')))));
+    await passo(142,()=>assertFails(commit(dir,tx=>tx.update(ref(dir,'estudos/N1'),'data.finalizacao',fin('')))));
+    await passo(143,()=>assertFails(commit(sup,tx=>tx.update(ref(sup,'estudos/N1'),'data.finalizacao',fin('sup@example.com')))));
+    await passo(144,()=>assertSucceeds(commit(dir,tx=>tx.update(ref(dir,'estudos/N1'),'data.finalizacao',fin('Dir@Example.com')))));
 
     /* Item 25: restoreGeneration só com o papel restaurar. */
     await passo(15,()=>assertFails(commit(tec,tx=>tx.update(ref(tec,'config/main'),'data.restoreGeneration',9999999999999))));
     await passo(16,()=>assertSucceeds(commit(tec,tx=>tx.update(ref(tec,'config/main'),'data.allowedUsers',[{email:'x@example.com'}]))));
     await passo(17,()=>assertSucceeds(commit(sup,tx=>tx.update(ref(sup,'config/main'),'data.restoreGeneration',6))));
+    /* Apagar a configuração levava lápides e restauração junto; o app nunca apaga. */
+    await passo(171,()=>assertFails(commit(tec,tx=>tx.delete(ref(tec,'config/main')))));
+    await passo(172,()=>assertFails(commit(tec,tx=>tx.delete(ref(tec,'config/sobra')))));
+    await passo(173,()=>assertSucceeds(commit(sup,tx=>tx.delete(ref(sup,'config/sobra')))));
+    /* O técnico continua excluindo quadra (a tela deixa, se vazia) e gravando
+       a lápide dela; a lápide de quadra com estudo o app ignora na leitura
+       (tests/test_lapide_quadra.js). */
+    await passo(174,()=>assertSucceeds(commit(tec,tx=>{tx.update(ref(tec,'config/main'),'deletedQuadras',{QV:1});tx.delete(ref(tec,'quadras/Q1'));})));
 
     /* Item 24: arquivo de finalizações só se cria. */
     await passo(18,()=>assertSucceeds(commit(tec,tx=>tx.set(ref(tec,'estudos_arquivo/R2'),{chave:'R2',estudoId:'F1',data:{em:'y'}}))));
@@ -103,6 +122,6 @@ const relatorio=()=>({schema:1,codigo:'E1',resultados:[],tratamentos:[],sourceRe
       tx.set(root,{rev,syncProtocol:3,writeId:'revisao-test-'+(++writeId),updatedAt:serverTimestamp()},{merge:true});
     })));
 
-    console.log('Revisão (lote 3): finalização por finalizacao.em, assinatura, lápides, restauração, arquivo e relatório do patrocinador e revisão do histórico OK.');
+    console.log('Revisão (lote 3 e acesso): finalização por finalizacao.em, assinatura só com finalizar, finalização em nome próprio, config/main sem apagar, lápides, restauração, arquivo e relatório do patrocinador e revisão do histórico OK.');
   }finally{await env.cleanup();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

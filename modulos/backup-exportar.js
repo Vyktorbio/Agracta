@@ -73,7 +73,8 @@ function safetySnap(){
     _deletedEquipamentos:(typeof _delEquip!=='undefined'?_delEquip:{}),
     tarefas:(typeof ensureTarefas==='function'?ensureTarefas():{}),
     tarefasts:(typeof TAREFAS_TS!=='undefined'&&TAREFAS_TS?TAREFAS_TS:{}),
-    randomizacoes:(typeof RZLIB!=='undefined'?RZLIB:[])
+    randomizacoes:(typeof RZLIB!=='undefined'?RZLIB:[]),
+    _deletedRandomizacoes:(typeof _delRZ!=='undefined'?_delRZ:{})
   }));
   (snap.notas_campo||[]).forEach(function(n){
     var foto=typeof _fotoNota==='function'?_fotoNota(n):null;
@@ -110,6 +111,10 @@ function _markStateRestored(previous,snapshot){
   if(!Object.prototype.hasOwnProperty.call(snapshot,'_deletedNotas'))(snapshot.notas_campo||[]).forEach(function(n){delete _delNotas[n.id];});
   if(!Object.prototype.hasOwnProperty.call(snapshot,'_deletedItens'))Object.keys(snapshot.itens||{}).forEach(function(id){delete _delItens[id];});
   if(typeof _delEquip!=='undefined'&&!Object.prototype.hasOwnProperty.call(snapshot,'_deletedEquipamentos'))Object.keys(snapshot.equipamentos||{}).forEach(function(id){delete _delEquip[id];});
+  /* Sorteios da biblioteca: retrato sem o mapa de lápides (anterior a ele) tira
+     a lápide dos sorteios que ele traz, senão o restaurado sumia na mescla seguinte. */
+  if(typeof _delRZ!=='undefined'&&_delRZ&&!Object.prototype.hasOwnProperty.call(snapshot,'_deletedRandomizacoes'))(Array.isArray(snapshot.randomizacoes)?snapshot.randomizacoes:[]).forEach(function(r){if(r&&r.id)delete _delRZ[r.id];});
+  try{ if(typeof saveDelRZ==='function') saveDelRZ(); }catch(e){}
   try{ if(typeof saveEquip==='function') saveEquip(); }catch(e){}
   if(typeof saveDelTombs==='function')saveDelTombs();
   try{localStorage.setItem(DELN_KEY,JSON.stringify(_delNotas));if(typeof saveItens==='function')saveItens();}catch(e){}
@@ -269,6 +274,7 @@ function safetyApply(snap){
       saveTarefas();
     }
     if(Array.isArray(snap.randomizacoes)){ RZLIB=normalizeRZLib(snap.randomizacoes); saveRZLib(); }
+    if(snap._deletedRandomizacoes && typeof snap._deletedRandomizacoes==='object'){ _delRZ=snap._deletedRandomizacoes; if(typeof saveDelRZ==='function') saveDelRZ(); }
     if(typeof ensureLocais==='function'){ ensureLocais(); if(typeof buildLocalChip==='function') buildLocalChip(); }
     _markStateRestored(previous,snap);
     _cloudReplace=true; /* geração persistente impede recuperar lápides antigas */
@@ -655,7 +661,8 @@ function exportData(){
       _deletedEquipamentos:(typeof _delEquip!=='undefined'?_delEquip:{}),
       tarefas:(typeof ensureTarefas==='function'?ensureTarefas():{}),
       tarefasts:(typeof TAREFAS_TS!=='undefined'&&TAREFAS_TS?TAREFAS_TS:{}),
-      randomizacoes:(typeof RZLIB!=='undefined'?RZLIB:[])
+      randomizacoes:(typeof RZLIB!=='undefined'?RZLIB:[]),
+      _deletedRandomizacoes:(typeof _delRZ!=='undefined'?_delRZ:{})
     };
     var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
     var url=URL.createObjectURL(blob);
@@ -762,6 +769,7 @@ function importData(ev){
         if(imported._deletedLocais && typeof imported._deletedLocais==='object'){ _delLocais=imported._deletedLocais; }
         if(typeof saveDelTombs==='function') saveDelTombs();
         if(imported._deletedNotas && typeof imported._deletedNotas==='object'){ _delNotas=imported._deletedNotas; try{ localStorage.setItem(DELN_KEY, JSON.stringify(_delNotas)); }catch(_e){} }
+        if(imported._deletedRandomizacoes && typeof imported._deletedRandomizacoes==='object'){ _delRZ=imported._deletedRandomizacoes; if(typeof saveDelRZ==='function') saveDelRZ(); }
         /* backup v6: banco de itens, doses, lotes, eventos de custódia e vínculos
            históricos. Backup anterior não tinha o campo e, por segurança, não
            apaga o catálogo atual ao ser importado. */

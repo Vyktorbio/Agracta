@@ -58,7 +58,7 @@ ok(/var semAlheio=!!FB\.descartarAlheio;FB\.descartarAlheio=null;/.test(sync)
 {
   const ls={};const L={getItem:k=>ls[k]==null?null:ls[k],setItem:(k,v)=>{ls[k]=String(v);},removeItem:k=>{delete ls[k];}};
   const g={localStorage:L,FB:{},backups:[],toasts:[],PENDENTE_DE_KEY:'agracta-pendente-de'};
-  g.window=g;g.safetyBackup=m=>g.backups.push(m);g._stxToast=t=>g.toasts.push(t);
+  g.window=g;g._unsavedChanges=true;g.safetyBackup=m=>g.backups.push(m);g._stxToast=t=>g.toasts.push(t);
   vm.createContext(g);vm.runInContext(aviso,g);
   L.setItem('agracta-pendente-de','ana@x');g.confirm=()=>false;g._avisarPendenciaDeOutro({email:'beto@x'});
   ok(g.FB.descartarAlheio==='ana@x'&&g.backups.length===1&&L.getItem('agracta-pendente-de')===null,'Cancelar: cópia guardada, nada sobe em nome do Beto');
@@ -66,6 +66,27 @@ ok(/var semAlheio=!!FB\.descartarAlheio;FB\.descartarAlheio=null;/.test(sync)
   ok(!g.FB.descartarAlheio&&g.toasts.length===1,'OK: sobe, e o aviso diz que é em nome de quem entrou');
   g.FB={};L.setItem('agracta-pendente-de','ana@x');g.confirm=()=>{throw new Error('não devia perguntar');};g._avisarPendenciaDeOutro({email:'ana@x'});
   ok(L.getItem('agracta-pendente-de')===null,'a própria pessoa voltando: sobe sem perguntar');
+  /* Marca velha de quem já enviou tudo: não pergunta à toa. */
+  g.FB={};g._unsavedChanges=false;L.setItem('agracta-pendente-de','ana@x');g.confirm=()=>{throw new Error('não devia perguntar');};g._avisarPendenciaDeOutro({email:'beto@x'});
+  ok(L.getItem('agracta-pendente-de')===null&&!g.FB.descartarAlheio,'sem pendência, a marca antiga sai sem pergunta');
+}
+/* Dono da pendência: registrado quando ela nasce (inclusive offline), não só no "Sair". */
+{
+  const ls={};const L={getItem:k=>ls[k]==null?null:ls[k],setItem:(k,v)=>{ls[k]=String(v);},removeItem:k=>{delete ls[k];}};
+  const g={localStorage:L};g.window=g;vm.createContext(g);
+  vm.runInContext(pega(fs.readFileSync('modulos/sync-mescla.js','utf8'),'setUnsavedChanges')+pega(fs.readFileSync('modulos/sync-mescla.js','utf8'),'_registrarDonoDaPendencia'),g);
+  g._authUser={email:'Ana@X',offline:true};g.setUnsavedChanges(true);
+  ok(L.getItem('agracta-pendente-de')==='ana@x','pendência nova: guarda quem estava logado (sessão offline também)');
+  g._authUser={email:'beto@x'};g.setUnsavedChanges(true);
+  ok(L.getItem('agracta-pendente-de')==='ana@x','o primeiro dono fica até a pendência acabar');
+  g.setUnsavedChanges(false);
+  ok(L.getItem('agracta-pendente-de')===null,'tudo enviado: a marca sai');
+  g._authUser=null;g.setUnsavedChanges(true);
+  ok(L.getItem('agracta-pendente-de')===null,'sem ninguém logado, não inventa dono');
+}
+{
+  const corpo=pega(sync,'trocarSessao');
+  ok(/if\(window\._unsavedChanges && anterior\.email\)/.test(corpo),'sessão que acaba sem outra entrar (horário, Firebase) também guarda o dono');
 }
 
 console.log('\n--- 4: medidas da parcela (exemplos do relatório) ---');

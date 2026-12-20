@@ -539,8 +539,10 @@
     FB.pendingWrites=0;FB.revAvisado='';FB.recusaTentada=0;
     window._agractaLeituraOk=0;
     if(!user||user.uid!==anterior.uid||user.email!==anterior.email){
-      if(user && window._unsavedChanges && anterior.email){
-        try{localStorage.setItem(PENDENTE_DE_KEY,anterior.email.toLowerCase());}catch(e){}
+      /* Também quando a sessão acaba sem outra entrar (janela de horário,
+         Firebase encerrou): a pendência continua sendo de quem saiu. */
+      if(window._unsavedChanges && anterior.email){
+        try{if(!localStorage.getItem(PENDENTE_DE_KEY))localStorage.setItem(PENDENTE_DE_KEY,anterior.email.toLowerCase());}catch(e){}
       }
       if(user && !trustedForUser(user)){
         try{localStorage.removeItem(TRUST_KEY);}catch(e){}
@@ -666,7 +668,8 @@
     try{
       var de=localStorage.getItem(PENDENTE_DE_KEY)||'',eu=String((user&&user.email)||'').toLowerCase();
       if(!de)return;
-      if(de===eu){localStorage.removeItem(PENDENTE_DE_KEY);return;}
+      /* Nada pendente (já subiu): não há o que perguntar. */
+      if(de===eu||!window._unsavedChanges){localStorage.removeItem(PENDENTE_DE_KEY);return;}
       /* As regras só aceitam histórico em nome de quem está logado, então não
          há como enviar "em nome de" quem saiu. Quem entrou decide: enviar em
          seu nome, ou deixar de fora (uma cópia de segurança guarda o que era
@@ -884,7 +887,21 @@
     Object.keys(flat.estudos).forEach(function(k){
       var r=flat.estudos[k],s=clone(r.data||{});s.id=r.id;s.aplicacoes=[];s.avaliacoes=[];
       studies[r.id]={row:r,value:s};
+      /* Estudo cujo documento de quadra sumiu (qualquer membro apaga uma
+         quadra) não some junto: sem isto o próximo aparelho com papel de
+         excluir que gravasse apagava o estudo, que só ele podia apagar. */
+      if(!st.data[r.quadraId]&&r.quadraId!=null&&r.quadraId!==''&&r.quadraId!=='__config')st.data[r.quadraId]={estudos:[]};
       if(st.data[r.quadraId])st.data[r.quadraId].estudos.push({order:r.order||0,value:s});
+    });
+    /* Lápide de quadra que ainda tem estudo na nuvem não vale. Qualquer membro
+       grava config/main (o técnico exclui quadra vazia), mas só quem pode
+       excluir apaga estudo — e quem exclui uma quadra com estudos apaga os
+       estudos no mesmo envio. Lápide com estudo vivo é de quem não podia:
+       aplicá-la fazia o aparelho do supervisor apagar os estudos na mescla.
+       A lápide que ESTE aparelho pôs continua valendo (vem do estado local). */
+    Object.keys(st._deletedQuadras).forEach(function(qid){
+      var q=st.data[qid];
+      if(qid!=='__config'&&q&&(q.estudos||[]).length)delete st._deletedQuadras[qid];
     });
     Object.keys(st.data).forEach(function(qid){
       if(qid!=='__config')st.data[qid].estudos=(st.data[qid].estudos||[]).sort(function(a,b){return a.order-b.order;}).map(function(x){return x.value;});
@@ -1405,6 +1422,27 @@
   }
   /* Onde dois retratos graváveis diferem: "colecao/doc" e, na configuração,
      os campos de primeiro nível. Só para o diagnóstico. */
+  function _resumoValor(v){
+    if(v===undefined)return 'ausente';
+    if(v===null)return 'null';
+    if(typeof v==='number'&&!isFinite(v))return String(v);
+    if(Array.isArray(v))return 'lista['+v.length+']';
+    if(typeof v==='object')return 'objeto{'+Object.keys(v).length+'}';
+    var t=JSON.stringify(v);return typeof v+' '+(t.length>24?t.slice(0,24)+'…':t);
+  }
+  function _caminhoDiferente(x,y,pref,nivel){
+    if(stable(x===undefined?null:x)===stable(y===undefined?null:y))return '';
+    var obj=function(v){return v&&typeof v==='object';};
+    if(nivel<8&&obj(x)&&obj(y)&&Array.isArray(x)===Array.isArray(y)){
+      var ks={};Object.keys(x).forEach(function(k){ks[k]=1;});Object.keys(y).forEach(function(k){ks[k]=1;});
+      var lista=Object.keys(ks).sort();
+      for(var i=0;i<lista.length;i++){
+        var r=_caminhoDiferente(x[lista[i]],y[lista[i]],pref?pref+'.'+lista[i]:lista[i],nivel+1);
+        if(r)return r;
+      }
+    }
+    return (pref||'(documento)')+': '+_resumoValor(x)+' → '+_resumoValor(y);
+  }
   function _diferencasGravaveis(a,b){
     var out=[];
     COLLECTIONS_GRAVACAO.forEach(function(c){
@@ -1416,6 +1454,12 @@
         if(c==='config'&&x[id]&&y[id]&&typeof x[id]==='object'&&typeof y[id]==='object'){
           var ks={};Object.keys(x[id]).forEach(function(k){ks[k]=1;});Object.keys(y[id]).forEach(function(k){ks[k]=1;});
           Object.keys(ks).forEach(function(k){if(stable(x[id][k]===undefined?null:x[id][k])!==stable(y[id][k]===undefined?null:y[id][k]))campos.push(k);});
+        }else{
+          /* Fora da configuração, o documento sozinho não diz o que deixou de
+             convergir. Vai o primeiro campo diferente, com o tipo e o começo de
+             cada lado, para o registro de Versão e diagnóstico. */
+          var cam=_caminhoDiferente(x[id],y[id],'',0);
+          if(cam)campos.push(cam);
         }
         out.push(c+'/'+id+(campos.length?' ('+campos.slice(0,6).join(', ')+')':''));
       });
@@ -1821,8 +1865,9 @@
 
   /* ===== Canal P2P autenticado: Firestore continua sendo a autoridade =====
      A presença curta é autorizada pelas mesmas regras de workspace. O token
-     aleatório só sai pelo DataChannel WebRTC; sem uma presença válida o par
-     não recebe dados. */
+     aleatório fica na presença (só membro ativo lê) e não viaja pelo canal:
+     o par prova que o conhece respondendo a um desafio (p2p-sync.js). Sem uma
+     presença válida o par não recebe dados. */
   var _p2pSeenSeq={};
   function _p2pPresenceRef(peerId){
     if(!FB.db||!peerId)return null;
@@ -1861,6 +1906,18 @@
         return !!(s.exists&&v.peerId===String(peerId)&&v.token===String(token)&&
           v.projectId===String(CFG.projectId||'')&&Number(v.expiresAt)>Date.now()&&v.uid&&v.email);
       }).catch(function(){return false;});
+    },
+    /* Token da presença válida do par, lido no banco, para conferir a resposta
+       ao desafio (p2p-sync.js). O token não viaja pelo canal: só a prova. */
+    peerPresenceToken:function(peerId){
+      var ref=_p2pPresenceRef(peerId);
+      if(!ref||!FB.user)return Promise.resolve('');
+      return ref.get({source:'server'}).then(function(s){
+        var v=s.exists?(s.data()||{}):{};
+        var ok=s.exists&&v.peerId===String(peerId)&&typeof v.token==='string'&&v.token.length>=32&&
+          v.projectId===String(CFG.projectId||'')&&Number(v.expiresAt)>Date.now()&&v.uid&&v.email;
+        return ok?v.token:'';
+      }).catch(function(){return '';});
     },
     getCurrentBundle:function(local,sender,seq){
       if(!FB.user)return Promise.resolve(null);
@@ -1935,6 +1992,8 @@
     });
     var cfgR=remote.data.__config||(remote.data.__config={}),cfgC=cd.__config||{};
     if(cfgC.restoreGeneration!=null)cfgR.restoreGeneration=cfgC.restoreGeneration;else delete cfgR.restoreGeneration;
+    /* Lápide de quadra é exclusão: como a de estudo, só chega pela nuvem. */
+    remote._deletedQuadras=clone((current&&current._deletedQuadras)||{});
     Object.keys(remote.data).forEach(function(qid){
       if(qid==='__config')return;
       var q=remote.data[qid];if(!q||typeof q!=='object')return;

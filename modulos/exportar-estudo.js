@@ -34,6 +34,10 @@ function buildStudyModelo(qid, s, opts){
      modelo (≤12 → +1; ≥13 → +2) pra colar exatamente nas células certas. */
   function _mr(r){ return r + (r<=12?1:2); }
   function put(r,c,v){ if(v==null||v==='')return; r=_mr(r); cells[r+'_'+c]=String(v).replace(/[\t\n\r]/g,' '); if(r>maxR)maxR=r; if(c>maxC)maxC=c; }
+  /* Número no padrão do Excel em português: vírgula decimal. Com ponto, "32.5"
+     colado vira texto e "10.5" vira data (10/mai). Só número puro muda; texto,
+     data e letra do grupo ficam como estão. */
+  function nbr(v){ if(typeof v==='number') return isFinite(v)?String(v).replace('.',','):''; var t=(v==null)?'':String(v).trim(); return /^-?\d+\.\d+$/.test(t)?t.replace('.',','):v; }
   function lbl(r,c,v){ if(soDados)return; r=_mr(r); cells[r+'_'+c]=v; if(r>maxR)maxR=r; if(c>maxC)maxC=c; }
   /* CABEÇALHO (rótulos cols 0/2/4/6 ; valores 1/3/5/7) — linhas 0–10, igual ao modelo.xls */
   lbl(0,0,'STATUS DO ESTUDO'); put(0,1,(s.aplicacoes&&s.aplicacoes.length)?'INSTALADO':'AGUARDANDO APLICAÇÃO');
@@ -60,9 +64,9 @@ function buildStudyModelo(qid, s, opts){
     var hIni=(a.inicio&&a.inicio.hora)||((a.carimbo&&a.carimbo.clima&&a.carimbo.clima.hora)||''), hFim=(a.fim&&a.fim.hora)||'';
     put(1,c,i+1); put(2,c,BR(a.data));
     put(3,c,hIni); put(4,c,hFim);
-    put(5,c, ini.temp!=null?ini.temp:''); put(6,c, fim.temp!=null?fim.temp:'');
-    put(7,c, ini.umidade!=null?ini.umidade:''); put(8,c, fim.umidade!=null?fim.umidade:'');
-    put(9,c, ini.vento!=null?ini.vento:''); put(10,c, fim.vento!=null?fim.vento:'');
+    put(5,c, ini.temp!=null?nbr(ini.temp):''); put(6,c, fim.temp!=null?nbr(fim.temp):'');
+    put(7,c, ini.umidade!=null?nbr(ini.umidade):''); put(8,c, fim.umidade!=null?nbr(fim.umidade):'');
+    put(9,c, ini.vento!=null?nbr(ini.vento):''); put(10,c, fim.vento!=null?nbr(fim.vento):'');
     put(12,c,a.bbch||''); });
   /* GRADE DE AVALIAÇÕES (blocos de 8 colunas a partir da col 11) — Trat | a b c d | média | E% */
   var avs=(s.avaliacoes||[]).slice().sort(function(a,b){return (a.data||'').localeCompare(b.data||'');}).filter(function(a){return a.variaveis&&a.variaveis.length;});
@@ -82,9 +86,9 @@ function buildStudyModelo(qid, s, opts){
     function med(tid){ var vs=[]; for(var rp=1;rp<=reps;rp++){ var raw=_avNota(a,{key:_avRowKey(tid,rp),tratId:tid,rep:rp},v,s); if(raw!=null&&raw!==''){ var n=parseFloat(String(raw).replace(',','.')); if(!isNaN(n))vs.push(n);} } return vs.length?vs.reduce(function(x,y){return x+y;},0)/vs.length:null; }
     var tMed=test?med(test):null;
     trats.forEach(function(t,ti){ var r=15+ti; put(r,c0,ti+1);
-      for(var rp=1;rp<=_nRp;rp++){ var raw=(rp<=reps)?_avNota(a,{key:_avRowKey(t.id,rp),tratId:t.id,rep:rp},v,s):null; put(r,c0+rp, raw==null?'':raw); }
-      var m=med(t.id); put(r,c0+_nRp+1, m!=null?(Math.round(m*100)/100):'');
-      if(test && t.id!==test){ var _ec=_avEficacia(s,a,v,t.id,tMed,m,_metP); if(_ec!=null) put(r,c0+_nRp+2, Math.round(_ec*10)/10); }
+      for(var rp=1;rp<=_nRp;rp++){ var raw=(rp<=reps)?_avNota(a,{key:_avRowKey(t.id,rp),tratId:t.id,rep:rp},v,s):null; put(r,c0+rp, raw==null?'':nbr(raw)); }
+      var m=med(t.id); put(r,c0+_nRp+1, m!=null?nbr(Math.round(m*100)/100):'');
+      if(test && t.id!==test){ var _ec=_avEficacia(s,a,v,t.id,tMed,m,_metP); if(_ec!=null) put(r,c0+_nRp+2, nbr(Math.round(_ec*10)/10)); }
       var letra=_avEhPrevia(s,a)?'':((be&&be.letras&&be.letras[t.id]!=null)?be.letras[t.id]:((st&&st.letras)?(st.letras[t.id]||''):''));
       if(letra) put(r,c0+_nRp+3, letra);
     });

@@ -86,20 +86,24 @@ ok(/if\(restored\)\{ try\{ safetyBackup\(/.test(pega(app,'cloudApply')),'restaur
 /* 7. Item 28: par P2P revalidado a cada 2 minutos. */
 class Em{constructor(){this.l={};}on(k,f){(this.l[k]||=[]).push(f);}emit(k,v){for(const f of this.l[k]||[])f(v);}}
 const peers=[],intervals=[],events={};let valido=true;
-class Conn extends Em{constructor(p){super();this.peer=p;this.open=false;this.closed=0;}close(){this.closed++;this.emit('close');}send(){}}
+class Conn extends Em{constructor(p){super();this.peer=p;this.open=false;this.closed=0;this.frames=[];}close(){this.closed++;this.emit('close');}send(f){this.frames.push(f);}}
 class Peer extends Em{constructor(id){super();this.id=id;this.conns=[];peers.push(this);}connect(id){const c=new Conn(id);this.conns.push(c);return c;}destroy(){}}
-const pc={console,Promise,Date,Math,crypto:require('node:crypto').webcrypto,Peer,
+const pc={console,Promise,Date,Math,crypto:require('node:crypto').webcrypto,TextEncoder,Uint8Array,Peer,
   document:{hidden:false,addEventListener(){}},
   setInterval:(fn,ms)=>{const t={fn,ms};intervals.push(t);return t;},clearInterval(){},
   setTimeout:()=>({}),clearTimeout(){},addEventListener:(k,f)=>events[k]=f,
   AgractaBundleEngine:{canStart:()=>true,registerPeer:()=>Promise.resolve(),removePeer:()=>Promise.resolve(),
-    verifyPeer:()=>Promise.resolve(valido),refreshPeer:()=>Promise.resolve(),getCurrentBundle:()=>Promise.resolve({})}};
+    peerPresenceToken:()=>Promise.resolve('tok-'+'x'.repeat(40)),verifyPeer:()=>Promise.resolve(valido),refreshPeer:()=>Promise.resolve(),getCurrentBundle:()=>Promise.resolve({})}};
 pc.window=pc;vm.createContext(pc);vm.runInContext(fs.readFileSync('p2p-sync.js','utf8'),pc);
-const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
+const flush=async()=>{for(let k=0;k<3;k++){for(let i=0;i<12;i++)await Promise.resolve();await new Promise(r=>setTimeout(r,5));}};
 (async()=>{
   events['agracta:cloud-ready']();await flush();const p=peers[0];p.emit('open',p.id);await flush();
   const conn=p.conns[0];conn.open=true;conn.emit('open');
-  conn.emit('data',{t:'MSG',d:JSON.stringify({type:'AUTH',sessionToken:'tok-'+'x'.repeat(40)})});await flush();
+  await flush();
+  const des=conn.frames.map(f=>JSON.parse(f.d)).find(m=>m.type==='CHALLENGE');
+  const prova=require('node:crypto').createHash('sha256').update(['agracta-p2p-prova-v2','tok-'+'x'.repeat(40),des.nonce,p.id,conn.peer].join('|')).digest('hex');
+  conn.emit('data',{t:'MSG',d:JSON.stringify({type:'PROOF',nonce:des.nonce,proof:prova})});await flush();
+  ok(pc.AgractaP2P.status().connectedPeers===1,'par autenticado pelo desafio');
   const pres=intervals.find(t=>t.ms===120000);
   pres.fn();await flush();
   ok(conn.closed===0,'par ainda válido continua conectado');

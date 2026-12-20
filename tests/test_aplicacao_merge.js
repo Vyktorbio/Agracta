@@ -39,7 +39,7 @@ var ctx = { JSON:JSON, Object:Object, Array:Array, String:String, console:consol
 vm.createContext(ctx);
 vm.runInContext([pegaVar('APL_REGISTROS'), pega('_aplChave'),
                  pega('_mergeCarimbo'), pega('_mescla2'),
-                 pega('_mergeMemorias'), pega('_mergeAplicacao')].join('\n'), ctx);
+                 pega('_mergeMemorias'), pega('_mergeConsumos'), pega('_mergeAplicacao')].join('\n'), ctx);
 
 var f = 0, p = 0;
 function ck(ok, n){ if (ok){ p++; console.log('  ok    ' + n); } else { f++; console.log('  FALHA ' + n); } }

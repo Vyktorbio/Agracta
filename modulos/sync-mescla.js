@@ -29,6 +29,23 @@ try{ _unsavedChanges=(localStorage.getItem('iracema-unsaved')==='true'); }catch(
 function setUnsavedChanges(val){
   _unsavedChanges=val;
   try{ localStorage.setItem('iracema-unsaved', val?'true':'false'); }catch(e){}
+  _registrarDonoDaPendencia(val);
+}
+/* DE QUEM É A PENDÊNCIA. Guardado quando ela nasce, com a pessoa logada
+   (inclusive offline), e não só no "Sair": a janela de horário que encerra,
+   a sessão que o Firebase derruba e a entrada offline também deixam
+   alteração para trás, e ela subia no próximo login em nome de quem entrasse,
+   sem a pergunta de firebase-sync.js (_avisarPendenciaDeOutro). O primeiro
+   dono fica até a pendência acabar: alteração de duas pessoas não vira só da
+   segunda. Sem pendência, não há de quem ser. */
+function _registrarDonoDaPendencia(val){
+  try{
+    var K='agracta-pendente-de';
+    if(!val){ localStorage.removeItem(K); return; }
+    var u=(typeof window!=='undefined'&&window._authUser)||null;
+    var eu=String((u&&u.email)||'').trim().toLowerCase();
+    if(eu && !localStorage.getItem(K)) localStorage.setItem(K,eu);
+  }catch(e){}
 }
 function cloudState(){
   ensureQGEO(); ensureLocais(); ensureNotas(); ensureCfgTS();
@@ -408,19 +425,48 @@ function _mergeAval(la,ca){
   /* LEITURA DUPLA: A e B costumam ler em celulares diferentes. `avaliadores`
      vinha inteiro do lado mais novo, e a leitura de um avaliador sumia quando o
      outro gravava depois. Junta avaliador a avaliador, célula a célula (o lado
-     mais novo vence só onde os dois têm valor), e refaz a média. */
+     mais novo vence só onde os dois têm valor), e refaz a média.
+     CARIMBO POR AVALIADOR. Só a união célula a célula não sabia apagar nem corrigir: valor preenchido sempre vencia o vazio, e o
+     conjunto seguia o `_ts` da avaliação, que sobe quando QUALQUER um dos dois
+     grava — a correção de A voltava ao valor antigo assim que B lançava a dele
+     noutro celular. Quem grava o mapa de um avaliador (grade, Salvar, ligar a
+     leitura dupla) carimba `avaliadores[q]._ts`; com carimbo, o mapa de notas
+     mais novo daquele avaliador vence inteiro (empate: nuvem). Dado antigo, sem
+     carimbo, segue a união de antes — e um lado carimbado só vence o outro sem
+     carimbo quando é mais novo que a avaliação inteira daquele lado (o mapa sem
+     carimbo não pode ter sido gravado depois disso). */
   if(la.avaliadores||ca.avaliadores){
-    var novo=(_lt>_ct)?la:ca, velho=(novo===ca)?la:ca, av2={};
-    [velho.avaliadores||{},novo.avaliadores||{}].forEach(function(src){
-      Object.keys(src).forEach(function(q){
-        var r=src[q]; if(!r||typeof r!=='object') return;
-        var d=av2[q]||(av2[q]={nome:'',notas:{}});
-        Object.keys(r).forEach(function(f){ if(f!=='notas'&&r[f]!=null&&r[f]!=='') d[f]=r[f]; });
-        Object.keys(r.notas||{}).forEach(function(pc){
-          var lin=r.notas[pc]||{}, dst=d.notas[pc]||(d.notas[pc]={});
-          Object.keys(lin).forEach(function(v){ if(lin[v]!==''&&lin[v]!=null) dst[v]=lin[v]; else if(!(v in dst)) dst[v]=lin[v]; });
-        });
+    var novo=(_lt>_ct)?la:ca, av2={};
+    var lAv=la.avaliadores||{}, cAv=ca.avaliadores||{};
+    var _rTs=function(r){ return (r&&typeof r==='object')?(Number(r._ts)||0):0; };
+    var _une=function(d,r,soCampos){
+      if(!r||typeof r!=='object') return;
+      Object.keys(r).forEach(function(f){ if(f!=='notas'&&f!=='_ts'&&r[f]!=null&&r[f]!=='') d[f]=r[f]; });
+      if(soCampos) return;
+      Object.keys(r.notas||{}).forEach(function(pc){
+        var lin=r.notas[pc]||{}, dst=d.notas[pc]||(d.notas[pc]={});
+        Object.keys(lin).forEach(function(v){ if(lin[v]!==''&&lin[v]!=null) dst[v]=lin[v]; else if(!(v in dst)) dst[v]=lin[v]; });
       });
+    };
+    var _qs={}; Object.keys(lAv).forEach(function(q){ _qs[q]=1; }); Object.keys(cAv).forEach(function(q){ _qs[q]=1; });
+    Object.keys(_qs).forEach(function(q){
+      var rl=lAv[q], rc=cAv[q];
+      if(rl&&typeof rl!=='object') rl=null; if(rc&&typeof rc!=='object') rc=null;
+      if(!rl&&!rc) return;
+      var tl=_rTs(rl), tc=_rTs(rc), inteiro=null;
+      if(rl&&rc){
+        if(tl&&tc) inteiro=(tl>tc)?rl:rc;
+        else if(tl&&tl>_ct) inteiro=rl;
+        else if(tc&&tc>_lt) inteiro=rc;
+      }
+      var d={nome:'',notas:{}}, rv=(novo===la)?rc:rl, rn=(novo===la)?rl:rc;
+      _une(d,rv,!!inteiro); _une(d,rn,!!inteiro);
+      if(inteiro){
+        d.notas=JSON.parse(JSON.stringify(inteiro.notas||{}));
+        if(inteiro.bruto!==undefined) d.bruto=JSON.parse(JSON.stringify(inteiro.bruto||{}));
+      }
+      if(tl||tc) d._ts=Math.max(tl,tc);
+      av2[q]=d;
     });
     m.avaliadores=av2;
     if(m.duplaLeitura&&typeof avConsolidar==='function'){ try{ avConsolidar(m); }catch(e){} }
@@ -529,7 +575,96 @@ function _mergeAplicacao(la,ca){
   });
   var mem=_mergeMemorias(novo, velho);
   if(mem.length) m.memoriasAnteriores=mem; else delete m.memoriasAnteriores;
+  /* BAIXAS EM LOTE (`consumos`) também só entram: é com elas que o app sabe que
+     já baixou (aplicacao-memoria.js, "nunca baixa duas vezes"). O lado mais novo
+     levava a lista dele inteira — a do aparelho que não tinha visto a baixa — e o
+     próximo salvar descontava o lote de novo. União pela chave, sem repetir. */
+  var cons=_mergeConsumos(novo.consumos, velho.consumos);
+  if(cons) m.consumos=cons;
   return m;
+}
+/* LOTES E EVENTOS DO ITEM SÓ ENTRAM. O catálogo se mescla por item, o mais
+   novo inteiro — e um item é tocado a cada baixa. Dois aparelhos baixando o
+   mesmo lote: o evento do que gravou antes sumia (o saldo voltava a subir e a
+   aplicação dele dizia que baixou). Nada apaga lote nem evento (itens.js:
+   cadeia de custódia é append-only), então os dois lados se unem por id: o lote
+   e os campos vêm do vencedor; os eventos que só o outro tinha entram, em ordem
+   de registro, e aí o `saldoApos` e a situação são refeitos como itemLoteEvento
+   faz. Sem evento novo, o lote fica exatamente como o vencedor mandou. */
+function _mergeItemLotes(ven,per){
+  if(!ven||typeof ven!=='object'||!per||typeof per!=='object') return ven;
+  var lv=Array.isArray(ven.lotes)?ven.lotes:null, lp=Array.isArray(per.lotes)?per.lotes:null;
+  if(!lp||!lp.length) return ven;
+  var porId={}, mudou=false, lotes=[];
+  lp.forEach(function(l){ if(l&&l.id) porId[l.id]=l; });
+  var vistos={};
+  (lv||[]).forEach(function(l){
+    if(!l||!l.id){ lotes.push(l); return; }
+    vistos[l.id]=1;
+    var o=porId[l.id], ml=o?_mergeLoteEventos(l,o):l;
+    if(ml!==l) mudou=true;
+    lotes.push(ml);
+  });
+  lp.forEach(function(l){ if(l&&l.id&&!vistos[l.id]){ vistos[l.id]=1; lotes.push(l); mudou=true; } });
+  if(!mudou) return ven;
+  var it={}; for(var k in ven) it[k]=ven[k];
+  it.lotes=lotes;
+  return it;
+}
+function _numLote(v){
+  if(v===''||v==null) return null;
+  var n=(typeof v==='number')?v:Number(String(v).replace(',','.'));
+  return isFinite(n)?n:null;
+}
+function _mergeLoteEventos(lv,lp){
+  var ev=Array.isArray(lv.eventos)?lv.eventos:[], ep=Array.isArray(lp.eventos)?lp.eventos:[];
+  var ids={}; ev.forEach(function(e){ if(e&&e.id) ids[e.id]=1; });
+  var extra=ep.filter(function(e){ return e&&e.id&&!ids[e.id]; });
+  if(!extra.length) return lv;
+  var todos=ev.concat(extra);
+  /* Ordem de registro quando todos têm carimbo; senão, a do vencedor e os de fora no fim. */
+  if(todos.every(function(e){ return e&&isFinite(Number(e.registradoEm))&&Number(e.registradoEm)>0; })){
+    todos=todos.map(function(e,i){ return {e:e,i:i}; })
+      .sort(function(a,b){ return (Number(a.e.registradoEm)-Number(b.e.registradoEm))||(a.i-b.i); })
+      .map(function(x){ return x.e; });
+  }
+  var saldo=0, out=todos.map(function(e){
+    if(!e||typeof e!=='object') return e;
+    /* a mesma conta de itemLoteSaldo/_loteImpacto (itens.js), sem depender dele carregado */
+    var n=_numLote(e.impacto);
+    if(n==null){
+      var q=_numLote(e.quantidade)||0, t=e.tipo;
+      n=(t==='recebimento'||t==='entrada'||t==='ajuste')?q:((t==='consumo'||t==='descarte'||t==='devolucao')?-q:0);
+    }
+    saldo+=n;
+    var c={}; for(var k in e) c[k]=e[k];
+    c.saldoApos=Math.max(0,Math.round(saldo*1000000)/1000000);
+    return c;
+  });
+  var l={}; for(var k2 in lv) l[k2]=lv[k2];
+  l.eventos=out;
+  if(l.situacao!=='encerrado'){
+    var sf=Math.round(saldo*1000000)/1000000;
+    l.situacao=(sf<=0)?'esgotado':'ativo';
+  }
+  return l;
+}
+function _mergeConsumos(a,b){
+  if(!Array.isArray(a)&&!Array.isArray(b)) return null;
+  var out=[], vistos={};
+  [a,b].forEach(function(lista){
+    if(!Array.isArray(lista)) return;
+    lista.forEach(function(x){
+      if(x==null) return;
+      /* chave + evento: a mesma baixa vista dos dois aparelhos é uma só; duas
+         baixas da mesma chave feitas em paralelo (cada uma com seu evento no
+         lote) ficam as duas, para bater com o que o lote descontou. */
+      var k=(x&&typeof x==='object'&&x.chave)?('c:'+x.chave+'|'+(x.eventoId||'')):('j:'+_aplChave(x));
+      if(vistos[k]) return;
+      vistos[k]=1; out.push(x);
+    });
+  });
+  return out;
 }
 /* ABERTO OU FECHADO: A TRILHA DECIDE ==========================================
    Reabrir apaga `finalizacao`. Na mescla por campo a cópia mais nova vence nos
@@ -670,9 +805,11 @@ function cloudMerge(local,cloud){
      desaparecia no primeiro merge entre dois aparelhos. */
   var _mi=_mergeMapTS(local.itens,cloud.itens,local.itensts,cloud.itensts);
   out.itens={}; out.itensts={};
+  var _liI=local.itens||{}, _clI=cloud.itens||{};
   Object.keys(_mi.map||{}).forEach(function(id){
     if(delI[id] && ((_mi.ts[id]||0)<=delI[id])) return;
-    out.itens[id]=_mi.map[id];
+    var _ven=_mi.map[id], _per=(_ven===_liI[id])?_clI[id]:_liI[id];
+    out.itens[id]=(_per&&_per!==_ven)?_mergeItemLotes(_ven,_per):_ven;
     if(_mi.ts[id]) out.itensts[id]=_mi.ts[id];
   });
   /* Fichas de equipamento: por id, e os registros de duas cópias da mesma

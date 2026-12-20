@@ -162,11 +162,17 @@ service cloud.firestore {
       let depois = estudoDepois();
       return (finalizado(antes) == finalizado(depois)
                || (finalizado(depois) ? pode('finalizar') : pode('reabrir')))
+        /* Finalizar é assinar em nome PRÓPRIO: quem fecha o estudo é a conta
+           da sessão (o app grava finalizacao.por = e-mail do login). Sem isto
+           um diretor gravava uma finalização "assinada" por outra pessoa. */
+        && (finalizado(antes) || !finalizado(depois)
+               || ehDaSessao(depois.get('finalizacao', {}).get('por', null)))
         /* Fechado antes e depois: a assinatura não muda sem papel (trocar quem
-           assinou, ou a hora, é refazer a finalização). */
+           assinou, ou a hora, é refazer a finalização). Refazer é FINALIZAR:
+           o papel de reabrir não basta (o supervisor reassinava o estudo). */
         && (!finalizado(antes) || !finalizado(depois)
                || antes.get('finalizacao', {}) == depois.get('finalizacao', {})
-               || pode('finalizar') || pode('reabrir'))
+               || pode('finalizar'))
         && (protocoloAprovado(antes) == protocoloAprovado(depois)
                || pode('aprovar'))
         && (!protocoloAprovado(antes) || !protocoloAprovado(depois)
@@ -365,6 +371,9 @@ service cloud.firestore {
           && (collection != 'estudos_arquivo' || resource == null || pode('excluir'))
           && comTrilha(collection, document, resource == null ? ['criar', 'alterar'] : ['alterar']);
         allow delete: if gravavelPelaRegraGenerica(collection) && canUseAgracta() && atomicWorkspaceCommit()
+          /* O app nunca apaga a configuração (config/main vai inteira em toda
+             gravação). Apagá-la levava junto as lápides e a restauração. */
+          && (collection != 'config' || pode('restaurar'))
           && (!(collection in ['estudos', 'aplicacoes', 'avaliacoes', 'estudos_arquivo']) || pode('excluir'))
           && comTrilha(collection, document, ['apagar']);
       }

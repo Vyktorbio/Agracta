@@ -28,6 +28,8 @@ function commit(db,write){
 const W='workspaces/agracta/';
 const estudo=(id,extra)=>({id,quadraId:'Q1',order:0,data:Object.assign({id,codigo:id,tratamentos:{_agractaArray:true,_agractaLength:0,_agractaItems:{}}},extra||{})});
 const FIN={em:'2026-10-16T10:00:00.000Z',por:'dir@example.com',nome:'Diretora',rubrica:'sha256:abc'};
+/* Quem finaliza assina em nome próprio (finalizacao.por = conta da sessão). */
+const FIN_DE=por=>Object.assign({},FIN,{por});
 const PV=v=>({status:'aprovado',versao:v,aprovadoEm:'2026-10-16T10:00:00.000Z',aprovadoPor:'dir@example.com'});
 (async()=>{
   const env=await initializeTestEnvironment({projectId:'demo-agracta-integracoes',firestore:{host:'127.0.0.1',port:8088,rules:fs.readFileSync('firestore.rules','utf8')}});
@@ -90,7 +92,7 @@ const PV=v=>({status:'aprovado',versao:v,aprovadoEm:'2026-10-16T10:00:00.000Z',a
     await assertSucceeds(commit(sup,tx=>tx.delete(ref(sup,'estudos/E3'))));
 
     /* O administrador das regras pode tudo, mesmo sem cadastro. */
-    await assertSucceeds(commit(admin,tx=>tx.set(ref(admin,'estudos/E4'),estudo('E4',{finalizacao:FIN}))));
+    await assertSucceeds(commit(admin,tx=>tx.set(ref(admin,'estudos/E4'),estudo('E4',{finalizacao:FIN_DE('machadovictorchaves@gmail.com')}))));
 
     /* A tabela: só o administrador grava, com forma fechada. */
     const minimo={corrigir:'supervisor',reabrir:'supervisor',excluir:'supervisor',restaurar:'supervisor',aprovar:'diretor',emendar:'diretor',finalizar:'supervisor'};
@@ -106,8 +108,8 @@ const PV=v=>({status:'aprovado',versao:v,aprovadoEm:'2026-10-16T10:00:00.000Z',a
     await assertSucceeds(getDoc(ref(tec,'politica/papeis')));
 
     /* A tabela gravada vale na hora: agora supervisor finaliza; técnico continua sem. */
-    await assertFails(commit(tec,tx=>tx.set(ref(tec,'estudos/E5'),estudo('E5',{finalizacao:FIN}))));
-    await assertSucceeds(commit(sup,tx=>tx.set(ref(sup,'estudos/E5'),estudo('E5',{finalizacao:FIN}))));
+    await assertFails(commit(tec,tx=>tx.set(ref(tec,'estudos/E5'),estudo('E5',{finalizacao:FIN_DE('tec@example.com')}))));
+    await assertSucceeds(commit(sup,tx=>tx.set(ref(sup,'estudos/E5'),estudo('E5',{finalizacao:FIN_DE('sup@example.com')}))));
 
     /* Papel do cadastro: só o administrador muda, e só para um papel que existe. */
     await assertFails(updateDoc(ref(tec,'members/tec@example.com'),{papel:'diretor'}));

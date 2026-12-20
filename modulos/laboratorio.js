@@ -143,17 +143,17 @@ function openBancada(qid,sid,ver){
   var h='<div class="study-parcelas-box bancada-box"><div class="study-parcelas-head"><div><span>Bancada do laboratório</span><b>'+esc(st.codigo||st.nome||st.id)+'</b><small>'+esc(quadraNome(qid))+' · '+b.potes.length+' potes · '+esc(_bancadaRotuloRotacao(b))+'</small></div><button type="button" onclick="closeStudyParcelas()" aria-label="Fechar bancada" title="Fechar">×</button></div>';
   h+='<div class="bancada-bar">';
   if(rs.length){
-    h+='<label>Ver<select onchange="openBancada(\''+q+'\',\''+s+'\',this.value===\'\'?null:+this.value)"><option value="">Atual</option>'+
+    h+='<label>Ver<select onchange="openBancada(\''+_jsArg(q)+'\',\''+_jsArg(s)+'\',this.value===\'\'?null:+this.value)"><option value="">Atual</option>'+
        rs.map(function(r,i){ return '<option value="'+i+'"'+(_bancadaVer===i?' selected':'')+'>Rotação '+(i+1)+(r.data?' · '+esc(isoToBR(r.data)||r.data):'')+'</option>'; }).join('')+'</select></label>';
   }
-  if(!fin) h+='<span class="bancada-cols"><span>Colunas</span><button type="button" aria-label="Menos colunas" onclick="bancadaMudaColunas(\''+q+'\',\''+s+'\',-1)">−</button><b>'+b.colunas+'</b><button type="button" aria-label="Mais colunas" onclick="bancadaMudaColunas(\''+q+'\',\''+s+'\',1)">+</button></span>';
+  if(!fin) h+='<span class="bancada-cols"><span>Colunas</span><button type="button" aria-label="Menos colunas" onclick="bancadaMudaColunas(\''+_jsArg(q)+'\',\''+_jsArg(s)+'\',-1)">−</button><b>'+b.colunas+'</b><button type="button" aria-label="Mais colunas" onclick="bancadaMudaColunas(\''+_jsArg(q)+'\',\''+_jsArg(s)+'\',1)">+</button></span>';
   h+='</div>';
   h+=bancadaGradeHtml(st,b,{onclick:"bancadaAbrePote('"+q+"','"+s+"','{KEY}')"});
   h+='<div class="study-parcelas-note">'+(av?'Toque num'+(_ueNome(st,q)==='placa'?'a placa':' pote')+' para lançar a nota na avaliação de <b>'+esc(isoToBR(av.data)||av.data||'')+'</b>. ':'Cadastre uma avaliação para lançar notas tocando nos '+_ueNome(st,q,true)+'. ')+
      'A nota é do pote, não do lugar: girar a bancada não mexe em nenhum dado já lançado.</div>';
   h+='<div class="study-parcelas-actions">'+
-     (!fin&&rs.length&&_bancadaVer==null?'<button type="button" class="secondary" onclick="bancadaDesfazRotacao(\''+q+'\',\''+s+'\')">Desfazer última</button>':'')+
-     (!fin?'<button type="button" onclick="bancadaNovaRotacao(\''+q+'\',\''+s+'\')">Nova rotação</button>':'')+
+     (!fin&&rs.length&&_bancadaVer==null?'<button type="button" class="secondary" onclick="bancadaDesfazRotacao(\''+_jsArg(q)+'\',\''+_jsArg(s)+'\')">Desfazer última</button>':'')+
+     (!fin?'<button type="button" onclick="bancadaNovaRotacao(\''+_jsArg(q)+'\',\''+_jsArg(s)+'\')">Nova rotação</button>':'')+
      '<button type="button" class="secondary" onclick="closeStudyParcelas()">Fechar</button></div></div>';
   ov.innerHTML=h; ov.style.display='flex';
 }
@@ -370,8 +370,8 @@ function condicaoInicialHtml(qid,sid,study){
   if(!vars.length){
     h+='<div class="e-hint" style="margin:2px 0 8px">Medidas antes do tratamento, para conferir se os tratamentos começaram iguais.</div>';
     if(!fin){
-      if(arena) h+='<button class="btn-sm" onclick="condicaoInicialDefinir(\''+qid+'\',\''+sid+'\',1)">Usar: '+esc(CONDICAO_INICIAL_ARENA.join(', '))+'</button> ';
-      h+='<button class="btn-sm" onclick="condicaoInicialDefinir(\''+qid+'\',\''+sid+'\',0)">Escolher variáveis</button>';
+      if(arena) h+='<button class="btn-sm" onclick="condicaoInicialDefinir(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',1)">Usar: '+esc(CONDICAO_INICIAL_ARENA.join(', '))+'</button> ';
+      h+='<button class="btn-sm" onclick="condicaoInicialDefinir(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',0)">Escolher variáveis</button>';
     }
     return h+'</div>';
   }
@@ -398,11 +398,11 @@ function condicaoInicialHtml(qid,sid,study){
     h+='<tr><td>'+(r.parcela?('<b>'+esc(String(r.parcela))+'</b> · '):'')+esc(r.label||r.key)+'</td>'+vars.map(function(v){
       var x=(val[r.key]||{})[v];
       return '<td><input class="calc-inp" style="min-width:64px" '+(fin?'disabled ':'')+'value="'+esc(x==null?'':String(x))+'" '+
-        'onchange="condicaoInicialSet(\''+qid+'\',\''+sid+'\',\''+esc(r.key)+'\','+esc(JSON.stringify(v)).replace(/"/g,'&quot;')+',this.value)"></td>';
+        'onchange="condicaoInicialSet(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(r.key)+'\','+esc(JSON.stringify(v)).replace(/"/g,'&quot;')+',this.value)"></td>';
     }).join('')+'</tr>';
   });
   h+='</tbody></table></div>';
-  if(!fin) h+='<button class="btn-sm" style="margin-top:6px" onclick="condicaoInicialDefinir(\''+qid+'\',\''+sid+'\',0)">Mudar variáveis</button>';
+  if(!fin) h+='<button class="btn-sm" style="margin-top:6px" onclick="condicaoInicialDefinir(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',0)">Mudar variáveis</button>';
   h+='</details></div>';
   return h;
 }

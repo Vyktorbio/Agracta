@@ -55,8 +55,8 @@ function gqSecaoHtml(qid,sid,study){
     h+='</div>';
   }
   h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">'+
-     '<button class="btn-sm" onclick="gqPlanejar(\''+qid+'\',\''+sid+'\')">Planejar inspeção</button>'+
-     '<button class="btn-sm" onclick="gqDeclaracao(\''+qid+'\',\''+sid+'\')">Declaração da GQ</button></div>';
+     '<button class="btn-sm" onclick="gqPlanejar(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Planejar inspeção</button>'+
+     '<button class="btn-sm" onclick="gqDeclaracao(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Declaração da GQ</button></div>';
   var d=gq.declaracao;
   if(d&&d.assinatura&&window.AssinaturaCore){
     h+='<div class="pv-ajuda">Declaração assinada por '+esc(_gqQuem(d.assinatura))+' em '+esc(_agFormatDateTime(d.assinatura.em))+'.</div>'+
@@ -65,7 +65,7 @@ function gqSecaoHtml(qid,sid,study){
   return h+'</div>';
 }
 function _gqInspecaoHtml(qid,sid,study,i,hoje){
-  var G=GqCore, e=G.estado(i,hoje), arg='\''+qid+'\',\''+sid+'\',\''+i.id+'\'';
+  var G=GqCore, e=G.estado(i,hoje), arg='\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(i.id)+'\'';
   var cor={planejada:'',atrasada:'color:var(--ag-warn,#b07d18)',realizada:'color:var(--ag-warn,#b07d18)',relatada:'color:var(--marca-tinta,#1d5a34)',cancelada:'opacity:.6'}[e]||'';
   var h='<div class="pv-item" data-gq-inspecao="'+esc(i.id)+'"'+(e==='cancelada'?' style="opacity:.65"':'')+'>'+
     '<div><b>'+esc(G.TIPOS[i.tipo]||i.tipo)+' · '+esc(G.rotuloFase(i))+'</b>'+
@@ -84,7 +84,7 @@ function _gqInspecaoHtml(qid,sid,study,i,hoje){
   var acs=(i.achados||[]);
   if(acs.length){
     h+='<ul style="margin:6px 0 0;padding-left:18px">'+acs.map(function(a){
-      var aa='\''+qid+'\',\''+sid+'\',\''+i.id+'\',\''+a.id+'\'';
+      var aa='\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(i.id)+'\',\''+_jsArg(a.id)+'\'';
       var s='<li data-gq-achado="'+esc(a.id)+'" style="margin-bottom:5px"><b>Achado '+esc(String(a.n))+'</b> · '+esc(G.GRAVIDADES[a.gravidade]||a.gravidade)+': '+esc(a.descricao)+
         (a.requisito?'<br><small>Requisito: '+esc(a.requisito)+'</small>':'');
       if(a.resposta) s+='<br><small>Resposta do DE: '+esc(a.resposta.texto)+(a.resposta.acao?(' · Ação: '+esc(a.resposta.acao)):'')+(_gqQuem(a.resposta.por)?' · '+esc(_gqQuem(a.resposta.por)):'')+'</small>';
@@ -203,8 +203,8 @@ function gqDeclaracao(qid,sid){
   h+='<div class="calc-sub" data-gq-texto="1" style="white-space:pre-line;line-height:1.45;margin-top:10px;border:1px solid var(--border,#26322b);border-radius:10px;padding:10px">'+esc(G.textoDeclaracao(s,gq))+'</div>';
   if(gq.declaracao&&gq.declaracao.assinatura) h+=_seloAssinatura(gq.declaracao.assinatura,G.conteudoDeclaracao(s,gq));
   h+='<div class="calc-actions" style="flex-wrap:wrap">'+
-     '<button class="calc-close" onclick="gqBaixarDeclaracao(\''+qid+'\',\''+sid+'\')">Baixar para imprimir</button>'+
-     (c.pronta?'<button class="calc-copy" onclick="gqAssinarDeclaracao(\''+qid+'\',\''+sid+'\')">Assinar como GQ</button>':'')+
+     '<button class="calc-close" onclick="gqBaixarDeclaracao(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Baixar para imprimir</button>'+
+     (c.pronta?'<button class="calc-copy" onclick="gqAssinarDeclaracao(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Assinar como GQ</button>':'')+
      '<button class="calc-close" onclick="'+fechar+'">Fechar</button></div></div>';
   ov.innerHTML=h; ov.style.display='flex';
 }

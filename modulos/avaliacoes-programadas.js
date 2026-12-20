@@ -81,10 +81,31 @@ function _gerarAvalMomentos(s){
 function gerarAvaliacoesAuto(s){
   if(!s) return 0;
   if(!Array.isArray(s.avaliacoes)) s.avaliacoes=[];
+  var _tirados=[];
   s.avaliacoes=s.avaliacoes.filter(function(a){
     var vazio=(!a.variaveis||!a.variaveis.length)&&!a.obs&&!a.tipo&&!a.bbch;
-    return !(a.auto && vazio);
+    if(a.auto && vazio){ if(a.id) _tirados.push(a); return false; }
+    return true;
   });
+  var add=_gerarAvaliacoesAutoGrade(s);
+  /* LÁPIDE das previstas vazias que saíram da agenda. Sem ela, a cópia da nuvem
+     (que ainda tem as previstas da agenda antiga) as trazia de volta no merge por
+     id. As regeradas com o mesmo id já tiveram a lápide limpa no gerador.
+     O carimbo é o _ts da própria prevista, não a hora atual: a lápide derruba só
+     a cópia que este aparelho viu vazia. Se outro aparelho preencheu a mesma
+     prevista sem sinal, a edição dele (_ts maior) sobrevive — o dado não some. */
+  if(_tirados.length){
+    var _ficou={}; s.avaliacoes.forEach(function(a){ if(a&&a.id) _ficou[a.id]=1; });
+    _tirados.forEach(function(a){
+      if(_ficou[a.id]) return;
+      if(!s._deletedAvaliacoes||typeof s._deletedAvaliacoes!=='object') s._deletedAvaliacoes={};
+      var t=Math.max(Number(a._ts)||0,1);
+      if(!((Number(s._deletedAvaliacoes[a.id])||0)>=t)) s._deletedAvaliacoes[a.id]=t;
+    });
+  }
+  return add;
+}
+function _gerarAvaliacoesAutoGrade(s){
   /* Bancada programa por LISTA DE MOMENTOS — em horas (2, 12, 24, 36, 72) ou em
      dias (1, 3, 7), que também não são regulares ali. A grade "a cada X" é do
      campo. Sem lista escrita, cai na grade, para não travar quem já usava. */

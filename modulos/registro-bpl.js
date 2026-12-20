@@ -250,7 +250,7 @@ function protocoloVivoHtml(qid,sid,study){
   if(!inf.aprovado){
     h+='<div class="pv-card pv-rascunho"><b>Não aprovado</b><span>Depois de aprovado, mudanças no protocolo viram emenda com motivo.</span></div>';
     if(!fin) h+=_papelPode('aprovar')
-      ? '<button class="btn-sm" onclick="aprovarProtocolo(\''+qid+'\',\''+sid+'\')">Aprovar protocolo</button>'
+      ? '<button class="btn-sm" onclick="aprovarProtocolo(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Aprovar protocolo</button>'
       : '<div class="pv-sem-papel">'+esc(_papelExigeTexto('aprovar')||'Aprovar pede outro papel.')+'</div>';
   }else{
     var quem=_identidadeBPL(inf.nome,inf.por).nome;
@@ -280,7 +280,7 @@ function protocoloVivoHtml(qid,sid,study){
         (d.acao?('<div class="pv-motivo">Ação: '+esc(d.acao)+'</div>'):'')+'</div>';
     }).join('')+'</div>';
   }
-  if(!fin) h+='<button class="btn-sm pv-btn-desvio" onclick="registrarDesvio(\''+qid+'\',\''+sid+'\')">Registrar desvio</button>'+
+  if(!fin) h+='<button class="btn-sm pv-btn-desvio" onclick="registrarDesvio(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Registrar desvio</button>'+
     '<div class="pv-ajuda">O que fugiu do protocolo na execução: '+(_ueNome(study,qid)==='parcela'?'aplicação fora do dia, chuva, parcela perdida.':'aplicação fora do dia, sala fora da temperatura, '+_ueNome(study,qid)+' perdid'+(_ueNome(study,qid)==='placa'?'a':'o')+'.')+'</div>';
   return h+'</div>';
 }
@@ -568,6 +568,7 @@ function saveAvaliacao(){
   if(typeof avDupla==='function' && avDupla(av) && _quem){
     avAvaliadores(av)[_quem].notas=_avGrid.notas;
     avAvaliadores(av)[_quem].bruto=_avGrid.bruto||{};
+    avAvaliadores(av)[_quem]._ts=_agoraTS(); /* carimbo do avaliador (sync-mescla.js, _mergeAval) */
     avConsolidar(av);
   }else{
     av.notas=_avGrid.notas;

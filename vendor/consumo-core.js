@@ -136,6 +136,24 @@
         return;
       }
 
+      /* Bancada com MISTURA (2+ componentes): o total pipetado/pesado fica em
+         cada componente, não no tratamento — a leitura só do tratamento não
+         achava nada, e nenhum lote da mistura era baixado, sem aviso. Com um
+         componente só segue o caminho de sempre (o tratamento carrega o valor),
+         para a chave das baixas já gravadas não mudar. */
+      if(Array.isArray(t.componentes) && t.componentes.length>1){
+        t.componentes.forEach(function(c,i){
+          if(!c || c.impossivel) return;
+          var qc=null, uc=null;
+          if(num(c.produtoMl)!=null && num(c.produtoMl)>0){ qc=num(c.produtoMl); uc='mL'; }
+          else if(num(c.massaMg)!=null && num(c.massaMg)>0){ qc=num(c.massaMg); uc='mg'; }
+          if(qc==null) return;
+          out.push({tratamentoId:(t.id||null), indice:i, nome:(c.nome||''),
+                    componenteId:(c.id||null), itemId:(c.itemId||null), loteRef:(c.loteRef||null),
+                    quantidade:arred(qc), unidade:uc, contexto:'laboratorio'});
+        });
+        return;
+      }
       /* Bancada: pipetar e pesar são coisas diferentes e só uma delas acontece. */
       var q=null, u=null;
       if(num(t.produtoMl)!=null && num(t.produtoMl)>0){ q=num(t.produtoMl); u='mL'; }

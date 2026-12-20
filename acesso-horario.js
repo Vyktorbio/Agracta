@@ -256,8 +256,16 @@
       encerrar('Janela permitida: '+descrever(j));
       return;
     }
-    if(rest <= AVISO_MIN){ mostrarAviso(rest); }
-    else { esconderAviso(); }
+    if(rest <= AVISO_MIN){
+      mostrarAviso(rest);
+      /* Já no aviso, sobe o que está pendente: no fim da janela a sessão cai
+         e o que sobrar fica para o próximo login. Uma vez por aviso. */
+      if(!estado.salvouNoAviso){
+        estado.salvouNoAviso = true;
+        try{ if(typeof cloudSave==='function') Promise.resolve(cloudSave()).catch(function(){}); }catch(e){}
+      }
+    }
+    else { estado.salvouNoAviso = false; esconderAviso(); }
   }
 
   function iniciarVigilancia(){

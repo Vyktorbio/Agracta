@@ -413,6 +413,7 @@ let BLOCOS = FATOR_BLOCO.map((_,i)=> i+1);
    abrindo sozinha, para desenhar o layout sem depender do app. */
 let SEM_TESTEMUNHA = false;
 let VISTA_INICIAL = null;
+const _COR_OK = c => /^#[0-9a-f]{3,8}$/i.test(String(c||""));
 (function(){
   let h = null;
   try{ h = JSON.parse(localStorage.getItem("agracta-prancha-handoff")||"null"); }catch(e){}
@@ -422,6 +423,8 @@ let VISTA_INICIAL = null;
   TRAT   = h.tratamentos.map((t,i)=> Object.assign(
              { cor: PALETA_TRAT[i % PALETA_TRAT.length], ia:"—", dose:0, gia:0 },
              t, { pt: t.pt||t.nome||t.id, en: t.en||t.nome||t.id }));
+  /* A cor entra crua em atributos do SVG (fill, stroke); só passa se for hex. */
+  TRAT.forEach((t,i)=>{ if(!_COR_OK(t.cor)) t.cor = PALETA_TRAT[i % PALETA_TRAT.length]; });
   DAA    = h.daa;
   MOM    = Array.isArray(h.momentos) && h.momentos.length===h.daa.length ? h.momentos : null;
   BLOCOS = h.blocos && h.blocos.length ? h.blocos : (h.sev[0]||[]).map((_,i)=> i+1);
@@ -1153,7 +1156,8 @@ function subtituloTexto(){
             : `Mean of ${NB} replicates  ·  ${TRAT.length} treatments`;
 }
 const nome = tr => tr[estado.idioma];
-const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+                          .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 
 /* =====================================================================
    4. DESENHO
@@ -1441,8 +1445,7 @@ function secSeveridade(x, y, w, h){
     /* marca da aplicação sobre o eixo do tempo */
     s += `<path d="M ${gx} ${gy+gh+30} l 0 -8 l -4 0 l 4 -6 l 4 6 l -4 0" fill="${TINTA}"/>`;
     s += txt(gx+10, gy+gh+30, d.aplic, {t:11, c:GRAF});
-    s += txt(x+14, gy+gh/2, d.eixoSev, {t:12, a:"middle", c:GRAF,
-             raw:true, f:FC}).replace("<text", `<text transform="rotate(-90 ${x+14} ${gy+gh/2})"`);
+    s += txt(x+14, gy+gh/2, d.eixoSev, {t:12, a:"middle", c:GRAF, f:FC}).replace("<text", `<text transform="rotate(-90 ${x+14} ${gy+gh/2})"`);
     s += txt(gx+gw/2, gy+gh+46, rotEixoTempo(), {t:12, a:"middle", c:GRAF});
     let base = y + h - 16;
     if(muitos){
@@ -2905,7 +2908,7 @@ function prancha(){
   });
 
   return {svg:`<svg id="prancha" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img"
-    aria-label="${esc(d.tituloEfic)} — ${ESTUDO.codigo}"><rect width="${W}" height="${H}" fill="#ffffff"/>${s}</svg>`, W, H};
+    aria-label="${esc(d.tituloEfic)} — ${esc(ESTUDO.codigo)}"><rect width="${W}" height="${H}" fill="#ffffff"/>${s}</svg>`, W, H};
 }
 
 /* =====================================================================
@@ -3572,7 +3575,7 @@ function _montaPainelDados(){
       const ult = (i === DAA.length-1);
       const marc = (avalIdx() === i);
       return `<label class="opt${marc?" ativo":""}"><input type="radio" name="selaval" value="${i}"${marc?" checked":""}>`
-           + `<span class="marcador"></span>${rotMom(i)}${ult?" (última)":""}</label>`;
+           + `<span class="marcador"></span>${esc(rotMom(i))}${ult?" (última)":""}</label>`;
     }).join("");
   } else {
     gA.previousElementSibling.style.display = "none";   /* o <h2> "Quais dados" */
@@ -3589,14 +3592,14 @@ function _montaPainelDados(){
     const on = fixo || !estado.sel.ocultos[tr.id];
     const nm = (estado.idioma==="pt" ? tr.pt : tr.en) || tr.id;
     const setas = manual
-      ? `<span class="mover"><button type="button" class="mini" data-sobe="${tr.id}"${pos===0?" disabled":""}>↑</button>`
-        + `<button type="button" class="mini" data-desce="${tr.id}"${pos===ordem.length-1?" disabled":""}>↓</button></span>`
+      ? `<span class="mover"><button type="button" class="mini" data-sobe="${esc(tr.id)}"${pos===0?" disabled":""}>↑</button>`
+        + `<button type="button" class="mini" data-desce="${esc(tr.id)}"${pos===ordem.length-1?" disabled":""}>↓</button></span>`
       : "";
-    return `<label class="opt${on?" ativo":""}"${fixo?' title="${MEDIDA ? "A testemunha é a referência da diferença" : "A testemunha é a referência de Abbott"} — não sai da figura."':""}>`
-         + `<input type="checkbox" data-trat="${tr.id}"${on?" checked":""}${fixo?" disabled":""}>`
+    return `<label class="opt${on?" ativo":""}"${fixo?` title="${MEDIDA ? "A testemunha é a referência da diferença" : "A testemunha é a referência de Abbott"} — não sai da figura."`:""}>`
+         + `<input type="checkbox" data-trat="${esc(tr.id)}"${on?" checked":""}${fixo?" disabled":""}>`
          + `<span class="marcador"></span>`
-         + `<input type="color" class="cor-trat" data-cor="${tr.id}" value="${tr.cor}" title="Cor de ${tr.id} nesta e nas próximas figuras">`
-         + `<span class="rot-trat">${tr.id} · ${nm}${fixo?" (test.)":""}</span>${setas}</label>`;
+         + `<input type="color" class="cor-trat" data-cor="${esc(tr.id)}" value="${esc(tr.cor)}" title="Cor de ${esc(tr.id)} nesta e nas próximas figuras">`
+         + `<span class="rot-trat">${esc(tr.id)} · ${esc(nm)}${fixo?" (test.)":""}</span>${setas}</label>`;
   }).join("");
 }
 document.getElementById("g-sel-aval").addEventListener("change", ev=>{
@@ -3763,7 +3766,7 @@ function _corGrava(idTrat, cor){
    com as cores de fábrica e só corrige no segundo render, piscando. */
 (function(){
   const g = _campoLido()[ESTUDO.codigo || "_"] || {};
-  if(g.cores) _TRAT0.forEach(tr=>{ if(g.cores[tr.id]) tr.cor = g.cores[tr.id]; });
+  if(g.cores) _TRAT0.forEach(tr=>{ if(_COR_OK(g.cores[tr.id])) tr.cor = g.cores[tr.id]; });
   if(g.ordem) estado.sel.ordem = g.ordem;
   if(g.ordemManual) estado.sel.manual = String(g.ordemManual).split(",").filter(Boolean);
   document.querySelectorAll('#g-sel-ordem input').forEach(i=>{

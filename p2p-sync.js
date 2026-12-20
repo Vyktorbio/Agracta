@@ -66,15 +66,67 @@
       sendRawOverConn(conn,{type:'HELLO',sender:p2p.deviceId,rev:Number((b&&b.rev)||0),writeId:String((b&&b.writeId)||'')});
     }).catch(function(){});
   }
-  function authenticate(conn,sessionToken){
-    var e=engine(),id=conn&&conn.peer;
+  /* DESAFIO E RESPOSTA. O token da presença nunca viaja pelo canal: quem
+     verifica manda um número aleatório e o outro lado responde
+     SHA-256(token|número|quem verifica|quem responde). Quem verifica lê o
+     token do par no banco (só membro ativo lê) e confere. Antes cada lado
+     mandava o PRÓPRIO token ao abrir a conexão, antes de saber quem estava do
+     outro lado: quem ocupasse uma vaga pública do PeerJS colhia tokens e,
+     com eles, se passava pelo aparelho dono da vaga depois que ele saísse.
+     Versão antiga (que manda AUTH) não pareia mais; a nuvem segue sincronizando. */
+  function hexDe(buf){
+    return Array.prototype.map.call(new Uint8Array(buf),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');
+  }
+  function sha256Hex(texto){
+    try{
+      var subtle=window.crypto&&window.crypto.subtle,TE=window.TextEncoder||(typeof TextEncoder==='function'?TextEncoder:null);
+      if(!subtle||!TE)return Promise.reject(new Error('sem SHA-256'));
+      return Promise.resolve(subtle.digest('SHA-256',new TE().encode(texto))).then(hexDe);
+    }catch(e){return Promise.reject(e);}
+  }
+  function provaDe(token,nonce,verificador,provador){
+    return sha256Hex(['agracta-p2p-prova-v2',token,nonce,verificador,provador].join('|'));
+  }
+  function nonceValido(n){return typeof n==='string'&&/^[0-9a-z_]{16,128}$/.test(n);}
+  function recusar(conn){var id=conn&&conn.peer;if(id){delete p2p.authenticating[id];}try{conn.close();}catch(_){}}
+  function sendChallenge(conn){
+    if(!p2p.ready||!conn||!conn.open||conn.__agractaDesafio||conn.__agractaDesafioUsado)return;
+    conn.__agractaDesafio=tokenAleatorio();
+    sendRawOverConn(conn,{type:'CHALLENGE',sender:p2p.deviceId,nonce:conn.__agractaDesafio},true);
+  }
+  function answerChallenge(conn,nonce){
+    if(!nonceValido(nonce))return;
+    /* Ainda sem presença registrada: responde assim que ela existir. */
+    if(!p2p.ready||!p2p.sessionToken||!p2p.peerId){conn.__agractaDesafioPendente=nonce;return;}
+    conn.__agractaRespostas=(conn.__agractaRespostas||0)+1;
+    if(conn.__agractaRespostas>4){recusar(conn);return;}
+    var token=p2p.sessionToken,eu=p2p.peerId,geracao=p2p.generation;
+    provaDe(token,nonce,conn.peer,eu).then(function(prova){
+      if(geracao!==p2p.generation||p2p.sessionToken!==token||!conn.open)return;
+      sendRawOverConn(conn,{type:'PROOF',sender:p2p.deviceId,nonce:nonce,proof:prova},true);
+    }).catch(function(){});
+  }
+  function answerPendingChallenge(conn){
+    var n=conn&&conn.__agractaDesafioPendente;
+    if(!n)return;
+    conn.__agractaDesafioPendente=null;answerChallenge(conn,n);
+  }
+  function verifyProof(conn,msg){
+    var e=engine(),id=conn&&conn.peer,nonce=conn&&conn.__agractaDesafio;
     if(!e||!id||p2p.authenticating[id]||p2p.authenticated[id])return;
+    /* Uma resposta por desafio: errou, a conexão cai. */
+    if(!nonce||msg.nonce!==nonce||typeof msg.proof!=='string'||!/^[0-9a-f]{64}$/.test(msg.proof)||typeof e.peerPresenceToken!=='function'){recusar(conn);return;}
+    conn.__agractaDesafio=null;conn.__agractaDesafioUsado=true;
     p2p.authenticating[id]=true;
-    e.verifyPeer(id,sessionToken).then(function(ok){
+    var eu=p2p.peerId,geracao=p2p.generation;
+    Promise.resolve(e.peerPresenceToken(id)).then(function(token){
+      if(typeof token!=='string'||token.length<32)return false;
+      return provaDe(token,nonce,eu,id).then(function(esperada){return esperada===msg.proof?token:false;});
+    }).then(function(token){
       delete p2p.authenticating[id];
-      if(!ok||!conn.open){try{conn.close();}catch(_){}return;}
-      p2p.authenticated[id]=true;p2p.peerTokens[id]=sessionToken;sendHello(conn);
-    }).catch(function(){delete p2p.authenticating[id];try{conn.close();}catch(_){}});
+      if(!token||!conn.open||geracao!==p2p.generation||p2p.connections[id]!==conn){try{conn.close();}catch(_){}return;}
+      p2p.authenticated[id]=true;p2p.peerTokens[id]=token;sendHello(conn);
+    }).catch(function(){recusar(conn);});
   }
   /* A conexão aberta não vale para sempre: membro desativado ou fora do horário
      deixa de renovar a presença (as regras recusam), e aqui ele cai em até
@@ -94,7 +146,8 @@
   }
   function handleDecodedMessage(conn,msg){
     if(!msg||!msg.type)return;
-    if(msg.type==='AUTH'&&typeof msg.sessionToken==='string'){authenticate(conn,msg.sessionToken);return;}
+    if(msg.type==='CHALLENGE'){answerChallenge(conn,msg.nonce);return;}
+    if(msg.type==='PROOF'){verifyProof(conn,msg);return;}
     if(!p2p.authenticated[conn.peer])return;
     if(msg.msgUid){
       if(typeof msg.msgUid!=='string'||msg.msgUid.length>180)return;
@@ -139,8 +192,8 @@
     if(buf.count===buf.total){var full=buf.parts.join('');delete p2p.incomingBuffers[bufferId];if(full.length>MAX_P2P_CHARS)return;try{handleDecodedMessage(conn,JSON.parse(full));}catch(e){}}
   }
   function sendAuth(conn){
-    if(!p2p.ready||!conn||!conn.open||conn.__agractaAuthSent)return;
-    conn.__agractaAuthSent=true;sendRawOverConn(conn,{type:'AUTH',sender:p2p.deviceId,sessionToken:p2p.sessionToken},true);
+    if(!p2p.ready||!conn||!conn.open)return;
+    sendChallenge(conn);answerPendingChallenge(conn);
   }
   function registerConnection(conn){
     if(!conn||!conn.peer||conn.peer===p2p.peerId)return;
