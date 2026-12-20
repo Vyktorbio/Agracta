@@ -109,12 +109,22 @@ function avConsolidar(av){
      sincronização (sync-mescla.js) chama avConsolidar a cada volta; com
      Date.now() sempre novo o documento nunca convergia e o freio da
      regravação parava a sincronização ("Não converge: notasOrigem.em"). */
+  /* A comparação não pode depender da ORDEM das chaves: a mescla une os dois
+     lados na ordem de quem é mais novo, e o Firestore devolve os mapas em outra
+     ordem. Com JSON.stringify puro, a mesma consolidação parecia nova a cada
+     volta e o carimbo trocava sem parar (rodada de 20/12, na 5.7.5). */
   var ant=av.notasOrigem, igual=false;
   try{ igual=!!ant && ant.tipo==='media-dois-avaliadores' && ant.comDuas===dois && ant.comUma===so &&
-    JSON.stringify(av.notas||{})===JSON.stringify(out); }catch(e){ igual=false; }
+    _avCanon(av.notas||{})===_avCanon(out); }catch(e){ igual=false; }
   av.notas=out;
   av.notasOrigem={tipo:'media-dois-avaliadores', comDuas:dois, comUma:so, em:(igual&&ant.em)?ant.em:Date.now()};
   return av.notasOrigem;
+}
+/* JSON com as chaves em ordem: dois objetos iguais dão o mesmo texto. */
+function _avCanon(x){
+  if(x===null||typeof x!=='object') return JSON.stringify(x===undefined?null:x);
+  if(Array.isArray(x)) return '['+x.map(_avCanon).join(',')+']';
+  return '{'+Object.keys(x).sort().map(function(k){ return JSON.stringify(k)+':'+_avCanon(x[k]); }).join(',')+'}';
 }
 function _avNum(v){
   if(v===''||v==null) return null;
