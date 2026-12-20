@@ -599,7 +599,9 @@ function avValidateCell(inp){
    delineamento/randomização; por isso ele serve para orientar o lançamento e
    não se apresenta como coordenada GPS da parcela. */
 var _avCroquiOpen=true, _avCroquiKey=null;
-function _avCroquiEscJs(v){ return String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+/* Mesmo que _jsArg (agracta-util.js): \\ e ' sozinhos não bastavam — aspa
+   dupla fechava o atributo e &#39; voltava a ser aspa antes do JS. */
+function _avCroquiEscJs(v){ return String(v==null?'':v).replace(/[\\'"&<>\r\n\u2028\u2029]/g,function(c){ return '\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4); }); }
 /* PARCELA PERDIDA — data de referência: a data na tela (vData) da avaliação
    aberta. Uma parcela perdida em 27/11 continua valendo nas leituras de antes. */
 function _avRefPerda(){
@@ -1176,7 +1178,7 @@ function _avPersistNow(){
     if(typeof _avSyncInputs==='function') _avSyncInputs();
     av.variaveis=(_avGrid.variaveis||[]).slice(); av.tipos=_avGrid.tipos; av.notasMeta=_avGrid.meta||{};
     var _q2=(typeof avQuemAtivo==='function')?avQuemAtivo():null;
-    if(typeof avDupla==='function' && avDupla(av) && _q2){ avAvaliadores(av)[_q2].notas=_avGrid.notas; avAvaliadores(av)[_q2].bruto=_avGrid.bruto||{}; avConsolidar(av); }
+    if(typeof avDupla==='function' && avDupla(av) && _q2){ avAvaliadores(av)[_q2].notas=_avGrid.notas; avAvaliadores(av)[_q2].bruto=_avGrid.bruto||{}; avAvaliadores(av)[_q2]._ts=_agoraTS(); /* carimbo do avaliador: no merge o mapa dele mais novo vence inteiro (apagar/corrigir propaga) */ avConsolidar(av); }
     else av.notas=_avGrid.notas;
     av.varcfg=_avGrid.varcfg||{}; av.bruto=_avGrid.bruto||{}; /* config e dado bruto das sub-amostras/razão */
     if(typeof avTriagemImediata==='function')avTriagemImediata();

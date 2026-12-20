@@ -179,7 +179,10 @@ function pendIr(qid,sid,tela,id,parcela){
   if(typeof curV==='undefined'||curV!==qid||curSid!==sid){ try{ openStudyDetail(qid,sid); }catch(e){} }
   if(tela==='protocolo'){ try{ openStudyEditV2(qid,sid); }catch(e){} return; }
   if(tela==='aplicacao'){
-    if(id){ try{ openStudyEditAplicacao(id); }catch(e){} }
+    /* Aplicação JÁ registrada (falta hora, falta data) só se reabre pela
+       porta da correção: pede o motivo, e o Salvar grava de → para com ele.
+       Abrir direto deixava salvar até troca de data sem motivo na trilha. */
+    if(id){ try{ corrigirAplicacao(id); }catch(e){} }
     else { try{ quickAddAplicacao(); }catch(e){} }
     return;
   }

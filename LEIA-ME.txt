@@ -1,3 +1,12 @@
+AGRACTA — CORRECOES DA RODADA DE 19-20/12 (561)     19/12/2026
+
+O QUE MUDOU
+- Varredura do codigo inteiro em 5 frentes (sincronizacao, avaliacao e estatistica, estudo e aplicacao, mapa e croqui, acesso e seguranca): 22 erros corrigidos, cada um com teste novo.
+- Diagnostico da regravacao diz o campo que nao converge (quadras e estudos, nao so a configuracao).
+- Regras do banco: refazer a assinatura de estudo finalizado pede o papel de finalizar; finalizar so em nome proprio; apagar a configuracao pede o papel de restaurar. Publicacao das regras continua pedindo aprovacao no GitHub.
+- P2P: pareamento por desafio e resposta; o token nao viaja. Aparelho com versao antiga nao pareia por P2P ate atualizar (a nuvem continua).
+- Versao 5.6.1 (561).
+
 AGRACTA — PAINEL DE GESTAO E TAREFAS POR PESSOA (560)     20/12/2026
 
 O QUE MUDOU

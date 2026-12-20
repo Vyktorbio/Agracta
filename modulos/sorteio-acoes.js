@@ -20,7 +20,7 @@ function toggleStudyRandomizado(qid,sid){
      andamento sem perguntar e sem trilha, e o croqui passava a mostrar a ordem
      do cadastro — outra que a instalada no campo. Com execução registrada, a
      ordem das parcelas é fato de campo: não se desliga por aqui. */
-  var _exec=(study.aplicacoes||[]).length || (study.avaliacoes||[]).some(function(a){ return a && a.notas && Object.keys(a.notas).length; });
+  var _exec=_rzExecucaoRegistrada(study);
   /* Ligar depois da execução é o mesmo problema ao contrário: o croqui passaria
      a mostrar uma ordem sorteada agora, diferente da que foi instalada e lida. */
   if(_exec){
@@ -38,11 +38,53 @@ function toggleStudyRandomizado(qid,sid){
   save();
   openStudyDetail(qid,sid);
 }
+/* Há aplicação ou leitura registrada: a ordem das parcelas já é fato de campo. */
+function _rzExecucaoRegistrada(study){
+  return !!((study.aplicacoes||[]).length || (study.avaliacoes||[]).some(function(a){ return a && a.notas && Object.keys(a.notas).length; }));
+}
+/* A janela do sorteio trocava study.randomizacao (Salvar ordem, Usar salva,
+   Gerar automática) mesmo com o estudo finalizado ou com o campo já instalado,
+   sem motivo e sem trilha — o que o interruptor já recusava. Agora passa pela
+   mesma porta: finalizado não muda; com execução registrada não muda (é desvio);
+   antes disso muda com motivo, e a trilha guarda a ordem de antes e a nova.
+   Devolve o motivo, ou null quando não pode/foi cancelado. */
+function _rzMotivoParaMudar(qid,sid,study,acao){
+  if(_bloqueadoPorFinalizacao(qid,sid)) return null;
+  if(_rzExecucaoRegistrada(study)){
+    alert('A ordem das parcelas já está no campo: há aplicação ou leitura registrada neste estudo.\n\nMudar a randomização agora mudaria o croqui e a identificação das parcelas. Se o campo foi instalado em outra ordem, registre um desvio.');
+    return null;
+  }
+  var motivo=prompt(acao+'.\n\nO croqui passa a seguir a nova ordem das parcelas.\n\nMotivo (vai para a trilha):','');
+  if(motivo===null) return null;
+  motivo=String(motivo).trim();
+  if(!motivo){ alert('Informe o motivo. Nada foi alterado.'); return null; }
+  return motivo;
+}
+/* Texto da ordem atual sem mexer no estudo (ensureStudyRandomizacao grava). */
+function _rzTextoAtual(study){
+  if(!study.randomizado) return 'ordem do cadastro (sem randomização)';
+  try{ return randomizacaoToText(JSON.parse(JSON.stringify(study))); }catch(e){ return '—'; }
+}
+function _rzMesmaOrdem(a,b){
+  function sig(rz){ return ((rz&&rz.ordem)||[]).slice().sort(function(x,y){ return x.parcela-y.parcela; }).map(function(p){ return p.tratId+'|'+p.rep+'|'+(p.colQL||''); }).join(','); }
+  return !!(a&&b) && sig(a)===sig(b);
+}
+function _rzGravar(qid,sid,study,nova,acao,motivo){
+  var de=_rzTextoAtual(study), eraRand=!!study.randomizado;
+  study.randomizado=true; study.randomizacao=nova;
+  var para=_rzTextoAtual(study), mud=[{campo:'Ordem das parcelas',de:de,para:para}];
+  if(!eraRand) mud.unshift({campo:'Randomizado',de:'não',para:'sim'});
+  try{ logStudyAuditInObject(study,'Randomização',acao,{motivo:motivo,mudancas:mud,total_mudancas:mud.length}); }catch(e){}
+  save(); closeRandomizacaoModal(); openStudyDetail(qid,sid);
+}
 var _rzCtx=null;
 function openRandomizacaoModal(qid,sid){
   var q=data[qid]||{}, study=(q.estudos||[]).find(function(s){return s.id===sid});
   if(!study)return;
-  study=normalizeStudy(study); study.randomizado=true; ensureStudyRandomizacao(study);
+  /* Abrir a janela é só olhar: a ordem mostrada sai de uma cópia. Antes ela
+     ligava study.randomizado e gravava o sorteio no estudo vivo, e qualquer
+     gravação seguinte levava isso para o banco sem ninguém ter tocado Salvar. */
+  study=normalizeStudy(JSON.parse(JSON.stringify(study))); study.randomizado=true; ensureStudyRandomizacao(study);
   _rzCtx={qid:qid,sid:sid};
   var m=document.getElementById('rzModal');
   if(!m){ m=document.createElement('div'); m.id='rzModal'; m.onclick=function(e){ if(e.target===m) closeRandomizacaoModal(); }; document.body.appendChild(m); }
@@ -70,9 +112,12 @@ function saveRandomizacaoModal(){
   study=normalizeStudy(study);
   var txt=document.getElementById('rzText').value, parsed=parseRandomizacaoText(study,txt), err=document.getElementById('rzErr');
   if(!parsed.ok){ if(err)err.textContent=parsed.msg; return; }
-  study.randomizado=true; study.randomizacao=parsed.randomizacao;
   var qid=_rzCtx.qid, sid=_rzCtx.sid;
-  save(); closeRandomizacaoModal(); openStudyDetail(qid,sid);
+  /* Mesma ordem que já vale: nada a gravar, nada a registrar. */
+  if(study.randomizado && _rzMesmaOrdem(study.randomizacao,parsed.randomizacao)){ closeRandomizacaoModal(); return; }
+  var motivo=_rzMotivoParaMudar(qid,sid,study,'Salvar a ordem das parcelas digitada');
+  if(motivo===null) return;
+  _rzGravar(qid,sid,study,parsed.randomizacao,'Ordem das parcelas alterada (digitada)',motivo);
 }
 function saveRandomizacaoLibrary(){
   if(!_rzCtx)return;
@@ -101,9 +146,11 @@ function applyRandomizacaoLibrary(){
   study=normalizeStudy(study);
   var parsed=parseRandomizacaoText(study,item.texto), err=document.getElementById('rzErr');
   if(!parsed.ok){ if(err)err.textContent=parsed.msg; return; }
-  study.randomizado=true; study.randomizacao=parsed.randomizacao;
   var qid=_rzCtx.qid, sid=_rzCtx.sid;
-  save(); closeRandomizacaoModal(); openStudyDetail(qid,sid);
+  if(study.randomizado && _rzMesmaOrdem(study.randomizacao,parsed.randomizacao)){ closeRandomizacaoModal(); return; }
+  var motivo=_rzMotivoParaMudar(qid,sid,study,'Usar a randomização salva "'+item.nome+'"');
+  if(motivo===null) return;
+  _rzGravar(qid,sid,study,parsed.randomizacao,'Ordem das parcelas alterada (biblioteca: '+item.nome+')',motivo);
 }
 function deleteRandomizacaoLibrary(){
   var sel=document.getElementById('rzLibSelect'), id=sel&&sel.value, item=RZLIB.find(function(x){return x.id===id;});
@@ -119,9 +166,12 @@ function resetRandomizacaoAuto(){
   if(!_rzCtx)return;
   var q=data[_rzCtx.qid]||{}, study=(q.estudos||[]).find(function(s){return s.id===_rzCtx.sid});
   if(!study)return;
-  study=normalizeStudy(study); study.randomizado=true; study.randomizacao=buildRandomizacao(study);
-  var qid=_rzCtx.qid, sid=_rzCtx.sid;
-  save(); closeRandomizacaoModal(); openStudyDetail(qid,sid);
+  study=normalizeStudy(study);
+  var qid=_rzCtx.qid, sid=_rzCtx.sid, nova=buildRandomizacao(study);
+  if(study.randomizado && _rzMesmaOrdem(study.randomizacao,nova)){ closeRandomizacaoModal(); return; }
+  var motivo=_rzMotivoParaMudar(qid,sid,study,'Gerar a randomização automática');
+  if(motivo===null) return;
+  _rzGravar(qid,sid,study,nova,'Ordem das parcelas alterada (automática)',motivo);
 }
 
 /* ============ AÇÕES RÁPIDAS ============ */

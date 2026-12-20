@@ -639,7 +639,8 @@ const preenche = q => {
 const W = 1000, H = 720, M = 42;
 const F_COND = "'IBM Plex Sans Condensed','Arial Narrow',Helvetica,sans-serif";
 const F_SERIF = "'IBM Plex Serif',Georgia,serif";
-const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+                          .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 
 function desenhar(){
   const QUADRAS = QS();   /* sombreia o conjunto todo: daqui pra baixo, só o selecionado */

@@ -408,6 +408,10 @@ function _bioestatEixoTempo(study){
    SOBREVIVENTES, então o que viaja é N e N-n. */
 function _bioestatContagem(av,v,key){
   if(_avTipo(av,v)!=='razao') return null;
+  /* Leitura dupla: a nota é a média dos dois avaliadores, mas av.bruto guarda o
+     n/N de quem gravou por último. Mandar esse n/N faria o motor (GLM binomial)
+     analisar a leitura de UM avaliador. Sem o par, ele usa a nota consolidada. */
+  if(typeof avDupla==='function'&&avDupla(av)) return null;
   var cel=_avCel(av,key,v,false); if(!cel) return null;
   var n=_numBR(cel.n,NaN), N=_numBR(cel.N,NaN);
   if(!isFinite(n)||!isFinite(N)||!(N>0)) return null;
@@ -754,6 +758,11 @@ function _bioestatPosteste(study){
 function _bioestatCovariavelFonte(study,av,v){
   var cv=_bioestatPlano(study).covariavel; if(!cv||!av) return null;
   if(study.desenho==='dql'||study.desenho==='subdividida'||study.desenho==='faixas') return null;
+  /* O motor não leva covariável em razão (x de n, GLM binomial) nem na curva de
+     dose (série de doses, e a placa numa série de concentrações, que é a mesma
+     série): a coluna fazia essas análises saírem com erro. Ficam como antes. */
+  try{ if(typeof _avTipo==='function'&&_avTipo(av,v)==='razao') return null; }catch(e){}
+  try{ if(typeof _doseSerieDoEstudo==='function'&&_doseSerieDoEstudo(study)) return null; }catch(e){}
   var avs=(study.avaliacoes||[]).slice();
   var temVar=function(x,nome){ return !!(x&&(x.variaveis||[]).indexOf(nome)>=0); };
   var ehPrevia=function(x){ try{ return _avEhPrevia(study,x); }catch(e){ return false; } };
@@ -802,6 +811,9 @@ function _bioestatJobAoa(qid,study,av,v){
      eles vão quando existem, e a coluna some quando não. */
   var tipo=(typeof _avTipo==='function')?_avTipo(av,v):'pct';
   var comNN=(tipo==='razao'); /* comparação de produtos também precisa do tamanho amostral */
+  /* Leitura dupla: av.bruto é o n/N de UM avaliador (o último que gravou) e a
+     nota é a média dos dois. Sem as colunas, o motor analisa a nota consolidada. */
+  if(comNN&&typeof avDupla==='function'&&avDupla(av)) comNN=false;
   var header=['Local','Quadra','Cultura','Estudo','Data_avaliacao','Tipo','BBCH','Tratamento','Repeticao','Produto','Variavel','Valor'];
   if(serie) header.push('Dose');
   if(comNN) header=header.concat(['Afetados','N_total']);

@@ -42,6 +42,8 @@ const ctx = {
 ctx.window = ctx;
 vm.createContext(ctx);
 for (const f of ['vendor/eventos-core.js', 'vendor/assinatura-core.js', 'vendor/gq-core.js']) vm.runInContext(fs.readFileSync(f, 'utf8'), ctx);
+/* O escape de id em onclick é o do app (modulos/agracta-util.js). */
+{ const u = fs.readFileSync('modulos/agracta-util.js', 'utf8'), i = u.indexOf('function _jsArg('); vm.runInContext(u.slice(i, u.indexOf('\n', i)), ctx); }
 vm.runInContext(`function _estudoDe(qid,sid){ var q=data[qid]||{}; return (q.estudos||[]).find(function(x){ return x&&x.id===sid; }); }
 function _assinaturaNova(escopo,conteudo,sig){ return AssinaturaCore.assinar(escopo,conteudo,{por:_authUser.email,nome:'TESTE Claude GQ',significado:sig}); }`, ctx);
 vm.runInContext(fs.readFileSync('modulos/garantia-qualidade.js', 'utf8'), ctx);

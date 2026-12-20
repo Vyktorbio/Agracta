@@ -157,7 +157,9 @@ ck(/if\(irParaParcela\)\{[\s\S]*avCroquiSelect\(irParaParcela\)/.test(abre),
 var ir=pega('pendIr');
 ck(/openStudyEditAvaliacao\(id,null,false,parcela\|\|''\)/.test(ir),
    'pendIr repassa a parcela ao abrir a avaliação');
-ck(/openNemAmostras/.test(ir)&&/openStudyEditAplicacao/.test(ir)&&/openStudyEditV2/.test(ir),
+/* Aplicação JÁ registrada reabre pela porta da correção (pede motivo, BPL);
+   a que falta continua abrindo uma nova. */
+ck(/openNemAmostras/.test(ir)&&/corrigirAplicacao\(id\)/.test(ir)&&/quickAddAplicacao/.test(ir)&&/openStudyEditV2/.test(ir)&&!/openStudyEditAplicacao\(id\)/.test(ir),
    'e cada família de pendência tem a sua porta');
 
 console.log('\n--- 8. A etiqueta da tarja tem de ser legível no tema em que o app abre ---');

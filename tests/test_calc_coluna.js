@@ -169,12 +169,15 @@ console.log('\n--- Estudo finalizado não tem dose editável, e a grade encolhe 
 /* `_calcFinalizado` só pergunta quando há estudo selecionado na tela — e o
    preâmbulo do vm zera `_calcSel`, como nas outras extrações. */
 ctx._calcSel={qid:'Q1', sid:'s1'};
-ctx._bloqueadoPorFinalizacao=function(){ return true; };
+/* A pergunta do desenho é a SILENCIOSA (estudoFinalizado): a de
+   _bloqueadoPorFinalizacao abre um alert, e o desenho a fazia uma vez por linha. */
+ctx._estudoDe=function(){ return ESTUDO; };
+ctx.estudoFinalizado=function(){ return true; };
 var fim=pinta(false);
 var tFim=confereTabelas(fim,'essencial (estudo finalizado)');
 ck(!/calc-inpi/.test(fim),'num estudo finalizado não há campo de dose');
 eq(tFim[0][0].colunas,2,'e a tabela volta às duas colunas do essencial');
-ctx._bloqueadoPorFinalizacao=function(){ return false; };
+ctx.estudoFinalizado=function(){ return false; };
 ctx._calcSel=null;
 
 console.log('\n--- Esconder não é deixar de calcular: os números não mudaram ---');

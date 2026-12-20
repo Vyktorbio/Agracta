@@ -58,7 +58,11 @@ function layout(st){
   seen.add(row.key);return Object.assign({},p,{row,key:row.key});
  });
  if(g.parcelas.some(p=>!p)||g.parcelas.length!==rows.length){
-  g.parcelas=[];g.problemas=['A ordem de campo não corresponde às parcelas cadastradas. Confira a randomização antes de usar o croqui.'];
+  /* Parcelas livres ainda sem lugar: a contagem não fecha por isso, não pela
+     randomização. Fica o aviso verdadeiro ("N parcela(s) ainda sem lugar"). */
+  const soFaltaLugar=g.livre&&g.faltam>0&&!g.parcelas.some(p=>!p)&&g.parcelas.length+g.faltam===rows.length;
+  g.parcelas=[];
+  if(!soFaltaLugar)g.problemas=['A ordem de campo não corresponde às parcelas cadastradas. Confira a randomização antes de usar o croqui.'];
  }
  g.pos=pos;return g;
 }

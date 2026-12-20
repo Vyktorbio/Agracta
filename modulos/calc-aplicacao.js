@@ -572,33 +572,79 @@ function calcCfgToggle(){
    workingStudy aqui), ressincroniza o texto derivado, grava e recalcula.
    Estudo finalizado nunca entra — conferido antes de a linha virar campo, e de
    novo aqui, porque a tela pode estar aberta desde antes da finalização. */
+/* Checagem SILENCIOSA: é chamada no desenho de cada tratamento e de cada
+   componente — com o aviso de _bloqueadoPorFinalizacao, um estudo finalizado
+   disparava um alert por linha a cada redesenho. O aviso fica só na ação de
+   editar (calcCompEditar). */
 function _calcFinalizado(){
   var sel=_calcSel; if(!sel) return false;
-  try{ return !!(typeof _bloqueadoPorFinalizacao==='function' && _bloqueadoPorFinalizacao(sel.qid, sel.sid)); }
+  try{ return !!(typeof estudoFinalizado==='function' && typeof _estudoDe==='function' && estudoFinalizado(_estudoDe(sel.qid, sel.sid))); }
   catch(e){ return false; }
 }
+function _calcFmtDose(v,u){ return (v==null||v===''?'—':String(v).replace('.',','))+(u?(' '+u):''); }
 function calcCompEditar(tratId, compId, campo, valor){
   var st=_calcStudy(); if(!st) return;
-  if(_calcFinalizado()) return;
+  var sel=_calcSel;
+  if(sel && typeof _bloqueadoPorFinalizacao==='function' && _bloqueadoPorFinalizacao(sel.qid, sel.sid)) return;
   var t=(st.tratamentos||[]).filter(function(x){ return x&&x.id===tratId; })[0]; if(!t) return;
   var c=tratComponentes(t).filter(function(x){ return x&&x.id===compId; })[0]; if(!c) return;
+  var novoValor=c.valor, novaUn=c.unidade;
   if(campo==='valor'){
     var n=_seCompNumero(valor);
     if(!(n>0)){ if(typeof _stxToast==='function') _stxToast('A dose precisa ser maior que zero.'); _calcRenderShell(); return; }
-    c.valor=n;
+    novoValor=n;
   }else if(campo==='unidade'){
     var u=_seCompUnidadeNormalizar(valor);
     if(!u){ if(typeof _stxToast==='function') _stxToast('Unidade não reconhecida.'); _calcRenderShell(); return; }
-    c.unidade=u;
+    novaUn=u;
   }else return;
+  if(novoValor===c.valor && novaUn===c.unidade){ _calcRenderShell(); return; }
+  /* Mudar a dose na calculadora é mudar o protocolo, como no cadastro
+     (cadastro-salvar.js): aprovado vira EMENDA (papel + motivo + nova versão);
+     com aplicação registrada pede motivo. Antes gravava direto, e a trilha só
+     mostrava o valor novo. */
+  var PV=window.ProtocoloVivoCore, aprovado=!!(PV && PV.info(st).aprovado);
+  var nApl=(st.aplicacoes||[]).length;
+  if(aprovado && !_papelPermite('emendar')){ _calcRenderShell(); return; }
+  var antes=JSON.parse(JSON.stringify(st)), tAntes=JSON.parse(JSON.stringify(t));
+  var de=_calcFmtDose(c.valor,c.unidade);
+  c.valor=novoValor; c.unidade=novaUn;
   /* Editar à mão rompe a referência de dose do catálogo; item e lote seguem
      ligados. É a mesma regra do editor do protocolo — duas telas que mexem no
      mesmo dado não podem ter doutrinas diferentes. */
   delete c.doseRef;
   try{ _tratSincronizaTexto(t); }catch(e){}
+  var para=_calcFmtDose(c.valor,c.unidade);
+  function desfaz(){ Object.keys(t).forEach(function(k){ delete t[k]; }); Object.assign(t,tAntes); _calcRenderShell(); }
+  var motivo='', em=null;
+  var dif=aprovado?PV.diferencas(PV.retrato(antes), PV.retrato(st)):[];
+  if(aprovado && dif.length){
+    var vAt=PV.info(st).versao;
+    motivo=prompt('O protocolo está APROVADO (versão '+vAt+'). Esta mudança vira a EMENDA '+((st.emendas||[]).length+1)+
+      ' e o protocolo passa à versão '+(vAt+1)+':\n\n• '+dif.slice(0,10).map(PV.textoDiferenca).join('\n• ')+
+      '\n\nSe o que mudou foi só a EXECUÇÃO (o protocolo continua valendo), cancele e use "Registrar desvio".\n\nMotivo da emenda:');
+    if(motivo===null){ desfaz(); return; }
+    motivo=String(motivo).trim();
+    if(!motivo){ alert('Emenda sem motivo não é registrada, e sem emenda o protocolo aprovado não muda. Nada foi salvo.'); desfaz(); return; }
+  }else if(nApl){
+    motivo=prompt('Este estudo já tem '+nApl+' '+(nApl===1?'aplicação registrada':'aplicações registradas')+'. Você está mudando a dose de '+
+      tratId+' · '+(c.nome||'componente')+': '+de+' → '+para+'.\n\nO que já foi aplicado não muda. Se foi o CAMPO que saiu diferente do planejado, cancele e use "Registrar desvio".\n\nMotivo da alteração (vai para a trilha):','');
+    if(motivo===null){ desfaz(); return; }
+    motivo=String(motivo).trim();
+    if(!motivo){ alert('Informe o motivo. Nada foi salvo.'); desfaz(); return; }
+  }
+  if(aprovado && dif.length){
+    em=PV.emendar(antes, st, motivo, {em:new Date().toISOString(),
+      por:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'',
+      nome:(typeof _nomeParaAssinatura==='function'?_nomeParaAssinatura():'')});
+    if(em) try{ logStudyAuditInObject(st,'Emenda ao protocolo',
+      'Emenda '+em.n+' — versão '+em.versaoDe+' → '+em.versaoPara+': '+em.mudancas.map(PV.textoDiferenca).join(' · '),
+      {motivo:motivo, emenda:em.n, origem:'calculadora'}); }catch(e){}
+  }
   try{ logStudyAuditInObject(st,'Dose editada no preparo',
-    'Tratamento '+tratId+' · '+(c.nome||'componente')+' → '+String(c.valor).replace('.',',')+' '+(c.unidade||''),
-    {origem:'calculadora'}); }catch(e){}
+    'Tratamento '+tratId+' · '+(c.nome||'componente')+': '+de+' → '+para,
+    {origem:'calculadora', motivo:motivo||null, emenda:em?em.n:null,
+     mudancas:[{campo:'Dose '+tratId+' · '+(c.nome||'componente'),de:de,para:para}], total_mudancas:1}); }catch(e){}
   st._ts=_agoraTS();
   try{ save(); }catch(e){}
   try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){}
@@ -840,6 +886,16 @@ function calcConfirmarUnidadeDose(u){
    volume ambíguo: uma receita calculada com unidade adivinhada é pior que
    receita nenhuma, porque parece pronta. Aqui a diferença entre L/ha e g/ha
    não é de rótulo — é de mil vezes, e de líquido para sólido. */
+function calcEstudoPpmHtml(study,qid){
+  var lab=false; try{ lab=!!(qid && typeof isQuadraLab==='function' && isQuadraLab(qid)); }catch(e){}
+  var h='<div class="calc-card"><div class="calc-prep bad"><span>Estudo em ppm: use a calculadora de laboratório</span>'+
+        '<small>a dose deste estudo é concentração (mg/L), não dose por área — a calculadora de campo não calcula ppm</small></div>';
+  if(lab && study && study.id && qid)
+    h+='<div class="calc-actions"><button class="calc-close" onclick="closeCalc();openCalcLab(\''+esc(qid)+'\',\''+esc(study.id)+'\')">Abrir a calculadora de laboratório</button></div>';
+  else
+    h+='<div class="calc-warn" style="margin:0">A calculadora de laboratório abre pelos estudos das quadras de laboratório.</div>';
+  return h+'</div>';
+}
 function calcUnidadeDosePendenteHtml(study){
   if(!doseUnidadePendente(study)) return '';
   var exemplos=(study.tratamentos||[]).filter(function(t){
@@ -910,6 +966,14 @@ function _calcCompute(){
   /* Unidade da dose por declarar: vem ANTES do volume porque é mais fundo. Sem
      saber se "10" é litro ou grama não existe receita nenhuma para mostrar —
      nem errada por pouco: errada por mil, e sólido no lugar de líquido. */
+  /* Estudo em ppm é de bancada: a dose é concentração, não dose por área.
+     Esta calculadora tratava o número como L/ha e mostrava uma receita errada
+     (100 ppm virava 1,2 L de produto). Aqui não há receita: aponta a de
+     laboratório, que sabe calcular ppm. */
+  if(study.doseModo==='ppm'){
+    box.innerHTML=calcEstudoPpmHtml(study,(_calcSel||{}).qid);
+    return;
+  }
   if(doseUnidadePendente(study)){
     box.innerHTML=calcUnidadeDosePendenteHtml(study);
     return;

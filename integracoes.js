@@ -109,7 +109,7 @@ function _unNome(v,tipo){
       out.tratamentos.forEach(function(t){sums[t.id]={};lista(av.variaveis).forEach(function(v){
         var xs=[];for(var rep=1;rep<=reps;rep++){
           var row={key:String(t.id)+'R'+rep,tratId:t.id,rep:rep};
-          xs.push(typeof w._avNota==='function'?w._avNota(av,row,v):((av.notas||{})[row.key]||{})[v]);
+          xs.push(typeof w._avNota==='function'?w._avNota(av,row,v,st):((av.notas||{})[row.key]||{})[v]);
         }
         sums[t.id][v]=C.resumo(xs);
       });});
