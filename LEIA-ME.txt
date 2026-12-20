@@ -1,3 +1,11 @@
+AGRACTA — AVISO DE BLOCOS BAIXOS E DIAGNOSTICO DE CAMPO NULO (566)     19/12/2026
+
+O QUE MUDOU
+- Estatistica: quando os blocos quase nao diferem (F dos blocos abaixo de 1), o motor mantem a analise em DBC e so avisa: 'A contribuicao estimada dos blocos foi baixa neste ensaio. A analise em DBC foi mantida conforme o delineamento.' Nunca troca para DIC nem junta os g.l. do bloco ao residuo (Frey, Hartung, Ogutu e Piepho, Agronomy Journal, 2024). Motor agracta-29; calculo continua agracta-30.
+- Diagnostico da regravacao diz o campo que esta null de um lado e ausente do outro (antes parava no objeto, ex.: data.carimbo).
+- Carimbo de avaliacao e aplicacao vai para a nuvem sem os campos null (gps, clima, ndvi ainda nao lidos), como a mescla o devolve. Na 5.6.3 o freio parava em avaliacoes com 'data.carimbo: objeto{10} -> objeto{11}'. A rubrica null (invalidacao ao reabrir) continua.
+- Versao 5.6.6 (566).
+
 AGRACTA — HISTORICO POR NOTA (565)     20/12/2026
 
 O QUE MUDOU

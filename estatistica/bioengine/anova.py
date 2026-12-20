@@ -276,6 +276,19 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
             "omega2_parcial": efeito.omega2_parcial(F, gl, n_modelo) if efeito_termo else None,
             "eta2_parcial": efeito.eta2_parcial(float(linha.get("sum_sq", np.nan)), sq_res) if efeito_termo else None,
         })
+    # Blocos que quase não diferem: só AVISO. O delineamento é o desenho do
+    # campo, decidido antes da colheita; juntar os g.l. do bloco ao resíduo
+    # (analisar como DIC) porque o F do bloco saiu baixo aumenta o F dos
+    # tratamentos e pode mudar a conclusão. A análise fica em DBC (Frey,
+    # Hartung, Ogutu e Piepho, Agronomy Journal, 2024). F < 1 = contribuição
+    # estimada dos blocos nula ou negativa.
+    avisos_anova = []
+    if tem_bloco and not quadrado:
+        f_bloco = next((t["F"] for t in tabela if t["fonte"] == "bloco"), None)
+        if f_bloco is not None and np.isfinite(f_bloco) and f_bloco < 1:
+            avisos_anova.append("A contribuição estimada dos blocos foi baixa neste ensaio "
+                                f"(F dos blocos = {f_bloco:.2f}). A análise em DBC foi mantida "
+                                "conforme o delineamento.")
     # CV% do ensaio: a precisão experimental que o agrônomo lê primeiro. Só na
     # escala original — na transformada o número não teria a unidade da variável.
     media_geral = float(df["y"].mean())
@@ -327,6 +340,7 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
         "kruskal": kruskal,
         "_modelo": modelo,
         "_df": df,
+        "avisos": avisos_anova,
         "_nomes_fatores": nomes_fatores,
         "_inversa": inversa,
         "_resp_modelo": resp_modelo,
