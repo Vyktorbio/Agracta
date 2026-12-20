@@ -44,6 +44,8 @@ assert.equal(estudo.testemunha,'');
 assert.equal(estudo.tratamentos[0].testemunha,false);
 assert.equal(estudo.doseUnidade,'');
 assert.equal(c.doseUnidadeDe(estudo,'50000 sementes/ha'),'');
+assert.equal(c._calcDoseUnit('1,5 L/ha + 0,033%'),'L/ha');
+assert.equal(c._calcDoseUnit('50000 sementes/ha + 1 L/ha'),'');
 for(const unidade of ['L','mL','g','kg','mg']){
   assert.equal(c._calcDoseUnit('1,5 '+unidade+'/ha'),unidade+'/ha');
 }

@@ -32,7 +32,10 @@ function _calcNum(v){
 function _calcVal(id){ var el=document.getElementById(id); return el?el.value:''; }
 function _calcDoseUnit(raw){
   /* Não confundir densidade de semeadura ou concentração com volume por área. */
-  var m=String(raw||'').trim().toLowerCase().match(/^(?:[\d.,]+\s*)?(m\s*l|k\s*g|m\s*g|g|gramas?|l|litros?)(?:\s*\/\s*ha)?$/);
+  /* Em uma mistura, o primeiro componente dá a unidade do produto.
+     A concentração do adjuvante é interpretada separadamente. */
+  var principal=String(raw||'').split('+')[0].trim().toLowerCase();
+  var m=principal.match(/^(?:[\d.,]+\s*)?(m\s*l|k\s*g|m\s*g|g|gramas?|l|litros?)(?:\s*\/\s*ha)?$/);
   if(!m) return '';
   var u=m[1].replace(/\s/g,'');
   if(u==='ml') return 'mL/ha';
