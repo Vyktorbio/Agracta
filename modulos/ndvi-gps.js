@@ -394,7 +394,14 @@ function ndviLoadImage(){
        ndviOverlay.bringToFront();
        if(url===bu){ _ndviObjURL=bu; } else { try{ URL.revokeObjectURL(bu); }catch(er){} } /* recortou (dataURL) -> o blob não é mais usado */
        if(isTC){ ndviStatus('Cor real (Sentinel-2) • '+ndviDate,'ok'); ndviMeans=null; renderNdviRank(); }
-       else { ndviStatus(ndviIndex+' • '+ndviDate+(ndviClip?' (apenas quadras)':''),'ok'); computeQuadraMeans(); }
+       else { ndviStatus(ndviIndex+' • '+ndviDate+(ndviClip?' (apenas quadras)':''),'ok');
+         /* A lista de datas mede nuvem numa grade grossa (~500 m) e marca 0% em cenas
+            que, nas quadras, vêm sem pixel válido. Abrir nessa data mostrava o mapa vazio
+            e "não foi possível medir". Rodada 20/12/2026: pula para a próxima data. */
+         computeQuadraMeans(function(ok,msg){
+           if(!ok && /sem pixel válido/.test(String(msg||'')) && typeof window.ndviPularDataSemDado==='function')
+             window.ndviPularDataSemDado(dataCena);
+         }); }
      };
      img.onerror=function(){ try{ URL.revokeObjectURL(bu); }catch(er){} if(atual()) ndviStatus('Erro ao carregar a imagem.','err'); };
      img.src=bu;

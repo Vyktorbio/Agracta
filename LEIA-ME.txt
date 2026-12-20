@@ -1,3 +1,13 @@
+AGRACTA — Sem rede, NDVI e mapa (572)     20/12/2026
+
+O QUE MUDOU
+- Sem rede no aparelho, o selo da nuvem fica calmo (Sem conexão · salvo neste aparelho) em vez do aviso vermelho com código técnico.
+- Índices de vegetação: quando a data mais recente vem sem pixel nas quadras (nuvem), o app pula para a próxima data e marca o chip como sem dado.
+- Mapa: régua de giro com nome para leitor de tela, botão Pronto legível no tema claro, interruptores da gaveta dizem se estão ligados, seletor de estudo do planejar parcelas com nome.
+- Clima do local: subtítulo diz estação do local ou previsão do modelo.
+- Teste novo: offline e dois aparelhos no mesmo estudo (nota mais nova vence, trilha e GQ dos dois lados ficam).
+- Versao 5.7.2 (572).
+
 AGRACTA — LOTE DA RODADA COMPLETA (571)     20/12/2026
 
 O QUE MUDOU

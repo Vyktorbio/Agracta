@@ -1616,6 +1616,12 @@
         _avisoSync('=⚠ não subiu: '+grandeDemais.nome+' passou de 1 MB ('+grandeDemais.kb+' KB) · salvo neste aparelho');
       else if(cod==='resource-exhausted')
         _avisoSync('=⚠ O banco atingiu o limite diário de gravações · salvo neste aparelho · sobe sozinho quando o limite renovar');
+      /* Sem rede no aparelho (modo avião, campo sem sinal) não é falha: é o caso
+         normal do campo. O selo vermelho com código técnico ("não subiu (unavailable)")
+         assustava sem dizer nada útil; o dado está salvo e sobe sozinho quando a rede
+         volta (evento online + nova tentativa abaixo). Rodada 20/12/2026. */
+      else if(typeof navigator!=='undefined'&&navigator.onLine===false)
+        cloudBadge('offline','=⌁ Sem conexão · salvo neste aparelho · sobe sozinho quando a rede voltar');
       else _avisoSync('=⚠ não subiu ('+cod+') · salvo neste aparelho · toque para tentar de novo');
       /* Tentar de novo não encolhe o documento: sem nova tentativa automática. */
       if(!grandeDemais)_agendarNovaTentativa();

@@ -138,9 +138,10 @@
       '<span class="ag-lbl">' + esc(titulo) + '<span class="ag-sub">' + esc(sub) + '</span></span>' + (comChave ? '<span class="ag-chk"></span>' : '') + '</button>';
   }
   function sincronizarGaveta() {
-    var c = d.getElementById('agRowCroquiOn'); if (c) c.classList.toggle('on', !!w._croquiOn);
-    var e = d.getElementById('agRowOndeEstou'); if (e) e.classList.toggle('on', typeof w.croquiEuLigado === 'function' && w.croquiEuLigado());
-    var n = d.getElementById('agRowNotasMapa'); if (n) n.classList.toggle('on', !!d.getElementById('notasMapaPanel'));
+    function chave(el, on) { if (!el) return; el.classList.toggle('on', !!on); el.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    chave(d.getElementById('agRowCroquiOn'), !!w._croquiOn);
+    chave(d.getElementById('agRowOndeEstou'), typeof w.croquiEuLigado === 'function' && w.croquiEuLigado());
+    chave(d.getElementById('agRowNotasMapa'), !!d.getElementById('notasMapaPanel'));
     var i = d.getElementById('agRowInicio'); if (i) { var sb = i.querySelector('.ag-sub'); if (sb) sb.textContent = rotulo() + ' · toque para ir'; }
     var a = d.getElementById('agRowAbrirEm'); if (a) { var sa = a.querySelector('.ag-sub'); if (sa) sa.textContent = 'Agora: ' + rotulo(); }
   }
