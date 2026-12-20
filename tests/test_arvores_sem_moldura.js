@@ -7,6 +7,7 @@ const grid=C.grade({tratamentos:1,repeticoes:1,comprimento:5,largura:3});
 const polygons=[],lines=[];let g=free;
 const layer=()=>({addTo(){return this;},bindTooltip(){return this;},openTooltip(){return this;},on(){return this;},options:{}});
 const c={CroquiCore:C,croquiGrade:()=>g,_map:{getZoom:()=>18},_croquiMetrosPorPixel:()=>1,_croquiFonte:()=>{},
+ esc:x=>String(x==null?'':x),
  LF:{polygon:(points,style)=>{polygons.push({points,style});return layer();},polyline:points=>{lines.push(points);return layer();}},window:{}};
 vm.createContext(c);vm.runInContext(app.slice(a,b),c);
 const pos={lat:-22,lng:-47,ang:0};
