@@ -645,6 +645,20 @@ def do_clima_history(mac, date, hora=None):
         "vpd": None,
         "solar": nd(avg(solars), _hist_unit(s.get("solar"), "W/m²")),
         "time": None,
+        # Resumo do dia em numeros soltos, o formato que a janela ambiental le.
+        # Sem este bloco a janela achava "dia" vazio em todo dia de leitura real
+        # e se declarava sem cobertura nenhuma: o teste dela simulava o bloco, e
+        # o historico de verdade nao o devolvia.
+        "dia": ({
+            "temp": avg(temps),
+            "temp_min": (round(min(temps), 1) if temps else None),
+            "temp_max": (round(max(temps), 1) if temps else None),
+            "humidity": avg(hums),
+            "wind_speed": avg(winds),
+            "wind_gust": (round(max(gusts), 1) if gusts else None),
+            "solar": avg(solars),
+            "rain_day": rain_total,
+        } if (temps or hums or winds or solars or rain_daily or rain_rate) else {}),
     }
 
 # ---------------------------------------------------------------- Solo (Embrapa GeoInfo / SiBCS)
@@ -1263,6 +1277,7 @@ def do_clima_janela(mac, de, ate):
         resultados = dict(ex.map(um, dias))
 
     temps, tmaxs, tmins, hums, ventos, rajadas, solares = [], [], [], [], [], [], []
+    diario = []
     chuva_total = 0.0
     dias_com_chuva = 0
     dias_com_leitura = 0
@@ -1289,6 +1304,21 @@ def do_clima_janela(mac, de, ate):
             tem = True
         if tem:
             dias_com_leitura += 1
+            # Dia a dia, para o app contar graus-dia e estresse com a base da
+            # cultura de cada estudo: a soma depende da base, e a base e do
+            # estudo, nao da estacao. So entra dia com leitura; dia sem
+            # leitura fica em dias_sem_leitura e nunca vira zero.
+            def _n(v):
+                return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+            diario.append({
+                "data": dia,
+                "temp": _n(resumo.get("temp")),
+                "temp_max": _n(resumo.get("temp_max")),
+                "temp_min": _n(resumo.get("temp_min")),
+                "ur": _n(resumo.get("humidity")),
+                "chuva": _n(resumo.get("rain_day")),
+                "solar": _n(resumo.get("solar")),
+            })
         else:
             faltantes.append(dia)
 
@@ -1316,6 +1346,7 @@ def do_clima_janela(mac, de, ate):
         "vento_medio": media(ventos),
         "rajada_max": (round(max(rajadas), 1) if rajadas else None),
         "radiacao_media": media(solares),
+        "diario": diario,
         "fonte": "ecowitt-historico",
         "ts": int(time.time() * 1000),
     }

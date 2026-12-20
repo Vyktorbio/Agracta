@@ -40,6 +40,8 @@ function janelaBlocoHtml(qid, sid, av){
   if(j.rajadaMax!=null) det.push('rajada máx '+String(j.rajadaMax).replace('.',',')+' km/h');
   if(j.radiacaoMedia!=null) det.push('radiação média '+String(j.radiacaoMedia).replace('.',',')+' W/m²');
   if(det.length) h+='<div class="jan-det">'+esc(det.join(' · '))+'</div>';
+  /* Graus-dia e estresse do intervalo, do dia a dia gravado (modulos/graus-dia.js). */
+  try{ if(typeof grausDiaJanelaHtml==='function') h+=grausDiaJanelaHtml(qid, sid, j); }catch(e){}
   var cob=janelaCobertura(j);
   if(cob) h+='<div class="jan-cob">⚠ '+esc(cob)+'</div>';
   h+='<div class="jan-pe">'+esc((j.fonte==='ecowitt-historico'?'Estação ':'')+'· lido em '+
