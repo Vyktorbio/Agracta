@@ -116,7 +116,7 @@
       (c.fora ? ' ' + c.fora + ' observação(ões) de fora: avaliação invalidada ou registro excluído.' : '') +
       (eppo && eppo.total ? '' : ' Alvo e cultura agrupados pelo nome digitado.') + '</p>' +
       '<div class="con-filtros"><label>Buscar variável, alvo ou cultura<input id="conEntreBusca" data-con-entre="busca" type="search" value="' + e(estado.busca) + '" autocomplete="off"></label>' +
-      bot('entreAndamento', estado.andamento ? 'Mostrar só finalizados' : 'Incluir estudos em execução', 'aria-pressed="' + estado.andamento + '"') + '</div>';
+      bot('entreAndamento', 'Incluir estudos em execução', 'aria-pressed="' + estado.andamento + '"') + '</div>';
     if (!c.grupos.length) {
       /* Só finalizados e nada para mostrar: quase sempre porque ainda nenhum
          estudo foi finalizado (na sessão local, finalizar nem é possível). Diz

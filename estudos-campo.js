@@ -52,9 +52,14 @@
     const year=String(s.dataInicio||'').match(/\b(?:19|20)\d{2}\b/)?.[0]||'Sem data';
     const completed=avaliacoes.filter(a=>a.completa).length;
     const events=done?[]:studyEventsV2(s).filter(e=>!e.realizada&&!_agEstaDispensado(s,e));
-    const due=events.some(e=>daysBetween(today0(),e.date)<0);
+    const late=events.filter(e=>daysBetween(today0(),e.date)<0);
+    const due=late.length>0;
     const status=done?'Concluído':due?'Atrasado':(completed||s.aplicacoes?.length)?'Em andamento':'Planejado';
-    return {...base,field,year,status,completed,total:avaliacoes.length,
+    /* O selo diz O QUE está atrasado: "Atrasado" com 7 de 7 avaliações feitas
+       parecia contradizer o Resumo ("nenhum atrasado"), que conta avaliações. */
+    const lApl=late.some(e=>e.type!=='eval'), lAv=late.some(e=>e.type==='eval');
+    const statusTexto=status!=='Atrasado'?status:(lApl&&!lAv?'Aplicação atrasada':(lAv&&!lApl?'Avaliação atrasada':'Atrasado'));
+    return {...base,field,year,status,statusTexto,completed,total:avaliacoes.length,
       upcoming:events.filter(e=>e.type==='eval'&&daysBetween(today0(),e.date)>=0),
       search:norm([code,crop,field,target,s.variedade].join(' '))};
   }
@@ -63,7 +68,7 @@
     const cover=lab?'<span class="fc-lab">'+ic(labTipoIcone(r.crop),46)+'</span>':banner(photo(r.crop));
     const pct=r.total?Math.round(100*r.completed/r.total):0;
     return '<button class="ec-card" data-study="'+i+'"><span class="ec-cover">'+cover+
-      '<span class="ec-state" data-status="'+r.status+'">'+r.status+'</span></span>'+
+      '<span class="ec-state" data-status="'+r.status+'">'+html(r.statusTexto||r.status)+'</span></span>'+
       '<span class="ec-details"><strong>'+html(r.code)+' · '+html(r.crop)+'</strong>'+
       '<span class="ec-line">'+ic(lab?labTipoIcone(r.crop):'pin',15)+html(r.field)+'</span>'+
       (r.target?'<span class="ec-line">'+ic('leaf',15)+html(r.target)+'</span>':'')+

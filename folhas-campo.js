@@ -148,7 +148,10 @@ function abrirFolhasCampo(qid,sid){
   css();
   var avs=avaliacoes(st), hoje=(typeof todayISO==='function'?todayISO():new Date().toISOString().slice(0,10));
   var prox=avs.filter(function(a){ return a.data&&a.data>=hoje; })[0]||avs[avs.length-1]||null;
-  var nApl=((st.aplicacoes||[]).length)+1;
+  /* A próxima aplicação, mas nunca além das previstas: com 1 prevista e 1
+     feita, "2" apontava uma aplicação que o protocolo não tem. */
+  var _prev=parseInt(st.numAplicacoes,10)||0, nApl=((st.aplicacoes||[]).length)+1;
+  if(_prev>0) nApl=Math.min(nApl,_prev);
   var dlg=dialogo('fcDialog','Folhas de campo · '+(st.codigo||st.nome||st.id));
   var corpo=d.createElement('div'); corpo.className='fc-dlg-corpo';
   corpo.innerHTML=

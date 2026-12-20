@@ -295,9 +295,20 @@ function charts(){
  var rows=selected(),evs=evaluations(rows);if(!evs.some(function(r){return r.avaliacao===state.assessment;}))state.assessment=evs[evs.length-1].avaliacao;
  return '<div class="ep-controls"><label>Variável<select data-ep="variable">'+gs.map(function(g){return '<option value="'+e(g.key)+'"'+(g.key===state.variable?' selected':'')+'>'+e(g.r.variavel)+(function(u){return u&&String(g.r.variavel).indexOf('('+u+')')>=0?'':' · '+e(u);})(unit(g.r)||tipoRot(g.r))+' · '+(maiorPrimeiro(g.r)?'maior primeiro':'menor primeiro')+'</option>';}).join('')+'</select></label><label>Avaliação do ranking<select data-ep="assessment">'+evs.map(function(r){return '<option value="'+e(r.avaliacao)+'"'+(r.avaliacao===state.assessment?' selected':'')+'>'+e(label(r))+'</option>';}).join('')+'</select></label><label>Barras por data<select data-ep="barMetric"><option value="media"'+(state.barMetric!=='controle'?' selected':'')+'>Resultado registrado</option><option value="controle"'+(state.barMetric==='controle'?' selected':'')+'>'+e(rotuloControle(rows))+'</option></select></label>'+referenceControl()+'</div><article class="ep-chart ep-comparison"><p class="ep-eyebrow">Todas as avaliações</p><h4>'+e(state.barMetric==='controle'?rotuloControle(rows):rows[0].variavel)+' por tratamento e data</h4>'+groupedChart(state.s,rows,state.barMetric)+figureActions('barras')+'</article><div class="ep-charts"><article class="ep-chart"><p class="ep-eyebrow">Evolução do ensaio</p><h4>'+e(rows[0].variavel)+' por data</h4>'+lineChart(rows)+figureActions('evolucao')+campoBotao(rows)+'</article><article class="ep-chart"><p class="ep-eyebrow">Comparação dos tratamentos</p><h4>Ranking · '+e(rows[0].variavel)+'</h4><p class="ep-caption">'+e(label(evs.find(function(r){return r.avaliacao===state.assessment;})))+'</p>'+ranking(rows)+figureActions('ranking')+'</article></div>'+climaCard(rows)+(w.setTimeout(climaPreencher,0),'');
 }
+/* Nota corrigida depois de lançada: o dossiê mostra o valor que vale e, ao
+   lado, o lançado e cada troca com o motivo, tirados da trilha
+   (vendor/historico-nota-core.js). Sem isso, o 18 corrigido saía igual a um
+   18 lançado de primeira e o 15 só existia na trilha da ficha. */
+function corrigida(st,av,key,v,atual){
+ var H=w.HistoricoNotaCore;if(!H||!st||!av)return '';
+ try{var hn=H.daNota(st,av.id,key,v,{atual:atual});if(!hn||!hn.mudancas||!hn.mudancas.length)return '';
+  var lanc=hn.lancamento&&hn.lancamento.valor!==''?hn.lancamento.valor:'';
+  return '<small class="ep-corrigida">↺ corrigida'+(lanc!==''?' · lançada '+e(String(lanc).replace('.',',')):'')+' · '+hn.mudancas.map(function(m){return e(H.rotulo(m));}).join(' · ')+'</small>';
+ }catch(_e){return '';}
+}
 function rawTable(st,s){
- var rows=[];arr(st.avaliacoes).forEach(function(av,ai){if(state&&state.rawAv&&av.id!==state.rawAv)return;s.tratamentos.forEach(function(t){for(var rep=1;rep<=Math.max(1,parseInt(st.numRepeticoes,10)||1);rep++){arr(av.variaveis).forEach(function(v){var row={key:t.id+'R'+rep,tratId:t.id,rep:rep};var value=typeof w._avNota==='function'?w._avNota(av,row,v,st):((av.notas||{})[row.key]||{})[v];var val=C.numero(value);rows.push([e(date(av.data))+(av.hora?'<small>'+e(av.hora)+'</small>':''),e(t.id)+' · '+e(t.produto),'R'+rep,e(v),val===null?'—':num(val)]);});}});});
- return (state&&state.rawAv?'<button class="con-btn" data-ep-source="">Mostrar todas as avaliações</button>':'')+(rows.length?table(['Avaliação','Tratamento','Repetição','Variável','Valor registrado'],rows)+ '<p class="con-note">— = sem valor. Valores na escala em que foram anotados.</p>':empty('Nenhuma avaliação cadastrada.'));
+ var rows=[];arr(st.avaliacoes).forEach(function(av,ai){if(state&&state.rawAv&&av.id!==state.rawAv)return;s.tratamentos.forEach(function(t){for(var rep=1;rep<=Math.max(1,parseInt(st.numRepeticoes,10)||1);rep++){arr(av.variaveis).forEach(function(v){var row={key:t.id+'R'+rep,tratId:t.id,rep:rep};var value=typeof w._avNota==='function'?w._avNota(av,row,v,st):((av.notas||{})[row.key]||{})[v];var val=C.numero(value);rows.push([e(date(av.data))+(av.hora?'<small>'+e(av.hora)+'</small>':''),e(t.id)+' · '+e(t.produto),'R'+rep,e(v),(val===null?'—':num(val))+corrigida(st,av,row.key,v,value)]);});}});});
+ return (state&&state.rawAv?'<button class="con-btn" data-ep-source="">Mostrar todas as avaliações</button>':'')+(rows.length?table(['Avaliação','Tratamento','Repetição','Variável','Valor registrado'],rows)+ '<p class="con-note">— = sem valor. Valores na escala em que foram anotados. ↺ corrigida: a nota mudou depois de lançada; o valor lançado, cada troca e o motivo vêm da trilha BPL.</p>':empty('Nenhuma avaliação cadastrada.'));
 }
 function storedStats(st,s){
  var snap=st.estatisticaFinal;if(!snap)return '';
@@ -468,13 +479,16 @@ function destaques(st,s,reps){
    /* Se o extremo for a própria testemunha, a fila diz isso em vez de chamar
       "melhor tratamento" o que não recebeu tratamento nenhum. */
    var inv=leituraInvalida(s,ultima.avaliacao,ultima.variavel);
-   h+=destaque(e(melhor.tratamento),t.testemunha?'Menor valor: a testemunha':(inv?'Maior valor':'Melhor tratamento'),
-     (t.produto||'')+' · '+num(melhor.media)+' '+unit(melhor)+' · '+quando+(inv?' · leitura inválida (testemunha acima do limite)':' · sem teste estatístico'));
+   /* Leitura prévia (antes da 1ª aplicação) não tem "melhor": nada foi aplicado. */
+   var prev=melhor.eficacia==='previa'||ultima.eficacia==='previa';
+   var ext=maior?'Maior valor':'Menor valor';
+   h+=destaque(e(melhor.tratamento),t.testemunha?'Menor valor: a testemunha':(prev?ext:(inv?'Maior valor':'Melhor tratamento')),
+     (t.produto||'')+' · '+num(melhor.media)+' '+unit(melhor)+' · '+quando+(prev?' · leitura prévia, antes da aplicação':(inv?' · leitura inválida (testemunha acima do limite)':' · sem teste estatístico')));
   }
  }
  var avs=arr(st.avaliacoes);
  var concluidas=w.AvaliacaoCore.estudo(st).concluidas;
- h+=destaque(concluidas+'<small> de '+avs.length+'</small>','Avaliações concluídas','todos os valores previstos lançados');
+ h+=destaque(concluidas+'<small> de '+avs.length+'</small>','Avaliações concluídas','concluída = todos os valores previstos lançados');
  h+=destaque(num(s.tratamentos.length*reps),s.ambiente==='laboratorio'?(s.tipoEstudo==='Fungo in vitro'?'Placas':'Potes'):'Parcelas',s.tratamentos.length+' tratamentos × '+reps+' repetições');
  return h?'<div class="ep-kpis">'+h+'</div>':'';
 }

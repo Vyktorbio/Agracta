@@ -270,12 +270,15 @@ d.addEventListener('click',function(ev){
  if(action==='climDatas')return climateDates(false);
  if(action==='climSerie')return climateSeries();
 });
+/* Com a consulta desativada (sem credencial), "Toque em Consultar" mandava
+   tocar num botão apagado: aí não se diz nada. */
+function bioFiltros(){var b=d.querySelector('[data-agro="bioBusca"]');if(b&&b.disabled)return;status(d.getElementById('agBioResultado'),'Filtros alterados. Toque em Consultar.');}
 d.addEventListener('input',function(ev){
- if(ev.target.closest&&ev.target.closest('#agBioForm')){readBio();bio.seq++;bio.result=null;status(d.getElementById('agBioResultado'),'Filtros alterados. Toque em Consultar.');}
+ if(ev.target.closest&&ev.target.closest('#agBioForm')){readBio();bio.seq++;bio.result=null;bioFiltros();}
 });
 d.addEventListener('change',function(ev){
  var id=ev.target.id;
- if(ev.target.closest&&ev.target.closest('#agBioForm')){readBio();bio.seq++;bio.result=null;status(d.getElementById('agBioResultado'),'Filtros alterados. Toque em Consultar.');}
+ if(ev.target.closest&&ev.target.closest('#agBioForm')){readBio();bio.seq++;bio.result=null;bioFiltros();}
  if(id==='agZarcUF'){
   clearZarc();z.uf=ev.target.value;z.municipios=[];z.culturas=[];z.municipio='';z.cultura='';
   ['agZarcMunicipio','agZarcCultura'].forEach(function(name){var s=d.getElementById(name);s.disabled=true;s.innerHTML='<option value="">Selecione</option>';});

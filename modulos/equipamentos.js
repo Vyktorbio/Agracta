@@ -170,7 +170,8 @@ function _eqEventoHtml(eq, ev){
   else if(ev.tipo!=='cadastro'&&ev.tipo!=='edicao') h+='<button onclick="equipAnular(\''+esc(eq.id)+'\',\''+esc(ev.id)+'\')">anular</button>';
   return h+'</div>';
 }
-function _eqQuando(ts){ try{ return new Date(ts).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}); }catch(e){ return ''; } }
+/* No fuso do Agracta, como a trilha do estudo (antes saía na hora do aparelho). */
+function _eqQuando(ts){ try{ if(typeof _agFormatDateTime==='function') return _agFormatDateTime(new Date(ts)); return new Date(ts).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}); }catch(e){ return ''; } }
 function _eqUsos(id){ try{ return window.EquipamentosCore.usos((typeof data!=='undefined'?data:{}), id); }catch(e){ return []; } }
 
 function _eqFichaHtml(eq){

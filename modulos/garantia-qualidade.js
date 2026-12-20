@@ -88,7 +88,11 @@ function _gqInspecaoHtml(qid,sid,study,i,hoje){
       var s='<li data-gq-achado="'+esc(a.id)+'" style="margin-bottom:5px"><b>Achado '+esc(String(a.n))+'</b> · '+esc(G.GRAVIDADES[a.gravidade]||a.gravidade)+': '+esc(a.descricao)+
         (a.requisito?'<br><small>Requisito: '+esc(a.requisito)+'</small>':'');
       if(a.resposta) s+='<br><small>Resposta do DE: '+esc(a.resposta.texto)+(a.resposta.acao?(' · Ação: '+esc(a.resposta.acao)):'')+(_gqQuem(a.resposta.por)?' · '+esc(_gqQuem(a.resposta.por)):'')+'</small>';
-      if(a.encerrado) s+='<br><small>Encerrado pela GQ'+(a.encerrado.comentario?(': '+esc(a.encerrado.comentario)):'')+(_gqQuem(a.encerrado.por)?' · '+esc(_gqQuem(a.encerrado.por)):'')+'</small>';
+      (a.reaberturas||[]).forEach(function(r){
+        s+='<br><small>Reaberto'+(r.motivo?(': '+esc(r.motivo)):'')+(_gqQuem(r.por)?' · '+esc(_gqQuem(r.por)):'')+'</small>';
+      });
+      if(a.encerrado) s+='<br><small>Encerrado pela GQ'+(a.encerrado.comentario?(': '+esc(a.encerrado.comentario)):'')+(_gqQuem(a.encerrado.por)?' · '+esc(_gqQuem(a.encerrado.por)):'')+'</small>'+
+              '<br><button class="btn-sm" style="margin-top:4px" onclick="gqReabrir('+aa+')">Reabrir</button>';
       else s+='<br><button class="btn-sm" style="margin-top:4px" onclick="gqResponder('+aa+')">'+(a.resposta?'Mudar resposta':'Responder')+'</button> '+
               '<button class="btn-sm" style="margin-top:4px" onclick="gqEncerrar('+aa+')">Encerrar</button>';
       return s+'</li>';
@@ -180,11 +184,30 @@ function gqEncerrar(qid,sid,iid,aid){
     campos:[{id:'comentario', rotulo:'Comentário da GQ', tipo:'textarea', obrigatorio:!a0.resposta}]},
     function(v){
       var s=_estudoDe(qid,sid), a=s?G.achar(_gqDe(s),iid,aid):null; if(!a) return 'Achado não encontrado.';
+      /* A BPL pede GQ independente: avisa (não trava) quando quem encerra
+         conduz o estudo ou foi quem respondeu como Diretor de Estudo. */
+      var eu=_gqEu(), mesma=G.semIndependencia(s,eu)||(!!eu&&!!a.resposta&&_gqEmail(a.resposta.por)===eu);
+      if(mesma && !confirm('Você conduz este estudo ou respondeu a este achado. A BPL pede que a GQ encerre de forma independente. Encerrar mesmo assim?')) return 'Encerramento cancelado.';
       try{ G.encerrar(a,v.comentario,_gqAutor()); }catch(e){ return e.message; }
       var i=G.achar(s.gq,iid); if(i) i._ts=_agoraTS();
-      return _gqGravar(qid,sid,s,'Garantia da qualidade','Achado '+a.n+' encerrado pela GQ'+(v.comentario?(': '+v.comentario):'')+'.','✓ Achado encerrado');
+      return _gqGravar(qid,sid,s,'Garantia da qualidade','Achado '+a.n+' encerrado pela GQ'+_gqFrase(v.comentario)+(mesma?' Encerrado pela mesma pessoa que conduz o estudo ou respondeu ao achado.':''),'✓ Achado encerrado');
     });
 }
+function gqReabrir(qid,sid,iid,aid){
+  var G=window.GqCore, s0=_estudoDe(qid,sid), a0=s0&&G?G.achar(G.doEstudo(s0),iid,aid):null; if(!a0) return;
+  _formulario({titulo:'Reabrir achado '+a0.n, sub:'O encerramento continua no registro. O achado volta a pedir resposta e encerramento.', ok:'Reabrir achado',
+    campos:[{id:'motivo', rotulo:'Motivo', tipo:'textarea', obrigatorio:true}]},
+    function(v){
+      var s=_estudoDe(qid,sid), a=s?G.achar(_gqDe(s),iid,aid):null; if(!a) return 'Achado não encontrado.';
+      try{ G.reabrir(a,v.motivo,_gqAutor()); }catch(e){ return e.message; }
+      var i=G.achar(s.gq,iid); if(i) i._ts=_agoraTS();
+      return _gqGravar(qid,sid,s,'Garantia da qualidade','Achado '+a.n+' reaberto'+_gqFrase(v.motivo),'Achado reaberto');
+    });
+}
+/* ": texto." sem ponto duplo quando o texto já termina em ponto. */
+function _gqFrase(t){ t=String(t||'').trim(); if(!t) return '.'; return ': '+t+(/[.!?…]$/.test(t)?'':'.'); }
+function _gqEu(){ return String((typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'').toLowerCase(); }
+function _gqEmail(q){ return String((q&&(q.por||q))||'').toLowerCase(); }
 
 /* ---- declaração -------------------------------------------------------- */
 function gqDeclaracao(qid,sid){
