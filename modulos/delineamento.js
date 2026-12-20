@@ -351,6 +351,21 @@ function _avRowsForStudy(st,randomOrder){
   });
   return out;
 }
+/* O NOME DA PARCELA PARA GENTE LER. A chave interna é T1R1 (tratamento +
+   "R" + número da repetição) e é ela que fica gravada nas notas e na trilha.
+   Mostrá-la crua fazia a mesma parcela ter cinco nomes: "T1a" na grade,
+   "T1R1" na trilha, "B1" no dossiê (rodada 20/12, A15/A35). Quem mostra
+   parcela usa o nome da grade; a chave gravada não muda. Sem efeito
+   colateral: não sorteia nem grava nada. */
+function _parcelaRotulos(st){
+  var m={};
+  try{ (_avRowsForStudy(st,false)||[]).forEach(function(r){ if(r&&r.key) m[r.key]=r.label||r.key; }); }catch(e){}
+  return m;
+}
+function _parcelaRotulo(st,key,mapa){
+  var m=mapa||_parcelaRotulos(st);
+  return Object.prototype.hasOwnProperty.call(m,key)?m[key]:key;
+}
 /* `st` (opcional): quem monta dado para ANÁLISE passa o estudo, e a parcela
    perdida a partir da data desta avaliação sai como dado ausente — antes só a
    grade a escondia, e a leitura de uma data intermediária continuava nas

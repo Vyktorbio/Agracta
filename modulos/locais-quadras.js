@@ -131,7 +131,17 @@ function ensureLocais(){
   var changed=false;
   if(QGEO && fallback){ Object.keys(QGEO).forEach(function(id){ if(!QLOCAL[id] || !LOCAIS[QLOCAL[id]]){ QLOCAL[id]=fallback; changed=true; } }); }
   localAtivo=_resolveLocalAtivo(localAtivo);
-  if(changed) saveQLocal();
+  /* PADRÃO NÃO É EDIÇÃO. Num aparelho novo, as quadras de fábrica ganham o
+     "Local principal" automático só para o mapa ter onde mostrá-las. Isso
+     chamava saveQLocal → cloudSaveSoon e marcava "alteração pendente" sem
+     ninguém editar (rodada 20/12, A4): o selo dizia que havia o que subir e a
+     primeira leitura da nuvem virava mescla em vez de troca. Fica gravado no
+     aparelho; quando a nuvem trouxer os lugares de verdade, ela manda. Ligar
+     a um lugar de verdade continua subindo como antes. */
+  if(changed){
+    if(LOCAIS[fallback] && LOCAIS[fallback]._auto){ try{ localStorage.setItem(QLOCAL_KEY, JSON.stringify(QLOCAL)); }catch(e){} }
+    else saveQLocal();
+  }
   return LOCAIS;
 }
 /* Em que lugar o app abre.

@@ -1,3 +1,14 @@
+AGRACTA — AJUSTES PEQUENOS DA RODADA (573)     20/12/2026
+
+O QUE MUDOU
+- Aviso de atualização: não oferece "Nova versão pronta" para quem já está na versão nova (o worker em espera diz a versão dele; se for a da página, assume sem recarregar). O aviso que aparece sozinho fica abaixo dos painéis e não cobre mais o Fechar do Menu e do Clima. Falha de uma verificação de fundo não vira aviso; a verificação pedida em Procurar atualização continua avisando.
+- Aparelho novo: as quadras de fábrica ligadas ao "Local principal" automático não marcam alteração pendente nem sobem para a nuvem.
+- Parcela com o mesmo nome em todo lugar: a trilha e o pedido de motivo da correção mostram o nome da grade (T1a) em vez da chave interna (T1R1); o croqui do dossiê chama o bloco pela letra (A, B, C), como o mapa.
+- Clima › Janela de aplicação e tabela hora a hora: a hora vem no fuso do local, em qualquer fuso de aparelho.
+- Painel Admin › Quem pode o quê: rótulos legíveis no fundo escuro.
+- Teste novo: tests/test_ajustes_rodada_5_7_3.js.
+- Versao 5.7.3 (573).
+
 AGRACTA — Sem rede, NDVI e mapa (572)     20/12/2026
 
 O QUE MUDOU

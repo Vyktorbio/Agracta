@@ -2,20 +2,20 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v572';
+var CACHE = 'agracta-app-v573';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
-  './estudos-campo.js?v=8', './culturas.webp', './lavoura.svg', './runtime-status.js?v=572',
+  './estudos-campo.js?v=8', './culturas.webp', './lavoura.svg', './runtime-status.js?v=573',
   './tipografia.css?v=4',
   './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=6',
   './vendor/protocolo-avaliacao-core.js?v=1', './protocolo-avaliacoes.js?v=7', './protocolo-menu.js?v=8', './protocolo-avaliacoes.css?v=2',
-  './interface-neutra.css?v=12', './clima-pagina.css?v=11', './clima-pagina.js?v=11',
+  './interface-neutra.css?v=12', './clima-pagina.css?v=11', './clima-pagina.js?v=12',
   './relatorio-estudo.js?v=3', './relatorio-local.html', './relatorio-local.js?v=6', './relatorio-local.css?v=2', './vendor/relatorio-core.js?v=13', './vendor/relatorio-docx.js?v=2',
   './galeria-fotos.js?v=11', './fotos-estudo.js?v=6', './fotos-estudo.css?v=5', './vendor/fotos-core.js?v=3', './vendor/colonia-core.js?v=1', './colonia-medida.js?v=3', './vendor/qrcode-generator.js?v=1', './vendor/etiquetas-core.js?v=1', './etiquetas-qr.js?v=1', './vendor/folhas-campo-core.js?v=2', './vendor/geo-exportar-core.js?v=1', './folhas-campo.js?v=2', './vendor/mapa-calor-core.js?v=1', './mapa-calor.js?v=1', './vendor/conjunta-core.js?v=1', './modulos/analise-conjunta.js?v=1', './vendor/jsqr.min.js?v=1', './galeria-local.html', './galeria-local.js?v=12', './galeria-local.css?v=4', './vendor/fotos-store.js?v=1', './vendor/fotos-drive-core.js?v=1', './fotos-drive.js?v=1', './vendor/fotos-pptx.js?v=5', './vendor/pdf-figura.js?v=1', './vendor/clima-correlacao-core.js?v=1',
   './croqui-parcelas.js?v=17', './mapa-medir.js?v=6', './notas-local.js?v=7', './vendor/reproducao-core.js?v=1', './reproducao-coleta.js?v=1', './croqui-livre.js?v=5', './mapa-inicio.js?v=9', './cores-padrao.css?v=5', './agracta-visual.css?v=14', './croqui-parcelas.css?v=9',
   './profundidade.css?v=5',
   './aplicacoes-recolhiveis.js?v=2', './protocolo-vivo.css?v=1',
-  './estudo-figuras.js?v=5', './estudo-pagina.js?v=53', './estudo-pagina.css?v=19',
+  './estudo-figuras.js?v=5', './estudo-pagina.js?v=54', './estudo-pagina.css?v=19',
   /* Vista do campo em 3D: carregada sob demanda pelo estudo-pagina.js, nunca
      no index.html. Fica no pre-cache para abrir offline sem pesar o arranque.
      Sem aspas neste comentario: o portao le strings entre aspas como se fossem
@@ -28,7 +28,7 @@ var ASSETS = [
  
   /* MANTER igual ao index.html: o pré-cache é por URL, então uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede. */
-  './styles.css?v=62', './theme-2026.css?v=18', './ui-campo.css?v=25', './modulos/agracta-util.js?v=2', './modulos/agracta-dados.js?v=1', './modulos/solo.js?v=1', './modulos/sync-mescla.js?v=10', './modulos/estatistica-estudo.js?v=9', './modulos/itens.js?v=1', './modulos/calc-aplicacao.js?v=2', './modulos/equipamento.js?v=1', './modulos/equipamentos.js?v=2', './modulos/gestao-trabalho.js?v=1', './modulos/aplicacao-memoria.js?v=1', './modulos/avaliacao.js?v=6', './modulos/escala-diagramatica.js?v=1', './modulos/formulas-avaliacao.js?v=1', './modulos/historico-nota.js?v=1', './modulos/laboratorio.js?v=2', './modulos/backup-exportar.js?v=5', './modulos/registro-bpl.js?v=4', './modulos/hoje-busca.js?v=3', './modulos/janela-ambiental.js?v=2', './modulos/graus-dia.js?v=1', './modulos/avaliacao-conferencia.js?v=3', './modulos/exportar-estudo.js?v=6', './modulos/agenda.js?v=2', './modulos/aviso-celular.js?v=1', './modulos/ndvi-gps.js?v=2', './modulos/notas-campo.js?v=1', './modulos/clima.js?v=2', './modulos/quadra.js?v=2', './modulos/fenologia.js?v=1', './modulos/estudo-modelo.js?v=1', './modulos/identidade.js?v=1', './modulos/trilha-avaliacao.js?v=2', './modulos/delineamento.js?v=2', './modulos/eventos-estudo.js?v=1', './modulos/painel-estudo.js?v=2', './modulos/protocolo-importar.js?v=1', './modulos/janela-protocolo.js?v=1', './modulos/achados-estudo.js?v=1', './modulos/prancha-estudo.js?v=2', './modulos/croqui-prancha.js?v=1', './modulos/tratamento-mistura.js?v=1', './modulos/avaliacoes-programadas.js?v=2', './modulos/aplicacao-condicoes.js?v=2', './modulos/carimbo-aplicacao.js?v=2', './modulos/admin-conformidade.js?v=1', './modulos/protocolo-planilha.js?v=1', './modulos/ficha-estudo.js?v=8', './modulos/garantia-qualidade.js?v=3', './modulos/sorteio-acoes.js?v=2', './modulos/cadastro-assistente.js?v=1', './modulos/cadastro-tela.js?v=2', './modulos/cadastro-salvar.js?v=2', './modulos/cadastro-ajudantes.js?v=1', './modulos/croqui-onde-estou.js?v=1', './modulos/croqui-editor.js?v=1', './modulos/croqui-mapa.js?v=1', './modulos/mascara-mapa.js?v=1', './modulos/login-acesso.js?v=2', './modulos/editor-quadras.js?v=1', './modulos/locais-quadras.js?v=1', './modulos/locais-tela.js?v=1', './modulos/medir-area.js?v=1', './modulos/mapa-base.js?v=1', './modulos/momento-acompanhamento.js?v=1', './modulos/estudo-agenda-base.js?v=2', './modulos/menu-instalar.js?v=1', './modulos/mapa-desenho.js?v=1', './modulos/janela-cartao-rede.js?v=2', './app.js?v=372',
+  './styles.css?v=62', './theme-2026.css?v=18', './ui-campo.css?v=25', './modulos/agracta-util.js?v=2', './modulos/agracta-dados.js?v=1', './modulos/solo.js?v=1', './modulos/sync-mescla.js?v=10', './modulos/estatistica-estudo.js?v=9', './modulos/itens.js?v=1', './modulos/calc-aplicacao.js?v=2', './modulos/equipamento.js?v=1', './modulos/equipamentos.js?v=2', './modulos/gestao-trabalho.js?v=1', './modulos/aplicacao-memoria.js?v=1', './modulos/avaliacao.js?v=6', './modulos/escala-diagramatica.js?v=1', './modulos/formulas-avaliacao.js?v=1', './modulos/historico-nota.js?v=1', './modulos/laboratorio.js?v=2', './modulos/backup-exportar.js?v=5', './modulos/registro-bpl.js?v=5', './modulos/hoje-busca.js?v=3', './modulos/janela-ambiental.js?v=2', './modulos/graus-dia.js?v=1', './modulos/avaliacao-conferencia.js?v=3', './modulos/exportar-estudo.js?v=6', './modulos/agenda.js?v=2', './modulos/aviso-celular.js?v=1', './modulos/ndvi-gps.js?v=2', './modulos/notas-campo.js?v=1', './modulos/clima.js?v=2', './modulos/quadra.js?v=2', './modulos/fenologia.js?v=1', './modulos/estudo-modelo.js?v=1', './modulos/identidade.js?v=1', './modulos/trilha-avaliacao.js?v=3', './modulos/delineamento.js?v=3', './modulos/eventos-estudo.js?v=1', './modulos/painel-estudo.js?v=2', './modulos/protocolo-importar.js?v=1', './modulos/janela-protocolo.js?v=1', './modulos/achados-estudo.js?v=1', './modulos/prancha-estudo.js?v=2', './modulos/croqui-prancha.js?v=1', './modulos/tratamento-mistura.js?v=1', './modulos/avaliacoes-programadas.js?v=2', './modulos/aplicacao-condicoes.js?v=2', './modulos/carimbo-aplicacao.js?v=2', './modulos/admin-conformidade.js?v=1', './modulos/protocolo-planilha.js?v=1', './modulos/ficha-estudo.js?v=8', './modulos/garantia-qualidade.js?v=3', './modulos/sorteio-acoes.js?v=2', './modulos/cadastro-assistente.js?v=1', './modulos/cadastro-tela.js?v=2', './modulos/cadastro-salvar.js?v=2', './modulos/cadastro-ajudantes.js?v=1', './modulos/croqui-onde-estou.js?v=1', './modulos/croqui-editor.js?v=1', './modulos/croqui-mapa.js?v=1', './modulos/mascara-mapa.js?v=1', './modulos/login-acesso.js?v=2', './modulos/editor-quadras.js?v=1', './modulos/locais-quadras.js?v=2', './modulos/locais-tela.js?v=1', './modulos/medir-area.js?v=1', './modulos/mapa-base.js?v=1', './modulos/momento-acompanhamento.js?v=1', './modulos/estudo-agenda-base.js?v=2', './modulos/menu-instalar.js?v=1', './modulos/mapa-desenho.js?v=1', './modulos/janela-cartao-rede.js?v=2', './app.js?v=372',
   './satelites.css?v=4', './vendor/satelites-core.js?v=2', './satelites.js?v=6',
   './vendor/observacao-core.js?v=1', './vendor/eventos-core.js?v=3', './vendor/assinatura-core.js?v=2', './vendor/gq-core.js?v=2', './eventos-app.js?v=7', './trilha-formal.js?v=7',
   './vendor/eppo-core.js?v=1', './vendor/arm-core.js?v=2', './data/eppo.json?v=1', './conhecimento-canonico.js?v=6',
@@ -38,8 +38,8 @@ var ASSETS = [
   './vendor/quadras-default.js?v=2', './vendor/biocalc-campo-core.js?v=10', './vendor/aplicacao-core.js?v=2', './vendor/nutricao-core.js', './vendor/concordancia-core.js', './vendor/dose-core.js?v=8', './vendor/consumo-core.js', './vendor/protocolo-core.js?v=4', './vendor/protocolo-vivo-core.js?v=2', './vendor/versoes-core.js?v=4', './vendor/campo-inteligente-core.js?v=2', './campo-inteligente.js?v=4', './vendor/fotos-notas-core.js?v=1', './vendor/arena-core.js?v=3', './vendor/bioensaio-core.js?v=5', './vendor/armazenamento-core.js?v=3', './vendor/agrofit-core.js?v=2', './vendor/ativos-en-core.js?v=1', './vendor/bbch-core.js?v=2', './vendor/janela-core.js?v=1', './vendor/acompanhamento-core.js?v=1', './vendor/historico-core.js?v=1', './data/agrofit.json?v=2', './data/agrofit-culturas.json?v=2', './vendor/biocalc-lab-core.js?v=5', './vendor/xlsx.full.min.js', './vendor/jszip.min.js',
   './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js',
   './vendor/firebase-firestore-compat.js', './firebase-config.js', './firebase-sync.js?v=57', './backup-cripto.js?v=1',
-  './acesso-horario.js?v=10', './vendor/papeis-core.js?v=2', './vendor/equipamentos-core.js?v=1', './vendor/gestao-core.js?v=1', './vendor/historico-nota-core.js?v=1', './papeis-app.js?v=7', './ui-campo.js?v=41', './voltar.js?v=5', './alvos-catalogo.js?v=2',
-  './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=34', './p2p-sync.js?v=6',
+  './acesso-horario.js?v=10', './vendor/papeis-core.js?v=2', './vendor/equipamentos-core.js?v=1', './vendor/gestao-core.js?v=1', './vendor/historico-nota-core.js?v=1', './papeis-app.js?v=8', './ui-campo.js?v=41', './voltar.js?v=5', './alvos-catalogo.js?v=2',
+  './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=35', './p2p-sync.js?v=6',
   /* Núcleo estatístico auditado + as pranchas de figura do relatório */
   './estatistica.js?v=5', './croqui.html', './prancha.html',
   './fontes/plex.css?v=1', './fontes/IBMPlexSans.woff2', './fontes/IBMPlexSansCondensed-400.woff2', './fontes/IBMPlexSansCondensed-500.woff2', './fontes/IBMPlexSansCondensed-600.woff2',
@@ -74,6 +74,11 @@ self.addEventListener('install', function(e){
 });
 self.addEventListener('message', function(e){
   if(e.data && e.data.type === 'AGR_ACTIVATE_UPDATE') self.skipWaiting();
+  /* A página pergunta a versão do worker em espera para não oferecer como
+     "nova" a versão que ela mesma já está rodando (pwa-update.js). */
+  if(e.data && e.data.type === 'AGR_VERSAO' && e.ports && e.ports[0]){
+    try{ e.ports[0].postMessage({cache: CACHE}); }catch(err){}
+  }
 });
 /* AVISO NO CELULAR DO QUE VENCE NO DIA.
    Pedido de uso: "notificação no celular das avaliações e aplicações que vencem

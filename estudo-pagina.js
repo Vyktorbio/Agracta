@@ -509,10 +509,13 @@ function croqui(st,s,reps){
  var blocos=[],por={};
  rows.forEach(function(r){var n=Number(r.rep)||1;if(!por[n]){por[n]=[];blocos.push(n);}por[n].push(r);});
  var grade=blocos.map(function(n){
-  return '<div class="ep-croqui-linha"><span class="ep-croqui-bloco">'+e('B'+n)+'</span>'+
+  /* Bloco pela letra, como no croqui do mapa e na grade (A, B, C…), e não
+     "B1": a mesma parcela tinha nomes diferentes em cada tela (rodada 20/12). */
+  var letra=(typeof w._repLetter==='function')?w._repLetter(n):String(n);
+  return '<div class="ep-croqui-linha"><span class="ep-croqui-bloco" title="'+e('Bloco '+letra)+'">'+e(letra)+'</span>'+
    por[n].map(function(r){
     var t=tr(s,r.tratId);
-    return '<i class="ep-croqui-parcela" style="background:'+color(s,r.tratId)+'" title="'+e(r.tratId+' · '+(t.produto||'')+' · bloco '+n)+'"><b>'+e(r.tratId)+'</b></i>';
+    return '<i class="ep-croqui-parcela" style="background:'+color(s,r.tratId)+'" title="'+e(r.tratId+' · '+(t.produto||'')+' · bloco '+letra)+'"><b>'+e(r.tratId)+'</b></i>';
    }).join('')+'</div>';
  }).join('');
  var legenda=s.tratamentos.map(function(t){

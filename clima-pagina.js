@@ -199,10 +199,21 @@ function buscar(ll){
   var estacoes=(typeof w.proxyFetch==='function'?w.proxyFetch:fetch)((w.CLIMA_PROXY||'')+'/clima/estacoes').then(function(r){return r.json();}).catch(function(){return null;});
   return Promise.all([json(agora),json(passado),estacoes]);
 }
+/* A HORA DO OPEN-METEO É A DO LOCAL, SEM FUSO ("2026-12-20T06:00", pedida
+   em America/Sao_Paulo). Date.parse lê esse texto no fuso do APARELHO: num
+   aparelho em outro fuso (UTC, viagem) as horas "já passadas" eram outras e a
+   tabela começava às 09:00 quando eram 06:20 no local (rodada 20/12, A18).
+   O instante certo sai do deslocamento que a própria resposta informa. */
+function instanteLocal(x,j){
+  var off=j&&isFinite(j.utc_offset_seconds)?+j.utc_offset_seconds:null;
+  if(off==null||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(x||'')))return Date.parse(x);
+  return Date.parse(x+':00Z')-off*1000;
+}
+w.agClimaInstanteLocal=instanteLocal;
 function horasDe(j){
   var h=(j&&j.hourly)||{},t=h.time||[],out=[],agora=Date.now();
   t.forEach(function(x,i){
-    var ts=Date.parse(x);
+    var ts=instanteLocal(x,j);
     if(!isFinite(ts)||ts<agora-3600000||ts>agora+48*3600000)return;
     out.push({t:x,temp:h.temperature_2m&&h.temperature_2m[i],ur:h.relative_humidity_2m&&h.relative_humidity_2m[i],
       chuva:h.precipitation&&h.precipitation[i],prob:h.precipitation_probability&&h.precipitation_probability[i],
@@ -214,7 +225,7 @@ function horasDe(j){
    tela repete a regra ao lado do número. */
 function molhamento(j){
   var h=(j&&j.hourly)||{},ur=h.relative_humidity_2m||[],t=h.time||[],agora=Date.now(),c=0;
-  ur.forEach(function(v,i){ var ts=Date.parse(t[i]); if(isFinite(ts)&&ts<=agora&&isFinite(v)&&v>=90)c++; });
+  ur.forEach(function(v,i){ var ts=instanteLocal(t[i],j); if(isFinite(ts)&&ts<=agora&&isFinite(v)&&v>=90)c++; });
   return c;
 }
 
