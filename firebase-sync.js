@@ -727,6 +727,12 @@
     var out={};Object.keys(r).forEach(function(k){out[k]=r[k];});out.carimbo=o;
     return out;
   }
+  /* Lápide de quadra nunca vale para `__config` (ver cloudMerge). */
+  function _semConfig(t){
+    if(!t||typeof t!=='object')return {};
+    if(!Object.prototype.hasOwnProperty.call(t,'__config'))return t;
+    var o={};Object.keys(t).forEach(function(k){if(k!=='__config')o[k]=t[k];});return o;
+  }
   function splitState(st){
     var flat={};
     COLLECTIONS.forEach(function(c){flat[c]={};});
@@ -734,7 +740,7 @@
     flat.config.main=clean({
       data:(st.data&&st.data.__config)||{},
       georef:st.georef||null,georefts:st.georefts||0,
-      deletedQuadras:st._deletedQuadras||{},
+      deletedQuadras:_semConfig(st._deletedQuadras),
       deletedLocais:st._deletedLocais||{},
       deletedNotas:st._deletedNotas||{},
       deletedItens:st._deletedItens||{},
@@ -886,7 +892,7 @@
     var cfg=flat.config.main||{};
     st.data.__config=clone(cfg.data||{});
     st.georef=clone(cfg.georef||null);st.georefts=cfg.georefts||0;
-    st._deletedQuadras=clone(cfg.deletedQuadras||{});
+    st._deletedQuadras=_semConfig(clone(cfg.deletedQuadras||{}));
     st._deletedLocais=clone(cfg.deletedLocais||{});
     st._deletedNotas=clone(cfg.deletedNotas||{});
     st._deletedItens=clone(cfg.deletedItens||{});
@@ -1460,6 +1466,10 @@
   function _caminhoDiferente(x,y,pref,nivel){
     if(stable(x===undefined?null:x)===stable(y===undefined?null:y))return '';
     var obj=function(v){return v&&typeof v==='object';};
+    /* Um lado vazio e o outro não: o objeto inteiro sumiu (ou surgiu). Diz
+       isso, em vez do primeiro campo em ordem alfabética. */
+    if(obj(x)&&obj(y)&&(Object.keys(x).length===0)!==(Object.keys(y).length===0))
+      return (pref||'(documento)')+': '+_resumoValor(x)+' → '+_resumoValor(y);
     if(nivel<8&&obj(x)&&obj(y)&&Array.isArray(x)===Array.isArray(y)){
       var ks={};Object.keys(x).forEach(function(k){ks[k]=1;});Object.keys(y).forEach(function(k){ks[k]=1;});
       var lista=Object.keys(ks).sort();

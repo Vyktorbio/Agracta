@@ -1,3 +1,10 @@
+AGRACTA — LAPIDE DE QUADRA NAO APAGA A CONFIGURACAO (569)     20/12/2026
+
+O QUE MUDOU
+- Uma lapide de quadra com o nome da configuracao (__config) apagava, na mescla, a configuracao inteira (autorizados, nomes de assinatura), e a gravacao seguinte subia a configuracao vazia. A lapide passa a ser ignorada e sai da nuvem na proxima gravacao.
+- Diagnostico da regravacao diz quando um objeto inteiro sumiu (objeto{N} -> objeto{0}), em vez do primeiro campo dele.
+- Versao 5.6.9 (569).
+
 AGRACTA — DIAGNOSTICO DA CONFIGURACAO ATE O CAMPO (568)     20/12/2026
 
 O QUE MUDOU
