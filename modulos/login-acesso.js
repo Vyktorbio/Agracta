@@ -48,7 +48,12 @@ function buildAuthGate(){
   var em=document.getElementById('authEmail'); if(em) em.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); var pp=document.getElementById('authPass'); if(pp) pp.focus(); } };
 }
 function showAuthGate(){ if(window.fecharEstudosCampo)window.fecharEstudosCampo(); buildAuthGate(); var g=document.getElementById('authGate'); if(g) g.classList.add('on'); setTimeout(function(){ var em=document.getElementById('authEmail'); if(em&&!em.value) em.focus(); },60); }
-function hideAuthGate(){ var g=document.getElementById('authGate'); if(g) g.classList.remove('on'); }
+/* Esconder é também tirar o formulário da página. Antes só sumia da vista: o
+   campo de senha ficava no DOM o tempo todo, com o que foi digitado ou o que o
+   gerenciador de senhas do navegador preencheu sozinho, e qualquer leitura da
+   página levava a senha junto. O #authGate fica (o CSS usa :has(#authGate)),
+   vazio; showAuthGate monta o formulário de novo na hora de pedir. */
+function hideAuthGate(){ var g=document.getElementById('authGate'); if(g){ g.classList.remove('on'); g.innerHTML=''; } }
 function enforceAccess(){
   /* SEM TRAVA: o login virou só sessão/identidade. Ninguém é deslogado por "não autorizado" —
      acabou o "não permitido". A nuvem é a fonte da verdade. (Controle de acesso removido a pedido.) */
@@ -138,4 +143,6 @@ function requireDeletePassword(label, cb, opts){
   setTimeout(function(){ var i=document.getElementById('deletePwdInput'); if(i)i.focus(); },60);
 }
 function deletePasswordBusy(on){ var b=document.getElementById('deletePwdOk'); if(b){ b.disabled=!!on; b.textContent=on?'Verificando...':(window._delPwdOkText||'Excluir'); } }
-function deletePasswordClose(){ var m=document.getElementById('deletePwdModal'); if(m)m.style.display='none'; _deletePwdCb=null; }
+/* Fechar apaga a caixa inteira: o campo de senha não fica escondido na página
+   depois da confirmação ou do Cancelar (mesmo motivo do hideAuthGate). */
+function deletePasswordClose(){ var m=document.getElementById('deletePwdModal'); if(m){ m.style.display='none'; m.innerHTML=''; } _deletePwdCb=null; }
