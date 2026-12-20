@@ -197,6 +197,8 @@ function renderToday(){
     if(_nD) h+='<button class="ag-acao ag-acao-alt" onclick="agToggleDispensados()">'+(agVerDispensados?'Ocultar':'Ver')+' dispensados ('+_nD+')</button>';
     h+='</div>';
   }
+  /* O aviso no celular do que vence no dia (modulos/aviso-celular.js). */
+  if(typeof avisoCelularBotaoHtml==='function'){ try{ h+='<div class="ag-acoes hj-aviso-linha">'+avisoCelularBotaoHtml()+'</div>'; }catch(e){} }
   h+='</div>';
 
   pnl.innerHTML=h;
@@ -518,4 +520,6 @@ function updateTodayBadge(){
       btn.classList.add(hasOverdue?"has-urgent":"has-today");
     }
   }
+  /* O selo muda quando a lista muda: o texto do aviso no celular acompanha. */
+  if(typeof avisoCelularAgendar==='function'){ try{ avisoCelularAgendar(); }catch(e){} }
 }
