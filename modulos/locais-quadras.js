@@ -35,14 +35,19 @@ function _touchQNome(id){ ensureCfgTS(); QNOME_TS[id]=_agoraTS(); saveCfgTS(); }
 function _touchQLocal(id){ ensureCfgTS(); QLOCAL_TS[id]=_agoraTS(); saveCfgTS(); }
 function _touchLocal(id){ ensureCfgTS(); LOCAIS_TS[id]=_agoraTS(); saveCfgTS(); if(LOCAIS&&LOCAIS[id]) delete LOCAIS[id]._auto; }
 function loadLocais(){ try{ var s=localStorage.getItem(LOCAIS_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
-function saveLocais(){ try{ localStorage.setItem(LOCAIS_KEY, JSON.stringify(LOCAIS)); }catch(e){} if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }
+function saveLocais(){ try{ localStorage.setItem(LOCAIS_KEY, JSON.stringify(LOCAIS)); }catch(e){ window._agractaLocalAtrasado=true; } if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }
 function loadQLocal(){ try{ var s=localStorage.getItem(QLOCAL_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
-function saveQLocal(){ try{ localStorage.setItem(QLOCAL_KEY, JSON.stringify(QLOCAL)); }catch(e){} if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }
+function saveQLocal(){ try{ localStorage.setItem(QLOCAL_KEY, JSON.stringify(QLOCAL)); }catch(e){ window._agractaLocalAtrasado=true; } if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }
 /* Nome de exibição da quadra (permite mesmo nome em locais diferentes; o id interno é único) */
 function loadQNome(){ try{ var s=localStorage.getItem(QNOME_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
-function saveQNome(){ try{ localStorage.setItem(QNOME_KEY, JSON.stringify(QNOME)); }catch(e){} if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }
+function saveQNome(){ try{ localStorage.setItem(QNOME_KEY, JSON.stringify(QNOME)); }catch(e){ window._agractaLocalAtrasado=true; } if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }
 function quadraNome(id){ if(!QNOME){ QNOME=loadQNome()||{}; } return (QNOME[id]!=null && QNOME[id]!=='') ? QNOME[id] : id; }
-function novoQuadraId(nome){ var b=String(nome||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'')||'Q'; if((!QGEO || !QGEO[b]) && !(_delQuadras&&_delQuadras[b])) return b; var k; do{ k=b+'~'+Math.random().toString(36).slice(2,6); }while((QGEO&&QGEO[k])||(_delQuadras&&_delQuadras[k])); return k; }
+/* O id também não pode ser de um laboratório (que mora só em `data`, sem
+   polígono): um lab novo com o nome padrão pegava o id do lab de outro local e
+   apagava os estudos dele neste aparelho. */
+function novoQuadraId(nome){ var b=String(nome||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'')||'Q';
+  function usado(k){ return !!((QGEO&&QGEO[k]) || (_delQuadras&&_delQuadras[k]) || (typeof data==='object'&&data&&data[k])); }
+  if(!usado(b)) return b; var k; do{ k=b+'~'+Math.random().toString(36).slice(2,6); }while(usado(k)); return k; }
 function _homeCentro(){ try{ if(_geo&&_geo.corners){ var c=_geo.corners; return [ (c[0][0]+c[2][0])/2, (c[0][1]+c[2][1])/2 ]; } }catch(e){} return ESTACAO_CENTER.slice(); }
 
 /* ===== TIPO DA QUADRA: 'campo' (padrão) ou 'lab' =====

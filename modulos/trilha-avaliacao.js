@@ -121,7 +121,15 @@ function _avBaseDe(av, nova, qid, sid){
   return { avid:av.id, qid:qid, sid:sid, nova:!!nova,
            data:av.data, hora:av.hora||'', tipo:av.tipo, bbch:av.bbch, obs:av.obs,
            momento:av.momento?(av.momento.valor+' '+av.momento.unidade):'',
-           notas:cl(av.notas||{}), bruto:cl(av.bruto||{}) };
+           notas:cl(av.notas||{}), bruto:cl(av.bruto||{}),
+           /* Leitura dupla: a base de cada avaliador. A trilha compara o que A
+              digitou com o que A tinha, e o de B com o de B. Comparando com a
+              média, a primeira leitura de B aparecia como "correção" de um
+              valor que era de A, e a tela de motivo mostrava a B a leitura de A. */
+           porLeitor:(typeof avDupla==='function' && avDupla(av) && av.avaliadores)
+             ? { A:{notas:cl((av.avaliadores.A||{}).notas||{}), bruto:cl((av.avaliadores.A||{}).bruto||{})},
+                 B:{notas:cl((av.avaliadores.B||{}).notas||{}), bruto:cl((av.avaliadores.B||{}).bruto||{})} }
+             : null };
 }
 function _avValorBR(v){ v=(v==null?'':String(v)); return v===''?'(vazio)':v.replace('.',','); }
 /* Pares parcela/variável cujo dado bruto (subamostras, n/N) mudou. A média em
@@ -139,8 +147,18 @@ function _avDiffBruto(oldB, newB){
 /* O que a trilha diz de uma avaliação, comparada com a base. Puro: não grava. */
 function _avTrilhaResumo(base, av){
   var nova=!!(base&&base.nova);
-  var mud=_avDiffCells(base?base.notas:{}, av.notas);
-  var brutoN=_avDiffBruto(base?base.bruto:{}, av.bruto);
+  var mud, brutoN;
+  if(!nova && base && base.porLeitor && av.avaliadores && typeof avDupla==='function' && avDupla(av)){
+    mud=[]; brutoN=0;
+    ['A','B'].forEach(function(k){
+      var bl=base.porLeitor[k]||{}, al=av.avaliadores[k]||{};
+      _avDiffCells(bl.notas||{}, al.notas||{}).forEach(function(m){ m.leitor=k; mud.push(m); });
+      brutoN+=_avDiffBruto(bl.bruto||{}, al.bruto||{});
+    });
+  }else{
+    mud=_avDiffCells(base?base.notas:{}, av.notas);
+    brutoN=_avDiffBruto(base?base.bruto:{}, av.bruto);
+  }
   var changes=[];
   if(nova){
     var lanc=0, nt=av.notas||{};
@@ -157,7 +175,7 @@ function _avTrilhaResumo(base, av){
   if((base.bbch||'')!==(av.bbch||'')) changes.push('BBCH: '+(base.bbch||'—')+' -> '+(av.bbch||'—'));
   if((base.obs||'')!==(av.obs||'')) changes.push('Obs alteradas');
   if(mud.length){
-    var ex=mud.slice(0,3).map(function(m){ return m.parcela+' · '+m.variavel+': '+_avValorBR(m.de)+' -> '+_avValorBR(m.para); });
+    var ex=mud.slice(0,3).map(function(m){ return (m.leitor?('['+m.leitor+'] '):'')+m.parcela+' · '+m.variavel+': '+_avValorBR(m.de)+' -> '+_avValorBR(m.para); });
     changes.push('Notas: '+mud.length+' '+_nP(mud.length,'célula','células')+' — '+ex.join('; ')+(mud.length>3?'; …':''));
   }
   if(brutoN && !mud.length) changes.push('Subamostras: '+brutoN+' '+_nP(brutoN,'alteração','alterações')+' sem mudar a média');

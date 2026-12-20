@@ -22,6 +22,8 @@
 (function(w,d){
   'use strict';
   var H=function(){ return w.HistoricoNotaCore; };
+  /* Em leitura dupla, quem está com a prancheta (A ou B); fora dela, ninguém. */
+  function _leitorDaVez(){ try{ var q=w.avQuemAtivo&&w.avQuemAtivo(); return (q==='A'||q==='B')?q:null; }catch(e){ return null; } }
   function esc2(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
   function css(){
@@ -80,7 +82,7 @@
 
   /* As linhas do histórico de uma nota, em texto. */
   function linhas(c,key,v){
-    var hn=H().daNota(c.st,c.avid,key,v,{atual:valorAtual(key,v),pendente:pendente(c,key,v)});
+    var hn=H().daNota(c.st,c.avid,key,v,{atual:valorAtual(key,v),pendente:pendente(c,key,v),leitor:_leitorDaVez()});
     var out=[];
     function cauda(x){
       if(x.pendente) return ' · nesta edição, ainda não salva';
@@ -119,7 +121,7 @@
   /* Células com histórico: as corrigidas (trilha) e as mudadas nesta edição. */
   function marcas(c){
     var vs=(grade().variaveis||[]).slice(), out={};
-    var salvas=c.avid?H().celulasMudadas(c.st,c.avid,vs):{};
+    var salvas=c.avid?H().celulasMudadas(c.st,c.avid,vs,_leitorDaVez()):{};
     Object.keys(salvas).forEach(function(k){ out[k]={n:salvas[k],pend:false}; });
     var notas=grade().notas||{}, b=w._avBase, chaves={};
     if(b&&b.notas) Object.keys(b.notas).forEach(function(r){ chaves[r]=1; });

@@ -154,10 +154,17 @@ function _tratDiferencas(antes, depois){
     if(!t) return; var id=t.id||('#'+i); vistos[id]=1;
     var a=porId[id];
     if(!a){ out.push(id+' incluído ('+(t.produto||'—')+' '+(t.dose||'')+')'); return; }
-    [['produto','produto'],['dose','dose'],['nome','nome'],['metodo','método'],['momento','momento'],['obs','obs']].forEach(function(c){
-      var va=String(a[c[0]]==null?'':a[c[0]]), vd=String(t[c[0]]==null?'':t[c[0]]);
+    /* Volume de calda, testemunha, veículo e o método de aplicação (que mora em
+       t.aplicacao.metodo) também contam: mudados depois da aplicação passavam
+       como "detalhes internos", sem motivo pedido. */
+    function _cmp(x){ return x==null?'':(typeof x==='boolean'?(x?'sim':'não'):String(x)); }
+    var _metA=(a.aplicacao&&a.aplicacao.metodo)||a.metodo, _metD=(t.aplicacao&&t.aplicacao.metodo)||t.metodo;
+    [['produto','produto'],['dose','dose'],['nome','nome'],['momento','momento'],['obs','obs'],['volume','volume de calda'],['veiculo','veículo'],['testemunha','testemunha']].forEach(function(c){
+      var va=_cmp(a[c[0]]), vd=_cmp(t[c[0]]);
+      if(c[0]==='testemunha'){ va=a.testemunha?'sim':'não'; vd=t.testemunha?'sim':'não'; }
       if(va!==vd) out.push(id+' '+c[1]+': "'+(va||'—')+'" → "'+(vd||'—')+'"');
     });
+    if(_cmp(_metA)!==_cmp(_metD)) out.push(id+' método: "'+(_cmp(_metA)||'—')+'" → "'+(_cmp(_metD)||'—')+'"');
     var ra=JSON.stringify(a.componentes||a.receita||null), rd=JSON.stringify(t.componentes||t.receita||null);
     if(ra!==rd && String(a.dose||'')===String(t.dose||'')) out.push(id+' receita alterada');
   });

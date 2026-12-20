@@ -1,3 +1,24 @@
+AGRACTA — REVISAO DO ZERO, LOTE 1 (576)     20/12/2026
+
+O QUE MUDOU
+- Estatística: ensaio inteiramente casualizado (DIC) não é mais analisado como blocos na análise rápida, no card, no Registro e na planilha (o erro passa a ter t(r−1) graus de liberdade; antes podia mostrar diferença que não existe).
+- Relatório: avaliação com parcela perdida (Tukey das médias ajustadas) ou analisada por Dunn não some mais da tabela de médias.
+- Folha de gráficos: parcela perdida ou tratamento "não se avalia" tira a data da folha com o motivo escrito (antes a folha abria em branco).
+- AACPD do Registro igual à da tela (sem a prévia, sem data incompleta, só onde a tela calcula). Delineamento DQL e subdividida com nome no relatório; p-valor formatado.
+- Leitura dupla: com as duas leituras completas a avaliação abre na leitura de A (a tela da média regravava a média com o bruto de B). A trilha compara cada avaliador com ele mesmo: a primeira leitura de B não aparece mais como "correção" do valor de A, e o histórico da nota mostra só o do avaliador da vez.
+- Reabrir uma avaliação assinada e fechar sem mudar encerra a reabertura (ela ficava armada e a correção de outra avaliação saía com o motivo e o id desta).
+- Renomear ou trocar o tipo de uma coluna também muda o protocolo de avaliações do estudo. Avaliação assinada aberta para leitura não é regravada quando a janela de horário fecha.
+- Cadastro: randomização não se liga nem desliga pelo editor depois de aplicação ou leitura (e a mudança entra na trilha); apagar tratamento rechaveia as faixas; "1.500" na dose do componente e no volume morto é mil e quinhentos; volume, testemunha, veículo e método de aplicação entram na diferença de tratamentos da trilha.
+- Calculadora: confirmar volume ou unidade da dose respeita o estudo finalizado e vira emenda em protocolo aprovado. Chuva depois da aplicação não se anota nem se busca em estudo finalizado.
+- Agenda: "Ajustar" pela aplicação real não apaga mais avaliações previstas (de 01, 08 e 15 sobrava só a do 22). Escada de doses sem 1,0499999999999998.
+- Sincronização: estudo acima de 1 MB que não subiu continua pendente e o aviso fica; sem espaço no aparelho para notas, quadras, locais, itens, equipamentos ou tarefas, a próxima abertura volta do cofre offline; juntar locais duplicados não é desfeito pela nuvem; tirar a foto de uma nota pega nos outros aparelhos; laboratório novo não toma o id de outro laboratório.
+- Mapa: "Tocar no mapa" do laboratório não fica armado depois de sair da edição.
+- Segurança: nome de produto e código da parcela escapados no balão do mapa; link "ver os ensaios" do histórico protegido.
+- Datas no fuso da operação: lote recebido, eventos do lote e foto sem avaliação (antes, depois das 21h saía a data de amanhã).
+- Doses já testadas: dose de mistura não é lida com a unidade de outro componente. Tarefa sem prazo não conta como "para amanhã". Tabela da arena marca a testemunha.
+- Teste novo: tests/test_revisao_lote_4.js.
+- Versao 5.7.6 (576).
+
 AGRACTA — ACHADOS DO ESTUDO COMPLETO (575)     20/12/2026
 
 O QUE MUDOU

@@ -65,7 +65,11 @@ function _avQuemPadrao(study,av){
     return n>0 && c>=n; }
   if(!cheio('A')) return 'A';
   if(!cheio('B')) return 'B';
-  return null;
+  /* As duas completas: abre a leitura de A, não a consolidação. A consolidação
+     é a média e não é de ninguém: editada, a tela regravava a média com o
+     bruto de B e o que se digitava sumia na próxima consolidação. Revisão do
+     zero, 20/12. */
+  return 'A';
 }
 /* Quem está com a prancheta agora. Vazio = visão consolidada, que só se abre depois
    de as duas leituras existirem. */

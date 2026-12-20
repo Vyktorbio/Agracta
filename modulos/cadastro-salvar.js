@@ -86,8 +86,11 @@ function _remapTratIds(study, mapa){
     study.testemunha=(t===null)?'':t;
   }
   if(Array.isArray(study.faixas)){
-    study.faixas=study.faixas.filter(function(f){ return !(f && f.trat && novo(f.trat)===null); });
-    study.faixas.forEach(function(f){ if(f && f.trat) f.trat=novo(f.trat); });
+    /* A faixa guarda o tratamento em `tratId` (estudo-modelo.js); `trat` fica
+       para dado antigo. Lendo só `trat`, apagar o T2 deixava cada faixa com o
+       tratamento de antes do novo número. */
+    study.faixas=study.faixas.filter(function(f){ var k=f&&(f.tratId||f.trat); return !(k && novo(k)===null); });
+    study.faixas.forEach(function(f){ if(!f) return; if(f.tratId) f.tratId=novo(f.tratId); if(f.trat) f.trat=novo(f.trat); });
   }
   if(study.randomizacao && Array.isArray(study.randomizacao.ordem)){
     study.randomizacao.ordem=study.randomizacao.ordem.filter(function(p){
@@ -181,7 +184,10 @@ function syncStudyInputs(){
       delete workingStudy.protocolo.tamanhoParcela;
     }
   })();
-  x=el("seVolMorto"); if(x) workingStudy.volumeMorto=Math.max(0,_numBR(x.value,0));
+  /* Volume morto em mL lido como na calculadora: "1.500" é mil e quinhentos.
+     Com _numBR virava 1,5 mL e a memória da aplicação saía com a calda curta. */
+  x=el("seVolMorto"); if(x){ var _vm=NaN; try{ if(window.BioCalculoCampo) _vm=BioCalculoCampo.parseStrictNumber(x.value,false); }catch(e){}
+    workingStudy.volumeMorto=Math.max(0,(isFinite(_vm)&&_vm!=null)?_vm:_numBR(x.value,0)); }
   x=el("seNumFrascos"); if(x) workingStudy.numFrascos=Math.max(1,Math.round(_numBR(x.value,1))||1);
   x=el("seCapFrasco"); if(x) workingStudy.capacidadeFrasco=Math.max(0,_capFrascoL(x.value,(el("seCapUnid")||{}).value));
   /* A janela só é lida quando o bloco está ABERTO — fechado, os campos não
@@ -313,6 +319,17 @@ function saveStudyV2(){
   var s=workingStudy;
 
   if(!s.codigo){alert("O código do estudo é obrigatório.");return;}
+  /* Ligar ou desligar a randomização pelo editor depois de aplicação ou leitura
+     registrada: o interruptor da ficha recusa (sorteio-acoes.js), mas o editor
+     aceitava em silêncio, sem motivo e sem trilha, e a ordem do campo sumia. */
+  try{
+    var _old0=((data[curV]||{}).estudos||[]).find(function(x){ return x&&x.id===s.id; });
+    if(_old0 && !!_old0.randomizado!==!!s.randomizado && typeof _rzExecucaoRegistrada==='function' && _rzExecucaoRegistrada(_old0)){
+      s.randomizado=!!_old0.randomizado;
+      var _cb=el("seRandomizado"); if(_cb) _cb.checked=s.randomizado;
+      alert('A ordem das parcelas já está no campo: há aplicação ou leitura registrada neste estudo.\n\nA randomização fica como estava. Se o campo foi instalado em outra ordem, registre um desvio.');
+    }
+  }catch(e){}
   /* Laboratório: a área interna (o método) fica gravada no estudo. */
   try{ if(isQuadraLab(curV)) s.labArea=estudoLabTipo(curV,s); }catch(e){}
 
@@ -389,6 +406,7 @@ function saveStudyV2(){
     if(old.numAplicacoes !== s.numAplicacoes) changes.push('Nº Apls: ' + old.numAplicacoes + ' -> ' + s.numAplicacoes);
     if(old.intervaloDias !== s.intervaloDias) changes.push('Intervalo: ' + old.intervaloDias + ' -> ' + s.intervaloDias);
     if(old.numRepeticoes !== s.numRepeticoes) changes.push('Repetições: ' + old.numRepeticoes + ' -> ' + s.numRepeticoes);
+    if(!!old.randomizado !== !!s.randomizado) changes.push('Randomizado: ' + (old.randomizado?'sim':'não') + ' -> ' + (s.randomizado?'sim':'não'));
     if(_numBR(old.volumeMorto,0) !== s.volumeMorto) changes.push('Volume morto (mL): ' + _numBR(old.volumeMorto,0) + ' -> ' + s.volumeMorto);
     if(_numBR(old.numFrascos,1) !== s.numFrascos) changes.push('Frascos/preparo: ' + _numBR(old.numFrascos,1) + ' -> ' + s.numFrascos);
     if(_numBR(old.capacidadeFrasco,0) !== s.capacidadeFrasco) changes.push('Capacidade do frasco (L): ' + _numBR(old.capacidadeFrasco,0) + ' -> ' + s.capacidadeFrasco);

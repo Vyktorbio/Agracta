@@ -199,12 +199,19 @@ w.campoReancorar=function(qid,sid){
      o envio era recusado e o aparelho parava de sincronizar (revisão 20/12). */
   if(w._authUser&&w.AgractaPapeis&&typeof w.AgractaPapeis.exigir==='function'&&!w.AgractaPapeis.exigir('excluir')) return;
   if(!w.confirm(r.texto+'\n\nMover as avaliações previstas vazias?')) return;
-  var movidas=[];
+  /* Primeiro tira TODAS as que vão mudar de data, depois põe as novas. Uma a
+     uma, a prevista do dia 01 indo para o dia 08 achava a do dia 08 ainda no
+     lugar e não era recriada; a do 08 saía em seguida, e de 01/08/15 sobrava
+     só a do 22 (revisão do zero, 20/12). */
+  var movidas=[], sairam=[];
   r.itens.forEach(function(it){
     var i=-1; (s.avaliacoes||[]).forEach(function(a,j){ if(a&&a.id===it.id) i=j; });
     if(i<0||!C._vazia(s.avaliacoes[i])) return;
     s.avaliacoes.splice(i,1);
     if(typeof w._markDeleted==='function') w._markDeleted(s,'_deletedAvaliacoes',it.id);
+    sairam.push(it);
+  });
+  sairam.forEach(function(it){
     var jaTem=(s.avaliacoes||[]).some(function(a){ return a&&a.data===it.para; });
     if(!jaTem){
       var nid='auto_'+it.para;

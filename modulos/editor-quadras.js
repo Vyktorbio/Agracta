@@ -26,6 +26,9 @@ function toggleQuadraEdit(){
   }
   else {
     try{ _geoRegistrarTrilha(); }catch(e){}
+    /* "Tocar no mapa" do laboratório ficava armado depois de sair da edição: o
+       próximo toque no mapa criava um laboratório onde a pessoa tocou. */
+    try{ if(typeof _labPend!=='undefined' && (_labPend||_labPick)) labCancelar(); }catch(e){}
     editExitCleanup();
     /* Ao sair da edição, as alterações locais são a verdade: descarta o estado
        represado (eco antigo) e empurra o estado atual na hora — senão os últimos
@@ -197,6 +200,7 @@ function labFimPick(){
 }
 function labFinalizar(ponto, origem){
   var p=_labPend; if(!p) return;
+  if(!editMode){ labCancelar(); return; } /* GPS que chegou depois de sair da edição */
   _labPend=null; labFimPick(); fecharNovaQuadraTipo();
   var id=novoQuadraId(p.nome);
   QLOCAL[id]=localAtivo; _touchQLocal(id);

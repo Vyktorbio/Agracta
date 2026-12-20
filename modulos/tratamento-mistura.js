@@ -28,8 +28,14 @@ function seTratCompCancelar(){
   _seCompNovoIdx=null; _seCompItemNovoIdx=null;
   renderStudyEditModal();
 }
-function _seCompNumero(raw){
-  var s=String(raw==null?'':raw).trim().replace(',','.');
+/* "1.500" numa dose em g/ha, mL/ha ou kg é mil e quinhentos, como em todo o
+   resto do app (_calcNum, _seCompNumeroDaDose); só em % o ponto é decimal.
+   Antes o compositor gravava 1,5 e a calda saía mil vezes mais fraca. */
+function _seCompNumero(raw, unidade){
+  var s=String(raw==null?'':raw).trim();
+  var pct=String(unidade||'').indexOf('%')>=0;
+  if(!pct && /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) s=s.replace(/\./g,'');
+  s=s.replace(',','.');
   if(!/^\d*(?:\.\d+)?$/.test(s)) return null;
   var n=Number(s); return isFinite(n)?n:null;
 }
@@ -96,8 +102,8 @@ function seTratCompConfirmar(idx){
   var t=workingStudy&&workingStudy.tratamentos&&workingStudy.tratamentos[idx]; if(!t) return;
   var ei=document.getElementById('seCompItem'+idx), ev=document.getElementById('seCompValor'+idx),
       eu=document.getElementById('seCompUnidade'+idx);
-  var it=ei?itemPorId(ei.value):null, valor=_seCompNumero(ev&&ev.value),
-      unidade=_seCompUnidadeNormalizar(eu&&eu.value);
+  var it=ei?itemPorId(ei.value):null,
+      unidade=_seCompUnidadeNormalizar(eu&&eu.value), valor=_seCompNumero(ev&&ev.value, unidade);
   if(!it){ alert('Escolha o item ou adjuvante.'); return; }
   if(!(valor>0)){ alert('Informe uma dose numérica maior que zero. Ex.: 0,1'); return; }
   if(!unidade){ alert('Escolha a unidade da dose.'); return; }
@@ -123,7 +129,7 @@ function seTratCompEditar(idx,compId,campo,raw){
   var t=workingStudy&&workingStudy.tratamentos&&workingStudy.tratamentos[idx]; if(!t) return;
   var c=tratComponentes(t).filter(function(x){return x&&x.id===compId;})[0]; if(!c) return;
   if(campo==='valor'){
-    var n=_seCompNumero(raw); if(!(n>0)){ alert('A dose do componente deve ser maior que zero.'); renderStudyEditModal(); return; }
+    var n=_seCompNumero(raw, c.unidade); if(!(n>0)){ alert('A dose do componente deve ser maior que zero.'); renderStudyEditModal(); return; }
     c.valor=n;
   }else if(campo==='unidade'){
     var u=_seCompUnidadeNormalizar(raw); if(!u){ alert('Unidade não reconhecida.'); renderStudyEditModal(); return; }

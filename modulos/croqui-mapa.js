@@ -190,7 +190,9 @@ function croquiDesenhar(camada,st,pos,emEdicao,qid){
         window.AgractaParcelas.open(qid,st.id,_avRowKey(tid,p.rep));
       });
     }
-    var nome=p.campo||((p.tratId||('T'+p.tratNum))+' '+(p.repLabel||('R'+p.rep)));
+    /* O Leaflet põe o texto do balão como HTML: nome do produto e código da
+       parcela vêm do que alguém digitou, então vão escapados. */
+    var nome=esc(p.campo||((p.tratId||('T'+p.tratNum))+' '+(p.repLabel||('R'+p.rep))));
     /* A PARCELA ENTRA NO MAPA ANTES DO BALÃO. openTooltip() numa camada que
        ainda não está no mapa não faz nada e não reclama: os rótulos
        simplesmente não apareciam. */
@@ -199,7 +201,7 @@ function croquiDesenhar(camada,st,pos,emEdicao,qid){
       poly.bindTooltip(nome,
         {permanent:true,direction:'center',className:'croqui-tip croqui-tip-fixa'}).openTooltip();
     }else{
-      poly.bindTooltip(nome+(p.produto?(' · '+p.produto):'')+' · '+p.ordem+'ª no caminho',
+      poly.bindTooltip(nome+(p.produto?(' · '+esc(p.produto)):'')+' · '+esc(p.ordem)+'ª no caminho',
         {direction:'top',className:'croqui-tip'});
     }
   });

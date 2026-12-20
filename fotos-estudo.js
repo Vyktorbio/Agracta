@@ -18,6 +18,10 @@
    ============================================================================ */
 (function(w){
 'use strict';
+  function _horaOperacao(d){
+    try{ return new Intl.DateTimeFormat('pt-BR',{timeZone:(w.AGRACTA_TIME_ZONE||'America/Sao_Paulo'),hour:'2-digit',minute:'2-digit',hour12:false}).format(d).replace(/^24/,'00'); }
+    catch(e){ return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+  }
 var d=document;
 var FC=w.FotosCore;
 var LIMITE_BYTES=30*1024*1024, FOLGA_BYTES=200*1024*1024;
@@ -104,7 +108,9 @@ function salvar(files, alvo, extra){
       }).then(function(mini){
         var agora=new Date();
         var row=FC.novaFoto({blob:file, thumb:mini.blob, type:file.type, tratamento:alvo.tratamento, rep:alvo.rep, parcela:alvo.parcela,
-          data:alvo.data||agora.toISOString().slice(0,10), hora:String(agora.getHours()).padStart(2,'0')+':'+String(agora.getMinutes()).padStart(2,'0'),
+          /* Data e hora no fuso da operação (America/Sao_Paulo), como o resto do
+             app: com toISOString a foto das 21h30 ficava com a data do dia seguinte. */
+          data:alvo.data||((typeof w.todayISO==='function'&&w.todayISO())||agora.toISOString().slice(0,10)), hora:_horaOperacao(agora),
           avaliacao:alvo.avaliacao||'', momento:alvo.momento||'', autor:(typeof w._currentUserName==='function'?w._currentUserName():'')||''});
         if(extra) Object.keys(extra).forEach(function(k){ row[k]=extra[k]; });
         return db.put([row]).then(function(){ salvas++; });

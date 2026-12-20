@@ -29,8 +29,8 @@ function ensureEquip(){
   return EQUIP;
 }
 function saveEquip(){
-  try{ localStorage.setItem(EQUIP_KEY, JSON.stringify(EQUIP||{})); }catch(e){}
-  try{ localStorage.setItem(EQUIPTS_KEY, JSON.stringify(EQUIP_TS||{})); }catch(e){}
+  try{ localStorage.setItem(EQUIP_KEY, JSON.stringify(EQUIP||{})); }catch(e){ window._agractaLocalAtrasado=true; }
+  try{ localStorage.setItem(EQUIPTS_KEY, JSON.stringify(EQUIP_TS||{})); }catch(e){ window._agractaLocalAtrasado=true; }
   try{ localStorage.setItem(DELEQUIP_KEY, JSON.stringify(_delEquip||{})); }catch(e){}
 }
 function equipLista(){

@@ -1165,6 +1165,10 @@ function _avPersistNow(){
     var q=data[curV]; if(!q) return;
     var study=(q.estudos||[]).find(function(s){return s.id===curSid;}); if(!study) return;
     if(typeof estudoFinalizado==='function' && estudoFinalizado(study)) return; /* estudo travado: nada grava */
+    /* Avaliação assinada aberta só para leitura: nada grava. A janela de horário
+       que fecha chama isto, e a releitura da grade normalizava e regravava as
+       notas assinadas ("5.50" virava "5.5"). */
+    var _fsL=document.getElementById('avFs'); if(_fsL && _fsL.disabled===true) return;
     var av;
     if(editingAvId==='__new__'){
       av=draftAv; if(!av) return;
@@ -1181,7 +1185,9 @@ function _avPersistNow(){
     var _q2=(typeof avQuemAtivo==='function')?avQuemAtivo():null;
     if(typeof avDupla==='function' && avDupla(av) && _q2){ avAvaliadores(av)[_q2].notas=_avGrid.notas; avAvaliadores(av)[_q2].bruto=_avGrid.bruto||{}; avAvaliadores(av)[_q2]._ts=_agoraTS(); /* carimbo do avaliador: no merge o mapa dele mais novo vence inteiro (apagar/corrigir propaga) */ avConsolidar(av); }
     else av.notas=_avGrid.notas;
-    av.varcfg=_avGrid.varcfg||{}; av.bruto=_avGrid.bruto||{}; /* config e dado bruto das sub-amostras/razão */
+    /* Em leitura dupla o bruto é de cada avaliador (acima); o de cima não recebe
+       o bruto de quem leu por último, senão a média consolidada é refeita com ele. */
+    av.varcfg=_avGrid.varcfg||{}; if(!(typeof avDupla==='function' && avDupla(av) && _q2)) av.bruto=_avGrid.bruto||{};
     if(typeof avTriagemImediata==='function')avTriagemImediata();
     /* a triagem forense completa (motor) refaz quando a pessoa parar de digitar */
     if(typeof avForenseCompletaAgendar==='function')avForenseCompletaAgendar();
@@ -1621,6 +1627,12 @@ function avRenameCol(name){
   ((st&&st.avaliacoes)||[]).forEach(function(a){
     if(trocaEm(a)){ n++; _varsMarca(a,'_varsDel',name,_tsRen); _varsMarca(a,'_varsAdd',novo,_tsRen); a._ts=_tsRen; }
   });
+  /* O protocolo de avaliações do estudo também guarda a variável pelo NOME: sem
+     renomear lá, a próxima avaliação nascia com o nome antigo e a regra da
+     variável (datas, escala, referência) deixava de valer para o nome novo. */
+  if(st && st.avaliacaoProtocolo && Array.isArray(st.avaliacaoProtocolo.variaveis)){
+    st.avaliacaoProtocolo.variaveis.forEach(function(r){ if(r && r.nome===name){ r.nome=novo; n++; } });
+  }
   if(st){
     try{ logStudyAuditInObject(st,'Correção do nome de variável','"'+name+'" -> "'+novo+'" (em todas as avaliações do estudo)'); }catch(e){}
     st._ts=_agoraTS();
@@ -1650,6 +1662,9 @@ function avTipoCol(name){
   if(!_avGrid.tipos) _avGrid.tipos={};
   _avGrid.tipos[name]=novo;
   var n=1; ((st&&st.avaliacoes)||[]).forEach(function(a){ if(a && (a.variaveis||[]).indexOf(name)>=0){ if(!a.tipos) a.tipos={}; n+=troca(a); } });
+  if(st && st.avaliacaoProtocolo && Array.isArray(st.avaliacaoProtocolo.variaveis)){
+    st.avaliacaoProtocolo.variaveis.forEach(function(r){ if(r && r.nome===name) r.tipo=novo; });
+  }
   if(st){
     try{ logStudyAuditInObject(st,'Tipo de variável','"'+name+'": '+(AV_TIPO_LABEL[atual]||atual)+' -> '+(AV_TIPO_LABEL[novo]||novo)+' (em todas as avaliações do estudo)'); }catch(e){}
     st._ts=_agoraTS();

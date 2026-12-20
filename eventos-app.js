@@ -216,7 +216,7 @@
     }
     /* Edição de avaliação assinada: só existe motivo quando houve reabertura. */
     var reab = root._avReopen;
-    if (extra.motivo && Array.isArray(extra.mudancas) && reab && reab.avid) {
+    if (extra.motivo && Array.isArray(extra.mudancas) && reab && reab.avid && (!extra.avid || extra.avid === reab.avid)) {
       return extra.mudancas.map(function (c) {
         return { tipo: 'observacao.corrigida', ctxAcao: { proprio: !!reab.proprio }, dados: {
           entidade: { tipo: 'observacao', id: O.idObservacao({ qid: qid, sid: study.id, avaliacao: reab.avid,

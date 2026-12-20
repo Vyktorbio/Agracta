@@ -319,7 +319,7 @@ function arenaDoseHtml(study, qid, onde){
   if(typeof _avCss==='function') _avCss();
   h+='<div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>Dose</th><th>mg / pote</th><th>Pellets</th><th>Dose efetiva</th></tr></thead><tbody>';
   tb.linhas.forEach(function(l){
-    var nome=_arenaTratCelula(l.id,l.produto,false);
+    var nome=_arenaTratCelula(l.id,l.produto,!!l.testemunha);
     if(l.mg==null){
       h+='<tr>'+nome+'<td>'+esc(l.dose||'—')+'</td><td colspan="3" style="opacity:.75">'+esc((l.testemunha&&!l.dose)?'sem aplicação':(l.motivo||'—'))+'</td></tr>';
       return;

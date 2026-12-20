@@ -590,7 +590,7 @@ function calcCompEditar(tratId, compId, campo, valor){
   var c=tratComponentes(t).filter(function(x){ return x&&x.id===compId; })[0]; if(!c) return;
   var novoValor=c.valor, novaUn=c.unidade;
   if(campo==='valor'){
-    var n=_seCompNumero(valor);
+    var n=_seCompNumero(valor, c.unidade);
     if(!(n>0)){ if(typeof _stxToast==='function') _stxToast('A dose precisa ser maior que zero.'); _calcRenderShell(); return; }
     novoValor=n;
   }else if(campo==='unidade'){
@@ -843,12 +843,45 @@ function calcVolumeDoTratamento(t, volDef){
   return volDef>0?{valor:volDef, fonte:'protocolo'}:{valor:null};
 }
 
+/* Volume e unidade da dose também são do protocolo (ProtocoloVivoCore guarda os
+   dois no retrato). Confirmá-los por aqui num estudo finalizado, ou num
+   protocolo aprovado sem emenda, mudava o protocolo sem versão nova e sem
+   motivo; daí em diante antes e depois ficavam iguais e nada mais pegava.
+   Devolve false quando a mudança não deve ser feita (e já desfez). */
+function _calcMudarProtocolo(st, aplicar){
+  var sel=(typeof _calcSel!=='undefined')?_calcSel:null;
+  if(sel && typeof _bloqueadoPorFinalizacao==='function' && _bloqueadoPorFinalizacao(sel.qid, sel.sid)) return false;
+  var PV=(typeof window!=='undefined'&&window)?window.ProtocoloVivoCore:null, aprovado=!!(PV && PV.info(st).aprovado);
+  if(aprovado && typeof _papelPermite==='function' && !_papelPermite('emendar')) return false;
+  var antes=aprovado?JSON.parse(JSON.stringify(st)):null;
+  var guardado=JSON.parse(JSON.stringify({protocolo:st.protocolo||null, doseUnidade:st.doseUnidade}));
+  aplicar();
+  if(!aprovado) return true;
+  var dif=PV.diferencas(PV.retrato(antes), PV.retrato(st));
+  if(!dif.length) return true;
+  function desfaz(){ st.protocolo=guardado.protocolo; if(guardado.doseUnidade===undefined) delete st.doseUnidade; else st.doseUnidade=guardado.doseUnidade; }
+  var vAt=PV.info(st).versao;
+  var motivo=prompt('O protocolo está APROVADO (versão '+vAt+'). Esta mudança vira a EMENDA '+((st.emendas||[]).length+1)+
+    ' e o protocolo passa à versão '+(vAt+1)+':\n\n• '+dif.slice(0,10).map(PV.textoDiferenca).join('\n• ')+'\n\nMotivo da emenda:');
+  if(motivo===null){ desfaz(); return false; }
+  motivo=String(motivo).trim();
+  if(!motivo){ alert('Emenda sem motivo não é registrada, e sem emenda o protocolo aprovado não muda. Nada foi salvo.'); desfaz(); return false; }
+  var em=PV.emendar(antes, st, motivo, {em:new Date().toISOString(),
+    por:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'',
+    nome:(typeof _nomeParaAssinatura==='function'?_nomeParaAssinatura():'')});
+  if(em) try{ logStudyAuditInObject(st,'Emenda ao protocolo',
+    'Emenda '+em.n+' — versão '+em.versaoDe+' → '+em.versaoPara+': '+em.mudancas.map(PV.textoDiferenca).join(' · '),
+    {motivo:motivo, emenda:em.n, origem:'calculadora'}); }catch(e){}
+  return true;
+}
 /* A pessoa confirma qual número é o volume. O texto original fica onde estava. */
 function calcConfirmarVolume(valor){
   var st=_calcStudy(); if(!st) return;
   var v=_numBR(valor,0); if(!(v>0)) return;
-  st.protocolo=st.protocolo||{};
-  st.protocolo.volumeCaldaLHa=v;
+  if(!_calcMudarProtocolo(st, function(){
+    st.protocolo=st.protocolo||{};
+    st.protocolo.volumeCaldaLHa=v;
+  })){ try{ _calcRenderShell(); }catch(e){} return; }
   var campoVolume=document.getElementById('calcVol');
   if(campoVolume) campoVolume.value=String(v);
   try{
@@ -869,7 +902,7 @@ function calcConfirmarUnidadeDose(u){
   var st=_calcStudy(); if(!st) return;
   if(doseUnidades().indexOf(u)<0) return;
   var antes=st.doseUnidade||'(não declarada)';
-  st.doseUnidade=u;
+  if(!_calcMudarProtocolo(st, function(){ st.doseUnidade=u; })){ try{ _calcRenderShell(); }catch(e){} return; }
   try{
     logStudyAuditInObject(st,'Unidade da dose declarada',
       'Os tratamentos traziam só o número. Unidade declarada como '+u+

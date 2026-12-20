@@ -86,12 +86,16 @@ function fundirLugaresDuplicados(silencioso){
     })[0];
     g.forEach(function(l){
       if(l.id===alvo.id) return;
-      quadrasDoLocal(l.id).forEach(function(q){ QLOCAL[q]=alvo.id; movidas++; });
+      /* Carimbo em cada quadra movida e lápide no local apagado: sem eles a
+         próxima gravação mesclava com a nuvem, o local duplicado voltava e as
+         quadras voltavam para ele (revisão do zero, 20/12). */
+      quadrasDoLocal(l.id).forEach(function(q){ QLOCAL[q]=alvo.id; if(typeof _touchQLocal==='function') _touchQLocal(q); movidas++; });
       delete LOCAIS[l.id]; apagados.push(l.nome);
+      if(typeof _delLocais==='object' && _delLocais && typeof _agoraTS==='function') _delLocais[l.id]=_agoraTS();
       if(localAtivo===l.id) localAtivo=alvo.id;
     });
   });
-  saveQLocal(); saveLocais();
+  saveQLocal(); saveLocais(); if(typeof saveDelTombs==='function') saveDelTombs();
   /* A fusão faz o id perdedor sumir. Se o usuário estava nele, a preferência tem
      de acompanhar -- id E nome --, senão a próxima abertura cai no palpite: era
      por aqui que o "Iracemápolis duplicado" virava "abriu no Picolini". */

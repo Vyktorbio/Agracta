@@ -193,7 +193,10 @@
                última gravação síncrona do estado ativo não falhou. Se ela
                falhou por quota, deixar o carimbo antigo é proposital: na
                próxima abertura o checkpoint mais novo será restaurado. */
-            if(window._agractaLocalSaveOk!==false){
+            /* _agractaLocalAtrasado: outra gravação (notas, quadras, locais, itens,
+               equipamentos, tarefas) ficou sem espaço nesta sessão; o carimbo
+               antigo faz a próxima abertura restaurar este cofre, que está completo. */
+            if(window._agractaLocalSaveOk!==false && !window._agractaLocalAtrasado){
               try{localStorage.setItem(LOCAL_STATE_TS_KEY,String(record.savedAt));}catch(e){}
             }
             resolve(true);
@@ -1585,8 +1588,13 @@
       if(!changed){FB.pendenteDesde=0;if(!FB.versaoNovaNaNuvem&&!FB.ecoPausado)_limpaAvisoSync();}
       cloudBadge(changed?'saving':'saved');
       if(FB.retidos&&FB.retidos.length){
+        /* O documento grande ficou só neste aparelho: ele continua PENDENTE.
+           Antes o app marcava "tudo salvo" (a comparação via o documento no
+           estado completo), e o aviso sumia na próxima sincronização; sair da
+           conta ou limpar o aparelho perdia o estudo. */
         var _r=FB.retidos[0];
-        cloudBadge('error','=⚠ não subiu: '+_r.nome+' passou de 1 MB ('+_r.kb+' KB)'+(FB.retidos.length>1?' e mais '+(FB.retidos.length-1):'')+' · o resto subiu · salvo neste aparelho');
+        setUnsavedChanges(true);
+        _avisoSync('=⚠ não subiu: '+_r.nome+' passou de 1 MB ('+_r.kb+' KB)'+(FB.retidos.length>1?' e mais '+(FB.retidos.length-1):'')+' · o resto subiu · salvo neste aparelho');
       }
       checkpointPut(current).catch(checkpointFalhou);
       if(result.written){

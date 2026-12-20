@@ -76,7 +76,7 @@ vm.runInContext([
   pega('doseUnidades'), pega('doseUnidadeDeclarada'), pega('doseSemUnidade'),
   pega('doseUnidadePendente'), pega('doseUnidadeDe'), pega('doseTextoDe'),
   pega('_calcConfigAtual'), pega('calcMemoria'),
-  pega('calcUnidadeDosePendenteHtml'), pega('calcConfirmarUnidadeDose'), pega('_calcCompute')
+  pega('calcUnidadeDosePendenteHtml'), pega('_calcMudarProtocolo'), pega('calcConfirmarUnidadeDose'), pega('_calcCompute')
 ].join('\n'), ctx);
 ctx._calcSalvarParcela=function(){};
 ctx.studyMetodosVariam=function(){ return false; };

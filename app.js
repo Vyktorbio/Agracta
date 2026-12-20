@@ -150,7 +150,9 @@ function save(){
   window._agractaLocalSaveOk=!!ok;
   if(ok && !window._agractaBootLoad){
     window._agractaLocalSavedAt=savedAt;
-    try{ localStorage.setItem(AGR_LOCAL_STATE_TS_KEY,String(savedAt)); }catch(e){}
+    /* Se outra parte do estado (notas, quadras, itens…) ficou sem espaço, o
+       carimbo não avança: o cofre offline é a cópia completa e volta na abertura. */
+    if(!window._agractaLocalAtrasado) try{ localStorage.setItem(AGR_LOCAL_STATE_TS_KEY,String(savedAt)); }catch(e){}
   }
   /* O QUE MUDOU O DADO TEM DE MUDAR A TELA =================================
      A bolinha da quadra conta `estudosAtivos` e o alerta vermelho olha a data
