@@ -1,3 +1,21 @@
+AGRACTA — REPRODUCAO DA COLETA NO MAPA (567)     20/12/2026
+
+O QUE MUDOU
+- Ficha do estudo (campo), cartao Planejamento: botao "Reproducao da coleta". No mapa, o painel "Notas" ganhou "Reproduzir a coleta" quando um estudo esta escolhido na lista.
+- A reproducao repassa a coleta de uma avaliacao parada por parada, na ordem em que as notas foram lancadas, no desenho do croqui posicionado (norte para cima): a parcela da vez acende em azul, o ponto do GPS aparece com a margem dele e o caminho vai se formando. Controles: Inicio, Anterior, Reproduzir/Pausar, Proxima, Fim, velocidade e uma barra para ir a qualquer parada; tocar num ponto leva a parada dele.
+  - Parada: as notas seguidas da mesma pessoa na mesma parcela (varias variaveis ou subamostras), ate 10 min entre elas. O ponto e a leitura do GPS mais precisa entre elas; a cor e o pior veredito (dentro, perto, longe), a mesma conta da camada Notas e do "Onde estou".
+  - Cada parada diz a parcela, as variaveis, quem, a hora, o intervalo e a distancia desde a parada anterior da mesma pessoa.
+  - Pontos de atencao: longe (fora da parcela alem da margem do GPS), salto (da parada anterior ate esta, descontada a margem do GPS dos dois pontos, mais de 3 m/s) e volta (a mesma pessoa voltou a uma parcela ja visitada). Sao sinais para conferir, nao acusacao.
+  - Resumo: inicio, fim, duracao, paradas, notas com e sem local, contagem por veredito, pessoas e quantas passagens seguiram a ordem de caminhada do croqui.
+  - Filtro por pessoa. Baixar CSV (uma linha por nota, na ordem, com local, precisao, veredito, intervalo, distancia e sinais) e o desenho em SVG, para o dossie da auditoria.
+  - Sem croqui posicionado, aparecem so os pontos. Nota sem local (GPS desligado, laboratorio, antes da gravacao do local) fica de fora e e contada.
+- Cegamento: a reproducao nao le o valor de nenhuma nota.
+- Arquivos novos: vendor/reproducao-core.js (motor) e reproducao-coleta.js (tela). Mudados: notas-local.js (?v=7: botao no painel), modulos/ficha-estudo.js (?v=8: botao na ficha).
+- Nao altera Firestore, regras nem dados gravados.
+- Versao 5.6.7 (567).
+
+VERIFICADO
+- tests/test_reproducao_coleta.js: paradas (agrupamento, ordem, pessoa, ponto mais preciso, pior veredito, 10 min), sinais (longe, salto com a margem do GPS, volta), ordem de caminhada, resumo, CSV (BOM, uma linha por nota, sem valor), SVG, distancia; os arquivos nao leem o valor das notas; e a tela em jsdom com o croqui real do motor: estudo sem local, abre na avaliacao com local, passo a passo, barra, toque no ponto, Ver do ponto de atencao, filtro por pessoa, CSV e SVG, reproduzir para no fim.
 AGRACTA — AVISO DE BLOCOS BAIXOS E DIAGNOSTICO DE CAMPO NULO (566)     19/12/2026
 
 O QUE MUDOU

@@ -177,6 +177,8 @@ function openStudyDetail(qid,sid,origem){
        '<button type="button" class="secondary" onclick="abrirEtiquetasQR(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Etiquetas QR</button>'+
        '<button type="button" class="secondary" onclick="abrirFolhasCampo(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Folhas de campo</button>'+
        '<button type="button" class="secondary" onclick="abrirMapaCalor(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Mapa de calor</button>'+
+       /* A ordem e o lugar de cada nota, para a auditoria (reproducao-coleta.js). */
+       '<button type="button" class="secondary" onclick="abrirReproducaoColeta(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Reprodução da coleta</button>'+
        (!_fin?'<button type="button" class="secondary" onclick="openStudyEditV2(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Editar planejamento</button>':'')+'</div></div>';
   }
   /* O que o DESENHO do ensaio tem a dizer sobre si mesmo. Fica junto do
