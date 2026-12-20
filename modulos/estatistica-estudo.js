@@ -384,6 +384,24 @@ function studyFetchNdvi(qid,from,to,cb){
 
    Devolve null quando não há eixo: um ponto só não é tempo, e mandar a coluna
    assim mesmo faria o motor aceitar uma curva de um ponto. */
+/* O RÓTULO DA AVALIAÇÃO QUE VAI PARA O MOTOR. É a data; quando duas ou mais
+   avaliações caem no mesmo dia (bioensaio lido a 1, 2 e 4 HAT), a data sozinha
+   as juntava: a triagem forense via o mesmo pote três vezes como duplicata
+   exata, o filtro de data do "Configurar análise" punha três observações por
+   tratamento × bloco na ANOVA e as medidas repetidas perdiam o tempo
+   (revisão 20/12). Só nesses dias o rótulo ganha o momento (ou a hora, ou o
+   número da avaliação); nos outros continua a data de sempre. */
+function _bioestatDataRotulo(study, a){
+  var base=(typeof isoToBR==='function'&&isoToBR(a&&a.data))||(a&&a.data)||'';
+  if(!a||!a.data) return base;
+  var mesmas=((study&&study.avaliacoes)||[]).filter(function(x){ return x&&x.data===a.data; });
+  if(mesmas.length<2) return base;
+  var m=a.momento;
+  if(m&&m.valor!=null&&m.valor!==''&&m.unidade) return base+' · '+String(m.valor).replace('.',',')+' '+m.unidade;
+  if(a.hora) return base+' · '+String(a.hora).slice(0,5);
+  var ord=((study&&study.avaliacoes)||[]).filter(Boolean).slice().sort(function(x,y){ return String(x.data||'').localeCompare(String(y.data||'')); });
+  return base+' · AV '+(ord.indexOf(a)+1);
+}
 function _bioestatEixoTempo(study){
   var avs=(study&&study.avaliacoes||[]).filter(Boolean);
   if(avs.length<2) return null;
@@ -472,7 +490,7 @@ function _bioestatAoa(qid, study){
           var key=_avRowKey(t.id,r);
           var val=_avNota(a,{key:key,tratId:t.id,rep:r},v,study);
           if(val==null||String(val).trim()==='') continue;
-          var linha=[locNome, qn, studyCultura(study,q), (study.codigo||study.nome||study.id), (isoToBR(a.data)||a.data||''), (a.tipo||''), (a.bbch||''), t.id, r, (t.produto||''), v, val];
+          var linha=[locNome, qn, studyCultura(study,q), (study.codigo||study.nome||study.id), _bioestatDataRotulo(study,a), (a.tipo||''), (a.bbch||''), t.id, r, (t.produto||''), v, val];
           if(serie) linha.push(serie.doses[t.id]!=null?serie.doses[t.id]:'');
           if(eixo){ var tv=eixo.valores[a.id||a.data]; linha.push(tv==null?'':tv); }
           if(temRazao){
@@ -859,7 +877,7 @@ function _bioestatJobAoa(qid,study,av,v){
     var key=_avRowKey(t.id,r);
     var raw=_avNota(av,{key:key,tratId:t.id,rep:r},v,study);
     if(raw==null||String(raw).trim()===''||isNaN(parseFloat(String(raw).replace(',','.'))))continue;
-    var linha=[loc.nome||'',quadraNome(qid),studyCultura(study,q),study.codigo||study.id,isoToBR(av.data)||av.data||'',av.tipo||v,av.bbch||'',t.id,r,t.produto||'',v,raw];
+    var linha=[loc.nome||'',quadraNome(qid),studyCultura(study,q),study.codigo||study.id,_bioestatDataRotulo(study,av),av.tipo||v,av.bbch||'',t.id,r,t.produto||'',v,raw];
     if(serie) linha.push(serie.doses[t.id]!=null?serie.doses[t.id]:'');
     if(comNN){
       var cel=(typeof _avCel==='function')?_avCel(av,key,v,false):null;

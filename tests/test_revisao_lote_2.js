@@ -153,6 +153,20 @@ const ler = f => fs.readFileSync(f, 'utf8');
   ok(/previas:_pv/.test(ler('estudo-pagina.js')), 'a página do estudo diz ao relatório quais avaliações são prévia');
 }
 
+/* ---- Avaliações do mesmo dia não viram uma só no motor ---- */
+{
+  const codigo = fatia(ler('modulos/estatistica-estudo.js'), 'function _bioestatDataRotulo(', 'function _bioestatEixoTempo(');
+  const c = { String, isoToBR(d) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; } };
+  vm.createContext(c); vm.runInContext(codigo, c);
+  const a1 = { id: 'a1', data: '2026-12-02', momento: { valor: 1, unidade: 'HAT' } }, a2 = { id: 'a2', data: '2026-12-02', momento: { valor: 2.5, unidade: 'HAT' } },
+        a3 = { id: 'a3', data: '2026-12-05' }, a4 = { id: 'a4', data: '2026-12-05', hora: '14:30' };
+  const st = { avaliacoes: [a1, a2, a3, a4, { id: 'a5', data: '2026-12-09' }] };
+  ok(c._bioestatDataRotulo(st, a1) === '02/12/2026 · 1 HAT' && c._bioestatDataRotulo(st, a2) === '02/12/2026 · 2,5 HAT', 'mesmo dia: o momento separa as leituras');
+  ok(c._bioestatDataRotulo(st, a4) === '05/12/2026 · 14:30' && /^05\/12\/2026 · AV \d$/.test(c._bioestatDataRotulo(st, a3)), 'sem momento: a hora, ou o número da avaliação');
+  ok(c._bioestatDataRotulo(st, st.avaliacoes[4]) === '09/12/2026', 'dia com uma avaliação só: a data de sempre');
+  ok((ler('modulos/estatistica-estudo.js').match(/_bioestatDataRotulo\(study,a\)|_bioestatDataRotulo\(study,av\)/g) || []).length === 2, 'a tabela da análise e a da triagem usam o rótulo');
+}
+
 /* ---- Carimbo de mescla com a hora do servidor ---- */
 {
   ok(!/ITENS_TS\[id\]=Date\.now\(\)/.test(ler('modulos/itens.js')) && !/_delItens\[id\]=Date\.now\(\)/.test(ler('modulos/itens.js')), 'itens');
