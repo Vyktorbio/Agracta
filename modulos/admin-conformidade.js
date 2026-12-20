@@ -158,11 +158,11 @@ function renderAdminDashboard(){
     '</div>'+
     
     '<div style="margin-top:12px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface-2);text-align:left">'+
-      '<div style="font-weight:700;color:var(--text);margin-bottom:6px">Autorizar Novo Técnico</div>'+
+      '<div style="font-weight:700;color:var(--text);margin-bottom:6px">Autorizar novo técnico</div>'+
       '<div style="font-size:10px;color:var(--text-2);line-height:1.45;margin-bottom:8px;background:var(--surface-2);border:1px solid var(--gp-line,#1f2c22);border-radius:8px;padding:7px 8px">Cria o <b>login</b> no Firebase e libera o técnico no Agracta. Se o e-mail já existir, o acesso é reativado; use <b>redefinir senha</b> para enviar um link ao técnico.</div>'+
       '<div style="display:flex;gap:6px">'+
         '<input id="addUsrEmail" class="delpwd-inp" style="padding:8px;font-size:12px;flex:1" type="email" placeholder="E-mail" autocomplete="off" autocapitalize="none">'+
-        '<input id="addUsrNome" class="delpwd-inp" style="padding:8px;font-size:12px;flex:1" type="text" placeholder="Nome do Técnico" autocomplete="off">'+
+        '<input id="addUsrNome" class="delpwd-inp" style="padding:8px;font-size:12px;flex:1" type="text" placeholder="Nome do técnico" autocomplete="off">'+
       '</div>'+
       '<div style="display:flex;gap:6px;margin-top:6px">'+
         '<input id="addUsrSenha" class="delpwd-inp" style="padding:8px;font-size:12px;flex:1" type="text" placeholder="Senha (vazio = gerar)" autocomplete="off" autocapitalize="none">'+

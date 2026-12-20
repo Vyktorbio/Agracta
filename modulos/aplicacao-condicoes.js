@@ -362,7 +362,7 @@ function openStudyEditAplicacao(aid){
   /* §7.4 — o que a aplicação já sabe do estudo, sem ninguém redigitar. */
   try{ h+=aplicacaoHerancaHtml(study, curV, ap); }catch(e){}
   var weatherHtml = '<div id="aeWeatherAlert" style="margin-bottom:12px;padding:10px;border-radius:10px;background:var(--surface-2,#0c1210);border:1px solid var(--border,#26322b);font-size:12px;line-height:1.45">' +
-    'Obtendo condições meteorológicas atuais para janela BPL…' +
+    'Obtendo condições meteorológicas atuais para a janela BPL…' +
     '</div>';
   h+=weatherHtml;
   /* Janela da aplicação: clima INICIAL e FINAL (BPL / preenche o modelo) + tempo de aplicação */

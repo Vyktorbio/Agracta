@@ -682,7 +682,7 @@ function avCroquiHtml(st, rows, vars){
     });
     h+='</div></div>';
   });
-  h+='<div class="av-croqui-legend"><span><i class="empty"></i> '+empty+' pendente'+(empty===1?'':'s')+'</span><span><i class="partial"></i> '+partial+' parcial</span><span><i class="done"></i> '+complete+' concluída'+(complete===1?'':'s')+'</span></div>'+
+  h+='<div class="av-croqui-legend"><span><i class="empty"></i> '+empty+' pendente'+(empty===1?'':'s')+'</span><span><i class="partial"></i> '+partial+' parcia'+(partial===1?'l':'is')+'</span><span><i class="done"></i> '+complete+' concluída'+(complete===1?'':'s')+'</span></div>'+
      '<div class="av-croqui-hint">Posicione o croqui no mapa para ver a disposição no campo.</div></div></div>';
   return h;
 }
@@ -1426,7 +1426,7 @@ function _avColOptsRender(){
   var box=document.getElementById('avColOpts'); if(!box) return;
   var t=window._avColTipo||'pct', o=window._avColOpts||{sub:1,N:20,escalaMax:4,sentido:'menor'}, h='<div class="avcol-opts">';
   if(t==='razao') h+='<div><label class="avcol-lab">N avaliados (padrão)</label><input id="avColN" class="avcol-inp" type="number" inputmode="numeric" min="0" step="1" value="'+o.N+'"></div>';
-  else h+='<div><label class="avcol-lab">Sub-amostras / parcela</label><input id="avColSub" class="avcol-inp" type="number" inputmode="numeric" min="1" step="1" value="'+o.sub+'" oninput="window._avColSubTocado=true"></div>';
+  else h+='<div><label class="avcol-lab">Subamostras / parcela</label><input id="avColSub" class="avcol-inp" type="number" inputmode="numeric" min="1" step="1" value="'+o.sub+'" oninput="window._avColSubTocado=true"></div>';
   if(t==='escala') h+='<div><label class="avcol-lab">Nota mínima</label><input id="avColEscMin" class="avcol-inp" type="number" inputmode="numeric" min="0" step="1" value="'+(o.escalaMin||0)+'"></div>'+
     '<div><label class="avcol-lab">Nota máxima da escala</label><input id="avColEsc" class="avcol-inp" type="number" inputmode="numeric" min="1" step="1" value="'+o.escalaMax+'"></div>';
   h+='</div>';
@@ -1441,7 +1441,7 @@ function _avColOptsRender(){
     :'<div class="avcol-note">A testemunha é a <b>menor</b>: o % de controle sai pela <b>mortalidade corrigida de Abbott</b> — (tratado − testemunha) / (100 − testemunha).</div>';
   if(t==='razao') h+='<div class="avcol-note">Lança <b>n</b> (mortos/afetados) e <b>N</b> (avaliados) — o % sai sozinho. O N padrão já vem preenchido em toda parcela; só mude onde tiver fugido.</div>';
   else if(t==='escala') h+='<div class="avcol-note">Lança a <b>classe</b> ('+(o.escalaMin||0)+'–'+o.escalaMax+'). O derivado é o <b>índice de McKinney</b> em % (0% = todas na nota mínima), que é o que a estatística analisa.'+(o.escalaNome?(' <br>'+esc(o.escalaNome)):'')+'</div>';
-  else h+='<div class="avcol-note">Com 2 ou mais sub-amostras o bruto de cada uma fica guardado e a parcela entra na análise pela <b>média</b> — sub-amostra não é repetição.</div>';
+  else h+='<div class="avcol-note">Com 2 ou mais subamostras o bruto de cada uma fica guardado e a parcela entra na análise pela <b>média</b> — subamostra não é repetição.</div>';
   box.innerHTML=h;
 }
 function avColPreset(i){

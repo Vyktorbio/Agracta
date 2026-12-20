@@ -198,7 +198,7 @@ function seEscadaAbrir(){
       if(_grande.length) return 'Múltiplo de '+String(_grande[0]).replace('.',',')+'× daria '+String(val*_grande[0]).replace('.',',')+' '+u+'. Múltiplos são vezes a referência (0,5 = metade, 2 = o dobro). Se '+v.mult+' são as doses, use a menor como referência e escreva os múltiplos (ex.: 25; 50; 100 com referência 25 → 1; 2; 4).';
       var r=tratEscadaCriar(workingStudy, v.item, val, u, mult, {comTestemunha:v.test!=='nao'});
       if(r.erro) return r.erro;
-      if(typeof _stxToast==='function') _stxToast('✓ '+r.criados.length+' '+_nP(r.criados.length,'tratamento','tratamentos')+' criados');
+      if(typeof _stxToast==='function') _stxToast('✓ '+r.criados.length+' '+_nP(r.criados.length,'tratamento criado','tratamentos criados'));
       renderStudyEditModal();
       return '';
     });

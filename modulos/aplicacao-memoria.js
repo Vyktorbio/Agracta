@@ -177,7 +177,7 @@ function aplicacaoHerancaHtml(study, qid, ap){
     else
       h+='<div class="e-hint" style="margin:2px 0 0">'+(_temDrone
         ? 'A memória de cálculo é gravada ao salvar, com a configuração de voo deste estudo. Vazão e faixa do dia se conferem na calculadora.'
-        : 'A memória de cálculo é gravada ao salvar. Para uma conferida, grave pela calculadora.')+'</div>';
+        : 'A memória de cálculo é gravada ao salvar. Para gravar uma memória conferida, use a calculadora.')+'</div>';
   }
   return h;
 }

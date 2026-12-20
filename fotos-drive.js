@@ -149,7 +149,7 @@ w.abrirFotosDrive=function(){
         gravar(a);
         var msg=r.enviadas+(r.enviadas===1?' foto enviada':' fotos enviadas')+' ao Drive.';
         if(r.parou) msg+=' Parou: '+r.parou;
-        else if(r.falhas.length) msg+=' '+r.falhas.length+' não foram: '+r.falhas[0].erro;
+        else if(r.falhas.length) msg+=' '+r.falhas.length+' com falha: '+r.falhas[0].erro;
         return contar().then(function(){ st.textContent=msg+' '+st.textContent; });
       })
       .catch(function(e){ st.textContent='Não foi possível enviar: '+e.message; })

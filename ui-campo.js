@@ -435,7 +435,7 @@
       .then(function(r){ if(timer) clearTimeout(timer); return r.json(); })
       .then(function(h){
         if(!h || !h.hasCreds) ndviStatus('Servidor de imagens sem credencial do Copernicus.', 'err');
-        else ndviStatus('O servidor respondeu, mas não achei imagem nesta área. Dê zoom-out e tente de novo.', 'err');
+        else ndviStatus('O servidor respondeu, mas não achei imagem nesta área. Afaste o mapa e tente de novo.', 'err');
       }).catch(function(){
         if(timer) clearTimeout(timer);
         if(typeof navigator !== 'undefined' && navigator.onLine === false)

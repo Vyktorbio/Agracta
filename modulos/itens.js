@@ -192,7 +192,7 @@ function itemDoseAdicionar(id, d){
   var unidade=String(d.unidade||'L/ha').trim(); if(unidade==='%') unidade='% v/v';
   if(!(valor>0) || !isFinite(valor)) return {erro:'Informe uma dose numérica maior que zero.'};
   if(valorMax!=null && (!isFinite(valorMax) || valorMax<valor)) return {erro:'O fim da faixa deve ser um número igual ou maior que a dose inicial.'};
-  if(aplicacoesMax!=null && (!isFinite(aplicacoesMax) || aplicacoesMax<1 || Math.floor(aplicacoesMax)!==aplicacoesMax)) return {erro:'Aplicações máximas deve ser um número inteiro maior que zero.'};
+  if(aplicacoesMax!=null && (!isFinite(aplicacoesMax) || aplicacoesMax<1 || Math.floor(aplicacoesMax)!==aplicacoesMax)) return {erro:'O número máximo de aplicações deve ser um inteiro maior que zero.'};
   if(intervaloDias!=null && (!isFinite(intervaloDias) || intervaloDias<0 || Math.floor(intervaloDias)!==intervaloDias)) return {erro:'O intervalo deve ser um número inteiro não negativo.'};
   if(window.DoseCore&&DoseCore.UNIDADES&&!DoseCore.UNIDADES[unidade]) return {erro:'Escolha uma unidade de dose válida.'};
   var dose={
@@ -1340,7 +1340,7 @@ function _migracaoHtml(){
      ' produto virar identidade: a partir daí a dose, o registro e o histórico andam junto com ele.'+
      ' Nada é ligado sozinho — você confirma cada um.'+
      (r.finalizados?('<br><br>'+r.finalizados+' ocorrência'+(r.finalizados===1?'':'s')+
-       ' está em estudo finalizado. Ao confirmar, o Agracta cria um <b>vínculo histórico externo</b>: o estudo assinado não é alterado, mas passa a entrar no histórico e na matriz do item.'):'')+
+       ' em estudo finalizado. Ao confirmar, o Agracta cria um <b>vínculo histórico externo</b>: o estudo assinado não é alterado, mas passa a entrar no histórico e na matriz do item.'):'')+
      '</div>';
 
   var outros=(typeof itensLista==='function')?itensLista():[];
@@ -1364,7 +1364,7 @@ function _migracaoHtml(){
        nao vai ser ligado por aqui, e prometer o contrario seria mentir na tela. */
     if(c.emMistura){
       h+='<div class="it-sub" style="color:var(--ag-warn,#d8b26a)">'+c.emMistura+' desse'+(c.emMistura===1?'':'s')+
-         ' uso'+(c.emMistura===1?'':'s')+' está dentro de uma mistura (ex.: "A + B"). '+
+         ' uso'+(c.emMistura===1?' está':'s estão')+' dentro de uma mistura (ex.: "A + B"). '+
          (pode?('Serão ligados '+c.simples+', e a mistura continua como está até virar receita.')
               :'Nenhum pode ser ligado por aqui: monte a receita no tratamento, para o adjuvante não se perder.')+
          '</div>';
@@ -1634,7 +1634,7 @@ function _agLigHtml(it){
          '</div>';
     });
     if(divs.length)
-      h+='<div class="it-hint" style="color:var(--ag-warn,#fbbf24)">'+divs.length+' '+_nP(divs.length,'campo','campos')+' diferem do que está cadastrado. Não sobrescrevo nada: aplique um a um se quiser.</div>';
+      h+='<div class="it-hint" style="color:var(--ag-warn,#fbbf24)">'+divs.length+' '+_nP(divs.length,'campo difere','campos diferem')+' do que está cadastrado. Não sobrescrevo nada: aplique um a um se quiser.</div>';
     h+='<button class="it-btn" style="margin-top:7px;width:100%" onclick="agrofitLigarPreencherVazios('+esc(JSON.stringify(it.id))+')">'+
        'Preencher os '+vazios+' '+_nP(vazios,'campo vazio','campos vazios')+'</button>';
     h+='</div>';

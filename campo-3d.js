@@ -708,7 +708,7 @@ function painel(m){
     }).join('')+'</ul>';
     if(tr.buracos)hh+='<p class="c3-nota">'+tr.buracos+(tr.buracos===1?' trecho':' trechos')+' sem as duas pontas: a torre fica vazada ali, '+
       'em vez de emendar por cima e esconder a falta.</p>';
-    if(m.ordinal)return hh+'<p class="c3-nota">Escala ordinal: o valor segura entre uma avaliação e a seguinte, e a AACPD não se aplica.</p>';
+    if(m.ordinal)return hh+'<p class="c3-nota">Escala ordinal: o valor se mantém entre uma avaliação e a seguinte, e a AACPD não se aplica.</p>';
     var qq=aacpd(m,p);
     return hh+'<p class="c3-nota">'+(qq===null
       ? 'AACPD indisponível: não sobrou nenhum intervalo com as duas pontas lançadas.'

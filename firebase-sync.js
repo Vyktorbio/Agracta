@@ -1248,7 +1248,7 @@
         merged.rev=r.meta.rev||0;
         return {state:merged,flat:next,rev:merged.rev,written:false};
       }
-      cloudBadge('saving','· '+todosOps.length+' alterações');
+      cloudBadge('saving','· '+todosOps.length+(todosOps.length===1?' alteração':' alterações'));
       try{
         var V=window.VersoesCore;
         var fatias=(V&&typeof V.lotes==='function'&&todosOps._pares)?V.lotes(todosOps._pares,4000,7500000):[todosOps];
