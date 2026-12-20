@@ -25,7 +25,7 @@ const {initial,database,client,seed,tick,clone,edit}=require('./test_sync_envio_
   const gravacoes=env.commits.length-antes;
   assert.ok(gravacoes>=2,'a edição sobe');
   assert.ok(gravacoes<=6,'para de regravar sozinho (gravou '+gravacoes+' vezes)');
-  assert.ok(relatos.some(r=>r.k==='sincronização'&&/config\/main \(.*data.*\)/.test(r.m)),'diagnóstico diz qual documento e campo não convergem: '+JSON.stringify(relatos));
+  assert.ok(relatos.some(r=>r.k==='sincronização'&&/config\/main \(data\.instavel: number \d+ → number \d+\)/.test(r.m)),'diagnóstico diz qual documento e campo não convergem: '+JSON.stringify(relatos));
   assert.ok(a.c._agSyncAviso&&/regravando a configuração sem parar/.test(a.c._agSyncAviso),'selo avisa');
   /* Parado não volta sozinho a cada minuto. */
   const parado=env.commits.length;

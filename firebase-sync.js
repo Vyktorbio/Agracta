@@ -1484,7 +1484,14 @@
         var campos=[];
         if(c==='config'&&x[id]&&y[id]&&typeof x[id]==='object'&&typeof y[id]==='object'){
           var ks={};Object.keys(x[id]).forEach(function(k){ks[k]=1;});Object.keys(y[id]).forEach(function(k){ks[k]=1;});
-          Object.keys(ks).forEach(function(k){if(stable(x[id][k]===undefined?null:x[id][k])!==stable(y[id][k]===undefined?null:y[id][k]))campos.push(k);});
+          /* Na configuração, cada campo de primeiro nível que difere vai com o
+             caminho até a folha (20/12, 5.6.6: só dizia "data"). */
+          Object.keys(ks).sort().forEach(function(k){
+            var temX=Object.prototype.hasOwnProperty.call(x[id],k),temY=Object.prototype.hasOwnProperty.call(y[id],k);
+            if(temX!==temY){campos.push(k+': '+(temX?_resumoValor(x[id][k]):'ausente')+' → '+(temY?_resumoValor(y[id][k]):'ausente'));return;}
+            var cam=_caminhoDiferente(x[id][k],y[id][k],k,1);
+            if(cam)campos.push(cam);
+          });
         }else{
           /* Fora da configuração, o documento sozinho não diz o que deixou de
              convergir. Vai o primeiro campo diferente, com o tipo e o começo de
