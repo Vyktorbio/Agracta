@@ -1,3 +1,15 @@
+AGRACTA — SUB-AMOSTRAS NA NUVEM SEMPRE DO MESMO JEITO E ACHADOS DA RODADA (582)     21/12/2026
+
+O QUE MUDOU
+- Sincronização: as sub-amostras de uma avaliação (e a configuração das variáveis) vão para a nuvem como texto. A mescla junta os dois lados na ordem de quem é mais novo, e o mesmo conteúdo saía como outro texto a cada volta; o app regravava sem parar e parava com "Não converge: data.brutoJson". Agora o texto sai sempre com as chaves na mesma ordem.
+- Achado na rodada de confirmação da 5.8.0, na mesma avaliação de leitura dupla da 5.8.1.
+- Rodada de confirmação (estudo de teste, leitura dupla, análise): textos com 1 no plural corrigidos ("1 campo pendente", "falta 1 nota", "Falta 1 de 6 valores", "1 de 5 testes produziu"); a folha de gráficos com uma data diz "sem curva no tempo" em vez de "1 data · uma data".
+- Modo automático: o nome da variável no card voltou a aparecer no tema claro, e o croqui marca a parcela do passo atual (antes ficava a última tocada, até de outra avaliação).
+- Cache da estatística renovado para buscar o motor da triagem com os textos novos.
+- Teste novo: tests/test_rodada_confirmacao_580.js.
+- Teste novo: tests/test_bruto_json_ordem.js.
+- Versao 5.8.2 (582).
+
 AGRACTA — LEITURA DUPLA PARA DE REGRAVAR SEM PARAR (581)     21/12/2026
 
 O QUE MUDOU

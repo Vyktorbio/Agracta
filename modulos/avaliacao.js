@@ -1236,6 +1236,9 @@ function renderAvAutoBox(){
   if(!vars.length) return '<div class="av-auto-box"><div class="av-hint">Adicione pelo menos uma coluna de avaliação para usar o modo automático.</div></div>';
   if(!rows.length) return '<div class="av-auto-box"><div class="av-hint">Cadastre tratamentos e repetições para usar o modo automático.</div></div>';
   var a=_avAutoState(); if(!a)return '<p>Não há campos aplicáveis para preencher nesta avaliação.</p>';
+  /* o croqui logo abaixo marca a parcela do passo atual (antes ficava a última
+     tocada, até de outra avaliação; rodada de 21/12) */
+  _avCroquiKey=a.row.key;
   var val=_avStepVal(a);
   var prod=a.row.produto?(' · '+a.row.produto):'';
   var _unA=_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:'')), locLabel=(a.row.parcela?(_unA.charAt(0).toUpperCase()+_unA.slice(1)+' '+a.row.parcela):(a.row.campo||a.row.label||a.row.tratId+_repDisplay(a.row.rep)));

@@ -113,7 +113,7 @@ eq(r.p.sev[0].length, 1, 'cada tratamento tem uma série só');
 eq(JSON.stringify(r.p.sev[0][0]), '[12,30,55]', 'testemunha: a média dos 3 trechos em cada data');
 eq(JSON.stringify(r.p.sev[1][0]), '[5,11,20]', 'T2: na 2ª data, a média dos 2 trechos lidos (10 e 12)');
 eq(r.p.daa.length, 3, 'a 4ª data sai: T3 não tem trecho nenhum nela');
-ck((r.p.avisos || []).some(function(a){ return /fora da folha por tratamento sem trecho lido/.test(a) && /faltam 1 tratamento/.test(a); }),
+ck((r.p.avisos || []).some(function(a){ return /fora da folha por tratamento sem trecho lido/.test(a) && /falta 1 tratamento/.test(a); }),
    'e o aviso diz que ela saiu, e por quê');
 ck((r.p.avisos || []).some(function(a){ return /Ensaio em faixas: cada tratamento é uma faixa única e os trechos são subamostras/.test(a); }),
    'aviso de abertura: faixa única, trechos como subamostras, folha descritiva');

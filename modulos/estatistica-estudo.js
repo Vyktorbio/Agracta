@@ -759,7 +759,7 @@ function _pranchaDiag(qid, sid){
             ? ('nenhuma data com trecho lido em todos os tratamentos ('+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+' com tratamento sem trecho)')
             : (_fora && _fora===_falt
                 ? ('a folha precisa da grade inteira, e há parcela perdida ou tratamento que não se avalia em '+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas'))
-                : ('grade incompleta em '+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+' — faltam '+_falt+' notas')))
+                : ('grade incompleta em '+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+(_falt===1?' — falta 1 nota':' — faltam '+_falt+' notas'))))
         : 'sem avaliação com data utilizável';
       return o;
     }
@@ -2089,7 +2089,7 @@ function _bioestatIntegratedHtml(qid,sid,study){
   if(_diag.length){
     var _linhas=_diag.map(function(d){
       var det=d.ok
-        ? ((_bancadaP?(d.datas+' '+_nP(d.datas,'leitura','leituras')+(d.datas>1?' · curva no tempo':'')):(d.datas+' data'+(d.datas>1?'s':'')+(d.datas>1?' · curva + AACPD':' · uma data')))+(d.parciais?(' · '+d.parciais+' '+_nP(d.parciais,'incompleta','incompletas')+' de fora'):'')+(d.descritivo?(d.faixa?' · faixa única: descritivo, sem teste':' · 1 repetição: descritivo, sem teste'):''))
+        ? ((_bancadaP?(d.datas+' '+_nP(d.datas,'leitura','leituras')+(d.datas>1?' · curva no tempo':'')):(d.datas+' data'+(d.datas>1?'s':'')+(d.datas>1?' · curva + AACPD':' · sem curva no tempo')))+(d.parciais?(' · '+d.parciais+' '+_nP(d.parciais,'incompleta','incompletas')+' de fora'):'')+(d.descritivo?(d.faixa?' · faixa única: descritivo, sem teste':' · 1 repetição: descritivo, sem teste'):''))
         : d.motivo;
       if(!d.ok) return '<div style="padding:8px 10px;border:1px dashed var(--gp-line,#d8dfd9);border-radius:8px;margin-top:5px;color:var(--gp-text-3,#8a948e);font-size:11px">'+
         '<b style="color:var(--gp-text-2,#6d7a72)">'+esc(d.variavel)+'</b> — '+esc(det)+'</div>';
@@ -2580,8 +2580,8 @@ function studyChartsHtml(study,qid){
       if(_avNotasFaltando(study,avsR[i],v)>0){ if(!_pulada) _pulada=avsR[i]; continue; }
       lastAv=avsR[i]; break; } }
     if(!lastAv && _pulada){ lastAv=_pulada; _soIncompleta=true; _pulada=null; }
-    var _notaInc=_soIncompleta?'<div class="e-hint" style="margin:0 0 6px">Leitura incompleta: faltam '+_avNotasFaltando(study,lastAv,v)+' '+_nP(_avNotasFaltando(study,lastAv,v),'nota','notas')+'. O ranking pode mudar quando ela for completada.</div>'
-      :(_pulada?'<div class="e-hint" style="margin:0 0 6px">A leitura de '+esc(_momentoRotulo(_pulada))+' está incompleta (faltam '+_avNotasFaltando(study,_pulada,v)+' '+_nP(_avNotasFaltando(study,_pulada,v),'nota','notas')+') e ficou fora do ranking.</div>':'');
+    var _notaInc=_soIncompleta?'<div class="e-hint" style="margin:0 0 6px">Leitura incompleta: '+(_avNotasFaltando(study,lastAv,v)===1?'falta ':'faltam ')+_avNotasFaltando(study,lastAv,v)+' '+_nP(_avNotasFaltando(study,lastAv,v),'nota','notas')+'. O ranking pode mudar quando ela for completada.</div>'
+      :(_pulada?'<div class="e-hint" style="margin:0 0 6px">A leitura de '+esc(_momentoRotulo(_pulada))+' está incompleta ('+(_avNotasFaltando(study,_pulada,v)===1?'falta ':'faltam ')+_avNotasFaltando(study,_pulada,v)+' '+_nP(_avNotasFaltando(study,_pulada,v),'nota','notas')+') e ficou fora do ranking.</div>':'');
     if(lastAv){ test=((lastAv.varcfg||{})[v]||{}).referencia||studyTestemunha(study);var _mai=(_avSentido(lastAv,v)==='maior'), _metR=_avMetodoEficacia(study,lastAv,v);
       var m=_avMeans(study,lastAv), tm=m[test]&&m[test][v], bars=[];
       ts.forEach(function(t,ti){ if(t.id===test||t.papelControle==='sem_alvo')return; var mv=m[t.id]&&m[t.id][v];
