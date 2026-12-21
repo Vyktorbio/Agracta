@@ -835,8 +835,12 @@
              texto livre — e o Firestore recusa campo vazio ou com prefixo '__', derrubando o batch
              inteiro. Vão como string JSON: nome de variável nenhum vira nome de campo. */
           var brutoJson='',varcfgJson='';
-          try{ if(av.bruto&&Object.keys(av.bruto).length) brutoJson=JSON.stringify(av.bruto); }catch(e){}
-          try{ if(av.varcfg&&Object.keys(av.varcfg).length) varcfgJson=JSON.stringify(av.varcfg); }catch(e){}
+          /* Com as chaves em ordem: a mescla une os dois lados na ordem de quem é
+             mais novo, e o mesmo bruto saía como outro texto a cada volta. O
+             documento nunca convergia ("Não converge: data.brutoJson", rodada de
+             21/12 na 5.8.0). */
+          try{ if(av.bruto&&Object.keys(av.bruto).length) brutoJson=stable(clone(av.bruto)); }catch(e){}
+          try{ if(av.varcfg&&Object.keys(av.varcfg).length) varcfgJson=stable(clone(av.varcfg)); }catch(e){}
           delete av.bruto; delete av.varcfg;
           if(brutoJson) av.brutoJson=brutoJson;
           if(varcfgJson) av.varcfgJson=varcfgJson;

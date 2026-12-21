@@ -1,3 +1,11 @@
+AGRACTA — SUB-AMOSTRAS VÃO PARA A NUVEM SEMPRE DO MESMO JEITO (582)     21/12/2026
+
+O QUE MUDOU
+- Sincronização: as sub-amostras de uma avaliação (e a configuração das variáveis) vão para a nuvem como texto. A mescla junta os dois lados na ordem de quem é mais novo, e o mesmo conteúdo saía como outro texto a cada volta; o app regravava sem parar e parava com "Não converge: data.brutoJson". Agora o texto sai sempre com as chaves na mesma ordem.
+- Achado na rodada de confirmação da 5.8.0, na mesma avaliação de leitura dupla da 5.8.1.
+- Teste novo: tests/test_bruto_json_ordem.js.
+- Versao 5.8.2 (582).
+
 AGRACTA — LEITURA DUPLA PARA DE REGRAVAR SEM PARAR (581)     21/12/2026
 
 O QUE MUDOU

@@ -2,10 +2,10 @@
    - HTML (navegação): network-first (sempre pega a versão nova online; cache só como reserva offline)
    - Estáticos (vendor, ícones): cache-first
    - Nunca intercepta o proxy NDVI / tiles do satélite / Copernicus */
-var CACHE = 'agracta-app-v581';
+var CACHE = 'agracta-app-v582';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
-  './estudos-campo.js?v=8', './culturas.webp', './lavoura.svg', './runtime-status.js?v=581', './uma-aba.js?v=1',
+  './estudos-campo.js?v=8', './culturas.webp', './lavoura.svg', './runtime-status.js?v=582', './uma-aba.js?v=1',
   './tipografia.css?v=4',
   './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=6',
   './vendor/protocolo-avaliacao-core.js?v=2', './protocolo-avaliacoes.js?v=9', './protocolo-menu.js?v=8', './protocolo-avaliacoes.css?v=2',
@@ -37,7 +37,7 @@ var ASSETS = [
   './vendor/Leaflet.ImageOverlay.Rotated.js?v=2',
   './vendor/quadras-default.js?v=2', './vendor/biocalc-campo-core.js?v=10', './vendor/aplicacao-core.js?v=2', './vendor/nutricao-core.js', './vendor/concordancia-core.js', './vendor/dose-core.js?v=9', './vendor/consumo-core.js', './vendor/protocolo-core.js?v=5', './vendor/protocolo-vivo-core.js?v=2', './vendor/versoes-core.js?v=5', './vendor/campo-inteligente-core.js?v=3', './campo-inteligente.js?v=7', './vendor/fotos-notas-core.js?v=1', './vendor/arena-core.js?v=3', './vendor/bioensaio-core.js?v=5', './vendor/armazenamento-core.js?v=3', './vendor/agrofit-core.js?v=2', './vendor/ativos-en-core.js?v=1', './vendor/bbch-core.js?v=2', './vendor/janela-core.js?v=1', './vendor/acompanhamento-core.js?v=1', './vendor/historico-core.js?v=1', './data/agrofit.json?v=2', './data/agrofit-culturas.json?v=2', './vendor/biocalc-lab-core.js?v=5', './vendor/xlsx.full.min.js', './vendor/jszip.min.js',
   './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js',
-  './vendor/firebase-firestore-compat.js', './firebase-config.js', './firebase-sync.js?v=61', './backup-cripto.js?v=1',
+  './vendor/firebase-firestore-compat.js', './firebase-config.js', './firebase-sync.js?v=62', './backup-cripto.js?v=1',
   './acesso-horario.js?v=12', './vendor/papeis-core.js?v=2', './vendor/equipamentos-core.js?v=1', './vendor/gestao-core.js?v=1', './vendor/historico-nota-core.js?v=2', './papeis-app.js?v=8', './ui-campo.js?v=43', './voltar.js?v=6', './alvos-catalogo.js?v=2',
   './manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png?v=1', './iphone.js?v=1', './pwa-update.js?v=38', './p2p-sync.js?v=6',
   /* Núcleo estatístico auditado + as pranchas de figura do relatório */
