@@ -356,9 +356,15 @@ async function ferramenta(srv, acesso, nome, args) {
   console.log('\n[5] só leitura');
   const metodosBanco = chamadas.filter((x) => x.url.indexOf(BASE_FS) === 0);
   check(metodosBanco.length > 0 && metodosBanco.every((x) => x.metodo === 'GET' || (x.metodo === 'POST' && /:runQuery$/.test(x.url))), 'ao banco só GET e runQuery');
-  const fonte = ['firebase.cjs', 'agracta.cjs', 'oauth.cjs', 'servidor.cjs'].map((f) => fs.readFileSync(path.join(RAIZ, 'mcp', f), 'utf8')).join('\n');
-  check(!/:commit|:batchWrite|:beginTransaction|method:\s*'(PATCH|DELETE|PUT)'/.test(fonte), 'nenhuma chamada de escrita do Firestore no código do servidor');
-  check(!/private_key|FIREBASE_CHAVE_SA|service_account\.json/.test(fonte), 'o servidor não usa conta de serviço');
+  /* A gravação existe num lugar só (firebase.cjs, gravar), e só as ferramentas
+     de escrita (escrita.cjs) a chamam. As de leitura não tocam nela. */
+  const ler = (f) => fs.readFileSync(path.join(RAIZ, 'mcp', f), 'utf8');
+  const fbSrc = ler('firebase.cjs'), corpoGravar = fbSrc.slice(fbSrc.indexOf('async function gravar('), fbSrc.indexOf('return { conferirToken'));
+  check(!/:commit|:batchWrite|:beginTransaction|method:\s*'(PATCH|DELETE|PUT)'/.test(fbSrc.replace(corpoGravar, '')) &&
+    !/:commit|:batchWrite|:beginTransaction|method:\s*'(PATCH|DELETE|PUT)'/.test(ler('agracta.cjs') + ler('oauth.cjs') + ler('servidor.cjs')) &&
+    !/\.gravar\(/.test(ler('agracta.cjs') + ler('servidor.cjs')) && /fb\.gravar\(/.test(ler('escrita.cjs')),
+    'escrita do Firestore só em firebase.cjs (gravar), chamada só pelas ferramentas de escrita');
+  check(!/private_key|FIREBASE_CHAVE_SA|service_account\.json/.test(['firebase.cjs', 'agracta.cjs', 'oauth.cjs', 'servidor.cjs', 'escrita.cjs'].map(ler).join('\n')), 'o servidor não usa conta de serviço');
 
   console.log('\n[6] regras do banco e teto');
   const srvSemCache = await iniciar({ MCP_CONTAS: 'victor@exemplo.com', MCP_TETO_LEITURAS: '3' });
@@ -389,7 +395,38 @@ async function ferramenta(srv, acesso, nome, args) {
   check(depois.status === 401, 'tirar a conta de MCP_CONTAS desliga a permissão já emitida');
   check(srv.registros.some((r) => r.ferramenta === 'ver_estudo' && r.conta === 'victor@exemplo.com'), 'cada consulta fica no log do servidor');
 
-  [srv, srvSemCache, srv3, srvSemVictor].forEach((s) => s.servidor.close());
+  console.log('\n[8] escrita: lista própria, consentimento novo, prévia');
+  const nomesDe = async (s, tok) => (await mcp(s, tok, { jsonrpc: '2.0', id: 2, method: 'tools/list' })).corpo.result.tools.map((t) => t.name);
+  check((await nomesDe(srv, A)).indexOf('lancar_notas') < 0, 'sem MCP_ESCRITA o agente não vê ferramenta de gravação');
+  const semEsc = await ferramenta(srv, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', leitor: 'B', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 40 }] });
+  check(semEsc.erro && /só lê/.test(semEsc.texto), 'sem MCP_ESCRITA, gravar diz que a conexão só lê');
+  const srvEsc = await iniciar({ MCP_CONTAS: 'victor@exemplo.com', MCP_ESCRITA: 'victor@exemplo.com' });
+  const ferramentasEsc = await nomesDe(srvEsc, A);
+  check(['lancar_notas', 'corrigir_nota', 'registrar_desvio', 'declarar_parcela_perdida', 'nova_avaliacao', 'registrar_aplicacao'].every((n) => ferramentasEsc.indexOf(n) >= 0), 'com MCP_ESCRITA e consentimento novo, as ferramentas de gravação aparecem');
+  const { criarCofre } = require(path.join(RAIZ, 'mcp/oauth.cjs'));
+  const antigo = criarCofre('segredo-de-teste-com-mais-de-32-caracteres!!').fechar('acesso', { e: 'victor@exemplo.com', u: 'uid-victor', rt: 'rt-victor' }, 3600, Date.now());
+  check((await nomesDe(srvEsc, antigo)).indexOf('lancar_notas') < 0, 'permissão emitida antes (consentimento só de leitura) continua só lendo');
+  const antes = chamadas.length;
+  const pv = await ferramenta(srvEsc, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', leitor: 'B', notas: [{ parcela: 'T1R1', variavel: 'sever', valor: '40' }] });
+  check(!pv.erro && pv.dados.previa === true && pv.dados.gravado === false && pv.dados.conferencia &&
+    pv.dados.notas[0].parcela === 'T1a' && pv.dados.notas[0].de === null && pv.dados.notas[0].para === '40' && pv.dados.notas[0].leitor === 'B',
+    'prévia: T1R1 vira o rótulo do app (T1a), com de → para, o leitor e a conferência');
+  check(!chamadas.slice(antes).some((x) => /:commit|:beginTransaction/.test(x.url)), 'prévia não abre transação nem grava');
+  const ja = await ferramenta(srvEsc, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av1', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 41 }] });
+  check(ja.erro && /já tem valor/.test(ja.texto) && /corrigir_nota/.test(ja.texto), 'lançar em célula já lançada é recusado e aponta corrigir_nota');
+  const ass = await ferramenta(srvEsc, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av2', notas: [{ parcela: 'T3R1', variavel: VAR, valor: 20 }] });
+  check(ass.erro && /assinada/.test(ass.texto), 'avaliação assinada recusa gravação');
+  const fora = await ferramenta(srvEsc, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', leitor: 'B', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 140 }] });
+  check(fora.erro && /passa de 100%/.test(fora.texto), 'valor fora da faixa é recusado');
+  const semLeitor = await ferramenta(srvEsc, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 40 }] });
+  check(semLeitor.erro && /leitura dupla/.test(semLeitor.texto), 'leitura dupla pede o leitor');
+  const semMotivo = await ferramenta(srvEsc, A, 'corrigir_nota', { estudo: 'DEMO-MCP-01', avaliacao: 'av1', motivo: '', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 41 }] });
+  check(semMotivo.erro && /motivo/.test(semMotivo.texto), 'correção sem motivo é recusada');
+  const errada = await ferramenta(srvEsc, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', leitor: 'B', confirmar: true, conferencia: 'inventada',
+    notas: [{ parcela: 'T1R1', variavel: VAR, valor: 40 }] });
+  check(!errada.erro && errada.dados.gravado === false && errada.dados.previa === true, 'confirmar com conferência que não confere devolve prévia, sem gravar');
+
+  [srv, srvSemCache, srv3, srvSemVictor, srvEsc].forEach((s) => s.servidor.close());
   console.log('\n' + passes + ' ok, ' + falhas + ' falha(s)');
   process.exit(falhas ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
