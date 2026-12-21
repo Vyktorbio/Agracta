@@ -100,7 +100,7 @@ function encodeAgracta(v) {
     const t2 = rr.resultados[0].tratamentos.find((t) => t.tratamento === 'T2');
     ok(t2.media === 11 && Math.abs(t2.controle - 73.2) < 0.05, '% de controle do emulador = Abbott (41 → 11, 73,2%)');
     const va = await ag.verAvaliacao(ativo, { estudo: 'EMU-01', avaliacao: 'v1' });
-    ok(va.parcelas.find((p) => p.chave === 'T1R2').notas[VAR] === '42', 'ver_avaliacao lê as notas dentro do documento da avaliação');
+    ok(va.parcelas.find((p) => p.chave === 'T1R2').notas[VAR] === 42, 'ver_avaliacao lê as notas dentro do documento da avaliação (número)');
     const agd = await ag.agenda(ativo, { dias: 60 });
     ok(Array.isArray(agd.eventos) && agd.estudosEmAndamento === 2, 'agenda pelas regras (consulta com IN)');
 
