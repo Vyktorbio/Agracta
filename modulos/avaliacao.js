@@ -52,8 +52,10 @@ function _avEhMedidaLivre(v){
 function _avPlaceholder(cfg, v){
   var t=(cfg&&cfg.tipo)||'pct';
   if(t==='pct' && _avTetoPct(v)) return '%';
+  /* Só é unidade o parêntese que parece unidade (cm, kg/ha, g/planta, m²):
+     "Altura cm (TESTE Claude)" mostrava "TESTE Claude" dentro da célula. */
   var m=/\(([^()]{1,12})\)\s*$/.exec(String(v||''));
-  if(m && !/[–-]\s*\d|^\d/.test(m[1])) return m[1].trim();
+  if(m && !/[–-]\s*\d|^\d/.test(m[1]) && /^[A-Za-zµ°%²³\/\.]{1,10}$/.test(m[1].trim())) return m[1].trim();
   var u=/\b(cm|mm|kg\/ha|t\/ha|sc\/ha|g\/planta|g\/parcela)\b/i.exec(String(v||''));
   return u?u[1]:'valor';
 }
@@ -1556,6 +1558,24 @@ function avColConfirm(){
   /* Ninguém escolheu o tipo e o nome é de MEDIDA com unidade ("Altura (cm)", "Peso de
      100 grãos (g)"): nasce como número, não como % com teto de 100. */
   if(t==='pct' && !window._avColTipoEscolhido && typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(name)) t='numero';
+  /* Coluna nova em avaliação já concluída muda um registro fechado: pede o
+     motivo e deixa na trilha (rodada de 21/12, B43). */
+  var _nova=_avGrid.variaveis.indexOf(name)<0, _motCol='';
+  if(_nova){
+    try{
+      var _st=_avStudy(), _avC=_st&&(_st.avaliacoes||[]).find(function(a){return a&&a.id===editingAvId;});
+      var _pc=_avC&&AvaliacaoCore.avaliacao(_st,_avC);
+      if(_pc&&_pc.complete){
+        for(var _k=0;_k<3&&!_motCol;_k++){
+          var _r=prompt('A avaliação já está concluída. Motivo para incluir a coluna "'+name+'":','');
+          if(_r===null) return;
+          _motCol=String(_r).trim();
+        }
+        if(!_motCol){ alert('Sem motivo a coluna não é incluída.'); return; }
+        logStudyAuditInObject(_st,'Coluna nova em avaliação concluída','"'+name+'" em '+(isoToBR(_avC.data)||_avC.data),{avid:_avC.id,motivo:_motCol});
+      }
+    }catch(e){}
+  }
   if(_avGrid.variaveis.indexOf(name)<0) _avGrid.variaveis.push(name);
   (_avGrid._varsAdd=_avGrid._varsAdd||{})[name]=_agoraTS();
   _avGrid.tipos[name]=t;

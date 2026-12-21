@@ -132,8 +132,11 @@ function _gtGravarEstudo(qid,sid,s,acao,detalhes){
   _gtRepintar();
   try{ var o=document.getElementById('sdOvl'); if(o&&o.classList.contains('open')&&curSid===sid) openStudyDetail(qid,sid); }catch(e){}
 }
-function _gtRepintar(){
+function _gtRepintar(t){
   try{ if(document.getElementById('gestaoOvl')&&document.getElementById('gestaoOvl').style.display==='flex') _gtPinta(); }catch(e){}
+  /* A ficha do estudo da tarefa, se aberta, mostra a mudança na hora. Antes a
+     tarefa concluída só aparecia depois de recarregar (rodada de 21/12, B38). */
+  try{ var o=document.getElementById('sdOvl'); if(t&&t.sid&&o&&o.classList.contains('open')&&curSid===t.sid) openStudyDetail(t.qid,t.sid); }catch(e){}
   try{ var o=document.getElementById('todayOvl'); if(o&&o.classList.contains('open')) renderToday(); }catch(e){}
   try{ if(typeof renderAgenda==='function') renderAgenda(); }catch(e){}
   try{ if(typeof updateTodayBadge==='function') updateTodayBadge(); }catch(e){}
@@ -195,14 +198,14 @@ function gestaoConcluirTarefa(id){
   if(obs===null) return;
   C.concluirTarefa(t,_gtAutor(),_gtAgora(),obs);
   _gtLogTarefaNoEstudo(t,'Tarefa concluída: '+t.titulo+(obs?(' ('+obs+')'):'')+'.');
-  _gtGuardarTarefa(t); _gtRepintar();
+  _gtGuardarTarefa(t); _gtRepintar(t);
 }
 function gestaoReabrirTarefa(id){
   var C=window.GestaoCore, t=_gtTarefa(id); if(!C||!t) return;
   if(!C.podeConcluir(t,_gtEu(),_gtPapel())){ alert('Só quem tem a tarefa, ou supervisor ou acima, reabre.'); return; }
   C.reabrirTarefa(t,_gtAutor(),_gtAgora());
   _gtLogTarefaNoEstudo(t,'Tarefa reaberta: '+t.titulo+'.');
-  _gtGuardarTarefa(t); _gtRepintar();
+  _gtGuardarTarefa(t); _gtRepintar(t);
 }
 function gestaoCancelarTarefa(id){
   var C=window.GestaoCore, t=_gtTarefa(id); if(!C||!t) return;
@@ -212,7 +215,7 @@ function gestaoCancelarTarefa(id){
   if(!String(m).trim()){ alert('Escreva o motivo do cancelamento.'); return; }
   C.cancelarTarefa(t,_gtAutor(),_gtAgora(),m);
   _gtLogTarefaNoEstudo(t,'Tarefa cancelada: '+t.titulo+' ('+m+').');
-  _gtGuardarTarefa(t); _gtRepintar();
+  _gtGuardarTarefa(t); _gtRepintar(t);
 }
 function gestaoPegarTarefa(id){
   var C=window.GestaoCore, t=_gtTarefa(id), eu=_gtEu(); if(!C||!t) return;
@@ -220,7 +223,7 @@ function gestaoPegarTarefa(id){
   if(!C.podePegar(t,eu)){ alert('Esta tarefa já tem dono.'); return; }
   C.reatribuirTarefa(t,eu,_gtNome(eu),_gtAutor(),_gtAgora());
   _gtLogTarefaNoEstudo(t,'Tarefa assumida por '+_gtNome(eu)+': '+t.titulo+'.');
-  _gtGuardarTarefa(t); _gtRepintar();
+  _gtGuardarTarefa(t); _gtRepintar(t);
 }
 function gestaoReatribuirTarefaPara(id,para,paraNome){
   var C=window.GestaoCore, t=_gtTarefa(id); if(!C||!t) return false;
@@ -228,7 +231,7 @@ function gestaoReatribuirTarefaPara(id,para,paraNome){
   var e=String(para||'').toLowerCase();
   C.reatribuirTarefa(t,e,paraNome||(e?_gtNome(e):''),_gtAutor(),_gtAgora());
   _gtLogTarefaNoEstudo(t,'Tarefa '+(e?('atribuída a '+_gtNome(e,paraNome)):'sem dono')+': '+t.titulo+'.');
-  _gtGuardarTarefa(t); _gtRepintar();
+  _gtGuardarTarefa(t); _gtRepintar(t);
   return true;
 }
 function gestaoCriarTarefa(campos){
@@ -238,7 +241,7 @@ function gestaoCriarTarefa(campos){
   if(para && para!==eu && !_gtPodeAtribuir()){ alert('Criar tarefa para outra pessoa pede supervisor ou acima.'); return null; }
   var t=C.novaTarefa({titulo:campos.titulo, prazo:campos.prazo, para:para, paraNome:para?_gtNome(para):'', qid:campos.qid, sid:campos.sid, obs:campos.obs}, _gtAutor(), _gtAgora());
   _gtLogTarefaNoEstudo(t,'Tarefa criada: '+t.titulo+(para?(' (para '+_gtNome(para)+')'):'')+'.');
-  _gtGuardarTarefa(t); _gtRepintar();
+  _gtGuardarTarefa(t); _gtRepintar(t);
   return t;
 }
 
