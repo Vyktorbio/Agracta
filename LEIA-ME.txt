@@ -1,3 +1,15 @@
+AGRACTA — ASSINATURA SÓ COM AVALIAÇÃO COMPLETA E ACHADOS DO ESTUDO COMPLETO (584)     21/12/2026
+
+O QUE MUDOU
+- Assinatura de avaliação: bloqueada enquanto houver campo pendente; o aviso lista os campos. Parcela perdida e variável não avaliada saem da conta. Ao salvar avaliação incompleta, o app não pede assinatura.
+- Correção de nota já lançada: o motivo é pedido de novo, até 3 vezes. Sem resposta, a trilha registra "motivo não informado".
+- Análise: "vs test." com traço quando a testemunha tem média 0 (antes saía % absurdo na fitotoxicidade).
+- Análise: razão n/N (ex.: folíolos com pústula) não vai mais para Poisson. Com n/N em todas as parcelas, binomial; sem o par em alguma, %. Motor e resultados guardados renovados.
+- Escala diagramática: desfolha não mostra figura de folíolo (é % do dossel da parcela).
+- Achados no estudo completo (DEMO-COMPLETO-01).
+- Testes novos: tests/test_assinatura_incompleta.js, tests/test_lote_estudo_completo_583.js.
+- Versao 5.8.4 (584).
+
 AGRACTA — FICHA DO ESTUDO NÃO SE REFAZ A CADA ANÁLISE PRONTA (583)     21/12/2026
 
 O QUE MUDOU
