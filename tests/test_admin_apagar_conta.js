@@ -46,7 +46,10 @@ const fatia=m=>fatiaDe(src,m,'app.js');
 const MEMBROS=fatiaDe(regras,'match /members/{email} {','firestore.rules');
 assert.match(MEMBROS,/allow create, update: if isAdmin\(\) && papelDoCadastroValido\(\);/,'só administrador grava cadastro (e só com papel que existe)');
 assert.match(MEMBROS,/allow delete: if isAdmin\(\);/,'só administrador apaga cadastro');
-assert.ok(!/allow (write|create|update|delete): if (?!isAdmin\(\))/.test(MEMBROS),'nenhuma outra porta grava em members');
+/* A única outra porta (5.8.0) é o vínculo: a pessoa grava no PRÓPRIO cadastro
+   só uid e uidEm, uma vez (tests/vinculo-rules.cjs testa no emulador). */
+const portas=(MEMBROS.match(/allow (write|create|update|delete): if (?!isAdmin\(\))[^;]*;/g)||[]);
+assert.ok(portas.length===1 && /affectedKeys\(\)\.hasOnly\(\['uid', 'uidEm'\]\)/.test(portas[0]) && /resource\.data\.get\('uid', null\) == null/.test(portas[0]),'nenhuma outra porta grava em members além do vínculo da própria conta');
 assert.match(regras,/function isActiveMember\(\) \{\s*return memberExists\(\)/,
   'e sem cadastro não há acesso: é o cadastro que abre o Agracta');
 assert.ok(!/apagarContaTecnico/.test(src.replace(/apagarContaTecnico\('\+i\+'\)/g,'')),

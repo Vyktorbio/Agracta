@@ -429,6 +429,10 @@
     if(Object.prototype.hasOwnProperty.call(ADMINS,email)) return null;
     if(!membro) return 'O e-mail '+email+' não está cadastrado no Painel Admin.';
     if(membro.active !== true) return 'A conta '+email+' está inativa no Painel Admin.';
+    /* O cadastro ficou ligado a outra conta com o mesmo e-mail (firestore.rules,
+       vinculoOk). Refazer o acesso no Painel Admin solta o vínculo. */
+    var meuUid = (window._authUser && window._authUser.uid) || '';
+    if(membro.uid && meuUid && membro.uid !== meuUid) return 'O cadastro de '+email+' está ligado a outra conta de login. No Painel Admin, use "Criar acesso do técnico" de novo para este e-mail.';
     var j = normalizar(membro.janela);
     if(!dentro(j)){
       var a = agoraLocal();

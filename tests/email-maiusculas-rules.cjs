@@ -46,7 +46,7 @@ function workspaceCommit(db,write){
     await assertFails(getDoc(doc(outro,'workspaces/agracta/members/'+CADASTRO)));
 
     /* Histórico: o app grava `por` como veio do token; minúsculas também valem. */
-    const reg=(por,rev)=>({rev,colecao:'estudos',docId:'E1',acao:'alterar',anterior:{id:'E1'},em:serverTimestamp(),por,porNome:'Técnica'});
+    const reg=(por,rev)=>({rev,colecao:'notas_campo',docId:'N1',acao:'alterar',anterior:{id:'N1'},em:serverTimestamp(),por,porNome:'Técnica'});
     for(const [i,por] of [[1,TOKEN],[2,CADASTRO]]){
       await assertSucceeds(workspaceCommit(misto,(tx,rev)=>{
         tx.set(doc(misto,'workspaces/agracta/estudos/E1'),{id:'E1',data:{codigo:'B'+i}});

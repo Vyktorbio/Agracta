@@ -876,6 +876,18 @@ function cloudMerge(local,cloud){
       var cfg = ehAdmin ? _mergeCampos(lq, cq) : _mergeCampos(cq, lq);
       if(lq.nomesPorEmail || cq.nomesPorEmail){
         var nomes=_mergeMapTS(lq.nomesPorEmail,cq.nomesPorEmail,lq.nomesPorEmailTS,cq.nomesPorEmailTS);
+        /* O banco só deixa cada pessoa mudar o PRÓPRIO nome (firestore.rules,
+           nomesSoDaSessao). Fora do administrador, o nome dos outros é sempre o
+           da nuvem; senão uma cópia velha neste aparelho virava uma mudança no
+           nome de outra pessoa e o banco recusava a gravação inteira. */
+        if(!ehAdmin){
+          var _eu=String((typeof window!=='undefined'&&window._authUser&&window._authUser.email)||'').toLowerCase().trim();
+          var cn=cq.nomesPorEmail||{}, ct=cq.nomesPorEmailTS||{};
+          Object.keys(nomes.map).forEach(function(k){ if(k!==_eu && !(k in cn)) delete nomes.map[k]; });
+          Object.keys(nomes.ts).forEach(function(k){ if(k!==_eu && !(k in ct)) delete nomes.ts[k]; });
+          Object.keys(cn).forEach(function(k){ if(k!==_eu) nomes.map[k]=cn[k]; });
+          Object.keys(ct).forEach(function(k){ if(k!==_eu) nomes.ts[k]=ct[k]; });
+        }
         cfg.nomesPorEmail=nomes.map;
         if(Object.keys(nomes.ts).length)cfg.nomesPorEmailTS=nomes.ts;
       }

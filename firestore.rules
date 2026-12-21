@@ -68,9 +68,21 @@ service cloud.firestore {
            );
     }
 
+    /* VÍNCULO DA CONTA (revisão do zero, 20/12). O cadastro é pelo e-mail, e o
+       Firebase deixa qualquer pessoa criar uma senha para um e-mail que ainda
+       não tem login. Um membro registrado "sem criar login" podia ser tomado
+       assim. Agora o cadastro guarda o uid da conta que o usa: o painel grava
+       ao criar o login, e a primeira entrada grava se faltar (ver vinculoProprio).
+       Com uid gravado, só aquela conta passa. */
+    function vinculoOk() {
+      return memberData().get('uid', null) == null
+        || memberData().get('uid', null) == request.auth.uid;
+    }
+
     function isActiveMember() {
       return memberExists()
         && memberData().get('active', false) == true
+        && vinculoOk()
         && withinWindow();
     }
 
@@ -194,6 +206,20 @@ service cloud.firestore {
     function geracaoDeRestauracao(d) {
       return d.get('data', {}).get('restoreGeneration', 0);
     }
+    /* NOME DE ASSINATURA. config/main guarda o nome de cada pessoa por e-mail,
+       e o app o usa nas assinaturas BPL. Cada um muda só o próprio; o
+       administrador e quem restaura mudam qualquer um. Antes, qualquer membro
+       trocava o nome com que outra pessoa ia assinar. */
+    function nomesSoDaSessao() {
+      let antes = resource == null ? {} : resource.data.get('data', {}).get('nomesPorEmail', {});
+      let depois = request.resource.data.get('data', {}).get('nomesPorEmail', {});
+      let tsAntes = resource == null ? {} : resource.data.get('data', {}).get('nomesPorEmailTS', {});
+      let tsDepois = request.resource.data.get('data', {}).get('nomesPorEmailTS', {});
+      let eu = request.auth.token.email.lower();
+      return isAdmin() || pode('restaurar')
+        || (depois.diff(antes).affectedKeys().hasOnly([eu])
+            && tsDepois.diff(tsAntes).affectedKeys().hasOnly([eu]));
+    }
     function restauracaoPermitida() {
       return geracaoDeRestauracao(request.resource.data)
                == (resource == null ? 0 : geracaoDeRestauracao(resource.data))
@@ -265,6 +291,18 @@ service cloud.firestore {
                     || (signedIn() && email == request.auth.token.email.lower())
                     || canUseAgracta();
         allow create, update: if isAdmin() && papelDoCadastroValido();
+        /* A pessoa grava no PRÓPRIO cadastro só o vínculo, uma vez, com a conta
+           da sessão. Cadastro feito "sem criar login" (semLogin) exige e-mail
+           verificado (entrada pelo Google): senha criada por um estranho para
+           aquele e-mail não vincula. */
+        allow update: if signedIn()
+          && email == request.auth.token.email.lower()
+          && resource.data.get('uid', null) == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'uidEm'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.uidEm == request.time
+          && (resource.data.get('semLogin', false) == false
+              || request.auth.token.get('email_verified', false) == true);
         allow delete: if isAdmin();
       }
 
@@ -339,7 +377,11 @@ service cloud.firestore {
              nas coleções que não exigem trilha. */
           && (!registro.matches('.*~.*')
               || registro == string(request.resource.data.rev) + '~'
-                   + request.resource.data.colecao + '~' + request.resource.data.docId);
+                   + request.resource.data.colecao + '~' + request.resource.data.docId)
+          /* Coleção que exige trilha só aceita o registro no formato dela (com
+             `~`). Um registro avulso, de id automático, era aceito para qualquer
+             coleção, e uma restauração usaria o "anterior" inventado nele. */
+          && (registro.matches('.*~.*') || !trilhaObrigatoria(request.resource.data.colecao));
         allow update, delete: if false;
       }
 
@@ -373,7 +415,7 @@ service cloud.firestore {
           && (collection != 'estudos' || (transicaoDoEstudoPermitida()
                 && semLapideNova('_deletedAvaliacoes') && semLapideNova('_deletedAplicacoes')))
           && (collection != 'quadras' || semLapideNova('_deletedStudies'))
-          && (collection != 'config' || restauracaoPermitida())
+          && (collection != 'config' || (restauracaoPermitida() && nomesSoDaSessao()))
           /* O arquivo de finalizações é registro: cria-se, não se reescreve. */
           && (collection != 'estudos_arquivo' || resource == null || pode('excluir'))
           && comTrilha(collection, document, resource == null ? ['criar', 'alterar'] : ['alterar']);

@@ -117,7 +117,7 @@ const pend = (fotos, codigo) => fotos.map(f => ({ chave: 'S|' + f.id, codigo: co
   ok(/AGRACTA_GOOGLE_DRIVE_CLIENT_ID = "";/.test(cfg), 'sem ID do cliente até o administrador criar');
   ok(/drive\.file'/.test(fonte) && !/auth\/drive'/.test(fonte), 'escopo drive.file, nunca o Drive inteiro');
   ok(/abrirFotosDrive\(\)">'\+ic\('archive'\)\+' Fotos no Google Drive/.test(app), 'Menu → Fotos no Google Drive');
-  for (const s of ['vendor/fotos-drive-core.js?v=1', 'fotos-drive.js?v=1']) ok(html.includes('src="' + s + '"') && sw.includes("'./" + s + "'"), s + ' carregado e no pré-cache');
+  for (const s of ['vendor/fotos-drive-core.js?v=1', 'fotos-drive.js?v=2']) ok(html.includes('src="' + s + '"') && sw.includes("'./" + s + "'"), s + ' carregado e no pré-cache');
   ok(!/firebase|firestore|FB\.db|save\(\)/.test(fonte.replace(/\/\*[\s\S]*?\*\//g, '')), 'o envio não passa pelo servidor do Agracta');
 
   const dom = new JSDOM('<!doctype html><body></body>', { runScripts: 'outside-only', url: 'https://agracta.com.br/' });

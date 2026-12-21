@@ -1,3 +1,14 @@
+AGRACTA — CONTA LIGADA, NOMES DE ASSINATURA E UMA ABA POR VEZ (580)     20/12/2026
+
+O QUE MUDOU
+- Conta ligada ao cadastro: o cadastro do membro guarda a conta de login que o usa. O "Criar acesso do técnico" já liga; quem já tinha acesso fica ligado na próxima entrada. Com o cadastro ligado, outra senha criada para o mesmo e-mail não entra (antes, um membro registrado "sem criar login" podia ter a conta tomada). Cadastro "só registrar" só se liga entrando com e-mail verificado (Google). Se alguém trocar de conta de login, refazer "Criar acesso do técnico" solta o vínculo. O servidor de satélite e clima confere o mesmo.
+- Histórico do banco: registro de id automático não vale mais para estudos, avaliações, aplicações, lançamentos e sorteios (só o registro da própria gravação).
+- Nome de assinatura: cada pessoa muda só o próprio; o administrador muda o de todos. O aparelho de um técnico não regrava mais o nome de outra pessoa.
+- Uma aba por vez: com o Agracta aberto em outra aba do mesmo navegador, esta mostra um aviso e não grava nada; "Usar nesta aba" pede à outra para gravar e soltar, e recarrega esta com o estado mais novo.
+- REGRAS DO BANCO MUDARAM: publicar pelo workflow "Regras do banco — publicar" (aprovação do administrador).
+- Testes novos: tests/vinculo-rules.cjs (emulador) e casos novos em tests/test_proxy_login.py.
+- Versao 5.8.0 (580).
+
 AGRACTA — REVISAO DO ZERO, ULTIMO LOTE E TEXTOS (579)     20/12/2026
 
 O QUE MUDOU

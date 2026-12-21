@@ -110,7 +110,7 @@ const relatorio=()=>({schema:1,codigo:'E1',resultados:[],tratamentos:[],sourceRe
     await passo(25,()=>assertFails(runTransaction(admin,async tx=>{await tx.get(rep(admin,'P2'));})));
 
     /* Item 14: o registro de histórico tem a revisão da própria gravação. */
-    const hist=(db,rev)=>({rev,colecao:'estudos',docId:'N1',acao:'alterar',anterior:null,em:serverTimestamp(),por:'tec@example.com'});
+    const hist=(db,rev)=>({rev,colecao:'notas_campo',docId:'N1',acao:'alterar',anterior:null,em:serverTimestamp(),por:'tec@example.com'});
     await passo(90,()=>assertFails(runTransaction(tec,async tx=>{
       const root=doc(tec,'workspaces/agracta'),snap=await tx.get(root),rev=snap.data().rev+1;
       tx.set(doc(tec,W+'historico/h-falso'),hist(tec,rev+50));
