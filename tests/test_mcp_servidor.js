@@ -56,6 +56,11 @@ const VAR = 'Severidade (%)';
 const notas = {};
 const sev = { T1: [40, 44, 38, 42], T2: [10, 12, 8, 14], T3: [20, 22, 18, 99] };
 Object.keys(sev).forEach((t) => sev[t].forEach((v, i) => { notas[t + 'R' + (i + 1)] = { [VAR]: String(v) }; }));
+function dupla(k) {
+  const o = {};
+  Object.keys(sev).forEach((t) => sev[t].forEach((v, i) => { if (!(k === 'B' && t === 'T1' && i === 0)) o[t + 'R' + (i + 1)] = { [VAR]: String(v) }; }));
+  return o;
+}
 const estudo = {
   id: 's-mcp-1', codigo: 'DEMO-MCP-01', descricao: 'Estudo de teste do servidor MCP', tipoEstudo: 'Eficácia',
   cultura: 'Soja', alvo: 'Phakopsora pachyrhizi', dataInicio: '2026-12-04', intervaloDias: 7, numAplicacoes: 3,
@@ -66,7 +71,13 @@ const estudo = {
     { id: 'T3', produto: 'Fungicida DEMO B', dose: '750' }
   ],
   aplicacoes: [{ id: 'ap1', data: '2026-12-04', bbch: '61', condicoes: { temp: 24.5, umidade: 72, vento: 6 } }],
-  avaliacoes: [{ id: 'av1', data: '2026-12-11', tipo: 'Severidade', bbch: '65', variaveis: [VAR], tipos: { [VAR]: 'pct' }, notas }],
+  avaliacoes: [{ id: 'av1', data: '2026-12-11', tipo: 'Severidade', bbch: '65', variaveis: [VAR], tipos: { [VAR]: 'pct' }, notas },
+    /* lançada pela metade e assinada (o app hoje deixa) */
+    { id: 'av2', data: '2026-12-18', tipo: 'Eficácia', variaveis: [VAR], tipos: { [VAR]: 'pct' },
+      notas: { T1R1: { [VAR]: '30' }, T2R1: { [VAR]: 7.5 } }, carimbo: { rubrica: 'assinatura-teste' } },
+    /* leitura dupla: o avaliador B não leu o T1R1 */
+    { id: 'av3', data: '2026-12-20', tipo: 'Eficácia', variaveis: [VAR], tipos: { [VAR]: 'pct' }, duplaLeitura: true,
+      notas: dupla('A'), avaliadores: { A: { notas: dupla('A') }, B: { notas: dupla('B') } } }],
   parcelasPerdidas: [{ key: 'T3R4', desde: '2026-12-11', motivo: 'pisoteada pelo trator' }]
 };
 const outro = { id: 's-mcp-2', codigo: 'LAB-02', descricao: 'Outro', cultura: 'Milho', dataInicio: '2026-01-10',
@@ -293,7 +304,12 @@ async function ferramenta(srv, acesso, nome, args) {
   const ve = await ferramenta(srv, A, 'ver_estudo', { estudo: 'demo-mcp-01' });
   check(!ve.erro && ve.dados.tratamentos.length === 3 && ve.dados.testemunhaBase === 'T1', 'ver_estudo: tratamentos e testemunha usada');
   check(ve.dados.aplicacoes.length === 1 && ve.dados.aplicacoes[0].temperatura === 24.5, 'ver_estudo: aplicação com clima');
-  check(ve.dados.avaliacoes.length === 1 && ve.dados.avaliacoes[0].assinada === false, 'ver_estudo: avaliação e assinatura');
+  check(ve.dados.avaliacoes.length === 3 && ve.dados.avaliacoes[0].assinada === false && !ve.dados.avaliacoes[0].alerta, 'ver_estudo: avaliação e assinatura');
+  const v2 = ve.dados.avaliacoes.find((x) => x.id === 'av2');
+  check(v2 && v2.assinada && v2.situacao === 'parcial' && v2.camposPendentes === 9 && /Assinada com 9 campos pendentes/.test(v2.alerta || ''),
+    'ver_estudo: avaliação assinada com campos pendentes vem com alerta');
+  check(ve.dados.proximosEventos.some((e) => e.avaliacao === 'av2' && e.situacao === 'parcial' && e.camposPendentes === 9),
+    'ver_estudo: avaliação parcial nos próximos eventos diz que é parcial, com os pendentes');
   check(ve.dados.parcelasPerdidas.length === 1 && ve.dados.parcelasPerdidas[0].motivo === 'pisoteada pelo trator', 'ver_estudo: parcela perdida com motivo');
   check(ve.dados.proximosEventos.some((e) => e.tipo === 'aplicação'), 'ver_estudo: próximos eventos do protocolo');
   const nao = await ferramenta(srv, A, 'ver_estudo', { estudo: 'NAO-EXISTE' });
@@ -302,7 +318,16 @@ async function ferramenta(srv, acesso, nome, args) {
   const va = await ferramenta(srv, A, 'ver_avaliacao', { estudo: 'DEMO-MCP-01', avaliacao: '2026-12-11' });
   const t2a = va.dados.parcelas.find((p) => p.chave === 'T2R1');
   const t3d = va.dados.parcelas.find((p) => p.chave === 'T3R4');
-  check(t2a && t2a.notas[VAR] === '10', 'ver_avaliacao: nota da parcela');
+  check(t2a && t2a.notas[VAR] === 10, 'ver_avaliacao: nota da parcela, como número');
+  check(Array.isArray(va.dados.pendentes) && va.dados.pendentes.length === 0, 'ver_avaliacao: concluída sem campos pendentes');
+  const va2 = await ferramenta(srv, A, 'ver_avaliacao', { estudo: 'DEMO-MCP-01', avaliacao: 'av2' });
+  check(va2.dados.parcelas.find((p) => p.chave === 'T1R1').notas[VAR] === 30 && va2.dados.parcelas.find((p) => p.chave === 'T2R1').notas[VAR] === 7.5,
+    'ver_avaliacao: nota gravada como texto ou número sai igual (número)');
+  check(va2.dados.pendentes.length === 9 && va2.dados.pendentes.every((x) => x.motivo === 'vazio'), 'ver_avaliacao: lista os 9 campos pendentes com o motivo');
+  const va3 = await ferramenta(srv, A, 'ver_avaliacao', { estudo: 'DEMO-MCP-01', avaliacao: 'av3' });
+  check(va3.dados.leituraDupla && va3.dados.camposPendentes === 1 && va3.dados.pendentes.length === 1 &&
+    va3.dados.pendentes[0].variavel === VAR && /avaliador B/.test(va3.dados.pendentes[0].motivo),
+    'leitura dupla: o campo pendente é a leitura do avaliador B, dito no motivo');
   check(t3d && t3d.perdida && t3d.notas[VAR] === null, 'ver_avaliacao: parcela perdida sai sem nota, com motivo');
 
   /* A conta de referência é a da tela, feita sobre o estudo original. */
@@ -322,6 +347,9 @@ async function ferramenta(srv, acesso, nome, args) {
 
   const ag = await ferramenta(srv, A, 'agenda', { dias: 30 });
   check(!ag.erro && ag.dados.eventos.every((e) => e.estudo === 'DEMO-MCP-01'), 'agenda só com estudos em andamento');
+  check(ag.dados.eventos.filter((e) => e.tipo === 'avaliação').every((e) => e.situacao === 'parcial' && e.camposPendentes > 0),
+    'agenda: as avaliações listadas existem e estão parciais, e a agenda diz isso');
+  check(!ag.dados.eventos.some((e) => e.avaliacao === 'av1'), 'agenda: avaliação concluída não aparece');
   const es = await ferramenta(srv, A, 'estoque');
   check(es.dados.itens[0].lotes[0].saldo === 1500, 'estoque: saldo do lote pelo histórico (2000 − 500)');
 

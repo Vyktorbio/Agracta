@@ -56,7 +56,7 @@ const FERRAMENTAS = [
   {
     name: 'ver_avaliacao',
     title: 'Ver notas de uma avaliação',
-    description: 'Notas de uma avaliação por parcela e variável (o valor derivado que a análise usa), com parcelas perdidas, situação e assinatura.',
+    description: 'Notas de uma avaliação por parcela e variável (o valor derivado que a análise usa), com parcelas perdidas, situação, assinatura e a lista dos campos pendentes com o motivo de cada um.',
     inputSchema: { type: 'object', properties: {
       estudo: { type: 'string', description: 'Código ou id do estudo.' },
       avaliacao: { type: 'string', description: 'Id da avaliação ou data AAAA-MM-DD (ver_estudo lista as duas).' },
@@ -76,7 +76,7 @@ const FERRAMENTAS = [
   {
     name: 'agenda',
     title: 'Agenda',
-    description: 'Aplicações e avaliações previstas pelo protocolo nos próximos dias que ainda não têm registro, incluindo as atrasadas, em todos os estudos em andamento.',
+    description: 'Aplicações e avaliações previstas nos próximos dias que ainda não foram concluídas, incluindo as atrasadas, em todos os estudos em andamento. Avaliação lançada pela metade aparece com situacao parcial e os campos pendentes.',
     inputSchema: { type: 'object', properties: {
       dias: { type: 'integer', minimum: 1, maximum: 90, description: 'Quantos dias à frente (padrão 14).' }
     }, additionalProperties: false }
