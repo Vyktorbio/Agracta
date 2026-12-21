@@ -945,7 +945,7 @@ function _bioestatJobAoa(qid,study,av,v){
 }
 /* Versão da casca do motor estatístico. Subir aqui força o navegador a buscar
    o estatistica/index.html novo — e com ele o app.js e os .py novos. */
-var MOTOR_VERSAO='agracta-29'; /* 29: aviso de blocos baixos, DBC mantido (sem mudar o cálculo). */
+var MOTOR_VERSAO='agracta-30'; /* 30: razão n/N sem par completo vai como % (não Poisson). 29: aviso de blocos baixos, DBC mantido (sem mudar o cálculo). */
 /* MOTOR_VERSAO fazia DUAS coisas, e elas não andam juntas:
    (1) trocar a URL da engrenagem, para o navegador buscar a casca nova;
    (2) entrar na assinatura do cache, invalidando o que está guardado.
@@ -972,7 +972,7 @@ var MOTOR_VERSAO='agracta-29'; /* 29: aviso de blocos baixos, DBC mantido (sem m
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-30'; /* 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-31'; /* 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
@@ -1780,9 +1780,14 @@ function _bioestatResumoCard(job,rel,qid,sid){
      confira a leitura" num probit só confundia (uso 2, #55). */
   if(a && (a.doses_letais || /probit|logit|dose.?resposta/i.test(String(a.tipo_analise||'')))) _cvR='';
   var pctf=function(v){ return (v>0?'+':v<0?'−':'')+nf(Math.abs(v),1)+'%'; };
+  /* Testemunha com média 0 (ou quase): % sobre ela não existe. Saía
+     "+15.637.498.706.147.750%" na fitotoxicidade (estudo completo, 21/12). */
+  var _refM=(function(){ var d=desc[refT]||{}, v=(valsObj&&valsObj[refT]!=null)?valsObj[refT]:d.media; return (v!=null&&isFinite(v))?v:null; })();
+  var _refZero=_refM!==null&&Math.abs(_refM)<1e-6;
   var relCel=function(t){
     if(t===refT) return '<span style="color:var(--gp-text-3,#9aa69e)">ref.</span>';
-    var e=relT[t]; if(!e||e.relativo_pct==null) return '—';
+    if(_refZero) return '—';
+    var e=relT[t]; if(!e||e.relativo_pct==null||!isFinite(e.relativo_pct)) return '—';
     /* Fieller pode dar razão negativa; numa variável que não fica abaixo de
        zero (%, contagem, nota, n/N, ou dados todos ≥ 0) cair mais de 100% é
        impossível: o limite inferior é −100% ("−200,7%" saía na tela). */
@@ -1802,7 +1807,9 @@ function _bioestatResumoCard(job,rel,qid,sid){
   var rows=''; order.forEach(function(t){ var d=desc[t]||{}, val=(valsObj&&valsObj[t]!=null)?valsObj[t]:d.media;
     var erro=glm?null:ajustada?(cmp.erros_padrao||{})[t]:d.dp;
     rows+='<tr><td class="av-tname">'+esc(_tLbl(t))+'</td><td>'+nf(val,_casasM)+'</td><td style="color:var(--gp-text-2,#7a877f)">'+(erro!=null?('±'+nf(erro,_casasE(erro))):'—')+'</td>'+(_pvR?'':'<td><b style="color:var(--marca-tinta,#1f6f43)">'+esc(letras[t]||'—')+'</b></td>')+(comRel?'<td>'+relCel(t)+'</td>':'')+'</tr>'; });
-  var relNota=comRel?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:2px">vs test.: quanto cada tratamento difere da testemunha ('+esc(refT)+'), em %, com o intervalo — intervalo que exclui 0% = diferença detectada.</div>':'';
+  var relNota=comRel?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:2px">'+(_refZero
+      ?'vs test.: testemunha ('+esc(refT)+') com média 0; sem % sobre ela.'
+      :'vs test.: diferença da testemunha ('+esc(refT)+'), em %, com IC. IC sem 0% = diferença detectada.')+'</div>':'';
   var nr=a.normalidade||{}, hm=a.homogeneidade||{}, kr=a.kruskal||{};
   /* ω² parcial: a fração da variação que o termo explica, descontado o acaso */
   var comOmega=(a.tabela_anova||[]).some(function(r){ return r.omega2_parcial!=null; });
