@@ -1,3 +1,11 @@
+AGRACTA — FICHA DO ESTUDO NÃO SE REFAZ A CADA ANÁLISE PRONTA (583)     21/12/2026
+
+O QUE MUDOU
+- Ficha do estudo: cada análise que o motor terminava refazia a ficha inteira, inclusive por baixo da grade de avaliação aberta; com muitas análises na fila o preenchimento ficava lento. Agora a linha de progresso do motor se atualiza a cada resultado, a ficha é refeita no máximo a cada 6 s durante o cálculo e uma vez ao terminar, e espera a grade de avaliação fechar.
+- Achado no estudo completo (DEMO-COMPLETO-01).
+- Casos novos em tests/test_voltar_quadra.js.
+- Versao 5.8.3 (583).
+
 AGRACTA — SUB-AMOSTRAS NA NUVEM SEMPRE DO MESMO JEITO E ACHADOS DA RODADA (582)     21/12/2026
 
 O QUE MUDOU

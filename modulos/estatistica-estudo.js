@@ -2119,17 +2119,46 @@ function _estudoNaTela(qid,sid){
   var ov=document.getElementById('sdOvl');
   return !!(ov&&ov.classList.contains('open')&&curV===qid&&curSid===sid);
 }
-var _bioRefreshT=null;
+var _bioRefreshT=null, _bioRefreshFim=false, _bioRefreshUlt=0;
+/* REPINTAR A FICHA INTEIRA É CARO (estudo completo, 21/12). Antes, cada análise
+   pronta refazia a ficha 120 ms depois: com dezenas de análises na fila, a ficha
+   era refeita sem parar, inclusive por baixo da grade de avaliação aberta, e o
+   preenchimento ficava lento. Agora:
+   - a linha de progresso do motor se atualiza a cada resultado (barato);
+   - durante o cálculo, a ficha é refeita no máximo a cada 6 s;
+   - ao terminar (pronto ou erro), refaz uma vez;
+   - com a grade de avaliação aberta ou um campo da ficha em edição, espera. */
+var _BIO_REPINTAR_MS=6000;
+function _bioFichaOcupada(){
+  if(window._avEditing) return true;
+  try{
+    var ae=document.activeElement, ov=document.getElementById('sdOvl');
+    return !!(ae&&ov&&ov.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName||''));
+  }catch(e){ return false; }
+}
+function _bioRepintarFicha(c){
+  _bioRefreshT=null;
+  if(!_estudoNaTela(c.qid,c.sid)){ _bioRefreshFim=false; return; }
+  if(_bioFichaOcupada()){ _bioRefreshT=setTimeout(function(){ _bioRepintarFicha(c); },1500); return; }
+  _bioRefreshFim=false; _bioRefreshUlt=Date.now();
+  openStudyDetail(c.qid,c.sid);
+}
 function _bioestatRefreshOpen(c){
   /* A grade de avaliação aberta deste estudo mostra a triagem forense ao vivo. */
   try{ if(c&&c.qid===curV&&c.sid===curSid&&typeof avForenseCompletaPintar==='function') avForenseCompletaPintar(); }catch(e){}
-  /* re-renderiza o estudo aberto quando CHEGA um resultado (não só no ready), pra a análise
-     aparecer assim que o job dela termina — sem esperar o forense. Debounce coalesce rajadas. */
   if(c&&window.AgEstudoPagina&&window.AgEstudoPagina.atualizarAnalises)window.AgEstudoPagina.atualizarAnalises(c);
+  try{ _bioestatStatusNaTela(); }catch(e){}
   /* #bioAutoStatus fica no DOM da ficha fechada: não prova que ela está aberta. */
   if(!c||!_estudoNaTela(c.qid,c.sid))return;
-  clearTimeout(_bioRefreshT);
-  _bioRefreshT=setTimeout(function(){ if(_estudoNaTela(c.qid,c.sid)) openStudyDetail(c.qid,c.sid); },120);
+  var fim=(c.status==='ready'||c.status==='erro');
+  if(fim){
+    if(_bioRefreshFim&&_bioRefreshT) return;
+    clearTimeout(_bioRefreshT); _bioRefreshFim=true;
+    _bioRefreshT=setTimeout(function(){ _bioRepintarFicha(c); },120);
+    return;
+  }
+  if(_bioRefreshT) return; /* já há uma repintura marcada: este resultado entra nela */
+  _bioRefreshT=setTimeout(function(){ _bioRepintarFicha(c); },Math.max(120,_BIO_REPINTAR_MS-(Date.now()-_bioRefreshUlt)));
 }
 
 /* ===== Análise: testemunha selecionável, % de controle e AUDPC ===== */
