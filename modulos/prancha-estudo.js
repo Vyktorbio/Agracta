@@ -79,7 +79,7 @@ function _pranchaPayload(qid, sid, variavel){
     'e gere a figura de novo.');
   if(dts.parciais.length) avisos.push(dts.parciais.length+' '+_nP(dts.parciais.length,'avaliação','avaliações')+' fora da folha por '+(faixa?'tratamento sem trecho lido':'grade incompleta')+': '+
     dts.parciais.map(function(x){ return (isoToBR(x.av.data)||'')+' ('+(x.faltam===1?'falta ':'faltam ')+x.faltam+(faixa?' tratamento'+(x.faltam>1?'s':''):'')+')'; }).join(', '));
-  if(dts.descartadasPreAplicacao) avisos.push(dts.descartadasPreAplicacao+' '+_nP(dts.descartadasPreAplicacao,'avaliação anterior','avaliações anteriores')+' à aplicação ficaram de fora (linha de base).');
+  if(dts.descartadasPreAplicacao) avisos.push(dts.descartadasPreAplicacao+' '+_nP(dts.descartadasPreAplicacao,'avaliação anterior à aplicação ficou','avaliações anteriores à aplicação ficaram')+' de fora (linha de base).');
   /* dito ANTES de abrir, como os outros: a figura vai para o relatório, e quem
      a leva precisa saber que ela não tem teste */
   if(faixa) avisos.push('Ensaio em faixas: cada tratamento é uma faixa única e os trechos são subamostras dela. A folha sai descritiva — média dos trechos, curva, AACPD e eficácia de Abbott, sem ANOVA, letras nem barra de erro.');

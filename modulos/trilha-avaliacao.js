@@ -17,7 +17,10 @@
 /* Trilha BPL: além de quem/quando/ação, aceita extra (mudancas de→para, motivo). Append-only. */
 /* Ações gravadas com chave técnica ("aplicacao.memoriaCalculo") aparecem com
    nome de gente. O que fica gravado não muda: a trilha é o registro. */
-var TRILHA_ACAO_ROTULO={'aplicacao.memoriaCalculo':'Memória de cálculo'};
+var TRILHA_ACAO_ROTULO={'aplicacao.memoriaCalculo':'Memória de cálculo','gestao.tarefa':'Tarefa','graus_dia_base':'Base dos graus-dia',
+  'agenda.dispensar':'Lembrete dispensado','agenda.restaurar':'Lembrete restaurado','tratamento.item':'Item do tratamento',
+  'parcela_perdida':'Parcela perdida','parcela_recuperada':'Parcela recuperada','chuva_pos_aplicacao':'Chuva após aplicação',
+  'integrações.registro':'Integração'};
 /* As ações gravadas antigas vêm em caixa de título ("Edição de Avaliação"); na tela, minúscula depois da primeira palavra, como o resto do app. O registro gravado não muda. */
 function _trilhaAcaoRotulo(a){ var r=TRILHA_ACAO_ROTULO[a]||a||''; return String(r).replace(/ (de|da|do) (Avaliação|Aplicação|Plantio|Colheita|Estudo|Quadra|Parcela)\b/g,function(m,p,w){return ' '+p+' '+w.toLowerCase();}); }
 function logStudyAuditInObject(study, action, details, extra) {

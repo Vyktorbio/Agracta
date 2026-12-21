@@ -262,7 +262,10 @@ function grausDiaEditarBase(qid, sid){
       {id:'tb', rotulo:'Tb, temperatura basal inferior (°C)', valor:proprio?br(g.tb):'', placeholder:(sug?br(sug.tb):'ex.: 10'), dica:'Vazio = usar a sugerida da cultura (Tb e TB).'},
       {id:'tB', rotulo:'TB, temperatura basal superior (°C)', valor:proprio?br(g.tB):'', placeholder:'vazio = sem limite superior', dica:'Só vale com a Tb preenchida.'},
       {id:'metodo', rotulo:'Método', tipo:'select', obrigatorio:true, valor:(atual&&atual.metodo)||'ometto',
-       opcoes:[['ometto','Ometto (1981), padrão'],['media','Média com cortes (McMaster & Wilhelm, 1997)']]}
+       opcoes:[['ometto','Ometto (1981), padrão'],['media','Média com cortes (McMaster & Wilhelm, 1997)']]},
+      /* Mudar a base muda os graus-dia de todas as avaliações: é dado do
+         estudo, e a trilha pede o porquê (rodada de 21/12). */
+      {id:'motivo', rotulo:'Motivo', placeholder:'ex.: Tb do protocolo, cultivar precoce', dica:'Obrigatório para mudar a base.'}
     ]},
     function(v){
       var tb=(v.tb===''?null:_numBR(v.tb,NaN)), tB=(v.tB===''?null:_numBR(v.tB,NaN));
@@ -278,10 +281,12 @@ function grausDiaEditarBase(qid, sid){
       var antes=grausDiaBaseTexto(atual);
       var depois=grausDiaBaseTexto(grausDiaBase({grausDia:novo, cultura:study.cultura}, qid));
       if(depois===antes) return;
+      var motivo=String(v.motivo||'').trim();
+      if(motivo.length<3) return 'Informe o motivo da mudança.';
       if(novo){ novo.por=quem; novo.em=new Date().toISOString(); study.grausDia=novo; }
       else delete study.grausDia;
       study._ts=_agoraTS();
-      try{ logStudyAuditInObject(study,'graus_dia_base','Base dos graus-dia: '+antes+' -> '+depois); }catch(e){}
+      try{ logStudyAuditInObject(study,'graus_dia_base','Base dos graus-dia: '+antes+' -> '+depois,{motivo:motivo}); }catch(e){}
       try{ save(); }catch(e){}
       grausDiaRecalcular(qid, sid);
       try{ openStudyDetail(qid,sid); }catch(e){}

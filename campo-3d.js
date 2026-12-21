@@ -585,7 +585,7 @@ function pintar(){
   var s=estado.s;
   var avisos=[];
   if(!m.avs.length)avisos.push('Nenhuma avaliação desta variável tem data cadastrada, então não há eixo de tempo para montar.');
-  if(m.semData)avisos.push(m.semData+' avaliação(ões) sem data ficaram de fora: sem data não há DAA.');
+  if(m.semData)avisos.push(m.semData+(m.semData===1?' avaliação sem data ficou':' avaliações sem data ficaram')+' de fora: sem data não há DAA.');
   if(!m.escala.definida)avisos.push('Esta variável está sem escala definida — '+m.escala.porque+'. As colunas saem cinza e com altura igual: a tela não inventa um máximo.');
   if(m.ordinal)avisos.push('Escala ordinal: o tempo avança em degraus, sem interpolar, e a AACPD não se aplica. O valor segue a escala declarada: '+esc(m.escala.porque)+'.');
 

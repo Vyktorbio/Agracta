@@ -1934,12 +1934,27 @@ function _bioestatPendenteCard(job,study,av){
   var p=null;
   try{ p=statPendencia(study, av||(study.avaliacoes||[]).find(function(x){return x&&x.id===job.avId;}), job.variavel); }catch(e){ p=null; }
   var txt=p?statPendenciaTexto(p):'';
+  /* Grade completa sem resultado rápido: não é nota faltando. É parcela fora
+     (perdida, não se aplica) deixando o DBC desbalanceado, ou delineamento que
+     só a estatística completa calcula. Dizia "a grade não fecha" com 16 de 16
+     notas (rodada de 21/12, B40). */
+  var fora=0;
+  if(p&&p.ok){
+    try{
+      var _av=av||(study.avaliacoes||[]).find(function(x){return x&&x.id===job.avId;});
+      (study.tratamentos||[]).forEach(function(t){ for(var r=1;r<=Math.max(1,parseInt(study.numRepeticoes)||1);r++){
+        if(typeof _avCelulaFora==='function'&&_avCelulaFora(study,_av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},job.variavel)) fora++; } });
+    }catch(e){ fora=0; }
+    txt=fora?('Grade completa, com '+fora+' parcela'+(fora>1?'s':'')+' fora da análise. Resultado na estatística completa.')
+            :'Grade completa. Resultado na estatística completa.';
+  }
   if(!txt) txt='a grade desta avaliação ainda não fecha para análise.';
-  var grade=(p&&p.celulas)?('<span style="color:var(--gp-text-3,#8a948e)"> · '+(p.celulas-p.total)+' de '+p.celulas+' notas lançadas</span>'):'';
+  var _cel=p&&p.celulas?(p.celulas-fora):0;
+  var grade=(p&&p.celulas)?('<span style="color:var(--gp-text-3,#8a948e)"> · '+(_cel-p.total)+' de '+_cel+' notas lançadas</span>'):'';
   return '<div style="padding:9px 11px;border:1px solid var(--ag-warn-line,#6b531b);background:var(--ag-warn-bg,#2a210c);border-radius:9px;margin-top:7px;color:var(--ag-warn,#ffd98a)">'+
     '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'+
       '<b>'+esc(job.variavel)+' · '+esc(isoToBR(job.date)||job.date)+'</b>'+
-      '<span style="font-size:9px;padding:3px 6px;border-radius:999px;background:var(--ag-warn-bg,#3d3011);white-space:nowrap">sem análise ainda</span></div>'+
+      '<span style="font-size:9px;padding:3px 6px;border-radius:999px;background:var(--ag-warn-bg,#3d3011);white-space:nowrap">'+(p&&p.ok?'aguardando cálculo':'sem análise ainda')+'</span></div>'+
     '<div style="font-size:11px;line-height:1.5;margin-top:4px">'+esc(txt)+grade+'</div></div>';
 }
 /* As avaliações que nem chegaram a virar job. `_bioestatJobs` descarta em

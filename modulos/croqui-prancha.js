@@ -155,6 +155,11 @@ function _openPranchaFrame(src, titulo){
   '</div>'+
   '<iframe id="prFrame" title="'+esc(titulo)+'" src="'+src+'?t='+Date.now()+'" style="flex:1 1 auto;width:100%;border:0;background:var(--gp-s2,#f2f3f1)"></iframe>';
   ov.style.display='flex';
+  /* Esc fecha, com o foco na moldura ou dentro da prancha (mesma origem). */
+  function _esc(e){ if(e.key==='Escape'&&ov.style.display!=='none'){ e.preventDefault(); try{ closePrancha(); }catch(_){} } }
+  if(!ov._escLigado){ document.addEventListener('keydown',_esc); ov._escLigado=true; }
+  var fr=document.getElementById('prFrame');
+  if(fr) fr.addEventListener('load',function(){ try{ fr.contentWindow.addEventListener('keydown',_esc); }catch(e){} });
 }
 /* Análise probit da bancada (probit.html). Mesma moldura das pranchas; os
    dados digitados lá ficam só neste aparelho, como rascunho da página. */
