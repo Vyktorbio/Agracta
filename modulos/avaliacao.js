@@ -503,6 +503,7 @@ function _avLerDigitado(val, inteiro){
 function _avAviso(msg){ try{ if(typeof _stxToast==='function') _stxToast(msg); }catch(e){} }
 function _avWriteBruto(key,v,campo,val,quieto){
   var cfg=_avCfg(_avGrid,v), cel=_avCel(_avGrid,key,v,true);
+  var _brutoAntes=JSON.stringify(cel||{});
   var _avAviso=quieto?function(){}:window._avAviso||function(){};
   var inteiro=(cfg.tipo==='razao' || (cfg.tipo==='contagem' && !(typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(v))));
   var lido=_avLerDigitado(val,inteiro), num='';
@@ -535,6 +536,11 @@ function _avWriteBruto(key,v,campo,val,quieto){
     while(cel.sub.length<=i) cel.sub.push('');
     cel.sub[i]=out;
   }
+  /* SUB-AMOSTRA QUE NÃO MUDA A MÉDIA TAMBÉM É LANÇAMENTO (estudo completo,
+     21/12). O carimbo da célula só vinha de _avRecalc, quando a nota derivada
+     mudava: amostra 2 = 15 com a média seguindo 15 não carimbava, a mescla
+     empatava e ficava com a nuvem, e a sub-amostra sumia segundos depois. */
+  if(JSON.stringify(cel||{})!==_brutoAntes) _avTouchCell(key,v);
   _avRecalc(key,v);
   return out;
 }

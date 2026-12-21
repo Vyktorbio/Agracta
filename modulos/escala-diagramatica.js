@@ -209,6 +209,9 @@ var _fechados={};   /* painéis que a pessoa recolheu nesta sessão: o re-render
   function jsArg(v){ return h(String(v).replace(/\\/g,'\\\\').replace(/'/g,"\\'")); }
 /* Coluna em que uma escala diagramática faz sentido: % estimado ou nota de classe. */
   function cabe(src,v){
+  /* Desfolha é % do dossel da parcela, não sintoma na folha: figura de folíolo
+     com lesões não serve de referência para ela (Victor, 21/12). */
+  if(/desfolh/i.test(String(v||''))) return false;
   var t=tipo(src,v);
   if(t!=='pct'&&t!=='escala') return false;
   if(typeof w._avEhFormula==='function'&&w._avEhFormula(src,v)) return false;

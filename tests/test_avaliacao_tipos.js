@@ -125,6 +125,17 @@ eq(context._avDerivar(context._avCfg(context._avGrid,'Nota'), context._avGrid.br
 context._avGrid = {variaveis:['Sev'], notas:{}, tipos:{Sev:'pct'}, meta:{}, varcfg:{Sev:{sub:10}}, bruto:{}};
 context._avWriteBruto('T1R1','Sev','s0','150');
 eq(context._avGrid.bruto.T1R1.Sev.sub[0], '', 'porcentagem acima de 100 é recusada (não vira 100)');
+/* Sub-amostra que não muda a média também carimba a célula (estudo completo,
+   21/12): sem o carimbo, a mescla empatava, ficava com a nuvem e a amostra sumia. */
+context._avGrid = {variaveis:['Sev'], notas:{}, tipos:{Sev:'pct'}, meta:{}, varcfg:{Sev:{sub:2}}, bruto:{}};
+context._avWriteBruto('T3R1','Sev','s0','15');
+context._avGrid.meta.T3R1.Sev = {ts:1, user:'antigo'};
+context._avWriteBruto('T3R1','Sev','s1','15');
+eq(context._avGrid.notas.T3R1.Sev, '15', 'a média segue 15 com a segunda amostra 15');
+check(context._avGrid.meta.T3R1.Sev.ts !== 1, 'sub-amostra nova com a mesma média carimba a célula (vence a mescla)');
+context._avGrid.meta.T3R1.Sev = {ts:2, user:'antigo'};
+context._avWriteBruto('T3R1','Sev','s1','15');
+check(context._avGrid.meta.T3R1.Sev.ts === 2, 'regravar o mesmo valor não carimba de novo');
 
 /* "% / número" é o único tipo digitável para MEDIDA também: com unidade no nome, o teto
    de 100 destruía o dado (110 cm virava 100). */

@@ -63,6 +63,20 @@
       upcoming:events.filter(e=>e.type==='eval'&&daysBetween(today0(),e.date)>=0),
       search:norm([code,crop,field,target,s.variedade].join(' '))};
   }
+  /* UM ESTUDO COM DADO INESPERADO NÃO APAGA A LISTA (21/12: "a página de
+     estudos não mostra nada"). Antes, um erro ao montar a linha de um estudo
+     derrubava a página inteira. Agora a linha sai com o código e "Conferir", e
+     o erro vai para Versão e diagnóstico. */
+  function seguro(fn,qid,s){
+    try{ return fn(qid,s); }
+    catch(e){
+      try{ w.AgractaRuntime?.report?.('estudos','Estudo '+(s&&(s.codigo||s.id)||'?')+': '+(e&&e.message||e),'estudos-campo.js'); }catch(_){}
+      try{ console.error('[estudos] '+(s&&(s.codigo||s.id)),e); }catch(_){}
+      const code=s&&(s.codigo||s.nome||s.id)||'?';
+      return {qid,id:s&&s.id,code,crop:'',target:'',avaliacoes:[],finalizado:false,atualizadoEm:0,field:(()=>{try{return quadraNome(qid);}catch(_){return qid;}})(),
+        year:'Sem data',status:'Conferir',statusTexto:'Conferir',completed:0,total:0,upcoming:[],search:norm(code)};
+    }
+  }
   function card(r,i){
     const lab=isQuadraLab(r.qid);
     const cover=lab?'<span class="fc-lab">'+ic(labTipoIcone(r.crop),46)+'</span>':banner(photo(r.crop));
@@ -106,7 +120,8 @@
       (rows.length?'Nenhum estudo corresponde aos filtros.':'Ainda não há estudos neste local.')+'</div>';
     byId('ec-count').textContent=filtered.length+(filtered.length===1?' estudo':' estudos');
     byId('ec-clear').hidden=!(query||selects.some(el=>el.value));
-    byId('ec-side').innerHTML=summary();
+    try{ byId('ec-side').innerHTML=summary(); }
+    catch(e){ byId('ec-side').innerHTML=''; try{ w.AgractaRuntime?.report?.('estudos','Resumo: '+(e&&e.message||e),'estudos-campo.js'); }catch(_){} }
   }
   function choose(){
     byId('ec-picker').innerHTML='<div><button data-action="cancel">Voltar</button><h2>Novo estudo</h2>'+
@@ -171,7 +186,7 @@
   function localPanel(host,leave){
     if(!wide?.matches||!w.agConhecimento?.painelEstudos)return;
     const place=localAtivo;
-    const items=quadrasAtivas().flatMap(qid=>(data[qid]?.estudos||[]).filter(Boolean).map(s=>panelRecord(qid,s)));
+    const items=quadrasAtivas().flatMap(qid=>(data[qid]?.estudos||[]).filter(Boolean).map(s=>seguro(panelRecord,qid,s)));
     let side=host.querySelector('.ec-context');
     if(!side){
       side=document.createElement('aside');
@@ -227,7 +242,7 @@
     if(byId('todayOvl')?.classList.contains('open'))closeToday();
     local=localAtivo;
     quadras=quadrasAtivas();
-    rows=quadras.flatMap(q=>(data[q]?.estudos||[]).filter(Boolean).map(s=>record(q,s)));
+    rows=quadras.flatMap(q=>(data[q]?.estudos||[]).filter(Boolean).map(s=>seguro(record,q,s)));
     const filters=[['crop','Cultura ou área'],['year','Ano de início'],['status','Situação']];
     root=document.createElement('div');
     root.id='estudosCampo';root.className='open';

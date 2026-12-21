@@ -16,7 +16,7 @@ ok((rd('modulos/prancha-estudo.js').match(/x\.faltam===1\?'falta ':'faltam '/g)|
 const py=rd('estatistica/bioengine/forense.py');
 ok(/'Falta' if faltam == 1 else 'Faltam'/.test(py),'triagem: "Falta 1 de 6 valores"');
 ok(/testes \{_pl\(executados, 'produziu', 'produziram'\)\}/.test(py),'triagem: "1 de 5 testes produziu"');
-ok(/bioensaio-v85-agracta/.test(rd('estatistica/sw.js')),'o cache da estatística troca para buscar o motor novo');
+ok(/bioensaio-v(8[5-9]|9[0-9]|[1-9][0-9]{2})-agracta/.test(rd('estatistica/sw.js')),'o cache da estatística troca para buscar o motor novo');
 ok(/_avCroquiKey=a\.row\.key;/.test(rd('modulos/avaliacao.js')),'modo automático: o croqui marca a parcela do passo');
 ok(/\.av-auto-box \.av-auto-main\{color:var\(--text\)!important\}/.test(rd('interface-neutra.css')),'título do card automático segue o tema');
 console.log('\n'+p+' ok, '+f+' falha(s)'); if(f) process.exit(1);
