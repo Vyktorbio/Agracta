@@ -36,6 +36,10 @@ ok(/if\(_refZero\) return '—';/.test(est), 'com a testemunha em 0, a célula v
 ok(/testemunha \('\+esc\(refT\)\+'\) com média 0; sem % sobre ela\./.test(est), 'a nota da tabela diz que a testemunha tem média 0');
 ok(/!isFinite\(e\.relativo_pct\)\) return '—'/.test(est), 'valor relativo não finito também sai com traço');
 
+/* 3. desfolha não usa escala de folíolo */
+const esc = rd('modulos/escala-diagramatica.js');
+ok(/if\(\/desfolh\/i\.test\(String\(v\|\|''\)\)\) return false;/.test(esc), 'desfolha (dossel da parcela) não mostra escala de folíolo');
+
 /* cache do motor renovado para buscar o app.js novo */
 ok(/app\.js\?v=bioensaio-auditoria-40/.test(rd('estatistica/index.html')), 'motor busca o app.js novo');
 ok(/MOTOR_CALCULO='agracta-31'/.test(est), 'resultados guardados com a regra antiga são recalculados');
