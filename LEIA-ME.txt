@@ -1,3 +1,14 @@
+AGRACTA — "SALVO NESTE APARELHO" SÓ QUANDO FOI GRAVADO (585)     21/12/2026
+
+O QUE MUDOU
+- Selo de sincronização: sem rede, o selo dizia "Sem conexão · salvo neste aparelho" sem conferir se a edição tinha sido gravada. Com o armazenamento rápido sem espaço e o cofre offline indisponível, a edição ficava só na memória do app. Achado do Dots na 5.7.2.
+- Agora cada edição tem um número. Ela só conta como salva quando o armazenamento rápido gravou essa mesma edição ou o cofre confirmou essa edição. Confirmação de uma edição antiga que chega depois de uma nova não vale para a nova.
+- Enquanto o cofre não responde, o selo diz "salvando neste aparelho…".
+- Se as duas gravações falham, aparece "esta edição não foi salva neste aparelho (sem espaço para gravar) · não feche o app". O aviso de rede não cobre esse selo; ele sai quando a edição sobe para a nuvem.
+- Quando só o cofre falha e a edição ainda não subiu, o aviso não diz mais "nuvem em dia". Quando o cofre volta a gravar sem rede, o selo de rede volta (antes ele sumia).
+- Teste novo: tests/test_salvo_de_verdade.js (os três casos do Dots).
+- Versao 5.8.5 (585).
+
 AGRACTA — ASSINATURA SÓ COM AVALIAÇÃO COMPLETA E ACHADOS DO ESTUDO COMPLETO (584)     21/12/2026
 
 O QUE MUDOU

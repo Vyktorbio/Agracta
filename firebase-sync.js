@@ -210,18 +210,53 @@
       });
     });
   }
+  /* ===== "SALVO NESTE APARELHO" SÓ DEPOIS DE GRAVADO ======================
+     O selo dizia "Sem conexão · salvo neste aparelho" sem olhar se alguma das
+     duas gravações locais tinha dado certo. Com o armazenamento rápido sem
+     espaço e o cofre (IndexedDB) indisponível, a edição ficava só na memória e
+     o selo jurava o contrário (achado do Dots, mensagem 11, na 5.7.2).
+
+     Cada edição ganha um número de revisão. Ela conta como salva neste
+     aparelho quando o armazenamento rápido gravou a MESMA edição, ou quando o
+     cofre confirmou ESTA revisão. Confirmação de revisão antiga que chega
+     depois de uma edição nova não vale para a nova. Enquanto o cofre não
+     responde, o selo diz "salvando"; se os dois falharam, o selo de falha
+     fica, e o aviso de rede não o cobre (ver cloudBadge). */
+  function localNovaRevisao(){
+    FB.localSeq=(FB.localSeq||0)+1;
+    FB.local={rev:FB.localSeq,
+      ls:(window._agractaLocalSaveOk!==false && !window._agractaLocalAtrasado),
+      cofre:'pendente'};
+    return FB.localSeq;
+  }
+  function localEstado(){
+    var l=FB.local;
+    if(!l||l.ls||l.cofre==='ok')return 'ok';
+    return l.cofre==='pendente'?'pendente':'falhou';
+  }
+  function localCofre(rev,ok){
+    if(!FB.local||rev!==FB.local.rev)return; /* confirmação de revisão velha */
+    var antes=localEstado();
+    FB.local.cofre=ok?'ok':'falhou';
+    if(localEstado()!==antes){
+      try{ if(window._cbUltimo && (typeof document==='undefined' || !document.hidden))
+        cloudBadge(window._cbUltimo[0],window._cbUltimo[1]); }catch(_e){}
+    }
+  }
+  window.agractaLocalEstado=localEstado;
   function checkpointFlush(){
     clearTimeout(FB.checkpointTimer);FB.checkpointTimer=null;
     var pending=FB.checkpointPending;
     if(!pending)return FB.checkpointChain;
+    var rev=FB.checkpointPendingRev;
     FB.checkpointPending=null;
     var waiters=FB.checkpointWaiters.splice(0,FB.checkpointWaiters.length);
     /* Serializa as transações: um checkpoint antigo nunca pode terminar depois
        do novo e sobrescrevê-lo. */
     var run=FB.checkpointChain.catch(function(){}).then(function(){return checkpointWrite(pending);});
     FB.checkpointChain=run;
-    run.then(function(v){checkpointOk();waiters.forEach(function(w){w.resolve(v);});},
-             function(e){waiters.forEach(function(w){w.reject(e);});});
+    run.then(function(v){if(v!==false)localCofre(rev,true);checkpointOk();waiters.forEach(function(w){w.resolve(v);});},
+             function(e){localCofre(rev,false);waiters.forEach(function(w){w.reject(e);});});
     return run;
   }
   /* ===== A FALHA DO COFRE OFFLINE PRECISA APARECER ==========================
@@ -242,16 +277,25 @@
     /* Em pagehide/visibilitychange a pagina esta indo embora: pintar selo ali
        nao adianta, mas registrar que o cofre ficou para tras adianta. */
     try{ if(typeof document==='undefined' || !document.hidden)
-      cloudBadge('offline','=⌁ nuvem em dia · o cofre offline deste aparelho não atualizou'); }catch(_e){}
+      cloudBadge('offline',(typeof _unsavedChanges!=='undefined' && _unsavedChanges)
+        ? '=⌁ o cofre offline deste aparelho não atualizou · a edição ainda não subiu'
+        : '=⌁ nuvem em dia · o cofre offline deste aparelho não atualizou'); }catch(_e){}
   }
   function checkpointOk(){
     if(!FB.cofreDefasado) return;
     FB.cofreDefasado=false;
-    try{ if(typeof document==='undefined' || !document.hidden) cloudBadge('saved'); }catch(_e){}
+    /* Sem rede e com edição por subir, "saved" escondia o aviso de que nada
+       subiu ainda. Volta o aviso de rede (que só diz "salvo" se gravou). */
+    var semRede=(typeof _unsavedChanges!=='undefined' && _unsavedChanges &&
+      typeof navigator!=='undefined' && navigator.onLine===false);
+    try{ if(typeof document==='undefined' || !document.hidden)
+      semRede ? cloudBadge('offline','=⌁ Sem conexão · salvo neste aparelho · sobe sozinho quando a rede voltar')
+              : cloudBadge('saved'); }catch(_e){}
   }
   function checkpointPut(st,immediate){
     if(!st)return Promise.resolve(false);
     FB.checkpointPending={savedAt:Date.now(),state:clean(st),localAtivo:localAtivoAtual()};
+    FB.checkpointPendingRev=localNovaRevisao();
     var promise=new Promise(function(resolve,reject){FB.checkpointWaiters.push({resolve:resolve,reject:reject});});
     clearTimeout(FB.checkpointTimer);
     if(immediate)checkpointFlush();
@@ -1925,7 +1969,11 @@
     if(!FB.user){
       cloudBadge('offline','=↻ salvando neste aparelho…');
       localPromise.then(function(){cloudBadge('offline','=⌁ sessão local · sem sincronização');},function(e){
-        cloudBadge('error','— falha ao salvar neste aparelho');console.error('[Agracta offline] checkpoint:',e);
+        /* O armazenamento rápido pode ter gravado esta mesma edição: aí ela
+           está salva, e só o cofre ficou para trás. */
+        if(localEstado()==='ok') cloudBadge('offline','=⌁ sessão local · salvo neste aparelho · o cofre offline não atualizou');
+        else cloudBadge('error','— falha ao salvar neste aparelho');
+        console.error('[Agracta offline] checkpoint:',e);
       });
       return localPromise;
     }

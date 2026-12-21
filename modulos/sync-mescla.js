@@ -107,6 +107,17 @@ function cloudBadge(kind,txt){
      seguinte chamava cloudBadge('saving') e escondia o aviso, e a pessoa via
      "Estudo salvo!" sem saber que nada tinha chegado à nuvem. */
   if(kind!=='error' && kind!=='offline' && window._agSyncAviso){ kind='error'; txt=window._agSyncAviso; }
+  /* "SALVO NESTE APARELHO" SÓ QUANDO FOI GRAVADO (firebase-sync.js, localEstado).
+     Guarda o último pedido para repintar quando o cofre responder. Se nenhuma
+     das duas gravações locais deu certo e a edição ainda não subiu, o selo de
+     falha vence qualquer outro, inclusive o de rede. */
+  window._cbUltimo=[kind,txt];
+  var _loc='ok'; try{ if(typeof window.agractaLocalEstado==='function') _loc=window.agractaLocalEstado(); }catch(_e){}
+  if(_loc==='falhou' && _unsavedChanges){
+    kind='error'; txt='=⚠ esta edição não foi salva neste aparelho (sem espaço para gravar) · não feche o app';
+  } else if(_loc!=='ok' && txt){
+    txt=String(txt).replace(/salvo (neste|no) aparelho/g,_loc==='pendente'?'salvando neste aparelho…':'não gravou neste aparelho');
+  }
   clearTimeout(window._cbHideT); clearTimeout(window._cbShowT);
   function _paint(){
     var msg=(L[kind]||'');
