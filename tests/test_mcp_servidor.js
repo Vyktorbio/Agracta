@@ -243,7 +243,10 @@ async function ferramenta(srv, acesso, nome, args) {
 
   const maria = await conectar(srv, 'rt-maria');
   check(!maria.codigo && maria.status === 403 && /não está liberada/.test(maria.html), 'Maria, membro ativo mas fora de MCP_CONTAS, é recusada');
-  const assinaturaRuim = await conectar(srv, 'rt-victor', { idToken: idTok('rt-victor').replace(/.$/, (x) => (x === 'A' ? 'B' : 'A')) });
+  /* Troca um caractere do MEIO da assinatura: o último carrega bits de
+     enchimento do base64url, e trocar A por B ali às vezes não muda nada. */
+  const adulterar = (t) => { const p = t.split('.'); const i = Math.floor(p[2].length / 2); p[2] = p[2].slice(0, i) + (p[2][i] === 'A' ? 'B' : 'A') + p[2].slice(i + 1); return p.join('.'); };
+  const assinaturaRuim = await conectar(srv, 'rt-victor', { idToken: adulterar(idTok('rt-victor')) });
   check(!assinaturaRuim.codigo && assinaturaRuim.status === 403, 'token de login com assinatura adulterada é recusado');
   const outraChave = await conectar(srv, 'rt-victor', { idToken: assinar({ sub: 'uid-victor', email: 'victor@exemplo.com' }, 'k-desconhecida') });
   check(!outraChave.codigo, 'token de login de chave desconhecida é recusado');
