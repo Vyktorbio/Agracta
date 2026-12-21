@@ -35,7 +35,8 @@ const CONTAS = {
   'rt-janela': ['u-janela', 'janela@example.com'],
   'rt-inativo': ['u-inativo', 'inativo@example.com'],
   'rt-estranho': ['u-estranho', 'estranho@example.com'],
-  'rt-outro-uid': ['u-impostor', 'ligado@example.com']
+  'rt-outro-uid': ['u-impostor', 'ligado@example.com'],
+  'rt-admin': ['u-admin', 'machadovictorchaves@gmail.com']
 };
 async function fetchMisto(url, op) {
   if (String(url).indexOf('https://securetoken.googleapis.com/') === 0) {
@@ -102,6 +103,10 @@ function encodeAgracta(v) {
     ok(va.parcelas.find((p) => p.chave === 'T1R2').notas[VAR] === '42', 'ver_avaliacao lê as notas dentro do documento da avaliação');
     const agd = await ag.agenda(ativo, { dias: 60 });
     ok(Array.isArray(agd.eventos) && agd.estudosEmAndamento === 2, 'agenda pelas regras (consulta com IN)');
+
+    ok(await fb.podeUsar(ativo) === true, 'login do agente: membro ativo passa na pergunta às regras');
+    ok(await fb.podeUsar(sessao('rt-admin')) === true, 'login do agente: administrador sem cadastro em members passa');
+    ok(await fb.podeUsar(sessao('rt-janela')) === false && await fb.podeUsar(sessao('rt-estranho')) === false, 'login do agente: fora do horário e não membro não passam');
 
     for (const [rt, quem] of [['rt-janela', 'fora da janela de horário'], ['rt-inativo', 'membro inativo'],
       ['rt-estranho', 'conta que não é membro'], ['rt-outro-uid', 'conta vinculada a outro uid']]) {

@@ -11,8 +11,9 @@
  * são caixas fechadas (AES-256-GCM) com a senha MCP_SEGREDO, que só o servidor
  * conhece. Trocar MCP_SEGREDO no Render desliga todos os agentes de uma vez.
  *
- * Só entra quem está em MCP_CONTAS (lista de e-mails) E é membro ativo do
- * Agracta com a conta vinculada ao cadastro, como o app confere.
+ * Só entra quem está em MCP_CONTAS (lista de e-mails) E passa nas regras do
+ * Agracta agora (administrador, ou membro ativo com a conta vinculada), como o
+ * app confere.
  */
 'use strict';
 const crypto = require('crypto');
@@ -124,13 +125,17 @@ function criarOAuth(op) {
       return { erro: 'A conta ' + conta.email + ' não está liberada para o agente do Agracta. Nesta fase só a conta do administrador conecta.' };
     }
     if (!f.refreshToken || typeof f.refreshToken !== 'string') return { erro: 'Login incompleto. Tente de novo.' };
-    /* O mesmo que o app confere: cadastro ativo e conta vinculada. O cadastro é
-       lido com o PRÓPRIO token de quem entrou, então as regras valem. */
+    /* O mesmo que o app confere, com o PRÓPRIO token de quem entrou: as regras
+       deixam esta conta usar o Agracta (administrador, ou membro ativo dentro da
+       janela com a conta vinculada)? O administrador pode não ter cadastro em
+       members, por isso a pergunta é às regras e não ao cadastro. */
     const sessao = { email: conta.email, uid: conta.uid, rt: f.refreshToken };
-    let cad;
-    try { cad = await fb.cadastro(sessao); } catch (e) { return { erro: e.message || 'Não consegui ler o cadastro.' }; }
-    if (!cad || cad.active !== true) return { erro: 'A conta ' + conta.email + ' não é membro ativo do Agracta.' };
-    if (cad.uid && cad.uid !== conta.uid) return { erro: 'O cadastro de ' + conta.email + ' está vinculado a outra conta de login.' };
+    let cad, pode;
+    try { cad = await fb.cadastro(sessao); pode = await fb.podeUsar(sessao); } catch (e) { return { erro: e.message || 'Não consegui ler o Agracta.' }; }
+    if (cad && cad.uid && cad.uid !== conta.uid) return { erro: 'O cadastro de ' + conta.email + ' está vinculado a outra conta de login.' };
+    if (!pode) {
+      return { erro: 'As regras do Agracta não deixaram a conta ' + conta.email + ' ler agora. Elas pedem membro ativo, dentro da janela de horário, com a conta vinculada ao cadastro.' };
+    }
     const codigo = cofre.fechar('codigo', { c: p.c, r: p.r, cc: p.cc, e: conta.email, u: conta.uid, rt: f.refreshToken,
       j: crypto.randomBytes(12).toString('base64url') }, DURACAO.codigo, agora());
     return { redirecionar: p.r + (p.r.indexOf('?') >= 0 ? '&' : '?') + new URLSearchParams(Object.assign({ code: codigo }, p.s ? { state: p.s } : {})).toString() };
