@@ -45,6 +45,7 @@ function assinar(dados, kid) {
 }
 const CONTAS = {
   'rt-victor': { email: 'victor@exemplo.com', uid: 'uid-victor' },
+  'rt-admin': { email: 'admin@exemplo.com', uid: 'uid-admin' },
   'rt-maria': { email: 'maria@exemplo.com', uid: 'uid-maria' },
   'rt-fora': { email: 'fora@exemplo.com', uid: 'uid-fora' }
 };
@@ -115,7 +116,8 @@ function emailDoBearer(h) {
   const t = String(h || '').replace(/^Bearer /, '');
   try { return JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString()).email; } catch (e) { return null; }
 }
-function podeLer(email) { const m = membros[email]; return !recusarTudo && m && m.active === true; }
+/* Como canUseAgracta: o administrador fixo passa sem cadastro em members. */
+function podeLer(email) { const m = membros[email]; return !recusarTudo && (email === 'admin@exemplo.com' || (m && m.active === true)); }
 function docRest(caminho) { return { name: 'projects/' + PROJ + '/databases/(default)/documents/workspaces/agracta/' + caminho, fields: banco[caminho] }; }
 function decodeSimples(v) { return require(path.join(RAIZ, 'mcp/firebase.cjs')).decodificar(v); }
 async function fetchFalso(url, op) {
@@ -135,6 +137,7 @@ async function fetchFalso(url, op) {
       return banco['members/' + alvo] ? resposta(200, docRest('members/' + alvo)) : resposta(404, {});
     }
     if (!podeLer(email)) return resposta(403, { error: { status: 'PERMISSION_DENIED' } });
+    if (resto === '') return resposta(200, { name: 'projects/' + PROJ + '/databases/(default)/documents/workspaces/agracta', fields: { rev: { integerValue: '1' } } });
     if (resto === ':runQuery') {
       const q = JSON.parse(op.body).structuredQuery;
       const col = q.from[0].collectionId;
@@ -247,7 +250,7 @@ async function ferramenta(srv, acesso, nome, args) {
   membros['victor@exemplo.com'].active = false;
   banco['members/victor@exemplo.com'] = valorRest(membros['victor@exemplo.com']).mapValue.fields;
   const inativo = await conectar(srv, 'rt-victor');
-  check(!inativo.codigo && /membro ativo/.test(inativo.html), 'cadastro inativo não conecta');
+  check(!inativo.codigo && /não deixaram/.test(inativo.html), 'cadastro inativo não conecta (as regras recusam)');
   membros['victor@exemplo.com'].active = true;
   membros['victor@exemplo.com'].uid = 'uid-de-outra-conta';
   banco['members/victor@exemplo.com'] = valorRest(membros['victor@exemplo.com']).mapValue.fields;
@@ -255,6 +258,11 @@ async function ferramenta(srv, acesso, nome, args) {
   check(!vinc.codigo && /vinculado a outra conta/.test(vinc.html), 'cadastro vinculado a outra conta de login não conecta');
   membros['victor@exemplo.com'].uid = 'uid-victor';
   banco['members/victor@exemplo.com'] = valorRest(membros['victor@exemplo.com']).mapValue.fields;
+
+  const srvAdmin = await iniciar({ MCP_CONTAS: 'admin@exemplo.com' });
+  const adm = await conectar(srvAdmin, 'rt-admin');
+  check(!!adm.codigo, 'administrador sem cadastro em members conecta (as regras deixam)');
+  srvAdmin.servidor.close();
 
   console.log('\n[3] protocolo MCP');
   const A = tokens.access_token;

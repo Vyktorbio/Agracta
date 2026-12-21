@@ -229,7 +229,21 @@ function criarFirebase(op) {
     return j ? docJs(j) : null;
   }
 
-  return { conferirToken, tokenDe, lerDoc, listar, consultar, cadastro, comCache, gastoHoje, teto };
+  /* "As regras deixam esta conta usar o Agracta agora?" — a mesma pergunta que o
+     app faz: lê a raiz do workspace, que só quem passa em canUseAgracta lê
+     (administrador, ou membro ativo dentro da janela com a conta vinculada). */
+  async function podeUsar(sessao) {
+    try {
+      const j = await pedir(sessao, baseFirestore + '/' + WORKSPACE);
+      gastar(sessao.email, 1);
+      return j !== null;
+    } catch (e) {
+      if (e && e.codigo === 'recusado') return false;
+      throw e;
+    }
+  }
+
+  return { conferirToken, tokenDe, lerDoc, listar, consultar, cadastro, podeUsar, comCache, gastoHoje, teto };
 }
 
 module.exports = { criarFirebase, decodificar, desembrulhar, docJs, ErroAgracta, hojeSP };
