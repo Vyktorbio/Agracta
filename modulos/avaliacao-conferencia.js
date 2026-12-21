@@ -117,12 +117,28 @@ function avConsolidar(av){
      lados na ordem de quem é mais novo, e o Firestore devolve os mapas em outra
      ordem. Com JSON.stringify puro, a mesma consolidação parecia nova a cada
      volta e o carimbo trocava sem parar (rodada de 20/12, na 5.7.5). */
+  /* Também não pode depender de linhas vazias nem de valores que não são
+     número: a mescla monta uma linha para cada parcela que aparece no bruto ou
+     nos carimbos das células, mesmo sem nota, e a consolidação não guarda linha
+     vazia. A diferença voltava a cada volta e o carimbo trocava sem parar
+     (rodada de 21/12, na 5.8.0). */
   var ant=av.notasOrigem, igual=false;
   try{ igual=!!ant && ant.tipo==='media-dois-avaliadores' && ant.comDuas===dois && ant.comUma===so &&
-    _avCanon(av.notas||{})===_avCanon(out); }catch(e){ igual=false; }
+    _avCanon(_avSoNumeros(av.notas||{}))===_avCanon(out); }catch(e){ igual=false; }
   av.notas=out;
   av.notasOrigem={tipo:'media-dois-avaliadores', comDuas:dois, comUma:so, em:(igual&&ant.em)?ant.em:Date.now()};
   return av.notasOrigem;
+}
+/* Só as células com número, sem linha vazia: a forma que avConsolidar grava. */
+function _avSoNumeros(notas){
+  var o={};
+  Object.keys(notas||{}).forEach(function(k){
+    var r=notas[k], l={};
+    if(!r||typeof r!=='object') return;
+    Object.keys(r).forEach(function(v){ var n=_avNum(r[v]); if(n!=null) l[v]=n; });
+    if(Object.keys(l).length) o[k]=l;
+  });
+  return o;
 }
 /* JSON com as chaves em ordem: dois objetos iguais dão o mesmo texto. */
 function _avCanon(x){

@@ -38,3 +38,23 @@ const t2=Date.now(); while(Date.now()===t2){}
 ctx.avConsolidar(av);
 assert.equal(av.notasOrigem.em,em2,'mesma consolidação em outra ordem, mesmo carimbo');
 console.log('ok - leitura dupla converge na sincronização');
+/* Rodada de 21/12 (5.8.0): a mescla cria uma linha para cada parcela que
+   aparece no bruto ou nos carimbos das células, mesmo sem nota. A linha vazia
+   (ou uma célula vazia) não é mudança da consolidação: o carimbo fica. */
+const em3=av.notasOrigem.em;
+av.notas=Object.assign({},JSON.parse(JSON.stringify(av.notas)),{T3R1:{},T4R1:{sev:''}});
+av.notas.T1R1.obs='';
+const t3=Date.now(); while(Date.now()===t3){}
+ctx.avConsolidar(av);
+assert.equal(av.notasOrigem.em,em3,'linha vazia da mescla não troca o carimbo');
+assert.deepEqual(Object.keys(av.notas).sort(),['T1R1','T2R1'],'a consolidação não guarda linha vazia');
+/* número gravado como texto ("11") é o mesmo valor */
+av.notas.T1R1.sev='11';
+ctx.avConsolidar(av);
+assert.equal(av.notasOrigem.em,em3,'"11" e 11 são a mesma nota');
+/* uma nota de verdade nova ainda troca o carimbo */
+av.avaliadores.A.notas.T4R1={sev:8};
+const t4=Date.now(); while(Date.now()===t4){}
+ctx.avConsolidar(av);
+assert.notEqual(av.notasOrigem.em,em3,'nota nova, carimbo novo');
+console.log('ok - linha vazia da mescla não impede a convergência');
