@@ -43,9 +43,19 @@ function perdida(st,row,av){
     if(p&&String(p.key)===key&&!p.desfeitaEm&&(!p.desde||!d||String(p.desde)<=d))return p;}
   return null;
 }
+/* LEITURA DUPLA É PARA ESTIMATIVA. Medida (produtividade, altura, massa:
+   variável do tipo número) sai de balança ou régua e é lida uma vez; exigir o
+   2º avaliador nela deixava a avaliação pendente para sempre (rodada de 21/12).
+   varcfg.leituraUnica marca qualquer outra variável do mesmo jeito. */
+function duplaVale(av,v){
+  if(!av||!av.duplaLeitura)return false;
+  var c=(av.varcfg||{})[v]||{};
+  if(c.leituraUnica===true)return false;
+  return (av.tipos||{})[v]!=='numero';
+}
 function celula(av,row,v,somenteLeitor){
   if(naoAplicavel(av,row,v))return {iniciada:false,completa:true,na:true};
-  if(av.duplaLeitura&&!somenteLeitor){
+  if(duplaVale(av,v)&&!somenteLeitor){
     var leitores=av.avaliadores||{},n=0;
     ['A','B'].forEach(function(k){if(numero(valor((leitores[k]||{}).notas,row,v))!==null)n++;});
     return {iniciada:n>0,completa:n===2};
@@ -167,7 +177,7 @@ function quedas(st,av,ref){
    numa sub-amostra ou na leitura do 2º avaliador. Mesma regra de `celula` —
    a lista e a contagem nunca discordam. */
 function motivo(av,row,v){
-  if(av.duplaLeitura){
+  if(duplaVale(av,v)){
     var leitores=av.avaliadores||{},faltam=[];
     ['A','B'].forEach(function(k){if(numero(valor((leitores[k]||{}).notas,row,v))===null)faltam.push(k);});
     if(faltam.length)return 'falta a leitura do avaliador '+faltam.join(' e ')+' (dupla leitura)';
@@ -198,7 +208,7 @@ function pendentes(st,av){
   });});
   return out;
 }
-var api={naoAplicavel:naoAplicavel,perdida:perdida,pendentes:pendentes,numero:numero,valor:valor,linhas:linhas,esquema:esquema,parcela:parcela,avaliacao:avaliacao,estudo:estudo,
+var api={naoAplicavel:naoAplicavel,duplaVale:duplaVale,perdida:perdida,pendentes:pendentes,numero:numero,valor:valor,linhas:linhas,esquema:esquema,parcela:parcela,avaliacao:avaliacao,estudo:estudo,
   acumula:acumula,acumulaPorNome:acumulaPorNome,anterior:anterior,queda:queda,quedas:quedas};
 if(typeof module==='object'&&module.exports)module.exports=api;
 root.AvaliacaoCore=api;

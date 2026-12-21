@@ -1305,7 +1305,21 @@ function avAutoToggle(){
   renderAvGrid();
   setTimeout(function(){ var i=document.getElementById('avAutoInput'); if(i)i.focus(); },60);
 }
+/* O contador "30 de 87 preenchidas" só mudava ao trocar de passo: digitar na
+   célula não o atualizava (rodada de 21/12). Refaz só o texto e a barra. */
+function _avAutoProgRefresh(){
+  try{
+    var a=_avAutoState(); if(!a) return;
+    var filled=0; a.steps.forEach(function(s){ var x=_avStepVal(s); if(x!=null&&String(x).trim()!=='') filled++; });
+    var t=document.querySelector('.av-auto-progtxt'), f=document.querySelector('.av-auto-prog-fill');
+    if(t) t.textContent=filled+' de '+a.total+' preenchidas'+(filled>=a.total?' ✓':'');
+    if(f) f.style.width=(a.total?Math.round(filled/a.total*100):0)+'%';
+  }catch(e){}
+}
 function avAutoWrite(val){
+  var r=_avAutoWrite(val); _avAutoProgRefresh(); return r;
+}
+function _avAutoWrite(val){
   var a=_avAutoState(); if(!a)return;
   if(a.campo){
     var gravado=_avWriteBruto(a.row.key,a.v,a.campo,val,true);
