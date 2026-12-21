@@ -1,8 +1,9 @@
 # Agracta MCP — o agente de IA lendo o Agracta
 
 Um servidor pequeno que liga o seu agente de IA (Claude, ChatGPT e outros que aceitam
-conectores MCP) ao banco do Agracta, **só para ler**. Nesta fase só a conta do
-administrador conecta.
+conectores MCP) ao banco do Agracta. Ele lê; e, para a conta liberada em `MCP_ESCRITA`,
+também lança e corrige notas e registra desvios, sempre com prévia e confirmação.
+Nesta fase só a conta do administrador conecta.
 
 ## O que o agente consegue fazer
 
@@ -15,9 +16,30 @@ administrador conecta.
 | `agenda` | Aplicações e avaliações previstas e atrasadas nos estudos em andamento |
 | `estoque` | Itens, lotes e saldo de cada lote |
 
-Nada disso grava. Os números saem do próprio código do app (`mcp/app-agracta.cjs`
+Nenhuma dessas grava. Os números saem do próprio código do app (`mcp/app-agracta.cjs`
 carrega os mesmos arquivos do `index.html`), então batem com a tela. O resultado
 oficial de um estudo continua sendo o relatório assinado.
+
+## Gravação (só com `MCP_ESCRITA`)
+
+| Ferramenta | O que faz | Recusa quando |
+| --- | --- | --- |
+| `lancar_notas` | Notas em células vazias: valor, sub-amostras ou n/N | célula já lançada, avaliação assinada, estudo finalizado, parcela perdida, valor fora da faixa |
+| `corrigir_nota` | Troca nota já lançada, com motivo | sem motivo, avaliação assinada, estudo finalizado |
+| `registrar_desvio` | Desvio de protocolo ou observação, no estudo e na trilha | sem texto, estudo finalizado |
+
+- **Prévia e confirmação:** a primeira chamada só mostra o que muda (parcela, variável,
+  de → para) e devolve um código de conferência. Grava só com `confirmar: true` e esse
+  código; se o estudo mudou no meio, volta uma prévia nova.
+- **Igual ao app:** a mudança é feita pelas funções do app (carimbo por célula, trilha
+  com origem "agente MCP") e gravada na mesma transação que o app usa: documento,
+  registro em `historico` e raiz com a revisão seguinte. As regras do banco conferem
+  tudo. Se outro aparelho gravou depois da leitura, o banco recusa e nada muda.
+- **Fora:** assinar, aprovar protocolo, finalizar, reabrir e apagar. Em BPL a
+  assinatura eletrônica é ato da própria pessoa.
+- **Ligar:** ponha o seu e-mail em `MCP_ESCRITA` no Render e **conecte o agente de
+  novo** (desconectar e conectar): permissão emitida antes continua só lendo.
+- **Teto:** 500 células ou registros gravados por dia (`MCP_TETO_GRAVACOES`).
 
 ## Como a segurança funciona
 
@@ -48,6 +70,7 @@ oficial de um estudo continua sendo o relatório assinado.
    - Plan: Free
 3. **Variáveis** (Environment):
    - `MCP_CONTAS`: o seu e-mail de administrador do Agracta.
+   - `MCP_ESCRITA` (opcional): o mesmo e-mail, para o agente poder gravar.
    - `MCP_SEGREDO`: uma senha longa e aleatória, com 40 caracteres ou mais. Não use uma
      senha que você já usa em outro lugar. Não precisa anotar: se perder, gere outra e
      conecte o agente de novo.

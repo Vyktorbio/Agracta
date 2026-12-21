@@ -134,8 +134,11 @@ function criarEscrita({ fb, app, interno, agora, teto }) {
     });
     return docs;
   }
-  function conferencia(docs) {
-    return crypto.createHash('sha256').update(estavel(docs.map((d) => [d.colecao, d.id, d.atualizado, d.dados]))).digest('base64url').slice(0, 16);
+  /* O código da prévia cobre O QUE muda (o resumo que a pessoa ouviu) e A
+     VERSÃO de cada documento lido. Carimbos de hora ficam fora: mudam a cada
+     chamada sem mudar nada do que foi combinado. */
+  function conferencia(docs, resumo, email) {
+    return crypto.createHash('sha256').update(estavel([email, resumo, docs.map((d) => [d.colecao, d.id, d.atualizado])])).digest('base64url').slice(0, 16);
   }
 
   /* Prévia ou gravação. `mudar(c, avisos)` muda o estudo na caixa e devolve
@@ -152,7 +155,7 @@ function criarEscrita({ fb, app, interno, agora, teto }) {
     const depois = app.AgractaFirebase.splitState(c.st);
     const docs = planoDe(c, depois);
     if (!docs.length) return Object.assign({ gravado: false, mudou: false }, saida.resumo, { aviso: 'Nada a mudar.' });
-    const cod = conferencia(docs);
+    const cod = conferencia(docs, saida.resumo, sessao.email);
     if (!a.confirmar || texto(a.conferencia) !== cod) {
       return Object.assign({ gravado: false, previa: true }, saida.resumo, {
         conferencia: cod,

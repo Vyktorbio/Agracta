@@ -359,7 +359,9 @@ function criarAgracta({ fb, app }) {
     return { total: out.length, itens: out.slice(0, 200) };
   }
 
-  return { listarEstudos, verEstudo, verAvaliacao, resumoResultados, agenda, estoque };
+  return { listarEstudos, verEstudo, verAvaliacao, resumoResultados, agenda, estoque,
+    /* Para mcp/escrita.cjs: as mesmas peças de leitura e remontagem. */
+    interno: { acervo, acharDoc, remontar, embrulhar } };
 }
 
 module.exports = { criarAgracta, AVISO };

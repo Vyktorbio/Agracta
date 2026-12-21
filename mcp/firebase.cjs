@@ -300,12 +300,11 @@ function criarFirebase(op) {
     const t = await pedirGravacao(sessao, baseFirestore + ':beginTransaction', { options: { readWrite: {} } });
     const tx = t.transaction;
     let raiz = {};
-    try {
-      const j = await pedirGravacao(sessao, baseFirestore + '/' + WORKSPACE + '?transaction=' + encodeURIComponent(tx));
-      raiz = desembrulhar(campos(j.fields || {}));
-    } catch (e) {
-      if (!(e && e.codigo === 'banco')) throw e;
-    }
+    /* batchGet com a transação (o GET de documento com ?transaction= trava no
+       emulador; batchGet é o mesmo pedido nos dois). */
+    const lido = await pedirGravacao(sessao, baseFirestore + ':batchGet', { documents: [nomeBase], transaction: tx });
+    const achado = (Array.isArray(lido) ? lido : []).find((x) => x && x.found);
+    if (achado) raiz = desembrulhar(campos(achado.found.fields || {}));
     gastar(sessao.email, 1);
     const rev = (Number(raiz.rev) || 0) + 1;
     const writeId = agora().toString(36) + '-' + crypto.randomBytes(6).toString('hex');

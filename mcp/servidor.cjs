@@ -7,11 +7,16 @@
  * Variáveis de ambiente:
  *   MCP_SEGREDO   obrigatória, 32+ caracteres; fecha as permissões dos agentes.
  *   MCP_CONTAS    e-mails que podem conectar, separados por vírgula. Vazia = ninguém.
+ *   MCP_ESCRITA   e-mails (dentre MCP_CONTAS) que podem GRAVAR pelo agente. Vazia = ninguém grava.
+ *   MCP_TETO_GRAVACOES  células/registros gravados por conta por dia (padrão 500).
  *   MCP_ENDERECO  endereço público (https://...). No Render vem de RENDER_EXTERNAL_URL.
  *   MCP_TETO_LEITURAS  leituras do banco por conta por dia (padrão 2000).
  *   PORT          porta (o Render define).
  *
- * Só leitura: nenhuma rota e nenhuma ferramenta grava no banco do Agracta.
+ * Leitura para quem está em MCP_CONTAS. Gravação (mcp/escrita.cjs) só para quem
+ * está também em MCP_ESCRITA e conectou com o consentimento que fala de gravação;
+ * toda gravação passa por prévia e confirmação e entra na trilha do estudo.
+ * Assinar, aprovar, finalizar, reabrir e apagar ficam fora.
  */
 'use strict';
 process.env.TZ = 'America/Sao_Paulo';
@@ -22,9 +27,10 @@ const crypto = require('crypto');
 const { criarFirebase, ErroAgracta } = require('./firebase.cjs');
 const { criarOAuth } = require('./oauth.cjs');
 const { criarAgracta } = require('./agracta.cjs');
+const { criarEscrita } = require('./escrita.cjs');
 
 const RAIZ = path.join(__dirname, '..');
-const VERSAO = '1.0.0';
+const VERSAO = '1.1.0';
 const PROTOCOLOS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 function configFirebase() {
@@ -91,9 +97,65 @@ const FERRAMENTAS = [
   }
 ].map((f) => Object.assign(f, { annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }));
 
-const INSTRUCOES = 'Servidor do Agracta (ensaios de campo BPL), só leitura. Use listar_estudos para achar o código, ' +
+/* Escrita: prévia sem `confirmar`; grava com confirmar: true e a conferência da prévia. */
+const CONFIRMA = {
+  confirmar: { type: 'boolean', description: 'false ou ausente: só prévia, nada é gravado. true: grava (exige a conferência da prévia).' },
+  conferencia: { type: 'string', description: 'Código que a prévia devolveu. Se o estudo mudou desde a prévia, volta prévia nova.' }
+};
+const NOTA = { type: 'object', properties: {
+  parcela: { type: 'string', description: 'Rótulo da parcela como no app (ex.: T2R3, 203) ou a chave.' },
+  variavel: { type: 'string', description: 'Nome da variável da avaliação (basta o começo, se não for ambíguo).' },
+  valor: { type: ['number', 'string'], description: 'Nota de variável simples (%, número, contagem).' },
+  subamostras: { type: 'array', items: { type: ['number', 'string', 'null'] }, description: 'Valores das sub-amostras, na ordem.' },
+  n: { type: ['integer', 'string'], description: 'Razão n/N: afetados.' },
+  N: { type: ['integer', 'string'], description: 'Razão n/N: avaliados (se não for o padrão da variável).' }
+}, required: ['parcela', 'variavel'], additionalProperties: false };
+const ESCRITA = [
+  {
+    name: 'lancar_notas',
+    title: 'Lançar notas',
+    description: 'Lança notas em células VAZIAS de uma avaliação (valor, sub-amostras ou n/N), com o carimbo por célula e a trilha do app. ' +
+      'Recusa célula já lançada, avaliação assinada, estudo finalizado, parcela perdida e valor fora da faixa. ' +
+      'Primeiro chame sem confirmar (prévia), repita para a pessoa o que entendeu e só então chame com confirmar: true.',
+    inputSchema: { type: 'object', properties: Object.assign({
+      estudo: { type: 'string', description: 'Código ou id do estudo.' },
+      avaliacao: { type: 'string', description: 'Id da avaliação ou data AAAA-MM-DD.' },
+      leitor: { type: 'string', enum: ['A', 'B'], description: 'Só em leitura dupla: de quem é a leitura.' },
+      notas: { type: 'array', items: NOTA, minItems: 1, maxItems: 200 }
+    }, CONFIRMA), required: ['estudo', 'avaliacao', 'notas'], additionalProperties: false }
+  },
+  {
+    name: 'corrigir_nota',
+    title: 'Corrigir nota',
+    description: 'Troca notas já lançadas, com motivo obrigatório; a trilha guarda de → para e o motivo. Recusa avaliação assinada (reabrir é no app) e estudo finalizado. Prévia antes de gravar, como lancar_notas.',
+    inputSchema: { type: 'object', properties: Object.assign({
+      estudo: { type: 'string' }, avaliacao: { type: 'string' },
+      leitor: { type: 'string', enum: ['A', 'B'] },
+      motivo: { type: 'string', description: 'Por que a nota muda (BPL).' },
+      notas: { type: 'array', items: NOTA, minItems: 1, maxItems: 200 }
+    }, CONFIRMA), required: ['estudo', 'avaliacao', 'motivo', 'notas'], additionalProperties: false }
+  },
+  {
+    name: 'registrar_desvio',
+    title: 'Registrar desvio ou observação',
+    description: 'Registra um desvio de protocolo ou observação de campo no estudo e na trilha (como "Registrar desvio" no app). Prévia antes de gravar.',
+    inputSchema: { type: 'object', properties: Object.assign({
+      estudo: { type: 'string' },
+      descricao: { type: 'string', description: 'O que aconteceu.' },
+      data: { type: 'string', description: 'Quando (AAAA-MM-DD). Padrão: hoje.' },
+      impacto: { type: 'string', description: 'Impacto no estudo, se conhecido.' },
+      acao: { type: 'string', description: 'O que foi feito.' }
+    }, CONFIRMA), required: ['estudo', 'descricao'], additionalProperties: false }
+  }
+].map((f) => Object.assign(f, { annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } }));
+
+const INSTRUCOES = 'Servidor do Agracta (ensaios de campo BPL). Use listar_estudos para achar o código, ' +
   'depois ver_estudo, ver_avaliacao e resumo_resultados. Os números são os mesmos da tela do app; o resultado oficial ' +
-  'de um estudo é o relatório assinado. Notas de avaliação não assinada podem mudar.';
+  'de um estudo é o relatório assinado. Notas de avaliação não assinada podem mudar. ' +
+  'Ferramentas de gravação (lancar_notas, corrigir_nota, registrar_desvio): chame primeiro sem confirmar, repita para a ' +
+  'pessoa exatamente o que vai mudar (parcela, variável, valor) e só grave com o OK dela, mandando confirmar: true e a ' +
+  'conferência da prévia. Em ditado por voz, confira números parecidos (ex.: 15 e 50). O agente não assina, não aprova, ' +
+  'não finaliza e não apaga.';
 
 function paginaLogin(op) {
   const e = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -104,7 +166,9 @@ function paginaLogin(op) {
     'button{background:#2f6b2f;color:#fff;border:0;cursor:pointer}button.sec{background:#fff;color:#2f6b2f;border:1px solid #2f6b2f}' +
     '.erro{color:#a12;margin:10px 0}.nota{color:#556;font-size:14px}</style></head><body>' +
     '<h1>Conectar ' + e(op.agente || 'o agente') + ' ao Agracta</h1>' +
-    '<p>O agente vai poder <b>só ler</b> estudos, avaliações, resultados, agenda e estoque, com a sua conta. Ele não grava nada.</p>' +
+    '<p>O agente vai poder ler estudos, avaliações, resultados, agenda e estoque, com a sua conta. Se a sua conta estiver liberada para escrita, ' +
+    'ele também lança e corrige notas e registra desvios, sempre mostrando antes e gravando só com a sua confirmação, com a trilha do estudo. ' +
+    'Ele <b>não</b> assina, não aprova protocolo, não finaliza, não reabre e não apaga.</p>' +
     (op.erro ? '<p class="erro">' + e(op.erro) + '</p>' : '') +
     '<button id="google" type="button">Entrar com Google</button>' +
     '<p class="nota">ou com e-mail e senha do Agracta:</p>' +
@@ -148,9 +212,10 @@ function criarServidor(op) {
   const cfg = op.firebaseConfig || configFirebase();
   const fb = op.fb || criarFirebase({ projectId: cfg.projectId, apiKey: cfg.apiKey, fetch: op.fetch, agora: op.agora,
     tetoLeituras: Number(env.MCP_TETO_LEITURAS) || 2000, firestoreBase: op.firestoreBase, chavesPublicas: op.chavesPublicas });
-  const oauth = criarOAuth({ segredo: env.MCP_SEGREDO, contas: () => env.MCP_CONTAS || '', fb, agora: op.agora });
+  const oauth = criarOAuth({ segredo: env.MCP_SEGREDO, contas: () => env.MCP_CONTAS || '', escrita: () => env.MCP_ESCRITA || '', fb, agora: op.agora });
   const app = op.app || require('./app-agracta.cjs').carregar();
   const ag = criarAgracta({ fb, app });
+  const esc = criarEscrita({ fb, app, interno: ag.interno, agora: op.agora, teto: Number(env.MCP_TETO_GRAVACOES) || 500 });
   const log = op.log || ((o) => console.log(JSON.stringify(o)));
   const arqFb = {
     '/fb/app.js': path.join(RAIZ, 'vendor/firebase-app-compat.js'),
@@ -158,7 +223,8 @@ function criarServidor(op) {
   };
   const porNome = {
     listar_estudos: ag.listarEstudos, ver_estudo: ag.verEstudo, ver_avaliacao: ag.verAvaliacao,
-    resumo_resultados: ag.resumoResultados, agenda: ag.agenda, estoque: ag.estoque
+    resumo_resultados: ag.resumoResultados, agenda: ag.agenda, estoque: ag.estoque,
+    lancar_notas: esc.lancarNotas, corrigir_nota: esc.corrigirNota, registrar_desvio: esc.registrarDesvio
   };
 
   function baseDe(req) {
@@ -193,11 +259,11 @@ function criarServidor(op) {
       case 'initialize': {
         const pedida = msg.params && msg.params.protocolVersion;
         return ok({ protocolVersion: PROTOCOLOS.indexOf(pedida) >= 0 ? pedida : PROTOCOLOS[0],
-          capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'agracta', title: 'Agracta (só leitura)', version: VERSAO },
+          capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'agracta', title: 'Agracta', version: VERSAO },
           instructions: INSTRUCOES });
       }
       case 'ping': return ok({});
-      case 'tools/list': return ok({ tools: FERRAMENTAS });
+      case 'tools/list': return ok({ tools: sessao.escrita ? FERRAMENTAS.concat(ESCRITA) : FERRAMENTAS });
       case 'tools/call': {
         const p = msg.params || {};
         const t0 = Date.now();
@@ -225,7 +291,7 @@ function criarServidor(op) {
     const rota = url.pathname.replace(/\/+$/, '') || '/';
     if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
 
-    if (rota === '/' && req.method === 'GET') return enviar(res, 200, '<!doctype html><meta charset="utf-8"><title>Agracta MCP</title><p>Agracta MCP — só leitura. Endereço do conector: <code>' + base + '/mcp</code></p>');
+    if (rota === '/' && req.method === 'GET') return enviar(res, 200, '<!doctype html><meta charset="utf-8"><title>Agracta MCP</title><p>Agracta MCP. Endereço do conector: <code>' + base + '/mcp</code></p>');
     if (rota === '/saude') return enviar(res, 200, { ok: true, versao: VERSAO });
     if (rota.indexOf('/.well-known/oauth-protected-resource') === 0) return enviar(res, 200, oauth.recurso(base), CORS);
     if (rota.indexOf('/.well-known/oauth-authorization-server') === 0 || rota.indexOf('/.well-known/openid-configuration') === 0) {
