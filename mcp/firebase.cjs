@@ -299,6 +299,16 @@ function criarFirebase(op) {
   async function gravar(sessao, preparar) {
     const t = await pedirGravacao(sessao, baseFirestore + ':beginTransaction', { options: { readWrite: {} } });
     const tx = t.transaction;
+    /* Transação aberta segura a raiz: se algo falhar antes do commit, ela é
+       desfeita na hora, senão o app de outro aparelho espera o prazo vencer. */
+    try {
+      return await gravarNa(sessao, tx, preparar);
+    } catch (e) {
+      try { await pedirGravacao(sessao, baseFirestore + ':rollback', { transaction: tx }); } catch (e2) { /* já encerrada */ }
+      throw e;
+    }
+  }
+  async function gravarNa(sessao, tx, preparar) {
     let raiz = {};
     /* batchGet com a transação (o GET de documento com ?transaction= trava no
        emulador; batchGet é o mesmo pedido nos dois). */
