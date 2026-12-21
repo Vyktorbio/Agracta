@@ -1,0 +1,328 @@
+/* Agracta MCP — as ferramentas de leitura.
+ *
+ * Cada ferramenta lê o banco com a credencial de quem perguntou (firebase.cjs),
+ * remonta o estudo com o mesmo buildState do app e faz as contas com as mesmas
+ * funções da tela (app-agracta.cjs). Nenhuma ferramenta grava.
+ *
+ * Leitura mínima: a lista de estudos lê as coleções estudos, quadras e locais;
+ * um estudo lê só as aplicações, avaliações e lançamentos DELE (consulta pelo
+ * estudoId), nunca a coleção inteira. As respostas ficam guardadas por alguns
+ * minutos para o agente não reler o banco a cada pergunta.
+ */
+'use strict';
+const { ErroAgracta } = require('./firebase.cjs');
+
+function lista(v) { return Array.isArray(v) ? v : []; }
+function texto(v) { return v == null ? '' : String(v).trim(); }
+function normal(v) { return texto(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+/* O inverso do desembrulhar (firebase.cjs): o buildState do app espera as listas
+   no formato em que o app as grava (firestoreEncode), não como listas. */
+function embrulhar(v) {
+  if (Array.isArray(v)) {
+    const itens = {};
+    v.forEach((x, i) => { itens[String(i)] = embrulhar(x); });
+    return { _agractaArray: true, _agractaLength: v.length, _agractaItems: itens };
+  }
+  if (v && typeof v === 'object') {
+    const o = {};
+    Object.keys(v).forEach((k) => { o[k] = embrulhar(v[k]); });
+    return o;
+  }
+  return v;
+}
+function arred(x, casas) {
+  if (x == null || !isFinite(x)) return null;
+  const f = Math.pow(10, casas == null ? 2 : casas);
+  return Math.round(Number(x) * f) / f;
+}
+
+const AVISO = 'Leitura do Agracta feita pelo agente. Não substitui o relatório assinado do estudo.';
+
+function criarAgracta({ fb, app }) {
+  const AF = app.AgractaFirebase;
+
+  /* ---------- carregar ---------- */
+  async function acervo(sessao) {
+    return fb.comCache('acervo|' + sessao.email, async () => {
+      const [estudos, quadras, locais] = await Promise.all([
+        fb.listar(sessao, 'estudos'), fb.listar(sessao, 'quadras'), fb.listar(sessao, 'locais')
+      ]);
+      return { estudos, quadras, locais };
+    });
+  }
+
+  function flatVazio() {
+    return { locais: {}, quadras: {}, estudos_arquivo: {}, estudos: {}, aplicacoes: {}, avaliacoes: {},
+      lancamentos: {}, notas_campo: {}, randomizacoes: {}, itens: {}, equipamentos: {}, tarefas: {}, config: {}, media: {} };
+  }
+
+  /* Remonta UM estudo como o app o vê, a partir dos documentos do banco. */
+  function remontar(ac, docEstudo, aps, avs, lancs) {
+    const flat = flatVazio();
+    const q = ac.quadras.find((x) => x.id === docEstudo.quadraId);
+    if (q) flat.quadras[q._nome] = q;
+    ac.locais.forEach((l) => { flat.locais[l._nome] = l; });
+    flat.estudos[docEstudo._nome] = docEstudo;
+    aps.forEach((d) => { flat.aplicacoes[d._nome] = d; });
+    avs.forEach((d) => { flat.avaliacoes[d._nome] = d; });
+    lancs.forEach((d) => { flat.lancamentos[d._nome] = d; });
+    const st = AF.buildState(embrulhar(flat), {});
+    const qd = st.data[docEstudo.quadraId] || { estudos: [] };
+    const s = lista(qd.estudos).find((x) => x && x.id === docEstudo.id);
+    if (!s) throw new ErroAgracta('Não consegui remontar o estudo.', 'banco');
+    return { st, qid: docEstudo.quadraId, quadra: qd, estudo: app.normalizeStudy(s) };
+  }
+
+  function acharDoc(ac, chave) {
+    const k = normal(chave);
+    if (!k) throw new ErroAgracta('Diga qual estudo: o código (por exemplo EST-2026-0847) ou o id.', 'pedido');
+    const porId = ac.estudos.filter((d) => normal(d.id) === k);
+    if (porId.length) return porId[0];
+    const porCodigo = ac.estudos.filter((d) => normal(d.data && d.data.codigo) === k);
+    if (porCodigo.length === 1) return porCodigo[0];
+    if (porCodigo.length > 1) {
+      throw new ErroAgracta('Há ' + porCodigo.length + ' estudos com o código ' + chave + '. Use o id: ' +
+        porCodigo.map((d) => d.id).join(', ') + '.', 'pedido');
+    }
+    throw new ErroAgracta('Não achei o estudo ' + chave + '.', 'nao_encontrado');
+  }
+
+  async function estudoCompleto(sessao, chave) {
+    const ac = await acervo(sessao);
+    const doc = acharDoc(ac, chave);
+    const pecas = await fb.comCache('estudo|' + sessao.email + '|' + doc.id, async () => {
+      const [aps, avs, lancs] = await Promise.all([
+        fb.consultar(sessao, 'aplicacoes', [['estudoId', 'EQUAL', doc.id]]),
+        fb.consultar(sessao, 'avaliacoes', [['estudoId', 'EQUAL', doc.id]]),
+        fb.consultar(sessao, 'lancamentos', [['avaliacaoKey', 'GREATER_THAN_OR_EQUAL', doc.id + '|'], ['avaliacaoKey', 'LESS_THAN', doc.id + '|\uf8ff']])
+      ]);
+      return { aps, avs, lancs };
+    });
+    return Object.assign({ ac }, remontar(ac, doc, pecas.aps, pecas.avs, pecas.lancs));
+  }
+
+  /* ---------- resumo de um estudo (sem ler aplicações/avaliações) ---------- */
+  function nomeLocal(ac, q) {
+    const l = q && ac.locais.find((x) => x.id === q.localId);
+    return (l && l.value && l.value.nome) || '';
+  }
+  function patrocinador(s) {
+    try { return texto(app.ConhecimentoCore.estado(s.integracoes).campos.cliente); } catch (e) { return ''; }
+  }
+  function finalizado(s) { return !!(s && s.finalizacao && s.finalizacao.em); }
+  function resumoDoc(ac, d) {
+    const s = d.data || {};
+    const q = ac.quadras.find((x) => x.id === d.quadraId);
+    const qd = (q && q.data) || {};
+    return {
+      id: d.id, codigo: texto(s.codigo) || d.id, descricao: texto(s.descricao), tipo: texto(s.tipoEstudo),
+      cultura: texto(s.cultura || qd.cultura), alvo: texto(s.alvo || (s.protocolo && s.protocolo.alvo)),
+      local: nomeLocal(ac, q), quadra: (q && q.nome) || d.quadraId, patrocinador: patrocinador(s),
+      inicio: texto(s.dataInicio), situacao: finalizado(s) ? 'finalizado' : 'em andamento',
+      finalizadoEm: (s.finalizacao && s.finalizacao.em) || '',
+      tratamentos: lista(s.tratamentos).length, repeticoes: Number(s.numRepeticoes) || null
+    };
+  }
+
+  /* ---------- ferramentas ---------- */
+  async function listarEstudos(sessao, a) {
+    a = a || {};
+    const ac = await acervo(sessao);
+    let xs = ac.estudos.map((d) => resumoDoc(ac, d));
+    const f = (campo, v) => { if (texto(v)) xs = xs.filter((x) => normal(x[campo]).indexOf(normal(v)) >= 0); };
+    f('cultura', a.cultura); f('alvo', a.alvo); f('local', a.local); f('patrocinador', a.patrocinador);
+    if (a.situacao === 'finalizado' || a.situacao === 'em_andamento') {
+      xs = xs.filter((x) => (a.situacao === 'finalizado') === (x.situacao === 'finalizado'));
+    }
+    if (texto(a.busca)) {
+      const b = normal(a.busca);
+      xs = xs.filter((x) => [x.codigo, x.descricao, x.cultura, x.alvo, x.local, x.patrocinador, x.tipo].some((c) => normal(c).indexOf(b) >= 0));
+    }
+    xs.sort((p, q) => String(q.inicio).localeCompare(String(p.inicio)) || p.codigo.localeCompare(q.codigo));
+    const limite = Math.max(1, Math.min(200, Number(a.limite) || 50));
+    return { total: xs.length, mostrados: Math.min(limite, xs.length), estudos: xs.slice(0, limite) };
+  }
+
+  function rotuloPapel(t) {
+    if (!t || !t.testemunha) return '';
+    if (t.papelControle === 'positivo') return 'Padrão (controle positivo)';
+    if (t.papelControle === 'sem_alvo') return 'Testemunha não infestada';
+    return 'Testemunha';
+  }
+  function eventosPendentes(s, hoje, ate) {
+    let evs = [];
+    try { evs = app.studyEventsV2(s) || []; } catch (e) { evs = []; }
+    return evs.filter((ev) => !ev.realizada && ev.date).map((ev) => {
+      const iso = app.fDIso(ev.date);
+      return {
+        data: iso, tipo: ev.type === 'apl' ? 'aplicação' : 'avaliação',
+        descricao: ev.type === 'apl' ? ('Aplicação ' + ev.idx + '/' + ev.total) : ('Avaliação' + (ev.idx ? ' ' + ev.idx : '') + (ev.tipo ? ' — ' + ev.tipo : '')),
+        atrasada: iso < hoje
+      };
+    }).filter((x) => !ate || x.data <= ate).sort((p, q) => p.data.localeCompare(q.data));
+  }
+
+  async function verEstudo(sessao, a) {
+    const { ac, estudo: s, qid } = await estudoCompleto(sessao, a && a.estudo);
+    const base = app.studyTestemunha(s);
+    const doc = ac.estudos.find((d) => d.id === s.id);
+    const r = resumoDoc(ac, doc);
+    const hoje = app.todayISO();
+    return Object.assign(r, {
+      delineamento: s.desenho, testemunhaBase: base || null,
+      finalizacao: finalizado(s) ? { em: s.finalizacao.em, por: s.finalizacao.nome || s.finalizacao.por || '' } : null,
+      protocolo: s.protocoloVivo ? { status: s.protocoloVivo.status || '', versao: s.protocoloVivo.versao || 1 } : null,
+      tratamentos: lista(s.tratamentos).map((t) => ({
+        id: t.id, produto: texto(t.produto), dose: texto(app.doseTextoDe ? app.doseTextoDe(s, t.dose) : t.dose),
+        ingredienteAtivo: texto(t.ingredienteAtivo), adjuvante: texto(t.adjuvante), papel: rotuloPapel(t)
+      })),
+      aplicacoes: lista(s.aplicacoes).map((ap, i) => {
+        const c = ap.condicoes || {};
+        return { n: i + 1, data: texto(ap.data).slice(0, 10), hora: texto(ap.hora || (ap.inicio && ap.inicio.hora)), bbch: texto(ap.bbch),
+          temperatura: c.temp == null ? null : c.temp, umidade: c.umidade == null ? null : c.umidade, vento: c.vento == null ? null : c.vento,
+          obs: texto(ap.obs) };
+      }),
+      avaliacoes: lista(s.avaliacoes).map((av) => {
+        let p = null; try { p = app.AvaliacaoCore.avaliacao(s, av); } catch (e) { p = null; }
+        return { id: av.id, data: texto(av.data).slice(0, 10), hora: texto(av.hora), tipo: texto(av.tipo), bbch: texto(av.bbch),
+          variaveis: lista(av.variaveis), situacao: p ? (p.complete ? 'concluída' : p.started ? 'parcial' : 'pendente') : '',
+          camposPendentes: p ? p.pending : null, assinada: !!(av.carimbo && av.carimbo.rubrica) };
+      }),
+      parcelasPerdidas: lista(s.parcelasPerdidas).filter((p) => p && !p.desfeitaEm).map((p) => ({ parcela: p.key, desde: p.desde || '', motivo: texto(p.motivo) })),
+      proximosEventos: eventosPendentes(s, hoje, null).slice(0, 20),
+      quadraId: qid, aviso: AVISO
+    });
+  }
+
+  function acharAvaliacao(s, chave) {
+    const avs = lista(s.avaliacoes);
+    if (!avs.length) throw new ErroAgracta('O estudo ainda não tem avaliações.', 'nao_encontrado');
+    if (!texto(chave)) return avs;
+    const k = texto(chave);
+    const porId = avs.filter((a) => a.id === k);
+    if (porId.length) return porId;
+    const porData = avs.filter((a) => texto(a.data).slice(0, 10) === k.slice(0, 10));
+    if (porData.length) return porData;
+    throw new ErroAgracta('Não achei a avaliação ' + k + ' neste estudo. Use o id ou a data (AAAA-MM-DD) que ver_estudo mostra.', 'nao_encontrado');
+  }
+
+  async function verAvaliacao(sessao, a) {
+    const { estudo: s } = await estudoCompleto(sessao, a && a.estudo);
+    const avs = acharAvaliacao(s, a && a.avaliacao);
+    if (avs.length > 1 && !texto(a && a.avaliacao)) {
+      throw new ErroAgracta('Diga qual avaliação (id ou data). O estudo tem: ' +
+        avs.map((x) => texto(x.data).slice(0, 10) + ' (' + x.id + ')').join(', ') + '.', 'pedido');
+    }
+    const av = avs[0];
+    const linhas = app._avRowsForStudy(s, false);
+    const rot = app._parcelaRotulos(s);
+    const vars = lista(av.variaveis).filter((v) => !texto(a && a.variavel) || normal(v) === normal(a.variavel));
+    const parcelas = linhas.map((row) => {
+      const perd = app.AvaliacaoCore.perdida(s, row, av);
+      const notas = {};
+      vars.forEach((v) => { const n = app._avNota(av, row, v, s); notas[v] = n === '' ? null : n; });
+      return { parcela: rot[row.key] || row.key, chave: row.key, tratamento: row.tratId, repeticao: row.rep,
+        perdida: perd ? { motivo: texto(perd.motivo), desde: perd.desde || '' } : null, notas };
+    });
+    let p = null; try { p = app.AvaliacaoCore.avaliacao(s, av); } catch (e) { p = null; }
+    return {
+      estudo: texto(s.codigo) || s.id, avaliacao: av.id, data: texto(av.data).slice(0, 10), hora: texto(av.hora),
+      tipo: texto(av.tipo), bbch: texto(av.bbch), variaveis: vars,
+      situacao: p ? (p.complete ? 'concluída' : p.started ? 'parcial' : 'pendente') : '',
+      camposPendentes: p ? p.pending : null, assinada: !!(av.carimbo && av.carimbo.rubrica),
+      leituraDupla: !!av.duplaLeitura, parcelas, aviso: AVISO
+    };
+  }
+
+  async function resumoResultados(sessao, a) {
+    const { estudo: s } = await estudoCompleto(sessao, a && a.estudo);
+    const avs = acharAvaliacao(s, a && a.avaliacao);
+    const ts = lista(s.tratamentos);
+    const saida = [];
+    avs.forEach((av) => {
+      const medias = app._avMeans(s, av);
+      lista(av.variaveis).forEach((v) => {
+        if (texto(a && a.variavel) && normal(v) !== normal(a.variavel)) return;
+        const cfg = (av.varcfg || {})[v] || {};
+        if (cfg.naoAvaliar) return;
+        const ref = cfg.referencia || app.studyTestemunha(s);
+        let met = null; try { met = app._avMetodoEficacia(s, av, v); } catch (e) { met = null; }
+        const tm = medias[ref] && medias[ref][v];
+        const linhas = ts.map((t) => {
+          const m = medias[t.id] && medias[t.id][v];
+          let n = 0;
+          app._avRowsForStudy(s, false).forEach((row) => {
+            if (row.tratId !== t.id) return;
+            const x = parseFloat(String(app._avNota(av, row, v, s)).replace(',', '.'));
+            if (!isNaN(x)) n++;
+          });
+          let ctrl = null;
+          if (m != null && tm != null && t.id !== ref && met) {
+            try { ctrl = app._avEficacia(s, av, v, t.id, tm, m, met); } catch (e) { ctrl = null; }
+          }
+          return { tratamento: t.id, produto: texto(t.produto), papel: rotuloPapel(t), n, media: arred(m, 2),
+            controle: ctrl == null ? null : arred(ctrl, 1), base: t.id === ref };
+        });
+        saida.push({ avaliacao: av.id, data: texto(av.data).slice(0, 10), variavel: v,
+          metodo: met ? met.rotulo : '', baseDoControle: ref || null, tratamentos: linhas });
+      });
+    });
+    return { estudo: texto(s.codigo) || s.id, resultados: saida,
+      aviso: AVISO + ' Médias simples por tratamento e % de controle como na tela; a análise estatística (ANOVA, teste de médias) continua no app.' };
+  }
+
+  async function agenda(sessao, a) {
+    const dias = Math.max(1, Math.min(90, Number(a && a.dias) || 14));
+    const ac = await acervo(sessao);
+    const ativos = ac.estudos.filter((d) => !finalizado(d.data));
+    const ids = ativos.map((d) => d.id);
+    const pecas = await fb.comCache('agenda|' + sessao.email, async () => {
+      const aps = [], avs = [];
+      for (let i = 0; i < ids.length; i += 30) {
+        const lote = ids.slice(i, i + 30);
+        const [x, y] = await Promise.all([
+          fb.consultar(sessao, 'aplicacoes', [['estudoId', 'IN', lote]]),
+          fb.consultar(sessao, 'avaliacoes', [['estudoId', 'IN', lote]])
+        ]);
+        aps.push(...x); avs.push(...y);
+      }
+      return { aps, avs };
+    });
+    const hoje = app.todayISO();
+    const ate = app.fDIso(new Date(new Date(hoje + 'T12:00:00').getTime() + dias * 86400000));
+    const itens = [];
+    ativos.forEach((d) => {
+      let s;
+      try {
+        s = remontar(ac, d, pecas.aps.filter((x) => x.estudoId === d.id), pecas.avs.filter((x) => x.estudoId === d.id), []).estudo;
+      } catch (e) { return; }
+      const r = resumoDoc(ac, d);
+      eventosPendentes(s, hoje, ate).forEach((ev) => itens.push(Object.assign({ estudo: r.codigo, local: r.local, quadra: r.quadra }, ev)));
+    });
+    itens.sort((p, q) => p.data.localeCompare(q.data) || p.estudo.localeCompare(q.estudo));
+    return { hoje, ate, estudosEmAndamento: ativos.length, eventos: itens,
+      aviso: 'Eventos previstos pelo protocolo que ainda não têm registro, incluindo os atrasados.' };
+  }
+
+  async function estoque(sessao, a) {
+    const itens = await fb.comCache('itens|' + sessao.email, () => fb.listar(sessao, 'itens'));
+    const b = normal(a && a.busca);
+    const out = itens.map((d) => {
+      const it = d.value || {};
+      return {
+        nome: texto(it.nome), codigoCego: texto(it.codigoCego), tipo: texto(it.tipo || it.categoria),
+        unidade: texto(it.unidade),
+        lotes: lista(it.lotes).map((l) => {
+          let saldo = null; try { saldo = app.itemLoteSaldo(l); } catch (e) { saldo = null; }
+          return { codigo: texto(l.codigo), saldo: arred(saldo, 3), unidade: texto(l.unidade || it.unidade), validade: texto(l.validade), situacao: texto(l.situacao) };
+        })
+      };
+    }).filter((x) => !b || [x.nome, x.codigoCego, x.tipo].some((c) => normal(c).indexOf(b) >= 0))
+      .sort((p, q) => p.nome.localeCompare(q.nome, 'pt-BR'));
+    return { total: out.length, itens: out.slice(0, 200) };
+  }
+
+  return { listarEstudos, verEstudo, verAvaliacao, resumoResultados, agenda, estoque };
+}
+
+module.exports = { criarAgracta, AVISO };

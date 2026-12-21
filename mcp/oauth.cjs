@@ -1,0 +1,185 @@
+/* Agracta MCP — o login do agente (OAuth 2.1 com PKCE), sem banco próprio.
+ *
+ * O agente (Claude, ChatGPT...) segue o login padrão de conectores:
+ *   1. registra-se em /registrar e recebe um client_id;
+ *   2. abre /autorizar no navegador; a página entra com a conta do Agracta
+ *      (Google ou e-mail e senha, o mesmo login do app);
+ *   3. o servidor confere a conta e devolve um código ao agente;
+ *   4. o agente troca o código por uma permissão em /token.
+ *
+ * Nada disso fica guardado no servidor: client_id, pedido, código e permissões
+ * são caixas fechadas (AES-256-GCM) com a senha MCP_SEGREDO, que só o servidor
+ * conhece. Trocar MCP_SEGREDO no Render desliga todos os agentes de uma vez.
+ *
+ * Só entra quem está em MCP_CONTAS (lista de e-mails) E é membro ativo do
+ * Agracta com a conta vinculada ao cadastro, como o app confere.
+ */
+'use strict';
+const crypto = require('crypto');
+const { ErroAgracta } = require('./firebase.cjs');
+
+const DURACAO = { pedido: 15 * 60, codigo: 5 * 60, acesso: 60 * 60, renovar: 30 * 24 * 3600 };
+
+function criarCofre(segredo) {
+  if (!segredo || String(segredo).length < 32) {
+    throw new Error('MCP_SEGREDO precisa ter pelo menos 32 caracteres.');
+  }
+  const chave = crypto.createHash('sha256').update('agracta-mcp|' + segredo).digest();
+  function fechar(tipo, obj, segundos, agora) {
+    const iv = crypto.randomBytes(12);
+    const c = crypto.createCipheriv('aes-256-gcm', chave, iv);
+    c.setAAD(Buffer.from(tipo));
+    const corpo = Buffer.from(JSON.stringify(Object.assign({}, obj, { exp: Math.floor(agora / 1000) + segundos })));
+    const ct = Buffer.concat([c.update(corpo), c.final()]);
+    return Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64url');
+  }
+  function abrir(tipo, texto, agora) {
+    try {
+      const b = Buffer.from(String(texto || ''), 'base64url');
+      if (b.length < 29) return null;
+      const d = crypto.createDecipheriv('aes-256-gcm', chave, b.subarray(0, 12));
+      d.setAAD(Buffer.from(tipo));
+      d.setAuthTag(b.subarray(12, 28));
+      const obj = JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'));
+      if (!(obj.exp > Math.floor(agora / 1000))) return null;
+      return obj;
+    } catch (e) { return null; }
+  }
+  return { fechar, abrir };
+}
+
+function redirectValido(u) {
+  try {
+    const x = new URL(u);
+    if (x.hash) return false;
+    if (x.protocol === 'https:') return true;
+    return x.protocol === 'http:' && (x.hostname === 'localhost' || x.hostname === '127.0.0.1' || x.hostname === '[::1]');
+  } catch (e) { return false; }
+}
+
+function criarOAuth(op) {
+  const agora = op.agora || (() => Date.now());
+  const cofre = criarCofre(op.segredo);
+  const fb = op.fb;
+  const contasPermitidas = () => String(op.contas() || '').split(/[,;\s]+/).map((e) => e.trim().toLowerCase()).filter(Boolean);
+  const usados = new Map(); // código já trocado -> expira
+
+  function permitida(email) { return contasPermitidas().indexOf(String(email || '').toLowerCase()) >= 0; }
+
+  function metadados(base) {
+    return {
+      issuer: base,
+      authorization_endpoint: base + '/autorizar',
+      token_endpoint: base + '/token',
+      registration_endpoint: base + '/registrar',
+      response_types_supported: ['code'],
+      grant_types_supported: ['authorization_code', 'refresh_token'],
+      code_challenge_methods_supported: ['S256'],
+      token_endpoint_auth_methods_supported: ['none'],
+      scopes_supported: ['agracta.leitura']
+    };
+  }
+  function recurso(base) {
+    return { resource: base + '/mcp', authorization_servers: [base], scopes_supported: ['agracta.leitura'], bearer_methods_supported: ['header'] };
+  }
+
+  /* RFC 7591. O client_id é a própria lista de endereços de volta, fechada. */
+  function registrar(corpo) {
+    const uris = corpo && corpo.redirect_uris;
+    if (!Array.isArray(uris) || !uris.length || uris.length > 10 || !uris.every((u) => typeof u === 'string' && redirectValido(u))) {
+      return { status: 400, json: { error: 'invalid_redirect_uri', error_description: 'redirect_uris precisa ser uma lista de endereços https (ou localhost).' } };
+    }
+    const nome = String((corpo && corpo.client_name) || 'Agente').slice(0, 80);
+    const clientId = cofre.fechar('cliente', { r: uris, n: nome }, 10 * 365 * 24 * 3600, agora());
+    return { status: 201, json: {
+      client_id: clientId, client_id_issued_at: Math.floor(agora() / 1000), client_name: nome, redirect_uris: uris,
+      token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code']
+    } };
+  }
+  function cliente(clientId) { return cofre.abrir('cliente', clientId, agora()); }
+  function idCurto(clientId) { return crypto.createHash('sha256').update(String(clientId)).digest('base64url').slice(0, 22); }
+
+  /* GET /autorizar: confere o pedido e devolve o "pedido fechado" que a página de
+     login carrega até o fim. Erro antes de conhecer o endereço de volta não
+     redireciona: vira página de erro (RFC 6749 §4.1.2.1). */
+  function iniciar(q) {
+    const c = cliente(q.client_id);
+    if (!c) return { erro: 'Agente desconhecido. Remova o conector e adicione de novo.' };
+    if (!q.redirect_uri || c.r.indexOf(q.redirect_uri) < 0) return { erro: 'Endereço de volta não registrado para este agente.' };
+    const volta = (err, desc) => ({ redirecionar: q.redirect_uri + (q.redirect_uri.indexOf('?') >= 0 ? '&' : '?') +
+      new URLSearchParams(Object.assign({ error: err, error_description: desc }, q.state ? { state: q.state } : {})).toString() });
+    if (q.response_type !== 'code') return volta('unsupported_response_type', 'Só response_type=code.');
+    if (!q.code_challenge || q.code_challenge_method !== 'S256') return volta('invalid_request', 'PKCE S256 obrigatório.');
+    const pedido = cofre.fechar('pedido', { c: idCurto(q.client_id), r: q.redirect_uri, cc: q.code_challenge, s: q.state || '' }, DURACAO.pedido, agora());
+    return { pedido, agente: c.n };
+  }
+
+  /* POST /autorizar/concluir: a página manda o token de login e o refresh token. */
+  async function concluir(f) {
+    const p = cofre.abrir('pedido', f.pedido, agora());
+    if (!p) return { erro: 'O pedido de conexão venceu. Volte ao agente e conecte de novo.' };
+    let conta;
+    try { conta = await fb.conferirToken(f.idToken); } catch (e) { return { erro: e.message || 'Login inválido.' }; }
+    if (!permitida(conta.email)) {
+      return { erro: 'A conta ' + conta.email + ' não está liberada para o agente do Agracta. Nesta fase só a conta do administrador conecta.' };
+    }
+    if (!f.refreshToken || typeof f.refreshToken !== 'string') return { erro: 'Login incompleto. Tente de novo.' };
+    /* O mesmo que o app confere: cadastro ativo e conta vinculada. O cadastro é
+       lido com o PRÓPRIO token de quem entrou, então as regras valem. */
+    const sessao = { email: conta.email, uid: conta.uid, rt: f.refreshToken };
+    let cad;
+    try { cad = await fb.cadastro(sessao); } catch (e) { return { erro: e.message || 'Não consegui ler o cadastro.' }; }
+    if (!cad || cad.active !== true) return { erro: 'A conta ' + conta.email + ' não é membro ativo do Agracta.' };
+    if (cad.uid && cad.uid !== conta.uid) return { erro: 'O cadastro de ' + conta.email + ' está vinculado a outra conta de login.' };
+    const codigo = cofre.fechar('codigo', { c: p.c, r: p.r, cc: p.cc, e: conta.email, u: conta.uid, rt: f.refreshToken,
+      j: crypto.randomBytes(12).toString('base64url') }, DURACAO.codigo, agora());
+    return { redirecionar: p.r + (p.r.indexOf('?') >= 0 ? '&' : '?') + new URLSearchParams(Object.assign({ code: codigo }, p.s ? { state: p.s } : {})).toString() };
+  }
+
+  function emitir(sessao, cid) {
+    return {
+      access_token: cofre.fechar('acesso', { e: sessao.email, u: sessao.uid, rt: sessao.rt }, DURACAO.acesso, agora()),
+      token_type: 'Bearer', expires_in: DURACAO.acesso, scope: 'agracta.leitura',
+      refresh_token: cofre.fechar('renovar', { e: sessao.email, u: sessao.uid, rt: sessao.rt, c: cid }, DURACAO.renovar, agora())
+    };
+  }
+  function erroToken(error, desc) { return { status: 400, json: { error, error_description: desc } }; }
+
+  function token(f) {
+    const t = agora();
+    for (const [k, ate] of usados) if (ate < t) usados.delete(k);
+    if (!f.client_id || !cliente(f.client_id)) return { status: 401, json: { error: 'invalid_client' } };
+    const cid = idCurto(f.client_id);
+    if (f.grant_type === 'authorization_code') {
+      const c = cofre.abrir('codigo', f.code, t);
+      if (!c || c.c !== cid) return erroToken('invalid_grant', 'Código inválido ou vencido.');
+      if (usados.has(c.j)) return erroToken('invalid_grant', 'Código já usado.');
+      if (f.redirect_uri !== c.r) return erroToken('invalid_grant', 'redirect_uri diferente do pedido.');
+      const desafio = crypto.createHash('sha256').update(String(f.code_verifier || '')).digest('base64url');
+      if (!f.code_verifier || desafio !== c.cc) return erroToken('invalid_grant', 'PKCE não confere.');
+      if (!permitida(c.e)) return erroToken('invalid_grant', 'Conta não liberada.');
+      usados.set(c.j, t + DURACAO.codigo * 1000);
+      return { status: 200, json: emitir({ email: c.e, uid: c.u, rt: c.rt }, cid) };
+    }
+    if (f.grant_type === 'refresh_token') {
+      const r = cofre.abrir('renovar', f.refresh_token, t);
+      if (!r || r.c !== cid) return erroToken('invalid_grant', 'Permissão inválida ou vencida. Conecte de novo.');
+      if (!permitida(r.e)) return erroToken('invalid_grant', 'Conta não liberada.');
+      return { status: 200, json: emitir({ email: r.e, uid: r.u, rt: r.rt }, cid) };
+    }
+    return erroToken('unsupported_grant_type', 'Só authorization_code e refresh_token.');
+  }
+
+  /* Cabeçalho Authorization: Bearer <permissão> -> sessão, ou null. */
+  function sessaoDe(cabecalho) {
+    const m = /^Bearer\s+(\S+)$/i.exec(String(cabecalho || ''));
+    if (!m) return null;
+    const a = cofre.abrir('acesso', m[1], agora());
+    if (!a || !permitida(a.e)) return null;
+    return { email: a.e, uid: a.u, rt: a.rt };
+  }
+
+  return { metadados, recurso, registrar, iniciar, concluir, token, sessaoDe, permitida };
+}
+
+module.exports = { criarOAuth, criarCofre, redirectValido, ErroAgracta };
