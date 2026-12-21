@@ -146,13 +146,48 @@ const ESCRITA = [
       impacto: { type: 'string', description: 'Impacto no estudo, se conhecido.' },
       acao: { type: 'string', description: 'O que foi feito.' }
     }, CONFIRMA), required: ['estudo', 'descricao'], additionalProperties: false }
+  },
+  {
+    name: 'declarar_parcela_perdida',
+    title: 'Declarar parcela perdida',
+    description: 'Marca uma parcela como perdida a partir de uma data, com motivo (como no app): ela sai das pendências e entra na análise como dado ausente; as leituras de antes continuam. Recusa se houver leitura dela a partir da data. Prévia antes de gravar.',
+    inputSchema: { type: 'object', properties: Object.assign({
+      estudo: { type: 'string' }, parcela: { type: 'string', description: 'Rótulo da parcela (ex.: T4R4).' },
+      desde: { type: 'string', description: 'AAAA-MM-DD, normalmente a data da avaliação em que foi perdida.' },
+      motivo: { type: 'string', description: 'Ex.: pisoteada pelo trator, alagamento.' }
+    }, CONFIRMA), required: ['estudo', 'parcela', 'desde', 'motivo'], additionalProperties: false }
+  },
+  {
+    name: 'nova_avaliacao',
+    title: 'Nova avaliação',
+    description: 'Cria uma avaliação vazia numa data (já passada ou hoje), com as variáveis da avaliação anterior ou as informadas. Se já houver avaliação na data (por exemplo a da agenda), use lancar_notas nela. Prévia antes de gravar.',
+    inputSchema: { type: 'object', properties: Object.assign({
+      estudo: { type: 'string' }, data: { type: 'string', description: 'AAAA-MM-DD.' }, hora: { type: 'string', description: 'HH:MM.' },
+      tipo: { type: 'string', description: 'Ex.: Eficácia, Severidade, Prévia.' }, bbch: { type: 'string' }, obs: { type: 'string' },
+      variaveis: { type: 'array', items: { type: 'string' }, description: 'Opcional: sem ela, herda as da avaliação anterior.' },
+      mesmoDia: { type: 'boolean', description: 'true para criar mesmo havendo avaliação nessa data.' }
+    }, CONFIRMA), required: ['estudo', 'data'], additionalProperties: false }
+  },
+  {
+    name: 'registrar_aplicacao',
+    title: 'Registrar aplicação',
+    description: 'Registra uma aplicação feita (data, hora, BBCH, clima e observação) como o app: memória de cálculo derivada do estudo e linha na trilha. Sem data, é hoje e agora. Aplicação de outro dia pede motivo. Clima: o que a pessoa disser vale como medição manual; o que faltar vem do modelo meteorológico na data e hora da aplicação. A baixa de estoque fica para quando a aplicação for salva no app. Prévia antes de gravar.',
+    inputSchema: { type: 'object', properties: Object.assign({
+      estudo: { type: 'string' }, data: { type: 'string', description: 'AAAA-MM-DD. Padrão: hoje.' }, hora: { type: 'string', description: 'HH:MM. Padrão: agora, se for hoje.' },
+      bbch: { type: 'string' }, obs: { type: 'string' },
+      temperatura: { type: ['number', 'string'], description: '°C' }, umidade: { type: ['number', 'string'], description: '% UR' },
+      vento: { type: ['number', 'string'], description: 'km/h' }, ventoDir: { type: 'string', enum: ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'] },
+      ceu: { type: 'string', enum: ['limpo', 'poucas', 'parcial', 'nublado', 'garoa'] },
+      aplicador: { type: 'string' }, equipamento: { type: 'string' },
+      motivo: { type: 'string', description: 'Obrigatório para aplicação de outro dia (registro tardio).' }
+    }, CONFIRMA), required: ['estudo'], additionalProperties: false }
   }
 ].map((f) => Object.assign(f, { annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } }));
 
 const INSTRUCOES = 'Servidor do Agracta (ensaios de campo BPL). Use listar_estudos para achar o código, ' +
   'depois ver_estudo, ver_avaliacao e resumo_resultados. Os números são os mesmos da tela do app; o resultado oficial ' +
   'de um estudo é o relatório assinado. Notas de avaliação não assinada podem mudar. ' +
-  'Ferramentas de gravação (lancar_notas, corrigir_nota, registrar_desvio): chame primeiro sem confirmar, repita para a ' +
+  'Ferramentas de gravação (lancar_notas, corrigir_nota, registrar_desvio, declarar_parcela_perdida, nova_avaliacao, registrar_aplicacao): chame primeiro sem confirmar, repita para a ' +
   'pessoa exatamente o que vai mudar (parcela, variável, valor) e só grave com o OK dela, mandando confirmar: true e a ' +
   'conferência da prévia. Em ditado por voz, confira números parecidos (ex.: 15 e 50). O agente não assina, não aprova, ' +
   'não finaliza e não apaga.';
@@ -215,7 +250,7 @@ function criarServidor(op) {
   const oauth = criarOAuth({ segredo: env.MCP_SEGREDO, contas: () => env.MCP_CONTAS || '', escrita: () => env.MCP_ESCRITA || '', fb, agora: op.agora });
   const app = op.app || require('./app-agracta.cjs').carregar();
   const ag = criarAgracta({ fb, app });
-  const esc = criarEscrita({ fb, app, interno: ag.interno, agora: op.agora, teto: Number(env.MCP_TETO_GRAVACOES) || 500 });
+  const esc = criarEscrita({ fb, app, interno: ag.interno, agora: op.agora, fetch: op.fetchClima || op.fetch, teto: Number(env.MCP_TETO_GRAVACOES) || 500 });
   const log = op.log || ((o) => console.log(JSON.stringify(o)));
   const arqFb = {
     '/fb/app.js': path.join(RAIZ, 'vendor/firebase-app-compat.js'),
@@ -224,7 +259,8 @@ function criarServidor(op) {
   const porNome = {
     listar_estudos: ag.listarEstudos, ver_estudo: ag.verEstudo, ver_avaliacao: ag.verAvaliacao,
     resumo_resultados: ag.resumoResultados, agenda: ag.agenda, estoque: ag.estoque,
-    lancar_notas: esc.lancarNotas, corrigir_nota: esc.corrigirNota, registrar_desvio: esc.registrarDesvio
+    lancar_notas: esc.lancarNotas, corrigir_nota: esc.corrigirNota, registrar_desvio: esc.registrarDesvio,
+    declarar_parcela_perdida: esc.declararParcelaPerdida, nova_avaliacao: esc.novaAvaliacao, registrar_aplicacao: esc.registrarAplicacao
   };
 
   function baseDe(req) {

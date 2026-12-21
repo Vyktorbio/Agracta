@@ -61,6 +61,7 @@ function encodeAgracta(v) {
         numRepeticoes: 2, testemunha: 'T1', tratamentos: [{ id: 'T1', produto: 'Testemunha', testemunha: true }, { id: 'T2', produto: 'Produto' }],
         audit: [],
         avaliacoes: [{ id: 'v1', data: '2026-12-08', variaveis: [VAR], tipos: { [VAR]: 'pct' }, notas, _ts: 1000 }] }] } },
+      qgeo: { q1: [[-22.580, -47.520], [-22.581, -47.520], [-22.581, -47.521], [-22.580, -47.521]] },
       qlocal: { q1: 'l1' }, qnome: { q1: 'Quadra 1' }, locais: { l1: { nome: 'Iracemápolis' } }, locaists: { l1: 1 }
     };
     const flat = app.AgractaFirebase.splitState(estado);
@@ -76,7 +77,16 @@ function encodeAgracta(v) {
     const fb = criarFirebase({ projectId: PROJ, apiKey: 'x', fetch: fetchMisto, ttlCacheMs: 0,
       firestoreBase: 'http://127.0.0.1:8088/v1/projects/' + PROJ + '/databases/(default)/documents' });
     const ag = criarAgracta({ fb, app });
-    const esc = criarEscrita({ fb, app, interno: ag.interno });
+    /* Modelo meteorológico de mentira: devolve a hora pedida, com 30 °C às 07h. */
+    const pedidosClima = [];
+    const fetchClima = async (url) => {
+      pedidosClima.push(String(url));
+      const u = new URL(url), d = u.searchParams.get('start_date');
+      const time = Array.from({ length: 24 }, (_, h) => d + 'T' + String(h).padStart(2, '0') + ':00');
+      return { ok: true, json: async () => ({ hourly: { time, temperature_2m: time.map((_, h) => 20 + h / 2 + (h === 7 ? 6.5 : 0)),
+        relative_humidity_2m: time.map(() => 80), wind_speed_10m: time.map(() => 4.2), wind_direction_10m: time.map(() => 90), precipitation: time.map(() => 0) } }) };
+    };
+    const esc = criarEscrita({ fb, app, interno: ag.interno, fetch: fetchClima });
     const ativo = { email: 'ativo@example.com', uid: 'u-ativo', rt: 'rt-ativo', escrita: true };
     /* withSecurityRulesDisabled não devolve o valor da função: guarda por fora. */
     const semRegras = async (fn) => { let r; await env.withSecurityRulesDisabled(async (ctx) => { r = await fn(ctx.firestore()); }); return r; };
@@ -158,7 +168,55 @@ function encodeAgracta(v) {
     ok((sD.desvios || []).some((d) => /Chuva de 30 mm/.test(d.descricao)) && sD.audit.some((e) => e.action === 'Desvio de protocolo' && e.origem === 'agente MCP'),
       'desvio no estudo e na trilha');
 
-    /* 7. as regras mandam */
+    /* 7. parcela perdida */
+    const ppErro = await esc.declararParcelaPerdida(ativo, { estudo: 'EMU-01', parcela: 'T2R2', desde: '2026-12-08', motivo: 'Alagamento' }).catch((e) => e);
+    ok(ppErro && /tem leituras em 08\/12\/2026/.test(ppErro.message), 'parcela perdida recusa quando há leitura a partir da data');
+    const pp = { estudo: 'EMU-01', parcela: 'T2R2', desde: '2026-12-09', motivo: 'Alagamento (teste)' };
+    const ppv = await esc.declararParcelaPerdida(ativo, pp);
+    const ppg = await esc.declararParcelaPerdida(ativo, Object.assign({ confirmar: true, conferencia: ppv.conferencia }, pp));
+    ok(ppg.gravado && ppg.parcela === 'T2b', 'declarar_parcela_perdida grava');
+    const veP = await ag.verEstudo(ativo, { estudo: 'EMU-01' });
+    ok(veP.parcelasPerdidas.some((p) => p.parcela === 'T2R2' && p.desde === '2026-12-09' && /Alagamento/.test(p.motivo)), 'ver_estudo mostra a parcela perdida');
+
+    /* 8. avaliação nova */
+    const nvPed = { estudo: 'EMU-01', data: '2026-12-15', tipo: 'Eficácia', bbch: '65' };
+    const nv1 = await esc.novaAvaliacao(ativo, nvPed);
+    const nv2 = await esc.novaAvaliacao(ativo, nvPed);
+    ok(nv1.conferencia === nv2.conferencia, 'nova_avaliacao: duas prévias iguais dão a mesma conferência (id previsível)');
+    ok(nv1.avaliacao.herdadas && nv1.avaliacao.variaveis[0] === VAR, 'nova_avaliacao herda as variáveis da anterior');
+    const nvg = await esc.novaAvaliacao(ativo, Object.assign({ confirmar: true, conferencia: nv1.conferencia }, nvPed));
+    ok(nvg.gravado, 'nova_avaliacao grava (criar com trilha)');
+    const nvRep = await esc.novaAvaliacao(ativo, nvPed).catch((e) => e);
+    ok(nvRep && /Já existe avaliação em 15\/12\/2026/.test(nvRep.message), 'segunda avaliação na mesma data pede mesmoDia');
+    const lnv = { estudo: 'EMU-01', avaliacao: '2026-12-15', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 50 }] };
+    const lpv = await esc.lancarNotas(ativo, lnv);
+    const lgv = await esc.lancarNotas(ativo, Object.assign({ confirmar: true, conferencia: lpv.conferencia }, lnv));
+    ok(lgv.gravado && lgv.avaliacaoDepois.situacao === 'parcial', 'lança na avaliação nova; ela fica parcial');
+
+    /* 9. aplicação */
+    const apSem = await esc.registrarAplicacao(ativo, { estudo: 'EMU-01', data: '2026-12-02', hora: '07:30', bbch: '61' }).catch((e) => e);
+    ok(apSem && /pede o motivo do registro tardio/.test(apSem.message), 'aplicação de outro dia sem motivo é recusada');
+    const apPed = { estudo: 'EMU-01', data: '2026-12-02', hora: '07:30', bbch: '61', temperatura: '24,5', umidade: 70, vento: 5, motivo: 'Caderno de campo lançado depois' };
+    const apv = await esc.registrarAplicacao(ativo, apPed);
+    ok(apv.previa && apv.aplicacao.condicoes.temp === 24.5 && apv.aplicacao.n === 1, 'prévia da aplicação: clima como número, 1ª aplicação do estudo');
+    const apg = await esc.registrarAplicacao(ativo, Object.assign({ confirmar: true, conferencia: apv.conferencia }, apPed));
+    ok(apg.gravado, 'registrar_aplicacao grava (aplicacoes/criar com trilha)');
+    const veA = await ag.verEstudo(ativo, { estudo: 'EMU-01' });
+    ok(veA.aplicacoes.some((x) => x.data === '2026-12-02' && x.hora === '07:30' && x.temperatura === 24.5), 'ver_estudo mostra a aplicação com hora e clima');
+    const sA = (await ag.interno.acervo(ativo)).estudos.find((d) => d.id === 'sA').data;
+    ok(sA.audit.some((e) => e.action === 'Registro de Aplicação' && e.motivo === 'Caderno de campo lançado depois' && e.origem === 'agente MCP'), 'trilha da aplicação com motivo e origem');
+    const apDup = await esc.registrarAplicacao(ativo, apPed).catch((e) => e);
+    ok(apDup && /Já há aplicação registrada/.test(apDup.message), 'a mesma aplicação não entra duas vezes');
+
+    const ap2 = { estudo: 'EMU-01', data: '2026-12-03', hora: '07:10', bbch: '62', motivo: 'Lançado no fim do dia seguinte' };
+    const ap2v = await esc.registrarAplicacao(ativo, ap2);
+    ok(ap2v.aplicacao.condicoes.temp === 30 && ap2v.aplicacao.condicoes.fonte.temp === 'modelo' && ap2v.aplicacao.condicoes.ventoDir === 'L' &&
+      /leitura das 07:00 de 03\/12\/2026/.test(ap2v.clima), 'sem clima dito, vem o do modelo na data e hora da aplicação (07:00 de 03/12)');
+    ok(pedidosClima.some((u) => /start_date=2026-12-03&end_date=2026-12-03/.test(u) && /latitude=-22\.58/.test(u)), 'pede o clima do dia da aplicação, no ponto da quadra');
+    const ap2g = await esc.registrarAplicacao(ativo, Object.assign({ confirmar: true, conferencia: ap2v.conferencia }, ap2));
+    ok(ap2g.gravado, 'prévia e confirmação usam o mesmo clima (a conferência bate)');
+
+    /* 10. as regras mandam */
     let recusa = null;
     try {
       const est2 = { email: 'estranho@example.com', uid: 'u-estranho', rt: 'rt-estranho', escrita: true };

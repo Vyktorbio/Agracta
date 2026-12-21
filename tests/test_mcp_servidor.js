@@ -402,7 +402,7 @@ async function ferramenta(srv, acesso, nome, args) {
   check(semEsc.erro && /só lê/.test(semEsc.texto), 'sem MCP_ESCRITA, gravar diz que a conexão só lê');
   const srvEsc = await iniciar({ MCP_CONTAS: 'victor@exemplo.com', MCP_ESCRITA: 'victor@exemplo.com' });
   const ferramentasEsc = await nomesDe(srvEsc, A);
-  check(['lancar_notas', 'corrigir_nota', 'registrar_desvio'].every((n) => ferramentasEsc.indexOf(n) >= 0), 'com MCP_ESCRITA e consentimento novo, as ferramentas de gravação aparecem');
+  check(['lancar_notas', 'corrigir_nota', 'registrar_desvio', 'declarar_parcela_perdida', 'nova_avaliacao', 'registrar_aplicacao'].every((n) => ferramentasEsc.indexOf(n) >= 0), 'com MCP_ESCRITA e consentimento novo, as ferramentas de gravação aparecem');
   const { criarCofre } = require(path.join(RAIZ, 'mcp/oauth.cjs'));
   const antigo = criarCofre('segredo-de-teste-com-mais-de-32-caracteres!!').fechar('acesso', { e: 'victor@exemplo.com', u: 'uid-victor', rt: 'rt-victor' }, 3600, Date.now());
   check((await nomesDe(srvEsc, antigo)).indexOf('lancar_notas') < 0, 'permissão emitida antes (consentimento só de leitura) continua só lendo');

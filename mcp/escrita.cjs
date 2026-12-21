@@ -42,8 +42,9 @@ function versaoDoApp() {
   } catch (e) { return ''; }
 }
 
-function criarEscrita({ fb, app, interno, agora, teto }) {
+function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
   agora = agora || (() => Date.now());
+  fetchFn = fetchFn || globalThis.fetch;
   const TETO = teto || 500;
   const VERSAO = versaoDoApp();
   const gastos = new Map(); // email -> {dia, n}
@@ -223,6 +224,12 @@ function criarEscrita({ fb, app, interno, agora, teto }) {
         let leitor = texto(a.leitor).toUpperCase();
         if (dupla && ['A', 'B'].indexOf(leitor) < 0) throw new ErroAgracta('Esta avaliação tem leitura dupla. Diga de quem é a leitura: leitor A ou B.', 'pedido');
         if (!dupla) leitor = '';
+        /* Avaliação da agenda ainda sem variáveis: herda o esquema da anterior,
+           como o app faz ao abrir (só nomes, tipos e configuração). */
+        if (!lista(av.variaveis).length) {
+          const h = app.AvaliacaoCore.esquema(s, av) || {};
+          if (lista(h.variaveis).length) { av.variaveis = h.variaveis.slice(); av.tipos = clone(h.tipos || {}); av.varcfg = clone(h.varcfg || {}); }
+        }
         const base = app._avBaseDe(av, false, c.qid, s.id);
         if (dupla) app.avSetQuem(leitor);
         const fonteNotas = dupla ? app.avNotasVisiveis(av) : (av.notas || {});
@@ -313,15 +320,238 @@ function criarEscrita({ fb, app, interno, agora, teto }) {
     if (desc.length < 5) throw new ErroAgracta('Descreva o desvio ou a observação.', 'pedido');
     return executar(sessao, a, a.estudo, (c) => {
       const s = c.s;
-      const quando = texto(a.data).slice(0, 10);
-      const dv = { id: 'dv' + agora().toString(36), data: quando || app.todayISO(), descricao: desc,
-        impacto: texto(a.impacto) || 'não avaliado', acao: texto(a.acao), registradoEm: new Date(agora()).toISOString(),
-        por: sessao.email, origem: ORIGEM };
+      const quando = a.data == null ? app.todayISO() : texto(a.data).slice(0, 10);
+      if (quando && !/^\d{4}-\d{2}-\d{2}$/.test(quando)) throw new ErroAgracta('Data no formato AAAA-MM-DD.', 'pedido');
+      if (quando && quando > app.todayISO()) throw new ErroAgracta('A data do desvio ainda não chegou.', 'pedido');
+      const igual = (x) => texto(x).replace(/\s+/g, ' ').toLowerCase();
+      if (lista(s.desvios).some((d) => igual(d.descricao) === igual(desc) && texto(d.data) === quando)) {
+        throw new ErroAgracta('Este desvio já está registrado com a mesma data.', 'pedido');
+      }
+      const dv = app.ProtocoloVivoCore.desvio({ data: quando, descricao: desc, impacto: texto(a.impacto), acao: texto(a.acao) },
+        { em: new Date(agora()).toISOString(), por: sessao.email, nome: app._currentUserName() });
+      dv.origem = ORIGEM;
       if (!Array.isArray(s.desvios)) s.desvios = [];
       s.desvios.push(dv);
-      app.logStudyAuditInObject(s, 'Desvio de protocolo', (quando ? (app.isoToBR(quando) + ' — ') : '') + desc + ' · Impacto: ' + dv.impacto, { origem: ORIGEM });
+      app.logStudyAuditInObject(s, 'Desvio de protocolo', (quando ? (app.isoToBR(quando) + ' — ') : '') + desc + ' · Impacto: ' + (dv.impacto || 'não avaliado'), { origem: ORIGEM });
       s._ts = app._agoraTS();
-      return { celulas: 1, resumo: { estudo: s.codigo || s.id, desvio: { data: dv.data, descricao: desc, impacto: dv.impacto, acao: dv.acao || undefined } } };
+      return { celulas: 1, resumo: { estudo: s.codigo || s.id, desvio: { data: dv.data, descricao: desc, impacto: dv.impacto || 'não avaliado', acao: dv.acao || undefined } } };
+    });
+  }
+
+  /* ---------- parcela perdida (como avParcelaPerdida no app) ---------- */
+  async function declararParcelaPerdida(sessao, a) {
+    a = a || {};
+    const motivo = texto(a.motivo), desde = texto(a.desde).slice(0, 10);
+    if (motivo.length < 3) throw new ErroAgracta('Diga o motivo da perda (ex.: pisoteada pelo trator).', 'pedido');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) throw new ErroAgracta('Diga desde quando (AAAA-MM-DD), normalmente a data da avaliação em que ela foi perdida.', 'pedido');
+    return executar(sessao, a, a.estudo, (c) => {
+      const s = c.s;
+      const rows = app._avRowsForStudy(s, false), rot = app._parcelaRotulos(s);
+      const row = acharParcela(s, rows, rot, a.parcela);
+      const rotulo = rot[row.key] || row.key;
+      if (app.AvaliacaoCore.perdida(s, row, { data: desde })) throw new ErroAgracta(rotulo + ' já está declarada perdida nessa data.', 'pedido');
+      const comLeitura = lista(s.avaliacoes).filter((av) => {
+        if (!av || !av.data || av.data < desde) return false;
+        const linhas = [av.notas || {}].concat(av.avaliadores ? ['A', 'B'].map((k) => (av.avaliadores[k] || {}).notas || {}) : []);
+        return linhas.some((m) => { const r = m[row.key] || {}; return Object.keys(r).some((k) => r[k] != null && texto(r[k]) !== ''); });
+      }).map((av) => app.isoToBR(av.data));
+      if (comLeitura.length) {
+        throw new ErroAgracta(rotulo + ' tem leituras em ' + comLeitura.join(', ') + ', a partir de ' + app.isoToBR(desde) +
+          '. Apague-as no app antes, ou use uma data depois delas.', 'pedido');
+      }
+      if (!Array.isArray(s.parcelasPerdidas)) s.parcelasPerdidas = [];
+      s.parcelasPerdidas.push({ key: row.key, tratId: row.tratId, rep: row.rep, parcela: row.parcela || row.campo || null, desde, motivo,
+        por: app._currentUserName() || sessao.email, em: new Date(agora()).toISOString(), origem: ORIGEM });
+      app.logStudyAuditInObject(s, 'parcela_perdida', 'Parcela ' + (row.parcela || row.key) + ' (' + row.tratId + ' rep ' + (row.repDisplay || row.rep) +
+        ') perdida desde ' + app.isoToBR(desde) + ': ' + motivo, { origem: ORIGEM });
+      s._ts = app._agoraTS();
+      return { celulas: 1, resumo: { estudo: s.codigo || s.id, parcela: rotulo, tratamento: row.tratId, repeticao: row.rep, desde, motivo } };
+    });
+  }
+
+  /* ---------- aplicação (como "Registrar aplicação" no app) ----------
+     Fica de fora nesta fase: a estação meteorológica (o clima vem do que a pessoa
+     disser e, no resto, do modelo na data e hora da aplicação), o GPS do carimbo
+     e a baixa de estoque dos lotes. A baixa acontece quando a aplicação é aberta e salva no
+     app (ela não repete o que já foi baixado). */
+  /* Clima da DATA e da HORA da aplicação, como o carimbo do app faz no
+     fallback (Open-Meteo, leitura horária mais próxima da hora). Dia recente
+     vem do endpoint de previsão (que guarda os dias passados); mais antigo, do
+     arquivo. Guardado por 1 h: a prévia e a confirmação veem o mesmo número. */
+  const climaCache = new Map();
+  function centro(q) {
+    const g = q && Array.isArray(q.geo) ? q.geo : null;
+    const pts = g && g.length ? g : (q && q.data && Array.isArray(q.data.ponto) ? [q.data.ponto] : []);
+    const ok = pts.filter((p) => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]));
+    if (!ok.length) return null;
+    return [ok.reduce((t, p) => t + Number(p[0]), 0) / ok.length, ok.reduce((t, p) => t + Number(p[1]), 0) / ok.length];
+  }
+  async function climaDaHora(q, dataAp, hora) {
+    const c = centro(q);
+    if (!c) return { erro: 'a quadra não tem posição no mapa' };
+    const chave = c[0].toFixed(3) + ',' + c[1].toFixed(3) + '|' + dataAp + '|' + hora;
+    const ja = climaCache.get(chave);
+    if (ja && agora() < ja.ate) return ja.valor;
+    const dias = Math.round((Date.parse(app.todayISO() + 'T12:00:00Z') - Date.parse(dataAp + 'T12:00:00Z')) / 86400000);
+    const base = dias <= 60 ? 'https://api.open-meteo.com/v1/forecast' : 'https://archive-api.open-meteo.com/v1/archive';
+    const url = base + '?latitude=' + c[0].toFixed(4) + '&longitude=' + c[1].toFixed(4) + '&start_date=' + dataAp + '&end_date=' + dataAp +
+      '&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation&temperature_unit=celsius' +
+      '&precipitation_unit=mm&wind_speed_unit=kmh&timezone=America%2FSao_Paulo';
+    let valor;
+    try {
+      const r = await fetchFn(url);
+      const j = r && r.ok ? await r.json() : null;
+      const hh = j && j.hourly;
+      if (!hh || !lista(hh.time).length) throw new Error('sem dados');
+      const alvo = Date.parse(dataAp + 'T' + (hora || '12:00') + ':00Z');
+      let iB = 0, dB = Infinity;
+      hh.time.forEach((t, i) => { const d = Math.abs(Date.parse(t + ':00Z') - alvo); if (d < dB) { dB = d; iB = i; } });
+      const g = (k) => (lista(hh[k])[iB] == null ? null : Number(hh[k][iB]));
+      valor = { hora: String(hh.time[iB]).slice(11, 16), temp: g('temperature_2m'), umidade: g('relative_humidity_2m'), vento: g('wind_speed_10m'),
+        ventoGraus: g('wind_direction_10m'), chuva: g('precipitation') };
+    } catch (e) { valor = { erro: 'o modelo meteorológico não respondeu' }; }
+    climaCache.set(chave, { valor, ate: agora() + 3600 * 1000 });
+    return valor;
+  }
+
+  function horaSP() { return new Date(agora() - 3 * 3600 * 1000).toISOString().slice(11, 16); }
+  async function registrarAplicacao(sessao, a) {
+    a = a || {};
+    const hoje = app.todayISO();
+    const dataAp = a.data == null ? hoje : texto(a.data).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataAp)) throw new ErroAgracta('Data no formato AAAA-MM-DD.', 'pedido');
+    if (dataAp > hoje) throw new ErroAgracta('A data da aplicação ainda não chegou: aplicação registrada é algo que já aconteceu.', 'pedido');
+    const hora = a.hora == null && dataAp === hoje ? horaSP() : texto(a.hora);
+    if (hora && !/^\d{2}:\d{2}$/.test(hora)) throw new ErroAgracta('Hora no formato HH:MM.', 'pedido');
+    if (dataAp === hoje && hora) {
+      const m = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+      if (m(hora) > m(horaSP()) + 5) throw new ErroAgracta('A hora da aplicação (' + hora + ') ainda não chegou: agora são ' + horaSP() + '.', 'pedido');
+    }
+    const motivo = texto(a.motivo);
+    if (dataAp < hoje && motivo.length < 5) {
+      throw new ErroAgracta('Registro de aplicação de outro dia (' + app.isoToBR(dataAp) + ') pede o motivo do registro tardio (BPL).', 'pedido');
+    }
+    exigirEscrita(sessao);
+    /* Clima: o que a pessoa disser vale (medição manual); o que ela não disser
+       vem do modelo meteorológico, na data e hora da aplicação. Bancada não tem. */
+    const ac0 = await interno.acervo(sessao);
+    const doc0 = interno.acharDoc(ac0, a.estudo);
+    const q0 = ac0.quadras.find((x) => x.id === doc0.quadraId);
+    const lab = !!(q0 && q0.data && q0.data.tipo === 'lab');
+    const disse = ['temperatura', 'umidade', 'vento'].some((k) => a[k] != null && texto(a[k]) !== '');
+    const pedeModelo = !lab && ['temperatura', 'umidade', 'vento'].some((k) => a[k] == null || texto(a[k]) === '');
+    const modelo = pedeModelo ? await climaDaHora(q0, dataAp, hora || '12:00') : null;
+    return executar(sessao, a, a.estudo, (c) => {
+      const s = c.s;
+      const quando = (d, h) => String(d || '') + ' ' + String(h || '99:99');
+      if (lista(s.aplicacoes).some((x) => x && texto(x.data).slice(0, 10) === dataAp && (!hora || !x.hora || x.hora === hora))) {
+        throw new ErroAgracta('Já há aplicação registrada em ' + app.isoToBR(dataAp) + (hora ? ' às ' + hora : '') + '. Confira em ver_estudo.', 'pedido');
+      }
+      const id = 'ap' + crypto.createHash('sha256').update([s.id, dataAp, hora].join('|')).digest('hex').slice(0, 16);
+      const ap = { id, data: dataAp, bbch: texto(a.bbch), obs: texto(a.obs) };
+      if (hora) ap.hora = hora;
+      const cond = {}, fonte = {};
+      [['temp', a.temperatura], ['umidade', a.umidade], ['vento', a.vento]].forEach(([k, v]) => {
+        if (v == null || texto(v) === '') return;
+        const n = Number(String(v).replace(',', '.'));
+        if (!isFinite(n)) throw new ErroAgracta(k + ': "' + v + '" não é número.', 'pedido');
+        cond[k] = n; fonte[k] = 'manual';
+      });
+      [['ventoDir', a.ventoDir], ['ceu', a.ceu], ['aplicador', a.aplicador], ['equipamento', a.equipamento]].forEach(([k, v]) => {
+        if (texto(v)) { cond[k] = texto(v); fonte[k] = 'manual'; }
+      });
+      if (modelo && !modelo.erro) {
+        if (cond.temp == null && modelo.temp != null) { cond.temp = modelo.temp; fonte.temp = 'modelo'; }
+        if (cond.umidade == null && modelo.umidade != null) { cond.umidade = modelo.umidade; fonte.umidade = 'modelo'; }
+        if (cond.vento == null && modelo.vento != null) { cond.vento = modelo.vento; fonte.vento = 'modelo'; }
+        if (cond.ventoDir == null && modelo.ventoGraus != null) { const d = app._aplGrausDir(modelo.ventoGraus); if (d) { cond.ventoDir = d; fonte.ventoDir = 'modelo'; } }
+      }
+      if (Object.keys(cond).length) { cond.fonte = fonte; ap.condicoes = cond; }
+      /* Avaliação com nota antes da 1ª aplicação vira leitura prévia: o app avisa
+         e deixa linha na trilha; aqui vai na prévia e na trilha. */
+      const apQ = quando(dataAp, hora);
+      const antesDeOutra = lista(s.aplicacoes).some((o) => o && o.data && quando(o.data, o.hora) <= apQ);
+      const primAnt = lista(s.aplicacoes).filter((o) => o && o.data).map((o) => quando(o.data, o.hora)).sort()[0] || '';
+      const viraPrevia = antesDeOutra ? [] : lista(s.avaliacoes).filter((av) => {
+        if (!av || !av.data) return false;
+        const tem = Object.keys(av.notas || {}).some((k) => { const r = av.notas[k] || {}; return Object.keys(r).some((x) => r[x] != null && String(r[x]) !== ''); });
+        const avQ = quando(av.data, av.hora || '00:00');
+        return tem && avQ < apQ && (!primAnt || avQ >= primAnt);
+      });
+      if (!Array.isArray(s.aplicacoes)) s.aplicacoes = [];
+      s.aplicacoes.push(ap);
+      let memoria = false;
+      try {
+        const mem = app.aplicacaoMemoriaAuto(s, c.qid, ap);
+        if (mem) {
+          ap.memoriaCalculo = mem; memoria = true;
+          app.logStudyAuditInObject(s, 'aplicacao.memoriaCalculo', 'Memória de cálculo derivada do estudo ao salvar a aplicação ' + app.isoToBR(ap.data),
+            { aplicacao: ap.id, origem: 'derivada', motor: mem.motor, motorVersao: mem.motorVersao });
+        }
+      } catch (e) { memoria = false; }
+      ap._ts = app._agoraTS();
+      let det = 'APL registrada para a data ' + app.isoToBR(ap.data) + (ap.hora ? ' às ' + ap.hora : '') + (ap.bbch ? ' (BBCH ' + ap.bbch + ')' : '');
+      try { const ct = app._aplCondTexto(ap.condicoes); if (ct) det += ' · ' + ct; } catch (e) { /* sem condições */ }
+      app.logStudyAuditInObject(s, 'Registro de Aplicação', 'Pelo agente: ' + det, { motivo: motivo || null, origem: ORIGEM });
+      if (viraPrevia.length) {
+        app.logStudyAuditInObject(s, 'Leitura prévia', viraPrevia.length + (viraPrevia.length === 1 ? ' avaliação com notas ficou' : ' avaliações com notas ficaram') +
+          ' antes da aplicação de ' + app.isoToBR(ap.data) + (ap.hora ? ' às ' + ap.hora : '') + ' e ' + (viraPrevia.length === 1 ? 'passou' : 'passaram') +
+          ' a ser leitura prévia (sem % de controle nem letras): ' + viraPrevia.map((av) => app.isoToBR(av.data) + (av.hora ? ' ' + av.hora : '')).join(', ') + '.',
+          { aplicacao: ap.id, origem: ORIGEM });
+      }
+      s._ts = app._agoraTS();
+      const n = lista(s.aplicacoes).filter((x) => x && x.data).sort((p, q) => quando(p.data, p.hora).localeCompare(quando(q.data, q.hora))).indexOf(ap) + 1;
+      return { celulas: 1, resumo: { estudo: s.codigo || s.id,
+        aplicacao: { n, data: dataAp, hora: ap.hora || '', bbch: ap.bbch, condicoes: ap.condicoes || null, obs: ap.obs || undefined, motivo: motivo || undefined },
+        clima: lab ? 'bancada: sem clima de campo' : (modelo && modelo.erro
+          ? ('modelo meteorológico: ' + modelo.erro + (disse ? '; ficou o que foi dito' : ''))
+          : (modelo ? ('modelo meteorológico (Open-Meteo), leitura das ' + modelo.hora + ' de ' + app.isoToBR(dataAp) + (disse ? '; o que foi dito vale como medição manual' : '')) : 'medição manual (o que foi dito)')),
+        memoriaDeCalculo: memoria ? 'derivada do estudo, como o app faz' : 'não derivada (falta dado no estudo); confira no app',
+        leituraPrevia: viraPrevia.length ? viraPrevia.map((av) => av.data) : undefined,
+        pendenteNoApp: 'Baixa de estoque dos lotes: abra a aplicação no app e salve. A estação meteorológica e o GPS não são lidos pelo agente.' } };
+    });
+  }
+
+  /* ---------- avaliação nova (como "+ Avaliação" no app) ---------- */
+  async function novaAvaliacao(sessao, a) {
+    a = a || {};
+    const dataAv = texto(a.data).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataAv)) throw new ErroAgracta('Diga a data da avaliação (AAAA-MM-DD).', 'pedido');
+    return executar(sessao, a, a.estudo, (c) => {
+      const s = c.s;
+      if (dataAv > app.todayISO()) throw new ErroAgracta('A data ainda não chegou; avaliação futura é a agenda do protocolo.', 'pedido');
+      const mesmaData = lista(s.avaliacoes).filter((x) => texto(x.data).slice(0, 10) === dataAv);
+      if (mesmaData.length && !a.mesmoDia) {
+        throw new ErroAgracta('Já existe avaliação em ' + app.isoToBR(dataAv) + ' (' + mesmaData.map((x) => x.id).join(', ') +
+          '). Lance nela com lancar_notas, ou mande mesmoDia: true para criar outra no mesmo dia.', 'pedido');
+      }
+      /* Id previsível: a prévia e a confirmação precisam falar do mesmo documento. */
+      const id = 'av' + crypto.createHash('sha256').update([s.id, dataAv, texto(a.hora), texto(a.tipo), mesmaData.length].join('|')).digest('hex').slice(0, 16);
+      const av = { id, data: dataAv, hora: texto(a.hora), tipo: texto(a.tipo), bbch: texto(a.bbch), obs: texto(a.obs), notas: {} };
+      if (!av.hora) delete av.hora;
+      const h = app.AvaliacaoCore.esquema(s, av) || {};
+      const pedidas = lista(a.variaveis).map(texto).filter(Boolean);
+      if (pedidas.length) {
+        av.variaveis = pedidas;
+        av.tipos = {}; av.varcfg = {};
+        pedidas.forEach((v) => {
+          if (h.tipos && h.tipos[v]) av.tipos[v] = h.tipos[v];
+          if (h.varcfg && h.varcfg[v]) av.varcfg[v] = clone(h.varcfg[v]);
+        });
+      } else if (lista(h.variaveis).length) {
+        av.variaveis = h.variaveis.slice(); av.tipos = clone(h.tipos || {}); av.varcfg = clone(h.varcfg || {});
+      } else {
+        throw new ErroAgracta('O estudo não tem avaliação anterior para herdar as variáveis: diga quais variáveis.', 'pedido');
+      }
+      const base = app._avBaseDe(av, true, c.qid, s.id);
+      if (!Array.isArray(s.avaliacoes)) s.avaliacoes = [];
+      s.avaliacoes.push(av);
+      av._ts = app._agoraTS();
+      const r = app._avTrilhaResumo(base, av);
+      app.logStudyAuditInObject(s, r.acao, 'Pelo agente: ' + r.details, { avid: av.id, origem: ORIGEM });
+      s._ts = app._agoraTS();
+      return { celulas: 1, resumo: { estudo: s.codigo || s.id, avaliacao: { data: dataAv, hora: av.hora || '', tipo: av.tipo, bbch: av.bbch, variaveis: av.variaveis,
+        herdadas: !pedidas.length } } };
     });
   }
 
@@ -329,6 +559,9 @@ function criarEscrita({ fb, app, interno, agora, teto }) {
     lancarNotas: notasTool('lancar'),
     corrigirNota: notasTool('corrigir'),
     registrarDesvio,
+    declararParcelaPerdida,
+    novaAvaliacao,
+    registrarAplicacao,
     _carregar: carregar
   };
 }

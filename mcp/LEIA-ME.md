@@ -2,7 +2,8 @@
 
 Um servidor pequeno que liga o seu agente de IA (Claude, ChatGPT e outros que aceitam
 conectores MCP) ao banco do Agracta. Ele lê; e, para a conta liberada em `MCP_ESCRITA`,
-também lança e corrige notas e registra desvios, sempre com prévia e confirmação.
+também lança e corrige notas, registra aplicação, avaliação, parcela perdida e desvio,
+sempre com prévia e confirmação.
 Nesta fase só a conta do administrador conecta.
 
 ## O que o agente consegue fazer
@@ -26,7 +27,14 @@ oficial de um estudo continua sendo o relatório assinado.
 | --- | --- | --- |
 | `lancar_notas` | Notas em células vazias: valor, sub-amostras ou n/N | célula já lançada, avaliação assinada, estudo finalizado, parcela perdida, valor fora da faixa |
 | `corrigir_nota` | Troca nota já lançada, com motivo | sem motivo, avaliação assinada, estudo finalizado |
-| `registrar_desvio` | Desvio de protocolo ou observação, no estudo e na trilha | sem texto, estudo finalizado |
+| `registrar_desvio` | Desvio de protocolo ou observação, no estudo e na trilha | sem texto, data futura, repetido, estudo finalizado |
+| `declarar_parcela_perdida` | Parcela perdida a partir de uma data, com motivo | sem motivo, leitura da parcela a partir da data, estudo finalizado |
+| `nova_avaliacao` | Avaliação vazia numa data, com as variáveis da anterior ou as informadas | data futura, já existe avaliação na data (sem `mesmoDia`), estudo finalizado |
+| `registrar_aplicacao` | Aplicação feita: data, hora, BBCH, clima, observação; memória de cálculo como o app | data ou hora futura, outro dia sem motivo, repetida, estudo finalizado |
+
+Na aplicação, o clima que a pessoa disser vale como medição manual; o que faltar vem do
+modelo meteorológico (Open-Meteo) na **data e hora da aplicação**. A estação, o GPS e a
+baixa de estoque dos lotes ficam para quando a aplicação for salva no app.
 
 - **Prévia e confirmação:** a primeira chamada só mostra o que muda (parcela, variável,
   de → para) e devolve um código de conferência. Grava só com `confirmar: true` e esse
