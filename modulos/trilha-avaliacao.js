@@ -203,7 +203,24 @@ function _avTrilhaPendente(baseExt, pend){
     var reab=pend ? ((pend.reab&&pend.reab.avid===av.id)?pend.reab:null)
                   : ((_avReopen && _avReopen.avid===av.id)?_avReopen:null);
     if(reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
-    var extra={ avid:av.id, mudancas:(r.mudancas&&r.mudancas.length?r.mudancas.slice(0,80):null), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:reab?reab.motivo:null };
+    var _mot=reab?reab.motivo:null;
+    /* Correção de nota já lançada pede motivo também quando a avaliação fecha
+       sem Salvar (gravação automática): a entrada das 19:45 da rodada de 21/12
+       saiu sem motivo. Edição interrompida (app caiu) não tem a quem perguntar
+       e registra a falta. */
+    if(!_mot && !b.nova){
+      var _corr=(r.mudancas||[]).filter(function(m){ return m && m.de!=null && String(m.de)!==''; });
+      if(_corr.length){
+        if(pend) _mot='motivo não informado (edição interrompida)';
+        else{
+          var _resp=null, _t=0;
+          do{ try{ _resp=prompt((_t?'Motivo obrigatório (BPL).\n\n':'')+'Correção de '+_corr.length+' '+_nP(_corr.length,'nota já lançada','notas já lançadas')+' nesta avaliação. Motivo:',''); }catch(e){ _resp=null; break; } _t++; }
+          while(!(_resp&&String(_resp).trim()) && _t<3);
+          _mot=(_resp&&String(_resp).trim())?String(_resp).trim():'motivo não informado';
+        }
+      }
+    }
+    var extra={ avid:av.id, mudancas:(r.mudancas&&r.mudancas.length?r.mudancas.slice(0,80):null), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:_mot };
     var texto='Fechada sem tocar em Salvar (gravação automática): ';
     if(pend){
       /* Quem lançou foi quem abriu o editor, não quem abriu o app agora. */
