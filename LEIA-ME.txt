@@ -1,3 +1,11 @@
+AGRACTA — LEITURA DUPLA PARA DE REGRAVAR SEM PARAR (581)     21/12/2026
+
+O QUE MUDOU
+- Leitura dupla: a sincronização parava com "Regravação em sequência interrompida. Não converge: notasOrigem.em". A mescla monta uma linha para cada parcela que aparece nas sub-amostras ou nos carimbos das células, mesmo sem nota, e a média dos dois avaliadores não guarda linha vazia; a comparação "a média mudou?" dava sempre sim e o carimbo da média nascia novo a cada volta. Agora a comparação olha só as notas com número.
+- Achado na rodada de confirmação da 5.8.0, logo ao abrir o app.
+- Teste novo: tests/test_dupla_mescla_linha_vazia.js; caso novo em tests/test_leitura_dupla_converge.js.
+- Versao 5.8.1 (581).
+
 AGRACTA — CONTA LIGADA, NOMES DE ASSINATURA E UMA ABA POR VEZ (580)     20/12/2026
 
 O QUE MUDOU
