@@ -8,8 +8,10 @@
  *   - chaves públicas do login (JWKS), para conferir o token que a página de login
  *     devolve, do mesmo jeito que o ndvi-proxy.py confere;
  *   - securetoken, para trocar o refresh token por um token novo a cada hora;
- *   - Firestore, só GET de documento, listagem e consulta (runQuery). Nenhuma
- *     chamada de escrita existe neste arquivo.
+ *   - Firestore: GET de documento, listagem e consulta (runQuery); e, para as
+ *     ferramentas de escrita (mcp/escrita.cjs), uma transação igual à do app:
+ *     documento + registro em historico + raiz com a revisão seguinte, tudo num
+ *     commit só, com precondição de que o documento não mudou desde a leitura.
  */
 'use strict';
 const crypto = require('crypto');
@@ -62,7 +64,28 @@ function desembrulhar(v) {
 function docJs(doc) {
   const o = desembrulhar(campos(doc.fields || {}));
   Object.defineProperty(o, '_nome', { value: String(doc.name || '').split('/').pop(), enumerable: false });
+  Object.defineProperty(o, '_atualizado', { value: doc.updateTime || '', enumerable: false });
   return o;
+}
+
+/* Valor JavaScript -> valor do Firestore REST. Mesmo tipo que o SDK do app usa:
+   número inteiro vai como integerValue, o resto como doubleValue. */
+function codificar(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === 'string') return { stringValue: v };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (typeof v === 'number') {
+    if (!isFinite(v)) return { nullValue: null };
+    return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  }
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(codificar) } };
+  if (typeof v === 'object') return { mapValue: { fields: camposFs(v) } };
+  return { stringValue: String(v) };
+}
+function camposFs(o) {
+  const f = {};
+  Object.keys(o || {}).forEach((k) => { if (o[k] !== undefined) f[k] = codificar(o[k]); });
+  return f;
 }
 
 function hojeSP(agora) {
@@ -243,7 +266,72 @@ function criarFirebase(op) {
     }
   }
 
-  return { conferirToken, tokenDe, lerDoc, listar, consultar, cadastro, podeUsar, comCache, gastoHoje, teto };
+  /* ---------- gravação (só pelas ferramentas de escrita) ----------
+     Igual ao writeReconciled do app (firebase-sync.js), numa transação REST:
+       1. abre a transação e lê a raiz (rev, writeId) dentro dela;
+       2. `preparar(raiz)` devolve os documentos novos e os registros da trilha;
+       3. um commit só grava cada documento (com precondição: o mesmo updateTime
+          da leitura, ou "não existe" para documento novo), o registro em
+          historico/{rev~coleção~id} e a raiz com rev+1 e writeId novo.
+     As regras do banco (atomicWorkspaceCommit, comTrilha) conferem o mesmo que
+     conferem no app. Se outro aparelho gravou no meio, o commit é recusado e
+     nada muda: quem chamou relê e mostra de novo. */
+  const nomeBase = 'projects/' + projeto + '/databases/(default)/documents/' + WORKSPACE;
+  async function pedirGravacao(sessao, url, corpo) {
+    const idToken = await tokenDe(sessao);
+    const r = await fetchFn(url, {
+      method: corpo ? 'POST' : 'GET',
+      headers: Object.assign({ authorization: 'Bearer ' + idToken }, corpo ? { 'content-type': 'application/json' } : {}),
+      body: corpo ? JSON.stringify(corpo) : undefined
+    });
+    if (r.ok) return r.json();
+    let txt = '';
+    try { txt = JSON.stringify(await r.json()); } catch (e) { /* sem corpo */ }
+    if (r.status === 409 || /ABORTED|FAILED_PRECONDITION|ALREADY_EXISTS/.test(txt)) {
+      throw new ErroAgracta('O registro mudou no banco enquanto o agente preparava a gravação (app aberto em outro aparelho?). Nada foi gravado; leia de novo.', 'conflito');
+    }
+    if (r.status === 403 || r.status === 401) {
+      throw new ErroAgracta('O banco do Agracta recusou a gravação para esta conta (regras do banco: membro ativo, janela de horário, trilha).', 'recusado');
+    }
+    if (r.status === 429) throw new ErroAgracta('O banco está limitando gravações agora (cota). Tente mais tarde.', 'cota');
+    throw new ErroAgracta('O banco respondeu com erro ' + r.status + ' na gravação.', 'banco');
+  }
+  async function gravar(sessao, preparar) {
+    const t = await pedirGravacao(sessao, baseFirestore + ':beginTransaction', { options: { readWrite: {} } });
+    const tx = t.transaction;
+    let raiz = {};
+    try {
+      const j = await pedirGravacao(sessao, baseFirestore + '/' + WORKSPACE + '?transaction=' + encodeURIComponent(tx));
+      raiz = desembrulhar(campos(j.fields || {}));
+    } catch (e) {
+      if (!(e && e.codigo === 'banco')) throw e;
+    }
+    gastar(sessao.email, 1);
+    const rev = (Number(raiz.rev) || 0) + 1;
+    const writeId = agora().toString(36) + '-' + crypto.randomBytes(6).toString('hex');
+    const plano = await preparar({ rev, revAnterior: Number(raiz.rev) || 0 });
+    const writes = [];
+    plano.docs.forEach((d) => {
+      const w = { update: { name: nomeBase + '/' + d.colecao + '/' + d.id, fields: camposFs(d.dados) } };
+      w.currentDocument = d.atualizado ? { updateTime: d.atualizado } : { exists: false };
+      writes.push(w);
+      const h = { rev, colecao: d.colecao, docId: d.id, acao: d.atualizado ? 'alterar' : 'criar', anterior: d.anterior == null ? null : d.anterior,
+        por: sessao.email, porNome: String(plano.porNome || '').slice(0, 120) };
+      if (d.grande) { h.grande = true; h.anterior = null; }
+      writes.push({ update: { name: nomeBase + '/historico/' + rev + '~' + d.colecao + '~' + d.id, fields: camposFs(h) },
+        currentDocument: { exists: false }, updateTransforms: [{ fieldPath: 'em', setToServerValue: 'REQUEST_TIME' }] });
+    });
+    const meta = { rev, writeId, syncProtocol: 3, updatedBy: sessao.email, updatedByName: String(plano.porNome || ''),
+      appVersion: String(plano.appVersion || ''), schema: 2 };
+    writes.push({ update: { name: nomeBase, fields: camposFs(meta) }, updateMask: { fieldPaths: Object.keys(meta) },
+      updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }] });
+    await pedirGravacao(sessao, baseFirestore + ':commit', { writes, transaction: tx });
+    /* O que estava em cópia curta para esta conta já não vale. */
+    Array.from(cache.keys()).forEach((k) => { if (k.indexOf('|' + sessao.email) >= 0) cache.delete(k); });
+    return { rev, writeId, documentos: plano.docs.length };
+  }
+
+  return { conferirToken, tokenDe, lerDoc, listar, consultar, cadastro, podeUsar, comCache, gastoHoje, teto, gravar };
 }
 
-module.exports = { criarFirebase, decodificar, desembrulhar, docJs, ErroAgracta, hojeSP };
+module.exports = { criarFirebase, decodificar, desembrulhar, docJs, ErroAgracta, hojeSP, codificar };
