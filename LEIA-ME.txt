@@ -1,4 +1,4 @@
-AGRACTA — "SALVO NESTE APARELHO" SÓ QUANDO FOI GRAVADO (583)     21/12/2026
+AGRACTA — "SALVO NESTE APARELHO" SÓ QUANDO FOI GRAVADO (585)     21/12/2026
 
 O QUE MUDOU
 - Selo de sincronização: sem rede, o selo dizia "Sem conexão · salvo neste aparelho" sem conferir se a edição tinha sido gravada. Com o armazenamento rápido sem espaço e o cofre offline indisponível, a edição ficava só na memória do app. Achado do Dots na 5.7.2.
@@ -7,6 +7,28 @@ O QUE MUDOU
 - Se as duas gravações falham, aparece "esta edição não foi salva neste aparelho (sem espaço para gravar) · não feche o app". O aviso de rede não cobre esse selo; ele sai quando a edição sobe para a nuvem.
 - Quando só o cofre falha e a edição ainda não subiu, o aviso não diz mais "nuvem em dia". Quando o cofre volta a gravar sem rede, o selo de rede volta (antes ele sumia).
 - Teste novo: tests/test_salvo_de_verdade.js (os três casos do Dots).
+- Versao 5.8.5 (585).
+
+AGRACTA — ASSINATURA SÓ COM AVALIAÇÃO COMPLETA E ACHADOS DO ESTUDO COMPLETO (584)     21/12/2026
+
+O QUE MUDOU
+- Sub-amostra que não muda a média da parcela (ex.: amostra 2 = 15 com a média em 15) agora fica gravada. Antes a célula não recebia carimbo, a sincronização ficava com a versão da nuvem e a amostra sumia segundos depois.
+- Página de Estudos: um estudo com dado inesperado aparece marcado "Conferir" e não apaga mais a lista inteira; o erro vai para Versão e diagnóstico.
+- Assinatura de avaliação: bloqueada enquanto houver campo pendente; o aviso lista os campos. Parcela perdida e variável não avaliada saem da conta. Ao salvar avaliação incompleta, o app não pede assinatura.
+- Correção de nota já lançada: o motivo é pedido de novo, até 3 vezes. Sem resposta, a trilha registra "motivo não informado".
+- Análise: "vs test." com traço quando a testemunha tem média 0 (antes saía % absurdo na fitotoxicidade).
+- Análise: razão n/N (ex.: folíolos com pústula) não vai mais para Poisson. Com n/N em todas as parcelas, binomial; sem o par em alguma, %. Motor e resultados guardados renovados.
+- Escala diagramática: desfolha não mostra figura de folíolo (é % do dossel da parcela).
+- Achados no estudo completo (DEMO-COMPLETO-01).
+- Testes novos: tests/test_assinatura_incompleta.js, tests/test_lote_estudo_completo_583.js, tests/test_estudos_campo_erro.js.
+- Versao 5.8.4 (584).
+
+AGRACTA — FICHA DO ESTUDO NÃO SE REFAZ A CADA ANÁLISE PRONTA (583)     21/12/2026
+
+O QUE MUDOU
+- Ficha do estudo: cada análise que o motor terminava refazia a ficha inteira, inclusive por baixo da grade de avaliação aberta; com muitas análises na fila o preenchimento ficava lento. Agora a linha de progresso do motor se atualiza a cada resultado, a ficha é refeita no máximo a cada 6 s durante o cálculo e uma vez ao terminar, e espera a grade de avaliação fechar.
+- Achado no estudo completo (DEMO-COMPLETO-01).
+- Casos novos em tests/test_voltar_quadra.js.
 - Versao 5.8.3 (583).
 
 AGRACTA — SUB-AMOSTRAS NA NUVEM SEMPRE DO MESMO JEITO E ACHADOS DA RODADA (582)     21/12/2026

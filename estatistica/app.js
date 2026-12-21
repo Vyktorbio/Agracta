@@ -4371,6 +4371,10 @@ function _agEscala(t){ return String(t||'').toLowerCase()==='pct' ? 100 : null; 
 function _agTipoResp(t){
   t=String(t||'').toLowerCase();
   if(t==='pct'||t==='proporcao')return 'proporcao';
+  /* Razão n/N do Agracta: o valor é n/N×100. Sem o par completo em todas as
+     parcelas não há binomial, mas também não é contagem: sem esta linha o motor
+     via inteiros 0–100 e ia para Poisson (Folíolos com pústula, 18/12). */
+  if(t==='razao')return 'proporcao';
   /* 'numero' é o tipo de MEDIDA do Agracta (altura, peso, diâmetro). Tem de vir antes das
      expressões abaixo: a de contagem casa "n[úu]mero" e mandaria altura para Poisson. */
   if(t==='numero')return 'continua';

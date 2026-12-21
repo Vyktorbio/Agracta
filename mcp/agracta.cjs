@@ -149,16 +149,47 @@ function criarAgracta({ fb, app }) {
     if (t.papelControle === 'sem_alvo') return 'Testemunha não infestada';
     return 'Testemunha';
   }
+  /* Situação de uma avaliação como o app conta. Assinada com campo pendente é
+     possível no app hoje (a assinatura é pedida ao salvar, sem checar se está
+     completa); o alerta deixa isso visível para quem consulta. */
+  function situacaoDe(av, p) {
+    const assinada = !!(av.carimbo && av.carimbo.rubrica);
+    const o = { situacao: p ? (p.complete ? 'concluída' : p.started ? 'parcial' : 'pendente') : '',
+      camposPendentes: p ? p.pending : null, assinada };
+    if (assinada && p && !p.complete) {
+      o.alerta = 'Assinada com ' + p.pending + ' campo' + (p.pending === 1 ? '' : 's') + ' pendente' + (p.pending === 1 ? '' : 's') + '.';
+    }
+    return o;
+  }
+  /* Nota como número quando é número ("15.33" e 15.33 saem iguais); texto que
+     não é número fica como está, e vazio vira null. */
+  function notaDe(n) {
+    if (n == null || n === '') return null;
+    if (typeof n === 'number') return isFinite(n) ? n : null;
+    const t = String(n).trim();
+    if (t === '') return null;
+    const x = Number(t.replace(',', '.'));
+    return /^-?\d+([.,]\d+)?$/.test(t) && isFinite(x) ? x : t;
+  }
   function eventosPendentes(s, hoje, ate) {
     let evs = [];
     try { evs = app.studyEventsV2(s) || []; } catch (e) { evs = []; }
     return evs.filter((ev) => !ev.realizada && ev.date).map((ev) => {
       const iso = app.fDIso(ev.date);
-      return {
+      const o = {
         data: iso, tipo: ev.type === 'apl' ? 'aplicação' : 'avaliação',
         descricao: ev.type === 'apl' ? ('Aplicação ' + ev.idx + '/' + ev.total) : ('Avaliação' + (ev.idx ? ' ' + ev.idx : '') + (ev.tipo ? ' — ' + ev.tipo : '')),
         atrasada: iso < hoje
       };
+      /* Avaliação lançada mas não concluída é registro que existe: a agenda do
+         app a mantém na lista (realizada = concluída), e aqui ela diz por quê. */
+      if (ev.type !== 'apl') {
+        const p = ev.progresso || null;
+        o.situacao = p && p.started ? 'parcial' : 'sem registro';
+        if (p && p.started) o.camposPendentes = p.pending;
+        if (ev.id) o.avaliacao = ev.id;
+      }
+      return o;
     }).filter((x) => !ate || x.data <= ate).sort((p, q) => p.data.localeCompare(q.data));
   }
 
@@ -184,9 +215,8 @@ function criarAgracta({ fb, app }) {
       }),
       avaliacoes: lista(s.avaliacoes).map((av) => {
         let p = null; try { p = app.AvaliacaoCore.avaliacao(s, av); } catch (e) { p = null; }
-        return { id: av.id, data: texto(av.data).slice(0, 10), hora: texto(av.hora), tipo: texto(av.tipo), bbch: texto(av.bbch),
-          variaveis: lista(av.variaveis), situacao: p ? (p.complete ? 'concluída' : p.started ? 'parcial' : 'pendente') : '',
-          camposPendentes: p ? p.pending : null, assinada: !!(av.carimbo && av.carimbo.rubrica) };
+        return Object.assign({ id: av.id, data: texto(av.data).slice(0, 10), hora: texto(av.hora), tipo: texto(av.tipo), bbch: texto(av.bbch),
+          variaveis: lista(av.variaveis) }, situacaoDe(av, p));
       }),
       parcelasPerdidas: lista(s.parcelasPerdidas).filter((p) => p && !p.desfeitaEm).map((p) => ({ parcela: p.key, desde: p.desde || '', motivo: texto(p.motivo) })),
       proximosEventos: eventosPendentes(s, hoje, null).slice(0, 20),
@@ -220,18 +250,25 @@ function criarAgracta({ fb, app }) {
     const parcelas = linhas.map((row) => {
       const perd = app.AvaliacaoCore.perdida(s, row, av);
       const notas = {};
-      vars.forEach((v) => { const n = app._avNota(av, row, v, s); notas[v] = n === '' ? null : n; });
+      vars.forEach((v) => { notas[v] = notaDe(app._avNota(av, row, v, s)); });
       return { parcela: rot[row.key] || row.key, chave: row.key, tratamento: row.tratId, repeticao: row.rep,
         perdida: perd ? { motivo: texto(perd.motivo), desde: perd.desde || '' } : null, notas };
     });
     let p = null; try { p = app.AvaliacaoCore.avaliacao(s, av); } catch (e) { p = null; }
-    return {
+    /* Quais campos faltam e por quê, pela mesma regra que conta (vazio, falta o N,
+       sub-amostra, leitura do 2º avaliador na leitura dupla). */
+    let pend = [];
+    try { pend = lista(app.AvaliacaoCore.pendentes(s, av)); } catch (e) { pend = []; }
+    const varsSet = vars.length < lista(av.variaveis).length ? vars.map(normal) : null;
+    pend = pend.filter((x) => !varsSet || varsSet.indexOf(normal(x.variavel)) >= 0);
+    return Object.assign({
       estudo: texto(s.codigo) || s.id, avaliacao: av.id, data: texto(av.data).slice(0, 10), hora: texto(av.hora),
-      tipo: texto(av.tipo), bbch: texto(av.bbch), variaveis: vars,
-      situacao: p ? (p.complete ? 'concluída' : p.started ? 'parcial' : 'pendente') : '',
-      camposPendentes: p ? p.pending : null, assinada: !!(av.carimbo && av.carimbo.rubrica),
-      leituraDupla: !!av.duplaLeitura, parcelas, aviso: AVISO
-    };
+      tipo: texto(av.tipo), bbch: texto(av.bbch), variaveis: vars
+    }, situacaoDe(av, p), {
+      leituraDupla: !!av.duplaLeitura,
+      pendentes: pend.slice(0, 100).map((x) => ({ parcela: rot[x.key] || x.key, variavel: x.variavel, motivo: texto(x.motivo) })),
+      parcelas, aviso: AVISO
+    });
   }
 
   async function resumoResultados(sessao, a) {
@@ -301,7 +338,7 @@ function criarAgracta({ fb, app }) {
     });
     itens.sort((p, q) => p.data.localeCompare(q.data) || p.estudo.localeCompare(q.estudo));
     return { hoje, ate, estudosEmAndamento: ativos.length, eventos: itens,
-      aviso: 'Eventos previstos pelo protocolo que ainda não têm registro, incluindo os atrasados.' };
+      aviso: 'Eventos previstos que ainda não foram concluídos, incluindo os atrasados: aplicação sem registro e avaliação sem registro ou parcial (situacao e camposPendentes dizem qual).' };
   }
 
   async function estoque(sessao, a) {
@@ -311,7 +348,7 @@ function criarAgracta({ fb, app }) {
       const it = d.value || {};
       return {
         nome: texto(it.nome), codigoCego: texto(it.codigoCego), tipo: texto(it.tipo || it.categoria),
-        unidade: texto(it.unidade),
+        unidade: texto(it.unidade) || texto((lista(it.lotes).find((l) => l && texto(l.unidade)) || {}).unidade),
         lotes: lista(it.lotes).map((l) => {
           let saldo = null; try { saldo = app.itemLoteSaldo(l); } catch (e) { saldo = null; }
           return { codigo: texto(l.codigo), saldo: arred(saldo, 3), unidade: texto(l.unidade || it.unidade), validade: texto(l.validade), situacao: texto(l.situacao) };
