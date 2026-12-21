@@ -173,3 +173,8 @@ html .ep-eyebrow{letter-spacing:0;font-weight:500}
 /* Chave ligada: trilho branco, botão na cor da seleção (era branco sobre branco).
    Folhas de local: "Cancelar" legível nos dois temas (era #bbb sobre #222). */
 html .loc-cancel{background:var(--gp-s2,#232325)!important;color:var(--gp-text,#ededed)!important;border:1px solid var(--gp-line-2,#c8c8cc)!important}
+
+/* Card do modo automático sobre fundo do tema: o título e as legendas seguem o
+   tema (styles.css fixava texto claro, que sumia no fundo claro; rodada de 21/12). */
+html .av-auto-box .av-auto-main{color:var(--text)!important}
+html .av-auto-box :is(.av-auto-top,.av-auto-sub,.av-auto-progtxt){color:var(--text-2)!important}

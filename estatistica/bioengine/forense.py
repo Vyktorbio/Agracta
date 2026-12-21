@@ -1216,7 +1216,7 @@ def confer_estrutura(estratos):
     return _achado(
         "Estrutura dos dados", "watch" if grave else "clear",
         f"{faltam} {_pl(faltam, 'parcela faltando', 'parcelas faltando')} de {esperado} ({frac*100:.0f}%)",
-        (f"Faltam {faltam} de {esperado} valores esperados ({frac*100:.0f}%)"
+        (f"{'Falta' if faltam == 1 else 'Faltam'} {faltam} de {esperado} valores esperados ({frac*100:.0f}%)"
          + (" — mais do que perdas usuais de campo; confirme se a importação "
             "não cortou valores." if grave else
             ". Perda pequena, compatível com parcelas perdidas em campo; os "
@@ -1310,7 +1310,7 @@ def _pontuar(achados, testes, modo):
     elif not suficiente:
         nivel, classe = "EVIDÊNCIA INSUFICIENTE", "watch"
         resumo = (
-            f"Apenas {executados} de {previstos} testes produziram resultado "
+            f"Apenas {executados} de {previstos} testes {_pl(executados, 'produziu', 'produziram')} resultado "
             "interpretável — não há cobertura para afirmar ausência de sinais. "
             + (f"Não rodaram: {', '.join(nao_rodaram[:4])}"
                + ("…" if len(nao_rodaram) > 4 else "") + ". " if nao_rodaram else "")

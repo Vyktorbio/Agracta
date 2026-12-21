@@ -276,7 +276,7 @@ function openStudyDetail(qid,sid,origem){
       /* Fechar a janela da assinatura deixava a avaliação "Concluída" sem que a
          lista dissesse que falta assinar. Agora diz, e assina dali mesmo. */
       var _semAss=!(a.carimbo&&a.carimbo.rubrica) && !estudoFinalizado(study);
-      var _prog=AvaliacaoCore.avaliacao(study,a);h+='<small>'+(_prog.complete?('Concluída'+(_semAss?' · <span class="av-sem-ass" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();assinarAvaliacao(\''+_jsArg(curV)+'\',\''+_jsArg(study.id)+'\',\''+_jsArg(a.id)+'\')" title="Esta avaliação não foi assinada">sem assinatura — assinar</span>':'')):(_prog.started?'Parcial · '+_prog.pending+' campos pendentes':'Pendente'))+'</small></summary>';
+      var _prog=AvaliacaoCore.avaliacao(study,a);h+='<small>'+(_prog.complete?('Concluída'+(_semAss?' · <span class="av-sem-ass" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();assinarAvaliacao(\''+_jsArg(curV)+'\',\''+_jsArg(study.id)+'\',\''+_jsArg(a.id)+'\')" title="Esta avaliação não foi assinada">sem assinatura — assinar</span>':'')):(_prog.started?'Parcial · '+_prog.pending+(_prog.pending===1?' campo pendente':' campos pendentes'):'Pendente'))+'</small></summary>';
       /* Quais são os pendentes e por quê. Só na parcial: na avaliação vazia a
          lista seria a grade inteira. Até 40 linhas; o resto vira contagem. */
       if(_prog.started&&!_prog.complete&&typeof AvaliacaoCore.pendentes==='function'){
