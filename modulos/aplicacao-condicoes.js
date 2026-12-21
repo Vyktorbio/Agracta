@@ -347,7 +347,7 @@ function openStudyEditAplicacao(aid){
   h+='<div class="se-field"><label>Data</label><input type="date" id="aeData" value="'+esc(ap.data)+'" onchange="_bbchSugAtualiza(\'aeBBCH\',\'aeData\',\'aeBBCHSug\');_aplDataMudou()"></div>';
   /* Uma hora só: a de INÍCIO. O ▶ Iniciar usa a que estiver aqui e, vazio o
      campo, preenche-o com a que marcar. */
-  h+='<div class="se-field"><label>Hora de início</label><input type="time" id="aeHora" value="'+esc(ap.hora||(ap.inicio&&ap.inicio.hora)||'')+'"></div>';
+  h+='<div class="se-field"><label>Hora de início</label><input type="time" id="aeHora" value="'+esc(ap.hora||(ap.inicio&&ap.inicio.hora)||'')+'" onchange="_aplDataMudou()"></div>';
   h+='</div>';
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">'+(isQuadraLab(curV)?'Hora em que o tratamento começou.':'Hora em que a pulverização começou. O clima da estação é o desse horário.')+'</div>';
   if(bbchList){
@@ -431,6 +431,27 @@ function _aplDataMudou(){
   var lab=false; try{ lab=isQuadraLab(curV); }catch(e){}
   if(!lab && d===hoje && window._aplClimaAgora && !(ap&&ap.inicio&&ap.inicio.clima&&!ap.inicio.clima.clima_falhou)){
     try{ _aplCondPreencherClima(window._aplClimaAgora); }catch(e){}
+  }
+  /* Aplicação de outro dia: o clima é o DAQUELE dia e hora (estação, ou o
+     modelo como reserva), não o de agora (Victor, 21/12: "tem que buscar o
+     clima do dia, da hora da aplicação"). O que veio da estação ou do modelo
+     antes é trocado; o que a pessoa digitou fica. */
+  if(!lab && d && hoje && d<hoje && typeof _carimboClima==='function'){
+    var hr=((document.getElementById('aeHora')||{}).value||'').slice(0,5)||null, tok=d+'|'+(hr||'');
+    window._aplClimaPedido=tok;
+    ['temp','umidade','vento','ventoDir'].forEach(function(k){
+      var el=document.getElementById('aeCond_'+k); if(!el) return;
+      var f=el.getAttribute('data-fonte'); if(f&&f!=='manual'){ el.value=''; el.removeAttribute('data-fonte'); var t=document.getElementById('aeCondF_'+k); if(t) t.textContent=''; }
+    });
+    if(nota) nota.textContent=' A aplicação é de '+isoToBR(d)+(hr?(' às '+hr):'')+': buscando o clima dela…';
+    try{ _carimboClima(curV, d, hr, function(cl){
+      if(window._aplClimaPedido!==tok) return;   /* a data ou a hora mudou de novo */
+      var n2=document.getElementById('aeWeatherNota');
+      if(!cl){ if(n2) n2.textContent=' A aplicação é de '+isoToBR(d)+': sem clima desse dia; preencha as condições.'; return; }
+      try{ _aplCondPreencherClima(cl); }catch(e){}
+      var _hc=cl.hora?String(cl.hora).slice(-5):'';
+      if(n2) n2.textContent=' Condições preenchidas com o clima de '+isoToBR(d)+(_hc&&cl.instante!==false&&hr?(' às '+_hc):' (média do dia)')+'.';
+    }); }catch(e){}
   }
   /* A data decide se o clima de agora vale e qual é o intervalo: reconfere. */
   try{ _janelaAoMudar(); }catch(e){}

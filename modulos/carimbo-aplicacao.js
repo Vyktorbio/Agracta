@@ -268,6 +268,19 @@ function saveAplicacao(){
     if(_viraPrevia.length && !confirm(_viraPrevia.length+' '+_nP(_viraPrevia.length,'avaliação com notas fica','avaliações com notas ficam')+' antes desta aplicação e '+_nP(_viraPrevia.length,'passa','passam')+' a ser leitura prévia, sem % de controle nem letras:\n• '+
         _viraPrevia.map(function(av){ return (isoToBR(av.data)||av.data)+(av.hora?(' '+av.hora):''); }).join('\n• ')+'\n\nConfira a data e a hora. Gravar mesmo assim?')) return;
   }catch(e){ _viraPrevia=[]; }
+  /* Aplicação nova de outro dia é registro tardio: a BPL pede o porquê
+     (rodada de 21/12). Fica na linha da trilha, como o motivo da correção. */
+  var _motTardio='';
+  try{
+    if(isNew && _novaData && _novaData<todayISO()){
+      for(var _t=0;_t<3&&!_motTardio;_t++){
+        var _r=prompt('A aplicação é de '+(isoToBR(_novaData)||_novaData)+', não de hoje. Motivo do registro tardio (BPL):','');
+        if(_r===null) return;
+        _motTardio=String(_r).trim();
+      }
+      if(!_motTardio){ alert('Sem motivo, a aplicação de outro dia não é registrada.'); return; }
+    }
+  }catch(e){}
   ap.data=_novaData;
   /* Corrigir a data corrige também o carimbo do ▶/⏹: início e fim são da mesma
      aplicação; deixá-los no dia antigo fazia o registro discordar de si mesmo. */
@@ -326,7 +339,7 @@ function saveAplicacao(){
   ap._ts=_agoraTS(); /* carimbo: no merge, a edição mais nova vence */
   if(_cor) logStudyAuditInObject(study, action, details, {motivo:_motivo, mudancas:_mud, total_mudancas:(_mud||[]).length});
   else if(_mud) logStudyAuditInObject(study, action, details, {mudancas:_mud, total_mudancas:_mud.length});
-  else logStudyAuditInObject(study, action, details);
+  else logStudyAuditInObject(study, action, details, _motTardio?{motivo:'Registro tardio: '+_motTardio}:undefined);
   if(_viraPrevia.length) logStudyAuditInObject(study, 'Leitura prévia',
     _viraPrevia.length+' '+_nP(_viraPrevia.length,'avaliação com notas ficou','avaliações com notas ficaram')+' antes da aplicação de '+(isoToBR(ap.data)||ap.data)+(ap.hora?(' às '+ap.hora):'')+
     ' e '+_nP(_viraPrevia.length,'passou','passaram')+' a ser leitura prévia (sem % de controle nem letras): '+
