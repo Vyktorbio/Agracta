@@ -1,6 +1,7 @@
 AGRACTA — ASSINATURA SÓ COM AVALIAÇÃO COMPLETA E ACHADOS DO ESTUDO COMPLETO (584)     21/12/2026
 
 O QUE MUDOU
+- Sub-amostra que não muda a média da parcela (ex.: amostra 2 = 15 com a média em 15) agora fica gravada. Antes a célula não recebia carimbo, a sincronização ficava com a versão da nuvem e a amostra sumia segundos depois.
 - Assinatura de avaliação: bloqueada enquanto houver campo pendente; o aviso lista os campos. Parcela perdida e variável não avaliada saem da conta. Ao salvar avaliação incompleta, o app não pede assinatura.
 - Correção de nota já lançada: o motivo é pedido de novo, até 3 vezes. Sem resposta, a trilha registra "motivo não informado".
 - Análise: "vs test." com traço quando a testemunha tem média 0 (antes saía % absurdo na fitotoxicidade).

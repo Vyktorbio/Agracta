@@ -157,7 +157,7 @@ ck(/<th>vs test\.<\/th>/.test(cE),'a tabela de médias ganha a coluna vs test.')
 ck(/−22,8%/.test(cE)&&/\(−32,1% a −12,6%\)/.test(cE),'com o % e o intervalo');
 ck(/\+4,5%/.test(cE),'o limite positivo vem com sinal');
 ck(/ref\./.test(cE),'a testemunha aparece como referência');
-ck(/exclui 0% = diferença detectada/.test(cE),'e a leitura do intervalo vem escrita');
+ck(/IC sem 0% = diferença detectada/.test(cE),'e a leitura do intervalo vem escrita');
 ck(/ω²p/.test(cE)&&/0,74/.test(cE)&&/Olejnik/.test(cE),'a ANOVA do cartão mostra o ω² parcial');
 var relDun=JSON.parse(JSON.stringify(relCtl));
 relDun.comparacao_medias.controle.contra_controle=true; relDun.comparacao_medias.controle.controle='Test.';
