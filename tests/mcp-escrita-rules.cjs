@@ -216,6 +216,32 @@ function encodeAgracta(v) {
     const ap2g = await esc.registrarAplicacao(ativo, Object.assign({ confirmar: true, conferencia: ap2v.conferencia }, ap2));
     ok(ap2g.gravado, 'prévia e confirmação usam o mesmo clima (a conferência bate)');
 
+    /* 9b. criar_estudo: estudo novo em rascunho, com sorteio e avaliações programadas */
+    const novoPed = { quadra: 'Quadra 1', codigo: 'EMU-NOVO', tipoEstudo: 'Eficácia', cultura: 'Soja', alvo: 'Ferrugem',
+      dataInicio: '2027-01-10', numAplicacoes: 2, intervaloAplicacoes: 14, repeticoes: 4, doseUnidade: 'mL/ha',
+      tratamentos: [{ produto: 'Testemunha', papel: 'testemunha' }, { produto: 'Fungicida X', dose: '500' }, { produto: 'Fungicida X', dose: '750' }],
+      avaliacoes: { inicio: '2027-01-10', intervaloDias: 7, numero: 3 },
+      variaveis: [{ nome: 'Severidade (%)' }] };
+    const cv = await esc.criarEstudo(ativo, novoPed);
+    ok(cv.previa && cv.tratamentos.length === 3 && cv.avaliacoesProgramadas.length === 3, 'criar_estudo: prévia com tratamentos e avaliações programadas');
+    const revAntes = (await lerRaiz()).rev;
+    const cg = await esc.criarEstudo(ativo, Object.assign({ confirmar: true, conferencia: cv.conferencia }, novoPed));
+    ok(cg.gravado && (await lerRaiz()).rev === revAntes + 1, 'criar_estudo grava numa transação (rev +1), com as regras reais');
+    const acN = await ag.interno.acervo(ativo);
+    const docN = acN.estudos.find((d) => d.data && d.data.codigo === 'EMU-NOVO');
+    ok(docN && docN.quadraId === 'q1', 'o estudo novo está na quadra pedida');
+    const veN = await ag.verEstudo(ativo, { estudo: 'EMU-NOVO' }).catch((e) => e);
+    ok(veN && !veN.message && veN.tratamentos.length === 3, 'ver_estudo lê o estudo criado pelo agente');
+    const histN = await semRegras(async (db) => {
+      const d = await getDoc(doc(db, W + 'historico/' + (revAntes + 1) + '~estudos~' + docN._nome));
+      return d.exists() ? d.data() : null;
+    });
+    ok(histN && histN.acao === 'criar' && histN.por === 'ativo@example.com', 'histórico registra a criação do estudo, por quem');
+    ok(docN && docN.data.audit.some((e) => e.action === 'Criação do Estudo' && e.origem === 'agente MCP'), 'trilha: criação pelo agente');
+    ok(docN && !(docN.data.protocoloVivo && docN.data.protocoloVivo.aprovado) && !docN.data.finalizacao, 'protocolo não aprovado, estudo não finalizado');
+    const dupN = await esc.criarEstudo(ativo, novoPed).catch((e) => e);
+    ok(dupN && /já foi criado/.test(dupN.message), 'o mesmo estudo não é criado duas vezes');
+
     /* 10. as regras mandam */
     let recusa = null;
     try {

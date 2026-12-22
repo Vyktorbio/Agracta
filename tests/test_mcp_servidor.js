@@ -92,6 +92,7 @@ const estado = {
 };
 const flat = app.AgractaFirebase.splitState(estado);
 
+function estavelJ(v) { return JSON.stringify(v); }
 function encodeAgracta(v) { // firestoreEncode do app
   if (Array.isArray(v)) { const items = {}; v.forEach((x, i) => { items[String(i)] = encodeAgracta(x); }); return { _agractaArray: true, _agractaLength: v.length, _agractaItems: items }; }
   if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach((k) => { o[k] = encodeAgracta(v[k]); }); return o; }
@@ -425,6 +426,36 @@ async function ferramenta(srv, acesso, nome, args) {
   const errada = await ferramenta(srvEsc, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', leitor: 'B', confirmar: true, conferencia: 'inventada',
     notas: [{ parcela: 'T1R1', variavel: VAR, valor: 40 }] });
   check(!errada.erro && errada.dados.gravado === false && errada.dados.previa === true, 'confirmar com conferência que não confere devolve prévia, sem gravar');
+
+  console.log('\n[9] criar_estudo: prévia de um estudo em rascunho');
+  check(ferramentasEsc.indexOf('criar_estudo') >= 0, 'criar_estudo aparece com escrita liberada');
+  const pedidoNovo = { quadra: 'V1 Drone', codigo: 'NOVO-MCP-01', tipoEstudo: 'Eficácia', cultura: 'Soja', alvo: 'Ferrugem',
+    dataInicio: '2027-01-10', numAplicacoes: 2, intervaloAplicacoes: 14, repeticoes: 4, doseUnidade: 'mL/ha',
+    tratamentos: [{ produto: 'Testemunha', papel: 'testemunha' }, { produto: 'Fungicida X', dose: '500' }, { produto: 'Fungicida X', dose: '750' }, { produto: 'Padrão Y', dose: '400', papel: 'positivo' }],
+    avaliacoes: { inicio: '2027-01-10', intervaloDias: 7, numero: 4 },
+    variaveis: [{ nome: 'Severidade (%)' }, { nome: 'Fitotoxicidade (nota 0-5)', legenda: '0 sem sintoma\n5 morte' }] };
+  const antesNovo = chamadas.length;
+  const cri = await ferramenta(srvEsc, A, 'criar_estudo', pedidoNovo);
+  check(!cri.erro && cri.dados.previa === true && cri.dados.gravado === false && cri.dados.conferencia, 'prévia sem gravar, com conferência');
+  check(!cri.erro && cri.dados.tratamentos.length === 4 && cri.dados.tratamentos[3].papel === 'positivo' && cri.dados.tratamentos[0].papel === 'sem_intervencao',
+    'tratamentos com papel (testemunha e padrão)');
+  check(!cri.erro && cri.dados.avaliacoesProgramadas.length === 4 && cri.dados.croqui.length === 4 && cri.dados.sorteado,
+    'avaliações programadas e croqui sorteado (4 blocos)');
+  check(!cri.erro && /controle vs T1/.test(cri.dados.variaveis[0]) && !/controle/.test(cri.dados.variaveis[1]),
+    'severidade com controle contra a testemunha; fito em nota sem controle');
+  check(!cri.erro && /rascunho/.test(cri.dados.protocolo), 'protocolo fica em rascunho');
+  check(!chamadas.slice(antesNovo).some((x) => /:commit|:beginTransaction/.test(x.url)), 'prévia de criar_estudo não grava');
+  const novo2 = await ferramenta(srvEsc, A, 'criar_estudo', pedidoNovo);
+  check(!novo2.erro && novo2.dados.conferencia === cri.dados.conferencia && estavelJ(novo2.dados.croqui) === estavelJ(cri.dados.croqui),
+    'a mesma prévia sai igual (sorteio pela semente do estudo)');
+  const repetido = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { codigo: 'DEMO-MCP-01' }));
+  check(repetido.erro && /Já existe/.test(repetido.texto), 'código repetido é recusado');
+  const semQuadra = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { quadra: 'nao-existe' }));
+  check(semQuadra.erro && /quadra/i.test(semQuadra.texto) && /V1 Drone/.test(semQuadra.texto), 'quadra desconhecida lista as quadras');
+  const umTrat = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { tratamentos: [{ produto: 'A' }] }));
+  check(umTrat.erro, 'menos de 2 tratamentos é recusado');
+  const semLegenda = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { variaveis: [{ nome: 'Fito (nota 0-5)' }] }));
+  check(semLegenda.erro && /legenda/.test(semLegenda.texto), 'escala sem legenda é recusada');
 
   [srv, srvSemCache, srv3, srvSemVictor, srvEsc].forEach((s) => s.servidor.close());
   console.log('\n' + passes + ' ok, ' + falhas + ' falha(s)');

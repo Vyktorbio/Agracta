@@ -150,10 +150,14 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     if (app.estudoFinalizado(c.s)) {
       throw new ErroAgracta('O estudo ' + (c.s.codigo || c.s.id) + ' está finalizado. Para mudar, ele precisa ser reaberto no app, com motivo.', 'travado');
     }
+    return aplicar(sessao, a, c, mudar);
+  }
+  async function aplicar(sessao, a, c, mudar, ajustar) {
     const nome = await nomeDe(sessao);
     let saida;
     comoPessoa(sessao, nome, (avisos) => { saida = mudar(c, avisos); });
     const depois = app.AgractaFirebase.splitState(c.st);
+    if (ajustar) ajustar(depois);
     const docs = planoDe(c, depois);
     if (!docs.length) return Object.assign({ gravado: false, mudou: false }, saida.resumo, { aviso: 'Nada a mudar.' });
     const cod = conferencia(docs, saida.resumo, sessao.email);
@@ -555,7 +559,182 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     });
   }
 
+  /* ---------- criar estudo (protocolo em rascunho) ----------
+     Fase 2 do plano, pedida por Victor em 22/12 ("Cria um estudo com mcp",
+     "O segundo"): o estudo nasce como o cadastro do app o salva (newStudy,
+     tratamentos, delineamento, sorteio pela semente do estudo, avaliações
+     programadas, regras de avaliação do protocolo) e fica em RASCUNHO: o
+     protocolo não é aprovado nem assinado aqui. Prévia e confirmação como as
+     outras ferramentas. */
+  const PAPEIS = { testemunha: 'sem_intervencao', sem_intervencao: 'sem_intervencao', positivo: 'positivo', padrao: 'positivo',
+    sem_alvo: 'sem_alvo', experimental: 'experimental', tratamento: 'experimental' };
+  const TIPOS_VAR = ['pct', 'numero', 'contagem', 'razao', 'escala'];
+  /* Como o editor do protocolo (protocolo-avaliacoes.js, tipoPeloNome). */
+  function tipoPeloNome(n) {
+    n = String(n || '');
+    if (/n\s*\/\s*N|mortos\s*\/|raz[aã]o/i.test(n)) return 'razao';
+    if (/%|porcent/i.test(n)) return 'pct';
+    if (/^n[ºo°.]|\bn[ºo°]\s|contagem|n[uú]mero de/i.test(n)) return 'contagem';
+    if (/\bnota\b|escala/i.test(n)) return 'escala';
+    return 'numero';
+  }
+  function isoValida(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d + 'T12:00:00Z')) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d; }
+  function inteiro(v, def, min, max, nome) {
+    if (v == null || v === '') return def;
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < min || n > max) throw new ErroAgracta(nome + ' deve ser um número inteiro de ' + min + ' a ' + max + '.', 'pedido');
+    return n;
+  }
+  async function criarEstudo(sessao, a) {
+    exigirEscrita(sessao);
+    a = a || {};
+    const codigo = texto(a.codigo);
+    if (!codigo) throw new ErroAgracta('Diga o código do estudo (por exemplo EST-2026-0901).', 'pedido');
+    const ac = await interno.acervo(sessao);
+    const igual = ac.estudos.filter((d) => normal(d.data && d.data.codigo) === normal(codigo));
+    const q = interno.acharQuadra(ac, a.quadra);
+    const id = 's' + crypto.createHash('sha256').update([sessao.email, q.id, normal(codigo)].join('|')).digest('hex').slice(0, 20);
+    if (igual.some((d) => d.id !== id)) throw new ErroAgracta('Já existe um estudo com o código ' + codigo + '. Use outro código.', 'pedido');
+    if (igual.some((d) => d.id === id)) throw new ErroAgracta('O estudo ' + codigo + ' já foi criado. Para mudar o protocolo, use o app.', 'pedido');
+
+    const trs = lista(a.tratamentos);
+    if (trs.length < 2) throw new ErroAgracta('Mande ao menos 2 tratamentos: {produto, dose, papel} (papel: testemunha, positivo, sem_alvo ou experimental).', 'pedido');
+    if (trs.length > 30) throw new ErroAgracta('No máximo 30 tratamentos.', 'pedido');
+    const reps = inteiro(a.repeticoes, 4, 1, 12, 'Repetições');
+    const desenho = texto(a.delineamento).toLowerCase() || 'dbc';
+    if (['dbc', 'dic'].indexOf(desenho) < 0) throw new ErroAgracta('Delineamento: dbc (blocos ao acaso) ou dic (inteiramente casualizado). Faixas, quadrado latino e subdividida ficam no app.', 'pedido');
+    const tipoEstudo = texto(a.tipoEstudo);
+    const tipos = lista(app.TIPOS_ESTUDO);
+    if (tipoEstudo && tipos.indexOf(tipoEstudo) < 0) throw new ErroAgracta('Tipo de estudo: ' + tipos.join(', ') + '.', 'pedido');
+    const doseUnidade = texto(a.doseUnidade);
+    const unidades = app.doseUnidades();
+    if (doseUnidade && unidades.indexOf(doseUnidade) < 0) throw new ErroAgracta('Unidade da dose: ' + unidades.join(', ') + ' (ou vazio, se não declarada).', 'pedido');
+    const metodo = texto(a.metodoAplicacao);
+    const metodos = Object.keys(app.APLIC_METODOS || {});
+    if (metodo && metodos.indexOf(metodo) < 0) throw new ErroAgracta('Método de aplicação: ' + metodos.join(', ') + '.', 'pedido');
+    ['dataInicio', 'plantio'].forEach((k) => { if (texto(a[k]) && !isoValida(texto(a[k]))) throw new ErroAgracta(k + ' deve ser AAAA-MM-DD.', 'pedido'); });
+    const pa = a.avaliacoes || {};
+    if (texto(pa.inicio) && !isoValida(texto(pa.inicio))) throw new ErroAgracta('avaliacoes.inicio deve ser AAAA-MM-DD.', 'pedido');
+    const numAp = inteiro(a.numAplicacoes, 1, 1, 20, 'Número de aplicações');
+    const intAp = inteiro(a.intervaloAplicacoes, numAp > 1 ? 14 : 0, 0, 120, 'Intervalo entre aplicações (dias)');
+    const numAv = inteiro(pa.numero, 0, 0, 30, 'Número de avaliações');
+    const intAv = inteiro(pa.intervaloDias, 7, 1, 120, 'Intervalo entre avaliações (dias)');
+    const vars = lista(a.variaveis);
+    if (vars.length > 20) throw new ErroAgracta('No máximo 20 variáveis.', 'pedido');
+
+    const base = interno.remontarQuadra(ac, q);
+    const c = { st: base.st, qid: base.qid, banco: {}, antes: app.AgractaFirebase.splitState(base.st) };
+    COLECOES.forEach((col) => { c.banco[col] = {}; });
+    const ordem = ac.estudos.filter((d) => d.quadraId === q.id).length;
+    let docEstudo = '';
+    return aplicar(sessao, a, c, (cc, avisos) => {
+      const s = app.newStudy();
+      s.id = id;
+      s.codigo = codigo;
+      s.descricao = texto(a.descricao);
+      s.tipoEstudo = tipoEstudo;
+      ['cultura', 'variedade', 'alvo'].forEach((k) => { if (texto(a[k])) s[k] = texto(a[k]); });
+      if (texto(a.alvoCientifico)) s.alvoSci = texto(a.alvoCientifico);
+      if (texto(a.plantio)) s.plantio = texto(a.plantio);
+      s.dataInicio = texto(a.dataInicio);
+      s.numAplicacoes = numAp; s.intervaloDias = intAp;
+      s.numRepeticoes = reps;
+      s.desenho = desenho; s.delineamento = desenho === 'dic' ? 'DIC' : 'DBC';
+      s.randomizado = a.randomizado !== false;
+      s.doseUnidade = doseUnidade;
+      if (metodo) s.metodoAplicacao = metodo;
+      const tp = a.tamanhoParcela || {};
+      const comp = Number(String(tp.comprimento == null ? '' : tp.comprimento).replace(',', '.'));
+      const larg = Number(String(tp.largura == null ? '' : tp.largura).replace(',', '.'));
+      if (comp > 0 && larg > 0) s.protocolo = Object.assign({}, s.protocolo || {}, { tamanhoParcela: Math.max(comp, larg) + 'x' + Math.min(comp, larg) + ' m' });
+      s.tratamentos = trs.map((t, i) => {
+        const nt = app.newTratamento(i + 1);
+        nt.produto = texto(t.produto);
+        if (!nt.produto) throw new ErroAgracta('Tratamento ' + (i + 1) + ' sem produto (para a testemunha, escreva "Testemunha").', 'pedido');
+        nt.ingredienteAtivo = texto(t.ingredienteAtivo);
+        nt.dose = texto(t.dose);
+        nt.obs = texto(t.obs);
+        const papel = PAPEIS[normal(t.papel).replace(/[\s-]+/g, '_')] || (t.papel ? null : 'experimental');
+        if (!papel) throw new ErroAgracta('Papel do tratamento ' + (i + 1) + ': testemunha, positivo, sem_alvo ou experimental.', 'pedido');
+        nt.papelControle = papel;
+        nt.testemunha = papel !== 'experimental';
+        if (papel === 'experimental' && !nt.dose) avisos.push(nt.id + ' sem dose.');
+        return nt;
+      });
+      const testemunhas = s.tratamentos.filter((t) => t.papelControle === 'sem_intervencao');
+      if (!testemunhas.length) avisos.push('Nenhuma testemunha: o % de controle fica sem base.');
+      if (testemunhas.length > 1) avisos.push(testemunhas.length + ' testemunhas: o % de controle usa ' + testemunhas[0].id + '.');
+      s.testemunha = app.studyTestemunha(s);
+      if (texto(pa.inicio)) s.avalInicio = texto(pa.inicio);
+      s.avalIntervalo = intAv; s.avalNum = numAv;
+      /* Regras de avaliação do protocolo (variáveis, tipo, escala, cálculo de
+         controle), validadas pelo mesmo núcleo do app. */
+      if (vars.length) {
+        const ref = s.testemunha || '';
+        const p = { variaveis: vars.map((v, i) => {
+          const nome = texto(v.nome);
+          if (!nome) throw new ErroAgracta('Variável ' + (i + 1) + ' sem nome.', 'pedido');
+          const tipo = texto(v.tipo) || tipoPeloNome(nome);
+          if (TIPOS_VAR.indexOf(tipo) < 0) throw new ErroAgracta(nome + ': tipo ' + TIPOS_VAR.join(', ') + '.', 'pedido');
+          const cfg = {};
+          if (v.sub != null) cfg.sub = inteiro(v.sub, 1, 1, 50, nome + ': sub-amostras');
+          if (tipo === 'razao') cfg.N = inteiro(v.N, 0, 0, 100000, nome + ': N');
+          if (tipo === 'escala') {
+            const dn = app._avEscalaDoNome(nome);
+            cfg.escalaMin = v.escalaMin != null ? Number(v.escalaMin) : (dn ? dn.min : 0);
+            cfg.escalaMax = v.escalaMax != null ? Number(v.escalaMax) : (dn ? dn.max : NaN);
+            cfg.escalaModo = texto(v.escalaModo) === 'indice' ? 'indice' : (texto(v.escalaModo) === 'nota' || /\bnotas?\b|fitotox/i.test(nome) ? 'nota' : 'indice');
+            cfg.escalaLegenda = texto(v.legenda);
+            if (!cfg.escalaLegenda) throw new ErroAgracta(nome + ': escala pede a legenda (uma nota e o significado por linha).', 'pedido');
+          }
+          if (texto(v.sentido) === 'maior') cfg.sentido = 'maior';
+          const semControle = (tipo === 'escala' && cfg.escalaModo === 'nota') || v.calculoControle === 'nenhum' || !ref;
+          cfg.calculoControle = semControle ? 'nenhum' : 'auto';
+          if (!semControle) {
+            cfg.referencia = texto(v.referencia) || ref;
+            if (!s.tratamentos.some((t) => t.id === cfg.referencia)) throw new ErroAgracta(nome + ': referência ' + cfg.referencia + ' não é tratamento do estudo.', 'pedido');
+          }
+          const datas = lista(v.datas).map(texto).filter(Boolean);
+          const r = { nome, tipo, cfg };
+          if (datas.length) r.datas = datas;
+          return r;
+        }) };
+        try { app.ProtocoloAvaliacaoCore.preparar(s, p, []); } catch (e) { throw new ErroAgracta('Regras de avaliação: ' + e.message, 'pedido'); }
+        s.avaliacaoProtocolo = p;
+      }
+      app.gerarAvaliacoesAuto(s);
+      if (s.randomizado) app.ensureStudyRandomizacao(s);
+      else s.randomizacao = null;
+      app.logStudyAuditInObject(s, 'Criação do Estudo', 'Pelo agente: código "' + s.codigo + '", ' + s.tratamentos.length + ' tratamentos, ' +
+        s.numRepeticoes + ' repetições, ' + s.delineamento + (s.randomizado ? ', sorteado' : '') + '. Protocolo em rascunho (não aprovado).', { origem: ORIGEM });
+      s._ts = app._agoraTS();
+      cc.st.data[cc.qid].estudos.push(s);
+      docEstudo = Object.keys(app.AgractaFirebase.splitState(cc.st).estudos || {}).find((k) => k.indexOf(id) >= 0) || '';
+      const rot = (() => { try { return app._parcelaRotulos(s); } catch (e) { return {}; } })();
+      const croqui = s.randomizacao && lista(s.randomizacao.ordem).length
+        ? [...new Set(s.randomizacao.ordem.map((o) => o.rep))].map((r) => 'Bloco ' + r + ': ' +
+          s.randomizacao.ordem.filter((o) => o.rep === r).sort((x, y) => x.parcela - y.parcela).map((o) => o.campo || rot[o.tratId + 'R' + o.rep] || o.tratId).join(' ')).slice(0, 12)
+        : [];
+      return { celulas: 1 + lista(s.avaliacoes).length, resumo: {
+        estudo: s.codigo, id: s.id, quadra: q.nome || q.id, local: interno.nomeLocal(ac, q) || '',
+        tipo: s.tipoEstudo, cultura: s.cultura || '', alvo: s.alvo || '', delineamento: s.delineamento, repeticoes: s.numRepeticoes,
+        sorteado: !!s.randomizado,
+        tratamentos: s.tratamentos.map((t) => ({ id: t.id, produto: t.produto, dose: t.dose ? (app.doseTextoDe(s, t.dose) || t.dose) : '',
+          papel: t.papelControle })),
+        aplicacoes: { inicio: s.dataInicio || '', numero: s.numAplicacoes, intervaloDias: s.intervaloDias },
+        avaliacoesProgramadas: lista(s.avaliacoes).map((x) => texto(x.data).slice(0, 10)),
+        variaveis: s.avaliacaoProtocolo ? s.avaliacaoProtocolo.variaveis.map((v) => v.nome + ' (' + v.tipo + (v.cfg.calculoControle === 'auto' ? ', controle vs ' + v.cfg.referencia : '') + ')') : [],
+        croqui, protocolo: 'rascunho: aprovar e assinar ficam no app', avisos
+      } };
+    }, (depois) => {
+      /* Ordem do estudo na quadra: depois dos que já existem. */
+      const d = (depois.estudos || {})[docEstudo];
+      if (d) d.order = ordem;
+    });
+  }
+
   return {
+    criarEstudo,
     lancarNotas: notasTool('lancar'),
     corrigirNota: notasTool('corrigir'),
     registrarDesvio,

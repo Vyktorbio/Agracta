@@ -25,6 +25,7 @@ oficial de um estudo continua sendo o relatório assinado.
 
 | Ferramenta | O que faz | Recusa quando |
 | --- | --- | --- |
+| `criar_estudo` | Estudo novo numa quadra: tratamentos com dose e papel, repetições, DBC ou DIC, sorteio pela semente do estudo, aplicações e avaliações programadas, variáveis. Protocolo em rascunho | código repetido, menos de 2 tratamentos, escala sem legenda, delineamento que não seja DBC ou DIC |
 | `lancar_notas` | Notas em células vazias: valor, sub-amostras ou n/N | célula já lançada, avaliação assinada, estudo finalizado, parcela perdida, valor fora da faixa |
 | `corrigir_nota` | Troca nota já lançada, com motivo | sem motivo, avaliação assinada, estudo finalizado |
 | `registrar_desvio` | Desvio de protocolo ou observação, no estudo e na trilha | sem texto, data futura, repetido, estudo finalizado |
