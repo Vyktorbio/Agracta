@@ -1183,11 +1183,17 @@ function _bioestatJobsTempo(qid,study){
   return out;
 }
 /* Conclusão da fila não significa sucesso científico. Cada retorno tem estado próprio. */
+/* Notas todas iguais (ex.: fito 0 em todas as parcelas): o motor responde
+   ok:false "Sem variação residual estimável". É resultado, não falha de
+   cálculo — a tela dizia "Revisar falha de cálculo" (rodada 22/12). */
+function _bioestatSemVariacao(r){ return !!(r && r.ok===false && /Sem varia[çc][ãa]o residual estim[áa]vel/i.test(String(r.erro||''))); }
 function _bioestatEstadoResultado(r){
   if(!r) return 'pendente';
   if(r.ok===true) return 'calculado';
+  if(_bioestatSemVariacao(r)) return 'sem_variacao';
   return 'erro';
 }
+function _bioestatConclusivo(r){ var e=_bioestatEstadoResultado(r); return e==='calculado'||e==='sem_variacao'; }
 function _bioestatManifesto(qid,s){
   var out=[];
   var cel=_bioestatJobs(qid,s);
@@ -1199,7 +1205,7 @@ function _bioestatManifesto(qid,s){
 function _bioestatSnapshotAvancado(qid,s){
   var sig=_bioestatSignature(s), c=_bioAutoCache[qid+'|'+s.id], results={}, jobs=_bioestatManifesto(qid,s);
   if(c&&c.sig===sig) jobs.forEach(function(j){if(c.results[j.jobKey])results[j.jobKey]=c.results[j.jobKey];});
-  var pendencias=jobs.filter(function(j){return _bioestatEstadoResultado(results[j.jobKey])!=='calculado';}).map(function(j){return {jobKey:j.jobKey,estado:_bioestatEstadoResultado(results[j.jobKey]),motivo:(results[j.jobKey]||{}).erro||'Não calculado no fechamento'};});
+  var pendencias=jobs.filter(function(j){var _e=_bioestatEstadoResultado(results[j.jobKey]);return _e!=='calculado'&&_e!=='sem_variacao';}).map(function(j){return {jobKey:j.jobKey,estado:_bioestatEstadoResultado(results[j.jobKey]),motivo:(results[j.jobKey]||{}).erro||'Não calculado no fechamento'};});
   var indisponiveis=_bioestatPendentes(qid,s).map(function(j){return {avId:j.avId||'',date:j.date||'',variavel:j.variavel,motivo:'Sem comparação estatística: faltam repetições ou delineamento. As médias continuam valendo.'};});
   return JSON.parse(JSON.stringify({versao:1,geradoEm:new Date().toISOString(),motor:MOTOR_CALCULO,assinatura:sig,jobs:jobs,results:results,pendencias:pendencias,indisponiveis:indisponiveis,completo:jobs.length>0&&!pendencias.length&&!indisponiveis.length}));
 }
@@ -1308,7 +1314,7 @@ function _bioestatPersistir(c){
   if(!c||c.status!=='ready'||!c.results||!c.qid||!c.sid) return;
   /* Relatório com erro ou retorno inválido não vira cache reutilizável. */
   var ks=Object.keys(c.results);
-  for(var i=0;i<ks.length;i++){ if(_bioestatEstadoResultado(c.results[ks[i]])!=='calculado') return; }
+  for(var i=0;i<ks.length;i++){ if(!_bioestatConclusivo(c.results[ks[i]])) return; }
   _biocGravar(c.qid+'|'+c.sid, c.sig, c.results);
 }
 function _bioestatEnsureStudy(qid,sid){
@@ -1336,9 +1342,9 @@ function _bioestatEnsureStudy(qid,sid){
     seguiu=true;
     if(sav&&sav.sig===sig&&sav.motor===MOTOR_CALCULO&&sav.results){
       var res=sav.results, n=0;
-      jobs.forEach(function(j){ if(_bioestatEstadoResultado(res[j.jobKey])==='calculado')n++; });
-      jobsF.forEach(function(j){ if(_bioestatEstadoResultado(res[j.jobKey])==='calculado')n++; });
-      jobsT.forEach(function(j){ if(_bioestatEstadoResultado(res[j.jobKey])==='calculado')n++; });
+      jobs.forEach(function(j){ if(_bioestatConclusivo(res[j.jobKey]))n++; });
+      jobsF.forEach(function(j){ if(_bioestatConclusivo(res[j.jobKey]))n++; });
+      jobsT.forEach(function(j){ if(_bioestatConclusivo(res[j.jobKey]))n++; });
       if(n>=total){ c.results=res; c.done=n; c.status='ready'; _bioestatRefreshOpen(c); return; }
     }
     /* Erro ao montar os trabalhos morria calado dentro da promessa, com o
@@ -1851,6 +1857,12 @@ function _bioestatResumoCard(job,rel,qid,sid){
      ajuste — a curva pondera pelo nº de indivíduos. O aviso "CV muito alto,
      confira a leitura" num probit só confundia (uso 2, #55). */
   if(a && (a.doses_letais || /probit|logit|dose.?resposta/i.test(String(a.tipo_analise||'')))) _cvR='';
+  /* Série de doses deixa o padrão positivo e a referência sem alvo fora do
+     motor. O cartão mostrava as médias sem eles e o aviso de CV da prévia,
+     que conta todos — dois CVs no mesmo cartão (rodada 22/12). */
+  var _foraTxt='';
+  try{ if(_stR&&descArr.length){ var _fora=(_stR.tratamentos||[]).filter(function(t){ return t&&t.id&&!desc[t.id]&&(t.papelControle==='positivo'||t.papelControle==='sem_alvo'); });
+    if(_fora.length){ _cvR=''; _foraTxt=_fora.map(function(t){ return t.id+' ('+(t.papelControle==='positivo'?'padrão positivo':'referência sem alvo')+')'; }).join(', ')+' fora desta análise: série de doses.'; } } }catch(e){}
   var pctf=function(v){ return (v>0?'+':v<0?'−':'')+nf(Math.abs(v),1)+'%'; };
   /* Testemunha com média 0 (ou quase): % sobre ela não existe. Saía
      "+15.637.498.706.147.750%" na fitotoxicidade (estudo completo, 21/12). */
@@ -1902,6 +1914,7 @@ function _bioestatResumoCard(job,rel,qid,sid){
     pressHtml+
     (typeof _bioestatCovariavelHtml==='function'?_bioestatCovariavelHtml(a,nf,pf):'')+
     (_pvR?_statPreviaLeitura(p):(_avR?_statPreviaPergunta(_stR,_avR):''))+
+    (_foraTxt?'<div class="stat-fora-serie" style="font-size:10px;color:var(--ag-warn,#b07d18);margin-top:3px">⚠ '+esc(_foraTxt)+'</div>':'')+
     (_cvR?'<div class="stat-cv-alerta" style="font-size:10px;color:var(--ag-warn,#b07d18);margin-top:3px">⚠ '+esc(_cvR)+'</div>':'')+
     (rows?'<div class="av-scroll" style="margin-top:7px"><table class="av-table"><thead><tr><th>Trat.</th><th>'+labelMedia+'</th><th>'+labelErro+'</th>'+(_pvR?'':'<th>Grupo</th>')+(comRel?'<th>vs test.</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+relNota:'')+
     _bioestatDoseHtml(a,nf,pf)+
@@ -2179,7 +2192,7 @@ function _bioestatIntegratedHtml(qid,sid,study){
     if(faltamForense>0) fbody+='<div class="bio-engine-status">Triagem forense em segundo plano… '+(_jobsF.length-faltamForense)+' de '+_jobsF.length+' variáve'+(_jobsF.length>1?'is':'l')+'<small>Uma triagem por variável, com todas as avaliações juntas.</small></div>';
     /* Terminou com erro? O motivo está em cada cartão; aqui fica o caminho de
        volta. Antes o erro ("tempo esgotado") ficava até fechar o app. */
-    var _falhas=Object.keys(res).filter(function(k){ return res[k]&&res[k].ok!==true; }).length;
+    var _falhas=Object.keys(res).filter(function(k){ return res[k]&&res[k].ok!==true&&!_bioestatSemVariacao(res[k]); }).length;
     if(_falhas&&c.status!=='loading'&&!estudoFinalizado(study))
       body+=_bioestatFalhaHtml(qid,sid,_falhas+(_falhas>1?' verificações avançadas terminaram':' verificação avançada terminou')+' com erro — o motivo está no cartão. Se foi o motor (tempo, memória, internet), tente de novo.');
   }

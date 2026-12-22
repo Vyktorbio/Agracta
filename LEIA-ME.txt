@@ -1,3 +1,11 @@
+AGRACTA — CONFIRMAÇÃO DA 5.9.2, TERCEIRO LOTE (593 · agente 1.2.7)     22/12/2026
+
+O QUE MUDOU
+- Estatística: variável com a mesma nota em todas as parcelas (ex.: fito 0) não conta mais como "falha de cálculo" na etapa Análise, na Finalização nem no cartão. O motor só não tem variação para testar.
+- Série de doses: o cartão diz qual tratamento ficou fora da análise (padrão positivo, referência sem alvo) e não mostra mais o CV da prévia, que contava todos.
+- Aviso da folha de gráficos: fica de 4 a 12 s, conforme o tamanho, e some da página depois (antes ficava escondido e era lido em outro estudo).
+- Agente (MCP 1.2.7): ver_avaliacao e resumo_resultados aceitam o começo do nome da variável; ambíguo ou inexistente responde com as opções.
+
 AGRACTA — RODADA DE USO 22/12, SEGUNDO LOTE (592 · agente 1.2.6)     22/12/2026
 
 O QUE MUDOU
