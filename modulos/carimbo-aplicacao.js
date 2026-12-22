@@ -260,6 +260,11 @@ function saveAplicacao(){
         if(!av||!av.data) return;
         var temNota=Object.keys(av.notas||{}).some(function(k){ var r=av.notas[k]||{}; return Object.keys(r).some(function(c){ return r[c]!=null && String(r[c])!==''; }); });
         if(!temNota) return;
+        /* Leitura do MESMO dia sem hora não vira prévia: pode ter sido de manhã,
+           antes de pulverizar, ou o 0 DAA. A análise (_avEhPrevia) não presume e
+           pergunta; aqui a trilha dizia "virou prévia" e a tela seguia com % de
+           controle e letras (CAMPO-04, 07/12). Marcada "Prévia", vale a marca. */
+        if(!av.hora && String(av.data)===String(_novaData) && String(av.tipo||'')!=='Prévia') return;
         var avQ=_quando(av.data,av.hora||'00:00');
         /* era depois da 1ª aplicação de antes (ou não havia nenhuma) e agora fica antes desta */
         if(avQ<_apQ && (!_primAnt || avQ>=_primAnt)) _viraPrevia.push(av);

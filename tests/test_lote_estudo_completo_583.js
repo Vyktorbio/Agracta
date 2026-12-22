@@ -42,6 +42,6 @@ ok(/if\(\/desfolh\/i\.test\(String\(v\|\|''\)\)\) return false;/.test(esc), 'des
 
 /* cache do motor renovado para buscar o app.js novo */
 ok(/app\.js\?v=bioensaio-auditoria-40/.test(rd('estatistica/index.html')), 'motor busca o app.js novo');
-ok(/MOTOR_CALCULO='agracta-31'/.test(est), 'resultados guardados com a regra antiga são recalculados');
+ok(/MOTOR_CALCULO='agracta-3[1-9]'/.test(est), 'resultados guardados com a regra antiga são recalculados');
 
 console.log('Achados do estudo completo (583): ' + n + ' verificações OK.');

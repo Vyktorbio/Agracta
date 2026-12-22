@@ -325,7 +325,10 @@ function criarAgracta({ fb, app }) {
           if (m != null && tm != null && t.id !== ref && met) {
             try { ctrl = app._avEficacia(s, av, v, t.id, tm, m, met); } catch (e) { ctrl = null; }
           }
-          return { tratamento: t.id, produto: texto(t.produto), papel: rotuloPapel(t), n, media: arred(m, 2),
+          /* Mesmo produto em dois tratamentos: a dose é o que os separa. */
+          let dose = '';
+          try { if (texto(t.produto) && ts.filter((x) => x && x.produto === t.produto).length > 1) dose = texto(app._tratDoseCurta(s, t.id)); } catch (e) { dose = ''; }
+          return { tratamento: t.id, produto: texto(t.produto) + (dose ? ' · ' + dose : ''), papel: rotuloPapel(t), n, media: arred(m, 2),
             controle: ctrl == null ? null : arred(ctrl, 1), base: t.id === ref };
         });
         saida.push({ avaliacao: av.id, data: texto(av.data).slice(0, 10), variavel: v, unidade: unidadeDe(av, v),
