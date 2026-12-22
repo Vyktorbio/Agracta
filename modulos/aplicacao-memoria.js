@@ -210,7 +210,7 @@ function calcConfigDoEstudoLab(study, qid){
     var dose=String(t.dose==null?'':t.dose).trim();
     if(t.testemunha&&!estruturada&&(dose===''||LB.parseNum(dose)===0))return false;
     var unidade=['L/ha','mL/ha','g/ha','kg/ha','mg/ha'].indexOf(study.doseUnidade)>=0?study.doseUnidade:'';
-    var mix=estruturada?BC.parseStructuredComponents(t.componentes,unidade):BC.parseComponents(t.produto,t.dose,unidade);
+    var mix=estruturada?BC.parseStructuredComponents(t.componentes,unidade):BC.parseComponents(t.produto,t.dose,unidade,{umProduto:!!t.itemId});
     var exigeTaxa=mix.problems.length>0||mix.components.some(function(c){return c.unidade!=='%';});
     var taxa=LB.parseTaxa(t.volume!=null&&String(t.volume).trim()!==''?t.volume:vazaoPadrao);
     return exigeTaxa&&!(taxa>0);
@@ -311,7 +311,7 @@ function calcMemoriaLab(study, cfg){
         reg.componentes.push(Object.assign({nome:t.produto||'Produto'},r));
       }else{
         var unidade=['L/ha','mL/ha','g/ha','kg/ha','mg/ha'].indexOf(study.doseUnidade)>=0?study.doseUnidade:'';
-        var mix=estruturada?BC.parseStructuredComponents(t.componentes,unidade):BC.parseComponents(t.produto,t.dose,unidade);
+        var mix=estruturada?BC.parseStructuredComponents(t.componentes,unidade):BC.parseComponents(t.produto,t.dose,unidade,{umProduto:!!t.itemId});
         if(mix.problems.length)throw new Error(mix.problems.join(' '));
         if(!mix.components.length)throw new Error('Informe a dose e a unidade de cada componente.');
         var taxa=LB.parseTaxa(t.volume!=null&&String(t.volume).trim()!==''?t.volume:cfg.vazaoLHa);
@@ -518,7 +518,7 @@ function calcMemoria(study, cfg){
     var _fbUnidade=doseUnidadeDeclarada(study)||dunit;
     var mix=(Array.isArray(t.componentes)&&t.componentes.length&&BC.parseStructuredComponents)
       ? BC.parseStructuredComponents(t.componentes,_fbUnidade)
-      : BC.parseComponents(t.produto, t.dose, _fbUnidade);
+      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!t.itemId});
     (mix.problems||[]).forEach(function(p){ reg.avisos.push(p); });
 
     var r;
@@ -885,7 +885,7 @@ function aplicacaoBaixarLotes(study, qid, ap){
 
   /* As recusas ficam gravadas: quem abrir a aplicação amanhã precisa ver que a
      baixa não saiu, e por quê, sem depender de ter estado na tela na hora. */
-  var avisos=plano.recusas.concat(erros).map(function(r){
+  var avisos=plano.recusas.concat(erros, plano.semPreparo||[]).map(function(r){
     return {chave:r.chave, tratamentoId:r.tratamentoId, nome:r.nome, causa:r.causa,
             motivo:r.motivo, em:Date.now()};
   });

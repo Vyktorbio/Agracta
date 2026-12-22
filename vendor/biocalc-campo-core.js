@@ -273,7 +273,7 @@
       if(ch==="("||ch==="[")nivel++;else if((ch===")"||ch==="]")&&nivel>0)nivel--;
       if(ch==="+"&&nivel===0){out.push(cur);cur="";}else cur+=ch;}
     out.push(cur);return out.map(function(x){return x.trim();}).filter(function(x){return x!=="";});}
-  function parseComponents(produtoTxt,doseTxt,fallbackUnit){
+  function parseComponents(produtoTxt,doseTxt,fallbackUnit,opts){
     var SEP=/\s\+\s|\s*\+\s*/;
     /* "+" dentro de parênteses é composição do produto, não mistura:
        "Padrão comercial (protioconazol + trifloxistrobina)" é UM produto, e
@@ -282,6 +282,14 @@
       .map(function(x){return x.trim();}).filter(function(x){return x!=="";});
     var doses=String(doseTxt==null?"":doseTxt).split(SEP)
       .map(function(x){return x.trim();}).filter(function(x){return x!=="";});
+    /* PRODUTO DO BANCO DE ITENS É UM PRODUTO SÓ, qualquer que seja o nome.
+       "Azoxistrobina + Ciproconazol SC Albaugh 02" escolhido no banco virava dois
+       componentes, o segundo sem dose: o tratamento saía "não prepare", a memória
+       gravava o tratamento sem preparo e o lote não era baixado (rodada de
+       22/12). Quem chama diz `umProduto` quando o tratamento aponta um item. */
+    if(opts&&opts.umProduto&&doses.length<=1&&nomes.length>1){
+      nomes=[String(produtoTxt).trim()];
+    }
     var problems=[];
     if(doses.length===0)return{components:[],problems:["Sem dose."]};
     if(nomes.length===0)nomes=doses.map(function(_,i){return"Componente "+(i+1);});
