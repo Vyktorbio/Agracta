@@ -30,7 +30,7 @@ const { criarAgracta } = require('./agracta.cjs');
 const { criarEscrita } = require('./escrita.cjs');
 
 const RAIZ = path.join(__dirname, '..');
-const VERSAO = '1.1.0';
+const VERSAO = '1.2.0';
 const PROTOCOLOS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 function configFirebase() {
@@ -110,7 +110,57 @@ const NOTA = { type: 'object', properties: {
   n: { type: ['integer', 'string'], description: 'Razão n/N: afetados.' },
   N: { type: ['integer', 'string'], description: 'Razão n/N: avaliados (se não for o padrão da variável).' }
 }, required: ['parcela', 'variavel'], additionalProperties: false };
+const TRAT = { type: 'object', properties: {
+  produto: { type: 'string', description: 'Nome do produto (na testemunha, "Testemunha").' },
+  dose: { type: 'string', description: 'Dose como no app (ex.: 0,5 ou 500 mL/ha). Vazia na testemunha.' },
+  ingredienteAtivo: { type: 'string' },
+  papel: { type: 'string', enum: ['experimental', 'testemunha', 'positivo', 'sem_alvo'], description: 'Padrão: experimental.' },
+  obs: { type: 'string' }
+}, required: ['produto'], additionalProperties: false };
+const VARIAVEL = { type: 'object', properties: {
+  nome: { type: 'string', description: 'Ex.: Severidade (%), Pústulas/cm², Fitotoxicidade (nota 0-5).' },
+  tipo: { type: 'string', enum: ['pct', 'numero', 'contagem', 'razao', 'escala'], description: 'Sem ele, sai do nome como no editor do protocolo.' },
+  escalaMin: { type: 'number' }, escalaMax: { type: 'number' },
+  escalaModo: { type: 'string', enum: ['nota', 'indice'], description: 'nota: guarda a nota; indice: McKinney (%).' },
+  legenda: { type: 'string', description: 'Escala: uma nota e o significado por linha.' },
+  N: { type: 'integer', description: 'Razão n/N: N padrão.' },
+  sub: { type: 'integer', description: 'Sub-amostras por parcela.' },
+  sentido: { type: 'string', enum: ['menor', 'maior'], description: 'maior: quanto maior, melhor (mortalidade).' },
+  calculoControle: { type: 'string', enum: ['auto', 'nenhum'], description: 'Padrão: auto contra a testemunha (nenhum em escala de nota).' },
+  referencia: { type: 'string', description: 'Tratamento base do controle (padrão: a testemunha).' },
+  datas: { type: 'array', items: { type: 'string' }, description: 'Só nestas datas (AAAA-MM-DD); vazio = todas.' }
+}, required: ['nome'], additionalProperties: false };
 const ESCRITA = [
+  {
+    name: 'criar_estudo',
+    title: 'Criar estudo (protocolo em rascunho)',
+    description: 'Cria um estudo novo numa quadra, como o cadastro do app: tratamentos com dose e papel, repetições, delineamento DBC ou DIC, ' +
+      'sorteio das parcelas pela semente do estudo, calendário de aplicações, avaliações programadas e regras de avaliação (variáveis). ' +
+      'O protocolo fica em RASCUNHO: aprovar, assinar e finalizar são no app. Recusa código repetido. Prévia antes de gravar: mostre o resumo ' +
+      'inteiro (tratamentos, doses, croqui e datas) e grave só com o OK da pessoa.',
+    inputSchema: { type: 'object', properties: Object.assign({
+      quadra: { type: 'string', description: 'Nome ou id da quadra (sem ele, a resposta lista as quadras).' },
+      codigo: { type: 'string', description: 'Código do estudo, único.' },
+      descricao: { type: 'string' },
+      tipoEstudo: { type: 'string', description: 'Eficácia, Mortalidade, Seletividade/Fitotoxicidade, Produtividade, Outro…' },
+      cultura: { type: 'string' }, variedade: { type: 'string' }, alvo: { type: 'string' }, alvoCientifico: { type: 'string' },
+      plantio: { type: 'string', description: 'AAAA-MM-DD.' },
+      dataInicio: { type: 'string', description: '1ª aplicação programada, AAAA-MM-DD.' },
+      numAplicacoes: { type: 'integer' }, intervaloAplicacoes: { type: 'integer', description: 'Dias entre aplicações.' },
+      repeticoes: { type: 'integer', description: 'Padrão 4.' },
+      delineamento: { type: 'string', enum: ['dbc', 'dic'], description: 'Padrão dbc.' },
+      randomizado: { type: 'boolean', description: 'Padrão true (sorteio pela semente do estudo).' },
+      doseUnidade: { type: 'string', description: 'L/ha, mL/ha, g/ha, kg/ha ou mg/ha.' },
+      metodoAplicacao: { type: 'string' },
+      tamanhoParcela: { type: 'object', properties: { comprimento: { type: 'number' }, largura: { type: 'number' } }, additionalProperties: false, description: 'Metros.' },
+      tratamentos: { type: 'array', items: TRAT, minItems: 2, maxItems: 30 },
+      avaliacoes: { type: 'object', properties: {
+        inicio: { type: 'string', description: '1ª avaliação, AAAA-MM-DD.' },
+        intervaloDias: { type: 'integer' }, numero: { type: 'integer', description: 'Quantas avaliações programar.' }
+      }, additionalProperties: false },
+      variaveis: { type: 'array', items: VARIAVEL, maxItems: 20 }
+    }, CONFIRMA), required: ['quadra', 'codigo', 'tratamentos'], additionalProperties: false }
+  },
   {
     name: 'lancar_notas',
     title: 'Lançar notas',
@@ -187,7 +237,7 @@ const ESCRITA = [
 const INSTRUCOES = 'Servidor do Agracta (ensaios de campo BPL). Use listar_estudos para achar o código, ' +
   'depois ver_estudo, ver_avaliacao e resumo_resultados. Os números são os mesmos da tela do app; o resultado oficial ' +
   'de um estudo é o relatório assinado. Notas de avaliação não assinada podem mudar. ' +
-  'Ferramentas de gravação (lancar_notas, corrigir_nota, registrar_desvio, declarar_parcela_perdida, nova_avaliacao, registrar_aplicacao): chame primeiro sem confirmar, repita para a ' +
+  'Ferramentas de gravação (criar_estudo, lancar_notas, corrigir_nota, registrar_desvio, declarar_parcela_perdida, nova_avaliacao, registrar_aplicacao): chame primeiro sem confirmar, repita para a ' +
   'pessoa exatamente o que vai mudar (parcela, variável, valor) e só grave com o OK dela, mandando confirmar: true e a ' +
   'conferência da prévia. Em ditado por voz, confira números parecidos (ex.: 15 e 50). O agente não assina, não aprova, ' +
   'não finaliza e não apaga.';
@@ -202,7 +252,7 @@ function paginaLogin(op) {
     '.erro{color:#a12;margin:10px 0}.nota{color:#556;font-size:14px}</style></head><body>' +
     '<h1>Conectar ' + e(op.agente || 'o agente') + ' ao Agracta</h1>' +
     '<p>O agente vai poder ler estudos, avaliações, resultados, agenda e estoque, com a sua conta. Se a sua conta estiver liberada para escrita, ' +
-    'ele também lança e corrige notas e registra desvios, sempre mostrando antes e gravando só com a sua confirmação, com a trilha do estudo. ' +
+    'ele também cria estudos em rascunho, lança e corrige notas e registra desvios, sempre mostrando antes e gravando só com a sua confirmação, com a trilha do estudo. ' +
     'Ele <b>não</b> assina, não aprova protocolo, não finaliza, não reabre e não apaga.</p>' +
     (op.erro ? '<p class="erro">' + e(op.erro) + '</p>' : '') +
     '<button id="google" type="button">Entrar com Google</button>' +
@@ -259,6 +309,7 @@ function criarServidor(op) {
   const porNome = {
     listar_estudos: ag.listarEstudos, ver_estudo: ag.verEstudo, ver_avaliacao: ag.verAvaliacao,
     resumo_resultados: ag.resumoResultados, agenda: ag.agenda, estoque: ag.estoque,
+    criar_estudo: esc.criarEstudo,
     lancar_notas: esc.lancarNotas, corrigir_nota: esc.corrigirNota, registrar_desvio: esc.registrarDesvio,
     declarar_parcela_perdida: esc.declararParcelaPerdida, nova_avaliacao: esc.novaAvaliacao, registrar_aplicacao: esc.registrarAplicacao
   };

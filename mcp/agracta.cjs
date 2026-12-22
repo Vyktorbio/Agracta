@@ -73,6 +73,33 @@ function criarAgracta({ fb, app }) {
     return { st, qid: docEstudo.quadraId, quadra: qd, estudo: app.normalizeStudy(s) };
   }
 
+  /* A quadra sozinha, como o app a vê (sem estudo nenhum): base para criar um
+     estudo novo nela. */
+  function remontarQuadra(ac, q) {
+    const flat = flatVazio();
+    flat.quadras[q._nome] = q;
+    ac.locais.forEach((l) => { flat.locais[l._nome] = l; });
+    const st = AF.buildState(embrulhar(flat), {});
+    if (!st.data[q.id]) throw new ErroAgracta('Não consegui montar a quadra ' + (q.nome || q.id) + '.', 'banco');
+    if (!Array.isArray(st.data[q.id].estudos)) st.data[q.id].estudos = [];
+    return { st, qid: q.id };
+  }
+  function acharQuadra(ac, chave) {
+    const k = normal(chave);
+    if (!k) {
+      throw new ErroAgracta('Diga em qual quadra o estudo fica. Quadras: ' +
+        ac.quadras.map((q) => (q.nome || q.id) + (nomeLocal(ac, q) ? ' (' + nomeLocal(ac, q) + ')' : '')).join('; ') + '.', 'pedido');
+    }
+    const cands = ac.quadras.filter((q) => [q.id, q.nome, nomeLocal(ac, q) + ' ' + (q.nome || ''), nomeLocal(ac, q) + ' / ' + (q.nome || '')]
+      .some((x) => normal(x) === k));
+    const xs = cands.length ? cands : ac.quadras.filter((q) => normal(q.nome || q.id).indexOf(k) >= 0);
+    if (xs.length === 1) return xs[0];
+    if (xs.length > 1) {
+      throw new ErroAgracta('A quadra "' + chave + '" é ambígua: ' + xs.map((q) => (q.nome || q.id) + ' (' + (nomeLocal(ac, q) || 'sem local') + ', id ' + q.id + ')').join('; ') + '.', 'pedido');
+    }
+    throw new ErroAgracta('Não achei a quadra "' + chave + '". Quadras: ' + ac.quadras.map((q) => q.nome || q.id).join('; ') + '.', 'nao_encontrado');
+  }
+
   function acharDoc(ac, chave) {
     const k = normal(chave);
     if (!k) throw new ErroAgracta('Diga qual estudo: o código (por exemplo EST-2026-0847) ou o id.', 'pedido');
@@ -361,7 +388,7 @@ function criarAgracta({ fb, app }) {
 
   return { listarEstudos, verEstudo, verAvaliacao, resumoResultados, agenda, estoque,
     /* Para mcp/escrita.cjs: as mesmas peças de leitura e remontagem. */
-    interno: { acervo, acharDoc, remontar, embrulhar } };
+    interno: { acervo, acharDoc, remontar, embrulhar, remontarQuadra, acharQuadra, nomeLocal } };
 }
 
 module.exports = { criarAgracta, AVISO };
