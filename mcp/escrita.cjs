@@ -590,6 +590,14 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
   async function criarEstudo(sessao, a) {
     exigirEscrita(sessao);
     a = a || {};
+    /* Sem quadra, a resposta é a lista de quadras, como resposta normal e não
+       como erro: o conector do Claude sumia com a ferramenta depois de uma
+       chamada assim (22/12). Nada é gravado. */
+    if (!texto(a.quadra)) {
+      const acQ = await interno.acervo(sessao);
+      return { gravado: false, pergunta: 'Em qual quadra fica o estudo?',
+        quadras: acQ.quadras.map((q) => ({ id: q.id, nome: q.nome || q.id, local: interno.nomeLocal(acQ, q) || '' })) };
+    }
     const codigo = texto(a.codigo);
     if (!codigo) throw new ErroAgracta('Diga o código do estudo (por exemplo EST-2026-0901).', 'pedido');
     const ac = await interno.acervo(sessao);

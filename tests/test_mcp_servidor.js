@@ -452,6 +452,9 @@ async function ferramenta(srv, acesso, nome, args) {
   check(repetido.erro && /Já existe/.test(repetido.texto), 'código repetido é recusado');
   const semQuadra = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { quadra: 'nao-existe' }));
   check(semQuadra.erro && /quadra/i.test(semQuadra.texto) && /V1 Drone/.test(semQuadra.texto), 'quadra desconhecida lista as quadras');
+  const listaQ = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { quadra: '' }));
+  check(!listaQ.erro && listaQ.dados.gravado === false && listaQ.dados.quadras.some((q) => q.nome === 'V1 Drone' && q.local),
+    'sem quadra: lista as quadras como resposta normal (não erro), sem gravar');
   const umTrat = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { tratamentos: [{ produto: 'A' }] }));
   check(umTrat.erro, 'menos de 2 tratamentos é recusado');
   const semLegenda = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { variaveis: [{ nome: 'Fito (nota 0-5)' }] }));
