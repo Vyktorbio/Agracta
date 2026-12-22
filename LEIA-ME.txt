@@ -1,3 +1,14 @@
+AGRACTA — RODADA DE CONFERÊNCIA DA 5.8.6 (587)     22/12/2026
+
+O QUE MUDOU
+- Cartões de análise e finalização não contam variável que não foi lida naquela data ("0 de 0 notas", "6 combinações sem comparação").
+- Dossiê: razão n/N em % ("40 %", não "40 n/N"); produto repetido leva a dose no rótulo.
+- Dossiê e relatório: controle positivo (padrão) não sai como "(testemunha)"; mistura não repete o código do produto.
+- Relatório: com parcela perdida a coluna de letras diz "Tukey / Holm" e explica.
+- Curva no tempo: eixo em DAA a partir da 1ª aplicação, igual para todas as variáveis.
+- Trilha: atribuição de tarefa e responsável do estudo com nome legível.
+- Versao 5.8.7 (587).
+
 AGRACTA — RESULTADOS CONFERIDOS E ACHADOS DO ESTUDO COMPLETO (586)     22/12/2026
 
 O QUE MUDOU
