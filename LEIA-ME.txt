@@ -1,3 +1,8 @@
+AGRACTA — RÓTULO DA APLICAÇÃO NA FICHA (590)     22/12/2026
+
+O QUE MUDOU
+- Ficha do estudo: o título do gráfico de ranking diz de qual aplicação é a leitura ("ranking em 7 DAT (APL 2)"). Também no aviso de leitura incompleta e na exportação.
+
 AGRACTA — MOMENTO DE CADA APLICAÇÃO NA FOLHA (589)     22/12/2026
 
 O QUE MUDOU

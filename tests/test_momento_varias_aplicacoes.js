@@ -94,6 +94,12 @@ ck(eh && eh.unidade === 'HAT' && eh.valores.a1 === 2 && eh.valores.a2 === 170, '
 var em = C._bioestatEixoTempo(st('MISTO'));
 ck(em && em.valores.a2 === 7 + 2/24 && em.valores.a3 === 14, 'misto: 2 HAT da 2ª = 7,08 dias; 7 DAT da 2ª = 14');
 
+S('2b. Ficha do estudo: título do ranking');
+var a3 = st('DUAS').avaliacoes[1];
+ck(C._momentoRotulo(a3, st('DUAS')) === '7 DAT (APL 2)', 'com o estudo: "7 DAT (APL 2)"');
+ck(C._momentoRotulo(st('DUAS').avaliacoes[0], st('DUAS')) === '7 DAT', '7 DAT da 1ª aplicação: "7 DAT"');
+ck(C._momentoRotulo(st('UMA').avaliacoes[1], st('UMA')) === '14 DAT', 'uma aplicação: como era');
+
 S('3. Legenda da folha');
 var JSDOM, VirtualConsole;
 try{ ({JSDOM, VirtualConsole} = require('jsdom')); }catch(e2){ JSDOM = null; }

@@ -791,7 +791,7 @@ async function downloadStudyARM(qid,sid){
     var _inc=[]; try{
       var _vs={}; (s.avaliacoes||[]).forEach(function(a){ (a&&a.variaveis||[]).forEach(function(v){ _vs[v]=1; }); });
       Object.keys(_vs).forEach(function(v){ _avIncompletas(s,v).forEach(function(a){
-        _inc.push('• '+(_momentoRotulo(a)||a.data||'')+' · '+v+': '+(_avNotasFaltando(s,a,v)===1?'falta ':'faltam ')+_avNotasFaltando(s,a,v)+' '+_nP(_avNotasFaltando(s,a,v),'nota','notas')); }); });
+        _inc.push('• '+(_momentoRotulo(a,s)||a.data||'')+' · '+v+': '+(_avNotasFaltando(s,a,v)===1?'falta ':'faltam ')+_avNotasFaltando(s,a,v)+' '+_nP(_avNotasFaltando(s,a,v),'nota','notas')); }); });
     }catch(e){}
     if(_inc.length && !confirm('Há '+_inc.length+' '+_nP(_inc.length,'avaliação incompleta','avaliações incompletas')+' neste estudo:\n\n'+_inc.slice(0,8).join('\n')+(_inc.length>8?'\n• …':'')+
         '\n\nAs notas que faltam vão em branco para o ARM. Exportar assim mesmo?')) return;

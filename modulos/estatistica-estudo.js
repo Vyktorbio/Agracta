@@ -2703,8 +2703,12 @@ function _progressSvg(study,v,avs,test,ts){
 /* Como chamar o momento da avaliação num título: "24 HAT" quando ela declara o
    momento, a data quando não declara. Em bancada a data sozinha não identifica
    nada — 24 e 48 HAT podem cair no mesmo dia. */
-function _momentoRotulo(av){
-  try{ if(av && av.momento){ var m=avMomento(av,null); if(m && m.explicito) return m.rotulo; } }catch(e){}
+function _momentoRotulo(av, study){
+  /* Com o estudo, o rótulo diz de qual aplicação: "7 DAT (APL 2)" (22/12). */
+  try{ if(av && av.momento){ var m=avMomento(av,null);
+    if(m && m.explicito && study){ var d=pD(isoToBR(av.data))||pD(av.data), ap=_aplicacoesOrdem(study);
+      if(d && ap.length) m=_momentoNaSerie(study, m, d, ap[0]); }
+    if(m && m.explicito) return m.rotulo; } }catch(e){}
   return (typeof isoToBR==='function' && isoToBR(av&&av.data)) || (av&&av.data) || '';
 }
 function studyChartsHtml(study,qid){
@@ -2735,7 +2739,7 @@ function studyChartsHtml(study,qid){
       lastAv=avsR[i]; break; } }
     if(!lastAv && _pulada){ lastAv=_pulada; _soIncompleta=true; _pulada=null; }
     var _notaInc=_soIncompleta?'<div class="e-hint" style="margin:0 0 6px">Leitura incompleta: '+(_avNotasFaltando(study,lastAv,v)===1?'falta ':'faltam ')+_avNotasFaltando(study,lastAv,v)+' '+_nP(_avNotasFaltando(study,lastAv,v),'nota','notas')+'. O ranking pode mudar quando ela for completada.</div>'
-      :(_pulada?'<div class="e-hint" style="margin:0 0 6px">A leitura de '+esc(_momentoRotulo(_pulada))+' está incompleta ('+(_avNotasFaltando(study,_pulada,v)===1?'falta ':'faltam ')+_avNotasFaltando(study,_pulada,v)+' '+_nP(_avNotasFaltando(study,_pulada,v),'nota','notas')+') e ficou fora do ranking.</div>':'');
+      :(_pulada?'<div class="e-hint" style="margin:0 0 6px">A leitura de '+esc(_momentoRotulo(_pulada,study))+' está incompleta ('+(_avNotasFaltando(study,_pulada,v)===1?'falta ':'faltam ')+_avNotasFaltando(study,_pulada,v)+' '+_nP(_avNotasFaltando(study,_pulada,v),'nota','notas')+') e ficou fora do ranking.</div>':'');
     if(lastAv){ test=((lastAv.varcfg||{})[v]||{}).referencia||studyTestemunha(study);var _mai=(_avSentido(lastAv,v)==='maior'), _metR=_avMetodoEficacia(study,lastAv,v);
       var m=_avMeans(study,lastAv), tm=m[test]&&m[test][v], bars=[];
       ts.forEach(function(t,ti){ if(t.id===test||t.papelControle==='sem_alvo')return; var mv=m[t.id]&&m[t.id][v];
@@ -2752,9 +2756,9 @@ function studyChartsHtml(study,qid){
       var _asc=(_metR.metodo==='ganho' && !_mai);
       bars.sort(function(a,b){ if(a.val==null) return 1; if(b.val==null) return -1; return _asc?(a.val-b.val):(b.val-a.val); });
       if(_placaVar && v===_placaVar){}
-      else if(bars.length && _invAv[lastAv.id+'|'+v]) H+='<div class="res-title">'+esc(v)+' — ranking em '+esc(_momentoRotulo(lastAv))+'</div><div class="e-hint" style="margin:0 0 6px">Sem ranking: a testemunha passou do limite e a leitura precisa ser repetida.</div>';
+      else if(bars.length && _invAv[lastAv.id+'|'+v]) H+='<div class="res-title">'+esc(v)+' — ranking em '+esc(_momentoRotulo(lastAv,study))+'</div><div class="e-hint" style="margin:0 0 6px">Sem ranking: a testemunha passou do limite e a leitura precisa ser repetida.</div>';
       else if(bars.length && _metR.metodo!=='previa' && _metR.metodo!=='nenhum') H+='<div class="res-title">'+esc(v)+' · '+(_metR.metodo==='ganho'?'diferença sobre a testemunha (%)':_metR.metodo==='ht'?'eficácia de Henderson & Tilton':(_mai?(_avTipo(lastAv,v)==='numero'?'ganho sobre a testemunha':'eficácia de Abbott'):'% de controle'))+
-        ' — ranking em '+esc(_momentoRotulo(lastAv))+(_soIncompleta?' (incompleta)':'')+'</div>'+_notaInc+_barsSvg(bars,_metR.metodo==='ganho');
+        ' — ranking em '+esc(_momentoRotulo(lastAv,study))+(_soIncompleta?' (incompleta)':'')+'</div>'+_notaInc+_barsSvg(bars,_metR.metodo==='ganho');
     }
     var pts=avsR.filter(function(a){return (a.variaveis||[]).indexOf(v)>=0 && _temV(a);});
     /* "severidade × tempo" era cravado: numa mortalidade o título dizia a coisa
