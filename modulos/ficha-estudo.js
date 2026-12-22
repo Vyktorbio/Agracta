@@ -330,6 +330,7 @@ function openStudyDetail(qid,sid,origem){
   h+='<div id="study-audit">'+studyAuditHtml(study)+'</div>';
 
   /* Finalizar / reabrir — o fecho BPL do estudo */
+  h+='<div id="study-stage-finalizar" class="study-stage-anchor" aria-hidden="true"></div>';
   h+='<div class="sd-section" style="margin-top:14px">';
   if(_fin){
     h+='<div class="sd-section-title">Finalização</div>'+

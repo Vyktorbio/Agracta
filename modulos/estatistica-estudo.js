@@ -563,8 +563,13 @@ function openBioestat(qid, sid, modo){
   }catch(e){}
   try{ var rtV=parseInt(window.AgractaRuntime&&window.AgractaRuntime.version,10); if(isFinite(rtV)) payload.versaoAgracta=rtV; }catch(e){}
   payload.tipos={};payload.sentidos={};
-  (s.avaliacoes||[]).forEach(function(av){(av.variaveis||[]).forEach(function(v){
-    payload.tipos[v]=_avTipo(av,v);payload.sentidos[v]=_avSentido(av,v)==='maior';
+  /* O tipo de cada variável sai da avaliação mais RECENTE, e razão n/N vence:
+     a prévia (AV1) lida antes de o protocolo virar n/N mandava "contagem", e a
+     análise abria em Poisson/binomial negativa enquanto o painel usava binomial
+     (estudo completo, 21/12). */
+  (s.avaliacoes||[]).slice().sort(function(a,b){ return String(a.data||'').localeCompare(String(b.data||'')); }).forEach(function(av){(av.variaveis||[]).forEach(function(v){
+    var t=_avTipo(av,v); if(payload.tipos[v]!=='razao') payload.tipos[v]=t;
+    payload.sentidos[v]=_avSentido(av,v)==='maior';
   });});
   try{ localStorage.setItem('agracta-bioestat-handoff', JSON.stringify(payload)); }
   catch(e){ alert('Não foi possível preparar os dados para a análise.'); return; }
