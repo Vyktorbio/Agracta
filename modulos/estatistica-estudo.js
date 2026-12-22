@@ -980,7 +980,7 @@ var MOTOR_VERSAO='agracta-30'; /* 30: razão n/N sem par completo vai como % (n�
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-32'; /* 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-33'; /* 33: parcela perdida compara por Tukey-Kramer (era t com Holm). 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
@@ -1973,7 +1973,16 @@ function _bioestatPendentes(qid,study){
   var out=[];
   (study.avaliacoes||[]).forEach(function(av){ (av.variaveis||[]).forEach(function(v){
     var k=(av.id||av.data)+'|'+v;
-    if(!jobs[k]) out.push({jobKey:k, avId:av.id, date:av.data, variavel:v, av:av});
+    if(jobs[k]) return;
+    /* Variável que não se avalia nesta data (ou em parcela nenhuma dela): não é
+       análise pendente. Saía "16 parcelas fora · 0 de 0 notas" e contava na
+       finalização (rodada de 22/12). */
+    if(typeof _protocoloNaoAvalia==='function' && _protocoloNaoAvalia(study,av,v)) return;
+    var _alguma=false;
+    (study.tratamentos||[]).some(function(t){ for(var r=1;r<=Math.max(1,parseInt(study.numRepeticoes)||1);r++){
+      if(!(typeof _avCelulaFora==='function'&&_avCelulaFora(study,av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v))){ _alguma=true; return true; } } return false; });
+    if(!_alguma) return;
+    out.push({jobKey:k, avId:av.id, date:av.data, variavel:v, av:av});
   }); });
   return out;
 }
@@ -2604,17 +2613,21 @@ function _barsSvgLivre(bars){
   return h+'</svg>';
 }
 function _progressSvg(study,v,avs,test,ts){
-  var W=520,Hh=200,pad=34, t0=new Date(avs[0].data), days=avs.map(function(a){return Math.max(0,Math.round((new Date(a.data)-t0)/864e5));}), maxD=Math.max(1,days[days.length-1]);
+  /* O eixo conta dias desde a 1ª aplicação (DAA), como a AACPD e a folha.
+     Antes contava da 1ª leitura da variável: desfolha lida a partir de 7 DAA
+     aparecia como "0d", e duas curvas do mesmo estudo tinham zeros diferentes. */
+  var W=520,Hh=200,pad=34, _b=(typeof _pranchaBase==='function')?_pranchaBase(study).data:null, t0=_b?new Date(_b.getFullYear(),_b.getMonth(),_b.getDate()):new Date(avs[0].data+'T00:00:00');
+  var days=avs.map(function(a){return Math.round((new Date(a.data+'T00:00:00')-t0)/864e5);}), minD=Math.min(0,days[0]), maxD=Math.max(minD+1,days[days.length-1]);
   var means=avs.map(function(a){return _avMeans(study,a);}), allv=[];
   ts.forEach(function(t){ means.forEach(function(m){ var y=m[t.id]&&m[t.id][v]; if(y!=null)allv.push(y); }); });
   var mx=allv.length?Math.max.apply(null,allv):1; if(mx<=0)mx=1;
   /* % e índice de escala param em 100 no eixo — nunca 105. */
   var _tp=_avTipo(avs[avs.length-1],v); if((_tp==='pct'&&!_avEhMedida(avs[avs.length-1],v))||_tp==='escala'){ mx=Math.min(100,Math.max(5,Math.ceil(mx/5)*5)); }
-  function X(d){ return pad+(W-2*pad)*(d/maxD); } function Y(y){ return Hh-pad-(Hh-2*pad)*(Math.min(y,mx)/mx); }
+  function X(d){ return pad+(W-2*pad)*((d-minD)/(maxD-minD)); } function Y(y){ return Hh-pad-(Hh-2*pad)*(Math.min(y,mx)/mx); }
   var h='<svg class="ag-chart" width="100%" viewBox="0 0 '+W+' '+Hh+'" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;margin-top:2px">';
   h+='<line x1="'+pad+'" y1="'+(Hh-pad)+'" x2="'+(W-pad)+'" y2="'+(Hh-pad)+'" stroke="#cdd6cf"/><line x1="'+pad+'" y1="'+pad+'" x2="'+pad+'" y2="'+(Hh-pad)+'" stroke="#cdd6cf"/>';
   h+='<text x="4" y="'+(pad+4)+'" font-size="9" fill="#8a948e">'+Math.round(mx)+'</text><text x="8" y="'+(Hh-pad)+'" font-size="9" fill="#8a948e">0</text>';
-  h+='<text x="'+pad+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e">'+days[0]+'d</text><text x="'+(W-pad)+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e" text-anchor="end">'+maxD+'d</text>';
+  h+='<text x="'+pad+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e">'+days[0]+' DAA</text><text x="'+(W-pad)+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e" text-anchor="end">'+maxD+' DAA</text>';
   var leg='';
   ts.forEach(function(t,ti){ var col=(t.id===test)?'#222':_chartPal(ti), pp=[]; avs.forEach(function(a,i){ var y=means[i][t.id]&&means[i][t.id][v]; if(y!=null)pp.push([X(days[i]),Y(y)]); });
     if(!pp.length)return; var d=pp.map(function(p,k){return (k?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' ');

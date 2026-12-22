@@ -139,7 +139,7 @@ with zipfile.ZipFile(os.path.join(pasta, "z.zip")) as z:
     assert anova[1].startswith("F1,tratamento,3,"), anova[1]
 shutil.rmtree(pasta)
 
-# 2. DIC desbalanceado (falta uma parcela): contrastes t com Holm
+# 2. DIC desbalanceado (falta uma parcela): Tukey-Kramer
 pac, rel = pacote_de({"isolado": ["C"] * 4 + ["A"] * 3 + ["B"] * 4 + ["D"] * 4,
                       "diametro": [85.2, 84.1, 86.0, 85.5, 42.1, 40.5, 43.0, 38.5, 39.1, 37.8, 38.9, 15.2, 16.1, 14.8, 15.9]},
                      {"resposta": "diametro", "fatores": ["isolado"]}, {"tipo_resposta": "continua"}, "dic")

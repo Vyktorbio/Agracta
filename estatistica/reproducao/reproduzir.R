@@ -9,8 +9,8 @@
 #   2. aplica a transformacao que o app adotou (se houve);
 #   3. ajusta o mesmo modelo linear e faz a ANOVA com soma de quadrados tipo II;
 #   4. calcula as medias de cada tratamento sobre todos os blocos (medias
-#      ajustadas), o Tukey com o erro do modelo (ou contrastes t com Holm,
-#      quando desbalanceado) e as letras pelo algoritmo insere-e-absorve;
+#      ajustadas), o Tukey com o erro do modelo (Tukey-Kramer, com o erro de
+#      cada par, quando desbalanceado) e as letras pelo algoritmo insere-e-absorve;
 #   5. compara com resultado/anova.csv e resultado/medias.csv.
 # Escreve as tabelas refeitas em resultado_reproduzido_R/ e termina dizendo
 # "MESMA TABELA" ou mostrando o que diferiu.
@@ -171,11 +171,9 @@ local({
     g1 <- nomes[i]; g2 <- nomes[j]
     cvec <- vetores[[g2]] - vetores[[g1]]
     dif <- sum(cvec * beta); se <- sqrt(max(0, drop(t(cvec) %*% V %*% cvec)))
-    p <- if (balanceado) ptukey(abs(dif) / (se / sqrt(2)), k, gl_res, lower.tail = FALSE)
-         else 2 * pt(abs(dif) / se, gl_res, lower.tail = FALSE)
+    p <- ptukey(abs(dif) / (se / sqrt(2)), k, gl_res, lower.tail = FALSE)
     pares[[length(pares) + 1]] <- c(g1, g2); pv <- c(pv, p)
   }
-  if (!balanceado) pv <- p.adjust(pv, "holm")
   alfa <- num(pget("alfa", "0.05"))
   maior_melhor <- toupper(pget("maior_melhor", "TRUE")) != "FALSE"
   ordem <- names(medias)[order(if (maior_melhor) -medias else medias, method = "radix")]
@@ -251,7 +249,7 @@ local({
 
   cat("ANOVA refeita (tipo II):\n")
   print(format(tab_a, digits = 6), row.names = FALSE)
-  cat("\nMedias refeitas", if (balanceado) "(Tukey, erro do modelo)" else "(contrastes t com Holm)", ":\n")
+  cat("\nMedias refeitas", if (balanceado) "(Tukey, erro do modelo)" else "(Tukey-Kramer)", ":\n")
   print(format(tab_m, digits = 6), row.names = FALSE)
   if (!letras_valem && nzchar(comparacao))
     cat("\nO relatorio usou", comparacao, "; aqui conferidas a ANOVA e as medias. As letras ficam com o reproduzir.py.\n")

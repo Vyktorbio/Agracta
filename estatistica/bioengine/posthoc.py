@@ -126,7 +126,9 @@ def comparar_modelo(a, alfa=0.05, maior_melhor=True, com_vetores=False):
     """Médias marginais e contrastes do MESMO modelo da ANOVA.
 
     DBC completo/equilibrado: Tukey com QME e GL residuais do modelo.
-    Dados desbalanceados: contrastes t das médias ajustadas, correção Holm.
+    Dados desbalanceados (parcela perdida, covariável): Tukey-Kramer, a mesma
+    amplitude studentizada com o erro exato de cada par. Até a 5.8.6 era t com
+    Holm, e o estudo trocava de família de teste só porque faltou uma parcela.
     Nunca refaz uma ANOVA de uma via descartando os blocos.
     """
     modelo, df, fatores = a['_modelo'], a['_df'], a['_nomes_fatores']
@@ -156,7 +158,7 @@ def comparar_modelo(a, alfa=0.05, maior_melhor=True, com_vetores=False):
         contagens = df.groupby(fatores).size()
         balanceado = len(contagens) == len(nomes) and contagens.nunique() == 1
     gl, k = float(modelo.df_resid), len(nomes)
-    crit = float(stats.studentized_range.ppf(1-alfa, k, gl)) if balanceado else None
+    crit = float(stats.studentized_range.ppf(1-alfa, k, gl))
     detalhes, pvals = [], []
     for i, g1 in enumerate(nomes):
         for g2 in nomes[i+1:]:
@@ -165,13 +167,12 @@ def comparar_modelo(a, alfa=0.05, maior_melhor=True, com_vetores=False):
             se = float(np.sqrt(max(0, c @ cov @ c)))
             if not se > 0:
                 raise ValueError('Não há erro residual estimável para comparar tratamentos.')
-            p = float(stats.studentized_range.sf(abs(dif)/(se/np.sqrt(2)), k, gl)) if balanceado else float(2*stats.t.sf(abs(dif)/se, gl))
+            p = float(stats.studentized_range.sf(abs(dif)/(se/np.sqrt(2)), k, gl))
             pvals.append(p)
             d = {'g1': g1, 'g2': g2, 'diferenca': dif, 'ep_diferenca': se, 'p_bruto': p}
-            if balanceado:
-                d.update(ic_inf=dif-crit*se/np.sqrt(2), ic_sup=dif+crit*se/np.sqrt(2))
+            d.update(ic_inf=dif-crit*se/np.sqrt(2), ic_sup=dif+crit*se/np.sqrt(2))
             detalhes.append(d)
-    ajustados = pvals if balanceado else _ajuste_p(pvals, 'holm')
+    ajustados = pvals
     difere = set()
     for d, p in zip(detalhes, ajustados):
         d.update(p=float(p), significativo=bool(p < alfa))
@@ -179,9 +180,9 @@ def comparar_modelo(a, alfa=0.05, maior_melhor=True, com_vetores=False):
             difere.add(frozenset((d['g1'],d['g2'])))
     ordem = _ordenar_por_media(medias, maior_melhor)
     cov = 'covariavel' in df
-    metodo = 'Tukey HSD — erro do modelo' if balanceado else 'Médias ajustadas — contrastes t com Holm'
-    if cov and balanceado:
-        metodo = 'Tukey — médias ajustadas pela covariável'
+    metodo = 'Tukey HSD — erro do modelo' if balanceado else 'Tukey-Kramer — médias ajustadas'
+    if cov:
+        metodo = 'Tukey — médias ajustadas pela covariável' if balanceado else 'Tukey-Kramer — médias ajustadas pela covariável'
     out = {'metodo': metodo,
            'alfa': alfa, 'medias': medias, 'erros_padrao': erros, 'ajustadas': True,
            'ajustadas_covariavel': cov,

@@ -6,7 +6,8 @@
    guardado é o McKinney em %, e "(0–9)" é a faixa das notas, não a unidade do
    resultado. Estudo grande, uso 5. */
 function _unNome(v,tipo){
-  if(tipo==='escala') return '';
+  /* Razão n/N é guardada em %: "(n/N)" no nome diz como se lê, não a unidade. */
+  if(tipo==='escala'||tipo==='razao') return '';
   var m=/\(([^()]{1,14})\)\s*$/.exec(String(v||'')); if(!m) return '';
   var u=m[1].trim();
   return /^\d/.test(u)?'':u;
@@ -57,14 +58,16 @@ function _unNome(v,tipo){
     cs.forEach(function(c){
       if(!c)return;
       var it=item(c.itemId,ctx);
-      if(!it)Object.keys((ctx?ctx.itens:w.ITENS)||{}).some(function(id){
+      /* Mistura com componente sem id: o vínculo do tratamento não diz qual
+         componente é, e o mesmo item saía duas vezes ("DEMO-REF + DEMO-REF"). */
+      if(!it&&(c.id||cs.length===1))Object.keys((ctx?ctx.itens:w.ITENS)||{}).some(function(id){
         var candidato=item(id,ctx);if(!candidato)return false;
         var vinculo=lista(candidato.vinculosHistoricos).some(function(v){return v.qid===qid&&v.estudoId===sid&&v.tratamentoId===t.id&&(v.componenteId||'')===(c.id||'');});
         if(vinculo)it=candidato;return vinculo;
       });
       var nome=it?(it.codigoCego||it.nome):c.nome;
       if(!nome)return;
-      nomes.push(nome);
+      if(nomes.indexOf(nome)<0)nomes.push(nome);
       ps.push({key:it?'item:'+it.id:'texto:'+C.normal(nome),nome:nome,tipo:'produto',identificado:!!it});
       // Cegamento acompanha a projeção: nem busca nem exportação levam o ativo.
       if(it&&it.codigoCego)return;
@@ -99,14 +102,14 @@ function _unNome(v,tipo){
       repeticoes:Math.max(1,parseInt(st.numRepeticoes,10)||1),avaliacoes:[],
       solo:q.solo||null,atualizadoEm:isoTimestamp(ultimaMudanca(st))};
     lista(st.tratamentos).forEach(function(t){if(!t)return;var ids=identidades(t,qid,st.id,ctx);
-      out.tratamentos.push({id:t.id,produto:ids.nome,identidades:ids.ids,dose:((typeof w.doseTextoDe==='function'?w.doseTextoDe(st,t.dose):t.dose)||''),metodo:((typeof w._tratSemAplicacao==='function'&&w._tratSemAplicacao(t))?'—':metodo(st,qid,t)),testemunha:t.testemunha===true||(!lista(st.tratamentos).some(function(x){return x&&x.testemunha;})&&st.testemunha===t.id)});
+      out.tratamentos.push({id:t.id,produto:ids.nome,identidades:ids.ids,dose:((typeof w.doseTextoDe==='function'?w.doseTextoDe(st,t.dose):t.dose)||''),metodo:((typeof w._tratSemAplicacao==='function'&&w._tratSemAplicacao(t))?'—':metodo(st,qid,t)),testemunha:(t.papelControle==='positivo'||t.papelControle==='sem_alvo')?false:(t.testemunha===true||(!lista(st.tratamentos).some(function(x){return x&&x.testemunha;})&&st.testemunha===t.id))});
     });
     /* A base do % de controle é a mesma do resto do app (studyTestemunha): o
        controle positivo e a referência sem alvo não servem de base quando há
        testemunha de verdade. Antes o dossiê podia calcular o Abbott contra o
        padrão enquanto os cartões e as exportações usavam a testemunha. */
     var _baseId=(typeof w.studyTestemunha==='function')?(function(){ try{ return w.studyTestemunha(st); }catch(e){ return null; } })():null;
-    var test=(_baseId&&out.tratamentos.find(function(t){return t.testemunha&&t.id===_baseId;}))||out.tratamentos.find(function(t){return t.testemunha&&t.id===st.testemunha;})||out.tratamentos.find(function(t){return t.testemunha;});
+    var test=(_baseId&&out.tratamentos.find(function(t){return t.id===_baseId;}))||out.tratamentos.find(function(t){return t.testemunha&&t.id===st.testemunha;})||out.tratamentos.find(function(t){return t.testemunha;});
     var reps=Math.max(1,parseInt(st.numRepeticoes,10)||1);
     lista(st.avaliacoes).forEach(function(av,ai){
       if(!av||typeof av!=='object')return;
