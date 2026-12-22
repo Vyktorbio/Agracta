@@ -5,7 +5,7 @@
 var CACHE = 'agracta-app-v587';
 var PYO_CACHE = 'agracta-pyodide-v1'; /* Pyodide pesado (~115MB) — cache próprio, persiste entre updates do app */
 var ASSETS = [
-  './estudos-campo.js?v=9', './culturas.webp', './lavoura.svg', './runtime-status.js?v=586', './uma-aba.js?v=1',
+  './estudos-campo.js?v=9', './culturas.webp', './lavoura.svg', './runtime-status.js?v=587', './uma-aba.js?v=1',
   './tipografia.css?v=4',
   './agroapi.css?v=3', './vendor/agroapi-core.js?v=1', './agroapi.js?v=6',
   './vendor/protocolo-avaliacao-core.js?v=2', './protocolo-avaliacoes.js?v=10', './protocolo-menu.js?v=8', './protocolo-avaliacoes.css?v=2',
