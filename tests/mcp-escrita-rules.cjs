@@ -67,7 +67,9 @@ function encodeAgracta(v) {
       data: { q1: { estudos: [{ id: 'sA', codigo: 'EMU-01', cultura: 'Soja', dataInicio: '2026-12-01', intervaloDias: 7, numAplicacoes: 1,
         numRepeticoes: 2, testemunha: 'T1', tratamentos: [{ id: 'T1', produto: 'Testemunha', testemunha: true }, { id: 'T2', produto: 'Produto' }],
         audit: [],
-        avaliacoes: [{ id: 'v1', data: '2026-12-08', variaveis: [VAR], tipos: { [VAR]: 'pct' }, notas, _ts: 1000 }] }] } },
+        avaliacoes: [{ id: 'v1', data: '2026-12-08', tipo: 'Prévia', variaveis: [VAR], tipos: { [VAR]: 'pct' }, notas, _ts: 1000 },
+          { id: 'v3', data: '2026-12-10', tipo: 'Eficácia', variaveis: [VAR], tipos: { [VAR]: 'pct' }, notas: {}, _ts: 1000 },
+          { id: 'vF', data: '2099-01-05', tipo: 'Eficácia', variaveis: [VAR], tipos: { [VAR]: 'pct' }, notas: {}, _ts: 1000 }] }] } },
       qgeo: { q1: [[-22.580, -47.520], [-22.581, -47.520], [-22.581, -47.521], [-22.580, -47.521]] },
       qlocal: { q1: 'l1' }, qnome: { q1: 'Quadra 1' }, locais: { l1: { nome: 'Iracemápolis' } }, locaists: { l1: 1 }
     };
@@ -99,6 +101,14 @@ function encodeAgracta(v) {
     const semRegras = async (fn) => { let r; await env.withSecurityRulesDisabled(async (ctx) => { r = await fn(ctx.firestore()); }); return r; };
     const lerRaiz = () => semRegras(async (db) => (await getDoc(doc(db, 'workspaces/agracta'))).data());
 
+    /* 0. nota é leitura feita: data futura e leitura sem aplicação são recusadas */
+    const fut = await esc.lancarNotas(ativo, { estudo: 'EMU-01', avaliacao: 'vF', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 10 }] }).catch((e) => e);
+    ok(fut instanceof Error && /05\/01\/2099 ainda não chegou/.test(fut.message), 'lancar_notas recusa avaliação com data futura');
+    const futC = await esc.corrigirNota(ativo, { estudo: 'EMU-01', avaliacao: 'vF', motivo: 'Teste de data futura', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 10 }] }).catch((e) => e);
+    ok(futC instanceof Error && /ainda não chegou/.test(futC.message), 'corrigir_nota recusa avaliação com data futura');
+    const semAp = await esc.lancarNotas(ativo, { estudo: 'EMU-01', avaliacao: 'v3', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 10 }] }).catch((e) => e);
+    ok(semAp instanceof Error && /não tem aplicação registrada/.test(semAp.message), 'leitura de eficácia sem aplicação registrada é recusada (prévia passa)');
+
     /* 1. prévia */
     const pedido = { estudo: 'EMU-01', avaliacao: 'v1', notas: [{ parcela: 'T2R2', variavel: 'Sever', valor: '12,5' }] };
     const pv = await esc.lancarNotas(ativo, pedido);
@@ -119,7 +129,7 @@ function encodeAgracta(v) {
       for (const id of ids) {
         const col = flat.avaliacoes[id] ? 'avaliacoes' : 'estudos';
         const d = await getDoc(doc(db, W + 'historico/2~' + col + '~' + id));
-        out[col] = d.exists() ? d.data() : null;
+        if (d.exists()) out[col] = d.data(); else if (!(col in out)) out[col] = null;
       }
       return out;
     });
@@ -210,10 +220,6 @@ function encodeAgracta(v) {
     ok(nvg.gravado, 'nova_avaliacao grava (criar com trilha)');
     const nvRep = await esc.novaAvaliacao(ativo, nvPed).catch((e) => e);
     ok(nvRep && /Já existe avaliação em 15\/12\/2026/.test(nvRep.message), 'segunda avaliação na mesma data pede mesmoDia');
-    const lnv = { estudo: 'EMU-01', avaliacao: '2026-12-15', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 50 }] };
-    const lpv = await esc.lancarNotas(ativo, lnv);
-    const lgv = await esc.lancarNotas(ativo, Object.assign({ confirmar: true, conferencia: lpv.conferencia }, lnv));
-    ok(lgv.gravado && lgv.avaliacaoDepois.situacao === 'parcial', 'lança na avaliação nova; ela fica parcial');
 
     /* 9. aplicação */
     const apSem = await esc.registrarAplicacao(ativo, { estudo: 'EMU-01', data: '2026-12-02', hora: '07:30', bbch: '61' }).catch((e) => e);
@@ -237,6 +243,12 @@ function encodeAgracta(v) {
     ok(pedidosClima.some((u) => /start_date=2026-12-03&end_date=2026-12-03/.test(u) && /latitude=-22\.58/.test(u)), 'pede o clima do dia da aplicação, no ponto da quadra');
     const ap2g = await esc.registrarAplicacao(ativo, Object.assign({ confirmar: true, conferencia: ap2v.conferencia }, ap2));
     ok(ap2g.gravado, 'prévia e confirmação usam o mesmo clima (a conferência bate)');
+
+    /* com a aplicação registrada, a leitura de eficácia passa */
+    const lnv = { estudo: 'EMU-01', avaliacao: '2026-12-15', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 50 }] };
+    const lpv = await esc.lancarNotas(ativo, lnv);
+    const lgv = await esc.lancarNotas(ativo, Object.assign({ confirmar: true, conferencia: lpv.conferencia }, lnv));
+    ok(lgv.gravado && lgv.avaliacaoDepois.situacao === 'parcial', 'lança na avaliação nova; ela fica parcial');
 
     /* 9b. criar_estudo: estudo novo em rascunho, com sorteio e avaliações programadas */
     const novoPed = { quadra: 'Quadra 1', codigo: 'EMU-NOVO', tipoEstudo: 'Eficácia', cultura: 'Soja', alvo: 'Ferrugem',
