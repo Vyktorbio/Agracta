@@ -1,3 +1,10 @@
+AGRACTA — RODADA DE USO 22/12: O QUE GRAVAVA ERRADO (591 · agente 1.2.5)     22/12/2026
+
+O QUE MUDOU
+- Produto escolhido no banco de itens é um produto só, mesmo com "+" no nome (ex.: "Azoxistrobina + Ciproconazol SC"). Antes a calculadora o partia em dois, dizia "não prepare", a memória gravava o tratamento sem preparo e o lote não era baixado.
+- Aplicação: tratamento com lote cujo preparo foi recusado na memória aparece no cartão ("Preparo do T3 recusado… Nada foi baixado.").
+- Agente (MCP 1.2.5): ao gravar, mantém a posição do estudo na quadra. Antes gravava a posição 0, e o app aberto regravava a ordem certa a cada gravação do agente, até avisar "regravando sem parar".
+
 AGRACTA — RÓTULO DA APLICAÇÃO NA FICHA (590)     22/12/2026
 
 O QUE MUDOU

@@ -38,7 +38,7 @@
 (function(raiz){
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.0.1';
 
   /* Famílias físicas. A chave é a unidade normalizada; o valor, quanto vale na
      unidade-base da família (mL para volume, g para massa). */
@@ -219,7 +219,7 @@
     cfg=cfg||{};
     var mem=cfg.memoria, trats=cfg.tratamentos||[], lotes=cfg.lotes||{};
     var data=String(cfg.data||''), jaFeitas=cfg.jaRegistrados||[];
-    var plano={baixas:[], recusas:[], jaRegistradas:[], semLote:[], versao:VERSION};
+    var plano={baixas:[], recusas:[], jaRegistradas:[], semLote:[], semPreparo:[], versao:VERSION};
 
     if(!mem) return plano;
     var porId={};
@@ -294,6 +294,23 @@
       saldoAndando[loteId]=arred(saldo-conv.valor);
       base.saldoPrevisto=saldoAndando[loteId];
       plano.baixas.push(base);
+    });
+
+    /* PREPARO RECUSADO COM LOTE VINCULADO. Um tratamento que a memória gravou
+       sem preparo (motor recusou a calda, dose ilegível) não tem consumo, e o
+       plano saía sem baixa e sem recusa: o cartão da aplicação dizia "1 baixa
+       registrada" e o lote do outro tratamento ficava cheio, sem aviso nenhum
+       (rodada de 22/12). Quando o tratamento aponta um lote, a falta é dita.
+       Não é recusa DE LOTE (o lote está bem): vai em `semPreparo`. */
+    (mem.tratamentos||[]).forEach(function(mt){
+      if(!mt || !(mt.liberado===false || mt.erro || mt.impossivel)) return;
+      var tt=porId[mt.id]||null;
+      var temLote=!!(tt && ((tt.loteRef&&tt.loteRef.loteId) ||
+        (tt.componentes||[]).some(function(c){ return c&&c.loteRef&&c.loteRef.loteId; })));
+      if(!temLote) return;
+      var porque=String(mt.erro||((mt.avisos||[])[0])||'').trim();
+      plano.semPreparo.push({chave:chaveBaixa(mt.id,'-','preparo'), tratamentoId:mt.id, nome:(mt.produto||mt.id||''),
+        causa:'preparo', motivo:'Preparo do '+mt.id+' recusado na memória de cálculo'+(porque?(': '+porque):'')+'. Nada foi baixado.'});
     });
 
     return plano;

@@ -91,8 +91,21 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     aps.forEach((d) => { banco.aplicacoes[d._nome] = d; });
     avs.forEach((d) => { banco.avaliacoes[d._nome] = d; });
     lancs.forEach((d) => { banco.lancamentos[d._nome] = d; });
-    const antes = app.AgractaFirebase.splitState(st);
+    const antes = manterOrdem(banco, app.AgractaFirebase.splitState(st));
     return { ac, st, qid: r.qid, s, banco, antes };
+  }
+  /* A caixa remonta SÓ este estudo: na quadra dela ele é o único, e o
+     splitState o grava como order 0. No banco ele tem a posição dele entre os
+     estudos da quadra (o app ordena por ela). Gravar 0 trocava a ordem da quadra,
+     e cada aparelho aberto regravava a ordem certa logo depois: um eco por
+     gravação do agente, até o app parar e avisar "regravando sem parar"
+     (rodada de 22/12). O estudo que já existe guarda a ordem do banco. */
+  function manterOrdem(banco, flat) {
+    Object.keys((flat && flat.estudos) || {}).forEach((id) => {
+      const noBanco = banco.estudos[id];
+      if (noBanco && noBanco.order != null && flat.estudos[id]) flat.estudos[id].order = noBanco.order;
+    });
+    return flat;
   }
 
   /* ---------- identidade de quem grava, dentro da caixa ---------- */
@@ -156,7 +169,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     const nome = await nomeDe(sessao);
     let saida;
     comoPessoa(sessao, nome, (avisos) => { saida = mudar(c, avisos); });
-    const depois = app.AgractaFirebase.splitState(c.st);
+    const depois = manterOrdem(c.banco, app.AgractaFirebase.splitState(c.st));
     if (ajustar) ajustar(depois);
     const docs = planoDe(c, depois);
     if (!docs.length) return Object.assign({ gravado: false, mudou: false }, saida.resumo, { aviso: 'Nada a mudar.' });

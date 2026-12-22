@@ -1075,7 +1075,7 @@ function _calcCompute(){
     var _fbUnidade=doseUnidadeDeclarada(study)||dunit;
     var mix=(Array.isArray(t.componentes)&&t.componentes.length&&BC.parseStructuredComponents)
       ? BC.parseStructuredComponents(t.componentes,_fbUnidade)
-      : BC.parseComponents(t.produto, t.dose, _fbUnidade);
+      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!t.itemId});
     var res=null, err='';
     try{ res=BC.calculateMixture({components:mix.components, carrier:(t.veiculo||'Água'), sprayVolume:vol, plotLength:len, plotWidth:wid, numPlots:plots, numBottles:bottles, deadVolumeMl:dead, bottleCapacity:cap,
       minimumOperatingMl:typeof calcDroneMinimum==='function'?calcDroneMinimum(study,t):0}); }
