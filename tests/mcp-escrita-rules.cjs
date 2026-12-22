@@ -42,8 +42,15 @@ async function fetchMisto(url, op) {
     const c = CONTAS[rt];
     return { ok: true, status: 200, json: async () => ({ id_token: tokenFalso(c[0], c[1]), refresh_token: rt, expires_in: '3600', user_id: c[0] }) };
   }
+  /* Produção (22/12): beginTransaction da API REST volta 403 para o login da
+     pessoa. O emulador aceita; aqui ele é recusado como em produção. */
+  if (/:beginTransaction$/.test(String(url))) {
+    pedidosTransacao++;
+    return { ok: false, status: 403, json: async () => ({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'Missing or insufficient permissions.' } }) };
+  }
   return fetch(url, op);
 }
+let pedidosTransacao = 0;
 function encodeAgracta(v) {
   if (Array.isArray(v)) { const items = {}; v.forEach((x, i) => { items[String(i)] = encodeAgracta(x); }); return { _agractaArray: true, _agractaLength: v.length, _agractaItems: items }; }
   if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach((k) => { o[k] = encodeAgracta(v[k]); }); return o; }
@@ -159,6 +166,21 @@ function encodeAgracta(v) {
     ok(conflito && conflito.codigo === 'conflito', 'documento mudado depois da leitura: o banco recusa e o agente diz que nada foi gravado');
     const depoisConflito = await semRegras(async (db) => (await getDoc(doc(db, W + 'avaliacoes/' + nomeAv))).data());
     ok(depoisConflito.data.obs === 'mudou no aparelho', 'a mudança do aparelho continua lá');
+
+    /* 5b. outro aparelho grava outro registro entre a leitura e a gravação:
+       a raiz mudou de revisão, o commit inteiro é recusado. */
+    const revRaizAntes = (await semRegras(async (db) => (await getDoc(doc(db, W.replace(/\/$/, '')))).data())).rev;
+    let conflitoRaiz = null;
+    try {
+      await fb.gravar(ativo, async () => {
+        await env.withSecurityRulesDisabled(async (ctx) => { await updateDoc(doc(ctx.firestore(), W.replace(/\/$/, '')), { rev: revRaizAntes + 1, writeId: 'outro-aparelho' }); });
+        return { docs: [], porNome: 'Pessoa Ativa', appVersion: '1' };
+      });
+    } catch (e) { conflitoRaiz = e; }
+    ok(conflitoRaiz && conflitoRaiz.codigo === 'conflito', 'outro aparelho gravou depois da leitura da raiz: o banco recusa o commit inteiro');
+    const raizDepois = await semRegras(async (db) => (await getDoc(doc(db, W.replace(/\/$/, '')))).data());
+    ok(raizDepois.writeId === 'outro-aparelho' && raizDepois.rev === revRaizAntes + 1, 'a gravação do outro aparelho fica como está');
+    ok(pedidosTransacao === 0, 'nenhuma gravação usa beginTransaction (recusado em produção)');
 
     /* 6. desvio */
     const dpv = await esc.registrarDesvio(ativo, { estudo: 'EMU-01', descricao: 'Chuva de 30 mm 2 h após a aplicação', data: '2026-12-01' });
