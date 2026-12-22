@@ -568,6 +568,8 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
      programadas, regras de avaliação do protocolo) e fica em RASCUNHO: o
      protocolo não é aprovado nem assinado aqui. Prévia e confirmação como as
      outras ferramentas. */
+  /* Na prévia, o papel no nome do cadastro do app (sem_intervencao é a testemunha). */
+  const PAPEL_ROTULO = { sem_intervencao: 'testemunha', positivo: 'padrão (positivo)', sem_alvo: 'sem alvo', experimental: 'experimental' };
   const PAPEIS = { testemunha: 'sem_intervencao', sem_intervencao: 'sem_intervencao', positivo: 'positivo', padrao: 'positivo',
     sem_alvo: 'sem_alvo', experimental: 'experimental', tratamento: 'experimental' };
   const TIPOS_VAR = ['pct', 'numero', 'contagem', 'razao', 'escala'];
@@ -590,6 +592,14 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
   async function criarEstudo(sessao, a) {
     exigirEscrita(sessao);
     a = a || {};
+    /* Sem quadra, a resposta é a lista de quadras, como resposta normal e não
+       como erro: o conector do Claude sumia com a ferramenta depois de uma
+       chamada assim (22/12). Nada é gravado. */
+    if (!texto(a.quadra)) {
+      const acQ = await interno.acervo(sessao);
+      return { gravado: false, pergunta: 'Em qual quadra fica o estudo?',
+        quadras: acQ.quadras.map((q) => ({ id: q.id, nome: q.nome || q.id, local: interno.nomeLocal(acQ, q) || '' })) };
+    }
     const codigo = texto(a.codigo);
     if (!codigo) throw new ErroAgracta('Diga o código do estudo (por exemplo EST-2026-0901).', 'pedido');
     const ac = await interno.acervo(sessao);
@@ -721,8 +731,15 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         estudo: s.codigo, id: s.id, quadra: q.nome || q.id, local: interno.nomeLocal(ac, q) || '',
         tipo: s.tipoEstudo, cultura: s.cultura || '', alvo: s.alvo || '', delineamento: s.delineamento, repeticoes: s.numRepeticoes,
         sorteado: !!s.randomizado,
+        /* Até 4 repetições o app usa o modelo padrão da planilha
+           (Randomizacoes_ordem_final): o bloco A sai em ordem 1, 2, 3… e o mesmo
+           número de tratamentos dá sempre o mesmo croqui. Dizer isso, para não
+           parecer sorteio viciado (22/12). */
+        randomizacao: !s.randomizado ? 'sem sorteio (ordem sequencial)'
+          : (s.randomizacao && s.randomizacao.modelo === 'planilha' ? 'modelo padrão da planilha (bloco A em ordem; mesmo croqui para o mesmo número de tratamentos)' : 'sorteio pela semente do estudo'),
+        tamanhoParcela: (s.protocolo && s.protocolo.tamanhoParcela) || '',
         tratamentos: s.tratamentos.map((t) => ({ id: t.id, produto: t.produto, dose: t.dose ? (app.doseTextoDe(s, t.dose) || t.dose) : '',
-          papel: t.papelControle })),
+          papel: PAPEL_ROTULO[t.papelControle] || t.papelControle })),
         aplicacoes: { inicio: s.dataInicio || '', numero: s.numAplicacoes, intervaloDias: s.intervaloDias },
         avaliacoesProgramadas: lista(s.avaliacoes).map((x) => texto(x.data).slice(0, 10)),
         variaveis: s.avaliacaoProtocolo ? s.avaliacaoProtocolo.variaveis.map((v) => v.nome + ' (' + v.tipo + (v.cfg.calculoControle === 'auto' ? ', controle vs ' + v.cfg.referencia : '') + ')') : [],

@@ -430,15 +430,17 @@ async function ferramenta(srv, acesso, nome, args) {
   console.log('\n[9] criar_estudo: prévia de um estudo em rascunho');
   check(ferramentasEsc.indexOf('criar_estudo') >= 0, 'criar_estudo aparece com escrita liberada');
   const pedidoNovo = { quadra: 'V1 Drone', codigo: 'NOVO-MCP-01', tipoEstudo: 'Eficácia', cultura: 'Soja', alvo: 'Ferrugem',
-    dataInicio: '2027-01-10', numAplicacoes: 2, intervaloAplicacoes: 14, repeticoes: 4, doseUnidade: 'mL/ha',
+    dataInicio: '2027-01-10', numAplicacoes: 2, intervaloAplicacoes: 14, repeticoes: 4, doseUnidade: 'mL/ha', tamanhoParcela: { comprimento: 5, largura: 3 },
     tratamentos: [{ produto: 'Testemunha', papel: 'testemunha' }, { produto: 'Fungicida X', dose: '500' }, { produto: 'Fungicida X', dose: '750' }, { produto: 'Padrão Y', dose: '400', papel: 'positivo' }],
     avaliacoes: { inicio: '2027-01-10', intervaloDias: 7, numero: 4 },
     variaveis: [{ nome: 'Severidade (%)' }, { nome: 'Fitotoxicidade (nota 0-5)', legenda: '0 sem sintoma\n5 morte' }] };
   const antesNovo = chamadas.length;
   const cri = await ferramenta(srvEsc, A, 'criar_estudo', pedidoNovo);
   check(!cri.erro && cri.dados.previa === true && cri.dados.gravado === false && cri.dados.conferencia, 'prévia sem gravar, com conferência');
-  check(!cri.erro && cri.dados.tratamentos.length === 4 && cri.dados.tratamentos[3].papel === 'positivo' && cri.dados.tratamentos[0].papel === 'sem_intervencao',
-    'tratamentos com papel (testemunha e padrão)');
+  check(!cri.erro && cri.dados.tratamentos.length === 4 && cri.dados.tratamentos[3].papel === 'padrão (positivo)' && cri.dados.tratamentos[0].papel === 'testemunha',
+    'tratamentos com papel (testemunha e padrão), no nome que a pessoa usa');
+  check(!cri.erro && cri.dados.tamanhoParcela === '5x3 m', 'prévia mostra o tamanho da parcela');
+  check(!cri.erro && /modelo padrão da planilha/.test(cri.dados.randomizacao), 'prévia diz que o croqui é o modelo padrão da planilha (não sorteio)');
   check(!cri.erro && cri.dados.avaliacoesProgramadas.length === 4 && cri.dados.croqui.length === 4 && cri.dados.sorteado,
     'avaliações programadas e croqui sorteado (4 blocos)');
   check(!cri.erro && /controle vs T1/.test(cri.dados.variaveis[0]) && !/controle/.test(cri.dados.variaveis[1]),
@@ -452,6 +454,9 @@ async function ferramenta(srv, acesso, nome, args) {
   check(repetido.erro && /Já existe/.test(repetido.texto), 'código repetido é recusado');
   const semQuadra = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { quadra: 'nao-existe' }));
   check(semQuadra.erro && /quadra/i.test(semQuadra.texto) && /V1 Drone/.test(semQuadra.texto), 'quadra desconhecida lista as quadras');
+  const listaQ = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { quadra: '' }));
+  check(!listaQ.erro && listaQ.dados.gravado === false && listaQ.dados.quadras.some((q) => q.nome === 'V1 Drone' && q.local),
+    'sem quadra: lista as quadras como resposta normal (não erro), sem gravar');
   const umTrat = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { tratamentos: [{ produto: 'A' }] }));
   check(umTrat.erro, 'menos de 2 tratamentos é recusado');
   const semLegenda = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { variaveis: [{ nome: 'Fito (nota 0-5)' }] }));
