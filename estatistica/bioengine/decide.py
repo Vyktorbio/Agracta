@@ -617,7 +617,7 @@ def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
                     raise ValueError('com covariável as médias ajustadas não têm a mesma precisão, e o '
                                      'Scott-Knott supõe que tenham; ficou o Tukey das médias ajustadas.')
                 if not comparacoes.get('tukey', {}).get('balanceado'):
-                    raise ValueError('Scott-Knott pede dados balanceados; ficaram os contrastes '
+                    raise ValueError('Scott-Knott pede dados balanceados; ficou o Tukey-Kramer '
                                      'das médias ajustadas.')
                 sk = posthoc.scott_knott(
                     medias_modelo, reps, res_anova["mse"], res_anova["df_erro"], alfa,

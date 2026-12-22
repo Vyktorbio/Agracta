@@ -65,20 +65,15 @@ def efeito_testemunha_anova(a, cmp, testemunha):
     O IC de Fieller usa o MESMO valor crítico da família que a tela mostra —
     q/√2 de Tukey no balanceado —, e por isso o % exclui zero exatamente quando
     o IC de Tukey da diferença exclui zero: o número e as letras contam a mesma
-    história. No desbalanceado as letras vêm de Holm, que não tem intervalo; o
-    valor crítico é o de Bonferroni sobre todos os pares, o limite conservador
-    de Holm (o % que exclui zero sempre tem letra diferente da testemunha)."""
+    história. No desbalanceado é o mesmo valor crítico (Tukey-Kramer), com o
+    erro exato de cada par."""
     vet, beta, cov = _vetores_modelo(a)
     testemunha = str(testemunha)
     if testemunha not in vet:
         return _sem_testemunha(testemunha, 'A testemunha indicada não está entre os tratamentos analisados.')
     k, gl, alfa = len(vet), float(a['_modelo'].df_resid), float(cmp['alfa'])
-    if cmp.get('balanceado'):
-        crit = float(stats.studentized_range.ppf(1-alfa, k, gl)/np.sqrt(2))
-        metodo = 'IC de Fieller no valor crítico de Tukey'
-    else:
-        crit = float(stats.t.ppf(1-alfa/(k*(k-1)), gl))
-        metodo = 'IC de Fieller com Bonferroni sobre todos os pares'
+    crit = float(stats.studentized_range.ppf(1-alfa, k, gl)/np.sqrt(2))
+    metodo = 'IC de Fieller no valor crítico de Tukey' if cmp.get('balanceado') else 'IC de Fieller no valor crítico de Tukey-Kramer'
     vc = vet[testemunha]; mc = float(vc@beta); vb = float(vc@cov@vc)
     return {'testemunha': testemunha, 'metodo': metodo, 'nivel': 1-alfa, 'motivo': None,
             'tratamentos': {n: efeito.relativo(float(vt@beta), mc, float(vt@cov@vt), vb, float(vt@cov@vc), crit)

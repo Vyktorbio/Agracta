@@ -110,7 +110,7 @@ function estatLegivel(st,an){
   /* Tukey é o padrão; as colunas de SNK e Scott-Knott só entram quando algum
      resultado as tem (escolhidos no cadastro do estudo, ou estudo calculado
      antes da 4.7.2, que trazia o Scott-Knott sempre). */
-  /* Parcela perdida: o motor compara as médias ajustadas por t com Holm, não
+  /* Parcela perdida: até o motor agracta-32 as médias ajustadas saíam por t com Holm, não
      por Tukey. A coluna diz o método que de fato deu as letras. */
   const comHolm=comAnova.some(j=>{const cm=res[j.jobKey].comparacao_medias||{};return !cm.tukey&&cm.ajustadas&&/holm/i.test(txt(cm.ajustadas.metodo));});
   const comSN=linhas.some(l=>l[4]!==''), comSK=linhas.some(l=>l[5]!=='');

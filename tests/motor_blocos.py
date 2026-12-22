@@ -24,7 +24,7 @@ keep=np.ones(12,dtype=bool);keep[0]=False
 y2=y+np.tile([350,-210,70,20],3)
 ra=comparar_modelo(anova(y[keep],[tr[keep]],bl[keep],transformar_auto=False))
 rb=comparar_modelo(anova(y2[keep],[tr[keep]],bl[keep],transformar_auto=False))
-assert not ra['balanceado'] and 'Holm' in ra['metodo']
+assert not ra['balanceado'] and 'Tukey-Kramer' in ra['metodo']
 for da,db in zip(ra['comparacoes'],rb['comparacoes']):
     assert abs(da['diferenca']-db['diferenca'])<1e-9
     assert abs(da['p']-db['p'])<1e-9

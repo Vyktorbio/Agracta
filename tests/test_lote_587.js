@@ -40,4 +40,10 @@ ok(d.p(d.state.s.tratamentos[0]) === 'A 500 mL/ha' && d.p(d.state.s.tratamentos[
 /* R15: coluna de letras diz Holm */
 ok(/comHolm\?'Tukey \/ Holm':'Tukey'/.test(ler('vendor/relatorio-core.js')), 'relatório diz o teste que deu as letras');
 
+/* Victor, 22/12: parcela perdida por Tukey-Kramer */
+const ph = ler('estatistica/bioengine/posthoc.py');
+ok(/'Tukey-Kramer — médias ajustadas'/.test(ph) && !/_ajuste_p\(pvals, 'holm'\)/.test(ph), 'desbalanceado por Tukey-Kramer');
+ok(!/p\.adjust\(pv, "holm"\)/.test(ler('estatistica/reproducao/reproduzir.R')), 'script R faz o mesmo');
+ok(/MOTOR_CALCULO='agracta-33'/.test(est), 'motor novo recalcula');
+
 console.log('Lote 5.8.7: ' + n + ' ok');
