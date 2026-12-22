@@ -224,6 +224,15 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         if (av.carimbo && av.carimbo.rubrica) {
           throw new ErroAgracta('A avaliação de ' + texto(av.data).slice(0, 10) + ' está assinada. Mudança em avaliação assinada só no app: reabrir com motivo e assinar de novo.', 'travado');
         }
+        /* Nota é leitura feita: avaliação com data depois de hoje é agenda. */
+        const dataAvN = texto(av.data).slice(0, 10), hojeN = app.todayISO();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dataAvN) && hojeN && dataAvN > hojeN) {
+          throw new ErroAgracta('A avaliação de ' + app.isoToBR(dataAvN) + ' ainda não chegou (hoje: ' + app.isoToBR(hojeN) + '). Nota só em avaliação com data até hoje.', 'pedido');
+        }
+        /* Leitura sem aplicação registrada é prévia (o app pergunta; aqui recusa). */
+        if (modo === 'lancar' && !lista(s.aplicacoes).length && texto(av.tipo) !== 'Prévia') {
+          throw new ErroAgracta('O estudo não tem aplicação registrada. Leitura antes da aplicação: marque a avaliação como Prévia no app. Aplicação já feita: registre antes (registrar_aplicacao).', 'pedido');
+        }
         const dupla = app.avDupla(av);
         let leitor = texto(a.leitor).toUpperCase();
         if (dupla && ['A', 'B'].indexOf(leitor) < 0) throw new ErroAgracta('Esta avaliação tem leitura dupla. Diga de quem é a leitura: leitor A ou B.', 'pedido');
