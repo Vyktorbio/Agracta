@@ -31,6 +31,15 @@ function estudoDe(qid,sid){
 function copia(st){ return JSON.parse(JSON.stringify(st)); }
 function localDe(qid){ try{ return typeof quadraNome==='function'?quadraNome(qid):qid; }catch(e){ return qid; } }
 function bancada(qid){ try{ return typeof studyEhBancada==='function'&&!!studyEhBancada(qid); }catch(e){ return false; } }
+/* Mesmo produto em dois tratamentos: na folha de coleta só a dose os separa. */
+function prodComDose(st,tid,prod){
+  prod=String(prod||''); if(!prod) return '';
+  var ts=(st.tratamentos||[]).filter(function(t){ return t&&t.produto===prod; });
+  if(ts.length<2) return prod;
+  var t=ts.filter(function(x){ return x.id===tid; })[0]; if(!t) return prod;
+  var d=''; try{ d=typeof doseTextoDe==='function'?doseTextoDe(st,t.dose):String(t.dose||''); }catch(e){ d=String(t.dose||''); }
+  return d?prod+' · '+d:prod;
+}
 function linhasDe(st){ try{ return _avRowsForStudy(copia(st),true)||[]; }catch(e){ return []; } }
 function dataBR(iso){ try{ return (typeof isoToBR==='function'&&isoToBR(iso))||iso||''; }catch(e){ return iso||''; } }
 function avaliacoes(st){
@@ -110,7 +119,7 @@ function montarColeta(qid,st,av,nomesVars,cego){
     estudo:dadosEstudo(qid,st),
     avaliacao:av?{rotulo:rotuloAv(av,i0), data:dataBR(av.data), momento:momentoDe(av), tipo:''}:{},
     variaveis:vars, cego:cego,
-    linhas:rows.map(function(r,i){ return {key:r.key, ordem:i+1, campo:codigoDe(r,i,cego), bloco:blocoDe(r), tratId:r.tratId, produto:r.produto||''}; })
+    linhas:rows.map(function(r,i){ return {key:r.key, ordem:i+1, campo:codigoDe(r,i,cego), bloco:blocoDe(r), tratId:r.tratId, produto:prodComDose(st,r.tratId,r.produto)}; })
   });
 }
 function montarAplicacao(qid,st,numero){
