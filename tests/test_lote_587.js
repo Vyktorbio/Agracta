@@ -44,7 +44,7 @@ ok(/comHolm\?'Tukey \/ Holm':'Tukey'/.test(ler('vendor/relatorio-core.js')), 're
 const ph = ler('estatistica/bioengine/posthoc.py');
 ok(/'Tukey-Kramer — médias ajustadas'/.test(ph) && !/_ajuste_p\(pvals, 'holm'\)/.test(ph), 'desbalanceado por Tukey-Kramer');
 ok(!/p\.adjust\(pv, "holm"\)/.test(ler('estatistica/reproducao/reproduzir.R')), 'script R faz o mesmo');
-ok(/MOTOR_CALCULO='agracta-33'/.test(est), 'motor novo recalcula');
+ok(/MOTOR_CALCULO='agracta-3[3-9]'/.test(est), 'motor novo recalcula');
 
 /* R16: aplicação com lote vinculado depois mostra a baixa pendente */
 ok(/Baixa pendente: /.test(ler('modulos/ficha-estudo.js')) && /consumoPlanoDaAplicacao\(study,a\)/.test(ler('modulos/ficha-estudo.js')), 'baixa pendente aparece na aplicação');

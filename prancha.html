@@ -362,7 +362,8 @@ const rotMom = i => {
   if(u === "HAT") return `${numRot(DAA[i]*24)} HAT`;
   if(u === "DAT") return `${numRot(DAA[i])} DAT`;
   if(u === "DAA") return `${numRot(DAA[i])} DAA`;
-  return (MOM && MOM[i]) ? MOM[i] : `${numRot(DAA[i])} DAA`;
+  if(!(MOM && MOM[i])) return `${numRot(DAA[i])} DAA`;
+  return (typeof estado !== "undefined" && estado.idioma === "en") ? String(MOM[i]).replace(/\(APL (\d+)\)$/, "(app. $1)") : MOM[i];
 };
 /* O eixo do tempo tem de dizer horas quando os momentos são horas. */
 function rotEixoTempo(){
@@ -379,6 +380,13 @@ const avalIdx = () => {
   return (Number.isInteger(i) && i >= 0 && i < DAA.length) ? i : DAA.length-1;
 };
 const rotUlt = () => rotMom(avalIdx());
+/* "aos 7 DAT depois da primeira aplicação" era falso quando o 7 DAT conta da
+   2ª aplicação. O momento declarado já diz de qual aplicação. */
+const quandoUlt = id => {
+  const r = rotUlt(), m = /^(.*) \((?:APL|app\.) (\d+)\)$/.exec(r);
+  if(m) return id === "pt" ? `${m[1]} da ${m[2]}ª aplicação` : `${m[1]} after application ${m[2]}`;
+  return id === "pt" ? `${r} depois ${APLREF.pt}` : `${r} after ${APLREF.en}`;
+};
 let APLICACOES = [
   {n:1, data:{pt:"12/01/2026",en:"2026-01-12"}, estadio:"R1", vol:150, temp:24.0, ur:72, vento:4.2, bico:"AXI 110-02"},
   {n:2, data:{pt:"26/01/2026",en:"2026-01-26"}, estadio:"R3", vol:150, temp:26.5, ur:65, vento:5.8, bico:"AXI 110-02"}
@@ -996,11 +1004,11 @@ const L = {
        : `${MED.pt} média${ALVO.pt} por tratamento em cada avaliação, estudo ${ESTUDO.codigo}. Cada barra é a média de ${NB} blocos.${ESCALA.pt}`),
      colEficA:"Eficácia", severidadeL:MED.pt,
      legSevAbbott:()=>(SEM_REP
-       ? `${MED.pt}${ALVO.pt} e eficácia de controle por tratamento aos ${rotUlt()} depois ${APLREF.pt}, estudo ${ESTUDO.codigo}. A eficácia foi calculada pela fórmula de Abbott sobre ${UNI.pt.sobre(MEDl.pt)}, em relação à testemunha. ${motivoSemTeste()}${ESCALA.pt}`
-       : `${MED.pt} média${ALVO.pt} e eficácia de controle por tratamento aos ${rotUlt()} depois ${APLREF.pt}, estudo ${ESTUDO.codigo}. A eficácia foi calculada pela fórmula de Abbott sobre a ${MEDl.pt} média de ${NB} blocos, em relação à testemunha.${ESCALA.pt}`),
+       ? `${MED.pt}${ALVO.pt} e eficácia de controle por tratamento aos ${quandoUlt("pt")}, estudo ${ESTUDO.codigo}. A eficácia foi calculada pela fórmula de Abbott sobre ${UNI.pt.sobre(MEDl.pt)}, em relação à testemunha. ${motivoSemTeste()}${ESCALA.pt}`
+       : `${MED.pt} média${ALVO.pt} e eficácia de controle por tratamento aos ${quandoUlt("pt")}, estudo ${ESTUDO.codigo}. A eficácia foi calculada pela fórmula de Abbott sobre a ${MEDl.pt} média de ${NB} blocos, em relação à testemunha.${ESCALA.pt}`),
      legSevSimples:()=>(SEM_REP
-       ? `${MED.pt}${ALVO.pt} por tratamento aos ${rotUlt()} depois ${APLREF.pt}, estudo ${ESTUDO.codigo}. Cada barra é ${UNI.pt.barra()}. ${motivoSemTeste()}${ESCALA.pt}`
-       : `${MED.pt} média${ALVO.pt} por tratamento aos ${rotUlt()} depois ${APLREF.pt}, estudo ${ESTUDO.codigo}. Cada barra é a média de ${NB} blocos.${ESCALA.pt}`),
+       ? `${MED.pt}${ALVO.pt} por tratamento aos ${quandoUlt("pt")}, estudo ${ESTUDO.codigo}. Cada barra é ${UNI.pt.barra()}. ${motivoSemTeste()}${ESCALA.pt}`
+       : `${MED.pt} média${ALVO.pt} por tratamento aos ${quandoUlt("pt")}, estudo ${ESTUDO.codigo}. Cada barra é a média de ${NB} blocos.${ESCALA.pt}`),
      aplic:`${NAPL>1?'última aplicação':'aplicação'}`,
      legSev:()=>(SEM_REP
        ? (_EH_DOENCA
@@ -1053,11 +1061,11 @@ const L = {
        : `Mean${ALVO.en} ${MEDl.en} by treatment at each assessment, study ${ESTUDO.codigo}. Each bar is the mean of ${NB} blocks.${ESCALA.en}`),
      colEficA:"Efficacy", severidadeL:MED.en,
      legSevAbbott:()=>(SEM_REP
-       ? `${_cap1((ALVO.en+" "+MEDl.en).trim())} and control efficacy by treatment at ${rotUlt()} after ${APLREF.en}, study ${ESTUDO.codigo}. Efficacy was calculated by Abbott's formula on ${UNI.en.sobre(MEDl.en)}, relative to the untreated check. ${motivoSemTeste()}${ESCALA.en}`
-       : `Mean${ALVO.en} ${MEDl.en} and control efficacy by treatment at ${rotUlt()} after ${APLREF.en}, study ${ESTUDO.codigo}. Efficacy was calculated by Abbott's formula on the mean ${MEDl.en} of ${NB} blocks, relative to the untreated check.${ESCALA.en}`),
+       ? `${_cap1((ALVO.en+" "+MEDl.en).trim())} and control efficacy by treatment at ${quandoUlt("en")}, study ${ESTUDO.codigo}. Efficacy was calculated by Abbott's formula on ${UNI.en.sobre(MEDl.en)}, relative to the untreated check. ${motivoSemTeste()}${ESCALA.en}`
+       : `Mean${ALVO.en} ${MEDl.en} and control efficacy by treatment at ${quandoUlt("en")}, study ${ESTUDO.codigo}. Efficacy was calculated by Abbott's formula on the mean ${MEDl.en} of ${NB} blocks, relative to the untreated check.${ESCALA.en}`),
      legSevSimples:()=>(SEM_REP
-       ? `${_cap1((ALVO.en+" "+MEDl.en).trim())} by treatment at ${rotUlt()} after ${APLREF.en}, study ${ESTUDO.codigo}. Each bar is ${UNI.en.barra()}. ${motivoSemTeste()}${ESCALA.en}`
-       : `Mean${ALVO.en} ${MEDl.en} by treatment at ${rotUlt()} after ${APLREF.en}, study ${ESTUDO.codigo}. Each bar is the mean of ${NB} blocks.${ESCALA.en}`),
+       ? `${_cap1((ALVO.en+" "+MEDl.en).trim())} by treatment at ${quandoUlt("en")}, study ${ESTUDO.codigo}. Each bar is ${UNI.en.barra()}. ${motivoSemTeste()}${ESCALA.en}`
+       : `Mean${ALVO.en} ${MEDl.en} by treatment at ${quandoUlt("en")}, study ${ESTUDO.codigo}. Each bar is the mean of ${NB} blocks.${ESCALA.en}`),
      aplic:`${NAPL>1?'last application':'application'}`,
      legSev:()=>(SEM_REP
        ? (_EH_DOENCA
@@ -3039,7 +3047,7 @@ function rotulaMedida(id){
                     : `Difference from the untreated check at ${rotMom(_jAnalise)}`;
   D.tituloSevA = pt ? `${MED.pt} e diferença sobre a testemunha` : `${MED.en} and difference from the untreated check`;
   D.legSevAbbott = () => pt
-    ? `${MED.pt}${media} e diferença sobre a testemunha por tratamento aos ${rotUlt()} depois ${APLREF.pt}, estudo ${ESTUDO.codigo}. ${formula}${semTeste() ? " " + motivoSemTeste() : ""}`
+    ? `${MED.pt}${media} e diferença sobre a testemunha por tratamento aos ${quandoUlt("pt")}, estudo ${ESTUDO.codigo}. ${formula}${semTeste() ? " " + motivoSemTeste() : ""}`
     : `${MED.en} and difference from the untreated check by treatment at ${rotUlt()}, study ${ESTUDO.codigo}. ${formula}${semTeste() ? " " + motivoSemTeste() : ""}`;
   D.legEfic = () => (pt
     ? `Diferença da ${MEDl.pt}${media} de cada tratamento sobre a testemunha a ${rotMom(_jAnalise)}, estudo ${ESTUDO.codigo}. ${formula} `
