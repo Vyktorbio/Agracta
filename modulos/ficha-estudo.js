@@ -216,7 +216,11 @@ function openStudyDetail(qid,sid,origem){
       /* O que saiu do lote e o que caiu do céu depois: as duas coisas que uma
          aplicação registrada não sabia dizer sobre si mesma. */
       try{ h+=consumoBlocoHtml(a); }catch(e){}
-      try{ if((a.consumoAvisos||[]).length && !_fin)
+      /* Lote vinculado depois da aplicação: a baixa daquela data nunca saiu e
+         nada avisava (DEMO-COMPLETO-01, APL 1: só 16 de 103,5 mL baixados). */
+      var _pend=null; try{ if(!_fin){ var _pl=consumoPlanoDaAplicacao(study,a); if(_pl&&(_pl.baixas||[]).length) _pend=_pl.baixas; } }catch(e){}
+      if(_pend) h+='<div class="lote-bloco"><div class="jan-cob">⚠ Baixa pendente: '+esc(_pend.map(function(b){ return (b.tratamentoId?b.tratamentoId+' · ':'')+(b.nome||'')+' '+String(b.quantidade).replace('.',',')+' '+(b.unidade||''); }).join('; '))+'</div></div>';
+      try{ if(((a.consumoAvisos||[]).length || _pend) && !_fin)
              h+='<div class="jan-linha"><button class="jan-btn mini" style="margin-left:0" onclick="consumoConferir(\''+
                 _avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\',\''+_avCroquiEscJs(a.id)+'\')">conferir baixa em lote</button></div>';
       }catch(e){}

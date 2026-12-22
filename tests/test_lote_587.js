@@ -46,4 +46,9 @@ ok(/'Tukey-Kramer — médias ajustadas'/.test(ph) && !/_ajuste_p\(pvals, 'holm'
 ok(!/p\.adjust\(pv, "holm"\)/.test(ler('estatistica/reproducao/reproduzir.R')), 'script R faz o mesmo');
 ok(/MOTOR_CALCULO='agracta-33'/.test(est), 'motor novo recalcula');
 
+/* R16: aplicação com lote vinculado depois mostra a baixa pendente */
+ok(/Baixa pendente: /.test(ler('modulos/ficha-estudo.js')) && /consumoPlanoDaAplicacao\(study,a\)/.test(ler('modulos/ficha-estudo.js')), 'baixa pendente aparece na aplicação');
+/* Folha de coleta com dose no produto repetido */
+ok(/function prodComDose/.test(ler('folhas-campo.js')), 'folha de coleta separa pela dose');
+
 console.log('Lote 5.8.7: ' + n + ' ok');
