@@ -110,11 +110,14 @@ function estatLegivel(st,an){
   /* Tukey é o padrão; as colunas de SNK e Scott-Knott só entram quando algum
      resultado as tem (escolhidos no cadastro do estudo, ou estudo calculado
      antes da 4.7.2, que trazia o Scott-Knott sempre). */
+  /* Parcela perdida: o motor compara as médias ajustadas por t com Holm, não
+     por Tukey. A coluna diz o método que de fato deu as letras. */
+  const comHolm=comAnova.some(j=>{const cm=res[j.jobKey].comparacao_medias||{};return !cm.tukey&&cm.ajustadas&&/holm/i.test(txt(cm.ajustadas.metodo));});
   const comSN=linhas.some(l=>l[4]!==''), comSK=linhas.some(l=>l[5]!=='');
   const cols=[0,1,2,3].concat(comSN?[4]:[],comSK?[5]:[]);
   const comCov=comAnova.some(j=>{const a=res[j.jobKey].analise||{};return a.covariavel&&!a.transformacao;});
   const notaSub=comAnova.map(j=>((res[j.jobKey].comparacao_medias||{}).subdividida||{}).nota).find(Boolean);
-  if(linhas.length)out.push({title:'Médias e agrupamentos',text:(comCov?'Médias ajustadas pela covariável (ANCOVA), no valor médio dela. ':'Médias na escala original. ')+'Letras iguais na mesma avaliação não diferem (α = 0,05); o teste roda na escala da análise.'+(notaSub?' Parcelas subdivididas: '+notaSub:''),headers:['Avaliação','Tratamento','Média','Tukey'].concat(comSN?['SNK']:[],comSK?['Scott-Knott']:[]),rows:linhas.map(l=>cols.map(i=>l[i]))});
+  if(linhas.length)out.push({title:'Médias e agrupamentos',text:(comCov?'Médias ajustadas pela covariável (ANCOVA), no valor médio dela. ':'Médias na escala original. ')+'Letras iguais na mesma avaliação não diferem (α = 0,05); o teste roda na escala da análise.'+(comHolm?' Avaliação com parcela perdida: letras por contrastes t das médias ajustadas, com correção de Holm.':'')+(notaSub?' Parcelas subdivididas: '+notaSub:''),headers:['Avaliação','Tratamento','Média',comHolm?'Tukey / Holm':'Tukey'].concat(comSN?['SNK']:[],comSK?['Scott-Knott']:[]),rows:linhas.map(l=>cols.map(i=>l[i]))});
  }
  const probit=jobs.filter(j=>{const r=res[j.jobKey];return r&&r.ok&&r.analise&&A(r.analise.doses_letais).length;});
  if(probit.length){probit.forEach(j=>usados[j.jobKey]=1);
