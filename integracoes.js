@@ -6,7 +6,8 @@
    guardado é o McKinney em %, e "(0–9)" é a faixa das notas, não a unidade do
    resultado. Estudo grande, uso 5. */
 function _unNome(v,tipo){
-  if(tipo==='escala') return '';
+  /* Razão n/N é guardada em %: "(n/N)" no nome diz como se lê, não a unidade. */
+  if(tipo==='escala'||tipo==='razao') return '';
   var m=/\(([^()]{1,14})\)\s*$/.exec(String(v||'')); if(!m) return '';
   var u=m[1].trim();
   return /^\d/.test(u)?'':u;

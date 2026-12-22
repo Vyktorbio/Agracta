@@ -1973,7 +1973,16 @@ function _bioestatPendentes(qid,study){
   var out=[];
   (study.avaliacoes||[]).forEach(function(av){ (av.variaveis||[]).forEach(function(v){
     var k=(av.id||av.data)+'|'+v;
-    if(!jobs[k]) out.push({jobKey:k, avId:av.id, date:av.data, variavel:v, av:av});
+    if(jobs[k]) return;
+    /* Variável que não se avalia nesta data (ou em parcela nenhuma dela): não é
+       análise pendente. Saía "16 parcelas fora · 0 de 0 notas" e contava na
+       finalização (rodada de 22/12). */
+    if(typeof _protocoloNaoAvalia==='function' && _protocoloNaoAvalia(study,av,v)) return;
+    var _alguma=false;
+    (study.tratamentos||[]).some(function(t){ for(var r=1;r<=Math.max(1,parseInt(study.numRepeticoes)||1);r++){
+      if(!(typeof _avCelulaFora==='function'&&_avCelulaFora(study,av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},v))){ _alguma=true; return true; } } return false; });
+    if(!_alguma) return;
+    out.push({jobKey:k, avId:av.id, date:av.data, variavel:v, av:av});
   }); });
   return out;
 }

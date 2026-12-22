@@ -22,6 +22,8 @@ function medida(v){return v==null||v===''?v:String(v).replace(/(\d)\.(\d)/g,'$1,
 /* Início é a 1ª aplicação registrada; sem ela, a data planejada, dita como tal. */
 function inicioTexto(st,s){var ds=arr(st.aplicacoes).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort();return ds.length?date(ds[0])+' (1ª aplicação)':s.inicio?date(s.inicio)+' (planejado)':'';}
 function label(r){return date(r.data)+(r.hora?' · '+r.hora:'')+(r.eficacia==='previa'?' · prévia':r.momento?' · '+r.momento:'');}
+/* Mesmo produto em dois tratamentos (curva de dose): só a dose distingue, e ela vai no rótulo. */
+function prodRot(t){var ts=(state&&state.s&&state.s.tratamentos)||[],p=String(t&&t.produto||'');var dup=p&&ts.filter(function(x){return x&&x.produto===p;}).length>1;return dup&&t.dose?p+' '+t.dose:p;}
 function tr(s,id){return s.tratamentos.find(function(t){return t.id===id;})||{id:id,produto:'Sem produto'};}
 function color(s,id){return colors[Math.max(0,s.tratamentos.findIndex(function(t){return t.id===id;}))%colors.length];}
 function section(id,title,body){return '<section id="ep-'+id+'" class="ep-section"><h3>'+title+'</h3>'+body+'</section>';}
@@ -47,9 +49,9 @@ function lineChart(rows){
   var points=evs.map(function(ev){return rows.find(function(r){return r.avaliacao===ev.avaliacao&&r.tratamento===t.id;})||null;});
   var path='',previous=false;points.forEach(function(r){if(!r){previous=false;return;}path+=(previous?' L ':' M ')+x(stamp(r))+' '+y(r.media);previous=true;});
   svg+='<path d="'+path+'" fill="none" stroke="'+color(s,t.id)+'" stroke-width="3"'+(t.testemunha?' stroke-dasharray="7 5"':'')+'/>';
-  points.filter(Boolean).forEach(function(r){var title=t.id+' · '+t.produto+' · '+label(r)+' · média '+num(r.media)+' '+unit(r)+' · n='+r.n;svg+='<circle cx="'+x(stamp(r))+'" cy="'+y(r.media)+'" r="5" fill="'+color(s,t.id)+'" stroke="var(--surface,#fff)" stroke-width="2" tabindex="0" aria-label="'+e(title)+'"><title>'+e(title)+'</title></circle>';});
+  points.filter(Boolean).forEach(function(r){var title=t.id+' · '+prodRot(t)+' · '+label(r)+' · média '+num(r.media)+' '+unit(r)+' · n='+r.n;svg+='<circle cx="'+x(stamp(r))+'" cy="'+y(r.media)+'" r="5" fill="'+color(s,t.id)+'" stroke="var(--surface,#fff)" stroke-width="2" tabindex="0" aria-label="'+e(title)+'"><title>'+e(title)+'</title></circle>';});
  });
- svg+='</svg><div class="ep-legend">'+s.tratamentos.filter(function(t){return dated.some(function(r){return r.tratamento===t.id;});}).map(function(t){return '<span><i style="background:'+color(s,t.id)+'"></i>'+e(t.id)+' · '+e(t.produto)+(t.testemunha&&!/testemunha/i.test(t.produto||'')?' (testemunha)':'')+'</span>';}).join('')+'</div>';
+ svg+='</svg><div class="ep-legend">'+s.tratamentos.filter(function(t){return dated.some(function(r){return r.tratamento===t.id;});}).map(function(t){return '<span><i style="background:'+color(s,t.id)+'"></i>'+e(t.id)+' · '+e(prodRot(t))+(t.testemunha&&!/testemunha/i.test(t.produto||'')?' (testemunha)':'')+'</span>';}).join('')+'</div>';
  if(dated.length<rows.length)svg+='<p class="con-note">Resultados sem data permanecem nas tabelas e no ranking, mas não entram na curva.</p>';
  return svg;
 }
@@ -98,7 +100,7 @@ function groupedChart(s,rows,metric){
  function wrap(text,max){var words=String(text||'').split(/\s+/),out=[],line='';words.forEach(function(word){if((line+' '+word).trim().length>max&&line){out.push(line);line='';}while(word.length>max){if(line){out.push(line);line='';}out.push(word.slice(0,max));word=word.slice(max);}line+=(line?' ':'')+word;});if(line)out.push(line);return out;}
  ts.forEach(function(t,ti){var gx=86+ti*groupW,offset=(groupW-evs.length*(bw+gap))/2;
   evs.forEach(function(av,ai){var r=rows.find(function(r){return r.tratamento===t.id&&r.avaliacao===av.avaliacao;}),v=value(r),x=gx+offset+ai*(bw+gap),missing=v===null||!Number.isFinite(v);
-   var detail=t.id+' · '+t.produto+' · '+label(av)+' · '+(missing?(control?whyMissing(t,av,r):'Sem valor registrado'):(control?(ganho?'Diferença sobre a testemunha: ':'Abbott: '):r.n===1?'Valor registrado: ':'Média: ')+num(v,control?1:2)+' '+(control?'%':unit(r)))+(r?' · n = '+r.n:'');
+   var detail=t.id+' · '+prodRot(t)+' · '+label(av)+' · '+(missing?(control?whyMissing(t,av,r):'Sem valor registrado'):(control?(ganho?'Diferença sobre a testemunha: ':'Abbott: '):r.n===1?'Valor registrado: ':'Média: ')+num(v,control?1:2)+' '+(control?'%':unit(r)))+(r?' · n = '+r.n:'');
    if(missing){svg+='<text class="ep-bar-missing" x="'+(x+bw/2)+'" y="'+(y(0)-10)+'" text-anchor="middle" tabindex="0" data-ep-detail="'+e(detail)+'">'+(control&&t.testemunha?'Ref.':'—')+'<title>'+e(detail)+'</title></text>';return;}
    var barY=Math.min(y(0),y(v)),barH=Math.abs(y(0)-y(v));
    svg+='<g class="ep-bar" tabindex="0" data-ep-detail="'+e(detail)+'" data-value="'+v+'" data-n="'+r.n+'" aria-label="'+e(detail)+'"><title>'+e(detail)+'</title><rect x="'+x+'" y="'+barY+'" width="'+bw+'" height="'+barH+'" fill="'+fill(ai)+'"/><rect class="ep-bar-hit" x="'+x+'" y="'+(barH<8?y(0)-8:barY)+'" width="'+bw+'" height="'+Math.max(16,barH)+'" fill="transparent"/><text x="'+(x+bw/2)+'" y="'+(v<0?y(v)+18:y(v)-9)+'" text-anchor="middle">'+num(v)+'</text></g>';
@@ -141,7 +143,7 @@ function ranking(rows){
 }
 function referenceControl(){
  if(state.barMetric!=='controle')return '';
- return '<label>Testemunha para este gráfico<select data-ep="reference"><option value="">Usar cadastro do estudo</option>'+state.s.tratamentos.map(function(t){return '<option value="'+e(t.id)+'"'+(state.reference===t.id?' selected':'')+'>'+e(t.id+' · '+t.produto)+'</option>';}).join('')+'</select></label><p class="con-note">Escolha a referência da comparação. Esta escolha vale somente para este gráfico e não altera o cadastro, o relatório ou os slides.</p>';
+ return '<label>Testemunha para este gráfico<select data-ep="reference"><option value="">Usar cadastro do estudo</option>'+state.s.tratamentos.map(function(t){return '<option value="'+e(t.id)+'"'+(state.reference===t.id?' selected':'')+'>'+e(t.id+' · '+prodRot(t))+'</option>';}).join('')+'</select></label><p class="con-note">Escolha a referência da comparação. Esta escolha vale somente para este gráfico e não altera o cadastro, o relatório ou os slides.</p>';
 }
 /* O botão herda o contexto do painel: a variável e a avaliação já escolhidas
    aqui abrem selecionadas na vista. Fazer escolher de novo o que já foi
@@ -216,7 +218,7 @@ function climaCard(rows){
  if(state.s.ambiente==='laboratorio'||!rows.length)return '';
  var sid=climaSerieId();
  return '<article class="ep-chart ep-clima"><p class="ep-eyebrow">Clima do período</p><h4>Clima e '+e(rows[0].variavel)+'</h4>'+
-  '<div class="ep-controls"><label>Série da correlação<select data-ep="climaSerie">'+state.s.tratamentos.map(function(t){return '<option value="'+e(t.id)+'"'+(t.id===sid?' selected':'')+'>'+e(t.id+' · '+t.produto)+(t.testemunha&&!/testemunha/i.test(t.produto||'')?' (testemunha)':'')+'</option>';}).join('')+'</select></label></div>'+
+  '<div class="ep-controls"><label>Série da correlação<select data-ep="climaSerie">'+state.s.tratamentos.map(function(t){return '<option value="'+e(t.id)+'"'+(t.id===sid?' selected':'')+'>'+e(t.id+' · '+prodRot(t))+(t.testemunha&&!/testemunha/i.test(t.produto||'')?' (testemunha)':'')+'</option>';}).join('')+'</select></label></div>'+
   '<div id="ep-clima-body" aria-live="polite"><p class="con-empty">Buscando o clima do período…</p></div>'+figureActions('clima')+'</article>';
 }
 function fmtR(v){return v==null?'—':v.toFixed(2).replace('-','−').replace('.',',');}
@@ -271,7 +273,7 @@ function climaPreencher(){
   var h=climaSvg(rows,dias,per);
   h+='<div class="ep-legend"><span><i style="background:#2f85c9"></i>Chuva diária (mm)</span><span><i style="background:#c2410c"></i>Temperatura média (°C)</span>'+
    state.s.tratamentos.filter(function(x){return rows.some(function(r){return r.tratamento===x.id;});}).map(function(x){return '<span><i style="background:'+color(state.s,x.id)+'"></i>'+e(x.id)+' · '+e(x.produto)+'</span>';}).join('')+'</div>';
-  h+='<p class="ep-caption">Correlação entre o clima de cada intervalo e a variação de '+e(t.id+' · '+t.produto)+' no mesmo intervalo · '+n+' '+(n===1?'intervalo':'intervalos')+'</p>';
+  h+='<p class="ep-caption">Correlação entre o clima de cada intervalo e a variação de '+e(t.id+' · '+prodRot(t))+' no mesmo intervalo · '+n+' '+(n===1?'intervalo':'intervalos')+'</p>';
   if(n<3){
    h+=empty('Para correlacionar são precisos ao menos 3 intervalos entre avaliações (4 avaliações com data de '+t.id+'); há '+n+'.');
   }else{
@@ -307,7 +309,7 @@ function corrigida(st,av,key,v,atual){
  }catch(_e){return '';}
 }
 function rawTable(st,s){
- var rows=[];arr(st.avaliacoes).forEach(function(av,ai){if(state&&state.rawAv&&av.id!==state.rawAv)return;s.tratamentos.forEach(function(t){for(var rep=1;rep<=Math.max(1,parseInt(st.numRepeticoes,10)||1);rep++){arr(av.variaveis).forEach(function(v){var row={key:t.id+'R'+rep,tratId:t.id,rep:rep};var value=typeof w._avNota==='function'?w._avNota(av,row,v,st):((av.notas||{})[row.key]||{})[v];var val=C.numero(value);rows.push([e(date(av.data))+(av.hora?'<small>'+e(av.hora)+'</small>':''),e(t.id)+' · '+e(t.produto),'R'+rep,e(v),(val===null?'—':num(val))+corrigida(st,av,row.key,v,value)]);});}});});
+ var rows=[];arr(st.avaliacoes).forEach(function(av,ai){if(state&&state.rawAv&&av.id!==state.rawAv)return;s.tratamentos.forEach(function(t){for(var rep=1;rep<=Math.max(1,parseInt(st.numRepeticoes,10)||1);rep++){arr(av.variaveis).forEach(function(v){var row={key:t.id+'R'+rep,tratId:t.id,rep:rep};var value=typeof w._avNota==='function'?w._avNota(av,row,v,st):((av.notas||{})[row.key]||{})[v];var val=C.numero(value);rows.push([e(date(av.data))+(av.hora?'<small>'+e(av.hora)+'</small>':''),e(t.id)+' · '+e(prodRot(t)),'R'+rep,e(v),(val===null?'—':num(val))+corrigida(st,av,row.key,v,value)]);});}});});
  return (state&&state.rawAv?'<button class="con-btn" data-ep-source="">Mostrar todas as avaliações</button>':'')+(rows.length?table(['Avaliação','Tratamento','Repetição','Variável','Valor registrado'],rows)+ '<p class="con-note">— = sem valor. Valores na escala em que foram anotados. ↺ corrigida: a nota mudou depois de lançada; o valor lançado, cada troca e o motivo vêm da trilha BPL.</p>':empty('Nenhuma avaliação cadastrada.'));
 }
 function storedStats(st,s){
@@ -486,7 +488,7 @@ function destaques(st,s,reps){
    var prev=melhor.eficacia==='previa'||ultima.eficacia==='previa';
    var ext=maior?'Maior valor':'Menor valor';
    h+=destaque(e(melhor.tratamento),t.testemunha?'Menor valor: a testemunha':(prev?ext:(inv?'Maior valor':'Melhor tratamento')),
-     (t.produto||'')+' · '+num(melhor.media)+' '+unit(melhor)+' · '+quando+(prev?' · leitura prévia, antes da aplicação':(inv?' · leitura inválida (testemunha acima do limite)':' · sem teste estatístico')));
+     prodRot(t)+' · '+num(melhor.media)+' '+unit(melhor)+' · '+quando+(prev?' · leitura prévia, antes da aplicação':(inv?' · leitura inválida (testemunha acima do limite)':' · sem teste estatístico')));
   }
  }
  var avs=arr(st.avaliacoes);
@@ -518,11 +520,11 @@ function croqui(st,s,reps){
   return '<div class="ep-croqui-linha"><span class="ep-croqui-bloco" title="'+e('Bloco '+letra)+'">'+e(letra)+'</span>'+
    por[n].map(function(r){
     var t=tr(s,r.tratId);
-    return '<i class="ep-croqui-parcela" style="background:'+color(s,r.tratId)+'" title="'+e(r.tratId+' · '+(t.produto||'')+' · bloco '+letra)+'"><b>'+e(r.tratId)+'</b></i>';
+    return '<i class="ep-croqui-parcela" style="background:'+color(s,r.tratId)+'" title="'+e(r.tratId+' · '+prodRot(t)+' · bloco '+letra)+'"><b>'+e(r.tratId)+'</b></i>';
    }).join('')+'</div>';
  }).join('');
  var legenda=s.tratamentos.map(function(t){
-  return '<span><i style="background:'+color(s,t.id)+'"></i>'+e(t.id+' · '+t.produto)+(t.testemunha&&!/testemunha/i.test(t.produto||'')?' (testemunha)':'')+'</span>';
+  return '<span><i style="background:'+color(s,t.id)+'"></i>'+e(t.id+' · '+prodRot(t))+(t.testemunha&&!/testemunha/i.test(t.produto||'')?' (testemunha)':'')+'</span>';
  }).join('');
  return '<aside class="ep-croqui"><h4>Croqui do experimento</h4>'+grade+
   '<div class="ep-croqui-legenda">'+legenda+'</div>'+

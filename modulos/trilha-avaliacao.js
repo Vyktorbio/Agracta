@@ -17,7 +17,7 @@
 /* Trilha BPL: além de quem/quando/ação, aceita extra (mudancas de→para, motivo). Append-only. */
 /* Ações gravadas com chave técnica ("aplicacao.memoriaCalculo") aparecem com
    nome de gente. O que fica gravado não muda: a trilha é o registro. */
-var TRILHA_ACAO_ROTULO={'aplicacao.memoriaCalculo':'Memória de cálculo','gestao.tarefa':'Tarefa','graus_dia_base':'Base dos graus-dia',
+var TRILHA_ACAO_ROTULO={'aplicacao.memoriaCalculo':'Memória de cálculo','gestao.tarefa':'Tarefa','gestao.atribuir':'Atribuição de tarefa','gestao.responsavel':'Responsável do estudo','graus_dia_base':'Base dos graus-dia',
   'agenda.dispensar':'Lembrete dispensado','agenda.restaurar':'Lembrete restaurado','tratamento.item':'Item do tratamento',
   'parcela_perdida':'Parcela perdida','parcela_recuperada':'Parcela recuperada','chuva_pos_aplicacao':'Chuva após aplicação',
   'integrações.registro':'Integração'};
