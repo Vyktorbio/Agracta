@@ -2613,17 +2613,21 @@ function _barsSvgLivre(bars){
   return h+'</svg>';
 }
 function _progressSvg(study,v,avs,test,ts){
-  var W=520,Hh=200,pad=34, t0=new Date(avs[0].data), days=avs.map(function(a){return Math.max(0,Math.round((new Date(a.data)-t0)/864e5));}), maxD=Math.max(1,days[days.length-1]);
+  /* O eixo conta dias desde a 1ª aplicação (DAA), como a AACPD e a folha.
+     Antes contava da 1ª leitura da variável: desfolha lida a partir de 7 DAA
+     aparecia como "0d", e duas curvas do mesmo estudo tinham zeros diferentes. */
+  var W=520,Hh=200,pad=34, _b=(typeof _pranchaBase==='function')?_pranchaBase(study).data:null, t0=_b?new Date(_b.getFullYear(),_b.getMonth(),_b.getDate()):new Date(avs[0].data+'T00:00:00');
+  var days=avs.map(function(a){return Math.round((new Date(a.data+'T00:00:00')-t0)/864e5);}), minD=Math.min(0,days[0]), maxD=Math.max(minD+1,days[days.length-1]);
   var means=avs.map(function(a){return _avMeans(study,a);}), allv=[];
   ts.forEach(function(t){ means.forEach(function(m){ var y=m[t.id]&&m[t.id][v]; if(y!=null)allv.push(y); }); });
   var mx=allv.length?Math.max.apply(null,allv):1; if(mx<=0)mx=1;
   /* % e índice de escala param em 100 no eixo — nunca 105. */
   var _tp=_avTipo(avs[avs.length-1],v); if((_tp==='pct'&&!_avEhMedida(avs[avs.length-1],v))||_tp==='escala'){ mx=Math.min(100,Math.max(5,Math.ceil(mx/5)*5)); }
-  function X(d){ return pad+(W-2*pad)*(d/maxD); } function Y(y){ return Hh-pad-(Hh-2*pad)*(Math.min(y,mx)/mx); }
+  function X(d){ return pad+(W-2*pad)*((d-minD)/(maxD-minD)); } function Y(y){ return Hh-pad-(Hh-2*pad)*(Math.min(y,mx)/mx); }
   var h='<svg class="ag-chart" width="100%" viewBox="0 0 '+W+' '+Hh+'" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;margin-top:2px">';
   h+='<line x1="'+pad+'" y1="'+(Hh-pad)+'" x2="'+(W-pad)+'" y2="'+(Hh-pad)+'" stroke="#cdd6cf"/><line x1="'+pad+'" y1="'+pad+'" x2="'+pad+'" y2="'+(Hh-pad)+'" stroke="#cdd6cf"/>';
   h+='<text x="4" y="'+(pad+4)+'" font-size="9" fill="#8a948e">'+Math.round(mx)+'</text><text x="8" y="'+(Hh-pad)+'" font-size="9" fill="#8a948e">0</text>';
-  h+='<text x="'+pad+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e">'+days[0]+'d</text><text x="'+(W-pad)+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e" text-anchor="end">'+maxD+'d</text>';
+  h+='<text x="'+pad+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e">'+days[0]+' DAA</text><text x="'+(W-pad)+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e" text-anchor="end">'+maxD+' DAA</text>';
   var leg='';
   ts.forEach(function(t,ti){ var col=(t.id===test)?'#222':_chartPal(ti), pp=[]; avs.forEach(function(a,i){ var y=means[i][t.id]&&means[i][t.id][v]; if(y!=null)pp.push([X(days[i]),Y(y)]); });
     if(!pp.length)return; var d=pp.map(function(p,k){return (k?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' ');
