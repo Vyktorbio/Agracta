@@ -287,11 +287,17 @@ function criarFirebase(op) {
     if (r.ok) return r.json();
     let txt = '';
     try { txt = JSON.stringify(await r.json()); } catch (e) { /* sem corpo */ }
+    /* O motivo do banco vai ao log (sem token): a recusa de 22/12 não deixou
+       rastro de qual etapa nem de qual regra. */
+    const etapa = String(url).split(':').pop();
+    let motivo = '';
+    try { const j = JSON.parse(txt); motivo = String((j.error && (j.error.status + ' ' + j.error.message)) || (Array.isArray(j) && j[0] && j[0].error && j[0].error.message) || '').slice(0, 400); } catch (e) { motivo = txt.slice(0, 400); }
+    console.error(JSON.stringify({ gravacao: 'recusada', etapa, status: r.status, conta: sessao.email, motivo }));
     if (r.status === 409 || /ABORTED|FAILED_PRECONDITION|ALREADY_EXISTS/.test(txt)) {
       throw new ErroAgracta('O registro mudou no banco enquanto o agente preparava a gravação (app aberto em outro aparelho?). Nada foi gravado; leia de novo.', 'conflito');
     }
     if (r.status === 403 || r.status === 401) {
-      throw new ErroAgracta('O banco do Agracta recusou a gravação para esta conta (regras do banco: membro ativo, janela de horário, trilha).', 'recusado');
+      throw new ErroAgracta('O banco do Agracta recusou a gravação (' + etapa + ', ' + r.status + (r.status === 401 ? ': login vencido; reconecte o conector' : ': regras do banco') + '). Nada foi gravado.', 'recusado');
     }
     if (r.status === 429) throw new ErroAgracta('O banco está limitando gravações agora (cota). Tente mais tarde.', 'cota');
     throw new ErroAgracta('O banco respondeu com erro ' + r.status + ' na gravação.', 'banco');
