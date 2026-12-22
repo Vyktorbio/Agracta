@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Documento** | Plano e protocolo de validação do Agracta |
-| **Versão** | 2.6 — 06/11/2026 (candidata, não aprovada) |
+| **Versão** | 2.8 — 22/12/2026 (candidata, não aprovada) |
 | **Base** | OECD GLP Nº 1 (NIT-Dicla-035) · OECD Advisory Document Nº 17 (2016) — sistemas computadorizados (NIT-Dicla-038) · OECD Advisory Document Nº 22 (2021) — integridade de dados · GAMP 5 (abordagem baseada em risco) |
 | **Substitui** | versão 1.0 (14/06/2026, arquitetura anterior) e `docs/conformidade/validacao-sistema.md`, que deixa de existir |
 
@@ -67,6 +67,7 @@ ato), avaliações por parcela × variável, assinaturas, finalização e relat�
 | Registro de aplicações e avaliações | Vista 3D, croqui ilustrativo, slides de fotos |
 | Assinatura, finalização, reabertura | Calculadora de drone (planejamento) |
 | Histórico de versões e eventos formais no servidor | Portal do patrocinador (cópia selecionada, só leitura) |
+| Gravação pelo agente MCP: notas, correções, desvios, parcela perdida, avaliação nova e aplicação | Leitura pelo agente MCP (consultas de estudo, avaliação, resultados, agenda e estoque) |
 | Estatística congelada na finalização e relatório | |
 | Cálculos de dose, calda e preparo | |
 
@@ -93,6 +94,8 @@ exemplo), o registro guarda a origem, e a conferência é de quem registra.
                               └── eventos/          ações críticas (só acréscimo,
                                                      id = SHA-256 do conteúdo)
  proxy Python (Render: ndvi-iracemapolis) ──► NDVI, satélites, clima  (fora do escopo)
+ servidor MCP (Render: agracta-mcp) ──► Firestore com a sessão de quem conecta
+                                       (leitura; gravação só para conta liberada)
 ```
 
 **Como uma gravação acontece.** O aparelho grava primeiro localmente. Depois, numa
@@ -106,6 +109,15 @@ diferente da do servidor ou autor diferente da sessão.
 leitura e escrita: sessão autenticada, cadastro em `members/{email}` com
 `active: true`, e hora do servidor dentro da janela daquela pessoa. O
 administrador fixo nas regras é `machadovictorchaves@gmail.com`.
+
+**Agente MCP.** O servidor `mcp/` deixa um agente de IA (o Claude de quem o
+conecta) ler e, para contas liberadas no servidor (`MCP_ESCRITA`), gravar.
+Ele entra com o login do app e usa as mesmas regras do banco: não tem acesso
+que a pessoa não tenha. Cada gravação mostra antes uma prévia com código de
+conferência e só acontece com o OK da pessoa; passa pelo código do app
+(carimbo por célula, trilha do estudo, histórico na mesma transação) e fica
+marcada com a origem "agente MCP". O agente não assina, não aprova, não
+finaliza, não reabre e não apaga.
 
 **Fornecedores (infraestrutura, Categoria 1).** Google Firebase (autenticação e
 banco), GitHub (código, CI e hospedagem), Render (proxy informativo). A
@@ -132,6 +144,7 @@ uma falha apareceria antes de virar dado errado no relatório.
 | R8 | Perda de dado (aparelho, falha, exclusão) | A | M | média | **A** | cofre local; histórico no servidor; lápides; restauração | URS-12, URS-13 |
 | R9 | Versão errada no aparelho | M | M | média | M | número de cache conferido pelo portão | URS-16 |
 | R10 | Relatório diferente do dado | A | B | média | M | relatório montado do dado gravado; estatística congelada | URS-15 |
+| R12 | Gravação pelo agente MCP com valor mal entendido ou sem autoria clara | A | M | média | **A** | prévia com código de conferência e gravação só com o OK da pessoa; conta liberada no servidor; regras, histórico e trilha do app com origem "agente MCP"; correção pede motivo | URS-19 |
 
 O que os controles **não** fecham está na §10 (lacunas), com ação proposta.
 
@@ -159,6 +172,7 @@ O que os controles **não** fecham está na §10 (lacunas), com ação proposta.
 | URS-16 | A versão publicada é íntegra (todo arquivo existe) e identificável, o aparelho instalado recebe a versão nova, e as regras do banco no ar são as do repositório — publicadas só depois dos testes e de aprovação, com registro. | Sim |
 | URS-17 | Cada pessoa tem um papel (técnico, supervisor, diretor). Finalizar, reabrir, aprovar protocolo, emendar e excluir exigem o papel mínimo da tabela que o administrador define, e o **banco** recusa quem não tem. Corrigir avaliação assinada e restaurar versão também exigem papel, conferido pela tela e registrado no evento. | Sim |
 | URS-18 | `[ PREENCHER: requisitos próprios do laboratório ]` | |
+| URS-19 | O agente MCP só grava pela conta de quem o conecta, liberada para escrita no servidor, e só depois de mostrar a prévia e receber o OK da pessoa. A gravação passa pelas mesmas regras do banco, histórico e trilha do app, com o autor da sessão e a origem "agente MCP"; correção exige motivo; avaliação assinada e estudo finalizado recusam mudança; o agente não assina, aprova, finaliza, reabre nem apaga. | Sim |
 
 ---
 
@@ -210,6 +224,7 @@ completam.
 | URS-15 | `tests/test_relatorio.js` · `tests/test_relatorio_fluxo.js` | OQ-16, PQ-03 |
 | URS-16 | `tests/check-assets.cjs` · `tests/test_cache_modulos.js` · `tests/test_regras_banco.js` · `tests/test_runtime_status.js` · `tests/test_p2p_lifecycle.js` | IQ-02, IQ-03, IQ-04 |
 | URS-17 | `tests/papeis-rules.cjs` · `tests/test_papeis.js` · `tests/test_papeis_app.js` | OQ-17, IQ-09 |
+| URS-19 | `tests/test_mcp_servidor.js` · `tests/mcp-escrita-rules.cjs` | OQ-21 |
 <!-- matriz:fim -->
 
 ---
@@ -259,6 +274,7 @@ técnico B) cadastradas só para isso.
 | OQ-18 | Última hora e horário | Registrar perto do fim da janela, retirar a rede e deixar a janela encerrar. O gestor amplia o horário e o técnico retorna | O rascunho é preservado quando a cópia local confirma; envio pendente é explícito; retoma com autor, valor e histórico; não afirma sincronização sem confirmação | `[ ]` | `[ ]` |
 | OQ-19 | Mapa entre aparelhos | Dois técnicos lançam em parcelas diferentes; gestor acompanha sem comando manual | Valores e cores de andamento convergem; parcial não aparece como concluído; nenhuma alteração perde autoria | `[ ]` | `[ ]` |
 | OQ-20 | Permanência e contingência | Manter aberto por toda a duração de sessão definida, em iPhone, Android e computador. Suspender/retomar e simular encerramento da aba | Sem crescimento continuado de conexões, travamento ou perda; versão identificável; conferir recuperação do último registro; registrar cada falha e repetir após correção | `[ ]` | `[ ]` |
+| OQ-21 | Gravação pelo agente MCP | Com o agente conectado por uma conta liberada para escrita, no estudo de teste: pedir o lançamento de uma nota, primeiro sem confirmar e depois confirmando; pedir uma correção sem motivo e com motivo; pedir mudança numa avaliação assinada; repetir o lançamento com uma conta não liberada | Sem confirmação nada é gravado; com o OK grava exatamente o valor da prévia, e o Histórico da nuvem e a trilha mostram o autor certo, a hora do servidor e a origem "agente MCP"; correção sem motivo, avaliação assinada e conta não liberada são recusadas | `[ ]` | `[ ]` |
 
 ---
 
@@ -344,6 +360,7 @@ renomeado, esta lista acompanha):
 - `vendor/mascara-core.js` — visualização de andamento, OQ-19
 - `tools/regras-banco.cjs` · `.github/workflows/regras-publicar.yml` — URS-16
 - `app.js` — **crítico quando a mudança toca** gravação, avaliação, assinatura, finalização, protocolo, exclusão ou restauração
+- `mcp/escrita.cjs` · `mcp/firebase.cjs` · `mcp/oauth.cjs` · `mcp/app-agracta.cjs` — URS-19
 <!-- criticos:fim -->
 
 ### 11.3 Revalidação periódica
@@ -502,6 +519,7 @@ e não apaga nada do aparelho nem do Drive.
 
 | Versão | Data | Alteração |
 |---|---|---|
+| 2.8 | 22/12/2026 | Gravação pelo agente MCP entra no escopo crítico (decisão de Victor em 22/12/2026): §1, §2, R12, URS-19, OQ-21 e arquivos do servidor `mcp/` na lista de mudança crítica |
 | 2.7 | 14/12/2026 | 473ª publicação: L2 fechada (o banco exige o registro do histórico para estudos, arquivo, aplicações e avaliações), L6 mitigada (backup diário cifrado com conferência do histórico, apêndice B), L9 com cópia opcional das fotos no Google Drive de cada pessoa (apêndice C) |
 | 1.0 | 14/06/2026 | Emissão inicial (Supabase) |
 | 2.5 | 18/10/2026 | Mudança normal de interface: download direto de PNG/SVG dos gráficos de barras, evolução e ranking (`tests/test_estudo_figuras.js`, `tests/test_estudo_pagina.js`). Exporta a projeção cegada, incluindo a área fora da rolagem, sem alterar dados ou cálculos. Preserva a prancha em faixas da 39ª publicação. OQ automática registrada por `tools/registro-oq.sh`. |
