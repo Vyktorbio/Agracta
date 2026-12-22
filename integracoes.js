@@ -137,9 +137,11 @@ function _unNome(v,tipo){
           else if(typeof w._pctCtrl==='function') ctrl=w._pctCtrl(ref.media,s.media,sentido,tipo);
         }
         var m=av.momento,momento=m&&C.numero(m.valor)!==null&&['HAT','DAT'].indexOf(m.unidade)>=0?n(C.numero(m.valor))+' '+m.unidade:'';
+        /* Sem momento declarado, o DAA pela 1ª aplicação feita, como no topo do dossiê (rodada 22/12: "momento não declarado" em avaliação de 14 DAA). */
+        var _daa=null;try{var _b='';(Array.isArray(st.aplicacoes)?st.aplicacoes:[]).forEach(function(x){var d=String(x&&x.data||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!_b||d<_b))_b=d;});var _q=String(av.data||'').slice(0,10);if(_b&&/^\d{4}-\d{2}-\d{2}$/.test(_q)&&_q>=_b)_daa=Math.round((Date.parse(_q+'T00:00:00Z')-Date.parse(_b+'T00:00:00Z'))/864e5);}catch(e){_daa=null;}
         out.resultados.push(Object.assign({},s,{avaliacao:av.id||'av-'+ai,tratamento:t.id,variavel:v,tipo:tipo,
           unidade:cfg.unidade||_unNome(v,tipo)||(tipo==='escala'&&cfg.escalaModo==='nota'?'nota':(['pct','razao','escala'].indexOf(tipo)>=0?'%':'')),sentido:sentido,controle:ctrl,eficacia:met?met.metodo:'',discoMm:(met&&met.metodo==='inibicao')?(function(){try{return Number(w.BioensaioCore.protocolo(st,'placa').discoMm)||0;}catch(e){return 0;}})():undefined,testemunha:!!(testVar&&t.id===testVar.id),
-          momento:momento,data:av.data||'',hora:av.hora||'',clima:clima(av.carimbo&&av.carimbo.clima),ndvi:av.carimbo&&av.carimbo.ndvi||null}));
+          momento:momento,daa:_daa,data:av.data||'',hora:av.hora||'',clima:clima(av.carimbo&&av.carimbo.clima),ndvi:av.carimbo&&av.carimbo.ndvi||null}));
       });});
     });
     lista(st.aplicacoes).forEach(function(a,ai){
@@ -198,7 +200,7 @@ function _unNome(v,tipo){
   function tabela(linhas){
     if(!linhas.length)return vazio('Nenhum resultado lançado para esta seleção.');
     return '<div class="con-scroll"><table><caption>Resultados por estudo, avaliação e tratamento</caption><thead><tr><th>Estudo / tratamento</th><th>Produto e dose</th><th>Avaliação</th><th>n</th><th>Média</th><th>DP</th><th>Controle / eficácia</th></tr></thead><tbody>'+linhas.map(function(r){
-      return '<tr><td>'+bot('estudo',e(r.codigo),'data-key="'+e(r.estudo)+'"','link')+'<small>'+e(r.tratamento)+' · '+e(r.local)+'</small></td><td>'+e(r.produto)+'<small>'+e(r.dose)+' · '+e(r.metodo)+'</small></td><td>'+e(r.variavel)+'<small>'+dataBR(r.data)+(r.eficacia==='previa'?' · Prévia (antes da 1ª aplicação)':r.momento?' · '+e(r.momento):' · momento não declarado')+'</small></td><td>'+n(r.n)+'</td><td>'+n(r.media,2)+(r.unidade?' '+e(r.unidade):'')+'</td><td>'+n(r.dp,2)+'</td><td>'+(r.testemunha?'Testemunha':r.controle==null?'—':n(r.controle,1)+'%')+'</td></tr>';
+      return '<tr><td>'+bot('estudo',e(r.codigo),'data-key="'+e(r.estudo)+'"','link')+'<small>'+e(r.tratamento)+' · '+e(r.local)+'</small></td><td>'+e(r.produto)+'<small>'+e(r.dose)+' · '+e(r.metodo)+'</small></td><td>'+e(r.variavel)+'<small>'+dataBR(r.data)+(r.eficacia==='previa'?' · Prévia (antes da 1ª aplicação)':r.momento?' · '+e(r.momento):(r.daa!=null?' · '+r.daa+' DAA':''))+'</small></td><td>'+n(r.n)+'</td><td>'+n(r.media,2)+(r.unidade?' '+e(r.unidade):'')+'</td><td>'+n(r.dp,2)+'</td><td>'+(r.testemunha?'Testemunha':r.controle==null?'—':n(r.controle,1)+'%')+'</td></tr>';
     }).join('')+'</tbody></table></div><p class="con-note">n = unidades com valor. DP = desvio-padrão. O controle é calculado contra a testemunha de cada estudo.</p>';
   }
   function dataHoraBR(x){var d=new Date(x);return x&&Number.isFinite(d.getTime())?d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'data não registrada';}

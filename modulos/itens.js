@@ -739,6 +739,11 @@ function _histListaHtml(r){
   return h;
 }
 
+/* O histórico do lote mostrava o id interno do estudo (rodada 22/12). */
+function _loteEstudoCodigo(id){
+  try{ var d=(typeof data!=='undefined'&&data)||{}; for(var q in d){ var ests=(d[q]&&d[q].estudos)||[]; for(var i=0;i<ests.length;i++) if(ests[i]&&ests[i].id===id) return ests[i].codigo||id; } }catch(e){}
+  return id;
+}
 function tratEquivalenteIATexto(r){
   var D=(typeof window!=='undefined')?window.DoseCore:null;
   if(!r||!r.itens||!r.itens.length) return '';
@@ -1462,7 +1467,7 @@ function _itemLotesHtml(it){
       (l.eventos||[]).slice().reverse().forEach(function(e){
         h+='<div class="it-dose"><div><b>'+esc(_loteTipoRotulo(e.tipo))+' · '+
            esc(String(e.quantidade).replace('.',','))+' '+esc(e.unidade||'')+'</b><div class="it-sub">'+
-           esc([(isoToBR(String(e.em||'').slice(0,10))||e.em),e.responsavel,e.documento,e.destino,e.estudoId&&('estudo '+e.estudoId),e.tratamentoId&&('trat. '+e.tratamentoId),e.obs].filter(Boolean).join(' · '))+
+           esc([(isoToBR(String(e.em||'').slice(0,10))||e.em),e.responsavel,e.documento,e.destino,e.estudoId&&(function(c){ return [e.documento,e.destino,e.obs].some(function(x){ return x&&String(x).indexOf(c)>=0; })?'':'estudo '+c; })(_loteEstudoCodigo(e.estudoId)),e.tratamentoId&&('trat. '+e.tratamentoId),e.obs].filter(Boolean).join(' · '))+
            '</div></div><span class="it-tag">saldo '+esc(String(e.saldoApos).replace('.',','))+'</span></div>';
       });
       h+='<div class="it-row" style="margin-top:8px"><div class="it-f"><label>Evento</label><select id="ltEvTipo">'+

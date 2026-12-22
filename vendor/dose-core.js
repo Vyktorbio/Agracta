@@ -285,10 +285,21 @@
          "70%". Cair fora aqui apagaria o equivalente em i.a. de todo item ja
          cadastrado, que e o oposto do que esta correcao existe para fazer. Um ativo,
          sem nome, e o comportamento identico ao de antes. */
-      var b=s.match(/([\d]+(?:[.,][\d]+)?)\s*(g\/L|g\/l|g\/kg|mg\/kg|mg\/L|mg\/l|%)/);
-      if(!b) return [];
-      return [{ia:'', valor:num(b[1].replace(',','.')),
-               unidade:b[2].replace('g/l','g/L').replace('mg/l','mg/L'), conversivel:true}];
+      var reSem=/([\d]+(?:[.,][\d]+)?)\s*(g\/L|g\/l|g\/kg|mg\/kg|mg\/L|mg\/l|%)/g, todos=[], bb;
+      while((bb=reSem.exec(s))!==null) todos.push({ini:bb.index, fim:reSem.lastIndex, valor:bb[1], un:bb[2]});
+      if(!todos.length) return [];
+      if(todos.length===1)
+        return [{ia:'', valor:num(todos[0].valor.replace(',','.')),
+                 unidade:todos[0].un.replace('g/l','g/L').replace('mg/l','mg/L'), conversivel:true}];
+      /* MAIS DE UM ATIVO SEM PARENTESE: "X 200 g/L + Y 80 g/L". Antes só o
+         primeiro entrava e o equivalente mostrava um ativo de dois (rodada 22/12). */
+      var corteS=0;
+      return todos.map(function(a){
+        var nm=_nomeAtivo(s.slice(corteS, a.ini).replace(/^[\s+;,]+/,''));
+        corteS=a.fim;
+        return {ia:nm, valor:num(a.valor.replace(',','.')),
+                unidade:a.un.replace('g/l','g/L').replace('mg/l','mg/L'), conversivel:true};
+      });
     }
     var out=[], corte=0;
     achados.forEach(function(a){

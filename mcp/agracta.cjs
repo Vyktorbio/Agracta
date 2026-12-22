@@ -48,7 +48,7 @@ function criarAgracta({ fb, app }) {
         fb.listar(sessao, 'estudos'), fb.listar(sessao, 'quadras'), fb.listar(sessao, 'locais')
       ]);
       return { estudos, quadras, locais };
-    });
+    }, sessao);
   }
 
   function flatVazio() {
@@ -124,7 +124,7 @@ function criarAgracta({ fb, app }) {
         fb.consultar(sessao, 'lancamentos', [['avaliacaoKey', 'GREATER_THAN_OR_EQUAL', doc.id + '|'], ['avaliacaoKey', 'LESS_THAN', doc.id + '|\uf8ff']])
       ]);
       return { aps, avs, lancs };
-    });
+    }, sessao);
     return Object.assign({ ac }, remontar(ac, doc, pecas.aps, pecas.avs, pecas.lancs));
   }
 
@@ -229,7 +229,15 @@ function criarAgracta({ fb, app }) {
     return Object.assign(r, {
       delineamento: s.desenho, testemunhaBase: base || null,
       finalizacao: finalizado(s) ? { em: s.finalizacao.em, por: s.finalizacao.nome || s.finalizacao.por || '' } : null,
-      protocolo: s.protocoloVivo ? { status: s.protocoloVivo.status || '', versao: s.protocoloVivo.versao || 1 } : null,
+      /* O mesmo que a tela diz ("Aprovado · v1" ou "Completo · não aprovado").
+         Antes vinha null em estudo com protocolo não aprovado (rodada 22/12). */
+      protocolo: (() => {
+        let pv = null;
+        try { pv = app.ProtocoloVivoCore ? app.ProtocoloVivoCore.info(s) : null; } catch (e) { pv = null; }
+        if (pv && pv.aprovado) return { situacao: 'aprovado', versao: pv.versao || 1 };
+        if (s.protocoloVivo) return { situacao: s.protocoloVivo.status || 'não aprovado', versao: s.protocoloVivo.versao || null };
+        return { situacao: 'não aprovado', versao: null };
+      })(),
       tratamentos: lista(s.tratamentos).map((t) => ({
         id: t.id, produto: texto(t.produto), dose: texto(app.doseTextoDe ? app.doseTextoDe(s, t.dose) : t.dose),
         ingredienteAtivo: texto(t.ingredienteAtivo), adjuvante: texto(t.adjuvante), papel: rotuloPapel(t)
@@ -382,7 +390,7 @@ function criarAgracta({ fb, app }) {
         aps.push(...x); avs.push(...y);
       }
       return { aps, avs };
-    });
+    }, sessao);
     const hoje = app.todayISO();
     const ate = app.fDIso(new Date(new Date(hoje + 'T12:00:00').getTime() + dias * 86400000));
     const itens = [];
@@ -400,7 +408,7 @@ function criarAgracta({ fb, app }) {
   }
 
   async function estoque(sessao, a) {
-    const itens = await fb.comCache('itens|' + sessao.email, () => fb.listar(sessao, 'itens'));
+    const itens = await fb.comCache('itens|' + sessao.email, () => fb.listar(sessao, 'itens'), sessao);
     const b = normal(a && a.busca);
     const out = itens.map((d) => {
       const it = d.value || {};

@@ -423,6 +423,8 @@ let SEM_TESTEMUNHA = false;
 let VISTA_INICIAL = null;
 /* parcelas perdidas: [tratamento, bloco, avaliação], nos índices do payload */
 let PERDIDAS = [];
+/* Legenda com parcela perdida: a barra é média de mínimos quadrados, não de todos os blocos (rodada 22/12). */
+const _perdTxt = pt => PERDIDAS.length ? (pt ? '; com parcela perdida, média de mínimos quadrados' : '; with a missing plot, least-squares mean') : '';
 const _COR_OK = c => /^#[0-9a-f]{3,8}$/i.test(String(c||""));
 (function(){
   let h = null;
@@ -1001,14 +1003,14 @@ const L = {
      eixoAval:"Avaliação",
      legSevAval:()=>(SEM_REP
        ? `${MED.pt}${ALVO.pt} por tratamento em cada avaliação, estudo ${ESTUDO.codigo}. Cada barra é ${UNI.pt.barra()} naquela avaliação. ${motivoSemTeste()}${ESCALA.pt}`
-       : `${MED.pt} média${ALVO.pt} por tratamento em cada avaliação, estudo ${ESTUDO.codigo}. Cada barra é a média de ${NB} blocos.${ESCALA.pt}`),
+       : `${MED.pt} média${ALVO.pt} por tratamento em cada avaliação, estudo ${ESTUDO.codigo}. Cada barra é a média de ${NB} blocos${_perdTxt(true)}.${ESCALA.pt}`),
      colEficA:"Eficácia", severidadeL:MED.pt,
      legSevAbbott:()=>(SEM_REP
        ? `${MED.pt}${ALVO.pt} e eficácia de controle por tratamento aos ${quandoUlt("pt")}, estudo ${ESTUDO.codigo}. A eficácia foi calculada pela fórmula de Abbott sobre ${UNI.pt.sobre(MEDl.pt)}, em relação à testemunha. ${motivoSemTeste()}${ESCALA.pt}`
        : `${MED.pt} média${ALVO.pt} e eficácia de controle por tratamento aos ${quandoUlt("pt")}, estudo ${ESTUDO.codigo}. A eficácia foi calculada pela fórmula de Abbott sobre a ${MEDl.pt} média de ${NB} blocos, em relação à testemunha.${ESCALA.pt}`),
      legSevSimples:()=>(SEM_REP
        ? `${MED.pt}${ALVO.pt} por tratamento aos ${quandoUlt("pt")}, estudo ${ESTUDO.codigo}. Cada barra é ${UNI.pt.barra()}. ${motivoSemTeste()}${ESCALA.pt}`
-       : `${MED.pt} média${ALVO.pt} por tratamento aos ${quandoUlt("pt")}, estudo ${ESTUDO.codigo}. Cada barra é a média de ${NB} blocos.${ESCALA.pt}`),
+       : `${MED.pt} média${ALVO.pt} por tratamento aos ${quandoUlt("pt")}, estudo ${ESTUDO.codigo}. Cada barra é a média de ${NB} blocos${_perdTxt(true)}.${ESCALA.pt}`),
      aplic:`${NAPL>1?'última aplicação':'aplicação'}`,
      legSev:()=>(SEM_REP
        ? (_EH_DOENCA
@@ -1058,14 +1060,14 @@ const L = {
      eixoAval:"Assessment",
      legSevAval:()=>(SEM_REP
        ? `${_cap1((ALVO.en+" "+MEDl.en).trim())} by treatment at each assessment, study ${ESTUDO.codigo}. Each bar is ${UNI.en.barra()} at that assessment. ${motivoSemTeste()}${ESCALA.en}`
-       : `Mean${ALVO.en} ${MEDl.en} by treatment at each assessment, study ${ESTUDO.codigo}. Each bar is the mean of ${NB} blocks.${ESCALA.en}`),
+       : `Mean${ALVO.en} ${MEDl.en} by treatment at each assessment, study ${ESTUDO.codigo}. Each bar is the mean of ${NB} blocks${_perdTxt(false)}.${ESCALA.en}`),
      colEficA:"Efficacy", severidadeL:MED.en,
      legSevAbbott:()=>(SEM_REP
        ? `${_cap1((ALVO.en+" "+MEDl.en).trim())} and control efficacy by treatment at ${quandoUlt("en")}, study ${ESTUDO.codigo}. Efficacy was calculated by Abbott's formula on ${UNI.en.sobre(MEDl.en)}, relative to the untreated check. ${motivoSemTeste()}${ESCALA.en}`
        : `Mean${ALVO.en} ${MEDl.en} and control efficacy by treatment at ${quandoUlt("en")}, study ${ESTUDO.codigo}. Efficacy was calculated by Abbott's formula on the mean ${MEDl.en} of ${NB} blocks, relative to the untreated check.${ESCALA.en}`),
      legSevSimples:()=>(SEM_REP
        ? `${_cap1((ALVO.en+" "+MEDl.en).trim())} by treatment at ${quandoUlt("en")}, study ${ESTUDO.codigo}. Each bar is ${UNI.en.barra()}. ${motivoSemTeste()}${ESCALA.en}`
-       : `Mean${ALVO.en} ${MEDl.en} by treatment at ${quandoUlt("en")}, study ${ESTUDO.codigo}. Each bar is the mean of ${NB} blocks.${ESCALA.en}`),
+       : `Mean${ALVO.en} ${MEDl.en} by treatment at ${quandoUlt("en")}, study ${ESTUDO.codigo}. Each bar is the mean of ${NB} blocks${_perdTxt(false)}.${ESCALA.en}`),
      aplic:`${NAPL>1?'last application':'application'}`,
      legSev:()=>(SEM_REP
        ? (_EH_DOENCA
@@ -1197,8 +1199,8 @@ function subtituloTexto(){
   if(SEM_REP) return pt
     ? `Uma repetição  ·  ${TRAT.length} tratamentos  ·  descritivo, sem teste estatístico`
     : `One replicate  ·  ${TRAT.length} treatments  ·  descriptive, no statistical test`;
-  return pt ? `Média de ${NB} repetições  ·  ${TRAT.length} tratamentos`
-            : `Mean of ${NB} replicates  ·  ${TRAT.length} treatments`;
+  return pt ? `Média de ${NB} repetições${PERDIDAS.length?'  ·  parcela perdida':''}  ·  ${TRAT.length} tratamentos`
+            : `Mean of ${NB} replicates${PERDIDAS.length?'  ·  missing plot':''}  ·  ${TRAT.length} treatments`;
 }
 const nome = tr => tr[estado.idioma];
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
@@ -3153,11 +3155,11 @@ function legendaTexto(){
     /* Sem teste: nem "média de 1 blocos", nem a frase das letras — o motivo
        ocupa o lugar dela. A ORDEM do ranking continua; ela só não é teste. */
     if(semTeste()) return {rot:`${d.figura} 1`, txt:(estado.idioma==="pt"
-      ? `${q} por tratamento a ${rotMom(avalIdx())}, ${MEDIDA?'do maior para o menor':'do melhor para o pior'}, estudo ${ESTUDO.codigo}. ${SEM_REP ? `Cada barra é ${UNI.pt.barra()}.` : `Cada barra é a média de ${NB} ${LAB?'repetições':'blocos'}.`}${disp} ${motivoSemTeste()}`
-      : `${q} by treatment at ${rotMom(avalIdx())}, ${MEDIDA?'ranked highest to lowest':'ranked best to worst'}, study ${ESTUDO.codigo}. ${SEM_REP ? `Each bar is ${UNI.en.barra()}.` : `Each bar is the mean of ${NB} ${LAB?'replicates':'blocks'}.`}${disp} ${motivoSemTeste()}`)};
+      ? `${q} por tratamento a ${rotMom(avalIdx())}, ${MEDIDA?'do maior para o menor':'do melhor para o pior'}, estudo ${ESTUDO.codigo}. ${SEM_REP ? `Cada barra é ${UNI.pt.barra()}.` : `Cada barra é a média de ${NB} ${LAB?'repetições':'blocos'}${_perdTxt(true)}.`}${disp} ${motivoSemTeste()}`
+      : `${q} by treatment at ${rotMom(avalIdx())}, ${MEDIDA?'ranked highest to lowest':'ranked best to worst'}, study ${ESTUDO.codigo}. ${SEM_REP ? `Each bar is ${UNI.en.barra()}.` : `Each bar is the mean of ${NB} ${LAB?'replicates':'blocks'}${_perdTxt(false)}.`}${disp} ${motivoSemTeste()}`)};
     return {rot:`${d.figura} 1`, txt:(estado.idioma==="pt"
-      ? `${q} por tratamento a ${rotMom(avalIdx())}, ${MEDIDA?'do maior para o menor':'do melhor para o pior'}, estudo ${ESTUDO.codigo}. Cada barra é a média de ${NB} ${LAB?'repetições':'blocos'}.${disp}${estado.bv.letras?' Tratamentos seguidos da mesma letra não diferem pelo teste de Tukey (α = 0,05).':''}`
-      : `${q} by treatment at ${rotMom(avalIdx())}, ${MEDIDA?'ranked highest to lowest':'ranked best to worst'}, study ${ESTUDO.codigo}. Each bar is the mean of ${NB} ${LAB?'replicates':'blocks'}.${disp}${estado.bv.letras?" Treatments followed by the same letter do not differ by Tukey's test (α = 0.05).":''}`)};
+      ? `${q} por tratamento a ${rotMom(avalIdx())}, ${MEDIDA?'do maior para o menor':'do melhor para o pior'}, estudo ${ESTUDO.codigo}. Cada barra é a média de ${NB} ${LAB?'repetições':'blocos'}${_perdTxt(true)}.${disp}${estado.bv.letras?' Tratamentos seguidos da mesma letra não diferem pelo teste de Tukey (α = 0,05).':''}`
+      : `${q} by treatment at ${rotMom(avalIdx())}, ${MEDIDA?'ranked highest to lowest':'ranked best to worst'}, study ${ESTUDO.codigo}. Each bar is the mean of ${NB} ${LAB?'replicates':'blocks'}${_perdTxt(false)}.${disp}${estado.bv.letras?" Treatments followed by the same letter do not differ by Tukey's test (α = 0.05).":''}`)};
   }
   const ms = modoSev();
   if(ms) return {rot:`${d.figura} 1`, txt:
@@ -3175,8 +3177,8 @@ function legendaTexto(){
     /* sem teste não há "a ANOVA é da data marcada com ●": a figura é descritiva
        por inteiro, e a legenda diz por quê */
     if(semTeste()) return {rot:`${d.figura} 1`, txt:(pt
-      ? `${MED.pt} por tratamento em cada avaliação, estudo ${ESTUDO.codigo}. ${SEM_REP ? `Cada barra é ${UNI.pt.barra()}${NIND > 0 ? ` (${NIND} indivíduos)` : ""}.` : `Cada barra é a média de ${NB} ${LAB?"repetições":"blocos"}.`} Figura descritiva. ${motivoSemTeste()}`
-      : `${MED.en} by treatment at each assessment, study ${ESTUDO.codigo}. ${SEM_REP ? `Each bar is ${UNI.en.barra()}${NIND > 0 ? ` (${NIND} individuals)` : ""}.` : `Each bar is the mean of ${NB} ${LAB?"replicates":"blocks"}.`} Descriptive figure. ${motivoSemTeste()}`)};
+      ? `${MED.pt} por tratamento em cada avaliação, estudo ${ESTUDO.codigo}. ${SEM_REP ? `Cada barra é ${UNI.pt.barra()}${NIND > 0 ? ` (${NIND} indivíduos)` : ""}.` : `Cada barra é a média de ${NB} ${LAB?"repetições":"blocos"}${_perdTxt(true)}.`} Figura descritiva. ${motivoSemTeste()}`
+      : `${MED.en} by treatment at each assessment, study ${ESTUDO.codigo}. ${SEM_REP ? `Each bar is ${UNI.en.barra()}${NIND > 0 ? ` (${NIND} individuals)` : ""}.` : `Each bar is the mean of ${NB} ${LAB?"replicates":"blocks"}${_perdTxt(false)}.`} Descriptive figure. ${motivoSemTeste()}`)};
     const un = (NIND > 0)
       ? (pt ? `${NB} repetições de ${NIND} indivíduos` : `${NB} replicates of ${NIND} individuals`)
       : (pt ? `${NB} ${LAB?"repetições":"blocos"}` : `${NB} ${LAB?"replicates":"blocks"}`);

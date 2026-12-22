@@ -1,3 +1,16 @@
+AGRACTA — RODADA DE USO 22/12, SEGUNDO LOTE (592 · agente 1.2.6)     22/12/2026
+
+O QUE MUDOU
+- Leitura dupla: a grade não recarimba nem regrava a avaliação quando nada mudou. Antes, depois da 1ª leitura, o app regravava sem parar até avisar "Não converge".
+- Equivalente em i.a.: produto com dois ativos sem parêntese ("X 200 g/L + Y 80 g/L") mostra os dois.
+- Croqui da avaliação: parcela perdida aparece como perdida, não como pendente.
+- Prancha e folha de gráficos: com parcela perdida, a legenda diz "média de mínimos quadrados".
+- Dossiê: avaliação sem momento mostra os DAA (dias desde a 1ª aplicação).
+- Histórico do lote: código do estudo no lugar do id interno.
+- Etapa Finalização: "Pronto para revisar" só com todas as avaliações concluídas.
+- Clima da aplicação: dado de modelo chama "modelo", não "previsão"; sem leitura de clima, não pede preencher o que já está preenchido.
+- Agente (MCP 1.2.6): ver_estudo mostra a situação do protocolo (aprovado ou não); a cópia curta de leitura confere a revisão do banco depois de 15 s, e o que o app gravou aparece logo.
+
 AGRACTA — RODADA DE USO 22/12: O QUE GRAVAVA ERRADO (591 · agente 1.2.5)     22/12/2026
 
 O QUE MUDOU
