@@ -251,14 +251,16 @@ eq(formulario.ok({tb:'',tB:'30',metodo:'ometto'}).slice(0,20),'Informe a Tb junt
 eq(formulario.ok({tb:'99',tB:'',metodo:'ometto'}),'Tb em °C, entre −10 e 40.','Tb impossível é recusada');
 eq(st.grausDia,undefined,'nada foi gravado nas recusas');
 var s0=salvou;
-formulario.ok({tb:'8',tB:'',metodo:'media'});
+eq(formulario.ok({tb:'8',tB:'',metodo:'media'}),'Informe o motivo da mudança.','mudar a base sem motivo é recusado');
+eq(st.grausDia,undefined,'sem motivo nada é gravado');
+formulario.ok({tb:'8',tB:'',metodo:'media',motivo:'Base do protocolo do cliente'});
 eq([st.grausDia.tb,st.grausDia.tB,st.grausDia.metodo,st.grausDia.por],[8,null,'media','Técnico Teste'],'grava Tb 8, sem TB, média com cortes, e quem');
 eq(salvou,s0+1,'salva');
 ck(trilha.length===1 && trilha[0][0]==='graus_dia_base' && /Tb 10 °C · TB 30 °C · Ometto · sugerida para Milho -> Tb 8 °C · média com cortes/.test(trilha[0][1]),'e a trilha diz de qual base para qual');
 /* Média com cortes, Tb 8, sem TB: (30+20)/2−8=17; (34+20)/2−8=19; (20+8)/2−8=6; (28+18)/2−8=15; (26+16)/2−8=13 → 70 */
 ck(/70,0 graus-dia/.test(ctx.grausDiaSecaoHtml('Q1','s1',st)),'a seção recalcula com a base nova sem consultar de novo (70,0)');
 ctx.grausDiaEditarBase('Q1','s1');
-formulario.ok({tb:'',tB:'',metodo:'ometto'});
+formulario.ok({tb:'',tB:'',metodo:'ometto',motivo:'Volta para a sugerida'});
 eq(st.grausDia,undefined,'Tb vazia e Ometto: volta para a sugerida e apaga o campo');
 eq(trilha.length,2,'com trilha');
 var tAntes=trilha.length; ctx.grausDiaEditarBase('Q1','s1'); formulario.ok({tb:'',tB:'',metodo:'ometto'});

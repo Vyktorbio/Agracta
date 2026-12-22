@@ -163,7 +163,9 @@ function _forenseAchadosEstudo(study, qid){
   /* Duas testemunhas, ou um controle positivo marcado como testemunha: o % de
      controle usa só uma delas e o resto vira "testemunha" nas tabelas sem
      ninguém saber (3D-DEMO-07, 21/12). Aponta; o cadastro é de quem conduz. */
-  var _tst=(study.tratamentos||[]).filter(function(t){ return t&&t.testemunha; });
+  /* Padrão (controle positivo) e testemunha sem alvo também levam a marca de
+     testemunha no protocolo; o que conta aqui é a testemunha de verdade. */
+  var _tst=(study.tratamentos||[]).filter(function(t){ return t&&t.testemunha&&t.papelControle!=='positivo'&&t.papelControle!=='sem_alvo'; });
   if(_tst.length>1){
     var _base=''; try{ _base=studyTestemunha(study)||''; }catch(e){}
     out.push({codigo:'mais-de-uma-testemunha', severidade:'conferir',
