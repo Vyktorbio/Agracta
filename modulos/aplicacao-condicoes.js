@@ -393,7 +393,10 @@ function openStudyEditAplicacao(aid){
     var el = document.getElementById('aeWeatherAlert');
     if(!el) return;
     if(!cl){
-      el.innerHTML = '<span class="bpl-warn">Sem clima agora: preencha as condições abaixo.</span>';
+      /* Com as condições já preenchidas (o modelo da data da aplicação), pedir
+         para preencher contradiz a tela (rodada 22/12). */
+      var _cheias=false; try{ _cheias=['temp','umidade','vento'].every(function(k){ var x=document.getElementById('aeCond_'+k); return x&&String(x.value||'').trim(); }); }catch(e){}
+      el.innerHTML = _cheias ? '<span class="bpl-warn">Sem leitura de clima agora.</span>' : '<span class="bpl-warn">Sem clima agora: preencha as condições abaixo.</span>';
       return;
     }
     /* O CLIMA DE AGORA, DITO COMO DE AGORA. A data da aplicação nova vem da

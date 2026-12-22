@@ -61,7 +61,7 @@ ck(timers.length === 0, 'e nada mais fica agendado');
 
 console.log('\n--- App vai para segundo plano no meio da digitação ---');
 gravacoes = 0;
-vm.runInContext('_avPersistNow();', ctx);
+vm.runInContext('_avGrid.notas={P1:{Sev:"13"}}; _avPersistNow();', ctx);
 ck(gravacoes === 0, 'digitou, ainda não gravou');
 ctx.document.visibilityState = 'hidden';
 listeners.visibilitychange();
@@ -71,6 +71,15 @@ ck(gravacoes === 1, 'e o agendado não grava de novo');
 listeners['w:pagehide']();
 ck(gravacoes === 1, 'pagehide sem pendência não serializa à toa');
 ctx.document.visibilityState = 'visible';
+
+console.log('\n--- Sem mudança não há carimbo nem gravação (rodada 22/12) ---');
+var tsAntes = vm.runInContext('data.Q.estudos[0].avaliacoes[0]._ts', ctx);
+vm.runInContext('_avGrid.notas={P1:{Sev:"13"}}; _avPersistNow(); _avPersistNow();', ctx);
+ck(vm.runInContext('data.Q.estudos[0].avaliacoes[0]._ts', ctx) === tsAntes, 'blur ou tela refeita sem mudança não recarimba a avaliação');
+ck(timers.filter(function (t) { return t.vivo; }).length === 0, 'e não agenda gravação');
+vm.runInContext('_avGrid.notas={P1:{Sev:"14"}}; _avPersistNow();', ctx);
+ck(vm.runInContext('data.Q.estudos[0].avaliacoes[0]._ts', ctx) !== tsAntes || timers.some(function (t) { return t.vivo; }), 'mudança de verdade carimba e agenda');
+rodaTimers();
 
 console.log('\n--- save() cobre a pendência ---');
 ck(/function save\(\)\{[\s\S]{0,400}clearTimeout\(_avGravaTimer\)/.test(src),

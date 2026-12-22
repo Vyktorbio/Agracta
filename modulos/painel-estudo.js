@@ -90,7 +90,8 @@ function _studyWorkflow(qid,study){
     var _nFin=(study.estatisticaFinal.itens||[]).length;
     analise.state='complete'; analise.detail='Congelada · '+_nFin+' '+_nP(_nFin,'resultado','resultados');
   }
-  var dossierOk=anaDone&&forDone&&!anaErr&&!forErr;
+  /* Com avaliação parcial ou aplicação faltando, "Pronto para revisar" contradizia a lista de pendências logo abaixo (rodada 22/12). */
+  var dossierOk=anaDone&&forDone&&!anaErr&&!forErr&&!!progresso.complete;
   var dossie={id:'dossie',label:'Finalização',anchor:'study-stage-finalizar',state:estudoFinalizado(study)?'complete':((anaErr||forErr)?'attention':(dossierOk?'ready':'pending')),detail:estudoFinalizado(study)?'Finalizado':((anaErr||forErr)?'Revisar pendências':(dossierOk?'Pronto para revisar':'Aguardando resultados'))};
   return {stages:[protocolo,planejamento,execucao,avaliacoes,analise,dossie],protocolo:protocolo,planejamento:planejamento,execucao:execucao,avaliacoes:avaliacoes,analise:analise,dossie:dossie,anaDone:anaDone,forDone:forDone};
 }

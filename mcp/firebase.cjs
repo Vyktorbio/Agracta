@@ -177,11 +177,27 @@ function criarFirebase(op) {
     return c && c.dia === hojeSP(agora()) ? c.n : 0;
   }
   const cache = new Map();
-  async function comCache(chave, fn) {
+  /* A cópia curta valia 5 min às cegas: o app gravava a leitura B e o agente
+     ainda dizia "falta B" (rodada de 22/12). Passados 15 s, uma leitura da raiz
+     confere a revisão; se o banco mudou, lê de novo. */
+  async function revRaiz(sessao) {
+    try {
+      const j = await pedir(sessao, baseFirestore + '/' + WORKSPACE);
+      gastar(sessao.email, 1);
+      const r = j ? desembrulhar(campos(j.fields || {})) : null;
+      return r && r.rev != null ? Number(r.rev) : null;
+    } catch (e) { return null; }
+  }
+  async function comCache(chave, fn, sessao) {
     const c = cache.get(chave);
-    if (c && agora() < c.ate) return c.valor;
+    if (c && agora() < c.ate) {
+      if (!sessao || agora() - c.em < 15000) return c.valor;
+      const atual = await revRaiz(sessao);
+      if (atual != null && atual === c.rev) { c.em = agora(); return c.valor; }
+    }
+    const rev = sessao ? await revRaiz(sessao) : null;
     const valor = await fn();
-    cache.set(chave, { valor, ate: agora() + ttlCache });
+    cache.set(chave, { valor, ate: agora() + ttlCache, em: agora(), rev });
     if (cache.size > 500) cache.delete(cache.keys().next().value);
     return valor;
   }

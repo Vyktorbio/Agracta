@@ -675,8 +675,9 @@ function avCroquiHtml(st, rows, vars){
   if(window.AgractaParcelas){var fisico=window.AgractaParcelas.evaluation(st,rows,vars);if(fisico)return fisico;}
   var byRep={}, order=[];
   rows.forEach(function(row){ var rep=Number(row.rep)||1; if(!byRep[rep]){byRep[rep]=[];order.push(rep);} byRep[rep].push(row); });
-  var complete=0, partial=0, empty=0;
-  rows.forEach(function(r){ var x=_avCroquiStatus(r,vars); if(x==='done')complete++; else if(x==='partial')partial++; else empty++; });
+  var complete=0, partial=0, empty=0, perdidas=0;
+  /* Parcela perdida não é pendente: a legenda dizia "1 pendente" com tudo lançado (rodada 22/12). */
+  rows.forEach(function(r){ var x=_avCroquiStatus(r,vars); if(x==='done')complete++; else if(x==='partial')partial++; else if(x==='perdida')perdidas++; else empty++; });
   var h='<div class="av-croqui"><div class="av-croqui-head"><span class="av-croqui-title">Croqui de parcelas</span><span class="av-croqui-sub">'+rows.length+' parcelas</span><button type="button" class="av-croqui-toggle" onclick="toggleAvCroqui()">'+(_avCroquiOpen?'Ocultar':'Mostrar')+'</button></div>';
   if(!_avCroquiOpen) return h+'</div>';
   h+='<div class="av-croqui-body">';
@@ -690,7 +691,7 @@ function avCroquiHtml(st, rows, vars){
     });
     h+='</div></div>';
   });
-  h+='<div class="av-croqui-legend"><span><i class="empty"></i> '+empty+' pendente'+(empty===1?'':'s')+'</span><span><i class="partial"></i> '+partial+' parcia'+(partial===1?'l':'is')+'</span><span><i class="done"></i> '+complete+' concluída'+(complete===1?'':'s')+'</span></div>'+
+  h+='<div class="av-croqui-legend"><span><i class="empty"></i> '+empty+' pendente'+(empty===1?'':'s')+'</span><span><i class="partial"></i> '+partial+' parcia'+(partial===1?'l':'is')+'</span><span><i class="done"></i> '+complete+' concluída'+(complete===1?'':'s')+'</span>'+(perdidas?'<span>'+perdidas+' perdida'+(perdidas===1?'':'s')+'</span>':'')+'</div>'+
      '<div class="av-croqui-hint">Posicione o croqui no mapa para ver a disposição no campo.</div></div></div>';
   return h;
 }
@@ -1168,6 +1169,12 @@ function _avGravaLocalJa(){
   return _avGravaLocal();
 }
 
+/* Conteúdo gravável da avaliação, com as chaves em ordem: o que o carimbo protege. */
+var _avSigCarimbo={};
+function _avSigPersist(av){
+  function ord(x){ if(Array.isArray(x)) return x.map(ord); if(x&&typeof x==='object'){ var o={}; Object.keys(x).sort().forEach(function(k){ if(k!=='_ts') o[k]=ord(x[k]); }); return o; } return x; }
+  try{ var c={}; Object.keys(av||{}).forEach(function(k){ if(k!=='_ts') c[k]=av[k]; }); return JSON.stringify(ord(c)); }catch(e){ return String(Math.random()); }
+}
 function _avPersistNow(){
   try{
     var q=data[curV]; if(!q) return;
@@ -1186,6 +1193,12 @@ function _avPersistNow(){
       if(candidatas.length!==1) return;
       av=candidatas[0];
     }
+    /* CARIMBO SÓ QUANDO MUDA. Isto roda no blur de cada campo e quando a tela
+       se refaz; carimbava _ts e o carimbo do avaliador mesmo sem mudança. Com a
+       leitura dupla, a sincronização regravava a avaliação 7 vezes e parava
+       ("Não converge: data._ts", rodada de 22/12 na 5.9.0). A comparação é
+       com o que este aparelho carimbou por último: a grade e a avaliação
+       dividem o mesmo objeto de notas, então "antes" já viria editado. */
     var vd=document.getElementById('vData'); if(vd&&vd.value) av.data=vd.value;
     var vt=document.getElementById('vTipo'); if(vt) av.tipo=vt.value;
     var vb=document.getElementById('vBBCH'); if(vb) av.bbch=vb.value;
@@ -1193,7 +1206,7 @@ function _avPersistNow(){
     if(typeof _avSyncInputs==='function') _avSyncInputs();
     av.variaveis=(_avGrid.variaveis||[]).slice(); av.tipos=_avGrid.tipos; av.notasMeta=_avGrid.meta||{};
     var _q2=(typeof avQuemAtivo==='function')?avQuemAtivo():null;
-    if(typeof avDupla==='function' && avDupla(av) && _q2){ avAvaliadores(av)[_q2].notas=_avGrid.notas; avAvaliadores(av)[_q2].bruto=_avGrid.bruto||{}; avAvaliadores(av)[_q2]._ts=_agoraTS(); /* carimbo do avaliador: no merge o mapa dele mais novo vence inteiro (apagar/corrigir propaga) */ avConsolidar(av); }
+    if(typeof avDupla==='function' && avDupla(av) && _q2){ avAvaliadores(av)[_q2].notas=_avGrid.notas; avAvaliadores(av)[_q2].bruto=_avGrid.bruto||{}; var _kL=av.id+'|'+_q2, _sL=_avSigPersist({n:av.avaliadores[_q2].notas,b:av.avaliadores[_q2].bruto}); if(_avSigCarimbo[_kL]!==_sL || !av.avaliadores[_q2]._ts){ avAvaliadores(av)[_q2]._ts=_agoraTS(); _avSigCarimbo[_kL]=_sL; } /* carimbo do avaliador: no merge o mapa dele mais novo vence inteiro (apagar/corrigir propaga) */ avConsolidar(av); }
     else av.notas=_avGrid.notas;
     /* Em leitura dupla o bruto é de cada avaliador (acima); o de cima não recebe
        o bruto de quem leu por último, senão a média consolidada é refeita com ele. */
@@ -1201,6 +1214,9 @@ function _avPersistNow(){
     if(typeof avTriagemImediata==='function')avTriagemImediata();
     /* a triagem forense completa (motor) refaz quando a pessoa parar de digitar */
     if(typeof avForenseCompletaAgendar==='function')avForenseCompletaAgendar();
+    var _sAv=_avSigPersist(av);
+    if(_avSigCarimbo[av.id]===_sAv && av._ts) return; /* nada mudou desde o último carimbo: sem carimbo, sem gravação */
+    _avSigCarimbo[av.id]=_sAv;
     av._ts=_agoraTS(); /* carimbo: no merge, a edição mais nova vence */
     /* A GRAVAÇÃO NO APARELHO ESPERA A PESSOA PARAR DE DIGITAR. Antes era aqui,
        síncrona, a CADA TECLA do lançamento rápido (oninput) e a cada célula:

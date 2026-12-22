@@ -154,7 +154,7 @@ function _carimboTSV(c,recDate,recHora){
   var p=[], _ev=_carimboQuando(c,recDate,recHora);
   if(_ev) p.push('Evento '+_ev);
   if(c.data) p.push('Registrado '+c.data);
-  if(c.clima){ var cl=c.clima; p.push('Clima('+(cl.fonte==='estacao'?'estação':'previsão')+') '+(cl.temp!=null?cl.temp+'C':'')+(cl.umidade!=null?' '+cl.umidade+'%UR':'')+(cl.vpd!=null?' VPD'+cl.vpd:'')+(cl.vento!=null?' vento'+cl.vento+'km/h':'')+(cl.chuva!=null?' chuva'+cl.chuva+'mm':'')); }
+  if(c.clima){ var cl=c.clima; p.push('Clima('+(cl.fonte==='estacao'?'estação':'modelo')+') '+(cl.temp!=null?cl.temp+'C':'')+(cl.umidade!=null?' '+cl.umidade+'%UR':'')+(cl.vpd!=null?' VPD'+cl.vpd:'')+(cl.vento!=null?' vento'+cl.vento+'km/h':'')+(cl.chuva!=null?' chuva'+cl.chuva+'mm':'')); }
   if(c.ndvi&&c.ndvi.ndvi!=null) p.push('NDVI '+c.ndvi.ndvi+(c.ndvi.ndre!=null?' NDRE '+c.ndvi.ndre:'')+(c.ndvi.data?' ('+c.ndvi.data+')':''));
   /* as duas coordenadas, separadas — ver o comentário em carimboHtml */
   if(c.centro&&c.centro.length===2) p.push('Estudo '+c.centro[0]+','+c.centro[1]);
@@ -182,7 +182,7 @@ function carimboHtml(c,recDate,recHora){
       ? (tempOk && rhOk && windOk ? ' <span class="bpl-ok" style="font-weight:700">Janela Ideal BPL</span>' : ' <span class="bpl-bad" style="font-weight:700">Fora da Janela</span>')
       : '';
       
-    var _src=(cl.fonte&&cl.fonte.indexOf('estacao')===0)?'estação':'previsão';
+    var _src=(cl.fonte&&cl.fonte.indexOf('estacao')===0)?'estação':'modelo';
     /* BPL/ISO27001: deixa explícito quando o clima é o RESUMO HISTÓRICO do dia do evento
        (data passada) e não uma leitura ao vivo — evidência honesta, sem induzir a erro. */
     /* Diz o que o número É. "Histórico do dia" é a MÉDIA de 24 h; leitura do
