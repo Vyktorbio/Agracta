@@ -1,3 +1,10 @@
+AGRACTA — MOMENTO DE CADA APLICAÇÃO NA FOLHA (589)     22/12/2026
+
+O QUE MUDOU
+- Folha de gráficos: "7 DAT" lido depois da 2ª aplicação não se junta mais ao "7 DAT" da 1ª. As duas datas entram; o eixo conta dias desde a 1ª aplicação (7 e 14); o rótulo diz "7 DAT (APL 2)".
+- Legenda da folha: "aos 7 DAT da 2ª aplicação" (antes: "depois da primeira aplicação").
+- Evolução no tempo (motor): o mesmo tempo para DAT e HAT de cada aplicação. Estudos com uma aplicação: nada muda.
+
 AGRACTA — FOLHA DE GRÁFICOS COM PARCELA PERDIDA (588)     22/12/2026
 
 O QUE MUDOU

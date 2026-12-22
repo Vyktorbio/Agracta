@@ -437,11 +437,17 @@ function _bioestatEixoTempo(study){
     return a.momento && a.momento.unidade==='HAT' &&
            isFinite(parseFloat(String(a.momento.valor).replace(',','.')));
   });
+  /* Com várias aplicações, "7 DAT" e "2 HAT" contam da aplicação anterior à
+     leitura: 7 DAT da 1ª e 7 DAT da 2ª viravam o mesmo tempo e o modelo no
+     tempo juntava as duas leituras (rodada de 22/12). Depois da 1ª aplicação,
+     o tempo passa a contar da 1ª: soma-se a distância entre as aplicações. */
+  var apls=_aplicacoesOrdem(study);
   var mapa={}, distintos={};
   avs.forEach(function(a,i){
+    var ref=_aplRefMomento(apls, datas[i], avMomento(a,null)), off=ref>0?daysBetween(apls[0],apls[ref]):0;
     var v;
-    if(soHAT) v=avMomento(a,null).valor;
-    else if(a.momento && (a.momento.unidade==='HAT'||a.momento.unidade==='DAT')) v=avMomento(a,null).dias;
+    if(soHAT) v=avMomento(a,null).valor+off*24;
+    else if(a.momento && (a.momento.unidade==='HAT'||a.momento.unidade==='DAT')) v=avMomento(a,null).dias+off;
     else v=(datas[i]&&base)?daysBetween(base,datas[i]):0;
     if(!isFinite(v)) v=0;
     mapa[a.id||a.data]=v; distintos[String(v)]=1;
@@ -668,6 +674,40 @@ function _protocoloNaoAvalia(st, av, v){
   var r=((st.avaliacaoProtocolo.variaveis)||[]).find(function(x){ return x && x.nome===v; });
   return !!(r && Array.isArray(r.datas) && r.datas.length && r.datas.indexOf(av.data)<0);
 }
+/* Aplicações do estudo em ordem, e a que um momento declarado conta. "7 DAT"
+   lido no dia da 2ª aplicação é o 7 DAT da 1ª: vale a aplicação que fica
+   exatamente N dias antes; senão, a última até a data da leitura. */
+function _aplicacoesOrdem(s){
+  return (s&&s.aplicacoes||[]).map(function(a){ return pD(isoToBR(a.data))||pD(a.data); })
+    .filter(function(x){ return x && !isNaN(x); }).sort(function(a,b){ return a-b; });
+}
+function _aplRefMomento(apls, d, mom){
+  if(!d || !apls.length) return -1;
+  if(mom && mom.unidade==='DAT'){
+    for(var i=apls.length-1;i>=0;i--){ if(daysBetween(apls[i], d)===mom.valor) return i; }
+  }
+  var ref=-1; apls.forEach(function(x,i){ if(x<=d) ref=i; });
+  return ref;
+}
+/* MOMENTO DECLARADO COM VÁRIAS APLICAÇÕES. "7 DAT" é relativo à aplicação
+   anterior à leitura: com duas aplicações, 11/12 (7 DAT da 1ª) e 18/12 (7 DAT
+   da 2ª) tinham a mesma chave, a folha juntava as duas e o tempo das duas era
+   7 dias (rodada de 22/12). Aqui o eixo vai em dias desde a 1ª aplicação, como
+   a AACPD. DAT: os dias vêm da data da leitura. HAT: soma as horas à data da
+   aplicação anterior. Depois da 1ª aplicação, o rótulo diz qual: "7 DAT (APL 2)".
+   Sem aplicação, como era. */
+function _momentoNaSerie(s, mom, d, base){
+  if(!mom || !mom.explicito || !base || !d) return mom;
+  var apls=_aplicacoesOrdem(s), ref=_aplRefMomento(apls, d, mom);
+  if(ref<=0) return mom;
+  var off=daysBetween(base, apls[ref]);
+  if(mom.unidade==='DAT'){
+    var dias=daysBetween(base, d);
+    return Object.assign({}, mom, { dias:dias, chave:mom.chave+'@'+ref, rotulo:mom.rotulo+' (APL '+(ref+1)+')' });
+  }
+  var dh=off+mom.dias;
+  return Object.assign({}, mom, { dias:dh, chave:mom.chave+'@'+ref, rotulo:mom.rotulo+' (APL '+(ref+1)+')' });
+}
 function _pranchaDatas(s, variavel, trats, reps, base){
   var todas=[];
   (s.avaliacoes||[]).forEach(function(a){
@@ -678,7 +718,7 @@ function _pranchaDatas(s, variavel, trats, reps, base){
     if(typeof _protocoloNaoAvalia==='function' && _protocoloNaoAvalia(s,a,variavel)) return;
     var daa=(base?daysBetween(base,d):0);
     var _pv=false; try{ _pv=_avEhPrevia(s,a); }catch(e){}
-    todas.push({ av:a, daa:daa, data:d, mom:avMomento(a, daa), previa:_pv });
+    todas.push({ av:a, daa:daa, data:d, mom:_momentoNaSerie(s, avMomento(a, daa), d, base), previa:_pv });
   });
   /* Ordena pelo MOMENTO, não pela data: quatro leituras do mesmo dia (1, 2, 4 e
      24 HAT) têm a mesma data e só o momento as separa. */
@@ -1004,7 +1044,7 @@ var MOTOR_VERSAO='agracta-30'; /* 30: razão n/N sem par completo vai como % (n�
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-33'; /* 33: parcela perdida compara por Tukey-Kramer (era t com Holm). 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-34'; /* 34: tempo de DAT/HAT conta da aplicação certa com várias aplicações. 33: parcela perdida compara por Tukey-Kramer (era t com Holm). 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
