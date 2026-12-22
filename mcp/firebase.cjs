@@ -11,7 +11,7 @@
  *   - Firestore: GET de documento, listagem e consulta (runQuery); e, para as
  *     ferramentas de escrita (mcp/escrita.cjs), uma transação igual à do app:
  *     documento + registro em historico + raiz com a revisão seguinte, tudo num
- *     commit só, com precondição de que o documento não mudou desde a leitura.
+ *     commit só, com precondição de que nada mudou desde a leitura.
  */
 'use strict';
 const crypto = require('crypto');
@@ -267,12 +267,13 @@ function criarFirebase(op) {
   }
 
   /* ---------- gravação (só pelas ferramentas de escrita) ----------
-     Igual ao writeReconciled do app (firebase-sync.js), numa transação REST:
-       1. abre a transação e lê a raiz (rev, writeId) dentro dela;
+     Igual ao writeReconciled do app (firebase-sync.js), pela API REST:
+       1. lê a raiz (rev, writeId, updateTime), sem abrir transação;
        2. `preparar(raiz)` devolve os documentos novos e os registros da trilha;
        3. um commit só grava cada documento (com precondição: o mesmo updateTime
           da leitura, ou "não existe" para documento novo), o registro em
-          historico/{rev~coleção~id} e a raiz com rev+1 e writeId novo.
+          historico/{rev~coleção~id} e a raiz com rev+1 e writeId novo, esta
+          com precondição no updateTime lido.
      As regras do banco (atomicWorkspaceCommit, comTrilha) conferem o mesmo que
      conferem no app. Se outro aparelho gravou no meio, o commit é recusado e
      nada muda: quem chamou relê e mostra de novo. */
@@ -303,24 +304,16 @@ function criarFirebase(op) {
     throw new ErroAgracta('O banco respondeu com erro ' + r.status + ' na gravação.', 'banco');
   }
   async function gravar(sessao, preparar) {
-    const t = await pedirGravacao(sessao, baseFirestore + ':beginTransaction', { options: { readWrite: {} } });
-    const tx = t.transaction;
-    /* Transação aberta segura a raiz: se algo falhar antes do commit, ela é
-       desfeita na hora, senão o app de outro aparelho espera o prazo vencer. */
-    try {
-      return await gravarNa(sessao, tx, preparar);
-    } catch (e) {
-      try { await pedirGravacao(sessao, baseFirestore + ':rollback', { transaction: tx }); } catch (e2) { /* já encerrada */ }
-      throw e;
-    }
-  }
-  async function gravarNa(sessao, tx, preparar) {
-    let raiz = {};
-    /* batchGet com a transação (o GET de documento com ?transaction= trava no
-       emulador; batchGet é o mesmo pedido nos dois). */
-    const lido = await pedirGravacao(sessao, baseFirestore + ':batchGet', { documents: [nomeBase], transaction: tx });
+    /* Igual ao runTransaction do SDK web do app: lê a raiz sem abrir transação e
+       grava tudo num commit só, com precondição no updateTime da raiz. Em
+       produção o beginTransaction da API REST é recusado (403) para o login da
+       pessoa, mesmo com as leituras liberadas (22/12); o SDK do app nunca o usa.
+       Se outro aparelho gravou depois da leitura, a raiz mudou e o commit é
+       recusado inteiro. */
+    let raiz = {}, raizAtualizada = null;
+    const lido = await pedirGravacao(sessao, baseFirestore + ':batchGet', { documents: [nomeBase] });
     const achado = (Array.isArray(lido) ? lido : []).find((x) => x && x.found);
-    if (achado) raiz = desembrulhar(campos(achado.found.fields || {}));
+    if (achado) { raiz = desembrulhar(campos(achado.found.fields || {})); raizAtualizada = achado.found.updateTime || null; }
     gastar(sessao.email, 1);
     const rev = (Number(raiz.rev) || 0) + 1;
     const writeId = agora().toString(36) + '-' + crypto.randomBytes(6).toString('hex');
@@ -339,8 +332,26 @@ function criarFirebase(op) {
     const meta = { rev, writeId, syncProtocol: 3, updatedBy: sessao.email, updatedByName: String(plano.porNome || ''),
       appVersion: String(plano.appVersion || ''), schema: 2 };
     writes.push({ update: { name: nomeBase, fields: camposFs(meta) }, updateMask: { fieldPaths: Object.keys(meta) },
+      currentDocument: raizAtualizada ? { updateTime: raizAtualizada } : { exists: false },
       updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }] });
-    await pedirGravacao(sessao, baseFirestore + ':commit', { writes, transaction: tx });
+    try {
+      await pedirGravacao(sessao, baseFirestore + ':commit', { writes });
+    } catch (e) {
+      /* As regras podem recusar antes da precondição quando outro aparelho já
+         passou a raiz para a revisão seguinte. Se a raiz mudou, é conflito. */
+      if (e && e.codigo === 'recusado') {
+        let agoraRaiz = null;
+        try {
+          const re = await pedirGravacao(sessao, baseFirestore + ':batchGet', { documents: [nomeBase] });
+          const f = (Array.isArray(re) ? re : []).find((x) => x && x.found);
+          agoraRaiz = f ? (f.found.updateTime || null) : null;
+        } catch (e2) { throw e; }
+        if (agoraRaiz !== raizAtualizada) {
+          throw new ErroAgracta('O registro mudou no banco enquanto o agente preparava a gravação (app aberto em outro aparelho?). Nada foi gravado; leia de novo.', 'conflito');
+        }
+      }
+      throw e;
+    }
     /* O que estava em cópia curta para esta conta já não vale. */
     Array.from(cache.keys()).forEach((k) => { if (k.indexOf('|' + sessao.email) >= 0) cache.delete(k); });
     return { rev, writeId, documentos: plano.docs.length };

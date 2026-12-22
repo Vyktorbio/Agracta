@@ -365,6 +365,8 @@ async function ferramenta(srv, acesso, nome, args) {
     !/:commit|:batchWrite|:beginTransaction|method:\s*'(PATCH|DELETE|PUT)'/.test(ler('agracta.cjs') + ler('oauth.cjs') + ler('servidor.cjs')) &&
     !/\.gravar\(/.test(ler('agracta.cjs') + ler('servidor.cjs')) && /fb\.gravar\(/.test(ler('escrita.cjs')),
     'escrita do Firestore só em firebase.cjs (gravar), chamada só pelas ferramentas de escrita');
+  check(!/:beginTransaction|transaction:/.test(corpoGravar) && /currentDocument: raizAtualizada \? \{ updateTime: raizAtualizada \}/.test(corpoGravar),
+    'gravar sem beginTransaction (403 em produção): commit com precondição no updateTime da raiz, como o SDK do app');
   check(!/private_key|FIREBASE_CHAVE_SA|service_account\.json/.test(['firebase.cjs', 'agracta.cjs', 'oauth.cjs', 'servidor.cjs', 'escrita.cjs'].map(ler).join('\n')), 'o servidor não usa conta de serviço');
 
   console.log('\n[6] regras do banco e teto');
