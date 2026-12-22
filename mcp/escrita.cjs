@@ -479,6 +479,8 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       const viraPrevia = antesDeOutra ? [] : lista(s.avaliacoes).filter((av) => {
         if (!av || !av.data) return false;
         const tem = Object.keys(av.notas || {}).some((k) => { const r = av.notas[k] || {}; return Object.keys(r).some((x) => r[x] != null && String(r[x]) !== ''); });
+        /* Mesmo dia sem hora: a análise não presume prévia (pergunta no app). */
+        if (!av.hora && String(av.data) === String(dataAp) && String(av.tipo || '') !== 'Prévia') return false;
         const avQ = quando(av.data, av.hora || '00:00');
         return tem && avQ < apQ && (!primAnt || avQ >= primAnt);
       });

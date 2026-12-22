@@ -64,12 +64,22 @@ function gqSecaoHtml(qid,sid,study){
   }
   return h+'</div>';
 }
+/* "Falta relatar" com o relato ao DE já preenchido parecia erro: falta o relato
+   à gerência. O estado diz qual falta (rodada de 21/12, B39). */
+function _gqEstadoTexto(i,e){
+  if(e==='realizada'){
+    if(i.relatoDE&&!i.relatoGerencia) return 'Realizada, falta relato à gerência';
+    if(!i.relatoDE&&i.relatoGerencia) return 'Realizada, falta relato ao DE';
+    return 'Realizada, falta relato ao DE e à gerência';
+  }
+  return GqCore.ESTADOS[e]||e;
+}
 function _gqInspecaoHtml(qid,sid,study,i,hoje){
   var G=GqCore, e=G.estado(i,hoje), arg='\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(i.id)+'\'';
   var cor={planejada:'',atrasada:'color:var(--ag-warn,#b07d18)',realizada:'color:var(--ag-warn,#b07d18)',relatada:'color:var(--marca-tinta,#1d5a34)',cancelada:'opacity:.6'}[e]||'';
   var h='<div class="pv-item" data-gq-inspecao="'+esc(i.id)+'"'+(e==='cancelada'?' style="opacity:.65"':'')+'>'+
     '<div><b>'+esc(G.TIPOS[i.tipo]||i.tipo)+' · '+esc(G.rotuloFase(i))+'</b>'+
-    '<small style="'+cor+'">'+esc(G.ESTADOS[e]||e)+'</small></div>';
+    '<small style="'+cor+'">'+esc(_gqEstadoTexto(i,e))+'</small></div>';
   if(i.escopo && i.fase!=='outra') h+='<div class="pv-motivo">'+esc(i.escopo)+'</div>';
   var linha=[];
   if(i.prevista) linha.push('Prevista: '+_gqData(i.prevista));

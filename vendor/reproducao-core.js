@@ -114,7 +114,8 @@ function visitas(notas,opts){
 }
 
 function fmtN(x,c){ if(x==null||!isFinite(x)) return '—'; var f=Math.pow(10,c==null?1:c); return String(Math.round(x*f)/f).replace('.',','); }
-function fmtM(m){ if(m==null||!isFinite(m)) return '—'; return (m<10?fmtN(m,1):String(Math.round(m)))+' m'; }
+/* Acima de 1 km vai em km: "395065 m" não se lê de relance (rodada de 21/12). */
+function fmtM(m){ if(m==null||!isFinite(m)) return '—'; if(Math.abs(m)>=1000) return fmtN(m/1000,m>=100000?0:1)+' km'; return (m<10?fmtN(m,1):String(Math.round(m)))+' m'; }
 function fmtS(s){
   if(s==null||!isFinite(s)) return '—';
   s=Math.max(0,Math.round(s));

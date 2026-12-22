@@ -43,9 +43,19 @@ function perdida(st,row,av){
     if(p&&String(p.key)===key&&!p.desfeitaEm&&(!p.desde||!d||String(p.desde)<=d))return p;}
   return null;
 }
+/* LEITURA DUPLA É PARA ESTIMATIVA. Medida (produtividade, altura, massa:
+   variável do tipo número) sai de balança ou régua e é lida uma vez; exigir o
+   2º avaliador nela deixava a avaliação pendente para sempre (rodada de 21/12).
+   varcfg.leituraUnica marca qualquer outra variável do mesmo jeito. */
+function duplaVale(av,v){
+  if(!av||!av.duplaLeitura)return false;
+  var c=(av.varcfg||{})[v]||{};
+  if(c.leituraUnica===true)return false;
+  return (av.tipos||{})[v]!=='numero';
+}
 function celula(av,row,v,somenteLeitor){
   if(naoAplicavel(av,row,v))return {iniciada:false,completa:true,na:true};
-  if(av.duplaLeitura&&!somenteLeitor){
+  if(duplaVale(av,v)&&!somenteLeitor){
     var leitores=av.avaliadores||{},n=0;
     ['A','B'].forEach(function(k){if(numero(valor((leitores[k]||{}).notas,row,v))!==null)n++;});
     return {iniciada:n>0,completa:n===2};
@@ -54,14 +64,18 @@ function celula(av,row,v,somenteLeitor){
   var bruto=valor(av.bruto,row,v),sub=Math.max(1,Math.round(numero(cfg.sub)||1));
   // Registros antigos só têm a nota derivada: continuam legíveis e contáveis.
   if(!bruto||typeof bruto!=='object')return {iniciada:nota!==null,completa:nota!==null};
+  /* A leitura de campo completa não basta: a célula só está completa com o
+     RESULTADO (a nota derivada) gravado. Sub-amostras cheias com o resultado
+     vazio contavam como completas, e a avaliação saía concluída e assinável
+     com a coluna vazia na análise (pústulas/cm² do DEMO-COMPLETO-01, 21/12). */
   if(tipo==='razao'){
     var n=numero(bruto.n),N=numero(bruto.N);
     // N pode vir pré-preenchido: sozinho não representa uma leitura feita.
-    return {iniciada:n!==null,completa:n!==null&&N!==null&&n>=0&&N>0&&n<=N};
+    return {iniciada:n!==null,completa:n!==null&&N!==null&&n>=0&&N>0&&n<=N&&nota!==null};
   }
   if(tipo==='escala'||sub>1){
     var xs=lista(bruto.sub).slice(0,sub),cheias=xs.filter(function(x){return numero(x)!==null;}).length;
-    return {iniciada:cheias>0,completa:cheias===sub};
+    return {iniciada:cheias>0,completa:cheias===sub&&nota!==null};
   }
   return {iniciada:nota!==null,completa:nota!==null};
 }
@@ -167,7 +181,7 @@ function quedas(st,av,ref){
    numa sub-amostra ou na leitura do 2º avaliador. Mesma regra de `celula` —
    a lista e a contagem nunca discordam. */
 function motivo(av,row,v){
-  if(av.duplaLeitura){
+  if(duplaVale(av,v)){
     var leitores=av.avaliadores||{},faltam=[];
     ['A','B'].forEach(function(k){if(numero(valor((leitores[k]||{}).notas,row,v))===null)faltam.push(k);});
     if(faltam.length)return 'falta a leitura do avaliador '+faltam.join(' e ')+' (dupla leitura)';
@@ -181,10 +195,12 @@ function motivo(av,row,v){
       if(n===null)return 'falta o n (afetados)';
       if(N===null||!(N>0))return 'falta o N (avaliados)';
       if(n>N)return 'n maior que N';
+      if(numero(valor(av.notas,row,v))===null)return 'leitura feita, resultado não calculado: abra e salve a avaliação';
       return 'n/N inválido';
     }
     if(tipo==='escala'||sub>1){
       var xs=lista(bruto.sub).slice(0,sub),cheias=xs.filter(function(x){return numero(x)!==null;}).length;
+      if(cheias===sub&&numero(valor(av.notas,row,v))===null)return 'leitura feita, resultado não calculado: abra e salve a avaliação';
       return sub>1?('sub-amostras: '+cheias+' de '+sub+' preenchidas'):'vazio';
     }
   }
@@ -198,7 +214,7 @@ function pendentes(st,av){
   });});
   return out;
 }
-var api={naoAplicavel:naoAplicavel,perdida:perdida,pendentes:pendentes,numero:numero,valor:valor,linhas:linhas,esquema:esquema,parcela:parcela,avaliacao:avaliacao,estudo:estudo,
+var api={naoAplicavel:naoAplicavel,duplaVale:duplaVale,perdida:perdida,pendentes:pendentes,numero:numero,valor:valor,linhas:linhas,esquema:esquema,parcela:parcela,avaliacao:avaliacao,estudo:estudo,
   acumula:acumula,acumulaPorNome:acumulaPorNome,anterior:anterior,queda:queda,quedas:quedas};
 if(typeof module==='object'&&module.exports)module.exports=api;
 root.AvaliacaoCore=api;

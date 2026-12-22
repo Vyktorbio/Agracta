@@ -330,6 +330,7 @@ function openStudyDetail(qid,sid,origem){
   h+='<div id="study-audit">'+studyAuditHtml(study)+'</div>';
 
   /* Finalizar / reabrir — o fecho BPL do estudo */
+  h+='<div id="study-stage-finalizar" class="study-stage-anchor" aria-hidden="true"></div>';
   h+='<div class="sd-section" style="margin-top:14px">';
   if(_fin){
     h+='<div class="sd-section-title">Finalização</div>'+
@@ -352,7 +353,8 @@ function openStudyDetail(qid,sid,origem){
     h+='<div class="sd-section-title">Finalização</div>'+
        '<div class="study-close-check '+(_closeReview.ok?'ready':'attention')+'"><b>'+(_closeReview.ok?'Pronto para finalizar':'Revise antes de finalizar')+'</b>'+
        (_closeReview.ok?'<span>Aplicações, avaliações e notas estão completas.</span>'
-                       :(_closePend.length?('<span class="pend-cab">'+_closePend.length+' pendência'+(_closePend.length===1?'':'s')+' — toque para ir ao registro</span>'+pendListaHtml(qid,sid,_closePend))
+                       :(_closePend.length?('<span class="pend-cab">'+_closePend.length+' pendência'+(_closePend.length===1?'':'s')+' — toque para ir ao registro</span>'+pendListaHtml(qid,sid,_closePend)+
+                                            ((_closeReview.avisos||[]).length?('<ul>'+_closeReview.avisos.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'):''))
                                           :('<ul>'+_closeReview.issues.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>')))+
        (_closeReview.notes.length?'<small>'+_notasFinalizacao(qid,study,_closeReview,true).map(esc).join('<br>')+'</small>':'')+'</div>'+
        '<div style="font-size:11px;color:var(--gp-text-3,#9a8);line-height:1.55;margin:9px 0 8px">Ao finalizar, você assina com a senha e o estudo fica <b>somente para leitura</b>.</div>'+

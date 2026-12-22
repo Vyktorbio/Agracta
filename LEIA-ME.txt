@@ -1,3 +1,23 @@
+AGRACTA — RESULTADOS CONFERIDOS E ACHADOS DO ESTUDO COMPLETO (586)     22/12/2026
+
+O QUE MUDOU
+- Célula com leitura (sub-amostras ou n/N) e sem o resultado calculado conta como pendente e trava a assinatura. Ao abrir a avaliação para editar, o resultado sai das leituras. Antes a avaliação saía concluída e assinável com a coluna vazia.
+- Escala com "nota" ou "fitotox" no nome guarda a nota média, sem conversão em índice %. Vale para variável nova; leitura já lançada não é reinterpretada.
+- Leitura do dia da 1ª aplicação sem hora não vira "prévia" na trilha ao registrar a aplicação; a análise já perguntava.
+- Folha de gráficos usa o 0 DAA que não é prévia, como a AACPD.
+- Seletividade e fitotoxicidade: sem "% de controle" nem rótulo de Abbott.
+- Contagem por área (pústulas/cm², ovos por folha) tem % de controle.
+- Achado do estudo: mais de uma testemunha, ou controle positivo marcado como testemunha.
+- Mesmo produto em dois tratamentos: a dose aparece ao lado do tratamento nos resultados e na etiqueta.
+- Análise: o tipo de cada variável vem da avaliação mais recente; razão n/N vence.
+- Finalização: avaliações sem assinatura, protocolo não aprovado e achado da GQ aberto aparecem antes de finalizar; GQ diz qual relato falta. Botão final do painel leva à finalização.
+- Motivo obrigatório: correção ao fechar sem Salvar, coluna nova em avaliação concluída, aplicação de outro dia, base dos graus-dia.
+- Aplicação de data passada busca o clima da data e hora dela.
+- Leitura dupla não pede 2º avaliador em medida (número). Contador do lançamento rápido acompanha a digitação.
+- Grade completa sem resultado rápido não diz mais "não fecha". Nomes legíveis na trilha. Esc fecha a prancha. Tarefa concluída aparece na ficha na hora.
+- Folha de coleta sem a coluna Nº quando repete a Parcela. Distância da reprodução em km acima de 1 km.
+- Versao 5.8.6 (586).
+
 AGRACTA — "SALVO NESTE APARELHO" SÓ QUANDO FOI GRAVADO (585)     21/12/2026
 
 O QUE MUDOU

@@ -160,6 +160,24 @@ function _forenseAchadosEstudo(study, qid){
     });
   }
 
+  /* Duas testemunhas, ou um controle positivo marcado como testemunha: o % de
+     controle usa só uma delas e o resto vira "testemunha" nas tabelas sem
+     ninguém saber (3D-DEMO-07, 21/12). Aponta; o cadastro é de quem conduz. */
+  /* Padrão (controle positivo) e testemunha sem alvo também levam a marca de
+     testemunha no protocolo; o que conta aqui é a testemunha de verdade. */
+  var _tst=(study.tratamentos||[]).filter(function(t){ return t&&t.testemunha&&t.papelControle!=='positivo'&&t.papelControle!=='sem_alvo'; });
+  if(_tst.length>1){
+    var _base=''; try{ _base=studyTestemunha(study)||''; }catch(e){}
+    out.push({codigo:'mais-de-uma-testemunha', severidade:'conferir',
+      texto:_tst.length+' tratamentos marcados como testemunha ('+_tst.map(function(t){ return t.id; }).join(', ')+')'+(_base?'. O % de controle usa '+_base+'.':'.')});
+  }
+  _tst.forEach(function(t){
+    var nome=String((t.produto||'')+' '+(t.nome||'')+' '+(t.descricao||''));
+    if(t.papelControle!=='positivo' && /controle\s+positivo|padr[ãa]o\s+(?:comercial|de\s+refer)|refer[êe]ncia\s+comercial/i.test(nome))
+      out.push({codigo:'controle-positivo-como-testemunha', severidade:'conferir',
+        texto:t.id+' parece controle positivo ('+String(t.produto||t.nome||'').trim()+') e está marcado como testemunha.'});
+  });
+
   /* Aplicação antes do plantio. */
   var plantio=''; try{ plantio=String(studyPlantio(study)||'').slice(0,10); }catch(e){}
   if(plantio) aps.forEach(function(a){

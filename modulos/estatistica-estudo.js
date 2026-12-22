@@ -563,8 +563,13 @@ function openBioestat(qid, sid, modo){
   }catch(e){}
   try{ var rtV=parseInt(window.AgractaRuntime&&window.AgractaRuntime.version,10); if(isFinite(rtV)) payload.versaoAgracta=rtV; }catch(e){}
   payload.tipos={};payload.sentidos={};
-  (s.avaliacoes||[]).forEach(function(av){(av.variaveis||[]).forEach(function(v){
-    payload.tipos[v]=_avTipo(av,v);payload.sentidos[v]=_avSentido(av,v)==='maior';
+  /* O tipo de cada variável sai da avaliação mais RECENTE, e razão n/N vence:
+     a prévia (AV1) lida antes de o protocolo virar n/N mandava "contagem", e a
+     análise abria em Poisson/binomial negativa enquanto o painel usava binomial
+     (estudo completo, 21/12). */
+  (s.avaliacoes||[]).slice().sort(function(a,b){ return String(a.data||'').localeCompare(String(b.data||'')); }).forEach(function(av){(av.variaveis||[]).forEach(function(v){
+    var t=_avTipo(av,v); if(payload.tipos[v]!=='razao') payload.tipos[v]=t;
+    payload.sentidos[v]=_avSentido(av,v)==='maior';
   });});
   try{ localStorage.setItem('agracta-bioestat-handoff', JSON.stringify(payload)); }
   catch(e){ alert('Não foi possível preparar os dados para a análise.'); return; }
@@ -678,9 +683,12 @@ function _pranchaDatas(s, variavel, trats, reps, base){
   /* Ordena pelo MOMENTO, não pela data: quatro leituras do mesmo dia (1, 2, 4 e
      24 HAT) têm a mesma data e só o momento as separa. */
   todas.sort(function(x,y){ return (x.mom.dias-y.mom.dias) || (x.data-y.data); });
-  /* A prévia é linha de base, inclusive a do DIA da aplicação (DAA 0). */
-  var pos=todas.filter(function(x){ return x.mom.dias>0 && !x.previa; });
-  var usadas = pos.length ? pos : todas.filter(function(x){ return x.mom.dias>=0 && !x.previa; });
+  /* A prévia é linha de base e fica fora, inclusive a do DIA da aplicação
+     (_avEhPrevia: tipo "Prévia" ou hora antes de aplicar). O 0 DAA que não é
+     prévia entra, como na AACPD: a folha dizia 6 datas e a AACPD contava 7 no
+     mesmo estudo (CAMPO-02, 21/12). */
+  var pos=todas.filter(function(x){ return x.mom.dias>=0 && !x.previa; });
+  var usadas=pos;
   if(!usadas.length) usadas=todas;
   /* Deduplica pela CHAVE do momento. Antes era pelo DAA inteiro, e uma sequência
      de knockdown 1h/2h/4h/24h caía toda em DAA 0: as três primeiras sumiam da
@@ -972,7 +980,7 @@ var MOTOR_VERSAO='agracta-30'; /* 30: razão n/N sem par completo vai como % (n�
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-31'; /* 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-32'; /* 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
@@ -1934,12 +1942,27 @@ function _bioestatPendenteCard(job,study,av){
   var p=null;
   try{ p=statPendencia(study, av||(study.avaliacoes||[]).find(function(x){return x&&x.id===job.avId;}), job.variavel); }catch(e){ p=null; }
   var txt=p?statPendenciaTexto(p):'';
+  /* Grade completa sem resultado rápido: não é nota faltando. É parcela fora
+     (perdida, não se aplica) deixando o DBC desbalanceado, ou delineamento que
+     só a estatística completa calcula. Dizia "a grade não fecha" com 16 de 16
+     notas (rodada de 21/12, B40). */
+  var fora=0;
+  if(p&&p.ok){
+    try{
+      var _av=av||(study.avaliacoes||[]).find(function(x){return x&&x.id===job.avId;});
+      (study.tratamentos||[]).forEach(function(t){ for(var r=1;r<=Math.max(1,parseInt(study.numRepeticoes)||1);r++){
+        if(typeof _avCelulaFora==='function'&&_avCelulaFora(study,_av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},job.variavel)) fora++; } });
+    }catch(e){ fora=0; }
+    txt=fora?('Grade completa, com '+fora+' parcela'+(fora>1?'s':'')+' fora da análise. Resultado na estatística completa.')
+            :'Grade completa. Resultado na estatística completa.';
+  }
   if(!txt) txt='a grade desta avaliação ainda não fecha para análise.';
-  var grade=(p&&p.celulas)?('<span style="color:var(--gp-text-3,#8a948e)"> · '+(p.celulas-p.total)+' de '+p.celulas+' notas lançadas</span>'):'';
+  var _cel=p&&p.celulas?(p.celulas-fora):0;
+  var grade=(p&&p.celulas)?('<span style="color:var(--gp-text-3,#8a948e)"> · '+(_cel-p.total)+' de '+_cel+' notas lançadas</span>'):'';
   return '<div style="padding:9px 11px;border:1px solid var(--ag-warn-line,#6b531b);background:var(--ag-warn-bg,#2a210c);border-radius:9px;margin-top:7px;color:var(--ag-warn,#ffd98a)">'+
     '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'+
       '<b>'+esc(job.variavel)+' · '+esc(isoToBR(job.date)||job.date)+'</b>'+
-      '<span style="font-size:9px;padding:3px 6px;border-radius:999px;background:var(--ag-warn-bg,#3d3011);white-space:nowrap">sem análise ainda</span></div>'+
+      '<span style="font-size:9px;padding:3px 6px;border-radius:999px;background:var(--ag-warn-bg,#3d3011);white-space:nowrap">'+(p&&p.ok?'aguardando cálculo':'sem análise ainda')+'</span></div>'+
     '<div style="font-size:11px;line-height:1.5;margin-top:4px">'+esc(txt)+grade+'</div></div>';
 }
 /* As avaliações que nem chegaram a virar job. `_bioestatJobs` descarta em
@@ -2359,10 +2382,19 @@ function _statPreviaTxt(p){
   if(p==null||!isFinite(p)) return 'prévia: sem teste F';
   return 'prévia: '+(p<0.05?'parcelas partiram diferentes (p<0,05)':'partida homogênea (p≥0,05)');
 }
+/* Contagem por área ("Pústulas/cm²", "Ovos por folha") é densidade de praga ou
+   doença, não medida: o "cm" do nome fazia a variável cair em "diferença sobre
+   a testemunha" e sair sem % de controle (rodada de 21/12). */
+function _avEhDensidade(v){
+  var x=String(v||'');
+  return /p[úu]stula|les[ãaõo]|ovos?\b|ninfa|larva|inseto|esporo|col[ôo]nia|[áa]caro|pulg[ãaõo]|lagarta|percevejo|mosca|trips/i.test(x)
+    && /\/\s*(?:cm|mm|m|dm)\s*[²2]?|\bpor\s+(?:cm|mm|m|dm|folha|planta|fol[íi]olo|ponteiro)/i.test(x);
+}
 function _avEhMedida(av, v){
   var t=_avTipo(av,v);
   /* Contagem com nome de medida (estande, stand, peso) também: Abbott parte de uma
      escala até 100, e (13 − 12) / (100 − 12) daria 1,1% para um estande 8% maior. */
+  if(t!=='numero' && _avEhDensidade(v)) return false;
   return t==='numero' || ((t==='pct'||t==='contagem') && typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(v));
 }
 /* Diferença percentual sobre a testemunha, com sinal: +12 = 12% acima. */
@@ -2386,6 +2418,10 @@ function _avMetodoEficacia(study, av, v){
   if(String((study&&study.tipoEstudo)||'')==='Fungo in vitro' && window.BioensaioCore && BioensaioCore.papelDaVariavel('placa',v)==='diametro')
     return {metodo:'inibicao', rotulo:'Inibição do crescimento micelial (Vincent, 1947): (testemunha − tratado) ÷ (testemunha − disco) × 100', curto:'Inibição', refs:[]};
   if(_avEhMedida(av,v)) return {metodo:'ganho', rotulo:'Diferença sobre a testemunha: (tratado − testemunha) ÷ testemunha × 100', curto:'dif. test.', refs:[]};
+  /* Seletividade e fitotoxicidade não têm alvo: não há o que controlar. O
+     rótulo dizia "Abbott" sem número nenhum ao lado (CAMPO-05, 21/12). */
+  if(/fitotox|seletiv/i.test(String(v||''))||String((study&&study.tipoEstudo)||'')==='Seletividade/Fitotoxicidade')
+    return {metodo:'nenhum',rotulo:'Sem cálculo de controle (seletividade)',curto:'',refs:[]};
   if(sent==='maior') return {metodo:'abbott-mort', rotulo:'Abbott (1925) / Schneider-Orelli (1947)', curto:'Abbott', refs:['abbott','schneiderOrelli']};
   if(tipo==='contagem'){
     var p=_avPreviaDe(study,av,v);
@@ -2436,6 +2472,7 @@ function avResultHtml(study, av){
     /* Em mortalidade o número de Abbott é a EFICÁCIA — chamar de "% controle"
        obriga quem lê o relatório a adivinhar qual das duas fórmulas rodou. */
     var _efic=(_avSentido(av,v)==='maior'), _met=_avMetodoEficacia(study,av,v);
+    if(_met.metodo==='nenhum') return;
     var _gan=(_met.metodo==='ganho');
     var _col=(_met.metodo==='previa')?'prévia':(_met.metodo==='inibicao')?'% inib.':(_gan?'± test.':(_met.metodo==='ht'?'% efic (H-T)':(_efic?'% efic':'% ctrl')));
     var _tit=(_met.metodo==='previa')?'média · leitura antes da 1ª aplicação':(_met.metodo==='inibicao')?'média &amp; inibição do crescimento':(_gan?'média &amp; diferença sobre a testemunha':(_met.metodo==='ht'?'média &amp; eficácia (Henderson &amp; Tilton)':(_efic?'média &amp; eficácia (Abbott)':'média &amp; % controle')));
@@ -2445,7 +2482,9 @@ function avResultHtml(study, av){
       else if(t.papelControle==='sem_alvo')ctrl='<span>sem alvo</span>';
       else if(_met.metodo==='previa') ctrl='<span style="color:var(--gp-text-3,#8a948e)">base</span>';
       else { var _c=_avEficacia(study,av,v,t.id,tm,mv,_met); ctrl=(_c!=null)?((_gan&&_c>0?'+':'')+_r1t(_c)+'%'):'—'; }
-      h+='<tr><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+(mv!=null?_r1t(mv):'—')+'</td><td>'+ctrl+'</td></tr>'; });
+      /* Mesmo produto em dois tratamentos: só a dose os separa (rodada de 21/12). */
+      var _dz=''; try{ if(t.produto&&ts.filter(function(x){ return x&&x.produto===t.produto; }).length>1) _dz=_tratDoseCurta(study,t.id)||''; }catch(e){ _dz=''; }
+      h+='<tr><td class="av-tname">'+esc(t.id)+(_dz?' <span style="font-weight:400;color:var(--gp-text-3,#8a948e)">'+esc(_dz)+'</span>':'')+(t.id===test?' ●':'')+'</td><td>'+(mv!=null?_r1t(mv):'—')+'</td><td>'+ctrl+'</td></tr>'; });
     h+='</tbody></table></div>';
     if(_met.metodo==='previa') h+='<div class="e-hint" style="margin:2px 0 6px">Leitura prévia: base de comparação, sem eficácia.</div>';
     else if(_gan) h+='<div class="e-hint" style="margin:2px 0 6px">Medida, não dano: não há eficácia nem % de controle. A coluna diz quanto cada tratamento ficou acima (+) ou abaixo (−) da testemunha: (tratado − testemunha) ÷ testemunha × 100.</div>';
@@ -2497,7 +2536,9 @@ function studyAudpcHtml(study){
       if(t.id===test) ctrl='<b>test.</b>';
       else if(t.papelControle==='sem_alvo')ctrl='—';
       else { var _c=_pctCtrl(ta,a,'menor'); ctrl=(_c!=null)?(_r1t(_c)+'%'):'—'; }
-      h+='<tr><td class="av-tname">'+esc(t.id)+(t.id===test?' ●':'')+'</td><td>'+(a!=null?Math.round(a):'—')+'</td><td>'+ctrl+'</td></tr>'; });
+      /* Mesmo produto em dois tratamentos: só a dose os separa (rodada de 21/12). */
+      var _dz=''; try{ if(t.produto&&ts.filter(function(x){ return x&&x.produto===t.produto; }).length>1) _dz=_tratDoseCurta(study,t.id)||''; }catch(e){ _dz=''; }
+      h+='<tr><td class="av-tname">'+esc(t.id)+(_dz?' <span style="font-weight:400;color:var(--gp-text-3,#8a948e)">'+esc(_dz)+'</span>':'')+(t.id===test?' ●':'')+'</td><td>'+(a!=null?Math.round(a):'—')+'</td><td>'+ctrl+'</td></tr>'; });
     h+='</tbody></table></div>';
   });
   if(!h) return '';

@@ -59,6 +59,19 @@ w.openProtocoloAvaliacoes=function(qid,sid){
  ctx={qid:qid,sid:sid,p:p,base:s._ts||0,roles:{},ids:[],motivo:""};var d=document.getElementById('paModal');if(!d){d=document.createElement('dialog');d.id='paModal';document.body.appendChild(d);}
  render();d.showModal();
 };
+/* "Fitotoxicidade (nota 0-5)": quem escreve NOTA no nome quer a nota de volta.
+   Sem escolha gravada, o resumo caía no índice de McKinney e a nota 1 virava 20
+   (rodada de 21/12). Só vale para variável sem leitura: reinterpretar dado já
+   lançado continua proibido (ProtocoloAvaliacaoCore.preparar). */
+function _paModoPadrao(s,nome){
+ if(!/\bnotas?\b|fitotox/i.test(String(nome||'')))return 'indice';
+ var temLeitura=(s&&s.avaliacoes||[]).some(function(a){
+  if((a.variaveis||[]).indexOf(nome)<0)return false;
+  return (s.tratamentos||[]).some(function(t){for(var rep=1;rep<=Math.max(1,s.numRepeticoes||1);rep++){
+   if(ProtocoloAvaliacaoCore.temDado(a,{key:t.id+'R'+rep,tratId:t.id,rep:rep},nome))return true;}return false;});
+ });
+ return temLeitura?'indice':'nota';
+}
 function render(){
  var s=estudo(),h='<h2>Protocolo · avaliações e controles</h2><p>Vazio = pendente · 0 = resultado medido · — = não se aplica. As regras são explícitas, para qualquer alvo.</p>';
  if(w.contextoDeCampo)h=w.contextoDeCampo(ctx.qid,s)+h;
@@ -79,7 +92,8 @@ function render(){
   h+='<details'+(r.tipo==='escala'?' open':'')+'><summary>Escala: limites e significado das notas</summary>';
   var _dnR=(typeof w._avEscalaDoNome==='function')?w._avEscalaDoNome(r.nome):null;
   h+=campo('Nota mínima',input('escalaMin',(c.escalaMin!=null&&c.escalaMin!=='')?c.escalaMin:(_dnR?_dnR.min:0),'number'))+campo('Nota máxima',input('escalaMax',(c.escalaMax!=null&&c.escalaMax!=='')?c.escalaMax:(_dnR?_dnR.max:4),'number'));
-  h+=campo('Resumo da escala','<select data-pa="escalaModo">'+option('nota','Manter notas (sem conversão percentual)',c.escalaModo||'indice')+option('indice','Índice percentual (McKinney)',c.escalaModo||'indice')+'</select>');
+  var _modo=c.escalaModo||(c.calculoControle==='auto'?'indice':_paModoPadrao(s,r.nome));
+  h+=campo('Resumo da escala','<select data-pa="escalaModo">'+option('nota','Manter notas (sem conversão percentual)',_modo)+option('indice','Índice percentual (McKinney)',_modo)+'</select>');
   h+=campo('Uma nota e descrição por linha','<textarea data-pa="escalaLegenda" placeholder="0 — normal&#10;1 — atividade reduzida">'+esc(c.escalaLegenda||c.escalaNome||'')+'</textarea>')+'</details>';
   h+=diagCampos(c)+'</fieldset>';
  });

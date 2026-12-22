@@ -128,7 +128,8 @@
           var trat=s(r.tratId)+' · rep '+s(r.repDisplay||r.rep);
           if(r.parcela!=null && s(r.parcela)!=='' && r.campo && s(r.campo)!==cod) trat+=' ('+s(r.campo)+')';
           linhas.push(trat);
-          if(r.produto) linhas.push(s(r.produto));
+          if(r.produto) linhas.push(s(r.produto)+(r.dose?' · '+s(r.dose):''));
+          else if(r.dose) linhas.push(s(r.dose));
         }
         if(tipo==='frasco'){
           if(copias>1) linhas.push('Frasco '+i+' de '+copias);

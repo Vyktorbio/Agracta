@@ -115,10 +115,13 @@
     var linhas=d.linhas||[];
     var paginas=[], total=Math.max(1,Math.ceil(linhas.length/porFolha));
     var cego=!!d.cego;
-    var lCod=deitada?16:18, lOrd=9, lBl=deitada?11:12, lTrat=cego?0:(deitada?34:30), lObs=deitada?34:28;
+    /* Numeração de campo igual à ordem (1, 2, 3…): as colunas Nº e Parcela
+       repetiam o mesmo número em toda linha (rodada de 21/12). Fica só Parcela. */
+    var semOrd=linhas.length>0&&linhas.every(function(l){ return String(l.ordem)===String(l.campo); });
+    var lCod=deitada?16:18, lOrd=semOrd?0:9, lBl=deitada?11:12, lTrat=cego?0:(deitada?34:30), lObs=deitada?34:28;
     var resto=(deitada?277:188)-lCod-lOrd-lBl-lTrat-lObs;
     var lNota=Math.max(9,resto/cols.length);
-    var head='<tr><th style="width:'+lOrd+'mm">Nº</th><th style="width:'+lCod+'mm">Parcela</th><th style="width:'+lBl+'mm">Bloco</th>'+
+    var head='<tr>'+(semOrd?'':'<th style="width:'+lOrd+'mm">Nº</th>')+'<th style="width:'+lCod+'mm">Parcela</th><th style="width:'+lBl+'mm">Bloco</th>'+
       (cego?'':'<th style="width:'+lTrat+'mm">Tratamento</th>')+
       cols.map(function(c){ return '<th style="width:'+lNota.toFixed(1)+'mm">'+esc(c.nome)+(c.sub?' '+c.sub:'')+(c.unidade&&!c.sub?' <span style="font-weight:400">('+esc(c.unidade)+')</span>':'')+'</th>'; }).join('')+
       '<th style="width:'+lObs+'mm">Obs.</th></tr>';
@@ -128,12 +131,12 @@
       var corpo=fatia.map(function(l){
         var novoBloco=blocoAnt!==null&&String(l.bloco)!==String(blocoAnt);
         blocoAnt=l.bloco;
-        return '<tr'+(novoBloco?' class="fc-bloco"':'')+'><td>'+esc(l.ordem)+'</td><td class="fc-cod">'+esc(l.campo)+'</td><td>'+esc(l.bloco)+'</td>'+
+        return '<tr'+(novoBloco?' class="fc-bloco"':'')+'>'+(semOrd?'':'<td>'+esc(l.ordem)+'</td>')+'<td class="fc-cod">'+esc(l.campo)+'</td><td>'+esc(l.bloco)+'</td>'+
           (cego?'':'<td class="fc-pq">'+esc(l.tratId)+(l.produto?' · '+esc(l.produto):'')+'</td>')+
           cols.map(function(c){ return c.na&&c.na[l.key]?'<td class="fc-na" title="não se avalia">—</td>':'<td></td>'; }).join('')+
           '<td></td></tr>';
       }).join('');
-      if(!fatia.length) corpo='<tr><td colspan="'+(4+cols.length+(cego?-1:0)+1)+'">Sem parcelas cadastradas.</td></tr>';
+      if(!fatia.length) corpo='<tr><td colspan="'+(4+cols.length+(cego?-1:0)+1-(semOrd?1:0))+'">Sem parcelas cadastradas.</td></tr>';
       paginas.push('<section class="fc-folha'+(deitada?' fc-deitada':'')+'">'+
         cabecalho('Folha de coleta', e, extra, 'Folha '+(p+1)+' de '+total)+
         (p===0?campos([{rotulo:'Data',valor:a.data||''},{rotulo:'Hora início'},{rotulo:'Hora fim'},{rotulo:'Momento',valor:a.momento||''},

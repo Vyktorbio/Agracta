@@ -91,7 +91,7 @@ function _studyWorkflow(qid,study){
     analise.state='complete'; analise.detail='Congelada · '+_nFin+' '+_nP(_nFin,'resultado','resultados');
   }
   var dossierOk=anaDone&&forDone&&!anaErr&&!forErr;
-  var dossie={id:'dossie',label:'Dossiê',anchor:'study-stage-dossie',state:estudoFinalizado(study)?'complete':((anaErr||forErr)?'attention':(dossierOk?'ready':'pending')),detail:estudoFinalizado(study)?'Finalizado':((anaErr||forErr)?'Revisar pendências':(dossierOk?'Pronto para revisar':'Aguardando resultados'))};
+  var dossie={id:'dossie',label:'Finalização',anchor:'study-stage-finalizar',state:estudoFinalizado(study)?'complete':((anaErr||forErr)?'attention':(dossierOk?'ready':'pending')),detail:estudoFinalizado(study)?'Finalizado':((anaErr||forErr)?'Revisar pendências':(dossierOk?'Pronto para revisar':'Aguardando resultados'))};
   return {stages:[protocolo,planejamento,execucao,avaliacoes,analise,dossie],protocolo:protocolo,planejamento:planejamento,execucao:execucao,avaliacoes:avaliacoes,analise:analise,dossie:dossie,anaDone:anaDone,forDone:forDone};
 }
 function studyGoStage(id){
@@ -116,7 +116,9 @@ function _studyWorkflowHtml(qid,sid,study){
   else if(next&&next.ev.type==='eval')focus={title:(function(t){t=String(t||'avaliação');return t.charAt(0).toUpperCase()+t.slice(1);})(next.ev.tipo),text:fD(next.ev.date)+(next.diff<0?' · atrasada '+Math.abs(next.diff)+'d':(next.diff===0?' · hoje':'')),button:'Abrir avaliação',onclick:"openStudyEditAvaliacao('"+_avCroquiEscJs(next.ev.id)+"')"};
   else if(w.avaliacoes.state!=='complete')focus={title:'Complete as avaliações',text:w.avaliacoes.detail,button:'Ver avaliações',onclick:"studyGoStage('study-stage-avaliacoes')"};
   else if(w.analise.state!=='complete')focus={title:'Confira a análise',text:w.analise.detail,button:'Ir para análise',onclick:"studyGoStage('study-stage-analise')"};
-  else focus={title:'Monte e revise o dossiê',text:w.dossie.detail,button:'Ir para o dossiê',onclick:"studyGoStage('study-stage-dossie')"};
+  /* O bloco do dossiê saiu da ficha; o último passo é conferir e finalizar
+     (estudo completo, 21/12: o botão levava a um espaço vazio). */
+  else focus={title:'Revise e finalize o estudo',text:w.dossie.detail,button:'Ir para a finalização',onclick:"studyGoStage('study-stage-finalizar')"};
   var h='<div class="study-workflow" aria-label="Fluxo do estudo"><div class="study-workflow-rail">';
   w.stages.forEach(function(x,i){h+='<button type="button" class="study-workflow-step '+x.state+'" title="'+esc(x.label+' — '+x.detail)+'" onclick="studyGoStage(\''+x.anchor+'\')"><span class="study-workflow-n">'+(i+1)+'</span><span class="study-workflow-copy"><b>'+esc(x.label)+'</b><small>'+esc(x.detail)+'</small></span></button>';});
   /* A ficha não repete a mesma aplicação/avaliação no cartão "Próxima atividade". */

@@ -73,7 +73,7 @@ assert.match(preencher({ data: '2026-12-20', relatoDE: '', relatoGerencia: '', r
 ctx.gqRealizar('q1', 'sTESTE', iid);
 assert.equal(preencher({ data: '2026-12-10', relatoDE: '2026-12-11', relatoGerencia: '', resumo: 'Aplicação conferida' }), '');
 assert.equal(s.gq.inspecoes[0].realizada.registradaPor.por, 'gq@teste.claude');
-assert.match(ctx.gqSecaoHtml('q1', 'sTESTE', s), /Realizada, falta relatar/);
+assert.match(ctx.gqSecaoHtml('q1', 'sTESTE', s), /Realizada, falta relato à gerência/);
 
 /* achado, resposta do diretor, encerramento */
 ctx.gqAchado('q1', 'sTESTE', iid);

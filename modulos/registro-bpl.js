@@ -74,7 +74,7 @@ function _bioJobRotulo(s, jobKey){
   return 'AV '+(n+1)+(dm?' ('+dm+')':'')+(v?' · '+v:'');
 }
 function _studyFinalizationReview(qid,s){
-  s=normalizeStudy(s); var q=data[qid]||{}, issues=[], notes=[];
+  s=normalizeStudy(s); var q=data[qid]||{}, issues=[], notes=[], avisos=[];
   var crop=studyCultura(s,q), test=''; try{test=studyTestemunha(s);}catch(e){}
   if(!crop && !isQuadraLab(qid)) issues.push('Cultura não informada');
   if((s.tratamentos||[]).length<2) issues.push('Menos de 2 tratamentos');
@@ -97,7 +97,7 @@ function _studyFinalizationReview(qid,s){
   try{ if(!_currentUserName()) notes.push('O nome do responsável será solicitado na assinatura'); }catch(e){}
   try{
     var _pvi=window.ProtocoloVivoCore?ProtocoloVivoCore.info(s):null;
-    if(_pvi && !_pvi.aprovado) notes.push('Protocolo não foi aprovado no app — o estudo fecha sem versão de protocolo');
+    if(_pvi && !_pvi.aprovado) avisos.push('Protocolo não aprovado no app: o estudo fecha sem versão de protocolo');
     if(_pvi && _pvi.aprovado) notes.push('Protocolo versão '+_pvi.versao+(_pvi.emendas?(' · '+_pvi.emendas+' '+_nP(_pvi.emendas,'emenda','emendas')+''):''));
     if((s.desvios||[]).length) notes.push((s.desvios||[]).length+' '+_nP((s.desvios||[]).length,'desvio de protocolo registrado','desvios de protocolo registrados'));
   }catch(e){}
@@ -106,14 +106,21 @@ function _studyFinalizationReview(qid,s){
   try{
     if(window.GqCore){
       var _gqAb=GqCore.resumo(GqCore.doEstudo(s),(typeof todayISO==='function'?todayISO():new Date().toISOString().slice(0,10))).achadosAbertos;
-      if(_gqAb) notes.push(_gqAb+' '+_nP(_gqAb,'achado da garantia da qualidade em aberto','achados da garantia da qualidade em aberto'));
+      if(_gqAb) avisos.push(_gqAb+' '+_nP(_gqAb,'achado da garantia da qualidade em aberto','achados da garantia da qualidade em aberto'));
     }
   }catch(e){}
   /* As contagens acima são o que o dossiê sempre guardou e continuam intactas.
      A lista concreta entra ao lado: três anos depois, "2 parcelas sem avaliação
      · 7 DAA" diz o que "3 avaliação(ões) sem lançamento" nunca disse. */
+  /* Avaliação com nota e sem assinatura, protocolo não aprovado e achado da GQ
+     aberto não travam a finalização, mas a tela dizia "Pronto para finalizar"
+     com eles (rodada de 21/12, B37). Agora entram no que revisar. */
+  var semAss=avs.filter(function(a){ return a && !(a.carimbo&&a.carimbo.rubrica) &&
+    Object.keys(a.notas||{}).some(function(k){ var r=a.notas[k]||{}; return Object.keys(r).some(function(v){ return r[v]!=null&&String(r[v]).trim()!==''; }); }); }).length;
+  if(semAss) avisos.unshift(semAss+' '+_nP(semAss,'avaliação sem assinatura','avaliações sem assinatura'));
+  avisos.forEach(function(x){ issues.push(x); });
   var pend=[]; try{ pend=pendenciasDoEstudo(qid,s); }catch(e){}
-  return {issues:issues,notes:notes,ok:issues.length===0,pendencias:pend};
+  return {issues:issues,notes:notes,avisos:avisos,ok:issues.length===0,pendencias:pend};
 }
 /* O AVISO DE FECHAMENTO CABE NA TELA. O texto completo (uma linha por análise,
    uma por avaliação) vai inteiro para "Ver lista completa"; em cima fica o

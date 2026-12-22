@@ -52,8 +52,10 @@ function _avEhMedidaLivre(v){
 function _avPlaceholder(cfg, v){
   var t=(cfg&&cfg.tipo)||'pct';
   if(t==='pct' && _avTetoPct(v)) return '%';
+  /* Só é unidade o parêntese que parece unidade (cm, kg/ha, g/planta, m²):
+     "Altura cm (TESTE Claude)" mostrava "TESTE Claude" dentro da célula. */
   var m=/\(([^()]{1,12})\)\s*$/.exec(String(v||''));
-  if(m && !/[–-]\s*\d|^\d/.test(m[1])) return m[1].trim();
+  if(m && !/[–-]\s*\d|^\d/.test(m[1]) && /^[A-Za-zµ°%²³\/\.]{1,10}$/.test(m[1].trim())) return m[1].trim();
   var u=/\b(cm|mm|kg\/ha|t\/ha|sc\/ha|g\/planta|g\/parcela)\b/i.exec(String(v||''));
   return u?u[1]:'valor';
 }
@@ -1303,7 +1305,21 @@ function avAutoToggle(){
   renderAvGrid();
   setTimeout(function(){ var i=document.getElementById('avAutoInput'); if(i)i.focus(); },60);
 }
+/* O contador "30 de 87 preenchidas" só mudava ao trocar de passo: digitar na
+   célula não o atualizava (rodada de 21/12). Refaz só o texto e a barra. */
+function _avAutoProgRefresh(){
+  try{
+    var a=_avAutoState(); if(!a) return;
+    var filled=0; a.steps.forEach(function(s){ var x=_avStepVal(s); if(x!=null&&String(x).trim()!=='') filled++; });
+    var t=document.querySelector('.av-auto-progtxt'), f=document.querySelector('.av-auto-prog-fill');
+    if(t) t.textContent=filled+' de '+a.total+' preenchidas'+(filled>=a.total?' ✓':'');
+    if(f) f.style.width=(a.total?Math.round(filled/a.total*100):0)+'%';
+  }catch(e){}
+}
 function avAutoWrite(val){
+  var r=_avAutoWrite(val); _avAutoProgRefresh(); return r;
+}
+function _avAutoWrite(val){
   var a=_avAutoState(); if(!a)return;
   if(a.campo){
     var gravado=_avWriteBruto(a.row.key,a.v,a.campo,val,true);
@@ -1556,6 +1572,24 @@ function avColConfirm(){
   /* Ninguém escolheu o tipo e o nome é de MEDIDA com unidade ("Altura (cm)", "Peso de
      100 grãos (g)"): nasce como número, não como % com teto de 100. */
   if(t==='pct' && !window._avColTipoEscolhido && typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(name)) t='numero';
+  /* Coluna nova em avaliação já concluída muda um registro fechado: pede o
+     motivo e deixa na trilha (rodada de 21/12, B43). */
+  var _nova=_avGrid.variaveis.indexOf(name)<0, _motCol='';
+  if(_nova){
+    try{
+      var _st=_avStudy(), _avC=_st&&(_st.avaliacoes||[]).find(function(a){return a&&a.id===editingAvId;});
+      var _pc=_avC&&AvaliacaoCore.avaliacao(_st,_avC);
+      if(_pc&&_pc.complete){
+        for(var _k=0;_k<3&&!_motCol;_k++){
+          var _r=prompt('A avaliação já está concluída. Motivo para incluir a coluna "'+name+'":','');
+          if(_r===null) return;
+          _motCol=String(_r).trim();
+        }
+        if(!_motCol){ alert('Sem motivo a coluna não é incluída.'); return; }
+        logStudyAuditInObject(_st,'Coluna nova em avaliação concluída','"'+name+'" em '+(isoToBR(_avC.data)||_avC.data),{avid:_avC.id,motivo:_motCol});
+      }
+    }catch(e){}
+  }
   if(_avGrid.variaveis.indexOf(name)<0) _avGrid.variaveis.push(name);
   (_avGrid._varsAdd=_avGrid._varsAdd||{})[name]=_agoraTS();
   _avGrid.tipos[name]=t;
@@ -1563,7 +1597,9 @@ function avColConfirm(){
   var cfg={};
   if(t==='razao'){ if(o.N>0) cfg.N=o.N; }
   else if(o.sub>1) cfg.sub=o.sub;
-  if(t==='escala'){ cfg.escalaMax=o.escalaMax; if(o.escalaMin>0) cfg.escalaMin=o.escalaMin; if(o.escalaNome) cfg.escalaNome=o.escalaNome; }
+  if(t==='escala'){ cfg.escalaMax=o.escalaMax; if(o.escalaMin>0) cfg.escalaMin=o.escalaMin; if(o.escalaNome) cfg.escalaNome=o.escalaNome;
+    /* "Fitotoxicidade (nota 0-5)": nome com NOTA guarda a nota, não o índice % */
+    if(/\bnotas?\b|fitotox/i.test(name)) cfg.escalaModo='nota'; }
   if(o.sentido==='maior') cfg.sentido='maior';
   _avGrid.varcfg[name]=cfg;
   var m=document.getElementById('avColModal'); if(m) m.style.display='none';
@@ -1875,6 +1911,13 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
      finalização deixava de conferir). Para mudar, reabre-se o estudo. */
   var finalizado=(typeof estudoFinalizado==='function') && estudoFinalizado(study);
   var locked=finalizado || (signed && !forceUnlock && !reopened);
+  /* Leitura lançada sem o resultado calculado (sub-amostras cheias, nota vazia):
+     a célula fica pendente (AvaliacaoCore.celula) até o resultado existir. Ao
+     abrir para editar, o resultado sai das próprias leituras; Salvar grava. */
+  if(!locked){ try{ Object.keys(_avGrid.bruto||{}).forEach(function(k){ Object.keys(_avGrid.bruto[k]||{}).forEach(function(v){
+    var nn=(_avGrid.notas[k]||{})[v];
+    if((nn==null||nn==='')&&_avGrid.variaveis.indexOf(v)>=0) _avRecalc(k,v);
+  }); }); }catch(e){} }
   var assinEm=''; try{ if(av.carimbo&&av.carimbo.rubricaEm){ var _dd=new Date(av.carimbo.rubricaEm); assinEm=isNaN(_dd)?'':_agFormatDateTime(_dd,{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}); } }catch(e){}
   var assinPor='';
   if(av.carimbo){ assinPor=_identidadeBPL(av.carimbo.rubricaNome,av.carimbo.rubricaPor).nome; }

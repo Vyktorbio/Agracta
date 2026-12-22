@@ -17,7 +17,10 @@
 /* Trilha BPL: além de quem/quando/ação, aceita extra (mudancas de→para, motivo). Append-only. */
 /* Ações gravadas com chave técnica ("aplicacao.memoriaCalculo") aparecem com
    nome de gente. O que fica gravado não muda: a trilha é o registro. */
-var TRILHA_ACAO_ROTULO={'aplicacao.memoriaCalculo':'Memória de cálculo'};
+var TRILHA_ACAO_ROTULO={'aplicacao.memoriaCalculo':'Memória de cálculo','gestao.tarefa':'Tarefa','graus_dia_base':'Base dos graus-dia',
+  'agenda.dispensar':'Lembrete dispensado','agenda.restaurar':'Lembrete restaurado','tratamento.item':'Item do tratamento',
+  'parcela_perdida':'Parcela perdida','parcela_recuperada':'Parcela recuperada','chuva_pos_aplicacao':'Chuva após aplicação',
+  'integrações.registro':'Integração'};
 /* As ações gravadas antigas vêm em caixa de título ("Edição de Avaliação"); na tela, minúscula depois da primeira palavra, como o resto do app. O registro gravado não muda. */
 function _trilhaAcaoRotulo(a){ var r=TRILHA_ACAO_ROTULO[a]||a||''; return String(r).replace(/ (de|da|do) (Avaliação|Aplicação|Plantio|Colheita|Estudo|Quadra|Parcela)\b/g,function(m,p,w){return ' '+p+' '+w.toLowerCase();}); }
 function logStudyAuditInObject(study, action, details, extra) {
@@ -200,7 +203,24 @@ function _avTrilhaPendente(baseExt, pend){
     var reab=pend ? ((pend.reab&&pend.reab.avid===av.id)?pend.reab:null)
                   : ((_avReopen && _avReopen.avid===av.id)?_avReopen:null);
     if(reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
-    var extra={ avid:av.id, mudancas:(r.mudancas&&r.mudancas.length?r.mudancas.slice(0,80):null), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:reab?reab.motivo:null };
+    var _mot=reab?reab.motivo:null;
+    /* Correção de nota já lançada pede motivo também quando a avaliação fecha
+       sem Salvar (gravação automática): a entrada das 19:45 da rodada de 21/12
+       saiu sem motivo. Edição interrompida (app caiu) não tem a quem perguntar
+       e registra a falta. */
+    if(!_mot && !b.nova){
+      var _corr=(r.mudancas||[]).filter(function(m){ return m && m.de!=null && String(m.de)!==''; });
+      if(_corr.length){
+        if(pend) _mot='motivo não informado (edição interrompida)';
+        else{
+          var _resp=null, _t=0;
+          do{ try{ _resp=prompt((_t?'Motivo obrigatório (BPL).\n\n':'')+'Correção de '+_corr.length+' '+_nP(_corr.length,'nota já lançada','notas já lançadas')+' nesta avaliação. Motivo:',''); }catch(e){ _resp=null; break; } _t++; }
+          while(!(_resp&&String(_resp).trim()) && _t<3);
+          _mot=(_resp&&String(_resp).trim())?String(_resp).trim():'motivo não informado';
+        }
+      }
+    }
+    var extra={ avid:av.id, mudancas:(r.mudancas&&r.mudancas.length?r.mudancas.slice(0,80):null), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:_mot };
     var texto='Fechada sem tocar em Salvar (gravação automática): ';
     if(pend){
       /* Quem lançou foi quem abriu o editor, não quem abriu o app agora. */

@@ -77,6 +77,10 @@ function abrirEtiquetasQR(qid,sid){
   var C=E(); if(!C||typeof w.qrcode!=='function'){ alert('As etiquetas QR não carregaram. Atualize o app e tente de novo.'); return; }
   var st=estudoDe(qid,sid); if(!st){ toast('Estudo não encontrado.'); return; }
   var rows=linhasDe(st); if(!rows.length){ toast('Cadastre os tratamentos e as repetições do estudo antes das etiquetas.'); return; }
+  /* A dose vai na etiqueta: com o mesmo produto em dois tratamentos, era ela
+     que separava os potes e as estacas (rodada de 21/12). */
+  rows.forEach(function(r){ try{ var t=(st.tratamentos||[]).find(function(x){ return x&&x.id===r.tratId; });
+    if(t&&!t.testemunha&&String(t.dose||'').trim()) r.dose=(typeof doseTextoDe==='function'?doseTextoDe(st,t.dose):'')||String(t.dose); }catch(e){} });
   css();
   var un=unidadeDe(st,qid), Un=un.charAt(0).toUpperCase()+un.slice(1);
   var reps=[]; rows.forEach(function(r){ if(reps.indexOf(String(r.rep))<0) reps.push(String(r.rep)); });
