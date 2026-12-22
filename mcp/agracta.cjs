@@ -249,10 +249,21 @@ function criarAgracta({ fb, app }) {
     const vars = lista(av.variaveis).filter((v) => !texto(a && a.variavel) || normal(v) === normal(a.variavel));
     const parcelas = linhas.map((row) => {
       const perd = app.AvaliacaoCore.perdida(s, row, av);
-      const notas = {};
-      vars.forEach((v) => { notas[v] = notaDe(app._avNota(av, row, v, s)); });
-      return { parcela: rot[row.key] || row.key, chave: row.key, tratamento: row.tratId, repeticao: row.rep,
+      const notas = {}, leituras = {}, naoAplica = [];
+      vars.forEach((v) => {
+        notas[v] = notaDe(app._avNota(av, row, v, s));
+        /* Escala e razão guardam o resultado derivado (índice %, n/N em %); a
+           leitura de campo (as notas, o "3/20") vai ao lado, para não parecer
+           que a nota 1 virou 20. */
+        let b = ''; try { b = texto(app._avBrutoTxt(av, row.key, v)); } catch (e) { b = ''; }
+        if (b) leituras[v] = b;
+        if (app.AvaliacaoCore.naoAplicavel(av, row, v)) naoAplica.push(v);
+      });
+      const out = { parcela: rot[row.key] || row.key, chave: row.key, tratamento: row.tratId, repeticao: row.rep,
         perdida: perd ? { motivo: texto(perd.motivo), desde: perd.desde || '' } : null, notas };
+      if (Object.keys(leituras).length) out.leituras = leituras;
+      if (naoAplica.length) out.naoSeAplica = naoAplica;
+      return out;
     });
     let p = null; try { p = app.AvaliacaoCore.avaliacao(s, av); } catch (e) { p = null; }
     /* Quais campos faltam e por quê, pela mesma regra que conta (vazio, falta o N,
@@ -263,13 +274,30 @@ function criarAgracta({ fb, app }) {
     pend = pend.filter((x) => !varsSet || varsSet.indexOf(normal(x.variavel)) >= 0);
     return Object.assign({
       estudo: texto(s.codigo) || s.id, avaliacao: av.id, data: texto(av.data).slice(0, 10), hora: texto(av.hora),
-      tipo: texto(av.tipo), bbch: texto(av.bbch), variaveis: vars
+      tipo: texto(av.tipo), bbch: texto(av.bbch), variaveis: vars, unidades: unidadesDe(av, vars)
     }, situacaoDe(av, p), {
       leituraDupla: !!av.duplaLeitura,
       pendentes: pend.slice(0, 100).map((x) => ({ parcela: rot[x.key] || x.key, variavel: x.variavel, motivo: texto(x.motivo) })),
       parcelas, aviso: AVISO
     });
   }
+
+  /* O que o número de cada variável é: "%", "índice de McKinney (%) das notas
+     0 a 5", "nota de 0 a 5", "contagem". Sem isto, a nota 1 de uma escala 0-5
+     resumida em índice aparecia como 20 sem explicação (rodada de 21/12). */
+  function unidadeDe(av, v) {
+    let c = null; try { c = app._avCfg(av, v); } catch (e) { c = null; }
+    if (!c) return '';
+    if (c.tipo === 'escala') {
+      const faixa = (c.escalaMin || 0) + ' a ' + c.escalaMax;
+      return c.escalaModo === 'nota' ? 'nota média da escala de ' + faixa : 'índice de McKinney (%), calculado das notas de ' + faixa;
+    }
+    if (c.tipo === 'razao') return 'n/N em %';
+    if (c.tipo === 'contagem') return 'contagem';
+    if (c.tipo === 'numero') { let u = ''; try { u = texto(app._avPlaceholder(c, v)); } catch (e) { u = ''; } return u && u !== 'valor' ? u : 'número'; }
+    return (typeof app._avEhMedidaLivre === 'function' && app._avEhMedidaLivre(v)) ? 'número' : '%';
+  }
+  function unidadesDe(av, vars) { const o = {}; vars.forEach((v) => { o[v] = unidadeDe(av, v); }); return o; }
 
   async function resumoResultados(sessao, a) {
     const { estudo: s } = await estudoCompleto(sessao, a && a.estudo);
@@ -300,7 +328,7 @@ function criarAgracta({ fb, app }) {
           return { tratamento: t.id, produto: texto(t.produto), papel: rotuloPapel(t), n, media: arred(m, 2),
             controle: ctrl == null ? null : arred(ctrl, 1), base: t.id === ref };
         });
-        saida.push({ avaliacao: av.id, data: texto(av.data).slice(0, 10), variavel: v,
+        saida.push({ avaliacao: av.id, data: texto(av.data).slice(0, 10), variavel: v, unidade: unidadeDe(av, v),
           metodo: met ? met.rotulo : '', baseDoControle: ref || null, tratamentos: linhas });
       });
     });

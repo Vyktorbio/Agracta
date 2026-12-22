@@ -1597,7 +1597,9 @@ function avColConfirm(){
   var cfg={};
   if(t==='razao'){ if(o.N>0) cfg.N=o.N; }
   else if(o.sub>1) cfg.sub=o.sub;
-  if(t==='escala'){ cfg.escalaMax=o.escalaMax; if(o.escalaMin>0) cfg.escalaMin=o.escalaMin; if(o.escalaNome) cfg.escalaNome=o.escalaNome; }
+  if(t==='escala'){ cfg.escalaMax=o.escalaMax; if(o.escalaMin>0) cfg.escalaMin=o.escalaMin; if(o.escalaNome) cfg.escalaNome=o.escalaNome;
+    /* "Fitotoxicidade (nota 0-5)": nome com NOTA guarda a nota, não o índice % */
+    if(/\bnotas?\b|fitotox/i.test(name)) cfg.escalaModo='nota'; }
   if(o.sentido==='maior') cfg.sentido='maior';
   _avGrid.varcfg[name]=cfg;
   var m=document.getElementById('avColModal'); if(m) m.style.display='none';
@@ -1909,6 +1911,13 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
      finalização deixava de conferir). Para mudar, reabre-se o estudo. */
   var finalizado=(typeof estudoFinalizado==='function') && estudoFinalizado(study);
   var locked=finalizado || (signed && !forceUnlock && !reopened);
+  /* Leitura lançada sem o resultado calculado (sub-amostras cheias, nota vazia):
+     a célula fica pendente (AvaliacaoCore.celula) até o resultado existir. Ao
+     abrir para editar, o resultado sai das próprias leituras; Salvar grava. */
+  if(!locked){ try{ Object.keys(_avGrid.bruto||{}).forEach(function(k){ Object.keys(_avGrid.bruto[k]||{}).forEach(function(v){
+    var nn=(_avGrid.notas[k]||{})[v];
+    if((nn==null||nn==='')&&_avGrid.variaveis.indexOf(v)>=0) _avRecalc(k,v);
+  }); }); }catch(e){} }
   var assinEm=''; try{ if(av.carimbo&&av.carimbo.rubricaEm){ var _dd=new Date(av.carimbo.rubricaEm); assinEm=isNaN(_dd)?'':_agFormatDateTime(_dd,{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}); } }catch(e){}
   var assinPor='';
   if(av.carimbo){ assinPor=_identidadeBPL(av.carimbo.rubricaNome,av.carimbo.rubricaPor).nome; }

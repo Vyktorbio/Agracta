@@ -64,14 +64,18 @@ function celula(av,row,v,somenteLeitor){
   var bruto=valor(av.bruto,row,v),sub=Math.max(1,Math.round(numero(cfg.sub)||1));
   // Registros antigos só têm a nota derivada: continuam legíveis e contáveis.
   if(!bruto||typeof bruto!=='object')return {iniciada:nota!==null,completa:nota!==null};
+  /* A leitura de campo completa não basta: a célula só está completa com o
+     RESULTADO (a nota derivada) gravado. Sub-amostras cheias com o resultado
+     vazio contavam como completas, e a avaliação saía concluída e assinável
+     com a coluna vazia na análise (pústulas/cm² do DEMO-COMPLETO-01, 21/12). */
   if(tipo==='razao'){
     var n=numero(bruto.n),N=numero(bruto.N);
     // N pode vir pré-preenchido: sozinho não representa uma leitura feita.
-    return {iniciada:n!==null,completa:n!==null&&N!==null&&n>=0&&N>0&&n<=N};
+    return {iniciada:n!==null,completa:n!==null&&N!==null&&n>=0&&N>0&&n<=N&&nota!==null};
   }
   if(tipo==='escala'||sub>1){
     var xs=lista(bruto.sub).slice(0,sub),cheias=xs.filter(function(x){return numero(x)!==null;}).length;
-    return {iniciada:cheias>0,completa:cheias===sub};
+    return {iniciada:cheias>0,completa:cheias===sub&&nota!==null};
   }
   return {iniciada:nota!==null,completa:nota!==null};
 }
@@ -191,10 +195,12 @@ function motivo(av,row,v){
       if(n===null)return 'falta o n (afetados)';
       if(N===null||!(N>0))return 'falta o N (avaliados)';
       if(n>N)return 'n maior que N';
+      if(numero(valor(av.notas,row,v))===null)return 'leitura feita, resultado não calculado: abra e salve a avaliação';
       return 'n/N inválido';
     }
     if(tipo==='escala'||sub>1){
       var xs=lista(bruto.sub).slice(0,sub),cheias=xs.filter(function(x){return numero(x)!==null;}).length;
+      if(cheias===sub&&numero(valor(av.notas,row,v))===null)return 'leitura feita, resultado não calculado: abra e salve a avaliação';
       return sub>1?('sub-amostras: '+cheias+' de '+sub+' preenchidas'):'vazio';
     }
   }
