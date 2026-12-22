@@ -1,3 +1,13 @@
+AGRACTA — FOLHA DE GRÁFICOS COM PARCELA PERDIDA (588)     22/12/2026
+
+O QUE MUDOU
+- Folha de gráficos: data com parcela perdida entra. ANOVA sem a parcela (mínimos quadrados, SQ de tratamento ajustada para blocos, 1 GL a menos no resíduo) e letras por Tukey-Kramer. Conferido com o statsmodels.
+- A média do tratamento com parcela perdida é a de mínimos quadrados; o erro padrão usa só as parcelas lidas; n do tratamento sem a perdida.
+- Rodapé da folha diz qual parcela foi perdida e em que data.
+- Tratamento que não se avalia na variável sai da folha dela, com aviso. A testemunha não sai.
+- Sem grau de liberdade no resíduo, a data continua fora, com o motivo.
+- Versao 5.8.8 (588).
+
 AGRACTA — RODADA DE CONFERÊNCIA DA 5.8.6 (587)     22/12/2026
 
 O QUE MUDOU

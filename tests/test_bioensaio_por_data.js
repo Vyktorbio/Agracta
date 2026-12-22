@@ -53,6 +53,8 @@ function monta(sentido, SEV, DAA){
     'var _efic1 = function(m, mT){ return SENT === "maior"\n' +
     '  ? ((mT < 100) ? 100*(m - mT)/(100 - mT) : null)\n' +
     '  : ((mT > 0) ? 100*(mT - m)/mT : null); };\n' +
+    /* parcela perdida (5.8.8): este teste não tem nenhuma */
+    'var _perdData = function(){ return []; }; var _perdAACPD = function(){ return []; };\n' +
     'var _lanc = [];\n' +
     'TRAT.forEach(function(t,i){ BLOCOS.forEach(function(b,j){ DAA.forEach(function(d,k){\n' +
     '  _lanc.push({trat:t.id, bloco:b, tempo:d, valor:SEV[i][j][k]}); }); }); });\n' +
