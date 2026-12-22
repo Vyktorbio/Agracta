@@ -9,7 +9,7 @@ const c={JSON,Date,_bioAutoCache:{},MOTOR_CALCULO:'teste',_bioestatSignature:s=>
  /* triagem forense é uma por variável (todas as avaliações juntas) */
  _bioestatJobsForense:()=>[{jobKey:'__forense__|Sev',variavel:'Sev',datas:1}],
  _bioestatPendentes:()=>[],_biocGravar:()=>{throw Error('Não guardar erros');}};
-vm.createContext(c);['_bioestatEstadoResultado','_bioestatManifesto','_bioestatSnapshotAvancado','_bioestatPersistir'].forEach(n=>vm.runInContext(fn(n),c));
+vm.createContext(c);['_bioestatSemVariacao','_bioestatEstadoResultado','_bioestatConclusivo','_bioestatManifesto','_bioestatSnapshotAvancado','_bioestatPersistir'].forEach(n=>vm.runInContext(fn(n),c));
 const study={id:'S',sig:'nova'};
 c._bioAutoCache['Q|S']={sig:'velha',results:{'A|Sev':{ok:true}}};
 assert.equal(c._bioestatSnapshotAvancado('Q',study).pendencias.length,3,'cache antigo não fecha estudo');
