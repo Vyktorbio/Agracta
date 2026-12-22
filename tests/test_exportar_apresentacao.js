@@ -51,13 +51,13 @@ const cfg = { tratamentos: ['T1', 'T2'], blocos: ['R1', 'R2', 'R3'], tempos: [0,
 let an = null;
 try { an = Est.analisar(Object.assign({ dic: true }, cfg)); } catch (e) { an = null; }
 if (an) ok(an.anova.dic === true && an.anova.glErro === 2 * 2, 'analisar() repassa o DIC');
-else ok(/anovaDBC\(AACPD\.map\(bl => bl\.map\(f\)\), \{ dic: !!cfg\.dic \}\)/.test(fs.readFileSync('estatistica.js', 'utf8')),
+else ok(/anovaDBC\(AACPD\.map\(bl => bl\.map\(f\)\), \{ dic: !!cfg\.dic(, perdidas: perd)? \}\)/.test(fs.readFileSync('estatistica.js', 'utf8')),
   'analisar() repassa o DIC');
 
 console.log('\n2. A prancha sabe o delineamento');
 ok(/dic:\(!faixa && s\.desenho==='dic'\)/.test(app), 'o payload leva dic do estudo');
 ok(/const DIC = !EM_FAIXA && !!\(ESTUDO\.delineamento && ESTUDO\.delineamento\.dic\)/.test(pr), 'a prancha lê o DIC');
-ok(/Est\.anovaDBC\([^\n]*\{dic:DIC\}\)/.test(pr), 'a análise por data roda em DIC');
+ok(/Est\.anovaDBC\([^\n]*\{dic:DIC[,}]/.test(pr), 'a análise por data roda em DIC');
 ok(/dic: DIC,/.test(pr), 'a análise da AACPD roda em DIC');
 ok(/DIC \? null : \[d\.blocos/.test(pr) && /\]\.filter\(Boolean\);/.test(pr), 'quadro de ANOVA sem linha de Blocos');
 ok(/inteiramente casualizado, \$\{NB\} repetições/.test(pr), 'rodapé estatístico diz inteiramente casualizado');

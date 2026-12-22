@@ -704,19 +704,33 @@ function _pranchaDatas(s, variavel, trats, reps, base){
      data — e o número de trechos de cada um vai impresso na folha.
      `faltam` aqui conta TRATAMENTOS sem trecho nenhum. */
   var faixa=(s.desenho==='faixas');
-  /* A folha faz a ANOVA de cada data com a grade INTEIRA (cubo tratamento ×
-     bloco × data). Parcela perdida ou tratamento "não se avalia" deixam um
-     buraco que a folha não sabe estimar: antes a data contava como completa e
-     a prancha abria em branco ("valor não numérico"). Fora das faixas, essas
-     células tiram a data da folha e o motivo diz por quê; a AACPD e a
-     pendência continuam tratando a célula como fora (_avNotasFaltando). */
+  /* Célula fora (parcela perdida ou "não se avalia"). Tratamento fora em toda
+     data da série (ex.: não se avalia esta variável) sai da folha desta
+     variável; a testemunha nunca sai. Nos outros, a célula fora é parcela
+     perdida: a data entra, e a folha faz a ANOVA sem ela (mínimos quadrados,
+     Tukey-Kramer), desde que cada tratamento e cada bloco tenham parcela lida
+     e sobre grau de liberdade no resíduo. Nota que falta (não declarada fora)
+     continua deixando a data incompleta. Faixas e uma repetição: como antes. */
+  var _fora=function(x,t,r){ return typeof _avCelulaFora==='function' && _avCelulaFora(s,x.av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},variavel); };
+  var semAvaliar=[];
+  if(!faixa && reps>=2 && unicas.length){
+    var _idT=(typeof studyTestemunha==='function')?studyTestemunha(s):null;
+    var fica=trats.filter(function(t){
+      if(t.id===_idT) return true;
+      var todaFora=unicas.every(function(x){ for(var r=1;r<=reps;r++) if(!_fora(x,t,r)) return false; return true; });
+      if(todaFora) semAvaliar.push(t.id);
+      return !todaFora;
+    });
+    if(fica.length>=2) trats=fica; else semAvaliar=[];
+  }
+  var dic=(s.desenho==='dic');
   unicas.forEach(function(x){
-    var faltam=0, fora=0;
-    trats.forEach(function(t){
+    var faltam=0, fora=0, perd=[];
+    trats.forEach(function(t, ti){
       var lidos=0, conta=0;
       for(var r=1;r<=reps;r++){
         var row={key:_avRowKey(t.id,r),tratId:t.id,rep:r};
-        if(typeof _avCelulaFora==='function' && _avCelulaFora(s,x.av,row,variavel)){ if(!faixa){ faltam++; fora++; } continue; }
+        if(_fora(x,t,r)){ if(!faixa){ fora++; perd.push([ti,r-1]); } continue; }
         conta++;
         var raw=_avNota(x.av,row,variavel,s);
         if(isNaN(parseFloat(String(raw==null?'':raw).replace(',','.')))){ if(!faixa) faltam++; }
@@ -724,21 +738,31 @@ function _pranchaDatas(s, variavel, trats, reps, base){
       }
       if(faixa && conta && !lidos) faltam++;
     });
-    x.faltam=faltam; x.fora=fora;
-    (faltam?parciais:completas).push(x);
+    var estimavel=false;
+    if(!faltam && perd.length && reps>=2 && s.desenho!=='dql' && s.desenho!=='subdividida'){
+      var k=trats.length, n=k*reps-perd.length;
+      var lidoT=trats.map(function(_,ti){ return perd.filter(function(c){ return c[0]===ti; }).length<reps; });
+      var lidoB=[]; for(var b=0;b<reps;b++) lidoB.push(perd.filter(function(c){ return c[1]===b; }).length<k);
+      estimavel = lidoT.every(Boolean) && (dic || lidoB.every(Boolean)) && (n-k-(dic?0:reps-1))>=1;
+    }
+    x.fora=fora; x.perdidas=(estimavel?perd:[]);
+    x.faltam=(estimavel?0:faltam+fora);
+    (x.faltam?parciais:completas).push(x);
   });
   /* Dado degenerado: doença que não ocorreu (tudo zero) ou nota igual em todo mundo. A ANOVA
      divide por zero (QMerro=0 -> F e CV viram NaN), o Abbott divide pela testemunha zerada e
      as barras saem sem escala — a folha abria EM BRANCO. Melhor não oferecer e dizer por quê. */
   var vals=[];
   completas.forEach(function(x){ trats.forEach(function(t){ for(var r=1;r<=reps;r++){
+    if(!faixa && _fora(x,t,r)) continue;
     var vv=parseFloat(String(_avNota(x.av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},variavel,s)||'').replace(',','.'));
     if(isFinite(vv)) vals.push(vv);
   } }); });
   var mx=vals.length?Math.max.apply(null,vals):0, mn=vals.length?Math.min.apply(null,vals):0;
   var degenerado = completas.length ? (mx===mn ? (mx===0?'zero':'iguais') : '') : '';
   return {usadas:completas, parciais:parciais, candidatas:unicas.length, comData:todas.length,
-          descartadasPreAplicacao:(pos.length?todas.length-pos.length:0), degenerado:degenerado};
+          descartadasPreAplicacao:(pos.length?todas.length-pos.length:0), degenerado:degenerado,
+          trats:trats, semAvaliar:semAvaliar};
 }
 /* Situação de cada variável (alvo) do estudo: o que dá pra gerar e, quando não dá, por quê. */
 function _pranchaDiag(qid, sid){
@@ -766,7 +790,7 @@ function _pranchaDiag(qid, sid){
         ? (o.faixa
             ? ('nenhuma data com trecho lido em todos os tratamentos ('+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+' com tratamento sem trecho)')
             : (_fora && _fora===_falt
-                ? ('a folha precisa da grade inteira, e há parcela perdida ou tratamento que não se avalia em '+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas'))
+                ? ('parcela perdida ou tratamento que não se avalia sem estimativa possível em '+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas'))
                 : ('grade incompleta em '+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+(_falt===1?' — falta 1 nota':' — faltam '+_falt+' notas'))))
         : 'sem avaliação com data utilizável';
       return o;

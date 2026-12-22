@@ -54,6 +54,8 @@ function _pranchaPayload(qid, sid, variavel){
 
   var base=_pranchaBase(s);
   var dts=_pranchaDatas(s, variavel, trats, reps, base.data);
+  /* tratamento que não se avalia nesta variável sai da folha dela */
+  if(dts.trats) trats=dts.trats;
   if(!dts.comData) return { erro:'Nenhuma avaliação datada com a variável "'+variavel+'".' };
   if(!dts.usadas.length){
     if(!dts.parciais.length) return { erro:'Nenhuma avaliação com data utilizável para "'+variavel+'".' };
@@ -79,6 +81,10 @@ function _pranchaPayload(qid, sid, variavel){
     'e gere a figura de novo.');
   if(dts.parciais.length) avisos.push(dts.parciais.length+' '+_nP(dts.parciais.length,'avaliação','avaliações')+' fora da folha por '+(faixa?'tratamento sem trecho lido':'grade incompleta')+': '+
     dts.parciais.map(function(x){ return (isoToBR(x.av.data)||'')+' ('+(x.faltam===1?'falta ':'faltam ')+x.faltam+(faixa?' tratamento'+(x.faltam>1?'s':''):'')+')'; }).join(', '));
+  if(dts.semAvaliar && dts.semAvaliar.length) avisos.push(dts.semAvaliar.join(', ')+' fora da folha: não se avalia nesta variável.');
+  var _perdTxt=[];
+  avs.forEach(function(x){ (x.perdidas||[]).forEach(function(c){ _perdTxt.push(trats[c[0]].id+' bloco '+(c[1]+1)+' em '+(isoToBR(x.av.data)||'')); }); });
+  if(_perdTxt.length) avisos.push('Parcela perdida: '+_perdTxt.join(', ')+'. ANOVA sem a parcela e Tukey-Kramer; a média é a de mínimos quadrados.');
   if(dts.descartadasPreAplicacao) avisos.push(dts.descartadasPreAplicacao+' '+_nP(dts.descartadasPreAplicacao,'avaliação anterior à aplicação ficou','avaliações anteriores à aplicação ficaram')+' de fora (linha de base).');
   /* dito ANTES de abrir, como os outros: a figura vai para o relatório, e quem
      a leva precisa saber que ela não tem teste */
@@ -107,11 +113,13 @@ function _pranchaPayload(qid, sid, variavel){
       sev.push([serie]); trecos.push(conta);
     });
   }
-  else trats.forEach(function(t){
+  else trats.forEach(function(t, ti){
     var porBloco=[];
     for(var r=1;r<=reps;r++){
       var serie=[];
       avs.forEach(function(x){
+        /* parcela perdida vai sem valor, mesmo que tenha nota antiga */
+        if((x.perdidas||[]).some(function(c){ return c[0]===ti && c[1]===r-1; })){ serie.push(null); return; }
         var raw=_avNota(x.av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},variavel,s);
         serie.push(parseFloat(String(raw==null?'':raw).replace(',','.')));
       });
@@ -228,6 +236,8 @@ function _pranchaPayload(qid, sid, variavel){
     momentos: avs.map(function(x){ return x.mom?x.mom.rotulo:(x.daa+' DAA'); }),
     blocos: Array.from({length:(faixa?1:reps)},function(_,i){ return i+1; }),
     sev: sev,
+    /* [tratamento, bloco, avaliação] nos índices acima */
+    perdidas: [].concat.apply([], avs.map(function(x, di){ return (x.perdidas||[]).map(function(c){ return [c[0], c[1], di]; }); })),
     avaliacoes: avs.map(function(x){
       return { daa:x.daa, data:{ pt:(isoToBR(x.av.data)||''), en:(x.av.data||'') } };
     }),

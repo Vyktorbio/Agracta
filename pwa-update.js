@@ -1,7 +1,7 @@
 (function(w,d,n){
   'use strict';
   if(!n.serviceWorker) return;
-  var swUrl='sw.js?v=587', reg=null, waiting=null, reloadAfterActivate=false, hadController=!!n.serviceWorker.controller, panel=null;
+  var swUrl='sw.js?v=588', reg=null, waiting=null, reloadAfterActivate=false, hadController=!!n.serviceWorker.controller, panel=null;
   function closePanel(){ if(panel&&panel.parentNode) panel.parentNode.removeChild(panel); panel=null; }
   /* EM QUE CAMADA O AVISO FICA (rodada 20/12, A2/A20). Por cima de tudo, ele
      cobria o botão Fechar do Menu, do Clima e de outros painéis, e o clique

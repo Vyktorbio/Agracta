@@ -61,6 +61,8 @@ function anovaDBC(Y, opt) {
   const r = Y[0].length;
   if (r < 2) throw new Error("anovaDBC: precisa de ao menos 2 blocos");
   if (Y.some(l => l.length !== r)) throw new Error("anovaDBC: matriz desbalanceada");
+  /* opt.perdidas: [[i, j], ...] — parcelas perdidas. O valor delas é ignorado. */
+  if (opt && Array.isArray(opt.perdidas) && opt.perdidas.length) return _anovaPerdidas(Y, opt.perdidas, dic);
   if (Y.some(l => l.some(v => !Number.isFinite(v)))) throw new Error("anovaDBC: valor não numérico");
 
   const todos = Y.flat();
@@ -89,6 +91,114 @@ function anovaDBC(Y, opt) {
     p: semResiduo ? null : pF(QMtrat / QMerro, glTrat, glErro),
     pBloco: (semResiduo || dic) ? null : pF(QMbloco / QMerro, glBloco, glErro),
     CV: semResiduo || G===0 ? null : 100 * Math.sqrt(QMerro) / Math.abs(G)
+  };
+}
+
+/* ------------------------------------- ANOVA com parcela perdida ---------
+ * Mínimos quadrados sobre as parcelas observadas, modelo aditivo
+ * (tratamento + bloco). É o que o R faz com lm(y ~ bloco + trat):
+ *   - SQ de tratamentos ajustada para blocos (bloco entra primeiro), então
+ *     SQbloco + SQtrat + SQerro = SQtotal das parcelas observadas;
+ *   - GL do resíduo = N observado − k − (r − 1): uma parcela perdida a menos;
+ *   - médias de tratamento = médias de mínimos quadrados (as "ajustadas");
+ *   - vDif[i][j]: Var(média_i − média_j) / σ², para o Tukey-Kramer;
+ *   - estimativas: o valor previsto pelo modelo em cada parcela perdida (Yates),
+ *     só para completar a grade da figura, nunca como dado.
+ */
+function _inversa(A) {
+  const n = A.length;
+  const M = A.map((l, i) => l.concat(Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))));
+  const escala = Math.max(1, ...A.map(l => Math.max(...l.map(Math.abs))));
+  for (let c = 0; c < n; c++) {
+    let piv = c;
+    for (let l = c + 1; l < n; l++) if (Math.abs(M[l][c]) > Math.abs(M[piv][c])) piv = l;
+    if (Math.abs(M[piv][c]) < 1e-10 * escala) throw new Error("anovaDBC: parcelas perdidas deixam o modelo sem solução");
+    [M[c], M[piv]] = [M[piv], M[c]];
+    const d = M[c][c];
+    for (let j = 0; j < 2 * n; j++) M[c][j] /= d;
+    for (let l = 0; l < n; l++) {
+      if (l === c || !M[l][c]) continue;
+      const f = M[l][c];
+      for (let j = 0; j < 2 * n; j++) M[l][j] -= f * M[c][j];
+    }
+  }
+  return M.map(l => l.slice(n));
+}
+
+function _anovaPerdidas(Y, perdidas, dic) {
+  const k = Y.length, r = Y[0].length;
+  const fora = new Set();
+  perdidas.forEach(c => {
+    const i = c && c[0], j = c && c[1];
+    if (!(Number.isInteger(i) && Number.isInteger(j) && i >= 0 && i < k && j >= 0 && j < r))
+      throw new Error("anovaDBC: parcela perdida fora da grade");
+    fora.add(i + ":" + j);
+  });
+  const obs = [];
+  for (let i = 0; i < k; i++) for (let j = 0; j < r; j++) {
+    if (fora.has(i + ":" + j)) continue;
+    if (!Number.isFinite(Y[i][j])) throw new Error("anovaDBC: valor não numérico");
+    obs.push({ i, j, y: Y[i][j] });
+  }
+  const nTrat = Array.from({ length: k }, (_, i) => obs.filter(o => o.i === i).length);
+  if (nTrat.some(n => n < 1)) throw new Error("anovaDBC: tratamento sem nenhuma parcela observada");
+  if (!dic && Array.from({ length: r }, (_, j) => obs.some(o => o.j === j)).some(x => !x))
+    throw new Error("anovaDBC: bloco sem nenhuma parcela observada");
+
+  const N = obs.length;
+  const glTrat = k - 1, glBloco = dic ? 0 : r - 1, glErro = N - k - glBloco;
+  if (glErro < 1) throw new Error("anovaDBC: parcelas perdidas demais — sem grau de liberdade no resíduo");
+
+  /* μ, τ2..τk, β2..βr (o 1º nível de cada fator é a referência) */
+  const p = 1 + (k - 1) + glBloco;
+  const linha = (i, j) => {
+    const x = Array(p).fill(0); x[0] = 1;
+    if (i > 0) x[i] = 1;
+    if (!dic && j > 0) x[k - 1 + j] = 1;
+    return x;
+  };
+  const XtX = Array.from({ length: p }, () => Array(p).fill(0)), Xty = Array(p).fill(0);
+  obs.forEach(o => {
+    const x = linha(o.i, o.j);
+    for (let a = 0; a < p; a++) { if (!x[a]) continue; Xty[a] += o.y; for (let b = 0; b < p; b++) XtX[a][b] += x[b]; }
+  });
+  const inv = _inversa(XtX);
+  const b = inv.map(l => soma(l.map((v, c) => v * Xty[c])));
+  const prev = (i, j) => soma(linha(i, j).map((v, c) => v * b[c]));
+
+  const todos = obs.map(o => o.y);
+  const G = media(todos);
+  const SQtotal = soma(todos.map(y => (y - G) ** 2));
+  const SQerro = Math.max(0, soma(obs.map(o => (o.y - prev(o.i, o.j)) ** 2)));
+  let SQsoBloco = SQtotal;
+  const mB = Array.from({ length: r }, (_, j) => { const v = obs.filter(o => o.j === j).map(o => o.y); return v.length ? media(v) : null; });
+  if (!dic) SQsoBloco = soma(obs.map(o => (o.y - mB[o.j]) ** 2));
+  const SQbloco = dic ? 0 : Math.max(0, SQtotal - SQsoBloco);
+  const SQtrat = Math.max(0, SQsoBloco - SQerro);
+
+  const mediaBeta = dic ? 0 : soma(b.slice(k)) / r;
+  const mT = Array.from({ length: k }, (_, i) => b[0] + (i > 0 ? b[i] : 0) + mediaBeta);
+  const vDif = Array.from({ length: k }, (_, i) => Array.from({ length: k }, (_, j) => {
+    if (i === j) return 0;
+    const vi = i > 0 ? inv[i][i] : 0, vj = j > 0 ? inv[j][j] : 0, cij = (i > 0 && j > 0) ? inv[i][j] : 0;
+    return vi + vj - 2 * cij;
+  }));
+  const estimativas = [...fora].map(ch => { const [i, j] = ch.split(":").map(Number); return { i, j, valor: prev(i, j) }; });
+
+  const QMtrat = SQtrat / glTrat, QMbloco = dic ? null : SQbloco / glBloco, QMerro = SQerro / glErro;
+  const semResiduo = SQtotal <= 0 || SQerro <= SQtotal * 1e-9;
+  return {
+    k, r, N, G, mediasTrat: mT, mediasBloco: mB, dic,
+    SQtrat, SQbloco, SQerro, SQtotal,
+    glTrat, glBloco, glErro, glTotal: N - 1,
+    QMtrat, QMbloco, QMerro,
+    semResiduo,
+    F: semResiduo ? null : QMtrat / QMerro,
+    Fbloco: (semResiduo || dic) ? null : QMbloco / QMerro,
+    p: semResiduo ? null : pF(QMtrat / QMerro, glTrat, glErro),
+    pBloco: (semResiduo || dic) ? null : pF(QMbloco / QMerro, glBloco, glErro),
+    CV: semResiduo || G === 0 ? null : 100 * Math.sqrt(QMerro) / Math.abs(G),
+    perdidas: fora.size, nTrat, vDif, estimativas
   };
 }
 
@@ -218,6 +328,22 @@ function dmsTukey(QMerro, r, k, gl) {
   return qTukey(k, gl) * Math.sqrt(QMerro / r);
 }
 
+/* Tukey-Kramer: DMS de cada par, com vDif = Var(média_i − média_j) / σ².
+   Grade completa: vDif = 2/r e volta o dmsTukey. */
+function dmsTukeyKramer(QMerro, vDif, k, gl) {
+  return qTukey(k, gl) * Math.sqrt(QMerro * vDif / 2);
+}
+
+/* As letras de uma ANOVA: Tukey-Kramer par a par quando há parcela perdida. */
+function letrasDaAnova(A, crescente) {
+  if (A.semResiduo) return A.mediasTrat.map(() => "");
+  if (A.vDif) {
+    const q = qTukey(A.k, A.glErro);
+    return letrasTukey(A.mediasTrat, (i, j) => q * Math.sqrt(A.QMerro * A.vDif[i][j] / 2), crescente);
+  }
+  return letrasTukey(A.mediasTrat, dmsTukey(A.QMerro, A.r, A.k, A.glErro), crescente);
+}
+
 /* --------------------------------------------------- letras de Tukey ------
  * Método dos grupos maximais. Com as médias ordenadas e DMS constante,
  * o par limitante de um intervalo são sempre os extremos — por isso basta
@@ -235,11 +361,20 @@ function letrasTukey(medias, dms, crescente) {
   const ordem = medias.map((m, i) => ({ m, i }))
                       .sort((a, b) => crescente ? a.m - b.m : b.m - a.m);
 
+  /* dms pode ser uma função (i, j) → DMS do par (Tukey-Kramer). Aí o intervalo
+     só cresce enquanto TODO par dentro dele fica abaixo da DMS do par. */
+  const porPar = typeof dms === "function";
+  const cabe = (a, b) => {
+    if (!porPar) return Math.abs(ordem[b].m - ordem[a].m) <= dms + 1e-12;
+    for (let x = a; x < b; x++)
+      if (Math.abs(ordem[b].m - ordem[x].m) > dms(ordem[x].i, ordem[b].i) + 1e-12) return false;
+    return true;
+  };
   /* grupos maximais sobre a sequência ordenada */
   const grupos = [];
   for (let i = 0; i < n; i++) {
     let j = i;
-    while (j + 1 < n && Math.abs(ordem[j + 1].m - ordem[i].m) <= dms + 1e-12) j++;
+    while (j + 1 < n && cabe(i, j + 1)) j++;
     grupos.push([i, j]);
   }
   /* descarta os que estão contidos em outro */
@@ -311,16 +446,30 @@ function analisar(cfg) {
 
   const cubo = _cubo(cfg, "analisar");
 
+  /* Parcela perdida em alguma data: a AACPD dela não existe. Sai da ANOVA
+     (mínimos quadrados, Tukey-Kramer) e, na escala original, entra o valor
+     previsto pelo modelo, para a média ser a de mínimos quadrados. O cubo
+     chega com a grade completa (quem chama estimou a data); o valor daquela
+     parcela não é usado em teste nenhum. */
+  const perd = [];
+  (cfg.perdidas || []).forEach(p => {
+    const it = tratamentos.indexOf(p.trat), ib = blocos.indexOf(p.bloco);
+    if (it < 0 || ib < 0) throw new Error(`analisar: parcela perdida fora do delineamento (${p.trat}/${p.bloco})`);
+    if (!perd.some(c => c[0] === it && c[1] === ib)) perd.push([it, ib]);
+  });
+
   /* AACPD por parcela e médias por tratamento na escala original */
   const AACPD = cubo.map(bl => bl.map(s => aacpd(s, tempos)));
+  if (perd.length)
+    anovaDBC(AACPD, { dic: !!cfg.dic, perdidas: perd }).estimativas.forEach(e => { AACPD[e.i][e.j] = e.valor; });
   const mAACPD = AACPD.map(media);
   const mSeveridade = cubo.map(bl => tempos.map((_, ie) => media(bl.map(s => s[ie]))));
 
   /* ANOVA na escala transformada */
   const f = TRANSFORMACOES[transf].f;
-  const anova = anovaDBC(AACPD.map(bl => bl.map(f)), { dic: !!cfg.dic });
+  const anova = anovaDBC(AACPD.map(bl => bl.map(f)), { dic: !!cfg.dic, perdidas: perd });
   const dms = anova.semResiduo ? null : dmsTukey(anova.QMerro, anova.r, anova.k, anova.glErro);
-  const letras = anova.semResiduo ? tratamentos.map(()=>"") : letrasTukey(anova.mediasTrat, dms, menosEhMelhor);
+  const letras = letrasDaAnova(anova, menosEhMelhor);
 
   /* Testemunha com AACPD zero (doença que não apareceu, fitotoxicidade):
      não há eficácia a calcular. Antes o abbott lançava e derrubava a prancha
@@ -386,5 +535,5 @@ function descrever(cfg) {
 
 return { soma, media, aacpd, TRANSFORMACOES, anovaDBC,
          lgamma, betai, pF, erfc, Phi, pAmplitude, pAmplitudeStudentizada,
-         qTukey, dmsTukey, letrasTukey, abbott, analisar, descrever };
+         qTukey, dmsTukey, dmsTukeyKramer, letrasTukey, letrasDaAnova, abbott, analisar, descrever };
 });
