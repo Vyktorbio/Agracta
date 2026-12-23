@@ -660,7 +660,7 @@ async function downloadStudyWorkbook(qid,sid){
     _bioestatEnsureStudy(qid,sid);
     /* A planilha agora é também o dossiê de análise: espera análise + forense.
        Se o limite for atingido, as abas ainda saem e marcam cada linha pendente. */
-    var _aJobs=_bioestatManifesto(qid,s), _dossieOk=function(c){ return !!c && c.sig===_bioestatSignature(s) && _aJobs.length>0 && _aJobs.every(function(j){ return _bioestatEstadoResultado(c.results&&c.results[j.jobKey])==='calculado'; }); };
+    var _aJobs=_bioestatManifesto(qid,s), _dossieOk=function(c){ return !!c && c.sig===_bioestatSignature(s) && _aJobs.length>0 && _aJobs.every(function(j){ return (typeof _bioestatConclusivo==='function')?_bioestatConclusivo(c.results&&c.results[j.jobKey]):_bioestatEstadoResultado(c.results&&c.results[j.jobKey])==='calculado'; }); };
     /* Exportar não pode prender o usuário por até 90 s esperando a triagem. O
        motor continua em segundo plano e a planilha já sabe marcar PENDENTE ou
        ERRO nas abas correspondentes. Quatro segundos preservam a resposta
@@ -726,7 +726,7 @@ async function downloadStudyWorkbook(qid,sid){
     var nome=(s.codigo||'estudo').replace(/[^\w.-]+/g,'_')+'-Agracta.xlsx';
     XLSX.writeFile(wb,nome,{bookType:'xlsx',cellStyles:true});
     var _pend=_aJobs.filter(function(j){return !(cache&&cache.results&&cache.results[j.jobKey]);}).length;
-    var _errs=0; if(cache&&cache.results)Object.keys(cache.results).forEach(function(k){if(cache.results[k]&&cache.results[k].ok===false)_errs++;});
+    var _errs=0; if(cache&&cache.results)Object.keys(cache.results).forEach(function(k){if(cache.results[k]&&cache.results[k].ok===false&&!(typeof _bioestatSemVariacao==='function'&&_bioestatSemVariacao(cache.results[k])))_errs++;});
     _stxToast(_pend?'✓ Planilha baixada; estatística rápida incluída e '+_pend+' '+_nP(_pend,'triagem avançada identificada','triagens avançadas identificadas')+'':(_errs?'✓ Planilha baixada; revise '+_errs+' '+_nP(_errs,'resultado','resultados')+' com alerta':'✓ Planilha completa: dados + estatística + forense'));
   }catch(e){console.error(e);alert('Não foi possível gerar a planilha: '+e.message);}
 }

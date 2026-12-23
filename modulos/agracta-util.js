@@ -211,9 +211,11 @@ function todayISO(){var p=_agDateParts(Date.now());return p?(p.year+'-'+p.month+
 function normStr(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
 
 /* Aviso curto no topo da tela ("✓ salvo", "copiado"). Usado no app todo. */
-function _stxToast(msg, ms){ var t=document.getElementById('stxToast'); if(!t){ t=document.createElement('div'); t.id='stxToast'; t.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:3000;background:var(--acao-bg);color:var(--acao-ink);padding:9px 16px;border-radius:999px;font:600 13px system-ui,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.4);transition:opacity .3s;pointer-events:none;max-width:min(92vw,520px);white-space:normal;text-align:center;line-height:1.35'; document.body.appendChild(t);} t.textContent=msg; t.style.opacity='1'; clearTimeout(window._stxTt);
+function _stxToast(msg, ms){ var t=document.getElementById('stxToast'); if(!t){ t=document.createElement('div'); t.id='stxToast'; t.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:3000;background:var(--acao-bg);color:var(--acao-ink);padding:9px 16px;border-radius:999px;font:600 13px system-ui,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.4);transition:opacity .3s;pointer-events:none;max-width:min(92vw,520px);white-space:normal;text-align:center;line-height:1.35'; document.body.appendChild(t);} t.textContent=msg; t.style.visibility='visible'; t.removeAttribute('aria-hidden'); t.style.opacity='1'; clearTimeout(window._stxTt); clearTimeout(window._stxTh);
   /* 1,9 s dá para "✓ salvo". Não dá para uma frase que explica algo e pede uma
      ação — some antes de ser lida, e aí o aviso é o mesmo que silêncio. Quem
      precisa de mais tempo pede; ninguém mais muda de comportamento. */
   var _ms=(typeof ms==='number' && ms>0)?ms:1900;
-  window._stxTt=setTimeout(function(){t.style.opacity='0';},_ms); }
+  /* Apagado só pela opacidade, o aviso ficava na página e o leitor de tela
+     (e a conferência) seguia lendo o aviso de outro estudo (rodada 22/12). */
+  window._stxTt=setTimeout(function(){t.style.opacity='0'; window._stxTh=setTimeout(function(){ t.style.visibility='hidden'; t.setAttribute('aria-hidden','true'); },350);},_ms); }

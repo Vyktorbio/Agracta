@@ -82,7 +82,8 @@ function _studyWorkflow(qid,study){
   var rr=c&&c.results||{};
   var jobsF=(typeof _bioestatJobsForense==='function')?_bioestatJobsForense(qid,study,jobs):[];
   var anaDone=jobs.length>0&&jobs.every(function(j){return !!rr[j.jobKey];}), forDone=jobsF.length>0&&jobsF.every(function(j){return !!rr[j.jobKey];});
-  var anaErr=jobs.some(function(j){return rr[j.jobKey]&&rr[j.jobKey].ok===false;}), forErr=jobsF.some(function(j){return rr[j.jobKey]&&rr[j.jobKey].ok===false;});
+  var _semVar=function(r){ return typeof _bioestatSemVariacao==='function'&&_bioestatSemVariacao(r); };
+  var anaErr=jobs.some(function(j){return rr[j.jobKey]&&rr[j.jobKey].ok===false&&!_semVar(rr[j.jobKey]);}), forErr=jobsF.some(function(j){return rr[j.jobKey]&&rr[j.jobKey].ok===false;});
   var analise={id:'analise',label:'Análise',anchor:'study-stage-analise',state:!progresso.started?'pending':(anaErr?'attention':(anaDone?'complete':(c&&c.status==='loading'?'active':'ready'))),detail:!progresso.started?'Aguardando dados':(anaErr?'Revisar falha de cálculo':(anaDone?'Resultados disponíveis':(c&&c.status==='loading'?'Calculando':'Pronta para calcular')))};
   /* Finalizado, a estatística que vale é a congelada na assinatura: dizer
      "Calculando" ou "Pronta para calcular" sugeria um número ainda por vir. */

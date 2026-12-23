@@ -297,7 +297,7 @@ function openPranchaEstudo(qid, sid, variavel, vista){
   }
   /* a folha sai, mas o que ficou de fora precisa ser dito ANTES — senão o gráfico
      parece completo e não é (o que vale relatório em BPL) */
-  if(p && p.avisos && p.avisos.length && typeof _stxToast==='function') _stxToast('⚠ '+p.avisos.join(' · '));
+  if(p && p.avisos && p.avisos.length && typeof _stxToast==='function'){ var _av='⚠ '+p.avisos.join(' · '); /* aviso longo some em 1,9 s antes de ser lido */ _stxToast(_av, Math.min(12000, Math.max(4000, _av.length*60))); }
   try{ localStorage.setItem('agracta-prancha-handoff', JSON.stringify(p)); }
   catch(e){ alert('Não foi possível preparar os dados da prancha.'); return; }
   _openPranchaFrame('prancha.html', 'Gráficos — '+(p.estudo.codigo||''));

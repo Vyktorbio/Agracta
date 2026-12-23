@@ -15,6 +15,20 @@ const { ErroAgracta } = require('./firebase.cjs');
 function lista(v) { return Array.isArray(v) ? v : []; }
 function texto(v) { return v == null ? '' : String(v).trim(); }
 function normal(v) { return texto(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
+/* Variável pedida: nome exato ou o começo dele, como nas ferramentas de
+   gravação. Antes só o nome exato servia, e "Severidade" voltava vazio sem
+   dizer por quê (rodada 22/12). */
+function variaveisPedidas(nomes, pedido) {
+  if (!texto(pedido)) return nomes;
+  const p = normal(pedido);
+  const exata = nomes.filter((v) => normal(v) === p);
+  if (exata.length) return exata;
+  const comeco = nomes.filter((v) => normal(v).indexOf(p) === 0);
+  if (comeco.length === 1) return comeco;
+  if (comeco.length > 1) throw new ErroAgracta('Mais de uma variável começa com "' + pedido + '": ' + comeco.join(', ') + '.', 'pedido');
+  return [];
+}
 /* O inverso do desembrulhar (firebase.cjs): o buildState do app espera as listas
    no formato em que o app as grava (firestoreEncode), não como listas. */
 function embrulhar(v) {
@@ -281,7 +295,8 @@ function criarAgracta({ fb, app }) {
     const av = avs[0];
     const linhas = app._avRowsForStudy(s, false);
     const rot = app._parcelaRotulos(s);
-    const vars = lista(av.variaveis).filter((v) => !texto(a && a.variavel) || normal(v) === normal(a.variavel));
+    const vars = variaveisPedidas(lista(av.variaveis), a && a.variavel);
+    if (texto(a && a.variavel) && !vars.length) throw new ErroAgracta('A avaliação não tem a variável "' + a.variavel + '". Tem: ' + lista(av.variaveis).join(', ') + '.', 'pedido');
     const parcelas = linhas.map((row) => {
       const perd = app.AvaliacaoCore.perdida(s, row, av);
       const notas = {}, leituras = {}, naoAplica = [];
@@ -341,8 +356,9 @@ function criarAgracta({ fb, app }) {
     const saida = [];
     avs.forEach((av) => {
       const medias = app._avMeans(s, av);
+      const _pedidas = variaveisPedidas(lista(av.variaveis), a && a.variavel);
       lista(av.variaveis).forEach((v) => {
-        if (texto(a && a.variavel) && normal(v) !== normal(a.variavel)) return;
+        if (_pedidas.indexOf(v) < 0) return;
         const cfg = (av.varcfg || {})[v] || {};
         if (cfg.naoAvaliar) return;
         const ref = cfg.referencia || app.studyTestemunha(s);
