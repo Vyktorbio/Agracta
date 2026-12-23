@@ -967,6 +967,23 @@ function _bioestatCovariavelHtml(a,nf,pf){
   if(c.cv_sem!=null&&c.cv_com!=null) h+=' · CV sem ela '+nf(c.cv_sem,1)+'%, com ela '+nf(c.cv_com,1)+'%';
   return '<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:1px">'+h+'</div>';
 }
+/* Série de doses: a dose só vai ao motor quando a análise desta variável É a
+   curva — x de n (CL50 por probit/logit) ou diâmetro de placa com 4+
+   concentrações (CE50). Padrão positivo e referência sem alvo não têm dose e
+   ficam fora só da curva. Nas outras variáveis a análise é comparação de médias
+   por tratamento (ANOVA + Tukey) e eles entram, como em qualquer ensaio. */
+function _bioestatSerieNaCurva(qid,study,av,v){
+  var serie=null; try{ serie=_doseSerieDoEstudo(study); }catch(e){}
+  if(!serie) return null;
+  try{
+    if(typeof _avTipo==='function'&&_avTipo(av,v)==='razao'&&!(typeof avDupla==='function'&&avDupla(av))) return serie;
+  }catch(e){}
+  try{
+    if(typeof bioensaioMetodo==='function'&&bioensaioMetodo(study,qid)==='placa'&&
+       BioensaioCore.papelDaVariavel('placa',v)==='diametro'&&serie.niveis>=4) return serie;
+  }catch(e){}
+  return null;
+}
 function _bioestatJobAoa(qid,study,av,v){
   var q=data[qid]||{}, loc=(typeof LOCAIS!=='undefined'&&typeof QLOCAL!=='undefined'&&LOCAIS[QLOCAL[qid]])||{};
   /* A DOSE só entra quando o ensaio É uma série de doses — ver
@@ -974,7 +991,7 @@ function _bioestatJobAoa(qid,study,av,v){
      dose-resposta e devolve CL50/CE50 com intervalo de Fieller. Sem série, a
      coluna não existe e nada muda: rastreio de produtos diferentes continua
      saindo como comparação de médias, que é o que ele é. */
-  var serie=null; try{ serie=_doseSerieDoEstudo(study); }catch(e){}
+  var serie=_bioestatSerieNaCurva(qid,study,av,v);
   /* n de afetados e N de avaliados só existem em variável do tipo RAZÃO, e são
      exatamente o que a dose-resposta binomial pede (x de n). Sem eles o motor
      ainda ajusta a curva sobre a proporção, mas perde o peso amostral — então
@@ -1044,7 +1061,7 @@ var MOTOR_VERSAO='agracta-30'; /* 30: razão n/N sem par completo vai como % (n�
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-34'; /* 34: tempo de DAT/HAT conta da aplicação certa com várias aplicações. 33: parcela perdida compara por Tukey-Kramer (era t com Holm). 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-35'; /* 35: série de doses — padrão positivo e referência sem alvo fora só da curva; na comparação de médias (ANOVA + Tukey) entram. 34: tempo de DAT/HAT conta da aplicação certa com várias aplicações. 33: parcela perdida compara por Tukey-Kramer (era t com Holm). 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
@@ -1857,12 +1874,12 @@ function _bioestatResumoCard(job,rel,qid,sid){
      ajuste — a curva pondera pelo nº de indivíduos. O aviso "CV muito alto,
      confira a leitura" num probit só confundia (uso 2, #55). */
   if(a && (a.doses_letais || /probit|logit|dose.?resposta/i.test(String(a.tipo_analise||'')))) _cvR='';
-  /* Série de doses deixa o padrão positivo e a referência sem alvo fora do
-     motor. O cartão mostrava as médias sem eles e o aviso de CV da prévia,
-     que conta todos — dois CVs no mesmo cartão (rodada 22/12). */
+  /* Na curva de dose o padrão positivo e a referência sem alvo ficam de fora
+     (não têm dose). O cartão mostrava as médias sem eles e o aviso de CV da
+     prévia, que conta todos — dois CVs no mesmo cartão (rodada 22/12). */
   var _foraTxt='';
   try{ if(_stR&&descArr.length){ var _fora=(_stR.tratamentos||[]).filter(function(t){ return t&&t.id&&!desc[t.id]&&(t.papelControle==='positivo'||t.papelControle==='sem_alvo'); });
-    if(_fora.length){ _cvR=''; _foraTxt=_fora.map(function(t){ return t.id+' ('+(t.papelControle==='positivo'?'padrão positivo':'referência sem alvo')+')'; }).join(', ')+' fora desta análise: série de doses.'; } } }catch(e){}
+    if(_fora.length){ _cvR=''; _foraTxt=_fora.map(function(t){ return t.id+' ('+(t.papelControle==='positivo'?'padrão positivo':'referência sem alvo')+')'; }).join(', ')+' fora da curva de dose.'; } } }catch(e){}
   var pctf=function(v){ return (v>0?'+':v<0?'−':'')+nf(Math.abs(v),1)+'%'; };
   /* Testemunha com média 0 (ou quase): % sobre ela não existe. Saía
      "+15.637.498.706.147.750%" na fitotoxicidade (estudo completo, 21/12). */

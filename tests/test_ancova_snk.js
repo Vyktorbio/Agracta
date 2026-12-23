@@ -91,7 +91,7 @@ console.log('\n3. A tabela e o pedido que vão ao motor');
 {
   const notas = { p: { 'T1|1': '20', 'T1|2': '30', 'T2|1': '22', 'T2|2': '' }, a1: { 'T1|1': '40', 'T1|2': '55', 'T2|1': '12', 'T2|2': '15' } };
   const c = ctxEst({ data: { Q: {} }, LOCAIS: {}, QLOCAL: {}, quadraNome: () => 'Q', studyCultura: () => 'Soja',
-    _doseSerieDoEstudo: () => null, _avTipo: () => 'pct', _avRowKey: (t, r) => t + '|' + r, _bioestatDelineamentoExtras: () => null,
+    _doseSerieDoEstudo: () => null, _bioestatSerieNaCurva: () => null, _avTipo: () => 'pct', _avRowKey: (t, r) => t + '|' + r, _bioestatDelineamentoExtras: () => null,
     _avNota: (av, k) => (notas[av.id] || {})[k.key] });
   vm.runInContext(fn(est, '_bioestatJobAoa'), c);
   const st = { id: 'S', codigo: 'S1', desenho: 'dbc', numRepeticoes: 2, tratamentos: [{ id: 'T1' }, { id: 'T2' }],
