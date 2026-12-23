@@ -132,7 +132,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
   /* ---------- o que muda no banco ---------- */
   function planoDe(c, depois) {
     const docs = [];
-    COLECOES.forEach((col) => {
+    (c.colecoes || COLECOES).forEach((col) => {
       const a = c.antes[col] || {}, d = depois[col] || {};
       Object.keys(a).forEach((id) => {
         if (!d[id]) throw new ErroAgracta('A mudança apagaria ' + col + '/' + id + '; o agente não apaga registro.', 'pedido');
@@ -536,7 +536,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
           : (modelo ? ('modelo meteorológico (Open-Meteo), leitura das ' + modelo.hora + ' de ' + app.isoToBR(dataAp) + (disse ? '; o que foi dito vale como medição manual' : '')) : 'medição manual (o que foi dito)')),
         memoriaDeCalculo: memoria ? 'derivada do estudo, como o app faz' : 'não derivada (falta dado no estudo); confira no app',
         leituraPrevia: viraPrevia.length ? viraPrevia.map((av) => av.data) : undefined,
-        pendenteNoApp: 'Baixa de estoque dos lotes: abra a aplicação no app e salve. A estação meteorológica e o GPS não são lidos pelo agente.' } };
+        pendenteNoApp: 'Baixa de estoque dos lotes: baixar_estoque (ou conferir baixa em lote no app). A estação meteorológica e o GPS não são lidos pelo agente.' } };
     });
   }
 
@@ -774,8 +774,59 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     });
   }
 
+  /* ---------- baixa de estoque de uma aplicação registrada ----------
+     A mesma do botão "conferir baixa em lote" do app (Victor, 23/12): baixa dos
+     lotes o que a memória de cálculo da aplicação manda e ainda não saiu, com a
+     linha "Baixa em lote" na trilha. Nunca refaz o que já saiu (a chave impede)
+     e não estorna nem ajusta: ajuste de lote é no app, com motivo. */
+  async function baixarEstoque(sessao, a) {
+    a = a || {};
+    exigirEscrita(sessao);
+    const c = await carregar(sessao, a.estudo);
+    if (app.estudoFinalizado(c.s)) throw new ErroAgracta('O estudo ' + (c.s.codigo || c.s.id) + ' está finalizado.', 'travado');
+    const aps = lista(c.s.aplicacoes).filter((x) => x && x.data)
+      .sort((p, q) => (texto(p.data) + ' ' + texto(p.hora || '99:99')).localeCompare(texto(q.data) + ' ' + texto(q.hora || '99:99')));
+    const k = texto(a.aplicacao);
+    if (!k) throw new ErroAgracta('Diga qual aplicação: número (1, 2…), id ou data (AAAA-MM-DD). O estudo tem: ' +
+      aps.map((x, i) => 'APL ' + (i + 1) + ' ' + texto(x.data).slice(0, 10)).join(', ') + '.', 'pedido');
+    let ap = aps.find((x) => x.id === k) || (/^\d+$/.test(k) ? aps[Number(k) - 1] : null);
+    if (!ap) { const xs = aps.filter((x) => texto(x.data).slice(0, 10) === k.slice(0, 10)); if (xs.length > 1) throw new ErroAgracta('Há mais de uma aplicação em ' + k + '; use o número (APL n).', 'pedido'); ap = xs[0]; }
+    if (!ap) throw new ErroAgracta('Não achei a aplicação ' + k + '.', 'nao_encontrado');
+    const nAp = aps.indexOf(ap) + 1;
+    if (!ap.memoriaCalculo) throw new ErroAgracta('A APL ' + nAp + ' não tem memória de cálculo; sem ela não há o que baixar. Abra a aplicação no app e salve.', 'pedido');
+    /* O banco de itens entra na caixa só para esta gravação. */
+    const docsItens = await fb.listar(sessao, 'itens');
+    const flatI = { locais: {}, quadras: {}, estudos_arquivo: {}, estudos: {}, aplicacoes: {}, avaliacoes: {}, lancamentos: {}, notas_campo: {}, randomizacoes: {}, itens: {}, equipamentos: {}, tarefas: {}, config: {}, media: {} };
+    docsItens.forEach((d) => { flatI.itens[d._nome] = d; c.banco.itens = c.banco.itens || {}; c.banco.itens[d._nome] = d; });
+    const stI = app.AgractaFirebase.buildState(interno.embrulhar(flatI), {});
+    c.st.itens = stI.itens || {}; c.st.itensts = stI.itensts || {};
+    c.colecoes = COLECOES.concat(['itens']);
+    c.antes = manterOrdem(c.banco, app.AgractaFirebase.splitState(c.st));
+    const guarda = { ITENS: app.ITENS, ITENS_TS: app.ITENS_TS };
+    try {
+      app.ITENS = c.st.itens; app.ITENS_TS = c.st.itensts;
+      return await aplicar(sessao, a, c, (cc) => {
+        const s = cc.s;
+        const r = app.aplicacaoBaixarLotes(s, cc.qid, ap);
+        if (!r) throw new ErroAgracta('Não consegui montar a baixa da APL ' + nAp + '.', 'banco');
+        if (!r.feitas.length) {
+          throw new ErroAgracta('Nada a baixar na APL ' + nAp + (r.avisos.length ? ': ' + r.avisos.map((x) => (x.tratamentoId ? x.tratamentoId + ' · ' : '') + (x.nome ? x.nome + ': ' : '') + (x.motivo || '')).join('; ') : ' (as baixas já saíram)') + '.', 'pedido');
+        }
+        ap._ts = app._agoraTS(); s._ts = app._agoraTS();
+        cc.st.itens = app.ITENS; cc.st.itensts = app.ITENS_TS;
+        return { celulas: r.feitas.length, resumo: { estudo: s.codigo || s.id,
+          aplicacao: { n: nAp, data: texto(ap.data).slice(0, 10) },
+          baixas: r.feitas.map((f) => ({ tratamento: f.tratamentoId, item: f.nome, quantidade: f.quantidade, unidade: f.unidade, lote: f.codigo, saldoDepois: f.saldoApos })),
+          naoBaixado: r.avisos.length ? r.avisos.map((x) => ({ tratamento: x.tratamentoId, item: x.nome, motivo: x.motivo })) : undefined } };
+      });
+    } finally {
+      app.ITENS = guarda.ITENS; app.ITENS_TS = guarda.ITENS_TS;
+    }
+  }
+
   return {
     criarEstudo,
+    baixarEstoque,
     lancarNotas: notasTool('lancar'),
     corrigirNota: notasTool('corrigir'),
     registrarDesvio,

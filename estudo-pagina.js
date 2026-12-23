@@ -284,6 +284,10 @@ function climaPreencher(){
    if(n<5)h+='<p class="con-note">Com '+n+' intervalos o r é indicativo; o p não sustenta conclusão.</p>';
   }
   if(C&&C.desiguais(ints))h+='<p class="con-note">Os intervalos têm tamanhos bem diferentes: a chuva acumulada de um intervalo longo pesa mais.</p>';
+  /* O gráfico parava em 16/12 com ensaio até 22/12 e a tela não dizia nada
+     (rodada 22/12, R20): os dias mais recentes ainda não têm dado na fonte. */
+  var ultClima=dias.filter(function(d){return d.chuva!=null||(d.tmed!=null&&isFinite(d.tmed));}).map(function(d){return d.data;}).pop();
+  if(ultClima&&ultClima<per.fim)h+='<p class="con-note">Clima disponível até '+e(date(ultClima).slice(0,5))+'; período do ensaio até '+e(date(per.fim).slice(0,5))+'.</p>';
   h+='<p class="con-note">Clima: reanálise Open-Meteo para o centro da quadra, não medição na parcela. Correlação não é causa: o intervalo também carrega a idade da cultura e as aplicações.</p>';
   if(ints.length)h+='<details class="ep-clima-ints"><summary>Ver os intervalos</summary>'+table(['De','Até','Dias','Variação','Chuva (mm)','Dias com chuva','T média (°C)','UR média (%)'],ints.map(function(i){return [e(date(i.de).slice(0,5)),e(date(i.ate).slice(0,5)),String(i.dias),e(num(i.delta)),e(i.chuva==null?'—':num(i.chuva,1)),i.diasChuva==null?'—':String(i.diasChuva),e(i.tmed==null?'—':num(i.tmed,1)),e(i.urmed==null?'—':num(i.urmed,0))];}))+'</details>';
   box.innerHTML=h;
@@ -465,6 +469,29 @@ function daa(inicio,quando){
 function destaque(valor,rotulo,detalhe){
  return '<div class="ep-kpi"><strong>'+valor+'</strong><span>'+e(rotulo)+'</span>'+(detalhe?'<small>'+e(detalhe)+'</small>':'')+'</div>';
 }
+/* Melhor tratamento PELA ANÁLISE (Victor, 23/12, R18): com a análise calculada,
+   o destaque é o grupo de letra do melhor (média ajustada quando houver), não a
+   média simples — T2 6,0 e T3 3,5 na mesma letra "a" não fazem do T3 o melhor.
+   Sem análise, segue a média simples, com o rótulo de antes. */
+function melhorPelaAnalise(st,s,avId,variavel,maior){
+ var a=null; try{ a=analysisData(st,s); }catch(_e){}
+ if(!a||!a.results) return null;
+ var j=arr(a.jobs).find(function(x){ return x&&x.avId===avId&&x.variavel===variavel&&x.modo!=='forense'&&x.modo!=='tempo'; });
+ var r=j&&a.results[j.jobKey]; if(!r||r.ok!==true) return null;
+ var an=r.analise||{}, cm=r.comparacao_medias||{};
+ var cmp=cm.controle||cm.ajustadas||cm.tukey||cm.scott_knott||null;
+ if(cmp&&cm.snk&&cm.snk.escolhido) cmp=cm.snk;
+ var letras=(cmp&&cmp.letras)||an.letras||{};
+ var med=(cmp&&(cmp.medias_exibicao||cmp.medias))||null;
+ if(!med||!Object.keys(letras).length) return null;
+ var ids=Object.keys(med).filter(function(k){ return Number.isFinite(+med[k]); });
+ if(!ids.length) return null;
+ ids.sort(function(x,y){ return maior?(+med[y])-(+med[x]):(+med[x])-(+med[y]); });
+ var best=ids[0], lb=String(letras[best]||'');
+ if(!lb) return null;
+ var grupo=ids.filter(function(k){ var l=String(letras[k]||''); return l.split('').some(function(c){ return lb.indexOf(c)>=0; }); });
+ return {melhor:best, grupo:grupo, letra:lb, media:+med[best], ajustada:!!(cmp&&cmp===cm.ajustadas)||!!(cmp&&cmp.ajustadas), metodo:(cmp&&cmp.metodo)||''};
+}
 function destaques(st,s,reps){
  var rows=selected(), evs=evaluations(rows), ultima=evs.length?evs[evs.length-1]:null;
  var h='';
@@ -487,6 +514,12 @@ function destaques(st,s,reps){
    /* Leitura prévia (antes da 1ª aplicação) não tem "melhor": nada foi aplicado. */
    var prev=melhor.eficacia==='previa'||ultima.eficacia==='previa';
    var ext=maior?'Maior valor':'Menor valor';
+   var pa=(!t.testemunha&&!prev&&!inv)?melhorPelaAnalise(st,s,ultima.avaliacao,ultima.variavel,maior):null;
+   if(pa && !tr(s,pa.melhor).testemunha){
+    var tb=tr(s,pa.melhor);
+    h+=destaque(e(pa.grupo.join(', ')),(pa.grupo.length>1?'Melhor grupo':'Melhor tratamento')+' · letra '+pa.letra,
+      pa.melhor+' · '+prodRot(tb)+' · '+num(pa.media)+' '+unit(melhor)+(pa.ajustada?' (média ajustada)':'')+(pa.metodo?' · '+pa.metodo:'')+' · '+quando);
+   }else
    h+=destaque(e(melhor.tratamento),t.testemunha?'Menor valor: a testemunha':(prev?ext:(inv?'Maior valor':'Melhor tratamento')),
      prodRot(t)+' · '+num(melhor.media)+' '+unit(melhor)+' · '+quando+(prev?' · leitura prévia, antes da aplicação':(inv?' · leitura inválida (testemunha acima do limite)':' · sem teste estatístico')));
   }

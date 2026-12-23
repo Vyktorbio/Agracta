@@ -28,15 +28,18 @@ function toggleStudyRandomizado(qid,sid){
     return;
   }
   var _liga=!study.randomizado;
-  var motivo=prompt((_liga?'Ativar a randomização':'Desligar a randomização')+' deste estudo.\n\n'+(_liga?'As parcelas passam a seguir a ordem sorteada.':'O croqui passa a mostrar a ordem do cadastro (T1A, T2A…).')+'\n\nMotivo (vai para a trilha):','');
-  if(motivo===null) return;
-  motivo=String(motivo).trim();
-  if(!motivo){ alert('Informe o motivo. Nada foi alterado.'); return; }
-  study.randomizado=_liga;
-  if(study.randomizado) ensureStudyRandomizacao(study);
-  try{ logStudyAuditInObject(study,'Randomização', (_liga?'Randomização ativada':'Randomização desligada'), {motivo:motivo, mudancas:[{campo:'Randomizado',de:_liga?'não':'sim',para:_liga?'sim':'não'}], total_mudancas:1}); }catch(e){}
-  save();
-  openStudyDetail(qid,sid);
+  /* Motivo num campo do app (validação 23/12: o prompt() do navegador não
+     aceita digitação pelo controle no celular). */
+  _formulario({titulo:(_liga?'Ativar a randomização':'Desligar a randomização'),
+    sub:(_liga?'As parcelas passam a seguir a ordem sorteada.':'O croqui passa a mostrar a ordem do cadastro (T1A, T2A…).'), ok:(_liga?'Ativar':'Desligar'),
+    campos:[{id:'m', rotulo:'Motivo', tipo:'textarea', obrigatorio:true}]},
+    function(v){ var motivo=v.m;
+      study.randomizado=_liga;
+      if(study.randomizado) ensureStudyRandomizacao(study);
+      try{ logStudyAuditInObject(study,'Randomização', (_liga?'Randomização ativada':'Randomização desligada'), {motivo:motivo, mudancas:[{campo:'Randomizado',de:_liga?'não':'sim',para:_liga?'sim':'não'}], total_mudancas:1}); }catch(e){}
+      save();
+      openStudyDetail(qid,sid);
+      return ''; });
 }
 /* Há aplicação ou leitura registrada: a ordem das parcelas já é fato de campo. */
 function _rzExecucaoRegistrada(study){
@@ -48,17 +51,16 @@ function _rzExecucaoRegistrada(study){
    mesma porta: finalizado não muda; com execução registrada não muda (é desvio);
    antes disso muda com motivo, e a trilha guarda a ordem de antes e a nova.
    Devolve o motivo, ou null quando não pode/foi cancelado. */
-function _rzMotivoParaMudar(qid,sid,study,acao){
+function _rzMotivoParaMudar(qid,sid,study,acao,cb){
   if(_bloqueadoPorFinalizacao(qid,sid)) return null;
   if(_rzExecucaoRegistrada(study)){
     alert('A ordem das parcelas já está no campo: há aplicação ou leitura registrada neste estudo.\n\nMudar a randomização agora mudaria o croqui e a identificação das parcelas. Se o campo foi instalado em outra ordem, registre um desvio.');
     return null;
   }
-  var motivo=prompt(acao+'.\n\nO croqui passa a seguir a nova ordem das parcelas.\n\nMotivo (vai para a trilha):','');
-  if(motivo===null) return null;
-  motivo=String(motivo).trim();
-  if(!motivo){ alert('Informe o motivo. Nada foi alterado.'); return null; }
-  return motivo;
+  _formulario({titulo:acao, sub:'O croqui passa a seguir a nova ordem das parcelas.', ok:'Mudar a ordem',
+    campos:[{id:'m', rotulo:'Motivo', tipo:'textarea', obrigatorio:true}]},
+    function(v){ cb(v.m); return ''; });
+  return null;
 }
 /* Texto da ordem atual sem mexer no estudo (ensureStudyRandomizacao grava). */
 function _rzTextoAtual(study){
@@ -115,9 +117,7 @@ function saveRandomizacaoModal(){
   var qid=_rzCtx.qid, sid=_rzCtx.sid;
   /* Mesma ordem que já vale: nada a gravar, nada a registrar. */
   if(study.randomizado && _rzMesmaOrdem(study.randomizacao,parsed.randomizacao)){ closeRandomizacaoModal(); return; }
-  var motivo=_rzMotivoParaMudar(qid,sid,study,'Salvar a ordem das parcelas digitada');
-  if(motivo===null) return;
-  _rzGravar(qid,sid,study,parsed.randomizacao,'Ordem das parcelas alterada (digitada)',motivo);
+  _rzMotivoParaMudar(qid,sid,study,'Salvar a ordem das parcelas digitada',function(motivo){ _rzGravar(qid,sid,study,parsed.randomizacao,'Ordem das parcelas alterada (digitada)',motivo); });
 }
 function saveRandomizacaoLibrary(){
   if(!_rzCtx)return;
@@ -148,9 +148,7 @@ function applyRandomizacaoLibrary(){
   if(!parsed.ok){ if(err)err.textContent=parsed.msg; return; }
   var qid=_rzCtx.qid, sid=_rzCtx.sid;
   if(study.randomizado && _rzMesmaOrdem(study.randomizacao,parsed.randomizacao)){ closeRandomizacaoModal(); return; }
-  var motivo=_rzMotivoParaMudar(qid,sid,study,'Usar a randomização salva "'+item.nome+'"');
-  if(motivo===null) return;
-  _rzGravar(qid,sid,study,parsed.randomizacao,'Ordem das parcelas alterada (biblioteca: '+item.nome+')',motivo);
+  _rzMotivoParaMudar(qid,sid,study,'Usar a randomização salva "'+item.nome+'"',function(motivo){ _rzGravar(qid,sid,study,parsed.randomizacao,'Ordem das parcelas alterada (biblioteca: '+item.nome+')',motivo); });
 }
 function deleteRandomizacaoLibrary(){
   var sel=document.getElementById('rzLibSelect'), id=sel&&sel.value, item=RZLIB.find(function(x){return x.id===id;});
@@ -169,9 +167,7 @@ function resetRandomizacaoAuto(){
   study=normalizeStudy(study);
   var qid=_rzCtx.qid, sid=_rzCtx.sid, nova=buildRandomizacao(study);
   if(study.randomizado && _rzMesmaOrdem(study.randomizacao,nova)){ closeRandomizacaoModal(); return; }
-  var motivo=_rzMotivoParaMudar(qid,sid,study,'Gerar a randomização automática');
-  if(motivo===null) return;
-  _rzGravar(qid,sid,study,nova,'Ordem das parcelas alterada (automática)',motivo);
+  _rzMotivoParaMudar(qid,sid,study,'Gerar a randomização automática',function(motivo){ _rzGravar(qid,sid,study,nova,'Ordem das parcelas alterada (automática)',motivo); });
 }
 
 /* ============ AÇÕES RÁPIDAS ============ */
@@ -223,17 +219,26 @@ function removeAvaliacaoV2(id){
   var qid=curV, sid=curSid;
   if(_bloqueadoPorFinalizacao(qid,sid)) return;
   if(!_papelPermite('excluir')) return;
-  requireDeletePassword('Remover esta avaliação e os resultados preenchidos nela.', function(){
+  /* Avaliação assinada: a exclusão pedia só a senha, sem dizer que estava
+     assinada nem pedir motivo (validação 23/12, OBS-I). */
+  var _avA=null; try{ _avA=((data[qid].estudos||[]).find(function(s){return s.id===sid;}).avaliacoes||[]).find(function(a){return a.id===id;}); }catch(e){}
+  var _ass=!!(_avA&&_avA.carimbo&&_avA.carimbo.rubrica);
+  var _assQuem=''; try{ var _ca=_avA.carimbo.assinatura||{}; _assQuem=_identidadeBPL(_ca.nome,_ca.por).nome; }catch(e){}
+  requireDeletePassword(_ass?('Avaliação assinada'+(_assQuem&&_assQuem!=='Não identificado'?(' por '+_assQuem):'')+'. Remover a avaliação, os resultados e a assinatura. O motivo fica na trilha de auditoria.'):'Remover esta avaliação e os resultados preenchidos nela.', function(motivo){
+    motivo=String(motivo||'').trim();
+    if(_ass&&!motivo) return;
     safetyBackup('antes de excluir avaliação');
     var q=data[qid],study=(q.estudos||[]).find(function(s){return s.id===sid});
     var av=study.avaliacoes.find(function(a){return a.id===id});
     var details = av ? ('Data: ' + (isoToBR(av.data)||av.data) + (av.tipo ? ' (' + av.tipo + ')' : '')) : 'ID: ' + id;
+    if(av&&av.carimbo&&av.carimbo.rubrica) details+='. Avaliação assinada'+(_assQuem&&_assQuem!=='Não identificado'?(' por '+_assQuem):'')+(av.carimbo.assinatura&&av.carimbo.assinatura.hash?(' (SHA-256 '+av.carimbo.assinatura.hash+')'):'');
+    if(motivo) details+='. Motivo: "'+motivo+'"';
     _markDeleted(study,'_deletedAvaliacoes',id);
     study.avaliacoes=study.avaliacoes.filter(function(a){return a.id!==id});
     logStudyAuditInObject(study, 'Remoção de Avaliação', details);
     save();
     openStudyDetail(qid,sid);
-  });
+  }, _ass?{title:'Excluir avaliação assinada', ok:'Excluir', motivo:{rotulo:'Motivo da exclusão'}}:undefined);
 }
 
 function confirmDeleteStudy(qid,sid){

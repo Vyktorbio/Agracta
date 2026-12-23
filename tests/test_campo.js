@@ -33,7 +33,7 @@ const ci=new Function(fn(app,'_aplClimaIni')+';return _aplClimaIni;')();
 ok(ci({inicio:{clima:{temp:27}}}).temp===27,'início da estação');
 const man=ci({condicoes:{temp:'27',umidade:'68',vento:'6'}});
 ok(man.fonte==='manual'&&+man.temp===27&&+man.umidade===68,'sem estação: campos manuais');
-ok(/Condições no fim/.test(fn(app,'aplMarcarClima')),'fim sem rede pede condições');
+ok(/Condições no fim/.test(fn(app,'_aplMarcarSeguir')),'fim sem rede pede condições');
 
 /* Autosave com teto: digitação rápida não adia a gravação para sempre */
 ok(/_avGravaDesde/.test(fn(app,'_avGravaLocalLogo'))&&/4000/.test(fn(app,'_avGravaLocalLogo')),'grava no máximo em 4 s');

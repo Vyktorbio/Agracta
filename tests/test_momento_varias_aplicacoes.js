@@ -78,9 +78,9 @@ var d = C._pranchaDiag('Q1', 'DUAS').find(function(x){ return x.variavel === 'Se
 ck(d && d.ok && d.datas === 2, 'Severidade sai com as 2 datas (antes: 1)');
 var p = C._pranchaPayload('Q1', 'DUAS', 'Severidade');
 ck(!p.erro && JSON.stringify(p.daa) === '[7,14]', 'eixo em dias desde a 1ª aplicação: 7 e 14 (' + JSON.stringify(p.daa) + ')');
-ck(JSON.stringify(p.momentos) === '["7 DAT","7 DAT (APL 2)"]', 'rótulos: 7 DAT e 7 DAT (APL 2) (' + JSON.stringify(p.momentos) + ')');
+ck(JSON.stringify(p.momentos) === '["7 DAA","7 DAA (APL 2)"]', 'rótulos: 7 DAA e 7 DAA (APL 2) (' + JSON.stringify(p.momentos) + ')');
 var pu = C._pranchaPayload('Q1', 'UMA', 'Severidade');
-ck(JSON.stringify(pu.daa) === '[7,14]' && JSON.stringify(pu.momentos) === '["7 DAT","14 DAT"]', 'uma aplicação: como era (7 DAT, 14 DAT)');
+ck(JSON.stringify(pu.daa) === '[7,14]' && JSON.stringify(pu.momentos) === '["7 DAA","14 DAA"]', 'uma aplicação: como era (7 DAA, 14 DAA)');
 var ph = C._pranchaPayload('Q1', 'HAT', 'Severidade');
 ck(!ph.erro && ph.daa.length === 2 && Math.abs(ph.daa[1] - (7 + 2/24)) < 1e-9 && ph.momentos[1] === '2 HAT (APL 2)', '2 HAT da 2ª aplicação: 7 dias + 2 h, rótulo com a aplicação');
 
@@ -96,9 +96,9 @@ ck(em && em.valores.a2 === 7 + 2/24 && em.valores.a3 === 14, 'misto: 2 HAT da 2�
 
 S('2b. Ficha do estudo: título do ranking');
 var a3 = st('DUAS').avaliacoes[1];
-ck(C._momentoRotulo(a3, st('DUAS')) === '7 DAT (APL 2)', 'com o estudo: "7 DAT (APL 2)"');
-ck(C._momentoRotulo(st('DUAS').avaliacoes[0], st('DUAS')) === '7 DAT', '7 DAT da 1ª aplicação: "7 DAT"');
-ck(C._momentoRotulo(st('UMA').avaliacoes[1], st('UMA')) === '14 DAT', 'uma aplicação: como era');
+ck(C._momentoRotulo(a3, st('DUAS')) === '7 DAA (APL 2)', 'com o estudo: "7 DAA (APL 2)"');
+ck(C._momentoRotulo(st('DUAS').avaliacoes[0], st('DUAS')) === '7 DAA', '7 DAA da 1ª aplicação: "7 DAA"');
+ck(C._momentoRotulo(st('UMA').avaliacoes[1], st('UMA')) === '14 DAA', 'uma aplicação: como era');
 
 S('3. Legenda da folha');
 var JSDOM, VirtualConsole;
@@ -119,12 +119,12 @@ else {
   var F = abre(p);
   ck(F.erros.length === 0, 'abre sem erro' + (F.erros.length ? ' (' + F.erros[0] + ')' : ''));
   var lp = leg(F, 'pt'), le = leg(F, 'en');
-  ck(/aos 7 DAT da 2ª aplicação/.test(lp) && !/primeira aplicação/.test(lp), 'PT: "aos 7 DAT da 2ª aplicação"');
-  ck(/at 7 DAT after application 2/.test(le) && !/first application/.test(le), 'EN: "at 7 DAT after application 2"');
+  ck(/aos 7 DAA da 2ª aplicação/.test(lp) && !/primeira aplicação/.test(lp), 'PT: "aos 7 DAA da 2ª aplicação"');
+  ck(/at 7 DAA after application 2/.test(le) && !/first application/.test(le), 'EN: "at 7 DAA after application 2"');
   ck(F.erros.length === 0, 'sem erro de script nas legendas');
   F.w.close();
   var Fu = abre(pu);
-  ck(/aos 14 DAT depois da aplicação/.test(leg(Fu, 'pt')), 'uma aplicação: legenda como era');
+  ck(/aos 14 DAA depois da aplicação/.test(leg(Fu, 'pt')), 'uma aplicação: legenda como era');
   Fu.w.close();
 }
 

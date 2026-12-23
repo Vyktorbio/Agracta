@@ -187,7 +187,7 @@
         texto:(vazias===pend.length)?plural(pend.length,ue+' sem avaliação',ue+'s sem avaliação')
              :(ue==='pote'?plural(pend.length,'pote incompleto','potes incompletos'):plural(pend.length,ue+' incompleta',ue+'s incompletas')),
         detalhe:rot+(vazias&&vazias!==pend.length?(' · '+vazias+' sem nenhum valor'):'')+
-                (primeira.info?((ue==='pote'?' · o próximo é o ':' · a próxima é a ')+nomeParcela(primeira.info).replace(/^parcela /,'')):''),
+                (primeira.info?((ue==='pote'?' · próximo: pote ':' · próxima: '+ue+' ')+nomeParcela(primeira.info).replace(/^parcela /,'')):''),
         alvo:{tela:'avaliacao', id:id||null, parcela:primeira.key,
               numero:(primeira.info&&primeira.info.numero)||null}
       });
@@ -246,7 +246,7 @@
       faltam:pend.length,
       rotulo:rot,
       texto:'Você parou na avaliação de '+rot,
-      detalhe:(pend.length===1?'Falta ':'Faltam ')+plural(pend.length,'parcela','parcelas')+' — a próxima é a '+nome.replace(/^parcela /,'')+'.',
+      detalhe:(pend.length===1?'Falta ':'Faltam ')+plural(pend.length,'parcela','parcelas')+' — próxima: parcela '+nome.replace(/^parcela /,'')+'.',
       alvo:{tela:'avaliacao', id:texto(alvo.av.id)||null, parcela:primeira.key,
             numero:(primeira.info&&primeira.info.numero)||null}
     };

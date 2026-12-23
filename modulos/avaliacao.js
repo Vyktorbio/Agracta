@@ -1101,6 +1101,19 @@ function _avStepVal(s){
   var n=_avGrid.notas[s.row.key];
   return (n&&n[s.v]!=null)?n[s.v]:'';
 }
+/* Passo de amostra conta como feito quando a parcela já tem a média lançada
+   direto na grade, sem amostras: o modo automático mostrava "0 de 12" e o campo
+   vazio para valor já digitado (rodada 22/12, R10). */
+function _avStepFeito(s){
+  var x=_avStepVal(s); if(x!=null&&String(x).trim()!=='') return true;
+  if(s.campo && s.campo!=='n' && s.campo!=='N'){
+    var cel=(_avGrid.bruto[s.row.key]||{})[s.v]||{};
+    var temSub=(cel.sub||[]).some(function(y){ return y!=null&&String(y).trim()!==''; });
+    var n=_avGrid.notas[s.row.key];
+    if(!temSub && n && n[s.v]!=null && String(n[s.v]).trim()!=='') return true;
+  }
+  return false;
+}
 function _avAutoState(){
   var steps=_avAutoSteps(), total=steps.length;
   if(total<=0) return null;
@@ -1283,7 +1296,7 @@ function renderAvAutoBox(){
     input+='<div class="av-auto-sub" style="margin-top:6px;text-align:right">de <input class="av-cell av-cell-sm" data-t="'+esc(a.row.key)+'" data-v="'+esc(a.v)+'" data-b="N" value="'+esc(Nv)+'" inputmode="numeric" onblur="avValidateCell(this)" style="width:52px"> avaliados</div>';
   }
   /* progresso: passos (parcela × variável × sub-amostra) já preenchidos */
-  var filled=0; a.steps.forEach(function(s){ var x=_avStepVal(s); if(x!=null&&String(x).trim()!=='') filled++; });
+  var filled=0; a.steps.forEach(function(s){ if(_avStepFeito(s)) filled++; });
   var pctDone=a.total?Math.round(filled/a.total*100):0;
   /* atalhos de valor comum: tocar SALVA e já avança (um toque por amostra) */
   var presets;
@@ -1300,7 +1313,7 @@ function renderAvAutoBox(){
     var d=(_avGrid.notas[a.row.key]&&_avGrid.notas[a.row.key][a.v])||'';
     var rot=(a.tipo==='escala')?(a.cfg.escalaModo==='nota'?'Nota média':'Índice'):((a.tipo==='razao')?'Resultado':'Média da parcela');
     var suf=(a.tipo==='razao'||(a.tipo==='escala'&&a.cfg.escalaModo!=='nota'))?'%':'';
-    if(d!=='') der='<div class="av-auto-sub">'+rot+': <b style="color:var(--marca-tinta,#9fe0b6)">'+esc(d)+suf+'</b></div>';
+    if(d!=='') der='<div class="av-auto-sub">'+rot+': <b style="color:var(--marca-tinta,#9fe0b6)">'+esc(d)+suf+'</b>'+(String(val).trim()===''&&_avStepFeito(a)?' · lançada na grade, sem amostras':'')+'</div>';
   }
   return '<div class="av-auto-box">'+
     '<div class="av-auto-top"><span>'+esc(locLabel)+'</span><span>'+(_unA==='parcela'?'parc':_unA)+' '+(a.ri+1)+'/'+rows.length+' · var '+(function(){ /* coluna calculada não é passo: não entra na conta */ var vv=vars.filter(function(x){ return !(typeof _avEhFormula==='function'&&_avEhFormula(_avGrid,x)); }); return (vv.indexOf(a.v)+1)+'/'+vv.length; })()+'</span></div>'+
@@ -1326,7 +1339,7 @@ function avAutoToggle(){
 function _avAutoProgRefresh(){
   try{
     var a=_avAutoState(); if(!a) return;
-    var filled=0; a.steps.forEach(function(s){ var x=_avStepVal(s); if(x!=null&&String(x).trim()!=='') filled++; });
+    var filled=0; a.steps.forEach(function(s){ if(_avStepFeito(s)) filled++; });
     var t=document.querySelector('.av-auto-progtxt'), f=document.querySelector('.av-auto-prog-fill');
     if(t) t.textContent=filled+' de '+a.total+' preenchidas'+(filled>=a.total?' ✓':'');
     if(f) f.style.width=(a.total?Math.round(filled/a.total*100):0)+'%';
@@ -1581,7 +1594,7 @@ function _avColSugereTipo(){
   if(medida && window._avColTipo!=='numero'){ window._avColTipoAntesDaSugestao=window._avColTipo||'pct'; _avColType('numero'); }
   else if(!medida && window._avColTipo==='numero' && window._avColTipoAntesDaSugestao){ _avColType(window._avColTipoAntesDaSugestao); window._avColTipoAntesDaSugestao=null; }
 }
-function avColConfirm(){
+function avColConfirm(_motPronto){
   var i=document.getElementById('avColNome'); var name=(i?i.value:'').trim();
   if(!name){ if(i){ i.focus(); i.style.borderColor='#d84b43'; } return; }
   var t=window._avColTipo||'pct', o=_avColLerOpts();
@@ -1596,12 +1609,13 @@ function avColConfirm(){
       var _st=_avStudy(), _avC=_st&&(_st.avaliacoes||[]).find(function(a){return a&&a.id===editingAvId;});
       var _pc=_avC&&AvaliacaoCore.avaliacao(_st,_avC);
       if(_pc&&_pc.complete){
-        for(var _k=0;_k<3&&!_motCol;_k++){
-          var _r=prompt('A avaliação já está concluída. Motivo para incluir a coluna "'+name+'":','');
-          if(_r===null) return;
-          _motCol=String(_r).trim();
+        _motCol=String(_motPronto||'').trim();
+        if(!_motCol){
+          _formulario({titulo:'Coluna em avaliação concluída', sub:'O motivo fica na trilha.', ok:'Incluir coluna',
+            campos:[{id:'m', rotulo:'Motivo para incluir "'+name+'"', tipo:'textarea', obrigatorio:true}]},
+            function(v){ setTimeout(function(){ avColConfirm(v.m); },0); return ''; });
+          return;
         }
-        if(!_motCol){ alert('Sem motivo a coluna não é incluída.'); return; }
         logStudyAuditInObject(_st,'Coluna nova em avaliação concluída','"'+name+'" em '+(isoToBR(_avC.data)||_avC.data),{avid:_avC.id,motivo:_motCol});
       }
     }catch(e){}
@@ -1642,11 +1656,17 @@ function _avColunaBloqueio(st,name){
   if(assinadas.length) return '"'+name+'" está em '+assinadas.length+(assinadas.length===1?' avaliação assinada':' avaliações assinadas')+'. Reabra cada uma com o motivo antes de mudar a variável.';
   return '';
 }
-function avRenameCol(name){
+function avRenameCol(name,_novoPronto){
   _avSyncInputs();
   var _bloq=_avColunaBloqueio(_avStudy(),name);
   if(_bloq){ if(typeof _stxToast==='function') _stxToast(_bloq); else alert(_bloq); return; }
-  var novo=(window.prompt('Corrigir o nome da coluna.\n\nEle é a chave da variável: a troca vale para TODAS as avaliações deste estudo, para a série do gráfico não se partir em duas.', name)||'').trim();
+  if(_novoPronto==null){
+    _formulario({titulo:'Corrigir o nome da coluna', sub:'O nome é a chave da variável: a troca vale para todas as avaliações do estudo.', ok:'Renomear',
+      campos:[{id:'n', rotulo:'Nome', valor:name, obrigatorio:true}]},
+      function(v){ avRenameCol(name, v.n); return ''; });
+    return;
+  }
+  var novo=String(_novoPronto||'').trim();
   if(!novo || novo===name) return;
   var st=_avStudy();
   /* colisão: já existe coluna com o nome novo em alguma avaliação */
@@ -1961,7 +1981,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   h+='<div class="se-field"><label>Unidade</label><select id="vMomUn">'+
      '<option value="">—</option>'+
      '<option value="HAT"'+(_mm&&_mm.unidade==='HAT'?' selected':'')+'>HAT (horas)</option>'+
-     '<option value="DAT"'+(_mm&&_mm.unidade==='DAT'?' selected':'')+'>DAT (dias)</option>'+
+     '<option value="DAT"'+(_mm&&_mm.unidade==='DAT'?' selected':'')+'>DAA (dias)</option>'+
      '</select></div>';
   /* A hora da LEITURA é dado de bancada: 24 e 26 HAT são leituras diferentes, e
      o carimbo do clima também sai por ela. O botão evita digitar no meio do

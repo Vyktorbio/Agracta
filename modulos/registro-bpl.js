@@ -166,11 +166,15 @@ function _resumoFinalizacao(qid,s,prev,review){
              (atRes.length?('ATENÇÃO:\n• '+atRes.join('\n• ')+'\n\n'):'')+pe;
   return {resumo:resumo, detalhes:completo};
 }
-function finalizarEstudo(qid,sid){
+function finalizarEstudo(qid,sid,_papelConferido){
   var s=_estudoDe(qid,sid); if(!s) return;
   s=normalizeStudy(s);
   if(estudoFinalizado(s)){ alert('Este estudo já está finalizado.'); return; }
   if(!_papelPermite('finalizar')) return;
+  if(!_papelConferido&&window.AgractaPapeis&&typeof AgractaPapeis.conferirNoServidor==='function'){
+    AgractaPapeis.conferirNoServidor('finalizar').then(function(ok){ if(ok) finalizarEstudo(qid,sid,true); });
+    return;
+  }
   var nAv=(s.avaliacoes||[]).length;
   if(!nAv && !confirm('Este estudo não tem nenhuma avaliação registrada.\n\nFinalizar assim mesmo?')) return;
   var prev=_statSnapshot(s);
@@ -180,7 +184,13 @@ function finalizarEstudo(qid,sid){
      inteira fica em "Ver lista completa". As contagens continuam no registro
      assinado. */
   var _txt=_resumoFinalizacao(qid,s,prev,review), resumo=_txt.resumo;
-  requireDeletePassword(resumo, function(){
+  /* Com pendência o fechamento pede justificativa escrita, que entra na
+     finalização e na trilha (validação 23/12, OBS-K: fechava com 5 pendências
+     só com a senha). */
+  var _comPend=!!((review.pendencias||[]).length||review.issues.length);
+  requireDeletePassword(resumo, function(justificativa){
+    justificativa=String(justificativa||'').trim();
+    if(_comPend&&!justificativa) return;
     openRubrica(function(ok){
       if(!ok){ alert('Sem a assinatura o estudo não é finalizado.'); return; }
       var st=_estudoDe(qid,sid); if(!st) return;
@@ -197,11 +207,13 @@ function finalizarEstudo(qid,sid){
         nAvaliacoes:(st.avaliacoes||[]).length,
         nResultados:(st.estatisticaFinal.itens||[]).length
       };
+      if(justificativa) st.finalizacao.justificativa=justificativa;
       /* A assinatura cobre a estatística congelada e o conteúdo de cada avaliação. */
       st.finalizacao.assinatura=_assinaturaNova('estudo.finalizacao',AssinaturaCore.conteudoFinalizacao(st),st.finalizacao.significado);
       st.finalizacao.rubrica=AssinaturaCore.rubricaDe(st.finalizacao.assinatura);
       logStudyAuditInObject(st,'Finalização do Estudo',
-        'Estudo finalizado e travado. '+st.finalizacao.nResultados+' '+_nP(st.finalizacao.nResultados,'resultado','resultados')+' de estatística congelados. Assinatura SHA-256 '+st.finalizacao.assinatura.hash+'.',
+        'Estudo finalizado e travado. '+st.finalizacao.nResultados+' '+_nP(st.finalizacao.nResultados,'resultado','resultados')+' de estatística congelados. Assinatura SHA-256 '+st.finalizacao.assinatura.hash+'.'+
+        (justificativa?(' Finalizado com pendências. Justificativa: "'+justificativa+'"'):''),
         {rubrica:1});
       st._ts=_agoraTS();
       save();
@@ -210,16 +222,19 @@ function finalizarEstudo(qid,sid){
       _refazTelasDoEstudo();
       openStudyDetail(qid,sid);
     }, 'Finalizar o estudo '+(s.codigo||s.id));
-  }, {title:'Finalizar estudo '+(s.codigo||s.id), ok:'Finalizar', detalhes:_txt.detalhes});
+  }, {title:'Finalizar estudo '+(s.codigo||s.id), ok:'Finalizar', detalhes:_txt.detalhes, motivo:_comPend?{rotulo:'Justificativa para finalizar com pendências'}:null});
 }
-function reabrirEstudo(qid,sid){
+function reabrirEstudo(qid,sid,_papelConferido){
   var s=_estudoDe(qid,sid); if(!s||!estudoFinalizado(s)) return;
   if(!_papelPermite('reabrir')) return;
-  var motivo=prompt('Por que este estudo está sendo reaberto?\n\nO motivo fica na trilha de auditoria.');
-  if(motivo===null) return;
-  motivo=String(motivo).trim();
-  if(!motivo){ alert('Reabrir um estudo finalizado exige um motivo registrado.'); return; }
-  requireDeletePassword('Reabrir o estudo '+(s.codigo||s.id)+' para edição.\nMotivo: '+motivo, function(){
+  if(!_papelConferido&&window.AgractaPapeis&&typeof AgractaPapeis.conferirNoServidor==='function'){
+    AgractaPapeis.conferirNoServidor('reabrir').then(function(ok){ if(ok) reabrirEstudo(qid,sid,true); });
+    return;
+  }
+  /* Motivo no mesmo cartão da senha, em campo do app (validação 23/12: o
+     prompt() do navegador não aceitava digitação pelo controle no celular). */
+  requireDeletePassword('Reabrir o estudo '+(s.codigo||s.id)+' para edição. O motivo fica na trilha de auditoria.', function(motivo){
+    motivo=String(motivo||'').trim(); if(!motivo) return;
     var st=_estudoDe(qid,sid); if(!st) return;
     var fin=st.finalizacao||{};
     /* A estatística congelada NÃO é apagada: vira histórico. Um estudo reaberto
@@ -238,7 +253,7 @@ function reabrirEstudo(qid,sid){
     save();
     _refazTelasDoEstudo();
     openStudyDetail(qid,sid);
-  }, {title:'Reabrir estudo', ok:'Reabrir'});
+  }, {title:'Reabrir estudo', ok:'Reabrir', motivo:{rotulo:'Motivo da reabertura'}});
 }
 /* Porta única de escrita: qualquer edição do estudo passa por aqui antes de gravar. */
 function _bloqueadoPorFinalizacao(qid,sid){
@@ -334,9 +349,12 @@ function _formulario(o, onOk){
   try{ _calcCss(); }catch(e){}
   var ov=document.getElementById('agFormOvl');
   if(!ov){ ov=document.createElement('div'); ov.id='agFormOvl'; ov.className='calc-ovl'; document.body.appendChild(ov); }
-  ov.onclick=function(e){ if(e.target===ov) ov.style.display='none'; };
+  /* aoCancelar: fechar sem OK (×, Cancelar, fora da caixa) — quem trocou um
+     prompt() por este formulário desfaz o que já tinha mudado. */
+  window._agFormCancel=function(){ ov.style.display='none'; var f=o.aoCancelar; o.aoCancelar=null; if(typeof f==='function') try{ f(); }catch(e){} };
+  ov.onclick=function(e){ if(e.target===ov) window._agFormCancel(); };
   var h='<div class="calc-box" style="max-width:460px"><div class="calc-top"><div class="calc-title">'+esc(o.titulo||'')+'</div>'+
-    '<button class="calc-x" onclick="document.getElementById(\'agFormOvl\').style.display=\'none\'" aria-label="Fechar">×</button></div>';
+    '<button class="calc-x" onclick="_agFormCancel()" aria-label="Fechar">×</button></div>';
   if(o.sub) h+='<div class="calc-sub">'+esc(o.sub)+'</div>';
   /* Texto de instrução (passos, avisos): quebras de linha preservadas. Usado no
      lugar de alert() longo, que no celular sai cortado e sem rolagem. Uso 6. */
@@ -350,14 +368,14 @@ function _formulario(o, onOk){
        (c.dica?'<div class="calclab-src" style="margin:5px 0 0">'+esc(c.dica)+'</div>':''); /* a margem negativa da calculadora punha a dica embaixo da caixa */
   });
   h+='<div id="agFormErr" style="color:var(--ag-bad,#c0392b);font-size:12px;min-height:16px;margin-top:8px" role="alert"></div>'+
-     '<div class="calc-actions"><button class="calc-copy" id="agFormOk">'+esc(o.ok||'Salvar')+'</button>'+(o.semCancelar?'':'<button class="calc-close" onclick="document.getElementById(\'agFormOvl\').style.display=\'none\'">Cancelar</button>')+'</div></div>';
+     '<div class="calc-actions"><button class="calc-copy" id="agFormOk">'+esc(o.ok||'Salvar')+'</button>'+(o.semCancelar?'':'<button class="calc-close" onclick="_agFormCancel()">Cancelar</button>')+'</div></div>';
   ov.innerHTML=h; ov.style.display='flex';
   document.getElementById('agFormOk').onclick=function(){
     var vals={}, falta='';
     (o.campos||[]).forEach(function(c){ var el=document.getElementById('agF_'+c.id); vals[c.id]=el?String(el.value||'').trim():''; if(c.obrigatorio&&!vals[c.id]&&!falta) falta='Preencha: '+c.rotulo+'.'; });
     var err=falta||onOk(vals)||'';
     if(err){ document.getElementById('agFormErr').textContent=err; return; }
-    ov.style.display='none';
+    o.aoCancelar=null; ov.style.display='none';
   };
   setTimeout(function(){ var f=ov.querySelector('textarea,input,select'); if(f&&f.focus) f.focus(); },50);
 }
@@ -621,7 +639,7 @@ function saveAvaliacao(){
   /* Trilha BPL: de→por célula + motivo (quando reabertura de avaliação assinada) */
   var _mud = _res.mudancas;
   var _reab = (_avReopen && _avReopen.avid===av.id) ? _avReopen : null;
-  var _motivo = _reab ? _reab.motivo : null;
+  var _motivo = _reab ? _reab.motivo : null, _motPend = null;
   /* Nota JÁ LANÇADA que mudou (15 → 18) é correção de dado bruto: a BPL pede
      o motivo, assinada ou não. Lançar onde estava vazio não pergunta nada. O
      valor já está gravado (gravação automática): sem resposta, a trilha diz
@@ -633,20 +651,18 @@ function saveAvaliacao(){
     if(_corr.length){
       var _rotC=(typeof _parcelaRotulos==='function')?_parcelaRotulos(study):{};
       var _ex=_corr.slice(0,3).map(function(m){ return (_rotC[m.parcela]||m.parcela)+' · '+m.variavel+': '+_avValorBR(m.de)+' → '+_avValorBR(m.para); }).join('\n');
-      /* Motivo obrigatório (Victor, 21/12): pergunta de novo até 3 vezes. O
-         valor já está gravado; sem resposta, a trilha registra a falta. */
-      var _resp=null, _tent=0;
-      do{
-        try{ _resp=prompt((_tent?'Motivo obrigatório (BPL).\n\n':'')+'Correção de '+_corr.length+' '+_nP(_corr.length,'nota já lançada','notas já lançadas')+':\n'+_ex+(_corr.length>3?'\n…':'')+'\n\nMotivo:',''); }catch(e){ _resp=null; break; }
-        _tent++;
-      }while(!(_resp&&String(_resp).trim()) && _tent<3);
-      _motivo=(_resp&&String(_resp).trim())?String(_resp).trim():'motivo não informado';
+      /* Motivo obrigatório (Victor, 21/12), num campo do app (validação 23/12:
+         o prompt() do navegador não aceita digitação pelo controle no celular).
+         O valor já está gravado; a linha da trilha sai quando o motivo chega,
+         e fechar sem motivo registra a falta. */
+      _motPend={qtd:_corr.length, ex:_ex+(_corr.length>3?'\n…':'')};
     }
   }
   /* editar avaliação ASSINADA invalida a assinatura → exige NOVA (exigência BPL) */
   if(_reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
   /* avid: de qual avaliação é a edição — é o que deixa ver o histórico de UMA nota (vendor/historico-nota-core.js). */
-  logStudyAuditInObject(study, action, details, { avid:av.id, mudancas:(_mud&&_mud.length?_mud.slice(0,80):null), total_mudancas:(_mud?_mud.length:_res.total), motivo:_motivo });
+  var _logAv=function(mot){ logStudyAuditInObject(study, action, details, { avid:av.id, mudancas:(_mud&&_mud.length?_mud.slice(0,80):null), total_mudancas:(_mud?_mud.length:_res.total), motivo:mot }); };
+  if(!_motPend) _logAv(_motivo);
   if(_avBase) _avBaseSoltar(_avBase.avid);
   _avBase=null; /* registrado: fechar o editor agora não registra de novo */
   save();
@@ -669,11 +685,19 @@ function saveAvaliacao(){
   closeEventEdit();
   openStudyDetail(curV,curSid);
   /* RUBRICA ao fim da avaliação (ADITIVO: o dado JÁ foi salvo acima; só pede assinatura se ainda não houver). */
-  try{
+  var _qv=curV, _qs=curSid;
+  var _rubrica=function(){ try{
     /* Sem leitura não há o que assinar: só reprogramou a data (uso em campo, 12/2026). */
     /* Incompleta não pede assinatura: ela fica bloqueada até completar. */
-    if(_temLeitura && typeof openRubrica==='function' && !(av.carimbo&&av.carimbo.rubrica) && !_avPendentesAssinatura(curV,curSid,av).length) assinarAvaliacao(curV,curSid,av.id);
-  }catch(e){}
+    if(_temLeitura && typeof openRubrica==='function' && !(av.carimbo&&av.carimbo.rubrica) && !_avPendentesAssinatura(_qv,_qs,av).length) assinarAvaliacao(_qv,_qs,av.id);
+  }catch(e){} };
+  if(!_motPend){ _rubrica(); return; }
+  var _fim=function(mot){ _logAv(mot); study._ts=_agoraTS(); save(); try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){} };
+  _formulario({titulo:'Correção de nota', sub:'Correção de '+_motPend.qtd+' '+_nP(_motPend.qtd,'nota já lançada','notas já lançadas')+'. Motivo obrigatório (BPL).',
+    texto:_motPend.ex, ok:'Registrar motivo', semCancelar:true,
+    campos:[{id:'m', rotulo:'Motivo da correção', tipo:'textarea', obrigatorio:true}],
+    aoCancelar:function(){ _fim('motivo não informado'); }},
+    function(v){ _fim(v.m); setTimeout(_rubrica,0); return ''; });
 }
 /* ASSINATURA SÓ COM A AVALIAÇÃO COMPLETA (Victor, 21/12: "Bloquear").
    Mesma regra que conta os pendentes na grade: parcela perdida e variável

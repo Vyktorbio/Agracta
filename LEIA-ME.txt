@@ -1,3 +1,22 @@
+AGRACTA — QUARTO LOTE DA RODADA E DEFEITOS DA VALIDAÇÃO (595 · agente 1.2.8)     23/12/2026
+
+O QUE MUDOU
+- Janelas do navegador (prompt) viraram campos do app: motivos de correção, reabertura, emenda, aplicação tardia, nome de bancada e quadra, hora do ▶, tarefas, randomização, e-mail ao apagar cadastro. Funcionam pelo controle remoto do celular.
+- Reabrir estudo: o motivo vai no mesmo cartão da senha.
+- Dossiê: "melhor tratamento" vem da análise (grupo de letra, média ajustada, teste). Sem análise, média simples como antes.
+- Dossiê: o clima diz até que dia há dado quando a fonte ainda não cobre o fim do ensaio.
+- Aplicação: aviso no cartão quando a baixa em lote difere da memória de cálculo.
+- Avaliação: o número (AV 1, AV 2…) segue a data, só na tela; o id não muda; estudo finalizado fica como está. DAA no lugar de DAT em todas as telas.
+- Protocolo deixa de aparecer "Completo" com avaliação sem variável.
+- Pendência: "próxima: parcela 1" no lugar de "a próxima é a 1".
+- Modo automático: média lançada direto na grade conta como preenchida.
+- Cartões de estatística: sem "-0".
+- Trilha BPL: restaurar dados não apaga mais as entradas posteriores (ex.: exclusão) e registra a restauração.
+- Excluir avaliação assinada: avisa quem assinou e pede motivo, que vai para a trilha.
+- Finalizar com pendência pede justificativa escrita, que vai para a finalização e a trilha.
+- Reabrir e finalizar leem o papel no servidor antes; sem internet, não seguem.
+- Agente (MCP 1.2.8): ferramenta baixar_estoque — baixa em lote de uma aplicação pela memória de cálculo, com prévia e OK.
+
 AGRACTA — PADRÃO POSITIVO NA ANÁLISE DA SÉRIE DE DOSES (594 · agente 1.2.7)     23/12/2026
 
 O QUE MUDOU

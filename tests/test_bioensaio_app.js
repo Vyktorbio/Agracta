@@ -161,7 +161,7 @@ run(F,"data.QF.estudos[0].avaliacoes=["+
   JSON.stringify(leituraPlaca('d7',7,[c3(88,89),c3(76,77),c3(50,51),c3(15,15),c3(6,6)]))+"];");
 var hp=run(F,"bioensaioPainelHtml('QF','SF',data.QF.estudos[0])");
 ck(/Crescimento micelial em placa/.test(hp),'painel da placa');
-ck(/Fim do ensaio: 7 DAT/.test(hp),'7 DAT: testemunha ≥ 95% de 90 mm → fim do ensaio');
+ck(/Fim do ensaio: 7 DAA/.test(hp),'7 DAA: testemunha ≥ 95% de 90 mm → fim do ensaio');
 ck(/Inibição/.test(hp) && /IVCM/.test(hp) && /Taxa radial/.test(hp),'inibição, IVCM e taxa radial na tabela');
 ck(/VINCENT, J\. M\./.test(hp) && /OLIVEIRA, J\. A\./.test(hp) && /GROVER, R\. K\./.test(hp),'referências: Vincent, Oliveira, Grover & Moore');
 ck(/borda da placa/.test(hp),'gráfico do crescimento com a borda da placa');

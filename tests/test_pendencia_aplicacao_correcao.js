@@ -33,7 +33,7 @@ console.log('\n--- Pendência de aplicação registrada pede motivo ---');
 {
   const c=montar('hora anotada no caderno de campo');
   vm.runInContext(`pendIr('Q1','E1','aplicacao','ap1');`,c);
-  ck(c.__pr.some(m=>/MOTIVO da correção/.test(m)),'abrir pela pendência pede o motivo da correção');
+  ck(c.__pr.some(m=>/motivo da correção/i.test(m)),'abrir pela pendência pede o motivo da correção');
   try{ vm.runInContext(`saveAplicacao();`,c); }catch(e){ /* o redesenho da ficha precisa de módulos fora do arnês */ }
   const t=vm.runInContext(`(st.audit||[]).filter(function(x){return /Aplica/.test(x.action);})`,c);
   ck(t.length===1 && t[0].action==='Correção de Aplicação','o Salvar grava como correção');

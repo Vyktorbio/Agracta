@@ -89,15 +89,25 @@ function aplMarcarClima(qual){
   var _elH=document.getElementById('aeHora'), _hc=(qual==='inicio'&&_elH)?String(_elH.value||'').slice(0,5):'';
   function _min(hh){ var m=String(hh||'').match(/^(\d{1,2}):(\d{2})/); return m?(+m[1]*60+(+m[2])):NaN; }
   var _difere=!!(_hc && Math.abs(_min(_hc)-_min(hora))>10);
+  /* Campo do app, não prompt() do navegador: o controle remoto pelo celular
+     não digita na janela nativa (validação 23/12). */
   if(passado || _difere){
     var _sug=_hc||(ap[qual]&&ap[qual].hora)||hora;
-    var _r=prompt((passado?('Aplicação de '+(((typeof isoToBR==='function')&&isoToBR(dia))||dia)+'.\n'):'')+'Que horas foi o '+(qual==='inicio'?'INÍCIO':'FIM')+'? (HH:MM)', _sug);
-    if(_r===null) return;
-    _r=String(_r).trim().replace(/[hH]/,':');
-    var _m=_r.match(/^(\d{1,2}):(\d{2})$/);
-    if(!_m || +_m[1]>23 || +_m[2]>59){ if(typeof _stxToast==='function')_stxToast('Hora inválida — use HH:MM'); return; }
-    hora=(_m[1].length<2?'0':'')+_m[1]+':'+_m[2];
+    _formulario({titulo:'Hora do '+(qual==='inicio'?'início':'fim'),
+      sub:(passado?('Aplicação de '+(((typeof isoToBR==='function')&&isoToBR(dia))||dia)+'. '):'')+'Hora em que foi o '+(qual==='inicio'?'início':'fim')+'.', ok:'Gravar',
+      campos:[{id:'hora', rotulo:'Hora (HH:MM)', valor:_sug, obrigatorio:true}]},
+      function(v){
+        var _r=String(v.hora||'').trim().replace(/[hH]/,':');
+        var _m=_r.match(/^(\d{1,2}):(\d{2})$/);
+        if(!_m || +_m[1]>23 || +_m[2]>59) return 'Hora inválida. Use HH:MM.';
+        _aplMarcarSeguir(qual, ap, dia, now, passado, _difere, (_m[1].length<2?'0':'')+_m[1]+':'+_m[2]);
+        return '';
+      });
+    return;
   }
+  _aplMarcarSeguir(qual, ap, dia, now, passado, _difere, hora);
+}
+function _aplMarcarSeguir(qual, ap, dia, now, passado, _difere, hora){
   var ts=now.getTime();
   if(passado || _difere){ var _ep=_agLocalEpoch(dia,hora); if(isFinite(_ep))ts=_ep; }
   var btn=document.getElementById(qual==='inicio'?'aplIniBtn':'aplFimBtn'); if(btn){ btn.disabled=true; var _t=btn.textContent; btn.textContent='Clima…'; btn._txt=_t; }
@@ -295,12 +305,9 @@ function _aplDiffTexto(m){
 function corrigirAplicacao(id){
   var qid=curV, sid=curSid;
   if(_bloqueadoPorFinalizacao(qid,sid)) return;
-  var m=prompt('Corrigir a aplicação registrada (exigência BPL).\nDescreva o MOTIVO da correção:','');
-  if(m===null) return;
-  m=String(m).trim();
-  if(!m){ alert('A correção precisa de um motivo. Nada foi aberto.'); return; }
-  _aplReopen={id:id, motivo:m};
-  openStudyEditAplicacao(id);
+  _formulario({titulo:'Corrigir aplicação', sub:'Exigência BPL: o motivo fica na trilha.', ok:'Abrir para corrigir',
+    campos:[{id:'m', rotulo:'Motivo da correção', tipo:'textarea', obrigatorio:true}]},
+    function(v){ _aplReopen={id:id, motivo:v.m}; openStudyEditAplicacao(id); return ''; });
 }
 /* Fechou sem Salvar: o ▶ Iniciar e o ⏹ Terminar já gravaram na hora. Se
    mudaram, isso entra na trilha (com o motivo, se era uma correção). */

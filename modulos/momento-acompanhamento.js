@@ -28,7 +28,9 @@ function avMomento(av, daaDerivado){
   var u=m&&(m.unidade==='HAT'||m.unidade==='DAT')?m.unidade:null;
   if(u && isFinite(v)){
     var dias=(u==='HAT')?(v/24):v;
-    return { dias:dias, chave:u+':'+v, rotulo:_fmtMom(v)+' '+u, unidade:u, valor:v, explicito:true };
+    /* Na tela o dia é sempre DAA (Victor, 23/12, R3): o DAT declarado é o mesmo
+       dia contado da aplicação. O dado guarda a unidade como foi declarada. */
+    return { dias:dias, chave:u+':'+v, rotulo:_fmtMom(v)+' '+(u==='DAT'?'DAA':u), unidade:u, valor:v, explicito:true };
   }
   var d=(daaDerivado==null?0:daaDerivado);
   return { dias:d, chave:'DAA:'+d, rotulo:d+' DAA', unidade:'DAA', valor:d, explicito:false };

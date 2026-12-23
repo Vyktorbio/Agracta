@@ -2654,18 +2654,31 @@
       'Para só tirar o acesso, use DESATIVAR.')) return;
     /* Segunda pergunta, com o e-mail digitado: a primeira é fácil de confirmar no
        impulso, e esta lista é de gente — errar a linha apaga a pessoa errada. */
+    /* Campo do app, não prompt() do navegador (validação 23/12). */
+    var apagar = function(conf){
+      if(String(conf).trim().toLowerCase() !== email){ toast('E-mail não confere — nada foi apagado.'); return; }
+      if(!firebaseInit() || !FB.db){ toast('Sem conexão.'); return; }
+      toast('Apagando…');
+      FB.db.doc(ROOT).collection('members').doc(email).delete().then(function(){
+        if(typeof _esquecerDoRoster === 'function') _esquecerDoRoster(email);
+        toast('Cadastro de ' + (p.nome || email) + ' apagado.');
+        if(typeof window._carregarPerfis === 'function') window._carregarPerfis();
+      }).catch(function(err){
+        toast('Erro: ' + ((err && err.message) || err));
+      });
+    };
+    if(typeof window._formulario === 'function'){
+      window._formulario({titulo:'Apagar cadastro', sub:'Para confirmar, digite o e-mail que será apagado: ' + email, ok:'Apagar',
+        campos:[{id:'e', rotulo:'E-mail', obrigatorio:true}]},
+        function(v){
+          if(String(v.e||'').trim().toLowerCase() !== email) return 'E-mail não confere.';
+          apagar(v.e); return '';
+        });
+      return;
+    }
     var conf = prompt('Para confirmar, digite o e-mail que será apagado:\n\n' + email);
     if(conf === null) return;
-    if(String(conf).trim().toLowerCase() !== email){ toast('E-mail não confere — nada foi apagado.'); return; }
-    if(!firebaseInit() || !FB.db){ toast('Sem conexão.'); return; }
-    toast('Apagando…');
-    FB.db.doc(ROOT).collection('members').doc(email).delete().then(function(){
-      if(typeof _esquecerDoRoster === 'function') _esquecerDoRoster(email);
-      toast('Cadastro de ' + (p.nome || email) + ' apagado.');
-      if(typeof window._carregarPerfis === 'function') window._carregarPerfis();
-    }).catch(function(err){
-      toast('Erro: ' + ((err && err.message) || err));
-    });
+    apagar(conf);
   };
 
   window.salvarNomePerfil = function(i){

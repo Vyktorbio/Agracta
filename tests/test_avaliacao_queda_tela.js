@@ -47,7 +47,7 @@ const rows = [{ key: 'T1R1', tratId: 'T1', rep: 1, label: 'T1A', campo: '1A', re
 w._avStudy = () => w.st; w._avRowsForStudy = () => rows;
 let gravacoes = 0; w._avPersistNow = () => { gravacoes++; }; const avisos = []; w._avAviso = (m) => avisos.push(m); w._stxToast = () => {};
 w.AvaliacaoCore = require('../vendor/avaliacao-core.js');
-['_nP', '_avDerSuf', '_avNota', '_avCellHtml', '_avFichaHtml', 'renderAvGrid', '_avAutoRows', '_avAutoSteps', '_avStepVal', '_avAutoState', 'renderAvAutoBox',
+['_nP', '_avDerSuf', '_avNota', '_avCellHtml', '_avFichaHtml', 'renderAvGrid', '_avAutoRows', '_avAutoSteps', '_avStepVal', '_avStepFeito', '_avAutoState', 'renderAvAutoBox',
  '_avRefAtual', '_avComoAvaliacao', '_avAcumula', '_avFmtNum', 'avAcumulaCol', '_avMarcarQuedas', 'avTriagemImediata',
  '_avGradeAberta', '_avDuplaAberta', 'avForenseCompletaAgendar', '_avFcResumo', 'avForenseCompletaPintar', 'avForenseCompletaStatus', '_ueNome', '_bioTempoRealPedir'].forEach((x) => w.eval(fn(x)));
 /* os ouvintes de topo da triagem imediata ficaram no app.js quando ela foi para modulos/ */

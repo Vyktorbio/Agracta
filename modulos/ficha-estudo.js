@@ -215,7 +215,7 @@ function openStudyDetail(qid,sid,origem){
       h+=carimboHtml(a.carimbo,a.data,a.hora);
       /* O que saiu do lote e o que caiu do céu depois: as duas coisas que uma
          aplicação registrada não sabia dizer sobre si mesma. */
-      try{ h+=consumoBlocoHtml(a); }catch(e){}
+      try{ h+=consumoBlocoHtml(a, study); }catch(e){}
       /* Lote vinculado depois da aplicação: a baixa daquela data nunca saiu e
          nada avisava (DEMO-COMPLETO-01, APL 1: só 16 de 103,5 mL baixados). */
       var _pend=null; try{ if(!_fin){ var _pl=consumoPlanoDaAplicacao(study,a); if(_pl&&(_pl.baixas||[]).length) _pend=_pl.baixas; } }catch(e){}

@@ -48,6 +48,7 @@ function aparelho(estado){
   ['vendor/avaliacao-core.js','vendor/formulas-core.js','vendor/arm-core.js'].forEach(function(f){ vm.runInContext(fs.readFileSync(AG+f,'utf8'),c,{filename:f}); });
   vm.runInContext(require('./_fonte_app.cjs')(),c,{filename:'app.js'});
   vm.runInContext(fs.readFileSync(AG+'firebase-sync.js','utf8'),c,{filename:'firebase-sync.js'});
+  require('./_formulario_prompt.cjs')(c);   /* nome novo da coluna: campo do app, respondido pelo prompt do teste */
   vm.runInContext('data='+JSON.stringify(estado)+';',c);
   return c;
 }

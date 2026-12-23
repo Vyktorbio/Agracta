@@ -126,7 +126,16 @@ function requireDeletePassword(label, cb, opts){
           'Você está numa sessão local (sem conexão com a conta). Quando houver internet, entre na nuvem pelo menu e tente de novo. Nada foi alterado.');
     return;
   }
-  deletePasswordCss(); _deletePwdCb=cb;
+  deletePasswordCss();
+  /* Motivo e nome em campos do próprio cartão da senha: o prompt() do navegador
+     não aceita digitação pelo controle remoto no celular (validação 23/12). O
+     cb recebe o motivo digitado. Sem nome conhecido, o nome da assinatura vem
+     no mesmo cartão, em vez do prompt de _nomeParaAssinatura. */
+  var _semNome=false; try{ _semNome=!String((typeof _currentUserName==='function'&&_currentUserName())||'').trim(); }catch(e){}
+  window._delPwdExtra={motivo:opts.motivo||null, nome:_semNome};
+  _deletePwdCb=function(){ var x=window._delPwdValores||{}; window._delPwdValores=null;
+    if(x.nome && typeof _gravarNomeAssinatura==='function') _gravarNomeAssinatura(x.nome);
+    cb(x.motivo); };
   var m=document.getElementById('deletePwdModal');
   if(!m){ m=document.createElement('div'); m.id='deletePwdModal'; m.className='delpwd-ovl'; m.onclick=function(e){ if(e.target===m) deletePasswordClose(); }; document.body.appendChild(m); }
   m.style.display='flex';
@@ -136,11 +145,23 @@ function requireDeletePassword(label, cb, opts){
       (opts.detalhes?('<details class="delpwd-det"><summary>'+esc(opts.detalhesTitulo||'Ver lista completa')+'</summary><div>'+esc(opts.detalhes)+'</div></details>'):'')+
     '</div>'+
     '<div class="delpwd-quem">Digite a senha de <span class="delpwd-user">'+esc(_authUser.email)+'</span>.</div>'+
-    '<label class="delpwd-lab">Senha</label><input id="deletePwdInput" class="delpwd-inp" type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')deletePasswordConfirm()">'+
+    (opts.motivo?('<label class="delpwd-lab" for="deletePwdMotivo">'+esc(opts.motivo.rotulo||'Motivo')+'</label><textarea id="deletePwdMotivo" class="delpwd-inp" rows="2" style="margin-bottom:10px;resize:vertical"></textarea>'):'')+
+    (_semNome?('<label class="delpwd-lab" for="deletePwdNome">Nome para a assinatura</label><input id="deletePwdNome" class="delpwd-inp" type="text" placeholder="Sobrenome, N. N. — CRBio-00" style="margin-bottom:10px">'):'')+
+    '<label class="delpwd-lab">Senha</label><input id="deletePwdInput" class="delpwd-inp" type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')_delPwdOk()">'+
     '<div id="deletePwdErr" class="delpwd-err"></div>'+
-    '<div class="delpwd-actions"><button id="deletePwdOk" class="delpwd-ok" onclick="deletePasswordConfirm()">'+esc(opts.ok||'Excluir')+'</button><button class="delpwd-cancel" onclick="deletePasswordClose()">Cancelar</button></div>'+
+    '<div class="delpwd-actions"><button id="deletePwdOk" class="delpwd-ok" onclick="_delPwdOk()">'+esc(opts.ok||'Excluir')+'</button><button class="delpwd-cancel" onclick="deletePasswordClose()">Cancelar</button></div>'+
   '</div>';
-  setTimeout(function(){ var i=document.getElementById('deletePwdInput'); if(i)i.focus(); },60);
+  setTimeout(function(){ var i=document.getElementById(opts.motivo?'deletePwdMotivo':(_semNome?'deletePwdNome':'deletePwdInput')); if(i)i.focus(); },60);
+}
+/* Confere motivo e nome antes de mandar a senha à nuvem. */
+function _delPwdOk(){
+  var ex=window._delPwdExtra||{}, err=document.getElementById('deletePwdErr');
+  var mot=String(((document.getElementById('deletePwdMotivo')||{}).value)||'').trim();
+  var nome=String(((document.getElementById('deletePwdNome')||{}).value)||'').trim();
+  if(ex.motivo && ex.motivo.obrigatorio!==false && !mot){ if(err) err.textContent='Escreva o motivo.'; return; }
+  if(ex.nome && !nome){ if(err) err.textContent='Escreva o seu nome para a assinatura.'; return; }
+  window._delPwdValores={motivo:mot, nome:nome};
+  deletePasswordConfirm();
 }
 function deletePasswordBusy(on){ var b=document.getElementById('deletePwdOk'); if(b){ b.disabled=!!on; b.textContent=on?'Verificando...':(window._delPwdOkText||'Excluir'); } }
 /* Fechar apaga a caixa inteira: o campo de senha não fica escondido na página

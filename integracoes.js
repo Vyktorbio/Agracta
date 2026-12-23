@@ -610,6 +610,14 @@ function _unNome(v,tipo){
     }
     if(a==='preco'){
       var consumo=achar(key).consumos.find(function(x){return x.id===b.dataset.consumo;});if(!consumo)return;
+      /* Campo do app, não prompt() do navegador (validação 23/12). */
+      if(typeof w._formulario==='function'){
+        w._formulario({titulo:'Preço do consumo', sub:consumo.descricao+'. Fica registrado para este consumo.', ok:'Registrar',
+          campos:[{id:'p', rotulo:'Preço em R$ por '+consumo.unidade, obrigatorio:true}]},
+          function(v){ var pr=C.numero(v.p); if(pr===null||pr<0) return 'Informe um preço não negativo.';
+            adicionar(key,[{tipo:'preco',chave:consumo.id,valor:pr,unidade:consumo.unidade}]); return ''; });
+        return;
+      }
       var raw=w.prompt('Preço em R$ por '+consumo.unidade+' de '+consumo.descricao+'. Fica registrado para este consumo.','');
       if(raw===null)return;var pr=C.numero(raw);if(pr===null||pr<0)throw Error('Informe um preço não negativo.');
       adicionar(key,[{tipo:'preco',chave:consumo.id,valor:pr,unidade:consumo.unidade}]);return;

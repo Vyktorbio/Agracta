@@ -406,7 +406,7 @@ function condicaoInicialHtml(qid,sid,study){
   h+='</details></div>';
   return h;
 }
-function condicaoInicialDefinir(qid,sid,padraoArena){
+function condicaoInicialDefinir(qid,sid,padraoArena,_txtPronto){
   var st=_estudoDe(qid,sid); if(!st) return;
   if(_bloqueadoPorFinalizacao(qid,sid)) return;
   var ci=st.condicaoInicial||{variaveis:[],valores:{},meta:{}};
@@ -416,8 +416,14 @@ function condicaoInicialDefinir(qid,sid,padraoArena){
     /* O exemplo era sempre de lesma e soja, mesmo num bioensaio de lagarta. */
     var _exCI=(st.tipoEstudo==='Moluscicida em arena')?'Peso da lesma (g), Comprimento da lesma (mm), Estádio da soja, Nº de folhas da soja'
       :(isQuadraLab(qid)?'Peso da larva (mg), Ínstar, Idade da criação (dias)':'Estande (plantas/m), Altura de plantas (cm), Estádio (BBCH)');
-    var txt=prompt('Variáveis da condição inicial, separadas por vírgula.\n\nEx.: '+_exCI+'\n\nTirar uma variável da lista NÃO apaga o que já foi medido nela.',(ci.variaveis||[]).join(', '));
-    if(txt===null) return;
+    /* Campo do app, não prompt() do navegador (validação 23/12). */
+    if(_txtPronto==null){
+      _formulario({titulo:'Variáveis da condição inicial', sub:'Separadas por vírgula. Tirar uma da lista não apaga o que já foi medido nela.', ok:'Salvar',
+        campos:[{id:'t', rotulo:'Variáveis', tipo:'textarea', valor:(ci.variaveis||[]).join(', '), dica:'Ex.: '+_exCI}]},
+        function(v){ setTimeout(function(){ condicaoInicialDefinir(qid,sid,0,v.t); },0); return ''; });
+      return;
+    }
+    var txt=_txtPronto;
     lista=String(txt).split(',').map(function(x){ return x.trim(); }).filter(Boolean);
   }
   var antes=(ci.variaveis||[]).join(', ');
@@ -703,7 +709,7 @@ function _bioDias(study, av){
   var base=study.avalInicio||study.dataInicio||'', daa=null;
   try{ if(base&&av.data) daa=Math.round((new Date(av.data+'T00:00:00')-new Date(base+'T00:00:00'))/864e5); }catch(e){}
   var m=avMomento(av, daa==null?0:daa);
-  return {dias:m.dias, rotulo:(m.explicito?m.rotulo:(daa!=null?(daa+' DAT'):(isoToBR(av.data)||av.data||'')))};
+  return {dias:m.dias, rotulo:(m.explicito?m.rotulo:(daa!=null?(daa+' DAA'):(isoToBR(av.data)||av.data||'')))};
 }
 function _bioTestemunha(study){
   /* a infestada (sem intervenção) vem antes da não infestada / do padrão */

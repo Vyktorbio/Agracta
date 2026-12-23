@@ -1842,7 +1842,7 @@ function _bioestatResumoCard(job,rel,qid,sid){
      relatório traz só essa chave, então Dunnett/Dunn saía calculado e o cartão
      caía no ramo "sem comparação". */
   var cmp=cm.controle||(typeof _bioCmpEscolhido==='function'&&_bioCmpEscolhido(cm))||cm.ajustadas||cm.tukey||cm.scott_knott||cm.dunn||null;
-  var nf=function(x,d){ return (x==null||isNaN(x))?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:(d==null?1:d)}); };
+  var nf=function(x,d){ d=(d==null?1:d); /* -0,0001 saía "-0" no cartão (Desfolha, 23/12) */ return (x==null||isNaN(x))?'—':(Math.round(Math.abs(Number(x))*Math.pow(10,d))===0?0:Number(x)).toLocaleString('pt-BR',{maximumFractionDigits:d}); };
   var pf=function(x){ return x==null?'—':(x<0.001?'<0,001':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:3})); };
   var ok=function(b){ return b?'<span style="color:var(--marca-tinta,#1f6f43)">✓</span>':'<span style="color:var(--ag-warn,#b07d18)">✗</span>'; };
   var metodoCmp=cmp&&cmp.metodo||'—';
@@ -1948,7 +1948,7 @@ function _bioestatTempoCard(job,rel,qid,sid){
   if(!rel||!rel.ok) return '<div style="padding:10px;border:1px solid var(--ag-err-line,#edc8c8);background:var(--ag-err-bg,#fff7f7);border-radius:9px;margin-top:7px">'+
     '<b style="color:var(--ag-err,#a33)">'+esc(job.variavel)+' · sobrevivência no tempo</b>'+
     '<div style="font-size:11px;color:var(--ag-err,#8a4a4a);margin-top:3px">'+esc((rel&&rel.erro)||'Não foi possível analisar.')+'</div></div>';
-  var nf=function(x,d){ return (x==null||isNaN(x))?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:(d==null?1:d)}); };
+  var nf=function(x,d){ d=(d==null?1:d); /* -0,0001 saía "-0" no cartão (Desfolha, 23/12) */ return (x==null||isNaN(x))?'—':(Math.round(Math.abs(Number(x))*Math.pow(10,d))===0?0:Number(x)).toLocaleString('pt-BR',{maximumFractionDigits:d}); };
   var pf=function(x){ return x==null?'—':(x<0.001?'<0,001':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:3})); };
   var km=rel.kaplan_meier||{}, curvas=km.curvas||[], lr=km.logrank||null;
   /* letras do ÚLTIMO tempo: é a leitura que fecha o ensaio */
@@ -2007,7 +2007,7 @@ function _bioestatRapidoCard(job,study){
   /* Nulo não é mais vazio. Sumir o cartão deixava a pessoa sem saber se faltava
      dado, se o app falhou, ou se aquela avaliação não rendia análise mesmo. */
   if(!st) return _bioestatPendenteCard(job,study,av);
-  var nf=function(x,d){return (x==null||!isFinite(x))?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:d==null?2:d});};
+  var nf=function(x,d){d=(d==null?2:d);return (x==null||!isFinite(x))?'—':(Math.round(Math.abs(Number(x))*Math.pow(10,d))===0?0:Number(x)).toLocaleString('pt-BR',{maximumFractionDigits:d});};
   var pf=function(x){return x<.001?'&lt;0,001':nf(x,3);};
   var _pv=false; try{ _pv=!!(av&&_avEhPrevia(study,av)); }catch(e){}
   var rows=(st.order||[]).map(function(tid){return '<tr><td class="av-tname">'+esc(tid)+'</td><td>'+nf(st.tMean[tid],2)+'</td>'+(_pv?'':'<td><b style="color:var(--marca-tinta,#1f6f43)">'+esc((st.letras||{})[tid]||'—')+'</b></td>')+'</tr>';}).join('');
