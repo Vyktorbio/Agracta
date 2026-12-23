@@ -1,3 +1,17 @@
+AGRACTA — SEGUNDA RODADA DO ANTIGRAVITY (598 · agente 1.2.10)     23/12/2026
+
+O QUE MUDOU
+- Correção de nota: o rastro da correção só sai do aparelho quando a linha da trilha está gravada. Recarregar com o campo de motivo aberto registra "motivo não informado" na próxima abertura; falha de gravação local também.
+- Protocolo aprovado: volume de calda faz parte do protocolo; mudar pela calculadora ou pelo cadastro pede emenda.
+- Variáveis: nome repetido sem olhar maiúscula, acento e espaços é recusado (coluna nova, renomear, regras de avaliação e agente). Estudo antigo que já tinha os dois nomes continua editável.
+- Croqui com parcelas livres marcadas antes do canto: área, centro, pegadores e "vão" contam a caixa de verdade.
+- Croqui: arrastar na mão não some mais com a linha de precisão do GPS; a fonte dos rótulos é a de cada croqui.
+- Relatório e ficha: com mais de uma aplicação, o momento diz qual ("7 DAT (APL 2)"), como a prancha e a planilha.
+- Relatório e pacote para R: parcela perdida sai como "Parcela perdida" (estado perdida), sem a nota antiga.
+- Prancha: o rodapé diz "T4 bloco 4 em 7 DAT (APL 2)", sem parêntese dentro de parêntese.
+- Agente (MCP 1.2.10): duas baixas ao mesmo tempo não misturam os itens; a prévia de baixar_estoque traz a validade do lote e avisa lote vencido.
+- Randomização e modelos da Plantec: sem mudança. DIC usando o modelo da planilha fica descrito para decisão.
+
 AGRACTA — ESTUDO FINALIZADO SOMENTE LEITURA; BAIXA DE PRODUTO COM "+" NO NOME (597 · agente 1.2.9)     23/12/2026
 
 O QUE MUDOU

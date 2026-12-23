@@ -802,10 +802,15 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     c.st.itens = stI.itens || {}; c.st.itensts = stI.itensts || {};
     c.colecoes = COLECOES.concat(['itens']);
     c.antes = manterOrdem(c.banco, app.AgractaFirebase.splitState(c.st));
-    const guarda = { ITENS: app.ITENS, ITENS_TS: app.ITENS_TS };
-    try {
-      app.ITENS = c.st.itens; app.ITENS_TS = c.st.itensts;
-      return await aplicar(sessao, a, c, (cc) => {
+    /* O app guarda o banco de itens em variáveis globais. Duas baixas ao mesmo
+       tempo (outra sessão, ou a mesma pessoa duas vezes) cruzavam essas variáveis
+       entre um await e outro: a segunda via os itens da primeira (2ª rodada do
+       Antigravity, QA-02). Agora elas só valem dentro do passo síncrono da
+       mudança e voltam ao que eram na mesma volta. */
+    return await aplicar(sessao, a, c, (cc) => {
+      const guarda = { ITENS: app.ITENS, ITENS_TS: app.ITENS_TS };
+      app.ITENS = cc.st.itens; app.ITENS_TS = cc.st.itensts;
+      try {
         const s = cc.s;
         const r = app.aplicacaoBaixarLotes(s, cc.qid, ap);
         if (!r) throw new ErroAgracta('Não consegui montar a baixa da APL ' + nAp + '.', 'banco');
@@ -816,14 +821,19 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         cc.st.itens = app.ITENS; cc.st.itensts = app.ITENS_TS;
         return { celulas: r.feitas.length, resumo: { estudo: s.codigo || s.id,
           aplicacao: { n: nAp, data: texto(ap.data).slice(0, 10) },
-          baixas: r.feitas.map((f) => ({ tratamento: f.tratamentoId, item: f.nome, quantidade: f.quantidade, unidade: f.unidade, lote: f.codigo, saldoDepois: f.saldoApos })),
+          /* Validade e aviso de lote vencido, como no app (QA-07): a prévia tem
+             que dizer isso antes do OK. */
+          baixas: r.feitas.map((f) => Object.assign({ tratamento: f.tratamentoId, item: f.nome, quantidade: f.quantidade, unidade: f.unidade, lote: f.codigo, saldoDepois: f.saldoApos },
+            f.validade ? { validade: texto(f.validade).slice(0, 10) } : {},
+            f.vencido ? { aviso: 'Lote vencido na data da aplicação' + (f.validade ? ' (validade ' + texto(f.validade).slice(0, 10) + ')' : '') + '.' } : {})),
+          lotesVencidos: r.feitas.some((f) => f.vencido) ? r.feitas.filter((f) => f.vencido).map((f) => f.codigo) : undefined,
           naoBaixado: r.avisos.length ? r.avisos.map((x) => ({ tratamento: x.tratamentoId, item: x.nome, motivo: x.motivo })) : undefined,
           memoriaRefeita: (r.memoriaCorrigida && r.memoriaCorrigida.length) ? { tratamentos: r.memoriaCorrigida,
             motivo: 'Produto do banco com "+" no nome estava como mistura sem dose; refeito com as mesmas entradas, a anterior fica no histórico.' } : undefined } };
-      });
-    } finally {
-      app.ITENS = guarda.ITENS; app.ITENS_TS = guarda.ITENS_TS;
-    }
+      } finally {
+        app.ITENS = guarda.ITENS; app.ITENS_TS = guarda.ITENS_TS;
+      }
+    });
   }
 
   return {

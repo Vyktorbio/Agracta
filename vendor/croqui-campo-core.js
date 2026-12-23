@@ -265,13 +265,21 @@ function setas(g){
   return out;
 }
 
+/* O centro do croqui em metros locais. Na grade a caixa começa em (0,0); nas
+   parcelas livres começa em (x0,y0), que pode ser negativo quando a pessoa
+   marca parcela antes do canto (2ª rodada do Antigravity, QA-11). */
+function centroLocal(g){
+  var x0=num(g&&g.x0), y0=num(g&&g.y0);
+  return [(x0+num(g&&g.largura))/2, (y0+num(g&&g.comprimento))/2];
+}
 /* Centro do croqui, em [lat,lng]: onde mora o pegador de arrastar. */
-function centro(g,anc){ return pontoLatLng(g.largura/2, g.comprimento/2, anc); }
+function centro(g,anc){ var c=centroLocal(g); return pontoLatLng(c[0], c[1], anc); }
 
 /* Onde fica o pegador de girar: fora da moldura, no sentido +y, para não cair
    em cima de parcela nenhuma por menor que o croqui seja. */
 function pegadorDeGiro(g,anc){
-  return pontoLatLng(g.largura/2, g.comprimento + Math.max(6, g.comprimento*0.18), anc);
+  var c=centroLocal(g), alt=num(g.comprimento)-num(g.y0);
+  return pontoLatLng(c[0], num(g.comprimento) + Math.max(6, alt*0.18), anc);
 }
 
 /* O ângulo que faz o eixo +y apontar para um ponto do terreno — é o que o
@@ -307,7 +315,7 @@ function qualidadeDaAncora(acc,larguraParcela){
 
 /* Área ocupada pelo croqui inteiro, em hectares — inclui carreador e
    espaçamento, porque é o chão que o ensaio toma no talhão. */
-function areaHa(g){ return (num(g.largura)*num(g.comprimento))/10000; }
+function areaHa(g){ return ((num(g.largura)-num(g.x0))*(num(g.comprimento)-num(g.y0)))/10000; }
 
 /* ================= ONDE EU ESTOU ==========================================
    O croqui já diz onde cada parcela está. A pergunta que se faz ANDANDO é a
@@ -436,7 +444,7 @@ function ondeEstou(lat,lng,acc,g,anc){
             ' m e o GPS erra ±'+_m(a)+' m: com esta leitura você também pode estar fora do ensaio.'};
   }
 
-  var noRetangulo=(loc.x>=0 && loc.x<=num(g.largura) && loc.y>=0 && loc.y<=num(g.comprimento));
+  var noRetangulo=(loc.x>=num(g.x0) && loc.x<=num(g.largura) && loc.y>=num(g.y0) && loc.y<=num(g.comprimento));
   var cands=vizinhas.slice();
   if(perto && cands.indexOf(perto)<0) cands.unshift(perto);
   if(noRetangulo){
@@ -461,6 +469,7 @@ var api={
   pegadorDeGiro:pegadorDeGiro,
   anguloPara:anguloPara,
   areaHa:areaHa,
+  centroLocal:centroLocal,
   qualidadeDaAncora:qualidadeDaAncora,
   nomeDaParcela:nomeDaParcela,
   metrosLocais:metrosLocais,

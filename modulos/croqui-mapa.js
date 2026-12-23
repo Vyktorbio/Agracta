@@ -215,6 +215,10 @@ function croquiDesenhar(camada,st,pos,emEdicao,qid){
     if(rotulos){
       poly.bindTooltip(nome,
         {permanent:true,direction:'center',className:'croqui-tip croqui-tip-fixa'}).openTooltip();
+      /* A fonte é DESTE croqui: a variável do documento é uma só e, com dois
+         ensaios na tela, o último desenhado impunha o tamanho dele ao outro
+         (2ª rodada do Antigravity, QA-22). A variável fica de reserva. */
+      try{ var _tt=poly.getTooltip&&poly.getTooltip(), _el=_tt&&_tt.getElement&&_tt.getElement(); if(_el) _el.style.fontSize=fonte+'px'; }catch(e){}
     }else{
       poly.bindTooltip(nome+(p.produto?(' · '+esc(p.produto)):'')+' · '+esc(p.ordem)+'ª no caminho',
         {direction:'top',className:'croqui-tip'});
