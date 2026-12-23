@@ -894,10 +894,14 @@ function _calcMudarProtocolo(st, aplicar, seguir){
 function calcConfirmarVolume(valor){
   var st=_calcStudy(); if(!st) return;
   var v=_numBR(valor,0); if(!(v>0)) return;
-  if(!_calcMudarProtocolo(st, function(){
+  /* Protocolo aprovado: a gravação segue depois do OK da emenda (seguir).
+     Antes, com o campo do app, a mudança aplicada não era salva. */
+  if(_calcMudarProtocolo(st, function(){
     st.protocolo=st.protocolo||{};
     st.protocolo.volumeCaldaLHa=v;
-  })){ try{ _calcRenderShell(); }catch(e){} return; }
+  }, concluir)) concluir();
+  else { try{ _calcRenderShell(); }catch(e){} }
+  function concluir(){
   var campoVolume=document.getElementById('calcVol');
   if(campoVolume) campoVolume.value=String(v);
   try{
@@ -910,6 +914,7 @@ function calcConfirmarVolume(valor){
   try{ save(); }catch(e){}
   try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){}
   try{ _calcRenderShell(); }catch(e){}
+  }
 }
 
 /* A pessoa declara a unidade da dose do estudo. Mesma forma da confirmação de
@@ -918,7 +923,9 @@ function calcConfirmarUnidadeDose(u){
   var st=_calcStudy(); if(!st) return;
   if(doseUnidades().indexOf(u)<0) return;
   var antes=st.doseUnidade||'(não declarada)';
-  if(!_calcMudarProtocolo(st, function(){ st.doseUnidade=u; })){ try{ _calcRenderShell(); }catch(e){} return; }
+  if(_calcMudarProtocolo(st, function(){ st.doseUnidade=u; }, concluir)) concluir();
+  else { try{ _calcRenderShell(); }catch(e){} }
+  function concluir(){
   try{
     logStudyAuditInObject(st,'Unidade da dose declarada',
       'Os tratamentos traziam só o número. Unidade declarada como '+u+
@@ -929,6 +936,7 @@ function calcConfirmarUnidadeDose(u){
   try{ save(); }catch(e){}
   try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){}
   try{ _calcRenderShell(); }catch(e){}
+  }
 }
 
 /* O bloco que pergunta a unidade. SUBSTITUI a receita, pelo mesmo motivo do
@@ -1087,7 +1095,7 @@ function _calcCompute(){
     var _fbUnidade=doseUnidadeDeclarada(study)||dunit;
     var mix=(Array.isArray(t.componentes)&&t.componentes.length&&BC.parseStructuredComponents)
       ? BC.parseStructuredComponents(t.componentes,_fbUnidade)
-      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!t.itemId});
+      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!(t.itemId||(t.loteRef&&t.loteRef.itemId))});
     var res=null, err='';
     try{ res=BC.calculateMixture({components:mix.components, carrier:(t.veiculo||'Água'), sprayVolume:vol, plotLength:len, plotWidth:wid, numPlots:plots, numBottles:bottles, deadVolumeMl:dead, bottleCapacity:cap,
       minimumOperatingMl:typeof calcDroneMinimum==='function'?calcDroneMinimum(study,t):0}); }

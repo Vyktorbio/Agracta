@@ -817,7 +817,9 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         return { celulas: r.feitas.length, resumo: { estudo: s.codigo || s.id,
           aplicacao: { n: nAp, data: texto(ap.data).slice(0, 10) },
           baixas: r.feitas.map((f) => ({ tratamento: f.tratamentoId, item: f.nome, quantidade: f.quantidade, unidade: f.unidade, lote: f.codigo, saldoDepois: f.saldoApos })),
-          naoBaixado: r.avisos.length ? r.avisos.map((x) => ({ tratamento: x.tratamentoId, item: x.nome, motivo: x.motivo })) : undefined } };
+          naoBaixado: r.avisos.length ? r.avisos.map((x) => ({ tratamento: x.tratamentoId, item: x.nome, motivo: x.motivo })) : undefined,
+          memoriaRefeita: (r.memoriaCorrigida && r.memoriaCorrigida.length) ? { tratamentos: r.memoriaCorrigida,
+            motivo: 'Produto do banco com "+" no nome estava como mistura sem dose; refeito com as mesmas entradas, a anterior fica no histórico.' } : undefined } };
       });
     } finally {
       app.ITENS = guarda.ITENS; app.ITENS_TS = guarda.ITENS_TS;

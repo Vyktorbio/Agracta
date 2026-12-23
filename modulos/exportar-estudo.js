@@ -134,7 +134,7 @@ function buildStudyModelo(qid, s, opts){
            o adjuvante não aparecia em coluna nenhuma. Agora cada componente sai
            somado na sua base, e o veículo fecha o volume. */
         try{
-          var _mix=BioCalculoCampo.parseComponents(t.produto,t.dose,dunit,{umProduto:!!t.itemId});
+          var _mix=BioCalculoCampo.parseComponents(t.produto,t.dose,dunit,{umProduto:!!(t.itemId||(t.loteRef&&t.loteRef.itemId))});
           var res=BioCalculoCampo.calculateMixture({components:_mix.components,carrier:(t.veiculo||'Água'),sprayVolume:vol,plotLength:parc.comprimento,plotWidth:parc.largura,numPlots:reps,numBottles:_bot,deadVolumeMl:_dead,bottleCapacity:_cap});
           put(rr,4,res.components.map(function(c){return _cf(c.concentration)+' '+c.concentrationUnit;}).join(' + '));
           put(rr,5,_cf(res.sprayPerPlotMl/1000)+' L');

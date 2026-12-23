@@ -122,7 +122,7 @@ var memSrc=pega('calcMemoria'), compSrc=pega('_calcCompute');
      par[0]+' deriva a unidade que completa o componente a partir da declaração do estudo');
   ck(/parseStructuredComponents\(t\.componentes,_fbUnidade\)/.test(par[1]),
      par[0]+' entrega esse fallback à receita estruturada');
-  ck(/parseComponents\(t\.produto, t\.dose, _fbUnidade(?:, \{umProduto:!!t\.itemId\})?\)/.test(par[1]),
+  ck(/parseComponents\(t\.produto, t\.dose, _fbUnidade(?:, \{umProduto:!!(?:t\.itemId|\(t\.itemId\|\|\(t\.loteRef&&t\.loteRef\.itemId\)\))\})?\)/.test(par[1]),
      par[0]+' e ao texto legado');
 });
 
