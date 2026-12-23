@@ -52,7 +52,7 @@ var ctx={
 };
 vm.createContext(ctx);
 vm.runInContext([pega('_calcNum').replace(/var BC=[^\n]*\n\s*return[^\n]*\n/, 'return parseFloat(s.replace(",","."))||0;\n'),
-                 pega('_doseSerieDoEstudo'), pega('_bioestatDelineamentoExtras'), pega('_bioestatJobAoa')].join('\n'),ctx);
+                 pega('_doseSerieDoEstudo'), pega('_bioestatSerieNaCurva'), pega('_bioestatDelineamentoExtras'), pega('_bioestatJobAoa')].join('\n'),ctx);
 
 function trat(id,produto,dose,itemId,test){
   var t={id:id,produto:produto,dose:dose};
@@ -109,15 +109,36 @@ ck(ctx._doseSerieDoEstudo(estudo([
   trat('T1','Sankari','0,5'), trat('T2','Silwet','1,0'), trat('T3','Assist','2,0')
 ]))===null,'textos diferentes, não');
 
-console.log('\n--- A tabela que vai ao motor ganha a coluna Dose ---');
+console.log('\n--- Variável % numa série: comparação de médias, sem Dose ---');
 var av={id:'a1',data:'2026-09-01',variaveis:['mort'],tipos:{mort:'pct'},
         notas:{'T1|1':{mort:'2'},'T2|1':{mort:'30'},'T3|1':{mort:'55'},'T4|1':{mort:'80'},'T5|1':{mort:'95'}}};
 var aoa=ctx._bioestatJobAoa('q1',serie,av,'mort');
-ck(aoa[0].indexOf('Dose')>=0,'o cabeçalho tem Dose');
-ck(aoa[0].indexOf('Afetados')<0,'mas NÃO tem Afetados — a variável é do tipo pct, não razão');
-var iD=aoa[0].indexOf('Dose');
-ck(aoa[1][iD]===0,'a linha da testemunha leva dose 0');
-ck(aoa[5][iD]===4,'e a última leva 4');
+ck(aoa[0].indexOf('Dose')<0,'% não vai para a curva: sem coluna Dose (ANOVA + Tukey por tratamento)');
+ck(aoa[0].indexOf('Afetados')<0,'nem Afetados — a variável é do tipo pct, não razão');
+
+console.log('\n--- Padrão positivo: fora só da curva ---');
+var comPadrao=estudo([
+  trat('T1','Testemunha','',null,true),
+  trat('T2','Produto X','0,5','i1'),
+  trat('T3','Produto X','1,0','i1'),
+  trat('T4','Produto X','2,0','i1'),
+  trat('T5','Padrão Y','1,0','i9')
+]);
+comPadrao.tratamentos[4].papelControle='positivo';
+ck(!!ctx._doseSerieDoEstudo(comPadrao),'com o padrão positivo, continua série');
+var avP={id:'a4',data:'2026-09-01',variaveis:['sev'],tipos:{sev:'pct'},
+  notas:{'T1|1':{sev:'40'},'T2|1':{sev:'30'},'T3|1':{sev:'20'},'T4|1':{sev:'10'},'T5|1':{sev:'12'}}};
+var aoaP=ctx._bioestatJobAoa('q1',comPadrao,avP,'sev');
+ck(aoaP.slice(1).some(function(r){ return r[7]==='T5'; }),'na comparação de médias o padrão positivo entra');
+var avPR={id:'a5',data:'2026-09-01',variaveis:['mort'],tipos:{mort:'razao'},
+  notas:{'T1|1':{mort:'5'},'T2|1':{mort:'40'},'T3|1':{mort:'60'},'T4|1':{mort:'80'},'T5|1':{mort:'70'}},
+  bruto:{'T1|1':{mort:{n:1,N:20}},'T2|1':{mort:{n:8,N:20}},'T3|1':{mort:{n:12,N:20}},'T4|1':{mort:{n:16,N:20}},'T5|1':{mort:{n:14,N:20}}}};
+var aoaPR=ctx._bioestatJobAoa('q1',comPadrao,avPR,'mort');
+ck(aoaPR[0].indexOf('Dose')>=0,'x de n numa série vai para a curva, com Dose');
+ck(!aoaPR.slice(1).some(function(r){ return r[7]==='T5'; }),'e na curva o padrão positivo fica de fora (não tem dose)');
+var iD=aoaPR[0].indexOf('Dose');
+ck(aoaPR[1][iD]===0,'a linha da testemunha leva dose 0');
+ck(aoaPR[4][iD]===2,'e a última dose leva 2');
 
 console.log('\n--- No rastreio, a coluna nem existe ---');
 var aoaR=ctx._bioestatJobAoa('q1',rastreio,

@@ -25,7 +25,7 @@ check(/!_semVar\(rr\[j\.jobKey\]\)/.test(ler('modulos/painel-estudo.js')), 'etap
 check(/_bioestatSemVariacao\(res\[k\]\)/.test(est), 'cartão "verificação terminou com erro" não conta sem variação');
 
 console.log('\n[série de doses] padrão fora do motor aparece no cartão');
-check(/fora desta análise: série de doses\./.test(est) && /_cvR=''; _foraTxt=/.test(est), 'aviso nomeia o tratamento fora e tira o CV da prévia, que conta todos');
+check(/fora da curva de dose\./.test(est) && /_cvR=''; _foraTxt=/.test(est), 'aviso nomeia o tratamento fora e tira o CV da prévia, que conta todos');
 
 console.log('\n[aviso da folha] some de verdade e dura o bastante para ler');
 const util = ler('modulos/agracta-util.js');

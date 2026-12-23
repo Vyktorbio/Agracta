@@ -1,3 +1,10 @@
+AGRACTA — PADRÃO POSITIVO NA ANÁLISE DA SÉRIE DE DOSES (594 · agente 1.2.7)     23/12/2026
+
+O QUE MUDOU
+- Série de doses: padrão positivo e referência sem alvo entram na ANOVA e no Tukey das variáveis em % ou medida. Ficam fora só da curva de dose (x de n, CL50; placa, CE50), porque não têm dose.
+- Cartão da curva: "T5 (padrão positivo) fora da curva de dose."
+- Estatística recalcula sozinha nos estudos em andamento (motor de cálculo 35). Estudos finalizados não mudam.
+
 AGRACTA — CONFIRMAÇÃO DA 5.9.2, TERCEIRO LOTE (593 · agente 1.2.7)     22/12/2026
 
 O QUE MUDOU
