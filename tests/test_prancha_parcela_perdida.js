@@ -179,6 +179,9 @@ else {
       var b = vista(F, 'pt', 'barras', 'sev', 'ultima');
       ck(/Parcela perdida: T4 bloco 4 \(14 DAA\)\. Média de mínimos quadrados; ANOVA sem a parcela; Tukey-Kramer\./.test(b.txt), 'rodapé PT diz a parcela e o teste');
       ck(/n = 3/.test(b.txt) && /n = 4/.test(b.txt), 'n = 3 em T4 e n = 4 nos outros');
+      var tb = vista(F, 'pt', 'tabela'), es = vista(F, 'pt', 'estatistica');
+      ck(/DMS = [\d,]+–[\d,]+ \(Tukey-Kramer\)/.test(tb.txt) && /DMS \(escala transformada\)\s*[\d,]+–[\d,]+ \(Tukey-Kramer\)/.test(es.txt),
+         'tabela e estatística dão a faixa da DMS do Tukey-Kramer, não a DMS de grade completa (achados, 23/12)');
       var be = vista(F, 'en', 'barras', 'sev', 'ultima');
       ck(/Missing plot: T4 block 4 \(14 DAA\)/.test(be.txt), 'rodapé EN');
       var dt = F.w.eval('(function(){ estado.base="data"; _jAnalise=null; _baseAtual=null; usarAnalise(1); return {gl:AN.glE, n:AN.N}; })()');

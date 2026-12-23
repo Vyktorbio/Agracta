@@ -276,12 +276,21 @@ function _sinergistaAssessments(s){
   var apps=(s.aplicacoes||[]).filter(function(x){return x&&x.data;}).slice()
     .sort(function(a,b){return String(a.data).localeCompare(String(b.data));});
   var base=(apps[0]&&apps[0].data)||s.dataInicio||'', by={}, all=[];
+  /* Com várias aplicações, "7 DAT" conta da aplicação de referência da leitura
+     (a mesma regra da folha de gráficos, _aplRefMomento): 7 DAT da APL 1 e 7 DAT
+     da APL 2 viravam uma linha só (achados do Antigravity, 23/12). Depois da 1ª,
+     o rótulo diz qual e os dias contam da 1ª aplicação. */
+  var _apl=[]; try{ _apl=(typeof _aplicacoesOrdem==='function')?_aplicacoesOrdem(s):[]; }catch(e){ _apl=[]; }
   (s.avaliacoes||[]).forEach(function(a){
     if(!a)return;
     var m=a.momento, u=m&&(m.unidade==='HAT'||m.unidade==='DAT')?m.unidade:null;
     var v=u?parseFloat(String(m.valor).replace(',','.')):NaN, dias, label, key;
     if(u&&isFinite(v)){
       dias=u==='HAT'?v/24:v; label=u==='HAT'?((Math.round(v*100)/100)+' HAT'):v; key=u+':'+v;
+      try{
+        var _d=(typeof pD==='function')?(pD(isoToBR(a.data))||pD(a.data)):null, _ref=(_d&&_apl.length&&typeof _aplRefMomento==='function')?_aplRefMomento(_apl,_d,{unidade:u,valor:v}):-1;
+        if(_ref>0){ dias+=daysBetween(_apl[0],_apl[_ref]); label=label+' (APL '+(_ref+1)+')'; key=key+'@'+_ref; }
+      }catch(e){}
     }else{
       dias=_sinergistaDayDiff(base,a.data);
       label=dias==null?(a.data||''):dias; key=dias==null?('D:'+String(a.data||a.id||'')):('DAA:'+dias);
@@ -522,27 +531,31 @@ function _bioestatStatSheet(qid,s){
   /* Reserva imediata e determinística. O Python acrescenta diagnósticos e pode
      escolher outra rota, mas o usuário nunca recebe uma aba Estatística vazia
      só porque os ~115 MB do motor avançado ainda estão no primeiro download. */
-  function addFast(job,erroAvancado){
+  function addFast(job,erroAvancado,situacao){
+    /* SEM_VARIACAO: notas iguais em todas as parcelas (ex.: fito 0). É resultado,
+       não erro do motor; a aba dizia "Motor avançado: Sem variação…" como
+       falha (achados do Antigravity, 23/12; o app já trata assim desde a 5.9.3). */
+    var ST=situacao||'CONCLUIDO_RAPIDO';
     var av=(s.avaliacoes||[]).find(function(x){return x&&x.id===job.avId;}), st=null;
     try{st=av&&statDBC(s,av,job.variavel);}catch(e){st=null;}
     if(!st)return false;
     var _ta=st.rotuloAnova||'ANOVA-DBC';
-    var aviso=erroAvancado?('Motor avançado: '+erroAvancado):'Diagnósticos avançados ainda em processamento; '+_ta+' e Tukey 5% calculados localmente.';
-    add(job,'CONCLUIDO_RAPIDO','Resumo','Resultado imediato',{metodo:st.semResiduo?'':'Tukey 5%',tipoAnalise:_ta,mse:st.MSe,dfErro:st.dfe,p:st.p,cv:st.cv,
+    var aviso=(ST==='SEM_VARIACAO')?'Notas iguais em todas as parcelas: sem variação residual, sem teste F, CV, DMS nem letras. Médias valem.':erroAvancado?('Motor avançado: '+erroAvancado):'Diagnósticos avançados ainda em processamento; '+_ta+' e Tukey 5% calculados localmente.';
+    add(job,ST,'Resumo','Resultado imediato',{metodo:st.semResiduo?'':'Tukey 5%',tipoAnalise:_ta,mse:st.MSe,dfErro:st.dfe,p:st.p,cv:st.cv,
       resultado:st.semResiduo?'teste não calculável':(st.sig?'significativo':'não significativo'),
-      interpretacao:(st.semResiduo||aviso)},st);
+      interpretacao:(ST==='SEM_VARIACAO'?aviso:(st.semResiduo||aviso))},st);
     [
       {fonte:'Tratamentos',gl:st.dft,sq:st.SSt,qm:st.MSt,F:st.F,p:st.p},
       (st.dfb||st.delineamento==='dql')?{fonte:st.delineamento==='dql'?'Linhas':'Blocos',gl:st.dfb,sq:st.SSb,qm:st.dfb?st.SSb/st.dfb:null}:null,
       st.delineamento==='dql'?{fonte:'Colunas',gl:st.dfc,sq:st.SSc,qm:st.dfc?st.SSc/st.dfc:null}:null,
       {fonte:'Resíduo',gl:st.dfe,sq:st.SSe,qm:st.MSe},
       {fonte:'Total',gl:st.N-1,sq:st.SStot}
-    ].filter(Boolean).forEach(function(l){add(job,'CONCLUIDO_RAPIDO','ANOVA',l.fonte,{fonte:l.fonte,gl:l.gl,sq:l.sq,qm:l.qm,F:l.F,p:l.p,tipoAnalise:_ta},l);});
+    ].filter(Boolean).forEach(function(l){add(job,ST,'ANOVA',l.fonte,{fonte:l.fonte,gl:l.gl,sq:l.sq,qm:l.qm,F:l.F,p:l.p,tipoAnalise:_ta},l);});
     (st.order||[]).forEach(function(tid){
       var vals=[];for(var rp=1;rp<=st.r;rp++){var raw=_avNota(av,{key:_avRowKey(tid,rp),tratId:tid,rep:rp},job.variavel,s),n=parseFloat(String(raw==null?'':raw).replace(',','.'));if(isFinite(n))vals.push(n);}
       var mean=st.tMean[tid],ss=0;vals.forEach(function(n){ss+=Math.pow(n-mean,2);});var dp=vals.length>1?Math.sqrt(ss/(vals.length-1)):0;
-      add(job,'CONCLUIDO_RAPIDO','Descritiva','Tratamento '+tid,{tratamento:tid,n:vals.length,media:mean,dp:dp,ep:vals.length?dp/Math.sqrt(vals.length):'',min:vals.length?Math.min.apply(null,vals):'',max:vals.length?Math.max.apply(null,vals):'',cv:mean?dp/Math.abs(mean)*100:''},{valores:vals});
-      add(job,'CONCLUIDO_RAPIDO','Comparacao','Grupo de médias',{tratamento:tid,media:mean,grupo:(st.letras||{})[tid]||'',metodo:'Tukey 5%',alfa:.05},st);
+      add(job,ST,'Descritiva','Tratamento '+tid,{tratamento:tid,n:vals.length,media:mean,dp:dp,ep:vals.length?dp/Math.sqrt(vals.length):'',min:vals.length?Math.min.apply(null,vals):'',max:vals.length?Math.max.apply(null,vals):'',cv:mean?dp/Math.abs(mean)*100:''},{valores:vals});
+      add(job,ST,'Comparacao','Grupo de médias',{tratamento:tid,media:mean,grupo:(st.letras||{})[tid]||'',metodo:'Tukey 5%',alfa:.05},st);
     });
     return true;
   }
@@ -550,6 +563,7 @@ function _bioestatStatSheet(qid,s){
   jobs.forEach(function(job){
     var rel=res[job.jobKey];
     if(!rel){if(!addFast(job,''))add(job,'PENDENTE','Resumo','Análise ainda em processamento',{},{});return;}
+    if(!rel.ok&&typeof _bioestatSemVariacao==='function'&&_bioestatSemVariacao(rel)){if(!addFast(job,'','SEM_VARIACAO'))add(job,'SEM_VARIACAO','Resumo','Notas iguais em todas as parcelas: sem teste',{},rel);return;}
     if(!rel.ok){if(!addFast(job,rel.erro||'análise não concluída'))add(job,'ERRO','Resumo',rel.erro||'Análise não concluída',{},rel);return;}
     var a=rel.analise||{}, det=rel.deteccao||{}, cm=rel.comparacao_medias||{};
     var p=(typeof _bioestatP==='function')?_bioestatP(rel):null;

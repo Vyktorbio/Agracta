@@ -686,6 +686,14 @@ function _aplRefMomento(apls, d, mom){
   if(mom && mom.unidade==='DAT'){
     for(var i=apls.length-1;i>=0;i--){ if(daysBetween(apls[i], d)===mom.valor) return i; }
   }
+  /* HAT também conta da aplicação que fica à distância certa: "24 HAT" lido no
+     dia da 2ª aplicação (um dia depois da 1ª) é o 24 HAT da 1ª, não da 2ª
+     (achados do Antigravity, 23/12). Sem a hora da aplicação, a leitura cai no
+     dia floor(h/24) depois dela, ou no seguinte se passou da meia-noite. */
+  if(mom && mom.unidade==='HAT' && isFinite(mom.valor) && mom.valor>=0){
+    var dd=Math.floor(mom.valor/24);
+    for(var k=0;k<2;k++) for(var j=apls.length-1;j>=0;j--){ if(daysBetween(apls[j], d)===dd+k) return j; }
+  }
   var ref=-1; apls.forEach(function(x,i){ if(x<=d) ref=i; });
   return ref;
 }
@@ -925,14 +933,23 @@ function _bioestatPosteste(study){
 /* De onde vem a covariável desta avaliação/variável: a leitura prévia da
    MESMA variável, ou a primeira leitura de outra (estande). As prévias e a
    própria leitura que serve de covariável ficam sem: elas são a base. */
-function _bioestatCovariavelFonte(study,av,v){
+function _bioestatCovariavelFonte(study,av,v,qid){
   var cv=_bioestatPlano(study).covariavel; if(!cv||!av) return null;
   if(study.desenho==='dql'||study.desenho==='subdividida'||study.desenho==='faixas') return null;
   /* O motor não leva covariável em razão (x de n, GLM binomial) nem na curva de
      dose (série de doses, e a placa numa série de concentrações, que é a mesma
      série): a coluna fazia essas análises saírem com erro. Ficam como antes. */
   try{ if(typeof _avTipo==='function'&&_avTipo(av,v)==='razao') return null; }catch(e){}
-  try{ if(typeof _doseSerieDoEstudo==='function'&&_doseSerieDoEstudo(study)) return null; }catch(e){}
+  /* Série de doses só barra a covariável na variável que vai mesmo para a curva.
+     Desde a 5.9.4 a variável de série que não é razão (ou placa de 4+ níveis)
+     vai para ANOVA + Tukey, e ali a ANCOVA planejada vale (achados, 23/12). */
+  try{
+    if(typeof _doseSerieDoEstudo==='function'&&_doseSerieDoEstudo(study)){
+      if(typeof _bioestatSerieNaCurva!=='function') return null;
+      var _qid=qid; if(!_qid&&typeof data!=='undefined'&&data){ Object.keys(data).some(function(k){ var q=data[k]; if(q&&(q.estudos||[]).indexOf(study)>=0){ _qid=k; return true; } return false; }); }
+      if(_bioestatSerieNaCurva(_qid,study,av,v)) return null;
+    }
+  }catch(e){ return null; }
   var avs=(study.avaliacoes||[]).slice();
   var temVar=function(x,nome){ return !!(x&&(x.variaveis||[]).indexOf(nome)>=0); };
   var ehPrevia=function(x){ try{ return _avEhPrevia(study,x); }catch(e){ return false; } };
@@ -1006,7 +1023,7 @@ function _bioestatJobAoa(qid,study,av,v){
   if(comNN) header=header.concat(['Afetados','N_total']);
   var _dx=_bioestatDelineamentoExtras(study);
   if(_dx) header=header.concat(_dx.header);
-  var _cov=(typeof _bioestatCovariavelFonte==='function')?_bioestatCovariavelFonte(study,av,v):null;
+  var _cov=(typeof _bioestatCovariavelFonte==='function')?_bioestatCovariavelFonte(study,av,v,qid):null;
   if(_cov) header.push('Covariavel');
   var rows=[header];
   var reps=Math.max(1,parseInt(study.numRepeticoes)||1);
@@ -1061,7 +1078,7 @@ var MOTOR_VERSAO='agracta-30'; /* 30: razão n/N sem par completo vai como % (n�
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-35'; /* 35: série de doses — padrão positivo e referência sem alvo fora só da curva; na comparação de médias (ANOVA + Tukey) entram. 34: tempo de DAT/HAT conta da aplicação certa com várias aplicações. 33: parcela perdida compara por Tukey-Kramer (era t com Holm). 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-36'; /* 36: covariável planejada também na série de doses quando a variável vai para ANOVA; letras do Tukey-Kramer por insere-e-absorve. 35: série de doses — padrão positivo e referência sem alvo fora só da curva; na comparação de médias (ANOVA + Tukey) entram. 34: tempo de DAT/HAT conta da aplicação certa com várias aplicações. 33: parcela perdida compara por Tukey-Kramer (era t com Holm). 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
