@@ -206,7 +206,9 @@ function openStudyDetail(qid,sid,origem){
       h+='<div class="evento-item">';
       h+='<div class="evento-head"><span class="evento-tipo apl">APL '+(i+1)+'</span><span class="evento-data">'+esc(isoToBR(a.data))+'</span>';
       if(!_fin) h+='<button class="evento-del" onclick="corrigirAplicacao(\''+_jsArg(a.id)+'\')" title="Corrigir aplicação (pede motivo)" aria-label="Corrigir aplicação APL '+(i+1)+'" style="margin-left:auto">✎</button>';
-      h+='<button class="evento-del" onclick="removeAplicacao(\''+_jsArg(a.id)+'\')" title="Excluir aplicação" aria-label="Excluir aplicação APL '+(i+1)+'"'+(_fin?'':' style="margin-left:4px"')+'>×</button></div>';
+      /* Estudo finalizado é somente leitura: sem × de excluir (validação 23/12, OBS-K). */
+      if(!_fin) h+='<button class="evento-del" onclick="removeAplicacao(\''+_jsArg(a.id)+'\')" title="Excluir aplicação" aria-label="Excluir aplicação APL '+(i+1)+'" style="margin-left:4px">×</button>';
+      h+='</div>';
       if(a.bbch){
         h+='<div class="evento-bbch">'+esc(bbchRotulo(studyCrop,a.bbch))+'</div>';
       }
@@ -276,7 +278,8 @@ function openStudyDetail(qid,sid,origem){
       h+='<div class="evento-head"><span class="evento-tipo eval">AV '+(i+1)+'</span><span class="evento-data">'+esc(isoToBR(a.data))+_mrot+_ferAv+'</span>'+_pvRot+((a.carimbo&&a.carimbo.rubrica)?'<span title="Avaliação assinada" style="margin-left:6px;font-size:12px">'+ic('pencil',12)+'</span>':'');
       /* Estudo finalizado: o mesmo botão abre a avaliação só para leitura. */
       h+='<button class="evento-del" style="color:var(--marca-tinta,#9ac49a)" onclick="openStudyEditAvaliacao(\''+_jsArg(a.id)+'\')" title="'+(_fin?'Ver avaliação':'Editar avaliação')+'" aria-label="'+(_fin?'Ver':'Editar')+' avaliação AV '+(i+1)+'">'+(_fin?ic('lock',12):'✎')+'</button>';
-      h+='<button class="evento-del" onclick="removeAvaliacaoV2(\''+_jsArg(a.id)+'\')" title="Excluir avaliação" aria-label="Excluir avaliação AV '+(i+1)+'">×</button></div>';
+      if(!_fin) h+='<button class="evento-del" onclick="removeAvaliacaoV2(\''+_jsArg(a.id)+'\')" title="Excluir avaliação" aria-label="Excluir avaliação AV '+(i+1)+'">×</button>';
+      h+='</div>';
       /* Fechar a janela da assinatura deixava a avaliação "Concluída" sem que a
          lista dissesse que falta assinar. Agora diz, e assina dali mesmo. */
       var _semAss=!(a.carimbo&&a.carimbo.rubrica) && !estudoFinalizado(study);

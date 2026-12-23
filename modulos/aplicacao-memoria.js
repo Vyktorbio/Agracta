@@ -210,7 +210,7 @@ function calcConfigDoEstudoLab(study, qid){
     var dose=String(t.dose==null?'':t.dose).trim();
     if(t.testemunha&&!estruturada&&(dose===''||LB.parseNum(dose)===0))return false;
     var unidade=['L/ha','mL/ha','g/ha','kg/ha','mg/ha'].indexOf(study.doseUnidade)>=0?study.doseUnidade:'';
-    var mix=estruturada?BC.parseStructuredComponents(t.componentes,unidade):BC.parseComponents(t.produto,t.dose,unidade,{umProduto:!!t.itemId});
+    var mix=estruturada?BC.parseStructuredComponents(t.componentes,unidade):BC.parseComponents(t.produto,t.dose,unidade,{umProduto:!!(t.itemId||(t.loteRef&&t.loteRef.itemId))});
     var exigeTaxa=mix.problems.length>0||mix.components.some(function(c){return c.unidade!=='%';});
     var taxa=LB.parseTaxa(t.volume!=null&&String(t.volume).trim()!==''?t.volume:vazaoPadrao);
     return exigeTaxa&&!(taxa>0);
@@ -311,7 +311,7 @@ function calcMemoriaLab(study, cfg){
         reg.componentes.push(Object.assign({nome:t.produto||'Produto'},r));
       }else{
         var unidade=['L/ha','mL/ha','g/ha','kg/ha','mg/ha'].indexOf(study.doseUnidade)>=0?study.doseUnidade:'';
-        var mix=estruturada?BC.parseStructuredComponents(t.componentes,unidade):BC.parseComponents(t.produto,t.dose,unidade,{umProduto:!!t.itemId});
+        var mix=estruturada?BC.parseStructuredComponents(t.componentes,unidade):BC.parseComponents(t.produto,t.dose,unidade,{umProduto:!!(t.itemId||(t.loteRef&&t.loteRef.itemId))});
         if(mix.problems.length)throw new Error(mix.problems.join(' '));
         if(!mix.components.length)throw new Error('Informe a dose e a unidade de cada componente.');
         var taxa=LB.parseTaxa(t.volume!=null&&String(t.volume).trim()!==''?t.volume:cfg.vazaoLHa);
@@ -425,6 +425,48 @@ function _calcVolumesPorTratamento(study, volDef){
 
 /* A memória automática da aplicação. Derivada do estudo, marcada como derivada, e
    gravada só quando ainda não existe nenhuma — jamais por cima de uma conferida. */
+/* Tratamento ligado a um item do banco — pelo item ou só pelo lote — é um
+   produto só, qualquer que seja o nome: "Azoxistrobina + Ciproconazol SC
+   Albaugh 02" com lote escolhido e sem itemId ainda virava dois componentes,
+   o segundo sem dose, e a baixa era recusada (TESTE-RODADA-2212, 23/12). */
+function _trataUmProduto(t){
+  return !!(t && (t.itemId || (t.loteRef && t.loteRef.itemId)));
+}
+/* Memória gravada antes dessa correção: o tratamento ficou "não prepare" com
+   "Sem dose ao lado" e nunca baixa. Refaz SÓ esse tratamento, com as mesmas
+   entradas guardadas na memória; os outros ficam como estavam. A memória
+   anterior vai para o histórico e a troca entra na trilha. Devolve os ids. */
+function aplicacaoMemoriaCorrigeUmProduto(study, qid, ap){
+  var mem=ap&&ap.memoriaCalculo, feitos=[];
+  if(!mem||mem.contexto==='laboratorio'||!Array.isArray(mem.tratamentos)||!study) return feitos;
+  var porId={}; (study.tratamentos||[]).forEach(function(t){ if(t&&t.id) porId[t.id]=t; });
+  var alvo=mem.tratamentos.filter(function(r){
+    var t=r&&porId[r.id];
+    return t && r.liberado===false && !r.semPreparo && _trataUmProduto(t) &&
+      !(Array.isArray(t.componentes)&&t.componentes.length) &&
+      (r.avisos||[]).some(function(a){ return /^Sem dose ao lado/.test(String(a)); });
+  });
+  if(!alvo.length) return feitos;
+  var cfg=Object.assign({}, mem.entradas||{}, {barra:mem.barra||null});
+  var nova=null; try{ nova=calcMemoria(study, cfg); }catch(e){ return feitos; }
+  if(!nova||nova.erro) return feitos;
+  var antiga=JSON.parse(JSON.stringify(mem));
+  alvo.forEach(function(r){
+    var n=(nova.tratamentos||[]).filter(function(x){ return x&&x.id===r.id; })[0];
+    if(!n||n.liberado!==true||n.erro) return;
+    var i=mem.tratamentos.indexOf(r); mem.tratamentos[i]=n; feitos.push(r.id);
+  });
+  if(!feitos.length) return feitos;
+  ap.memoriasAnteriores=(ap.memoriasAnteriores||[]); ap.memoriasAnteriores.push(antiga);
+  mem.corrigidaEm=new Date().toISOString();
+  try{
+    logStudyAuditInObject(study,'aplicacao.memoriaCalculo',
+      'Memória de cálculo da aplicação '+((ap.data&&typeof isoToBR==='function'&&isoToBR(ap.data))||ap.data||ap.id)+
+      ' refeita para '+feitos.join(', ')+': produto do banco com "+" no nome lido como mistura sem dose. Mesmas entradas; a anterior fica no histórico.',
+      {aplicacao:ap.id, origem:'corrigida', tratamentos:feitos});
+  }catch(e){}
+  return feitos;
+}
 function aplicacaoMemoriaAuto(study, qid, ap){
   if(!study || !ap) return null;
   if(ap.memoriaCalculo) return null;              /* já há registro: não se sobrescreve */
@@ -518,7 +560,7 @@ function calcMemoria(study, cfg){
     var _fbUnidade=doseUnidadeDeclarada(study)||dunit;
     var mix=(Array.isArray(t.componentes)&&t.componentes.length&&BC.parseStructuredComponents)
       ? BC.parseStructuredComponents(t.componentes,_fbUnidade)
-      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!t.itemId});
+      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!(t.itemId||(t.loteRef&&t.loteRef.itemId))});
     (mix.problems||[]).forEach(function(p){ reg.avisos.push(p); });
 
     var r;
@@ -844,7 +886,8 @@ function consumoPlanoDaAplicacao(study, ap){
    aplicação tanto as baixas quanto as recusas, porque um aviso que só existe no
    instante do salvamento não é registro, é notificação. */
 function aplicacaoBaixarLotes(study, qid, ap){
-  var plano=null;
+  var plano=null, _memCorr=[];
+  try{ _memCorr=aplicacaoMemoriaCorrigeUmProduto(study, qid, ap); }catch(e){}
   try{ plano=consumoPlanoDaAplicacao(study, ap); }catch(e){ return null; }
   if(!plano) return null;
 
@@ -891,7 +934,7 @@ function aplicacaoBaixarLotes(study, qid, ap){
   });
   if(avisos.length) ap.consumoAvisos=avisos; else if(ap.consumoAvisos) delete ap.consumoAvisos;
 
-  return {feitas:feitas, avisos:avisos, plano:plano};
+  return {feitas:feitas, avisos:avisos, plano:plano, memoriaCorrigida:_memCorr};
 }
 
 /* Bloco no cartão da aplicação. Silencioso quando não há lote nenhum vinculado —

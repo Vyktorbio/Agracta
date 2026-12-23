@@ -1,3 +1,13 @@
+AGRACTA — ESTUDO FINALIZADO SOMENTE LEITURA; BAIXA DE PRODUTO COM "+" NO NOME (596 · agente 1.2.9)     23/12/2026
+
+O QUE MUDOU
+- Estudo finalizado: o cartão do fluxo diz "Estudo finalizado · Somente leitura", com data e quem finalizou, no lugar de "Próxima ação" com atraso.
+- Estudo finalizado: aplicações e avaliações sem o × de excluir.
+- Calculadora com protocolo aprovado: depois do OK da emenda, volume de calda e unidade da dose são gravados e entram na trilha. Antes a mudança ficava só na tela.
+- Produto do banco com "+" no nome, ligado só pelo lote: é um produto só na memória de cálculo (antes virava mistura sem dose e a baixa era recusada).
+- Memória gravada antes disso: a baixa em lote refaz só esse tratamento, com as mesmas entradas; a anterior fica no histórico e a troca entra na trilha.
+- Agente (MCP 1.2.9): baixar_estoque mostra quando refez a memória (memoriaRefeita).
+
 AGRACTA — QUARTO LOTE DA RODADA E DEFEITOS DA VALIDAÇÃO (595 · agente 1.2.8)     23/12/2026
 
 O QUE MUDOU

@@ -111,7 +111,16 @@ function _studyWorkflowHtml(qid,sid,study){
      ninguém tocou não tem de onde retomar, e a linha não aparece — prometer um
      lugar em que a pessoa nunca esteve é pior que não dizer nada. */
   var _ret=estudoFinalizado(study)?null:pendRetomada(qid,study);
-  if(_ret) focus={title:_ret.texto, text:_ret.detalhe, button:'Retomar',
+  /* Estudo finalizado: o cartão dizia "Próxima ação: Prévia atrasada 1d"
+     (validação 23/12, OBS-K). Agora diz quem finalizou e quando. */
+  if(estudoFinalizado(study)){
+    var _fz=study.finalizacao||{}, _fq='';
+    try{ _fq=_identidadeBPL(_fz.nome,_fz.por).nome; }catch(e){}
+    focus={marca:'Estudo finalizado', title:'Somente leitura',
+           text:(_fz.em?(typeof _agFormatDateTime==='function'?_agFormatDateTime(_fz.em):String(_fz.em).slice(0,10)):'')+(_fq&&_fq!=='Não identificado'?(' · '+_fq):'')+'. Para mudar, reabra com motivo.',
+           button:'Ver finalização', onclick:"studyGoStage('study-stage-finalizar')", fin:true};
+  }
+  else if(_ret) focus={title:_ret.texto, text:_ret.detalhe, button:'Retomar',
                   onclick:"pendIr('"+q+"','"+s+"','avaliacao','"+_avCroquiEscJs(_ret.avId||'')+"','"+_avCroquiEscJs(_ret.parcela||'')+"')",
                   marca:'Continue de onde parou'};
   else if(w.protocolo.state!=='complete')focus={title:'Complete o protocolo',text:w.protocolo.detail,button:'Editar protocolo',onclick:"openStudyEditV2('"+q+"','"+s+"')"};
@@ -128,7 +137,7 @@ function _studyWorkflowHtml(qid,sid,study){
   w.stages.forEach(function(x,i){h+='<button type="button" class="study-workflow-step '+x.state+'" title="'+esc(x.label+' — '+x.detail)+'" onclick="studyGoStage(\''+x.anchor+'\')"><span class="study-workflow-n">'+(i+1)+'</span><span class="study-workflow-copy"><b>'+esc(x.label)+'</b><small>'+esc(x.detail)+'</small></span></button>';});
   /* A ficha não repete a mesma aplicação/avaliação no cartão "Próxima atividade". */
   _studyWorkflowHtml.mostrouEvento=!!(next&&focus.onclick&&(focus.onclick==='quickAddAplicacao()'||/^openStudyEditAvaliacao\(/.test(focus.onclick)));
-  h+='</div><div class="study-focus'+(focus.marca?' retomar':'')+'"><div><span>'+esc(focus.marca||'Próxima ação')+'</span><b>'+esc(focus.title)+'</b><small>'+esc(focus.text||'')+'</small></div><button type="button" onclick="'+focus.onclick+'">'+esc(focus.button)+'</button></div></div>';
+  h+='</div><div class="study-focus'+(focus.marca&&!focus.fin?' retomar':'')+'"><div><span>'+esc(focus.marca||'Próxima ação')+'</span><b>'+esc(focus.title)+'</b><small>'+esc(focus.text||'')+'</small></div><button type="button" onclick="'+focus.onclick+'">'+esc(focus.button)+'</button></div></div>';
   return h;
 }
 /* A bancada (os potes do laboratório, rotações e a grade) mora em modulos/laboratorio.js. */
