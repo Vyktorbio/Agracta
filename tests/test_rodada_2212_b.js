@@ -42,7 +42,7 @@ const ler = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   console.log('\n[fonte] textos e contas da tela');
   const av = ler('modulos/avaliacao.js');
   check(/x==='perdida'\)perdidas\+\+/.test(av), 'R15 croqui: parcela perdida não conta como pendente');
-  check(/_avSigCarimbo\[av\.id\]===_sAv && av\._ts\) return/.test(av), 'R14 grade: sem mudança não recarimba a avaliação');
+  check(/_avSigIgual\(av\.id,av,_sAv\) && av\._ts\) return/.test(av), 'R14 grade: sem mudança não recarimba a avaliação');
   const pr = ler('prancha.html');
   check(/const _perdTxt/.test(pr) && (pr.match(/_perdTxt\(true\)/g) || []).length >= 5, 'R17 prancha: legenda diz média de mínimos quadrados com parcela perdida');
   const it = ler('integracoes.js');

@@ -67,13 +67,25 @@ else
   # ficado sem uns 50 arquivos (probit.js, estudo-pagina.js, croqui-parcelas.js,
   # o proprio sw.js...) e ainda citava dois que ja nao existem. Arquivo novo
   # entra sozinho.
-  for f in *.js vendor/*.js estatistica/*.js; do
+  # modulos/ (o app dividido desde a 480) também: um erro de sintaxe ali
+  # derruba o app igual (achados, 23/12). O agente (mcp/) vem logo abaixo.
+  for f in *.js vendor/*.js estatistica/*.js modulos/*.js; do
     [ -f "$f" ] || continue
     if node -e "new Function(require('fs').readFileSync('$f','utf8'))" 2>/dev/null; then
       ok "$f"
     else
       avisar "$f TEM ERRO DE SINTAXE — publicar isto quebra o app:"
       node -e "new Function(require('fs').readFileSync('$f','utf8'))" 2>&1 | head -3 | sed 's/^/        /'
+    fi
+  done
+  # O agente (servidor MCP) roda no Node e começa com #!: node --check.
+  for f in mcp/*.cjs; do
+    [ -f "$f" ] || continue
+    if node --check "$f" 2>/dev/null; then
+      ok "$f"
+    else
+      avisar "$f TEM ERRO DE SINTAXE — publicar isto derruba o agente:"
+      node --check "$f" 2>&1 | head -3 | sed 's/^/        /'
     fi
   done
   # As folhas têm o script embutido no HTML

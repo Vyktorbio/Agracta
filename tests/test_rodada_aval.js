@@ -131,7 +131,15 @@ console.log('\nV3. Covariável fora de razão e de série de doses');
   var orig = context._doseSerieDoEstudo;
   context._doseSerieDoEstudo = function(){ return {doses:{T1:0, T2:1}, unidade:'ppm', niveis:4, item:'X'}; };
   try{
-    ok(context._bioestatCovariavelFonte(st, av, 'Severidade') === null, 'série de doses (e a placa numa série): sem covariável');
+    /* 5.9.4: na série só a variável que vai para a curva fica sem covariável;
+       a que vai para ANOVA + Tukey leva a ANCOVA planejada (achados, 23/12). */
+    var origCurva = context._bioestatSerieNaCurva;
+    context._bioestatSerieNaCurva = function(){ return {doses:{T1:0, T2:1}, niveis:4}; };
+    try{ ok(context._bioestatCovariavelFonte(st, av, 'Severidade', 'Q1') === null, 'série de doses, variável na curva: sem covariável'); }
+    finally { context._bioestatSerieNaCurva = origCurva; }
+    context._bioestatSerieNaCurva = function(){ return null; };
+    try{ ok(context._bioestatCovariavelFonte(st, av, 'Severidade', 'Q1') !== null, 'série de doses, variável que vai para ANOVA: com covariável'); }
+    finally { context._bioestatSerieNaCurva = origCurva; }
   } finally { context._doseSerieDoEstudo = orig; }
   ok(context._bioestatCovariavelFonte(st, av, 'Severidade') !== null, 'sem série, a covariável volta');
 })();
