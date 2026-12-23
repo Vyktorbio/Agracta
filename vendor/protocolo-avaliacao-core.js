@@ -20,10 +20,17 @@ function temDado(av,row,v){
  return Object.keys(av.avaliadores||{}).some(function(k){return cheio(val(av.avaliadores[k].notas));});
 }
 function preparar(st,p,ids){
+ var _ja={};((st.avaliacaoProtocolo||{}).variaveis||[]).forEach(function(v){if(v&&v.nome)_ja[v.nome]=true;});
+ (st.avaliacoes||[]).forEach(function(a){(a&&a.variaveis||[]).forEach(function(v){_ja[v]=true;});});
  var nomes={},tids=(st.tratamentos||[]).map(function(t){return t.id;});
  if(!(p.variaveis||[]).length)throw Error('Cadastre ao menos uma variável.');
  p.variaveis.forEach(function(r){
-  if(!r.nome||nomes[r.nome])throw Error('Nome de variável vazio ou repetido.');nomes[r.nome]=true;
+  /* Repetido sem olhar caixa, acento e espaços: "Severidade" e "severidade"
+     viravam duas colunas que o relatório e a análise não separam (QA-06). */
+  var _k=String(r.nome||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+  /* Estudo antigo que já tinha os dois nomes segue editável. */
+  if(_k&&nomes[_k]&&nomes[_k]!==r.nome&&_ja[r.nome]&&_ja[nomes[_k]]){}
+  else if(!_k||nomes[_k])throw Error('Nome de variável vazio ou repetido'+(_k?': '+r.nome:'')+'.');if(!nomes[_k])nomes[_k]=r.nome;
   var c=r.cfg||{};
   if(['pct','numero','contagem','razao','escala'].indexOf(r.tipo)<0)throw Error('Tipo inválido: '+r.nome);
   if((c.naTratamentos||[]).some(function(t){return tids.indexOf(t)<0;}))throw Error('Tratamento inexistente: '+r.nome);

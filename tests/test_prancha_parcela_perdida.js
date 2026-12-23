@@ -177,13 +177,25 @@ else {
       var semT4 = F.w.eval('(function(){ var v=[7,8,7]; var m=(7+8+7)/3; return Math.sqrt(v.reduce(function(a,x){return a+(x-m)*(x-m);},0)/2/3); })()');
       ck(Math.abs(F.w.eval('SEM[3][1]') - semT4) < 1e-9, 'erro padrão de T4 na 2ª data só com as 3 parcelas lidas');
       var b = vista(F, 'pt', 'barras', 'sev', 'ultima');
-      ck(/Parcela perdida: T4 bloco 4 \(14 DAA\)\. Média de mínimos quadrados; ANOVA sem a parcela; Tukey-Kramer\./.test(b.txt), 'rodapé PT diz a parcela e o teste');
+      ck(/Parcela perdida: T4 bloco 4 em 14 DAA\. Média de mínimos quadrados; ANOVA sem a parcela; Tukey-Kramer\./.test(b.txt), 'rodapé PT diz a parcela e o teste');
       ck(/n = 3/.test(b.txt) && /n = 4/.test(b.txt), 'n = 3 em T4 e n = 4 nos outros');
       var tb = vista(F, 'pt', 'tabela'), es = vista(F, 'pt', 'estatistica');
       ck(/DMS = [\d,]+–[\d,]+ \(Tukey-Kramer\)/.test(tb.txt) && /DMS \(escala transformada\)\s*[\d,]+–[\d,]+ \(Tukey-Kramer\)/.test(es.txt),
          'tabela e estatística dão a faixa da DMS do Tukey-Kramer, não a DMS de grade completa (achados, 23/12)');
       var be = vista(F, 'en', 'barras', 'sev', 'ultima');
-      ck(/Missing plot: T4 block 4 \(14 DAA\)/.test(be.txt), 'rodapé EN');
+      ck(/Missing plot: T4 block 4 at 14 DAA/.test(be.txt), 'rodapé EN');
+      /* 2ª rodada do Antigravity, QA-09: o cenário que a pessoa alcança é
+         ocultar tratamentos no painel. Os índices da parcela perdida são do
+         ensaio inteiro; a análise não muda e nenhuma vista quebra. */
+      var glAntes = F.w.eval('AN.glE'), fAntes = F.w.eval('AN.F');
+      F.w.eval('estado.sel.ocultos={T1:1,T3:1}');
+      var ruinsOc = [], errOc = [];
+      VISTAS.forEach(function(v){ var r = vista(F, 'pt', v[0], v[1], v[2]); if(F.erros.length) errOc.push(v.join('/') + ': ' + F.erros[0]); if(/NaN|undefined|Infinity/.test(r.svg)) ruinsOc.push(v.join('/')); });
+      ck(!errOc.length && !ruinsOc.length, 'QA-09: T1 e T3 ocultos, as 13 vistas desenham sem erro nem NaN' + (errOc.concat(ruinsOc).length ? ' (' + errOc.concat(ruinsOc).join('; ') + ')' : ''));
+      ck(F.w.eval('AN.glE') === glAntes && F.w.eval('AN.F') === fAntes, 'QA-09: a ANOVA da AACPD continua a do ensaio inteiro (GL ' + glAntes + ')');
+      var bo = vista(F, 'pt', 'barras', 'sev', 'ultima');
+      ck(/Parcela perdida: T4 bloco 4 em 14 DAA/.test(bo.txt), 'QA-09: o rodapé ainda nomeia T4 bloco 4');
+      F.w.eval('estado.sel.ocultos={}');
       var dt = F.w.eval('(function(){ estado.base="data"; _jAnalise=null; _baseAtual=null; usarAnalise(1); return {gl:AN.glE, n:AN.N}; })()');
       ck(dt.gl === 8 && dt.n === 15, 'análise na data: GL 8 e N 15 parcelas lidas');
     } else {

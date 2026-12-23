@@ -1621,6 +1621,15 @@ function _avColSugereTipo(){
   if(medida && window._avColTipo!=='numero'){ window._avColTipoAntesDaSugestao=window._avColTipo||'pct'; _avColType('numero'); }
   else if(!medida && window._avColTipo==='numero' && window._avColTipoAntesDaSugestao){ _avColType(window._avColTipoAntesDaSugestao); window._avColTipoAntesDaSugestao=null; }
 }
+/* Chave de comparação do nome da variável: sem caixa, acento e espaços extras.
+   "Severidade" e "severidade" viravam duas colunas (2ª rodada, QA-06/QA-22). */
+function _avNomeChave(n){ return String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase(); }
+function _avNomeParecido(n, ignorar){
+  var k=_avNomeChave(n), st=_avStudy(), todos=[].concat(_avGrid.variaveis||[]);
+  ((st&&st.avaliacoes)||[]).forEach(function(a){ (a&&a.variaveis||[]).forEach(function(v){ todos.push(v); }); });
+  for(var i=0;i<todos.length;i++){ var v=todos[i]; if(v!==n && v!==ignorar && _avNomeChave(v)===k) return v; }
+  return null;
+}
 function avColConfirm(_motPronto){
   var i=document.getElementById('avColNome'); var name=(i?i.value:'').trim();
   if(!name){ if(i){ i.focus(); i.style.borderColor='#d84b43'; } return; }
@@ -1631,6 +1640,12 @@ function avColConfirm(_motPronto){
   /* Coluna nova em avaliação já concluída muda um registro fechado: pede o
      motivo e deixa na trilha (rodada de 21/12, B43). */
   var _nova=_avGrid.variaveis.indexOf(name)<0, _motCol='';
+  var _par=_nova?_avNomeParecido(name):null;
+  if(_par){
+    if(typeof _stxToast==='function') _stxToast('Já existe a coluna "'+_par+'". Use o mesmo nome.');
+    if(i){ i.focus(); i.style.borderColor='#d84b43'; }
+    return;
+  }
   if(_nova){
     try{
       var _st=_avStudy(), _avC=_st&&(_st.avaliacoes||[]).find(function(a){return a&&a.id===editingAvId;});
@@ -1698,7 +1713,8 @@ function avRenameCol(name,_novoPronto){
   var st=_avStudy();
   /* colisão: já existe coluna com o nome novo em alguma avaliação */
   var colide=(_avGrid.variaveis||[]).indexOf(novo)>=0
-    || ((st&&st.avaliacoes)||[]).some(function(a){ return a && (a.variaveis||[]).indexOf(novo)>=0; });
+    || ((st&&st.avaliacoes)||[]).some(function(a){ return a && (a.variaveis||[]).indexOf(novo)>=0; })
+    || !!_avNomeParecido(novo, name);
   if(colide){
     if(typeof _stxToast==='function') _stxToast('Já existe uma coluna "'+novo+'" — juntar as duas mudaria os dados.');
     else alert('Já existe uma coluna "'+novo+'".');

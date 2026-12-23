@@ -37,6 +37,7 @@
     ['desenho','Desenho'], ['randomizado','Randomização'],
     ['metodoAplicacao','Método de aplicação'], ['metodoPorTratamento','Método por tratamento'],
     ['doseModo','Definição da dose'], ['doseUnidade','Unidade da dose'],
+    ['volumeCalda','Volume de calda'],
     ['janela','Janela de aplicação declarada'],
     ['avalInicio','Início das avaliações'], ['avalIntervalo','Intervalo das avaliações'],
     ['avalNum','Nº de avaliações'], ['avalMomentos','Momentos de avaliação'],
@@ -65,7 +66,12 @@
     s=s||{}; var r={};
     CAMPOS.forEach(function(c){
       var v=s[c[0]];
-      if(c[0]==='tratamentos') v=semTecnico(Array.isArray(v)?v:[]);
+      /* Volume de calda mora em protocolo.*: texto da planilha e, quando o
+         texto tinha mais de um número, o L/ha confirmado (2ª rodada, QA-03). */
+      if(c[0]==='volumeCalda'){ var pr=s.protocolo||{};
+        v=[String(pr.volumeCalda==null?'':pr.volumeCalda).trim(), pr.volumeCaldaLHa>0?('confirmado '+pr.volumeCaldaLHa+' L/ha'):'']
+          .filter(Boolean).join(' · '); }
+      else if(c[0]==='tratamentos') v=semTecnico(Array.isArray(v)?v:[]);
       else if(c[0]==='randomizado'||c[0]==='metodoPorTratamento') v=!!v;
       else if(vazio(v)) v='';
       else v=semTecnico(v);

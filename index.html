@@ -14,7 +14,7 @@
      no <html> fica para a regra de CSS que só deva valer no iPhone/iPad. -->
 <script>(function(){try{var n=navigator,ios=/iP(hone|od|ad)/.test(n.userAgent||'')||(n.platform==='MacIntel'&&n.maxTouchPoints>1);if(!ios)return;document.documentElement.classList.add('ios');var m=document.querySelector('meta[name="viewport"]');if(m&&!/maximum-scale/.test(m.content))m.content+=', maximum-scale=1';}catch(e){}})();</script>
 <title>Agracta</title>
-<script src="runtime-status.js?v=597"></script>
+<script src="runtime-status.js?v=598"></script>
 <script src="uma-aba.js?v=1"></script>
 <link rel="stylesheet" href="styles.css?v=62">
 <link rel="stylesheet" href="integracoes.css?v=11">
@@ -154,7 +154,7 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="vendor/dose-core.js?v=10"></script>
 <script src="vendor/consumo-core.js?v=2"></script>
 <script src="vendor/protocolo-core.js?v=5"></script>
-<script src="vendor/protocolo-vivo-core.js?v=2"></script>
+<script src="vendor/protocolo-vivo-core.js?v=3"></script>
 <script src="vendor/papeis-core.js?v=2"></script>
 <script src="vendor/equipamentos-core.js?v=1"></script>
 <script src="vendor/gestao-core.js?v=1"></script>
@@ -172,7 +172,7 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="vendor/acompanhamento-core.js?v=1"></script>
 <script src="vendor/historico-core.js?v=1"></script>
 <script src="vendor/conhecimento-core.js?v=4"></script>
-<script src="vendor/protocolo-avaliacao-core.js?v=2"></script>
+<script src="vendor/protocolo-avaliacao-core.js?v=3"></script>
 <script src="vendor/avaliacao-core.js?v=6"></script>
 <script src="vendor/formulas-core.js?v=1"></script>
 <script src="vendor/pendencias-core.js?v=5"></script>
@@ -180,7 +180,7 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="vendor/aviso-dia-core.js?v=1"></script>
 <script src="vendor/graus-dia-core.js?v=1"></script>
 <script src="vendor/mascara-core.js?v=5"></script>
-<script src="vendor/croqui-campo-core.js?v=5"></script>
+<script src="vendor/croqui-campo-core.js?v=6"></script>
 <script src="vendor/fontes-core.js?v=1"></script>
 <script src="vendor/biocalc-lab-core.js?v=5"></script>
 <script>window.LF=window.L;/* Leaflet alias: o app reusa 'L' para rótulos */</script>
@@ -196,7 +196,7 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="modulos/equipamentos.js?v=3"></script>
 <script src="modulos/gestao-trabalho.js?v=4"></script>
 <script src="modulos/aplicacao-memoria.js?v=6"></script>
-<script src="modulos/avaliacao.js?v=16"></script>
+<script src="modulos/avaliacao.js?v=17"></script>
 <script src="modulos/escala-diagramatica.js?v=2"></script>
 <script src="modulos/formulas-avaliacao.js?v=1"></script>
 <script src="modulos/historico-nota.js?v=2"></script>
@@ -217,7 +217,7 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="modulos/fenologia.js?v=1"></script>
 <script src="modulos/estudo-modelo.js?v=1"></script>
 <script src="modulos/identidade.js?v=1"></script>
-<script src="modulos/trilha-avaliacao.js?v=8"></script>
+<script src="modulos/trilha-avaliacao.js?v=9"></script>
 <script src="modulos/delineamento.js?v=4"></script>
 <script src="modulos/eventos-estudo.js?v=2"></script>
 <script src="modulos/painel-estudo.js?v=7"></script>
@@ -234,7 +234,7 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="modulos/carimbo-aplicacao.js?v=6"></script>
 <script src="modulos/admin-conformidade.js?v=2"></script>
 <script src="modulos/protocolo-planilha.js?v=2"></script>
-<script src="modulos/ficha-estudo.js?v=14"></script>
+<script src="modulos/ficha-estudo.js?v=15"></script>
 <script src="modulos/garantia-qualidade.js?v=5"></script>
 <script src="modulos/sorteio-acoes.js?v=3"></script>
 <script src="modulos/cadastro-assistente.js?v=1"></script>
@@ -242,8 +242,8 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="modulos/cadastro-salvar.js?v=5"></script>
 <script src="modulos/cadastro-ajudantes.js?v=1"></script>
 <script src="modulos/croqui-onde-estou.js?v=1"></script>
-<script src="modulos/croqui-editor.js?v=1"></script>
-<script src="modulos/croqui-mapa.js?v=3"></script>
+<script src="modulos/croqui-editor.js?v=2"></script>
+<script src="modulos/croqui-mapa.js?v=4"></script>
 <script src="modulos/mascara-mapa.js?v=2"></script>
 <script src="modulos/login-acesso.js?v=4"></script>
 <script src="modulos/editor-quadras.js?v=3"></script>
@@ -325,6 +325,6 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="agroapi.js?v=6"></script>
 <!-- iPhone: devolve a página ao lugar quando o iOS a deixa deslocada (teclado, girar). -->
 <script src="iphone.js?v=1"></script>
-<script src="pwa-update.js?v=50"></script>
+<script src="pwa-update.js?v=51"></script>
 </body>
 </html>

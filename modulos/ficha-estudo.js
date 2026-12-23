@@ -270,7 +270,11 @@ function openStudyDetail(qid,sid,origem){
       h+='<details class="evento-item" data-av-details="'+esc(_foldKey)+'"'+(_avDetailsOpen[_foldKey]?' open':'')+'><summary>';
       /* Data sozinha não identifica leitura de bancada: 24 e 48 HAT caem no
          mesmo dia. Sai o momento quando declarado, senão a hora da leitura. */
-      var _mrot=''; try{ if(a.momento){ var _mm2=avMomento(a,null); if(_mm2&&_mm2.explicito) _mrot=' · '+_mm2.rotulo; } }catch(e){}
+      /* Com mais de uma aplicação, "7 DAT (APL 2)", como a prancha e a planilha. */
+      var _mrot=''; try{ if(a.momento){ var _mm2=avMomento(a,null);
+        try{ var _ap2=(typeof _aplicacoesOrdem==='function')?_aplicacoesOrdem(study):[], _d2=pD(isoToBR(a.data))||pD(a.data);
+          if(_mm2&&_ap2.length>1&&_d2&&typeof _momentoNaSerie==='function') _mm2=_momentoNaSerie(study,_mm2,_d2,_ap2[0]); }catch(_e){}
+        if(_mm2&&_mm2.explicito) _mrot=' · '+esc(_mm2.rotulo); } }catch(e){}
       if(!_mrot && a.hora) _mrot=' · '+esc(String(a.hora).slice(0,5));
       var _pvRot=''; try{ if(_avDiaAplicacaoSemHora(study,a)) _pvRot='<span class="av-previa-tag av-previa-q" title="Lida no dia da 1ª aplicação, sem hora. Se foi antes de pulverizar, abra e marque o tipo Prévia." style="margin-left:6px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;border:1px dashed currentColor;color:var(--ag-warn,#b07d18)">prévia?</span>'; else if(_avEhPrevia(study,a)) _pvRot='<span class="av-previa-tag" title="Leitura antes da 1ª aplicação: base da comparação, sem % de controle nem letras" style="margin-left:6px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;border:1px solid currentColor;opacity:.8">Prévia</span>'; }catch(e){}
       /* feriado/domingo só importa no que ainda vai ser feito */

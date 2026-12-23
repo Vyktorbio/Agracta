@@ -190,16 +190,20 @@ function _avTrilhaResumo(base, av){
    jeito — e, se era uma avaliação ASSINADA reaberta, a assinatura deixa de
    valer, como no Salvar. Sem mudança, não registra nada. */
 function _avTrilhaPendente(baseExt, pend){
-  var b;
+  var b, _soltou=false;
   if(baseExt){ b=baseExt; }
-  else{ b=_avBase; _avBase=null; if(b) _avBaseSoltar(b.avid); }
+  else{ b=_avBase; _avBase=null; }
   if(!b) return false;
+  /* A base guardada no aparelho só sai quando a linha da trilha sai. Ela saía
+     antes do campo de motivo: recarregar com o campo aberto deixava a nota
+     corrigida gravada sem linha nenhuma (2ª rodada do Antigravity, QA-01). */
+  var _solta=function(){ if(!baseExt && !_soltou){ _soltou=true; try{ _avBaseSoltar(b.avid); }catch(e){} } };
   try{
     var q=data[b.qid], study=q&&(q.estudos||[]).find(function(s){return s.id===b.sid;});
     var av=study&&(study.avaliacoes||[]).find(function(a){return a.id===b.avid;});
-    if(!av) return false;   /* rascunho que nunca chegou a ser gravado */
+    if(!av){ _solta(); return false; }   /* rascunho que nunca chegou a ser gravado */
     var r=_avTrilhaResumo(b, av);
-    if(!r.mudou || (b.nova && !r.total)) return false;
+    if(!r.mudou || (b.nova && !r.total)){ _solta(); return false; }
     var reab=pend ? ((pend.reab&&pend.reab.avid===av.id)?pend.reab:null)
                   : ((_avReopen && _avReopen.avid===av.id)?_avReopen:null);
     if(reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
@@ -227,10 +231,19 @@ function _avTrilhaPendente(baseExt, pend){
       if(pend.user||pend.por){ extra.user=pend.user||'Não identificado'; extra.por=pend.por||null; extra.autenticado=!!pend.por; }
       if(pend.vivo) extra.interrompidaEm=new Date(pend.vivo).toISOString();
     }
-    var _grava=function(){ logStudyAuditInObject(study, r.acao, texto+r.details, extra); av._ts=_agoraTS(); save();
+    /* A base só sai do aparelho se a gravação local deu certo: sem espaço, a
+       nota fica, e a próxima abertura ainda registra a correção (QA-01). */
+    var _grava=function(){ logStudyAuditInObject(study, r.acao, texto+r.details, extra); av._ts=_agoraTS();
+      try{ save(); }catch(e){}
+      if(typeof window==='undefined' || window._agractaLocalSaveOk!==false) _solta();
       try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){} };
     if(reab && !pend) _avReopen=null;
     if(_motPend && typeof _formulario==='function'){
+      /* Enquanto o campo espera, a base continua no aparelho: se a página
+         recarregar (pagehide marca a aba como fechada), a próxima abertura
+         registra a correção como edição interrompida, com "motivo não
+         informado", como na queda do app. */
+      if(!baseExt){ try{ var _o=_avPendLer(); if(!_o[b.avid]){ _avBaseGuardar(b); _o=_avPendLer(); } if(_o[b.avid]){ _o[b.avid].vivo=Date.now(); _o[b.avid].reab=reab||null; _avPendGravar(_o); } }catch(e){} }
       _formulario({titulo:'Correção de nota', sub:'Correção de '+_motPend+' '+_nP(_motPend,'nota já lançada','notas já lançadas')+' nesta avaliação. Motivo obrigatório (BPL).',
         ok:'Registrar motivo', semCancelar:true, campos:[{id:'m', rotulo:'Motivo da correção', tipo:'textarea', obrigatorio:true}],
         aoCancelar:function(){ extra.motivo='motivo não informado'; _grava(); }},
@@ -240,7 +253,7 @@ function _avTrilhaPendente(baseExt, pend){
     if(_motPend) extra.motivo='motivo não informado';
     _grava();
     return true;
-  }catch(e){ return false; }
+  }catch(e){ _solta(); return false; }
 }
 /* Reabrir avaliação ASSINADA p/ editar (BPL: exige motivo, fica na trilha) */
 var _avReopen=null;

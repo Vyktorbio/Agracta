@@ -1741,7 +1741,9 @@ function secRodape(x,y,w){
   s += txt(x+w, y+20, ESTUDO.codigo, {t:12, w:600, ls:1.4, a:"end"});
   let h = 30;
   if(PERDIDAS.length){
-    const quais = PERDIDAS.map(([i,b,d]) => `${_TRAT0[i].id} ${pt?"bloco":"block"} ${BLOCOS[b]} (${rotMom(d)})`).join(", ");
+    /* "em 7 DAT (APL 2)", não "(7 DAT (APL 2))": parêntese dentro de
+       parêntese no rodapé (2ª rodada do Antigravity, QA-21). */
+    const quais = PERDIDAS.map(([i,b,d]) => `${_TRAT0[i].id} ${pt?"bloco":"block"} ${BLOCOS[b]} ${pt?"em":"at"} ${rotMom(d)}`).join(", ");
     s += txt(x, y+38, pt ? `Parcela perdida: ${quais}. Média de mínimos quadrados; ANOVA sem a parcela; Tukey-Kramer.`
                          : `Missing plot: ${quais}. Least-squares mean; ANOVA without the plot; Tukey-Kramer.`, {t:11.5, c:GRAF});
     y += 18; h = 48;
@@ -3187,8 +3189,8 @@ function legendaTexto(){
       ? (pt ? `${NB} repetições de ${NIND} indivíduos` : `${NB} replicates of ${NIND} individuals`)
       : (pt ? `${NB} ${LAB?"repetições":"blocos"}` : `${NB} ${LAB?"replicates":"blocks"}`);
     return {rot:`${d.figura} 1`, txt:(pt
-      ? `${MED.pt} média por tratamento em cada avaliação, estudo ${ESTUDO.codigo}. Cada barra é a média de ${un}. Figura descritiva, sem teste de médias: a ANOVA e o teste de Tukey são de uma avaliação por vez — a marcada com ● (${rotMom(avalIdx())}). O agrupamento de médias está na tabela de resultados e na folha de estatística completa.`
-      : `Mean ${MEDl.en} by treatment at each assessment, study ${ESTUDO.codigo}. Each bar is the mean of ${un}. Descriptive figure, no mean comparison: ANOVA and Tukey refer to one assessment at a time — the one marked ● (${rotMom(avalIdx())}). Mean grouping is in the results table and in the full statistics sheet.`)};
+      ? `${MED.pt} média por tratamento em cada avaliação, estudo ${ESTUDO.codigo}. Cada barra é a média de ${un}. Figura descritiva, sem teste de médias: a ANOVA e o teste de Tukey são de uma avaliação por vez — a marcada com ●, ${rotMom(avalIdx())}. O agrupamento de médias está na tabela de resultados e na folha de estatística completa.`
+      : `Mean ${MEDl.en} by treatment at each assessment, study ${ESTUDO.codigo}. Each bar is the mean of ${un}. Descriptive figure, no mean comparison: ANOVA and Tukey refer to one assessment at a time — the one marked ●, ${rotMom(avalIdx())}. Mean grouping is in the results table and in the full statistics sheet.`)};
   }
   if(estado.vista==="tabela")   return {rot:`${d.tabela} 1`, txt:d.legTab()};
   return {rot:`${d.figura} 1`, txt:d.legComp()};
@@ -3559,7 +3561,7 @@ function _sincCascata(){
   const pr = presetAtual(), base = baseAnalise(), efic = baseEficacia();
   if(LAB && dB){
     /* bancada não escolhe base: a dica explica em vez de oferecer botão morto */
-    dB.textContent = `Bancada: a análise é da avaliação em foco (${rotMom(avalIdx())}). `
+    dB.textContent = `Bancada: a análise é da avaliação em foco, ${rotMom(avalIdx())}. `
       + (SENT === 'maior'
           ? `Eficácia = mortalidade corrigida de Abbott.`
           : `Eficácia = redução de Abbott.`)
@@ -3584,7 +3586,7 @@ function _sincCascata(){
   }
   if(dB && !LAB){
     const alvoTxt = (base === 'data')
-      ? `a avaliação em foco (${rotMom(avalIdx())})`
+      ? `a avaliação em foco, ${rotMom(avalIdx())}`
       : "a AACPD do ensaio inteiro";
     let s;
     if(SEM_REP) s = `Sem repetição, a folha é descritiva: ${alvoTxt}.`;

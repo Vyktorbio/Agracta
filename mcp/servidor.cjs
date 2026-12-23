@@ -30,7 +30,7 @@ const { criarAgracta } = require('./agracta.cjs');
 const { criarEscrita } = require('./escrita.cjs');
 
 const RAIZ = path.join(__dirname, '..');
-const VERSAO = '1.2.9';
+const VERSAO = '1.2.10';
 const PROTOCOLOS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 function configFirebase() {
@@ -235,7 +235,7 @@ const ESCRITA = [
   ,{
     name: 'baixar_estoque',
     title: 'Baixar estoque de uma aplicação',
-    description: 'Dá a baixa nos lotes do que a memória de cálculo de uma aplicação já registrada manda e ainda não saiu, como o botão "conferir baixa em lote" do app, com linha na trilha. Não refaz baixa já feita, não estorna nem ajusta lote (ajuste é no app, com motivo). Memória antiga com produto do banco de "+" no nome lido como mistura sem dose é refeita só nesse tratamento (memoriaRefeita na prévia). Prévia antes de gravar.',
+    description: 'Dá a baixa nos lotes do que a memória de cálculo de uma aplicação já registrada manda e ainda não saiu, como o botão "conferir baixa em lote" do app, com linha na trilha. Não refaz baixa já feita, não estorna nem ajusta lote (ajuste é no app, com motivo). Memória antiga com produto do banco de "+" no nome lido como mistura sem dose é refeita só nesse tratamento (memoriaRefeita na prévia). Cada baixa traz a validade do lote e, se ele venceu antes da aplicação, um aviso (lotesVencidos lista quais); repita isso para a pessoa antes do OK. Prévia antes de gravar.',
     inputSchema: { type: 'object', properties: Object.assign({
       estudo: { type: 'string' }, aplicacao: { type: 'string', description: 'Número da aplicação (1, 2…), id ou data AAAA-MM-DD.' }
     }, CONFIRMA), required: ['estudo', 'aplicacao'], additionalProperties: false }

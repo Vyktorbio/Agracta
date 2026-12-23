@@ -142,7 +142,7 @@ function abrirCroquiEditor(qid,sid,draft){
        croqui lembra da escolha por ensaio. */
     pos={lat:ctr[0],lng:ctr[1],ang:ang,colunas:2,serpentina:true,espacamento:0,carreador:0};
     var g0=croquiGrade(st,pos);
-    var canto=CroquiCore.pontoLatLng(-g0.largura/2,-g0.comprimento/2,{lat:ctr[0],lng:ctr[1],ang:ang});
+    var canto=CroquiCore.pontoLatLng(-CroquiCore.centroLocal(g0)[0],-CroquiCore.centroLocal(g0)[1],{lat:ctr[0],lng:ctr[1],ang:ang});
     pos.lat=canto[0]; pos.lng=canto[1];
   }
   _croquiEdit={qid:qid,sid:sid,pos:pos,tinha:!draft&&!!croquiPos(st),draft:draft||null};
@@ -154,7 +154,7 @@ function abrirCroquiEditor(qid,sid,draft){
     /* O pegador central move o CONJUNTO: a âncora continua sendo o canto, e é
        ela que anda junto — senão o croqui giraria em volta do dedo. */
     var g=croquiGrade(_croquiEstudoEd(),_croquiEdit.pos), c=mv.getLatLng();
-    var canto=CroquiCore.pontoLatLng(-g.largura/2,-g.comprimento/2,{lat:c.lat,lng:c.lng,ang:_croquiEdit.pos.ang});
+    var canto=CroquiCore.pontoLatLng(-CroquiCore.centroLocal(g)[0],-CroquiCore.centroLocal(g)[1],{lat:c.lat,lng:c.lng,ang:_croquiEdit.pos.ang});
     _croquiEdit.pos.lat=canto[0]; _croquiEdit.pos.lng=canto[1];
     /* Arrastou na mão: a âncora deixou de ser a que o GPS leu, e o círculo de
        incerteza daquela leitura não descreve mais este ponto. Mantê-lo seria
@@ -170,7 +170,7 @@ function abrirCroquiEditor(qid,sid,draft){
     var g=croquiGrade(_croquiEstudoEd(),_croquiEdit.pos);
     var ctr=CroquiCore.centro(g,_croquiEdit.pos), p=rot.getLatLng();
     var ang=CroquiCore.anguloPara(p.lat,p.lng,{lat:ctr[0],lng:ctr[1],ang:_croquiEdit.pos.ang});
-    var canto=CroquiCore.pontoLatLng(-g.largura/2,-g.comprimento/2,{lat:ctr[0],lng:ctr[1],ang:ang});
+    var canto=CroquiCore.pontoLatLng(-CroquiCore.centroLocal(g)[0],-CroquiCore.centroLocal(g)[1],{lat:ctr[0],lng:ctr[1],ang:ang});
     _croquiEdit.pos.ang=ang; _croquiEdit.pos.lat=canto[0]; _croquiEdit.pos.lng=canto[1];
     croquiEditRedraw();
   });
@@ -226,7 +226,9 @@ function abrirCroquiEditor(qid,sid,draft){
    redor de uma parcela de 3 m conta a história sozinho. */
 function croquiGpsCancelar(){
   if(_croquiEdit) _croquiEdit.gps=null;
-  var c=document.getElementById('croquiAcc'); if(c) c.remove();
+  /* Esconde a linha do GPS sem tirá-la do painel: removida, a próxima
+     ancoragem nesta mesma edição ficava sem o indicador de precisão (QA-12/19). */
+  var c=document.getElementById('croquiAcc'); if(c){ c.style.display='none'; c.textContent=''; }
 }
 function croquiAncorarNoGps(){
   if(!_croquiEdit || typeof gpsBest!=='function') return;
