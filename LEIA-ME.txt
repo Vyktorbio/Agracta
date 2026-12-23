@@ -1,3 +1,18 @@
+AGRACTA — ACHADOS DA LEITURA DO CÓDIGO (596)     23/12/2026
+
+O QUE MUDOU
+- Tukey-Kramer (parcela perdida): letras pelo método insere-e-absorve, o mesmo do motor Python. Dois tratamentos que não diferem sempre dividem uma letra. A folha mostra a faixa da DMS do Tukey-Kramer, não a DMS de grade completa.
+- Avaliação: abrir e sair de um campo sem mudar nada não carimba mais a avaliação. Uma cópia antiga deixava de desfazer data ou observação corrigida em outro aparelho.
+- Planilha da estatística: notas iguais em todas as parcelas saem como SEM_VARIACAO, não como erro do motor.
+- ANCOVA: a covariável planejada entra na série de doses quando a variável vai para ANOVA + Tukey (motor de cálculo 36).
+- HAT com várias aplicações: 24 HAT da APL 1 lido no dia da APL 2 conta da APL 1.
+- Planilha do protocolo: 7 DAT da APL 1 e 7 DAT da APL 2 em linhas separadas, com "(APL 2)".
+- Mapa: parcela perdida fica fora da conta da máscara; a quadra avaliada fica verde.
+- Ficha: a grade da avaliação mostra "perdida" no lugar da nota antiga, fora da média.
+- Folha de gráficos: clima da aplicação e ingrediente ativo pelos campos atuais.
+- Portão (conferir.sh): sintaxe de modulos/*.js e do agente (mcp/*.cjs).
+- Randomização e modelos da Plantec: sem mudança.
+
 AGRACTA — QUARTO LOTE DA RODADA E DEFEITOS DA VALIDAÇÃO (595 · agente 1.2.8)     23/12/2026
 
 O QUE MUDOU

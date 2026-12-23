@@ -223,12 +223,15 @@ function _pranchaPayload(qid, sid, variavel){
          Sem entrada na tabela, volta o português: nome não traduzido é
          visivelmente português, nome inventado passa por inglês. */
       return { id:t.id, pt:(t.produto||t.id), en:_pranchaNomeEN(t.produto||t.id),
-               ia:(t.ia||'—'), iaEn:_pranchaNomeEN(t.ia||''),
+               /* campos de hoje primeiro (ingredienteAtivo, concentracaoAtivo), os
+                  antigos (ia, gia) só de reserva: a folha saía com "—" no estudo
+                  cadastrado na versão atual (achados do Antigravity, 23/12) */
+               ia:(t.ingredienteAtivo||t.ia||'—'), iaEn:_pranchaNomeEN(t.ingredienteAtivo||t.ia||''),
                dose:(parseFloat(String(t.dose||'').replace(',','.'))||0),
                doseTxt:(_met?((_dTxt?_dTxt+' · ':'')+_met):_dTxt),   /* já com unidade; preserva mistura "500 + 300" */
                metodo:_met,
                doseUnid:doseUnidadeDe(s, t.dose),
-               gia:(t.gia||''), testemunha:(i===iTest) };
+               gia:(t.concentracaoAtivo||t.gia||''), testemunha:(i===iTest) };
     }),
     /* Eixo do tempo em DIAS (HAT vira fração) — a AACPD integra por trapézio
        sobre ele. `momentos` é só o rótulo: "2 HAT", "7 DAA". */
@@ -242,9 +245,14 @@ function _pranchaPayload(qid, sid, variavel){
       return { daa:x.daa, data:{ pt:(isoToBR(x.av.data)||''), en:(x.av.data||'') } };
     }),
     aplicacoes: (s.aplicacoes||[]).map(function(a,i){
+      /* clima do início da aplicação pelo mesmo caminho da ficha (_aplClimaIni:
+         início, carimbo ou condições anotadas). tempIni/urIni/ventoIni são de
+         estudo antigo e ficam de reserva; a folha saía sem clima (achados, 23/12). */
+      var _ci={}; try{ _ci=(typeof _aplClimaIni==='function')?(_aplClimaIni(a)||{}):{}; }catch(e){ _ci={}; }
+      var _ou=function(x,y){ var n=_pnum(x); return n!=null?n:_pnum(y); };
       return { n:i+1, data:{ pt:(isoToBR(a.data)||''), en:(a.data||'') },
-               estadio:(a.bbch||''), vol:_pnum(a.volume), temp:_pnum(a.tempIni),
-               ur:_pnum(a.urIni), vento:_pnum(a.ventoIni), bico:(a.bico||'') };
+               estadio:(a.bbch||''), vol:_pnum(a.volume), temp:_ou(_ci.temp,a.tempIni),
+               ur:_ou(_ci.umidade,a.urIni), vento:_ou(_ci.vento,a.ventoIni), bico:(a.bico||'') };
     }),
     variavel: variavel,
     /* BPL: a folha forense precisa das duas datas de cada registro (quando o

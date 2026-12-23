@@ -41,6 +41,10 @@ function _mascaraContagem(qid){
     for(var r=0;r<rows.length;r++){
       var previstos=0, lancados=0, iniciados=0;
       for(var a=0;a<avs.length;a++){
+        /* parcela perdida a partir da data desta avaliação: fora da conta, como no
+           croqui e em AvaliacaoCore.avaliacao. Antes a quadra nunca ficava verde
+           (achados do Antigravity, 23/12). */
+        if(AvaliacaoCore.perdida && AvaliacaoCore.perdida(st,rows[r],avs[a])) continue;
         var fonte=AvaliacaoCore.esquema(st,avs[a]);
         var progresso=AvaliacaoCore.parcela(fonte,rows[r],fonte.variaveis);
         previstos+=progresso.total; lancados+=progresso.filled; iniciados+=progresso.started;

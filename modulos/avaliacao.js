@@ -1182,8 +1182,35 @@ function _avGravaLocalJa(){
   return _avGravaLocal();
 }
 
-/* Conteúdo gravável da avaliação, com as chaves em ordem: o que o carimbo protege. */
+/* Conteúdo gravável da avaliação, com as chaves em ordem: o que o carimbo protege.
+   O CARIMBO É DO OBJETO, NÃO DO ID. A comparação guardava só a assinatura por
+   id; a versão de outro aparelho chega num objeto novo, e a nota editada de
+   volta ao valor que este aparelho tinha carimbado antes (A → B → A) era lida
+   como "nada mudou": sem carimbo, a versão de B vencia na mescla e a edição se
+   perdia. Agora a assinatura vale só para o mesmo objeto, e a base é tirada
+   quando a avaliação abre (_avSigBase): sair do campo sem mudar nada não
+   carimba, nem na primeira vez (achados do Antigravity, 23/12). */
 var _avSigCarimbo={};
+function _avSigIgual(k,o,sig){ var c=_avSigCarimbo[k]; return !!(c && c.o===o && c.s===sig); }
+function _avSigGuarda(k,o,sig){ _avSigCarimbo[k]={o:o,s:sig}; }
+function _avSigBase(av){
+  if(!av||!av.id) return;
+  try{
+    var c=_avSigCarimbo[av.id];
+    if(!(c && c.o===av)){
+      /* o que _avPersistNow escreve quando nada mudou: campo de texto ausente vira
+         '' e mapa ausente vira {} — senão a 1ª saída de campo carimbaria só por isso */
+      var x=JSON.parse(JSON.stringify(av));
+      ['tipo','bbch','obs'].forEach(function(k){ if(x[k]==null) x[k]=''; });
+      ['tipos','notasMeta','varcfg','bruto','notas'].forEach(function(k){ if(x[k]==null) x[k]={}; });
+      if(!Array.isArray(x.variaveis)) x.variaveis=[];
+      _avSigGuarda(av.id, av, _avSigPersist(x));
+    }
+    var L=av.avaliadores||{};
+    Object.keys(L).forEach(function(q){ var k=av.id+'|'+q, cq=_avSigCarimbo[k];
+      if(!(cq && cq.o===av)) _avSigGuarda(k, av, _avSigPersist({n:(L[q]||{}).notas,b:(L[q]||{}).bruto})); });
+  }catch(e){}
+}
 function _avSigPersist(av){
   function ord(x){ if(Array.isArray(x)) return x.map(ord); if(x&&typeof x==='object'){ var o={}; Object.keys(x).sort().forEach(function(k){ if(k!=='_ts') o[k]=ord(x[k]); }); return o; } return x; }
   try{ var c={}; Object.keys(av||{}).forEach(function(k){ if(k!=='_ts') c[k]=av[k]; }); return JSON.stringify(ord(c)); }catch(e){ return String(Math.random()); }
@@ -1219,7 +1246,7 @@ function _avPersistNow(){
     if(typeof _avSyncInputs==='function') _avSyncInputs();
     av.variaveis=(_avGrid.variaveis||[]).slice(); av.tipos=_avGrid.tipos; av.notasMeta=_avGrid.meta||{};
     var _q2=(typeof avQuemAtivo==='function')?avQuemAtivo():null;
-    if(typeof avDupla==='function' && avDupla(av) && _q2){ avAvaliadores(av)[_q2].notas=_avGrid.notas; avAvaliadores(av)[_q2].bruto=_avGrid.bruto||{}; var _kL=av.id+'|'+_q2, _sL=_avSigPersist({n:av.avaliadores[_q2].notas,b:av.avaliadores[_q2].bruto}); if(_avSigCarimbo[_kL]!==_sL || !av.avaliadores[_q2]._ts){ avAvaliadores(av)[_q2]._ts=_agoraTS(); _avSigCarimbo[_kL]=_sL; } /* carimbo do avaliador: no merge o mapa dele mais novo vence inteiro (apagar/corrigir propaga) */ avConsolidar(av); }
+    if(typeof avDupla==='function' && avDupla(av) && _q2){ avAvaliadores(av)[_q2].notas=_avGrid.notas; avAvaliadores(av)[_q2].bruto=_avGrid.bruto||{}; var _kL=av.id+'|'+_q2, _sL=_avSigPersist({n:av.avaliadores[_q2].notas,b:av.avaliadores[_q2].bruto}); if(!_avSigIgual(_kL,av,_sL) || !av.avaliadores[_q2]._ts){ avAvaliadores(av)[_q2]._ts=_agoraTS(); _avSigGuarda(_kL,av,_sL); } /* carimbo do avaliador: no merge o mapa dele mais novo vence inteiro (apagar/corrigir propaga) */ avConsolidar(av); }
     else av.notas=_avGrid.notas;
     /* Em leitura dupla o bruto é de cada avaliador (acima); o de cima não recebe
        o bruto de quem leu por último, senão a média consolidada é refeita com ele. */
@@ -1228,8 +1255,8 @@ function _avPersistNow(){
     /* a triagem forense completa (motor) refaz quando a pessoa parar de digitar */
     if(typeof avForenseCompletaAgendar==='function')avForenseCompletaAgendar();
     var _sAv=_avSigPersist(av);
-    if(_avSigCarimbo[av.id]===_sAv && av._ts) return; /* nada mudou desde o último carimbo: sem carimbo, sem gravação */
-    _avSigCarimbo[av.id]=_sAv;
+    if(_avSigIgual(av.id,av,_sAv) && av._ts) return; /* nada mudou desde o último carimbo neste objeto: sem carimbo, sem gravação */
+    _avSigGuarda(av.id,av,_sAv);
     av._ts=_agoraTS(); /* carimbo: no merge, a edição mais nova vence */
     /* A GRAVAÇÃO NO APARELHO ESPERA A PESSOA PARAR DE DIGITAR. Antes era aqui,
        síncrona, a CADA TECLA do lançamento rápido (oninput) e a cada célula:
@@ -1843,6 +1870,9 @@ function avGridHtml(a){
       h+='<tr><td class="av-tname" title="'+esc(t.produto||'')+'">'+esc(tid)+'</td>';
       reps.forEach(function(r){
         var rw=t.cel[r];
+        /* parcela perdida nesta data: a nota antiga não vale e não entra na média
+           (a análise já a trata como ausente; achados do Antigravity, 23/12) */
+        if(rw && AvaliacaoCore.perdida && AvaliacaoCore.perdida(st,rw,a)){ h+='<td style="text-align:center;opacity:.65" title="Parcela perdida"><small>perdida</small></td>'; return; }
         var val=rw?_avNota(a,rw,v):null;
         var br=rw?_avBrutoTxt(a,rw.key,v):'';
         var num=parseFloat(String(val==null?'':val).replace(',','.'));
@@ -1879,6 +1909,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
     av=candidatas[0];
   }
   if(!av)return;
+  _avSigBase(av); /* base do carimbo: o que está gravado agora (ver _avSigCarimbo) */
   /* Base da trilha: tirada na PRIMEIRA abertura desta avaliação. As reaberturas
      no meio da edição (trocar avaliador, leitura dupla, rascunho novo que a
      gravação automática já pôs no estudo) mantêm a base de antes. Outra

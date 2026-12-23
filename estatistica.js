@@ -334,6 +334,19 @@ function dmsTukeyKramer(QMerro, vDif, k, gl) {
   return qTukey(k, gl) * Math.sqrt(QMerro * vDif / 2);
 }
 
+/* Faixa da DMS do Tukey-Kramer: com parcela perdida cada par tem a sua, e uma
+   DMS só (a de grade completa) não é a que deu as letras. null sem perdida. */
+function dmsFaixaKramer(A) {
+  if (!A || A.semResiduo || !A.vDif) return null;
+  const q = qTukey(A.k, A.glErro);
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < A.k; i++) for (let j = i + 1; j < A.k; j++) {
+    const d = q * Math.sqrt(A.QMerro * A.vDif[i][j] / 2);
+    if (Number.isFinite(d)) { lo = Math.min(lo, d); hi = Math.max(hi, d); }
+  }
+  return Number.isFinite(lo) ? [lo, hi] : null;
+}
+
 /* As letras de uma ANOVA: Tukey-Kramer par a par quando há parcela perdida. */
 function letrasDaAnova(A, crescente) {
   if (A.semResiduo) return A.mediasTrat.map(() => "");
@@ -370,6 +383,35 @@ function letrasTukey(medias, dms, crescente) {
       if (Math.abs(ordem[b].m - ordem[x].m) > dms(ordem[x].i, ordem[b].i) + 1e-12) return false;
     return true;
   };
+  /* TUKEY-KRAMER: DMS diferente em cada par. "Não difere" deixa de ser uma
+     relação de intervalo na ordem das médias: T1 pode não diferir de T4 (par
+     com parcela perdida, DMS maior) e diferir de T2, que fica entre os dois. Os
+     grupos por intervalo davam letras diferentes a T1 e T4 sem que diferissem
+     (achados do Antigravity, 23/12). Aqui é o insere-e-absorve de Piepho
+     (2004), o mesmo do motor Python (bioengine/posthoc.py): partindo de um
+     grupo com todos, cada par que difere parte os grupos que o contêm, e grupo
+     contido em outro some. Garantia: compartilham letra ⟺ não diferem. Com
+     DMS única os grupos são os mesmos intervalos de antes. */
+  if (porPar) {
+    let cols = [ordem.map((_, p) => p)];
+    const mesmo = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
+    const contido = (a, b) => a.length < b.length && a.every(x => b.indexOf(x) >= 0);
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
+      if (Math.abs(ordem[b].m - ordem[a].m) <= dms(ordem[a].i, ordem[b].i) + 1e-12) continue;
+      const novas = [];
+      cols.forEach(c => {
+        if (c.indexOf(a) >= 0 && c.indexOf(b) >= 0) { novas.push(c.filter(x => x !== a)); novas.push(c.filter(x => x !== b)); }
+        else novas.push(c);
+      });
+      const unicas = [];
+      novas.forEach(c => { if (c.length && !unicas.some(u => mesmo(u, c))) unicas.push(c); });
+      cols = unicas.filter(c => !unicas.some(o => o !== c && contido(c, o)));
+    }
+    cols.sort((x, y) => (x[0] - y[0]) || (x[x.length - 1] - y[y.length - 1]));
+    const L2 = Array(n).fill("");
+    cols.forEach((c, gi) => { const L = String.fromCharCode(97 + gi); c.forEach(p => { L2[ordem[p].i] += L; }); });
+    return L2;
+  }
   /* grupos maximais sobre a sequência ordenada */
   const grupos = [];
   for (let i = 0; i < n; i++) {
@@ -469,6 +511,7 @@ function analisar(cfg) {
   const f = TRANSFORMACOES[transf].f;
   const anova = anovaDBC(AACPD.map(bl => bl.map(f)), { dic: !!cfg.dic, perdidas: perd });
   const dms = anova.semResiduo ? null : dmsTukey(anova.QMerro, anova.r, anova.k, anova.glErro);
+  const dmsFaixa = dmsFaixaKramer(anova);
   const letras = letrasDaAnova(anova, menosEhMelhor);
 
   /* Testemunha com AACPD zero (doença que não apareceu, fitotoxicidade):
@@ -481,7 +524,7 @@ function analisar(cfg) {
     tratamentos, blocos, tempos, testemunha,
     semEficacia: semEficacia ? "AACPD da testemunha igual a zero. Não é possível calcular a eficácia de Abbott." : null,
     aacpdParcela: AACPD, mediaAACPD: mAACPD, mediaSeveridade: mSeveridade,
-    eficacia, anova, dms, letras,
+    eficacia, anova, dms, dmsFaixa, letras,
     q: qTukey(anova.k, anova.glErro),
     transformacao: { chave: transf, rotulo: TRANSFORMACOES[transf].rotulo },
     alfa: 0.05
@@ -535,5 +578,5 @@ function descrever(cfg) {
 
 return { soma, media, aacpd, TRANSFORMACOES, anovaDBC,
          lgamma, betai, pF, erfc, Phi, pAmplitude, pAmplitudeStudentizada,
-         qTukey, dmsTukey, dmsTukeyKramer, letrasTukey, letrasDaAnova, abbott, analisar, descrever };
+         qTukey, dmsTukey, dmsTukeyKramer, dmsFaixaKramer, letrasTukey, letrasDaAnova, abbott, analisar, descrever };
 });
