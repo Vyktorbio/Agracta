@@ -499,15 +499,11 @@ function _bioestatAoa(qid, study){
      caminho, que é o da tela de estatística completa. Fossem tabelas
      diferentes, a análise manual e a automática partiriam de dados diferentes —
      e a divergência apareceria só no relatório. */
+  var serie=null; try{ serie=_doseSerieDoEstudo(study); }catch(e){}
+  var eixo=null; try{ eixo=_bioestatEixoTempo(study); }catch(e){}
   var temRazao=(study.avaliacoes||[]).some(function(a){
     return (a.variaveis||[]).some(function(v){ return _avTipo(a,v)==='razao'; });
   });
-  /* Dose (e padrão positivo fora) só quando alguma variável do estudo vai para
-     a curva; sem curva, todos os tratamentos entram na comparação de médias. */
-  var serie=null;
-  (study.avaliacoes||[]).some(function(a){ return (a.variaveis||[]).some(function(v){
-    serie=_bioestatSerieNaCurva(qid,study,a,v); return !!serie; }); });
-  var eixo=null; try{ eixo=_bioestatEixoTempo(study); }catch(e){}
   var header=['Local','Quadra','Cultura','Estudo','Data_avaliacao','Tipo','BBCH','Tratamento','Repeticao','Produto','Variavel','Valor'];
   if(serie) header.push('Dose');
   if(eixo) header.push('Tempo');
