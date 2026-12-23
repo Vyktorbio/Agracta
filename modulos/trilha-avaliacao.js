@@ -203,7 +203,7 @@ function _avTrilhaPendente(baseExt, pend){
     var reab=pend ? ((pend.reab&&pend.reab.avid===av.id)?pend.reab:null)
                   : ((_avReopen && _avReopen.avid===av.id)?_avReopen:null);
     if(reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
-    var _mot=reab?reab.motivo:null;
+    var _mot=reab?reab.motivo:null, _motPend=0;
     /* Correção de nota já lançada pede motivo também quando a avaliação fecha
        sem Salvar (gravação automática): a entrada das 19:45 da rodada de 21/12
        saiu sem motivo. Edição interrompida (app caiu) não tem a quem perguntar
@@ -213,10 +213,9 @@ function _avTrilhaPendente(baseExt, pend){
       if(_corr.length){
         if(pend) _mot='motivo não informado (edição interrompida)';
         else{
-          var _resp=null, _t=0;
-          do{ try{ _resp=prompt((_t?'Motivo obrigatório (BPL).\n\n':'')+'Correção de '+_corr.length+' '+_nP(_corr.length,'nota já lançada','notas já lançadas')+' nesta avaliação. Motivo:',''); }catch(e){ _resp=null; break; } _t++; }
-          while(!(_resp&&String(_resp).trim()) && _t<3);
-          _mot=(_resp&&String(_resp).trim())?String(_resp).trim():'motivo não informado';
+          /* Campo do app no lugar do prompt() (validação 23/12): a linha da
+             trilha sai quando o motivo chega; fechar sem ele registra a falta. */
+          _motPend=_corr.length;
         }
       }
     }
@@ -228,10 +227,18 @@ function _avTrilhaPendente(baseExt, pend){
       if(pend.user||pend.por){ extra.user=pend.user||'Não identificado'; extra.por=pend.por||null; extra.autenticado=!!pend.por; }
       if(pend.vivo) extra.interrompidaEm=new Date(pend.vivo).toISOString();
     }
-    logStudyAuditInObject(study, r.acao, texto+r.details, extra);
+    var _grava=function(){ logStudyAuditInObject(study, r.acao, texto+r.details, extra); av._ts=_agoraTS(); save();
+      try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){} };
     if(reab && !pend) _avReopen=null;
-    av._ts=_agoraTS();
-    save();
+    if(_motPend && typeof _formulario==='function'){
+      _formulario({titulo:'Correção de nota', sub:'Correção de '+_motPend+' '+_nP(_motPend,'nota já lançada','notas já lançadas')+' nesta avaliação. Motivo obrigatório (BPL).',
+        ok:'Registrar motivo', semCancelar:true, campos:[{id:'m', rotulo:'Motivo da correção', tipo:'textarea', obrigatorio:true}],
+        aoCancelar:function(){ extra.motivo='motivo não informado'; _grava(); }},
+        function(v){ extra.motivo=v.m; _grava(); return ''; });
+      return true;
+    }
+    if(_motPend) extra.motivo='motivo não informado';
+    _grava();
     return true;
   }catch(e){ return false; }
 }
@@ -247,10 +254,13 @@ function reabrirAvaliacao(aid){
   var _eu=String((typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'').trim().toLowerCase();
   var _proprio=!!(_ass&&_eu&&_ass===_eu);
   if(!_papelPermite('corrigir',{proprio:_proprio})) return;
-  var motivo=(window.prompt('Esta avaliação está assinada.\nPara editar, escreva o motivo da alteração (fica na trilha BPL):')||'').trim();
-  if(!motivo){ if(typeof _stxToast==='function')_stxToast('Reabertura cancelada — o motivo é obrigatório.'); return; }
-  _avReopen={ avid:aid, motivo:motivo, by:((typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||''), byNome:_currentUserName(), ts:Date.now(), assinante:_ass, proprio:_proprio };
-  openStudyEditAvaliacao(aid, null, true);
+  _formulario({titulo:'Editar avaliação assinada', sub:'A assinatura deixa de valer e o motivo fica na trilha BPL.', ok:'Abrir para editar',
+    campos:[{id:'m', rotulo:'Motivo da alteração', tipo:'textarea', obrigatorio:true}]},
+    function(v){
+      _avReopen={ avid:aid, motivo:v.m, by:((typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||''), byNome:_currentUserName(), ts:Date.now(), assinante:_ass, proprio:_proprio };
+      openStudyEditAvaliacao(aid, null, true);
+      return '';
+    });
 }
 
 function studyAuditHtml(study){

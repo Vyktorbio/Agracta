@@ -137,11 +137,17 @@ function fecharNovaQuadraTipo(){ var o=document.getElementById('qtipoOvl'); if(o
    a tela estivesse mostrando, e o usuário não via. Agora ou vem do GPS (você
    está dentro do laboratório) ou você toca no mapa. */
 var _labPend=null, _labPick=false;
-function criarQuadraLab(labTipo){
+function criarQuadraLab(labTipo,_nomePronto){
   if(!editMode) return;
   labTipo='';
-  var nome=prompt('Nome do laboratório:', 'Laboratório');
-  if(nome===null) return; nome=String(nome).trim(); if(!nome) return;
+  /* Nome num campo do app (prompt() do navegador não aceita digitação pelo
+     controle no celular). */
+  if(_nomePronto==null){
+    _formulario({titulo:'Novo laboratório', ok:'Continuar', campos:[{id:'n', rotulo:'Nome do laboratório', valor:'Laboratório', obrigatorio:true}]},
+      function(v){ setTimeout(function(){ criarQuadraLab('', v.n); },0); return ''; });
+    return;
+  }
+  var nome=String(_nomePronto).trim(); if(!nome) return;
   ensureLocais(); ensureQGEO();
   var dup=quadrasDoLocal(localAtivo).some(function(q){ return quadraNome(q).toLowerCase()===nome.toLowerCase(); });
   if(dup){ alert('Já existe uma quadra chamada "'+nome+'" neste local.'); return; }
@@ -232,9 +238,14 @@ function drawDrawingPreview(){
   if(drawPts.length>=2) LF.polyline(drawPts,{color:'#ffce00',weight:2,dashArray:'4,4',interactive:false}).addTo(_editLayer);
   drawPts.forEach(function(ll){ LF.marker(ll,{interactive:false,icon:LF.divIcon({className:'v-handle',html:'<div></div>',iconSize:[14,14],iconAnchor:[7,7]})}).addTo(_editLayer); });
 }
-function finishDrawQuadra(){
+function finishDrawQuadra(_nomePronto){
   if(drawPts.length<3){ alert('Toque em pelo menos 3 pontos no mapa para formar a quadra.'); return; }
-  var nome=prompt('Nome da nova quadra (ex.: A1):'); if(nome===null) return; nome=String(nome).trim(); if(!nome) return;
+  if(typeof _nomePronto!=='string'){
+    _formulario({titulo:'Nova quadra', ok:'Criar quadra', campos:[{id:'n', rotulo:'Nome da quadra', placeholder:'ex.: A1', obrigatorio:true}]},
+      function(v){ setTimeout(function(){ finishDrawQuadra(v.n); },0); return ''; });
+    return;
+  }
+  var nome=String(_nomePronto).trim(); if(!nome) return;
   ensureLocais();
   /* o nome deve ser \u00fanico DENTRO do local ativo \u2014 pode repetir em outro local */
   var dup=quadrasDoLocal(localAtivo).some(function(q){ return quadraNome(q).toLowerCase()===nome.toLowerCase(); });

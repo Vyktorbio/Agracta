@@ -67,10 +67,11 @@ assert.match(LISTA,/>apagar cadastro<\/button>/,'e o rótulo diz o que apaga: o 
 /* --------------------------------------------- 3. as duas perguntas -------- */
 const F=fatiaDe(sync,'window.apagarContaTecnico = function(i){','firebase-sync.js');
 assert.match(F,/confirm\(/,'pergunta antes');
-assert.match(F,/prompt\(/,'e pede o e-mail digitado como segunda confirmação');
+assert.match(F,/_formulario\(/,'e pede o e-mail digitado como segunda confirmação, em campo do app (validação 23/12)');
+assert.match(F,/prompt\(/,'com o prompt do navegador só como reserva');
 assert.match(F,/String\(conf\)\.trim\(\)\.toLowerCase\(\) !== email/,
   'comparando sem diferenciar maiúscula nem espaço, mas exigindo o e-mail certo');
-assert.ok(F.indexOf('.delete()')>F.indexOf('prompt('),
+assert.ok(F.indexOf('.delete()')>F.indexOf('!== email'),
   'e só APAGA depois de conferir — digitar errado não pode apagar nada');
 assert.match(F,/collection\('members'\)\.doc\(email\)\.delete\(\)/,'o que se apaga é o cadastro em members');
 
@@ -126,6 +127,14 @@ const espera=()=>new Promise(r=>setImmediate(r));
     'com o e-mail certo (em outra caixa e com espaço), apaga o cadastro em members');
   assert.deepEqual(certo.esquecidos,['ana@x.com'],'e o roster local esquece o mesmo e-mail');
   assert.equal(certo.recarregou,1,'e a lista é relida');
+
+  /* Pelo campo do app: o OK com e-mail errado não fecha nem apaga. */
+  const pf=contexto({email:'bia@x.com',nome:'Bia',active:true},null);
+  let erroForm=null;
+  pf.ctx._formulario=(o,onOk)=>{ erroForm=onOk({e:'outra@x.com'}); onOk({e:' BIA@x.com'}); };
+  pf.ctx.apagarContaTecnico(0); await espera();
+  assert.ok(erroForm && /não confere/.test(erroForm),'no campo do app, e-mail errado é recusado no próprio formulário');
+  assert.deepEqual(pf.apagados,['workspaces/agracta/members/bia@x.com'],'e o certo apaga o cadastro');
 
   const adm=contexto({email:'admin@x.com',nome:'Adm',papel:'admin'},'admin@x.com');
   adm.ctx.apagarContaTecnico(0); await espera();

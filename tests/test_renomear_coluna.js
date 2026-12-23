@@ -62,6 +62,7 @@ ctx.fetch=function(){ return Promise.resolve({json:function(){return Promise.res
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('vendor/avaliacao-core.js','utf8'),ctx);
 vm.runInContext(require('./_fonte_app.cjs')(), ctx, {filename:'app.js'});
+require('./_formulario_prompt.cjs')(ctx);   /* nome novo da coluna: campo do app, respondido pelo prompt do teste */
 
 var f=0, p=0;
 function ck(c,n){ if(c){p++;console.log('  ok    '+n)}else{f++;console.log('  FALHA '+n)} }

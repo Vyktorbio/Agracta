@@ -13,7 +13,7 @@ const fs = require('fs'), vm = require('vm');
 const { JSDOM } = require('jsdom');
 let n = 0; const ok = (cond, msg) => { assert.ok(cond, msg); n++; console.log('  ok   ' + msg); };
 
-const c = require('./state-harness.cjs').createContext();
+const c = require('./state-harness.cjs').createContext({ formularioReal: true });
 vm.runInContext(fs.readFileSync('vendor/equipamentos-core.js', 'utf8'), c, { filename: 'vendor/equipamentos-core.js' });
 const dom = new JSDOM('<!doctype html><html><head></head><body><div id="eeOvl"><div id="eePnl"></div></div></body></html>');
 const doc = dom.window.document;

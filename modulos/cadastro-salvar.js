@@ -313,7 +313,11 @@ function syncTratInputs(){
    misturados, o instante de cada momento, gerar as avaliações) e o de→para dos
    tratamentos para a trilha moram em modulos/avaliacoes-programadas.js. */
 
-function saveStudyV2(){
+function saveStudyV2(_pre){
+  /* _pre: motivos já digitados no formulário do app (prompt() do navegador não
+     aceita digitação pelo controle no celular). Na volta, as confirmações já
+     respondidas não se repetem. */
+  _pre=(_pre&&typeof _pre==='object')?_pre:null;
   if(_bloqueadoPorFinalizacao(curV,curSid)) return;
   syncStudyInputs();
   var s=workingStudy;
@@ -350,13 +354,13 @@ function saveStudyV2(){
           'Para reduzir, reabra '+(_forasAss.length===1?'essa avaliação':'essas avaliações')+' (pede o motivo) e apague as notas '+'acima da repetição '+_nRep+'. Nada foi salvo.');
     return;
   }
-  if(_forasRep && !confirm('Com '+_nRep+' '+_nP(_nRep,'repetição','repetições')+', '+_forasRep+' '+_nP(_forasRep,'parcela lançada fica','parcelas lançadas ficam')+' fora de todas as contas.\n\nSalvar assim mesmo?')) return;
+  if(_forasRep && !_pre && !confirm('Com '+_nRep+' '+_nP(_nRep,'repetição','repetições')+', '+_forasRep+' '+_nP(_forasRep,'parcela lançada fica','parcelas lançadas ficam')+' fora de todas as contas.\n\nSalvar assim mesmo?')) return;
 
   /* Capacidade acima do que cabe no equipamento do método: quase sempre a unidade
      trocada. Pergunta antes de gravar; a Calc só avisava depois. */
   var _capLim=_capFrascoLimiteL(s, curV), _capOld=null;
   try{ _capOld=((data[curV].estudos||[]).find(function(x){ return x.id===s.id; })||{}).capacidadeFrasco; }catch(e){}
-  if(s.capacidadeFrasco>_capLim && _numBR(_capOld,0)!==s.capacidadeFrasco &&
+  if(s.capacidadeFrasco>_capLim && _numBR(_capOld,0)!==s.capacidadeFrasco && !_pre &&
      !confirm('Capacidade do frasco: '+String(s.capacidadeFrasco).replace('.',',')+' L.\n\n'+
               'Para este método o esperado é até '+_capLim+' L. Se quis dizer '+
               String(Math.round(s.capacidadeFrasco*1000)/1000).replace('.',',')+' mL, troque a unidade para mL.\n\n'+
@@ -442,12 +446,15 @@ function saveStudyV2(){
                 old.intervaloDias!==s.intervaloDias || old.dataInicio!==s.dataInicio || _duAntes!==_duDepois;
     var _motExec='';
     if(_execAntes && _estrut && !(window.ProtocoloVivoCore && window.ProtocoloVivoCore.info(s).aprovado)){
-      _motExec=prompt('Este estudo já tem '+_execAntes+' '+_nP(_execAntes,'aplicação registrada','aplicações registradas')+'. Você está mudando:\n\n• '+
-        changes.slice(0,8).join('\n• ')+(changes.length>8?'\n• …':'')+
-        '\n\nO que já foi aplicado não muda. Se foi o CAMPO que saiu diferente do planejado, cancele e use "Registrar desvio".\n\nMotivo da alteração (vai para a trilha):','');
-      if(_motExec===null) return;
-      _motExec=String(_motExec).trim();
-      if(!_motExec){ alert('Informe o motivo. Nada foi salvo.'); return; }
+      _motExec=String((_pre&&_pre.exec)||'').trim();
+      if(!_motExec){
+        _formulario({titulo:'Estudo em execução', ok:'Salvar',
+          sub:_execAntes+' '+_nP(_execAntes,'aplicação registrada','aplicações registradas')+'. O que já foi aplicado não muda. Se foi o campo que saiu diferente do planejado, cancele e use "Registrar desvio".',
+          texto:'Mudanças:\n• '+changes.slice(0,8).join('\n• ')+(changes.length>8?'\n• …':''),
+          campos:[{id:'m', rotulo:'Motivo da alteração', tipo:'textarea', obrigatorio:true}]},
+          function(v){ var p=Object.assign({},_pre||{},{exec:v.m}); setTimeout(function(){ saveStudyV2(p); },0); return ''; });
+        return;
+      }
     }
     /* §6 — protocolo APROVADO não se edita em silêncio. Mudou campo do protocolo:
        vira emenda, com motivo, e o protocolo ganha nova versão. Sem motivo o
@@ -459,13 +466,15 @@ function saveStudyV2(){
         /* Sem papel para emendar, nada é salvo: o editor continua aberto. */
         if(!_papelPermite('emendar')) return;
         var _vAt=_PV.info(s).versao;
-        var _mot=prompt('O protocolo está APROVADO (versão '+_vAt+'). Estas mudanças viram a EMENDA '+((s.emendas||[]).length+1)+
-          ' e o protocolo passa à versão '+(_vAt+1)+':\n\n• '+_dif.slice(0,10).map(_PV.textoDiferenca).join('\n• ')+
-          (_dif.length>10?('\n• … e mais '+(_dif.length-10)):'')+
-          '\n\nSe o que mudou foi só a EXECUÇÃO (o protocolo continua valendo), cancele e use "Registrar desvio".\n\nMotivo da emenda:');
-        if(_mot===null) return;
-        _mot=String(_mot).trim();
-        if(!_mot){ alert('Emenda sem motivo não é registrada, e sem emenda o protocolo aprovado não muda. Nada foi salvo.'); return; }
+        var _mot=String((_pre&&_pre.emenda)||'').trim();
+        if(!_mot){
+          _formulario({titulo:'Emenda '+((s.emendas||[]).length+1)+' ao protocolo', ok:'Registrar emenda',
+            sub:'Protocolo aprovado (versão '+_vAt+'): passa à versão '+(_vAt+1)+'. Se mudou só a execução, cancele e use "Registrar desvio".',
+            texto:'Mudanças:\n• '+_dif.slice(0,10).map(_PV.textoDiferenca).join('\n• ')+(_dif.length>10?('\n• … e mais '+(_dif.length-10)):''),
+            campos:[{id:'m', rotulo:'Motivo da emenda', tipo:'textarea', obrigatorio:true}]},
+            function(v){ var p=Object.assign({},_pre||{},{emenda:v.m}); setTimeout(function(){ saveStudyV2(p); },0); return ''; });
+          return;
+        }
         var _em=_PV.emendar(old, s, _mot, {em:new Date().toISOString(),
           por:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'', nome:_nomeParaAssinatura()});
         if(_em) logStudyAuditInObject(s,'Emenda ao protocolo',

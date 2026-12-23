@@ -169,15 +169,15 @@ var manF=JSON.parse(run(F,"JSON.stringify(_bioestatManifesto('QF',data.QF.estudo
 var CE={ok:true,analise:{doses_efetivas_absolutas:[{nivel:50,dose:1.4,ic_inf:0.9,ic_sup:2.1,extrapolado:false}],curva:[{dose:0.05,ajustado:80},{dose:1,ajustado:45},{dose:200,ajustado:1}],unidade:'ppm'}};
 var LP=JSON.parse(run(F,"JSON.stringify(bioensaioRelatorio('QF',data.QF.estudos[0],{jobs:"+JSON.stringify(manF)+",results:{'d7|Diâmetro da colônia (mm)':"+JSON.stringify(CE)+"}},true))"));
 var titP=LP.secoes.map(function(x){ return x.title; });
-ck(LP.metodo==='placa' && titP.join('|')==='Crescimento micelial em placa · protocolo|Crescimento micelial em placa · leitura final (7 DAT)|Crescimento micelial em placa · todas as leituras|Crescimento micelial em placa · CE50 (7 DAT)|Crescimento micelial em placa · referências',
+ck(LP.metodo==='placa' && titP.join('|')==='Crescimento micelial em placa · protocolo|Crescimento micelial em placa · leitura final (7 DAA)|Crescimento micelial em placa · todas as leituras|Crescimento micelial em placa · CE50 (7 DAA)|Crescimento micelial em placa · referências',
    'seções da placa: protocolo, leitura final, todas as leituras, CE50 e referências');
 function secP(t){ return LP.secoes.filter(function(x){ return x.title==='Crescimento micelial em placa · '+t; })[0]; }
 ck(secP('protocolo').rows.some(function(r){ return r[0]==='Placa (diâmetro interno)' && r[1]==='90 mm'; }),'protocolo: placa de 90 mm');
-var fin=secP('leitura final (7 DAT)');
-ck(/A testemunha chegou à borda em 7 DAT/.test(fin.text) && fin.rows.length===5,'leitura final pela borda (7 DAT), um tratamento por linha');
+var fin=secP('leitura final (7 DAA)');
+ck(/A testemunha chegou à borda em 7 DAA/.test(fin.text) && fin.rows.length===5,'leitura final pela borda (7 DAA), um tratamento por linha');
 ck(fin.rows[0][0]==='T1 (testemunha)' && fin.rows[0][6]==='—' && fin.rows[4][6]!=='—','inibição só para os tratados');
 ck(secP('todas as leituras').rows.length===15,'todas as leituras: 3 × 5');
-var ce=secP('CE50 (7 DAT)').rows;
+var ce=secP('CE50 (7 DAA)').rows;
 ck(ce[0][1]==='1,4 ppm' && ce[1][1]==='0,9 a 2,1 ppm' && ce[2][1]==='Sim' && /moderadamente fungitóxico/.test(ce[3][1]),'CE50 1,4 ppm (IC 0,9 a 2,1), dentro das doses, moderadamente fungitóxico (Edgington et al., 1971)');
 ck(LP.figuras.length===2 && /borda da placa/.test(LP.figuras[0].svg) && /CE50 1,4/.test(LP.figuras[1].svg),'dois gráficos: crescimento no tempo com a borda, e a curva com a CE50');
 ck(/EDGINGTON, L\. V\./.test(JSON.stringify(secP('referências').rows)) && /VINCENT, J\. M\./.test(JSON.stringify(secP('referências').rows)),'referências: Edgington, Vincent…');

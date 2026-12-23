@@ -620,23 +620,27 @@ function calcCompEditar(tratId, compId, campo, valor){
   try{ _tratSincronizaTexto(t); }catch(e){}
   var para=_calcFmtDose(c.valor,c.unidade);
   function desfaz(){ Object.keys(t).forEach(function(k){ delete t[k]; }); Object.assign(t,tAntes); _calcRenderShell(); }
-  var motivo='', em=null;
   var dif=aprovado?PV.diferencas(PV.retrato(antes), PV.retrato(st)):[];
+  /* Motivo num campo do app, não no prompt() do navegador (validação 23/12). */
   if(aprovado && dif.length){
     var vAt=PV.info(st).versao;
-    motivo=prompt('O protocolo está APROVADO (versão '+vAt+'). Esta mudança vira a EMENDA '+((st.emendas||[]).length+1)+
-      ' e o protocolo passa à versão '+(vAt+1)+':\n\n• '+dif.slice(0,10).map(PV.textoDiferenca).join('\n• ')+
-      '\n\nSe o que mudou foi só a EXECUÇÃO (o protocolo continua valendo), cancele e use "Registrar desvio".\n\nMotivo da emenda:');
-    if(motivo===null){ desfaz(); return; }
-    motivo=String(motivo).trim();
-    if(!motivo){ alert('Emenda sem motivo não é registrada, e sem emenda o protocolo aprovado não muda. Nada foi salvo.'); desfaz(); return; }
+    _formulario({titulo:'Emenda '+((st.emendas||[]).length+1)+' ao protocolo', ok:'Registrar emenda',
+      sub:'Protocolo aprovado (versão '+vAt+'): passa à versão '+(vAt+1)+'. Se mudou só a execução, cancele e use "Registrar desvio".',
+      texto:'Mudanças:\n• '+dif.slice(0,10).map(PV.textoDiferenca).join('\n• '),
+      campos:[{id:'m', rotulo:'Motivo da emenda', tipo:'textarea', obrigatorio:true}], aoCancelar:desfaz},
+      function(v){ _calcCompGravar(st,t,c,tratId,de,para,antes,aprovado,dif,v.m); return ''; });
+    return;
   }else if(nApl){
-    motivo=prompt('Este estudo já tem '+nApl+' '+(nApl===1?'aplicação registrada':'aplicações registradas')+'. Você está mudando a dose de '+
-      tratId+' · '+(c.nome||'componente')+': '+de+' → '+para+'.\n\nO que já foi aplicado não muda. Se foi o CAMPO que saiu diferente do planejado, cancele e use "Registrar desvio".\n\nMotivo da alteração (vai para a trilha):','');
-    if(motivo===null){ desfaz(); return; }
-    motivo=String(motivo).trim();
-    if(!motivo){ alert('Informe o motivo. Nada foi salvo.'); desfaz(); return; }
+    _formulario({titulo:'Dose com aplicação registrada', ok:'Salvar',
+      sub:nApl+' '+(nApl===1?'aplicação registrada':'aplicações registradas')+'. '+tratId+' · '+(c.nome||'componente')+': '+de+' → '+para+'. O que já foi aplicado não muda. Se foi o campo que saiu diferente, cancele e use "Registrar desvio".',
+      campos:[{id:'m', rotulo:'Motivo da alteração', tipo:'textarea', obrigatorio:true}], aoCancelar:desfaz},
+      function(v){ _calcCompGravar(st,t,c,tratId,de,para,antes,aprovado,dif,v.m); return ''; });
+    return;
   }
+  _calcCompGravar(st,t,c,tratId,de,para,antes,aprovado,dif,'');
+}
+function _calcCompGravar(st,t,c,tratId,de,para,antes,aprovado,dif,motivo){
+  var PV=window.ProtocoloVivoCore, em=null;
   if(aprovado && dif.length){
     em=PV.emendar(antes, st, motivo, {em:new Date().toISOString(),
       por:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'',
@@ -852,7 +856,7 @@ function calcVolumeDoTratamento(t, volDef){
    protocolo aprovado sem emenda, mudava o protocolo sem versão nova e sem
    motivo; daí em diante antes e depois ficavam iguais e nada mais pegava.
    Devolve false quando a mudança não deve ser feita (e já desfez). */
-function _calcMudarProtocolo(st, aplicar){
+function _calcMudarProtocolo(st, aplicar, seguir){
   var sel=(typeof _calcSel!=='undefined')?_calcSel:null;
   if(sel && typeof _bloqueadoPorFinalizacao==='function' && _bloqueadoPorFinalizacao(sel.qid, sel.sid)) return false;
   var PV=(typeof window!=='undefined'&&window)?window.ProtocoloVivoCore:null, aprovado=!!(PV && PV.info(st).aprovado);
@@ -865,18 +869,26 @@ function _calcMudarProtocolo(st, aplicar){
   if(!dif.length) return true;
   function desfaz(){ st.protocolo=guardado.protocolo; if(guardado.doseUnidade===undefined) delete st.doseUnidade; else st.doseUnidade=guardado.doseUnidade; }
   var vAt=PV.info(st).versao;
-  var motivo=prompt('O protocolo está APROVADO (versão '+vAt+'). Esta mudança vira a EMENDA '+((st.emendas||[]).length+1)+
-    ' e o protocolo passa à versão '+(vAt+1)+':\n\n• '+dif.slice(0,10).map(PV.textoDiferenca).join('\n• ')+'\n\nMotivo da emenda:');
-  if(motivo===null){ desfaz(); return false; }
-  motivo=String(motivo).trim();
-  if(!motivo){ alert('Emenda sem motivo não é registrada, e sem emenda o protocolo aprovado não muda. Nada foi salvo.'); desfaz(); return false; }
-  var em=PV.emendar(antes, st, motivo, {em:new Date().toISOString(),
-    por:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'',
-    nome:(typeof _nomeParaAssinatura==='function'?_nomeParaAssinatura():'')});
-  if(em) try{ logStudyAuditInObject(st,'Emenda ao protocolo',
-    'Emenda '+em.n+' — versão '+em.versaoDe+' → '+em.versaoPara+': '+em.mudancas.map(PV.textoDiferenca).join(' · '),
-    {motivo:motivo, emenda:em.n, origem:'calculadora'}); }catch(e){}
-  return true;
+  /* Protocolo aprovado: o motivo vem num campo do app. A mudança fica desfeita
+     até o OK; com ele, emenda e segue (seguir). Devolve false agora. */
+  desfaz();
+  _formulario({titulo:'Emenda '+((st.emendas||[]).length+1)+' ao protocolo', ok:'Registrar emenda',
+    sub:'Protocolo aprovado (versão '+vAt+'): passa à versão '+(vAt+1)+'.',
+    texto:'Mudanças:\n• '+dif.slice(0,10).map(PV.textoDiferenca).join('\n• '),
+    campos:[{id:'m', rotulo:'Motivo da emenda', tipo:'textarea', obrigatorio:true}],
+    aoCancelar:function(){ try{ _calcRenderShell(); }catch(e){} }},
+    function(v){
+      aplicar();
+      var em=PV.emendar(antes, st, v.m, {em:new Date().toISOString(),
+        por:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'',
+        nome:(typeof _nomeParaAssinatura==='function'?_nomeParaAssinatura():'')});
+      if(em) try{ logStudyAuditInObject(st,'Emenda ao protocolo',
+        'Emenda '+em.n+' — versão '+em.versaoDe+' → '+em.versaoPara+': '+em.mudancas.map(PV.textoDiferenca).join(' · '),
+        {motivo:v.m, emenda:em.n, origem:'calculadora'}); }catch(e){}
+      if(typeof seguir==='function') seguir();
+      return '';
+    });
+  return false;
 }
 /* A pessoa confirma qual número é o volume. O texto original fica onde estava. */
 function calcConfirmarVolume(valor){

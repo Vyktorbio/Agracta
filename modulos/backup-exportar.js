@@ -223,7 +223,33 @@ function safetyBackup(motivo,prepared,onArchived){
   return false;
 }
 
-function safetyApply(snap){
+/* A trilha de auditoria do estudo vive dentro do documento do estudo: restaurar
+   uma versão antiga levava junto a trilha antiga, e o registro da exclusão
+   sumia (validação 23/12, DESV-01). A trilha só cresce: o que ela tem hoje
+   continua, e a própria restauração entra nela. */
+function _trilhaNaRestauracao(novoData,rotulo){
+  var atuais={};
+  Object.keys(data||{}).forEach(function(qid){ ((data[qid]||{}).estudos||[]).forEach(function(s){ if(s&&s.id) atuais[qid+'|'+s.id]=s; }); });
+  function chave(e){ return [e&&e.ts,e&&e.action,e&&e.details].join('|'); }
+  function semTrilha(s){ var o={}; Object.keys(s||{}).forEach(function(k){ if(k!=='audit'&&k!=='_ts') o[k]=s[k]; }); try{ return JSON.stringify(o); }catch(e){ return ''; } }
+  var n=0;
+  Object.keys(novoData||{}).forEach(function(qid){
+    ((novoData[qid]||{}).estudos||[]).forEach(function(s){
+      if(!s||!s.id) return;
+      var hoje=atuais[qid+'|'+s.id]; if(!hoje) return;
+      var tem={}; (s.audit||[]).forEach(function(e){ tem[chave(e)]=1; });
+      var falta=(hoje.audit||[]).filter(function(e){ return !tem[chave(e)]; });
+      var mudou=semTrilha(s)!==semTrilha(hoje);
+      if(!falta.length&&!mudou) return;
+      s.audit=(s.audit||[]).concat(falta).sort(function(a,b){ return (+(a&&a.ts)||0)-(+(b&&b.ts)||0); });
+      if(mudou) logStudyAuditInObject(s,'Restauração de dados',rotulo||'Dados restaurados de cópia de segurança.');
+      if(typeof _agoraTS==='function') s._ts=_agoraTS();
+      n++;
+    });
+  });
+  return n;
+}
+function safetyApply(snap,rotulo){
   if(!snap||!snap.data||typeof snap.data!=='object'||Array.isArray(snap.data))return false;
   if(!_papelPermiteMudanca(snap.data)) return false;
   if(!safetyBackup('antes de restaurar')){
@@ -234,6 +260,7 @@ function safetyApply(snap){
   var previous=_restoreGeneration({data:data}),applyingBefore=window._cloudApplying;
   try{
     snap=JSON.parse(JSON.stringify(snap));
+    try{ _trilhaNaRestauracao(snap.data,rotulo); }catch(e){}
     /* Só capture um checkpoint quando todas as partes do retrato estiverem
        no lugar; gravar georef antes de qgeo recriava quadras do estado antigo. */
     window._cloudApplying=true;
@@ -349,7 +376,7 @@ function cloudHistoryRestore(rev){
     V.estadoAntesDe(rev).then(function(r){
       if(r.irrecuperaveis.length && !confirm(r.irrecuperaveis.length+' '+_nP(r.irrecuperaveis.length,'documento','documentos')+' eram grandes demais para o histórico guardar e vão ficar como estão hoje:\n\n'+
           r.irrecuperaveis.slice(0,8).map(function(x){ return '• '+x.colecao+' '+x.docId; }).join('\n')+'\n\nRestaurar o resto assim mesmo?')) return;
-      if(!safetyApply(r.state)) return;
+      if(!safetyApply(r.state,'Dados voltaram para antes da gravação '+rev+' do histórico da nuvem.')) return;
       var mm=document.getElementById('chModal'); if(mm) mm.style.display='none';
       alert('✓ Dados voltaram para antes da gravação '+rev+' e foram enviados para a nuvem.');
     }, function(e){ alert('Não foi possível montar a versão: '+((e&&e.message)||'rede')); });

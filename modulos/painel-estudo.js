@@ -63,6 +63,9 @@ function _studyWorkflow(qid,study){
      continua precisando do produto. */
   if(tr.some(function(t){return !(t.id===test||(t.testemunha&&t.papelControle!=='positivo'))&&!String(t.produto||'').trim();}))faltas.push('produto');
   if(tr.some(function(t){return t.id!==test&&!t.testemunha&&!String(t.dose||'').trim();}))faltas.push('dose');
+  /* Protocolo "Completo" com avaliação sem nenhuma variável, enquanto a
+     finalização acusava "Avaliação sem grade definida" (rodada 22/12, R2). */
+  try{ if(window.AvaliacaoCore&&(study.avaliacoes||[]).some(function(a){ return a&&!((AvaliacaoCore.esquema(study,a)||{}).variaveis||[]).length; })) faltas.push('variável de avaliação'); }catch(e){}
   var protocolo={id:'protocolo',label:'Protocolo',anchor:'study-stage-protocolo',state:faltas.length?'attention':'complete',detail:faltas.length?('Falta '+faltas.join(', ')):_protocoloStatusCurto(study)};
   var reps=Math.max(0,parseInt(study.numRepeticoes)||0), nparcelas=tr.length*reps;
   var randomOk=_studyRandomOk(study);

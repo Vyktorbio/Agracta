@@ -66,6 +66,9 @@ vm.runInContext(fs.readFileSync('vendor/acompanhamento-core.js', 'utf8'), contex
 vm.runInContext(require('./_fonte_app.cjs')(), context, {filename: 'app.js'});
 vm.runInContext(fs.readFileSync('firebase-sync.js', 'utf8').replace("  var ROOT=","  window.__testFB=FB;var ROOT="), context, {filename: 'firebase-sync.js'});
 
+/* prompt() do navegador → campos do app (_formulario, lote 23/12): ver
+   tests/_formulario_prompt.cjs. options.formularioReal mantém o do app. */
+if(!options.formularioReal) require('./_formulario_prompt.cjs')(context);
 
 context.__timers=timers;context.__store=store;return context;
 };

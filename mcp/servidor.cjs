@@ -30,7 +30,7 @@ const { criarAgracta } = require('./agracta.cjs');
 const { criarEscrita } = require('./escrita.cjs');
 
 const RAIZ = path.join(__dirname, '..');
-const VERSAO = '1.2.7';
+const VERSAO = '1.2.8';
 const PROTOCOLOS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 function configFirebase() {
@@ -221,7 +221,7 @@ const ESCRITA = [
   {
     name: 'registrar_aplicacao',
     title: 'Registrar aplicação',
-    description: 'Registra uma aplicação feita (data, hora, BBCH, clima e observação) como o app: memória de cálculo derivada do estudo e linha na trilha. Sem data, é hoje e agora. Aplicação de outro dia pede motivo. Clima: o que a pessoa disser vale como medição manual; o que faltar vem do modelo meteorológico na data e hora da aplicação. A baixa de estoque fica para quando a aplicação for salva no app. Prévia antes de gravar.',
+    description: 'Registra uma aplicação feita (data, hora, BBCH, clima e observação) como o app: memória de cálculo derivada do estudo e linha na trilha. Sem data, é hoje e agora. Aplicação de outro dia pede motivo. Clima: o que a pessoa disser vale como medição manual; o que faltar vem do modelo meteorológico na data e hora da aplicação. A baixa de estoque não sai aqui: use baixar_estoque depois. Prévia antes de gravar.',
     inputSchema: { type: 'object', properties: Object.assign({
       estudo: { type: 'string' }, data: { type: 'string', description: 'AAAA-MM-DD. Padrão: hoje.' }, hora: { type: 'string', description: 'HH:MM. Padrão: agora, se for hoje.' },
       bbch: { type: 'string' }, obs: { type: 'string' },
@@ -232,12 +232,20 @@ const ESCRITA = [
       motivo: { type: 'string', description: 'Obrigatório para aplicação de outro dia (registro tardio).' }
     }, CONFIRMA), required: ['estudo'], additionalProperties: false }
   }
+  ,{
+    name: 'baixar_estoque',
+    title: 'Baixar estoque de uma aplicação',
+    description: 'Dá a baixa nos lotes do que a memória de cálculo de uma aplicação já registrada manda e ainda não saiu, como o botão "conferir baixa em lote" do app, com linha na trilha. Não refaz baixa já feita, não estorna nem ajusta lote (ajuste é no app, com motivo). Prévia antes de gravar.',
+    inputSchema: { type: 'object', properties: Object.assign({
+      estudo: { type: 'string' }, aplicacao: { type: 'string', description: 'Número da aplicação (1, 2…), id ou data AAAA-MM-DD.' }
+    }, CONFIRMA), required: ['estudo', 'aplicacao'], additionalProperties: false }
+  }
 ].map((f) => Object.assign(f, { annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } }));
 
 const INSTRUCOES = 'Servidor do Agracta (ensaios de campo BPL). Use listar_estudos para achar o código, ' +
   'depois ver_estudo, ver_avaliacao e resumo_resultados. Os números são os mesmos da tela do app; o resultado oficial ' +
   'de um estudo é o relatório assinado. Notas de avaliação não assinada podem mudar. ' +
-  'Ferramentas de gravação (criar_estudo, lancar_notas, corrigir_nota, registrar_desvio, declarar_parcela_perdida, nova_avaliacao, registrar_aplicacao): chame primeiro sem confirmar, repita para a ' +
+  'Ferramentas de gravação (criar_estudo, lancar_notas, corrigir_nota, registrar_desvio, declarar_parcela_perdida, nova_avaliacao, registrar_aplicacao, baixar_estoque): chame primeiro sem confirmar, repita para a ' +
   'pessoa exatamente o que vai mudar (parcela, variável, valor) e só grave com o OK dela, mandando confirmar: true e a ' +
   'conferência da prévia. Em ditado por voz, confira números parecidos (ex.: 15 e 50). O agente não assina, não aprova, ' +
   'não finaliza e não apaga.';
@@ -311,7 +319,7 @@ function criarServidor(op) {
     resumo_resultados: ag.resumoResultados, agenda: ag.agenda, estoque: ag.estoque,
     criar_estudo: esc.criarEstudo,
     lancar_notas: esc.lancarNotas, corrigir_nota: esc.corrigirNota, registrar_desvio: esc.registrarDesvio,
-    declarar_parcela_perdida: esc.declararParcelaPerdida, nova_avaliacao: esc.novaAvaliacao, registrar_aplicacao: esc.registrarAplicacao
+    declarar_parcela_perdida: esc.declararParcelaPerdida, nova_avaliacao: esc.novaAvaliacao, registrar_aplicacao: esc.registrarAplicacao, baixar_estoque: esc.baixarEstoque
   };
 
   function baseDe(req) {

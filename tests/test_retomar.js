@@ -66,7 +66,7 @@ eq(r.numero,23,'e a parcela pelo número da estaca');
 eq(r.parcela,'T1R2','com a chave que a grade da avaliação entende');
 eq(r.faltam,2,'e diz quantas ainda faltam');
 ck(/Você parou na avaliação de 7 DAA/.test(r.texto),'a frase é a da pessoa: "você parou..."');
-ck(/a próxima é a 23/.test(r.detalhe),'e aponta por onde continuar');
+ck(/próxima: parcela 23/.test(r.detalhe),'e aponta por onde continuar');
 
 console.log('\n--- 2. Só existe quando há onde voltar ---');
 var intocado=ensaio(); intocado.avaliacoes[0].notas={};
@@ -129,7 +129,7 @@ var html=ctx._studyWorkflowHtml('Q1','S1',est);
 ck(/Continue de onde parou/.test(html),'a tarja do foco passa a ser a da retomada');
 ck(!/Próxima ação/.test(html),'e a próxima melhor ação sai da frente — uma coisa por vez');
 ck(/Você parou na avaliação de 7 DAA/.test(html),'o título diz onde a pessoa parou');
-ck(/a próxima é a 23/.test(html),'o detalhe diz a parcela');
+ck(/próxima: parcela 23/.test(html),'o detalhe diz a parcela');
 ck(/>Retomar</.test(html),'e o botão se chama Retomar');
 ck(/pendIr\('Q1','S1','avaliacao','av1','T1R2'\)/.test(html),
    'um toque abre a avaliação certa JÁ na parcela certa');

@@ -226,7 +226,7 @@ let n=0; const ok=(c,m)=>{ assert.ok(c,m); n++; }, eq=(a,b,m)=>{ assert.deepEqua
   ok(/Feito hoje \(1\)/i.test(t) && /Aplicação 2 registrada às 08:10/.test(textoDe(d,'.hj-feitos')),'o que já saiu hoje aparece em "Feito hoje"');
 
   /* 5. o que o cartão sabia e não dizia */
-  ok(/Faltam 3 parcelas — a próxima é a 102\./.test(t),'a avaliação começada diz por qual parcela continuar');
+  ok(/Faltam 3 parcelas — próxima: parcela 102\./.test(t),'a avaliação começada diz por qual parcela continuar');
   const cont=[...d.querySelectorAll('#todayPnl .today-card-quick')].find(b=>/Continuar/.test(b.textContent));
   cont.click();
   eq(chamadas.pop(),['avaliacao','A1','T2R1'],'e o "Continuar" abre a avaliação JÁ na parcela 102');

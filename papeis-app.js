@@ -129,6 +129,31 @@
     return false;
   }
 
+  /* Reabrir com o papel guardado neste aparelho, já trocado no Painel Admin,
+     deixava o estudo reaberto só na tela e finalizado na nuvem (validação
+     23/12, OBS-M/DESV-02). Para estas ações o papel é lido no servidor antes.
+     Sem servidor não segue: a senha também só é conferida na nuvem. */
+  function conferirNoServidor(acao, ctx) {
+    var e = emailAtual(), d = db();
+    if (Object.prototype.hasOwnProperty.call(ADMINS, e)) return Promise.resolve(exigir(acao, ctx));
+    if (!e || !d) { w.alert('Sem conexão com a nuvem para conferir seu papel. Tente de novo com internet.'); return Promise.resolve(false); }
+    var ref = d.doc(ROOT);
+    return Promise.all([
+      ref.collection('members').doc(e).get({ source: 'server' }),
+      ref.collection('politica').doc('papeis').get({ source: 'server' })
+    ]).then(function (r) {
+      if (emailAtual() !== e) return false;
+      var m = (r[0] && r[0].exists) ? (r[0].data() || {}) : {};
+      estado.email = e; estado.papel = m.papel || 'tecnico';
+      estado.politica = (r[1] && r[1].exists) ? (r[1].data() || {}) : {};
+      gravarCache();
+      return exigir(acao, ctx);
+    }, function () {
+      w.alert('Sem conexão com a nuvem para conferir seu papel. Tente de novo com internet.');
+      return false;
+    });
+  }
+
   /* ---- 3. Painel Admin ---------------------------------------------------- */
   var CORES = 'background:#0c1210;color:#cfe0d4;border:1px solid #2a3a2a;border-radius:7px;padding:5px 6px;font-size:11px';
 
@@ -233,7 +258,7 @@
   }
 
   w.AgractaPapeis = {
-    papel: papel, politica: politica, permite: permite, exigido: exigido, exigir: exigir,
+    papel: papel, politica: politica, permite: permite, exigido: exigido, exigir: exigir, conferirNoServidor: conferirNoServidor,
     _salvarPapel: _salvarPapel, _salvarPolitica: _salvarPolitica, _vigiar: vigiar
   };
 })(window);

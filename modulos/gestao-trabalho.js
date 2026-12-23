@@ -194,11 +194,14 @@ function _gtLogTarefaNoEstudo(t,txt){
 function gestaoConcluirTarefa(id){
   var C=window.GestaoCore, t=_gtTarefa(id); if(!C||!t) return;
   if(!C.podeConcluir(t,_gtEu(),_gtPapel())){ alert('Só quem tem a tarefa, ou supervisor ou acima, conclui.'); return; }
-  var obs=prompt('Concluir "'+t.titulo+'". Observação (opcional):','');
-  if(obs===null) return;
-  C.concluirTarefa(t,_gtAutor(),_gtAgora(),obs);
-  _gtLogTarefaNoEstudo(t,'Tarefa concluída: '+t.titulo+(obs?(' ('+obs+')'):'')+'.');
-  _gtGuardarTarefa(t); _gtRepintar(t);
+  _formulario({titulo:'Concluir tarefa', sub:t.titulo, ok:'Concluir', campos:[{id:'obs', rotulo:'Observação', tipo:'textarea'}]},
+    function(v){
+      var obs=v.obs||'';
+      C.concluirTarefa(t,_gtAutor(),_gtAgora(),obs);
+      _gtLogTarefaNoEstudo(t,'Tarefa concluída: '+t.titulo+(obs?(' ('+obs+')'):'')+'.');
+      _gtGuardarTarefa(t); _gtRepintar(t);
+      return '';
+    });
 }
 function gestaoReabrirTarefa(id){
   var C=window.GestaoCore, t=_gtTarefa(id); if(!C||!t) return;
@@ -210,12 +213,14 @@ function gestaoReabrirTarefa(id){
 function gestaoCancelarTarefa(id){
   var C=window.GestaoCore, t=_gtTarefa(id); if(!C||!t) return;
   if(!C.podeCancelar(t,_gtEu(),_gtPapel())){ alert('Só quem criou a tarefa, ou supervisor ou acima, cancela.'); return; }
-  var m=prompt('Cancelar "'+t.titulo+'". Por quê?','');
-  if(m===null) return;
-  if(!String(m).trim()){ alert('Escreva o motivo do cancelamento.'); return; }
-  C.cancelarTarefa(t,_gtAutor(),_gtAgora(),m);
-  _gtLogTarefaNoEstudo(t,'Tarefa cancelada: '+t.titulo+' ('+m+').');
-  _gtGuardarTarefa(t); _gtRepintar(t);
+  _formulario({titulo:'Cancelar tarefa', sub:t.titulo, ok:'Cancelar tarefa', campos:[{id:'m', rotulo:'Motivo do cancelamento', tipo:'textarea', obrigatorio:true}]},
+    function(v){
+      var m=v.m;
+      C.cancelarTarefa(t,_gtAutor(),_gtAgora(),m);
+      _gtLogTarefaNoEstudo(t,'Tarefa cancelada: '+t.titulo+' ('+m+').');
+      _gtGuardarTarefa(t); _gtRepintar(t);
+      return '';
+    });
 }
 function gestaoPegarTarefa(id){
   var C=window.GestaoCore, t=_gtTarefa(id), eu=_gtEu(); if(!C||!t) return;

@@ -119,18 +119,18 @@ for(let d=0;d<=10;d+=2){
 }
 ctx.__avs=avs;R("data.LAB.estudos[0].avaliacoes=__avs;");
 const pts=R("arenaPontos(data.LAB.estudos[0])");
-ok(pts.length===6&&pts[5].dia===10&&pts[5].rotulo==='10 DAT','dias vêm do momento declarado (D0–D10)');
+ok(pts.length===6&&pts[5].dia===10&&pts[5].rotulo==='10 DAA','dias vêm do momento declarado (D0–D10)');
 const G=R("arenaGraficosHtml(data.LAB.estudos[0],'LAB')");
 ok(/Dano na planta × dias/.test(G)&&/Sobrevivência do organismo × dias/.test(G)&&/Pellets atacados × dias/.test(G),'as três curvas');
 ok((G.match(/<svg/g)||[]).length===3,'uma figura por pergunta (nunca dois eixos na mesma)');
-ok(/Resultado no fim do ensaio/.test(G)&&/10 DAT/.test(G),'tabela do fim do ensaio no D10');
+ok(/Resultado no fim do ensaio/.test(G)&&/10 DAA/.test(G),'tabela do fim do ensaio no D10');
 ok(/Base da proteção e do Abbott: <b>T02<\/b>/.test(G),'a base é a testemunha infestada');
 const cv=R("ArenaCore.resumo(ArenaCore.curvas(arenaPontos(data.LAB.estudos[0]),data.LAB.estudos[0].tratamentos),data.LAB.estudos[0].tratamentos,'T02')");
 const l7=cv.linhas.find(l=>l.id==='T07');
 ok(l7.mortalidadeFinal===100&&l7.abbott===100&&l7.dia50===4,'T07: 100% de mortalidade, primeira leitura com ≤50% vivos no D4');
 ok(l7.protecao>90,'T07 protege a soja frente à testemunha infestada ('+Math.round(l7.protecao)+'%)');
 ok(cv.linhas.find(l=>l.id==='T01').mortalidadeFinal===null,'T01 sem lesma: mortalidade em branco, não zero');
-ok(/<title>T07 · Moluscicida A — 4 DAT: 3%<\/title>/.test(G),'cada ponto mostra o valor ao passar o dedo/mouse');
+ok(/<title>T07 · Moluscicida A — 4 DAA: 3%<\/title>/.test(G),'cada ponto mostra o valor ao passar o dedo/mouse');
 ok(R("arenaGraficosHtml({tipoEstudo:'Mortalidade',tratamentos:[],avaliacoes:[]},'LAB')")==='','outros bioensaios não ganham a seção');
 /* Foto de 29/09: "T1 Testemunha não infestada. (testemunha)" era escrito POR CIMA
    de Dano final e AACPD — a coluna presa tem teto de largura e o texto não

@@ -241,7 +241,7 @@ function _hojeGuiaParcela(e){
     var un=(typeof _ueNome==='function')?_ueNome(st,e.qid):'parcela', fem=(un!=='pote');
     return {parcela:pend[0].key, faltam:n,
             texto:(comecou?((n>1?'Faltam ':'Falta ')+n+' '+un+(n>1?'s':'')):(n+' '+un+(n>1?'s':'')+' para avaliar'))+
-                  (nome?((comecou?(fem?' — a próxima é a ':' — o próximo é o '):(fem?' — começa pela ':' — começa pelo '))+nome):'')+'.'};
+                  (nome?((comecou?(' — próxim'+(fem?'a':'o')+': '+un+' '):(fem?' — começa pela ':' — começa pelo '))+nome):'')+'.'};
   }catch(err){ return null; }
 }
 

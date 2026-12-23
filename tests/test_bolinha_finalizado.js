@@ -89,7 +89,9 @@ context.updateAgendaBadge = function(){ pintou.push('updateAgendaBadge'); };
 context.updateTodayBadge  = function(){ pintou.push('updateTodayBadge'); };
 
 /* portoes do fluxo real, sem a parte humana */
-context.requireDeletePassword = function(msg, cb){ cb(); };
+context.requireDeletePassword = function(msg, cb){ cb('justificativa de teste'); };  /* motivo/justificativa do cartão */
+/* papel lido no servidor antes de finalizar/reabrir (lote 23/12): aqui, permitido */
+if(context.AgractaPapeis) context.AgractaPapeis.conferirNoServidor = function(){ return {then:function(f){ f(true); }}; };
 context.openRubrica = function(cb){ cb(true); };  /* toque em Assinar */
 context.confirm = function(){ return true; };
 context.alert = function(){};

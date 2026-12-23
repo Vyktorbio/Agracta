@@ -51,14 +51,21 @@ function studyEventsV2(study){
       });
     }
   }
-  /* Avaliações programadas (as que ainda não foram feitas) */
+  /* Avaliações programadas (as que ainda não foram feitas).
+     O número segue a DATA, só na tela (Victor, 23/12, R21): a Prévia de 22/12
+     criada depois das automáticas saía "Avaliação 5". O id não muda. Estudo
+     finalizado fica como estava (ordem de criação). */
+  var _fin=false; try{ _fin=(typeof estudoFinalizado==='function')&&estudoFinalizado(study); }catch(e){}
+  var _ordAv=(study.avaliacoes||[]).slice();
+  if(!_fin) _ordAv.sort(function(a,b){ return String((a&&a.data)||'').localeCompare(String((b&&b.data)||'')); });
   (study.avaliacoes||[]).forEach(function(a,i){
+    var _n=_ordAv.indexOf(a)+1;
     var d=pD(isoToBR(a.data))||pD(a.data);
     if(d&&!isNaN(d)){
       var progresso=AvaliacaoCore.avaliacao(study,a);
       out.push({
         type:'eval',
-        idx:i+1,
+        idx:_n||(i+1),
         id:a.id,
         date:d,
         tipo:a.tipo||"",

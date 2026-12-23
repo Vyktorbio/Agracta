@@ -209,7 +209,7 @@ function renderStudyEditModal(){
   if(_lab){
     h+='<div class="se-field"><label>Contagem do tempo</label><select id="seAvalUnid" onchange="_seTrocaContagem()">'+
        '<option value="horas"'+(_emH?' selected':'')+'>Horas após o tratamento (HAT)</option>'+
-       '<option value="dias"'+(_emH?'':' selected')+'>Dias após o tratamento (DAT)</option>'+
+       '<option value="dias"'+(_emH?'':' selected')+'>Dias após a aplicação (DAA)</option>'+
        '</select></div>';
   }
   h+='<div class="se-row">';

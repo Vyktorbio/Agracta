@@ -223,7 +223,10 @@ function carimboHtml(c,recDate,recHora){
   return '<div style="font-size:11px;color:var(--gp-text-2,#5a6b61);margin-top:6px;line-height:1.8;border-top:1px dashed var(--gp-line,#d2dcd5);padding-top:6px">'+p.join(' · ')+'</div>';
 }
 
-function saveAplicacao(){
+function saveAplicacao(_pre){
+  /* _pre: motivo do registro tardio já digitado no formulário do app; na volta
+     as confirmações já respondidas não se repetem. */
+  _pre=(_pre&&typeof _pre==='object')?_pre:null;
   if(_bloqueadoPorFinalizacao(curV,curSid)) return;
   var q=data[curV],study=(q.estudos||[]).find(function(s){return s.id===curSid});
   if(!study)return;
@@ -236,14 +239,14 @@ function saveAplicacao(){
   /* Aplicação REGISTRADA com data no futuro é digitação errada (o planejado é a
      agenda). Avisa antes de gravar; quem confirma segue — o forense ainda aponta. */
   var _novaData=document.getElementById("aeData").value;
-  try{ var _hj=todayISO(); if(_novaData && _hj && _novaData>_hj && !confirm('A data da aplicação ('+(isoToBR(_novaData)||_novaData)+') está no futuro.\n\nUma aplicação registrada é algo que já aconteceu. Gravar mesmo assim?')) return; }catch(e){}
+  try{ var _hj=todayISO(); if(_novaData && _hj && _novaData>_hj && !_pre && !confirm('A data da aplicação ('+(isoToBR(_novaData)||_novaData)+') está no futuro.\n\nUma aplicação registrada é algo que já aconteceu. Gravar mesmo assim?')) return; }catch(e){}
   /* Hora de hoje ainda por vir (06:25 gravado às 06:23) é o mesmo engano da
      data no futuro, só que no relógio. Tolera 5 minutos de relógio adiantado. */
   try{
     var _novaHora=(document.getElementById("aeHora")||{}).value||'';
     if(_novaData && _novaHora && _novaData===todayISO()){
       var _ag=String(_agNowHHMM()||'').split(':'), _agMin=(+_ag[0])*60+(+_ag[1]), _hm=String(_novaHora).split(':'), _apMin=(+_hm[0])*60+(+_hm[1]||0);
-      if(isFinite(_apMin) && _apMin>_agMin+5 && !confirm('A hora da aplicação ('+_novaHora+') ainda não chegou: agora são '+_agNowHHMM()+'.\n\nUma aplicação registrada é algo que já aconteceu. Gravar mesmo assim?')) return;
+      if(isFinite(_apMin) && _apMin>_agMin+5 && !_pre && !confirm('A hora da aplicação ('+_novaHora+') ainda não chegou: agora são '+_agNowHHMM()+'.\n\nUma aplicação registrada é algo que já aconteceu. Gravar mesmo assim?')) return;
     }
   }catch(e){}
   /* Avaliação com nota lançada ANTES da 1ª aplicação vira leitura prévia (sem
@@ -270,7 +273,7 @@ function saveAplicacao(){
         if(avQ<_apQ && (!_primAnt || avQ>=_primAnt)) _viraPrevia.push(av);
       });
     }
-    if(_viraPrevia.length && !confirm(_viraPrevia.length+' '+_nP(_viraPrevia.length,'avaliação com notas fica','avaliações com notas ficam')+' antes desta aplicação e '+_nP(_viraPrevia.length,'passa','passam')+' a ser leitura prévia, sem % de controle nem letras:\n• '+
+    if(_viraPrevia.length && !_pre && !confirm(_viraPrevia.length+' '+_nP(_viraPrevia.length,'avaliação com notas fica','avaliações com notas ficam')+' antes desta aplicação e '+_nP(_viraPrevia.length,'passa','passam')+' a ser leitura prévia, sem % de controle nem letras:\n• '+
         _viraPrevia.map(function(av){ return (isoToBR(av.data)||av.data)+(av.hora?(' '+av.hora):''); }).join('\n• ')+'\n\nConfira a data e a hora. Gravar mesmo assim?')) return;
   }catch(e){ _viraPrevia=[]; }
   /* Aplicação nova de outro dia é registro tardio: a BPL pede o porquê
@@ -278,12 +281,13 @@ function saveAplicacao(){
   var _motTardio='';
   try{
     if(isNew && _novaData && _novaData<todayISO()){
-      for(var _t=0;_t<3&&!_motTardio;_t++){
-        var _r=prompt('A aplicação é de '+(isoToBR(_novaData)||_novaData)+', não de hoje. Motivo do registro tardio (BPL):','');
-        if(_r===null) return;
-        _motTardio=String(_r).trim();
+      _motTardio=String((_pre&&_pre.tardio)||'').trim();
+      if(!_motTardio){
+        _formulario({titulo:'Registro tardio', sub:'A aplicação é de '+(isoToBR(_novaData)||_novaData)+', não de hoje. A BPL pede o motivo.', ok:'Registrar',
+          campos:[{id:'m', rotulo:'Motivo do registro tardio', tipo:'textarea', obrigatorio:true}]},
+          function(v){ var p=Object.assign({},_pre||{},{tardio:v.m}); setTimeout(function(){ saveAplicacao(p); },0); return ''; });
+        return;
       }
-      if(!_motTardio){ alert('Sem motivo, a aplicação de outro dia não é registrada.'); return; }
     }
   }catch(e){}
   ap.data=_novaData;

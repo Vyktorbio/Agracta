@@ -56,7 +56,7 @@ w._avStudy=()=>w.stGuiado;
 w.ensureStudyRandomizacao=()=>{throw Error('Não deve randomizar o estudo ao ligar o modo guiado');};
 w._avCss=()=>{};w.avCroquiHtml=()=>'';w._avSyncInputs=()=>{};
 w._avUsaBruto=c=>c.tipo==='razao'||c.tipo==='escala'||c.sub>1;
-['_ueNome','_avLegendaHtml','_avAutoRows','_avAutoSteps','_avAutoState','_avStepVal','renderAvAutoBox','renderAvGrid','avAutoToggle'].forEach(n=>w.eval(fn(n)));
+['_ueNome','_avLegendaHtml','_avAutoRows','_avAutoSteps','_avAutoState','_avStepVal','_avStepFeito','renderAvAutoBox','renderAvGrid','avAutoToggle'].forEach(n=>w.eval(fn(n)));
 w._avGrid.bruto={};w._avGrid.varcfg={Doentes:{naTratamentos:['T1']}};
 const ordemIndicada=()=>d.querySelector('.av-auto-note')?.textContent.trim();
 w._avAuto.on=false;w.renderAvGrid();assert.ok(d.querySelector('.av-auto-toggle'),'botão sem randomização');

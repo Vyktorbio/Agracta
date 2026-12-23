@@ -32,6 +32,7 @@ oficial de um estudo continua sendo o relatório assinado.
 | `declarar_parcela_perdida` | Parcela perdida a partir de uma data, com motivo | sem motivo, leitura da parcela a partir da data, estudo finalizado |
 | `nova_avaliacao` | Avaliação vazia numa data, com as variáveis da anterior ou as informadas | data futura, já existe avaliação na data (sem `mesmoDia`), estudo finalizado |
 | `registrar_aplicacao` | Aplicação feita: data, hora, BBCH, clima, observação; memória de cálculo como o app | data ou hora futura, outro dia sem motivo, repetida, estudo finalizado |
+| `baixar_estoque` | Baixa nos lotes do que a memória de cálculo de uma aplicação manda e ainda não saiu (como "conferir baixa em lote") | sem memória de cálculo, nada pendente, estudo finalizado |
 
 Na aplicação, o clima que a pessoa disser vale como medição manual; o que faltar vem do
 modelo meteorológico (Open-Meteo) na **data e hora da aplicação**. A estação, o GPS e a

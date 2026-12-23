@@ -896,9 +896,34 @@ function aplicacaoBaixarLotes(study, qid, ap){
 
 /* Bloco no cartão da aplicação. Silencioso quando não há lote nenhum vinculado —
    lote é opcional, e cobrar por um que ninguém cadastrou seria ruído. */
-function consumoBlocoHtml(ap){
+/* BAIXA DIFERENTE DA MEMÓRIA (Victor, 23/12, R8): a quantidade baixada de cada
+   componente é conferida contra a que a memória de cálculo da aplicação manda
+   hoje. Diferença acima de 1% (ou 0,05 na unidade) vira aviso no cartão; o dado
+   é acertado pela pessoa, no lote. Só compara a mesma chave e a mesma unidade. */
+function consumoDivergencias(study, ap){
+  var C=_consumoNucleo(), cons=aplicacaoConsumos(ap);
+  if(!C||!study||!ap||!ap.memoriaCalculo||!cons.length) return [];
+  var trats=((study.tratamentos)||[]).map(function(t){
+    return {id:t.id, loteRef:(t.loteRef||null),
+            componentes:((t.componentes)||[]).map(function(c){ return {id:c.id, nome:c.nome, loteRef:(c.loteRef||null)}; })};
+  });
+  var pl=null;
+  try{ pl=C.planejar({memoria:ap.memoriaCalculo, tratamentos:trats, lotes:_consumoLotesDoEstudo(study, ap), data:(ap.data||''), jaRegistrados:[]}); }catch(e){ return []; }
+  var esp={}; ((pl&&pl.baixas)||[]).forEach(function(b){ if(b&&b.chave) esp[b.chave]=b; });
+  var out=[];
+  cons.forEach(function(c){
+    var b=c&&c.chave&&esp[c.chave]; if(!b) return;
+    if(String(b.unidade||'')!==String(c.unidade||'')) return;
+    var q=+c.quantidade, e=+b.quantidade; if(!isFinite(q)||!isFinite(e)) return;
+    if(Math.abs(q-e)>Math.max(0.01*Math.abs(e),0.05))
+      out.push({tratamentoId:c.tratamentoId||b.tratamentoId||'', nome:c.nome||b.nome||'', baixado:q, memoria:e, unidade:c.unidade||''});
+  });
+  return out;
+}
+function consumoBlocoHtml(ap, study){
   var cons=aplicacaoConsumos(ap), avisos=(ap&&ap.consumoAvisos)||[];
   if(!cons.length && !avisos.length) return '';
+  var _div=[]; try{ if(study) _div=consumoDivergencias(study, ap); }catch(e){}
   var h='<div class="lote-bloco"><div class="jan-t">Baixa em lote</div>';
   if(cons.length){
     h+='<div class="jan-resumo">'+esc(cons.length+' baixa'+(cons.length===1?'':'s')+' registrada'+(cons.length===1?'':'s'))+'</div>';
@@ -913,6 +938,12 @@ function consumoBlocoHtml(ap){
       return esc((a.nome?(a.nome+': '):'')+(a.motivo||''));
     }).join('<br>⚠ ')+'</div>';
     h+='<div class="jan-pe">Nada foi baixado nesses casos. Corrija no banco de itens e toque em conferir.</div>';
+  }
+  if(_div.length){
+    var _br=function(x){ return String(Math.round(x*100)/100).replace('.',','); };
+    h+='<div class="jan-cob">⚠ Baixa diferente da memória de cálculo: '+_div.map(function(d){
+      return esc((d.tratamentoId?d.tratamentoId+' · ':'')+d.nome+' '+_br(d.baixado)+' '+d.unidade+' baixados; memória '+_br(d.memoria)+' '+d.unidade);
+    }).join('; ')+'. Acerte no lote (ajuste com motivo).</div>';
   }
   if(cons.length) h+='<div class="jan-pe">Derivada da memória de cálculo · o estorno, se for preciso, é um ajuste no lote</div>';
   return h+'</div>';

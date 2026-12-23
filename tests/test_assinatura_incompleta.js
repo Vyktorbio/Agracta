@@ -59,7 +59,7 @@ ok(!av.carimbo.assinatura, 'mudou antes de confirmar: não assina');
 
 const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'modulos', 'registro-bpl.js'), 'utf8');
-ok(/!_avPendentesAssinatura\(curV,curSid,av\)\.length\) assinarAvaliacao/.test(src), 'ao salvar avaliação incompleta, o app não pede assinatura');
-ok(/Motivo obrigatório \(BPL\)/.test(src) && /_tent<3/.test(src), 'correção de nota já lançada pede o motivo de novo, até 3 vezes');
+ok(/!_avPendentesAssinatura\((curV,curSid|_qv,_qs),av\)\.length\) assinarAvaliacao/.test(src), 'ao salvar avaliação incompleta, o app não pede assinatura');
+ok(/Motivo obrigatório \(BPL\)/.test(src) && /titulo:'Correção de nota'[\s\S]{0,400}semCancelar:true[\s\S]{0,200}obrigatorio:true/.test(src), 'correção de nota já lançada pede o motivo em campo obrigatório do app (antes: prompt até 3 vezes)');
 
 console.log('Assinatura de avaliação incompleta: ' + n + ' verificações OK.');
