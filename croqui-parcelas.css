@@ -47,7 +47,7 @@ html:not(.light){--pc-f-empty:#3a1f1f;--pc-l-empty:#e26565;--pc-f-partial:#3a2e1
 .pc-cell.selected text{fill:var(--campo-sol-tinta);stroke:none}
 .pc-cell.perdida text{fill:var(--text-2);text-decoration:line-through}
 .pc-path{fill:none;stroke:#d09916;stroke-width:2;stroke-opacity:.28;pointer-events:none}
-.pc-arrow{fill:none;stroke:#996700;stroke-width:2.5;pointer-events:none}
+.pc-arrow{fill:none;stroke:#996700;stroke-width:1.6;stroke-opacity:.6;pointer-events:none}
 html:not(.light) .pc-arrow{stroke:#e0a13a}
 .pc-start{fill:var(--text);stroke:var(--surface);stroke-width:2;pointer-events:none}
 .pc-start-label{fill:var(--text);font:600 11px var(--fonte-app,system-ui),sans-serif;text-anchor:middle;pointer-events:none}
