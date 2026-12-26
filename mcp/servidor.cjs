@@ -30,7 +30,7 @@ const { criarAgracta } = require('./agracta.cjs');
 const { criarEscrita } = require('./escrita.cjs');
 
 const RAIZ = path.join(__dirname, '..');
-const VERSAO = '1.2.11';
+const VERSAO = '1.2.13';
 const PROTOCOLOS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 function configFirebase() {
@@ -314,13 +314,16 @@ function criarServidor(op) {
     '/fb/app.js': path.join(RAIZ, 'vendor/firebase-app-compat.js'),
     '/fb/auth.js': path.join(RAIZ, 'vendor/firebase-auth-compat.js')
   };
-  const porNome = {
+  /* Só nomes próprios: objeto sem protótipo, e a busca confere o próprio nome.
+     Num objeto comum, "constructor" achava Object e Object(sessao) devolvia a
+     sessão com o refresh token (achado dos testadores, 26/12). */
+  const porNome = Object.freeze(Object.assign(Object.create(null), {
     listar_estudos: ag.listarEstudos, ver_estudo: ag.verEstudo, ver_avaliacao: ag.verAvaliacao,
     resumo_resultados: ag.resumoResultados, agenda: ag.agenda, estoque: ag.estoque,
     criar_estudo: esc.criarEstudo,
     lancar_notas: esc.lancarNotas, corrigir_nota: esc.corrigirNota, registrar_desvio: esc.registrarDesvio,
     declarar_parcela_perdida: esc.declararParcelaPerdida, nova_avaliacao: esc.novaAvaliacao, registrar_aplicacao: esc.registrarAplicacao, baixar_estoque: esc.baixarEstoque
-  };
+  }));
 
   function baseDe(req) {
     const b = env.MCP_ENDERECO || env.RENDER_EXTERNAL_URL;
@@ -339,9 +342,22 @@ function criarServidor(op) {
     'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-expose-headers': 'www-authenticate, mcp-session-id' };
 
   async function chamarFerramenta(sessao, nome, args) {
-    const fn = porNome[nome];
-    if (!fn) throw new ErroAgracta('Ferramenta desconhecida: ' + nome, 'pedido');
-    return fn(sessao, args || {});
+    const n = typeof nome === 'string' ? nome : '';
+    const fn = n && Object.prototype.hasOwnProperty.call(porNome, n) ? porNome[n] : null;
+    if (typeof fn !== 'function') throw new ErroAgracta('Ferramenta desconhecida: ' + String(n).slice(0, 60), 'pedido');
+    const a = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
+    const r = await fn(sessao, a);
+    if (r === sessao) throw new Error('resposta igual à sessão');
+    return r;
+  }
+  /* Última trava: nenhuma resposta sai com o token de renovação da sessão. */
+  function semSegredo(sessao, texto) {
+    const rt = sessao && typeof sessao.rt === 'string' ? sessao.rt : '';
+    if (rt && rt.length >= 8 && texto.indexOf(rt) >= 0) {
+      console.error(JSON.stringify({ bloqueado: 'resposta com credencial', conta: sessao.email }));
+      return null;
+    }
+    return texto;
   }
 
   async function rpc(sessao, msg) {
@@ -364,7 +380,7 @@ function criarServidor(op) {
         const t0 = Date.now();
         let r, erro = null;
         try { r = await chamarFerramenta(sessao, p.name, p.arguments); } catch (e) { erro = e; }
-        log({ quando: new Date().toISOString(), conta: sessao.email, ferramenta: p.name,
+        log({ quando: new Date().toISOString(), conta: sessao.email, ferramenta: typeof p.name === 'string' ? p.name.slice(0, 60) : typeof p.name,
           estudo: p.arguments && p.arguments.estudo ? String(p.arguments.estudo).slice(0, 60) : undefined,
           ms: Date.now() - t0, leiturasHoje: fb.gastoHoje(sessao.email), erro: erro ? (erro.codigo || 'erro') : undefined });
         if (erro) {
@@ -372,7 +388,9 @@ function criarServidor(op) {
           if (interno) console.error(erro);
           return ok({ isError: true, content: [{ type: 'text', text: interno ? 'Erro interno do servidor do Agracta.' : erro.message }] });
         }
-        return ok({ content: [{ type: 'text', text: JSON.stringify(r, null, 1) }] });
+        const texto = semSegredo(sessao, JSON.stringify(r, null, 1) || 'null');
+        if (texto === null) return ok({ isError: true, content: [{ type: 'text', text: 'Erro interno do servidor do Agracta.' }] });
+        return ok({ content: [{ type: 'text', text: texto }] });
       }
       default:
         if (msg.method.indexOf('notifications/') === 0) return null;

@@ -364,6 +364,24 @@ function fieldNotes(st,s){
  return notes.length?'<h4>Observações da área no período do estudo</h4>'+notes.map(function(note){var photo=typeof note.foto==='string'&&/^data:image\/(?:png|jpe?g|webp);base64,[a-z0-9+/=\s]+$/i.test(note.foto)?'<img class="ep-photo" loading="lazy" src="'+e(note.foto)+'" alt="'+e(note.titulo||'Registro fotográfico')+'">':'';return '<article class="con-painel"><h4>'+e(note.titulo||'Observação')+'</h4><p>'+e(date(String(note.criadoEm||'').slice(0,10)))+' · '+(note.resolvido?'Resolvida':'Aberta')+'</p><p class="ep-description">'+e(note.descricao||'')+'</p>'+(note.recomendacao?'<p>'+e(note.recomendacao)+'</p>':'')+photo+'</article>';}).join(''):'';
 }
 /* Relatórios completos, preservando as identidades projetadas do Conhecimento. */
+/* Produto com código cego: a memória de cálculo guarda o nome de cada
+   componente ("Azoxistrobina 1,8 mL"), e só o nome inteiro e os ativos do item
+   eram trocados; o ativo saía no "Preparo da calda" (testadores 26/12, D1).
+   Componente com item cego leva o código dele; nome que já aparece no nome
+   protegido fica; o resto leva o código do tratamento. */
+function cegarMemoria(st,s){
+ var cegos={};arr(st.tratamentos).forEach(function(t){var safe=tr(s,t.id).produto;if(t.produto&&safe!==t.produto)cegos[t.id]=safe;});
+ if(!Object.keys(cegos).length)return st;
+ var it=w.ITENS||{};
+ var aps=arr(st.aplicacoes).map(function(a){var m=a&&a.memoriaCalculo;if(!m||!Array.isArray(m.tratamentos))return a;
+  var mt=m.tratamentos.map(function(t){var safe=t&&cegos[t.id];if(!safe)return t;
+   var comps=arr(t.componentes).map(function(c){var item=c&&c.itemId&&it[c.itemId],nome=String(c&&c.nome||'');
+    var cod=item&&item.codigoCego?item.codigoCego:(nome&&safe.indexOf(nome)>=0?nome:safe);
+    var o=Object.assign({},c,{nome:cod});delete o.ia;delete o.ingredienteAtivo;delete o.ativos;return o;});
+   return Object.assign({},t,{componentes:comps,produto:safe});});
+  return Object.assign({},a,{memoriaCalculo:Object.assign({},m,{tratamentos:mt})});});
+ return Object.assign({},st,{aplicacoes:aps});
+}
 function protectedReport(value,st,s){
  var hidden=[];
  arr(st.tratamentos).forEach(function(t){var safe=tr(s,t.id).produto;if(t.produto&&safe!==t.produto)hidden.push([t.produto,safe]);});
@@ -392,7 +410,7 @@ function exportContext(st,s){
     cartão e nas planilhas: nada foi aplicado ainda (revisão 20/12). */
  if(analysis&&typeof w._avEhPrevia==='function'){try{var _pv=arr(st.avaliacoes).filter(function(a){return a&&w._avEhPrevia(st,a);}).map(function(a){return a.id||a.data;});if(_pv.length)analysis=Object.assign({},analysis,{previas:_pv});}catch(err){}}
  try{if(typeof w.bioensaioRelatorio==='function')bioensaio=w.bioensaioRelatorio(s.qid,st,analysis,!!s.finalizado);}catch(err){bioensaio=null;}
- return clean(protectedReport({schema:'agracta-relatorio-1',generated:new Date().toISOString(),projection:s,study:st,context:context,analysis:analysis,bioensaio:bioensaio,forensics:{estudo:findings,eventos:arr(st.avaliacoes).concat(arr(st.aplicacoes)).map(function(a){return {id:a.id,data:a.data,achados:typeof w._forenseAchados==='function'?w._forenseAchados(a):[]};})}},st,s));
+ return clean(protectedReport({schema:'agracta-relatorio-1',generated:new Date().toISOString(),projection:s,study:cegarMemoria(st,s),context:context,analysis:analysis,bioensaio:bioensaio,forensics:{estudo:findings,eventos:arr(st.avaliacoes).concat(arr(st.aplicacoes)).map(function(a){return {id:a.id,data:a.data,achados:typeof w._forenseAchados==='function'?w._forenseAchados(a):[]};})}},st,s));
 }
 function reportTree(value){
  if(value===null||value===undefined)return '<span>Não disponível</span>';
@@ -745,5 +763,5 @@ function render(s,parts){
    w.abrirCampo3D(s,st,{variavel:variavel||undefined,avaliacao:avaliacao||undefined});
   }).catch(function(err){w.agConhecimento.msg(err.message||'Não foi possível abrir a vista do campo.');});
  }
- w.AgEstudoPagina={render:render,comparar:comparison,atualizarAnalises:updateAnalyses};
+ w.AgEstudoPagina={render:render,comparar:comparison,atualizarAnalises:updateAnalyses,exportar:exportContext};
 })(window);
