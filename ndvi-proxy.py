@@ -608,7 +608,7 @@ def do_clima_history(mac, date, hora=None):
         return {
             "mac": mac, "date": date, "fonte_hist": True, "instante": True,
             "hora_pedida": hora,
-            "hora": (time.strftime("%H:%M", time.localtime(ep_t)) if ep_t else None),
+            "hora": (datetime.fromtimestamp(ep_t, tz=TZ_BR).strftime("%H:%M") if ep_t else None),
             "defasagem_s": dist,
             "samples": len(temps),
             "sem_amostra": (not achou),
@@ -1471,7 +1471,9 @@ def do_clima_pos(mac, data, hora=None, horas=48):
     if hit and (time.time() - hit[0]) < POS_TTL:
         return hit[1]
 
-    dias = _dias_entre(data, time.strftime("%Y-%m-%d", time.localtime(fim)))
+    # O ultimo dia sai no fuso de Sao Paulo: em UTC (o servidor), uma aplicacao
+    # depois das 21h ganhava um dia a mais, sem leitura, e a cobertura caia.
+    dias = _dias_entre(data, datetime.fromtimestamp(fim, tz=TZ_BR).strftime("%Y-%m-%d"))
 
     def um(dia):
         try:
