@@ -56,7 +56,7 @@ import zlib
 import numpy as np
 from scipy import stats
 
-VERSAO = "forense/2.0"
+VERSAO = "forense/2.1"
 
 # limiares de q-valor (Benjamini-Hochberg) por régua
 _REGUA = {
@@ -158,7 +158,7 @@ def _p_mc(obs, nulos, cauda="maior"):
 # ----------------------------------------------------------------------
 # estratos
 # ----------------------------------------------------------------------
-def _montar_estratos(y, trat, rep, estrato_lab):
+def _montar_estratos(y, trat, rep, estrato_lab, parcela=None):
     """
     Um estrato = um conjunto homogêneo de escala (ex.: uma avaliação de uma
     variável). Dentro dele, os grupos são os tratamentos. Testes que dependem
@@ -173,15 +173,17 @@ def _montar_estratos(y, trat, rep, estrato_lab):
         idx.setdefault(k, []).append(i)
     estratos = []
     for k, ii in idx.items():
-        grupos, blocos = {}, {}
+        grupos, blocos, parcelas = {}, {}, {}
+        ident = parcela if parcela is not None else rep
         for i in ii:
             t = str(trat[i])
             grupos.setdefault(t, []).append(float(y[i]))
             blocos.setdefault(t, []).append(str(rep[i]) if rep is not None else "")
+            parcelas.setdefault(t, []).append(str(ident[i]) if ident is not None else "")
         grupos = {t: np.asarray(v, float) for t, v in grupos.items() if len(v)}
         if len(grupos) < 2:
             continue
-        estratos.append({"rotulo": k, "grupos": grupos, "blocos": blocos,
+        estratos.append({"rotulo": k, "grupos": grupos, "blocos": blocos, "parcelas": parcelas,
                          "n": int(sum(len(v) for v in grupos.values()))})
     return estratos
 
@@ -309,7 +311,19 @@ def confer_escala_visual(valores, escala_reg):
         chave="escala_visual")
 
 
-def _gerar_nulo(estratos, tipo, rng, N, desenho=None, escala_reg=None):
+def _limites_escala(valores, escala=None):
+    """Piso e teto naturais do registro: nada abaixo de 0 se nada foi anotado
+    abaixo de 0; nada acima de 100 em porcentagem (a olho, ou medida que chega a 100)."""
+    v = np.asarray(valores, float)
+    piso = 0.0 if v.size and float(v.min()) >= 0 else None
+    teto = None
+    if piso is not None and float(v.max()) <= 100 and (escala == "pct" or float(v.max()) == 100.0):
+        teto = 100.0
+    return piso, teto
+
+
+def _gerar_nulo(estratos, tipo, rng, N, desenho=None, escala_reg=None, escala=None,
+                redondos=False):
     """
     Réplicas dos dados sob "medição honesta com a MESMA estrutura de médias e a
     MESMA dispersão residual". A média de cada observação vem do modelo aditivo
@@ -325,48 +339,90 @@ def _gerar_nulo(estratos, tipo, rng, N, desenho=None, escala_reg=None):
     simulando convergência de indícios onde há um só.
 
     Contagem: Poisson, ou binomial negativa quando sobra sobredispersão real.
-    Contínuo: normal na mesma grade decimal observada.
+    Contínuo: normal na mesma grade decimal observada, com a dispersão de CADA
+    grupo (aproximada da média do estudo) e dentro dos limites da escala. Um
+    desvio único para todos fazia o tratamento zerado "variar" no nulo tanto
+    quanto a testemunha, e a fitotoxicidade honesta (quase tudo zero) saía como
+    cópia. Grupo sem variação fica como está nas réplicas: não informa.
+    `redondos`: reproduz também a fração de múltiplos de 5 observada (quem
+    estima a olho arredonda parte das notas); só para a comparação de grupos.
     Devolve matriz (N, n_total) alinhada com _todos_valores(estratos).
     """
-    mus, ss_res, gl_res = [], 0.0, 0
-    if desenho:
-        # ajuste de mínimos quadrados trat+bloco (vale com parcelas perdidas);
-        # a ordem de d["y"] é a mesma de _todos_valores(estratos)
-        for d in desenho:
-            R = _res_bidir(d["y"], d)
-            mus.append(d["y"] - R)
-            ss_res += float(np.sum(R ** 2))
-            gl_res += d["gl"]
-    else:
-        for e in estratos:
-            y = np.concatenate([np.asarray(v, float) for v in e["grupos"].values()])
-            mu = np.concatenate([np.full(len(v), float(np.mean(v)))
-                                 for v in e["grupos"].values()])
-            ss_res += float(np.sum((y - mu) ** 2))
+    valores = _todos_valores(estratos)
+    n = valores.size
+    mu_v, r2, grupo, fixo = np.empty(n), np.empty(n), np.empty(n, np.intp), np.zeros(n, bool)
+    pos = g = 0
+    ss_res, gl_res = 0.0, 0
+    for k, e in enumerate(estratos):
+        ini = pos
+        for v in e["grupos"].values():
+            v = np.asarray(v, float)
+            sl = slice(pos, pos + v.size)
+            mu_v[sl] = v.mean()
+            grupo[sl] = g
+            fixo[sl] = v.size > 1 and float(np.ptp(v)) == 0.0
+            pos += v.size
+            g += 1
+        y = valores[ini:pos]
+        if desenho:
+            # mínimos quadrados trat+bloco (vale com parcelas perdidas)
+            R = _res_bidir(y, desenho[k])
+            mu_v[ini:pos] = y - R
+            gl_res += desenho[k]["gl"]
+        else:
+            R = y - mu_v[ini:pos]
             gl_res += max(int(y.size - len(e["grupos"])), 0)
-            mus.append(mu)
-    mu_v = np.concatenate(mus)
-    n = mu_v.size
+        r2[ini:pos] = R ** 2
+        ss_res += float(np.sum(R ** 2))
     var_res = (ss_res / gl_res) if gl_res > 0 else 0.0
+    piso, teto = _limites_escala(valores, escala)
+    media_g = np.bincount(grupo, weights=valores) / np.bincount(grupo)
 
     if tipo == "count":
-        mu_v = np.maximum(mu_v, 0.05)
-        media = float(np.mean(mu_v))
+        mu_c = np.maximum(mu_v, 0.05)
+        media = float(np.mean(mu_c))
         phi = (var_res / media) if media > 0 else 1.0
         if phi > 1.05 and var_res > 0:
-            r = mu_v / (phi - 1.0)
+            r = mu_c / (phi - 1.0)
             p = 1.0 / phi
             sim = rng.negative_binomial(np.maximum(r, 1e-3),
                                         min(max(p, 1e-6), 1 - 1e-9),
                                         size=(N, n)).astype(float)
         else:
-            sim = rng.poisson(mu_v, size=(N, n)).astype(float)
-        return _encaixar_escala(sim, escala_reg)
-
-    sd = np.sqrt(var_res) if var_res > 0 else max(abs(float(np.mean(mu_v))) * 1e-3, 1e-6)
-    casas = _casas(_todos_valores(estratos))
-    sim = np.round(rng.normal(mu_v, sd, size=(N, n)), casas)
-    return _encaixar_escala(sim, escala_reg)
+            sim = rng.poisson(mu_c, size=(N, n)).astype(float)
+    else:
+        # variância de cada grupo: a dele (n-1 gl) aproximada da esperada para a
+        # média dele (4 gl) — m(100-m) em porcentagem, a comum no resto
+        ng = np.bincount(grupo).astype(float)
+        corr = n / max(gl_res, 1)
+        propria = np.bincount(grupo, weights=r2) / ng * corr
+        if teto == 100.0:
+            f = np.clip(media_g * (100.0 - media_g), 1.0, None)
+            esperada = f * float(np.sum(propria * ng) / np.sum(f * ng))
+        else:
+            esperada = np.full(ng.size, var_res)
+        var_g = ((ng - 1) * propria + 4.0 * esperada) / (ng + 3.0)
+        sd = np.sqrt(var_g[grupo])
+        if not np.any(sd > 0):
+            sd = np.full(n, max(abs(float(np.mean(mu_v))) * 1e-3, 1e-6))
+        ruido = (np.concatenate(_ruido_correlato(desenho, rng, N), axis=1) if desenho
+                 else rng.normal(0.0, 1.0, size=(N, n)))
+        sim = mu_v + sd * ruido
+        if piso is not None or teto is not None:
+            sim = np.clip(sim, piso, teto)
+        sim = np.round(sim, _casas(valores))
+        if redondos and not escala_reg:
+            livre = ~fixo
+            def _r5(x):
+                return float(np.mean(np.abs(x / 5.0 - np.round(x / 5.0)) < 1e-9))
+            if livre.any():
+                f_obs, f_nulo = _r5(valores[livre]), _r5(sim[:, livre])
+                q = (f_obs - f_nulo) / (1.0 - f_nulo) if f_nulo < 1 else 0.0
+                if q > 0.05:
+                    sim = np.where(rng.random((N, n)) < q, np.round(sim / 5.0) * 5.0, sim)
+    sim = _encaixar_escala(sim, escala_reg)
+    sim[:, fixo] = valores[fixo]
+    return sim
 
 
 def teste_subdispersao(estratos, tipo):
@@ -517,6 +573,40 @@ def _res_bidir(X, d, it=12):
     return R
 
 
+def _ruido_correlato(mats, rng, N):
+    """
+    Ruído normal do nulo, um lote (N, parcelas) por data, com a correlação que os
+    resíduos das datas têm entre si. A parcela que ficou acima numa data tende a
+    ficar acima na seguinte; sortear cada data por conta própria deixava o nulo
+    estreito demais e acusava estudo honesto com muitas datas.
+    """
+    a, r = max(d["a"] for d in mats), max(d["r"] for d in mats)
+    cel = [d["ti"] * r + d["bi"] for d in mats]
+    D = len(mats)
+    C = np.eye(D)
+    if D > 1:
+        Z = np.full((D, a * r), np.nan)
+        for k, d in enumerate(mats):
+            R = _res_bidir(d["y"], d)
+            dp = np.sqrt(np.sum(R ** 2) / d["gl"])
+            if dp > 0:
+                Z[k, cel[k]] = R / dp
+        for i in range(D):
+            for j in range(i):
+                m = np.isfinite(Z[i]) & np.isfinite(Z[j])
+                if m.sum() >= 6:
+                    den = np.sqrt(np.sum(Z[i, m] ** 2) * np.sum(Z[j, m] ** 2))
+                    if den > 0:
+                        C[i, j] = C[j, i] = np.sum(Z[i, m] * Z[j, m]) / den
+        w, V = np.linalg.eigh(C)
+        L = V * np.sqrt(np.clip(w, 0, None))
+        L = L / np.sqrt(np.sum(L ** 2, axis=1, keepdims=True))
+    E = rng.normal(0.0, 1.0, size=(D, N, a * r))
+    if D > 1:
+        E = np.tensordot(L, E, axes=(1, 0))
+    return [E[k][:, cel[k]] for k in range(D)]
+
+
 def _cv_de_lote(V):
     mu = V.mean(axis=-1)
     sd = V.std(axis=-1, ddof=1)
@@ -542,9 +632,8 @@ def teste_homogeneidade_var(estratos, rng, N, mats=None):
     """
     if mats:
         obs_cv, nulos_acc = [], np.zeros(N)
-        for d in mats:
+        for d, X in zip(mats, _ruido_correlato(mats, rng, N)):
             obs_cv.append(float(_cv_de_lote(_v_por_trat(_res_bidir(d["y"], d), d))))
-            X = rng.normal(0.0, 1.0, size=(N, d["y"].size))
             nulos_acc += _cv_de_lote(_v_por_trat(_res_bidir(X, d), d))
         cv_obs = float(np.mean(obs_cv))
         nulos = nulos_acc / len(mats)
@@ -608,12 +697,12 @@ def teste_extremos(estratos, rng, N, mats=None):
         somas, maxs, gl = 0.0, 0.0, 0
         nulo_sq = np.zeros(N)
         nulo_mx = np.zeros(N)
-        for d in mats:
+        for d, X in zip(mats, _ruido_correlato(mats, rng, N)):
             R = _res_bidir(d["y"], d)
             somas += float(np.sum(R ** 2))
             maxs = max(maxs, float(np.max(np.abs(R))))
             gl += d["gl"]
-            X = _res_bidir(rng.normal(0.0, 1.0, size=(N, d["y"].size)), d)
+            X = _res_bidir(X, d)
             nulo_sq += np.sum(X ** 2, axis=1)
             nulo_mx = np.maximum(nulo_mx, np.max(np.abs(X), axis=1))
         n_obs = int(sum(d["y"].size for d in mats))
@@ -773,12 +862,14 @@ def teste_heaping(estratos, nulo, valores):
 def _blocos_indices(estratos, n_min=3, pular=()):
     """(estrato, início, n) de cada grupo elegível, na ordem de _todos_valores.
     `pular`: índices de estratos que ficam de fora (as posições continuam
-    contando, para o alinhamento com _todos_valores não mudar)."""
+    contando, para o alinhamento com _todos_valores não mudar). Grupo com todas
+    as repetições iguais (produto que zera a doença, 100% de mortalidade) também
+    fica: dois deles coincidem sem que ninguém tenha copiado nada."""
     idx, pos = [], 0
     for ie, e in enumerate(estratos):
         for t, vals in e["grupos"].items():
             n = len(vals)
-            if n >= n_min and ie not in pular:
+            if n >= n_min and ie not in pular and float(np.ptp(vals)) > 0:
                 idx.append((ie, pos, n, t))
             pos += n
     return idx
@@ -846,12 +937,18 @@ def teste_duplicatas(estratos, nulo, valores, rng):
             "valores iguais (ex.: leitura basal T0 em zero), os grupos coincidem por "
             "construção e não informam sobre duplicidade. Os dados não foram alterados "
             "e continuam nos demais testes.")
+    iguais = sum(1 for ie, e in enumerate(estratos) if ie not in set(sem_var)
+                 for v in e["grupos"].values() if len(v) >= 3 and float(np.ptp(v)) == 0)
+    if iguais:
+        nota_sem_var += (f" {iguais} {_pl(iguais, 'grupo', 'grupos')} com todas as repetições iguais "
+                         f"(ex.: zero ou 100% em todas) {_pl(iguais, 'ficou', 'ficaram')} fora: "
+                         "não informam sobre cópia.")
     blocos = _blocos_indices(estratos, n_min=3, pular=set(sem_var))
     if len(blocos) < 3:
         return _inconclusivo(
             "Blocos de repetições duplicados", "dados insuficientes",
             "São necessários ao menos 3 grupos com 3 ou mais repetições "
-            "em estratos com variação. Não foi executado." + nota_sem_var,
+            "que variam entre si. Não foi executado." + nota_sem_var,
             chave="duplicatas")
     W = {n: rng.normal(0.0, 1.0, n) for n in {b[2] for b in blocos}}
     classes = [(b[0], b[2]) for b in blocos]
@@ -871,8 +968,7 @@ def teste_duplicatas(estratos, nulo, valores, rng):
                 if len(estratos) > 1:
                     rot += f" ({estratos[ie]['rotulo']})"
                 rotulos.append(rot)
-            else:
-                vistos[chave] = t
+            vistos.setdefault(chave, t)
     leitura = ("Nenhum grupo repete exatamente o conjunto de valores de outro "
                "no mesmo estrato."
                if not obs else
@@ -890,72 +986,94 @@ def teste_duplicatas(estratos, nulo, valores, rng):
         p=p, chave="duplicatas")
 
 
-def teste_gradiente_campo(estratos):
+def _escala_aditiva(y, tipo, escala=None):
     """
-    Ausência de gradiente de campo (NOVO). Em ensaio casualizado em blocos, o
-    bloco captura a heterogeneidade do terreno e quase sempre tem F > 1. Dado
-    montado em planilha não conhece o terreno: o F do bloco desaba para perto
-    de zero. A hipótese nula é 'não há efeito de bloco', sob a qual F ~ F(gl),
-    e o sinal é a CAUDA INFERIOR — F menor do que o próprio acaso produziria.
-    Formulado assim, o teste não pune o ensaio honesto sem gradiente: ausência
-    de efeito é o nulo, e só a ausência EXCESSIVA (variação entre blocos menor
-    que a residual) acusa.
-    Exige desenho balanceado (cada tratamento uma vez por bloco).
+    Escala em que o efeito do terreno soma o mesmo em todo tratamento. Um
+    gradiente real cresce com o nível da doença ou da praga: na escala crua ele
+    aparece como ordenação "própria" dos tratamentos mais atacados. Contagem
+    em √y, porcentagem em arcsen√, medida positiva em log.
     """
-    ps, detalhes = [], []
+    y = np.asarray(y, float)
+    piso, teto = _limites_escala(y, escala)
+    if tipo == "count":
+        return np.sqrt(np.maximum(y, 0))
+    if teto == 100.0:
+        return np.arcsin(np.sqrt(np.clip(y, 0, 100) / 100.0))
+    return np.log(y) if y.size and float(y.min()) > 0 else y
+
+
+def _parcelas(estratos, tipo, escala=None):
+    """
+    Um valor por parcela: a média, entre as datas, do valor na escala aditiva e
+    padronizado pelo resíduo da data. As datas de um ensaio são a MESMA parcela
+    lida de novo; tratar cada uma como sorteio novo contava o mesmo acaso várias
+    vezes e acusava 7 a 19% dos estudos honestos com 5 datas.
+    Só entram datas em que cada tratamento aparece uma vez em cada bloco.
+    Devolve (matriz tratamento × bloco, rótulos das datas usadas) ou None.
+    """
+    todos = _escala_aditiva(_todos_valores(estratos), tipo, escala)
+    grupos, pos = {}, 0
     for e in estratos:
         trats = list(e["grupos"].keys())
-        blocos_set = sorted({b for t in trats for b in e["blocos"][t] if b})
-        a, rr = len(trats), len(blocos_set)
-        if a < 2 or rr < 3:
-            continue
-        celulas = {}
-        ok = True
+        blocos = sorted({str(b) for t in trats for b in e["blocos"][t] if str(b).strip()})
+        cel, ok = {}, True
         for t in trats:
-            for b, v in zip(e["blocos"][t], e["grupos"][t]):
-                if (t, b) in celulas:
+            for b in e["blocos"][t]:
+                if (t, str(b)) in cel:
                     ok = False
-                    break
-                celulas[(t, b)] = v
-            if not ok:
-                break
-        if not ok or len(celulas) != a * rr:
-            continue  # desbalanceado: SQ não decompõe exatamente
-        M = np.array([[celulas[(t, b)] for b in blocos_set] for t in trats], float)
-        gm = M.mean()
-        sq_trat = rr * float(np.sum((M.mean(axis=1) - gm) ** 2))
-        sq_bloco = a * float(np.sum((M.mean(axis=0) - gm) ** 2))
-        sq_tot = float(np.sum((M - gm) ** 2))
-        gl_res = (a - 1) * (rr - 1)
-        sq_res = sq_tot - sq_trat - sq_bloco
-        if gl_res < 4 or sq_res <= 1e-12:
+                cel[(t, str(b))] = float(todos[pos])
+                pos += 1
+        if not ok or len(trats) < 2 or len(blocos) < 3 or len(cel) != len(trats) * len(blocos):
             continue
-        F = (sq_bloco / (rr - 1)) / (sq_res / gl_res)
-        p_baixo = float(stats.f.cdf(F, rr - 1, gl_res))
-        ps.append(p_baixo)
-        detalhes.append(f"{e['rotulo']}: F={F:.2f}")
-    if not ps:
+        M = np.array([[cel.get((t, b), np.nan) for b in blocos] for t in sorted(trats)], float)
+        gl = (len(trats) - 1) * (len(blocos) - 1)
+        if not np.all(np.isfinite(M)) or gl < 4:
+            continue
+        R = M - M.mean(axis=1, keepdims=True) - M.mean(axis=0, keepdims=True) + M.mean()
+        qm = float(np.sum(R ** 2)) / gl
+        if qm <= 1e-14 * max(1.0, float(np.mean(M ** 2))):
+            continue
+        grupos.setdefault((tuple(sorted(trats)), tuple(blocos)), []).append((M / np.sqrt(qm), str(e["rotulo"])))
+    if not grupos:
+        return None
+    _chave, usados = max(grupos.items(), key=lambda kv: len(kv[1]))
+    return np.mean([u[0] for u in usados], axis=0), [u[1] for u in usados]
+
+
+def teste_gradiente_campo(estratos, tipo="cont", escala=None):
+    """
+    Médias de bloco parecidas demais entre si. A hipótese nula é 'não há efeito
+    de bloco', sob a qual F ~ F(gl), e o sinal é a CAUDA INFERIOR: blocos que
+    variam menos entre si do que o próprio acaso das parcelas permitiria.
+    Ausência de efeito é o nulo e não acusa; só a ausência EXCESSIVA. Várias
+    datas entram como um valor por parcela (ver _parcelas).
+    """
+    nome = "Blocos parecidos demais"
+    pr = _parcelas(estratos, tipo, escala)
+    if pr is None:
         return _inconclusivo(
-            "Ausência de gradiente de campo (efeito de bloco)",
-            "desenho não elegível",
-            "Exige repetição/bloco informado, desenho balanceado (cada tratamento "
-            "uma vez por bloco), ≥3 blocos e ≥4 gl residuais. Não foi executado.",
+            nome, "desenho não elegível",
+            "Exige bloco informado, ao menos 3 blocos, 4 gl residuais e uma data em "
+            "que cada tratamento apareça uma vez em cada bloco. Não foi executado.",
             chave="bloco")
-    p = _combinar_fisher(ps)
+    M, datas = pr
+    a, rr = M.shape
+    R = M - M.mean(axis=1, keepdims=True) - M.mean(axis=0, keepdims=True) + M.mean()
+    gl = (a - 1) * (rr - 1)
+    F = (a * float(np.sum((M.mean(axis=0) - M.mean()) ** 2)) / (rr - 1)) / (float(np.sum(R ** 2)) / gl)
+    p = float(stats.f.cdf(F, rr - 1, gl))
+    varias = len(datas) > 1
     return _achado(
-        "Ausência de gradiente de campo (efeito de bloco)", "clear",
-        f"{len(ps)} {_pl(len(ps), 'estrato', 'estratos')} · p={_fmt_p(p)}"
-        + (" · " + "; ".join(detalhes[:3]) if detalhes else ""),
-        ("F do bloco na cauda inferior (p={}) — a variação ENTRE blocos é menor "
-         "que a variação dentro deles. Em campo o bloco costuma captar o "
-         "gradiente do terreno; sua ausência a esse ponto sugere valores gerados "
-         "sem referência à posição real da parcela.".format(_fmt_p(p))
-         if p is not None and p < 0.10 else
-         "Efeito de bloco compatível com o esperado — há heterogeneidade "
-         "espacial nos dados, como em campo real."),
-        "Área muito uniforme (estufa, casa de vegetação, ensaio pequeno) "
-        "legitimamente não tem gradiente. Se o 'bloco' na planilha for apenas o "
-        "número da repetição sem correspondência espacial, o teste não se aplica.",
+        nome, "clear",
+        f"F={F:.2f} ({rr - 1}; {gl} gl)" + (f" · média de {len(datas)} avaliações por parcela" if varias else "")
+        + f" · p={_fmt_p(p)}",
+        (f"As médias dos blocos variam menos do que o acaso entre parcelas produziria "
+         f"(p={_fmt_p(p)}). Confira se cada nota foi anotada na parcela certa."
+         if p < 0.05 else
+         "Os blocos variam entre si dentro do que o acaso produz, ou mais. O teste não "
+         "mede se há gradiente no terreno."),
+        "Área muito uniforme (estufa, casa de vegetação, ensaio pequeno) deixa os "
+        "blocos parecidos. Se o 'bloco' for só o número da repetição, o teste não se aplica.",
         p=p, chave="bloco")
 
 
@@ -967,64 +1085,55 @@ def _corr_lote(a, B):
     return np.where(den > 0, np.sum(Bc * ac, axis=1) / np.where(den > 0, den, 1.0), 0.0)
 
 
-def _residuos_trat_bloco(estratos, tipo):
+def _residuos_trat_bloco(estratos, tipo, escala=None):
     """
-    Resíduos após remover o efeito do TRATAMENTO e o efeito comum do BLOCO,
-    por estrato. Contagem é levada a √y antes, onde o efeito de bloco é
-    aproximadamente aditivo (a variância de Poisson cresce com a média, então
-    na escala crua um gradiente aparece proporcional ao nível do tratamento).
+    Resíduos depois de tirar tratamento, bloco e a parte do bloco que cresce com
+    o nível do tratamento (1 gl de Tukey), por estrato, na escala aditiva.
     Centragem alternada converge também em desenho desbalanceado.
-    Devolve [(ordem, residuo)] por tratamento e o vetor de médias por bloco.
+    Devolve [(tratamento, rótulos dos blocos, ordem dos blocos, resíduos)] e o
+    vetor de médias por bloco de cada estrato.
     """
     pares, comuns = [], []
+    todos, pos = _escala_aditiva(_todos_valores(estratos), tipo, escala), 0
     for e in estratos:
-        trats = [t for t, v in e["grupos"].items() if len(v) >= 3]
-        if len(trats) < 2:
-            continue
         ys, ts, bs = [], [], []
-        for t in trats:
-            vals = np.asarray(e["grupos"][t], float)
-            ys.append(np.sqrt(np.maximum(vals, 0)) if tipo == "count" else vals)
-            ts.append(np.full(len(vals), t, dtype=object))
-            bs.append(np.asarray(e["blocos"][t], dtype=object))
-        y = np.concatenate(ys)
-        t_arr = np.concatenate(ts)
-        b_arr = np.concatenate(bs)
-        blocos_unicos = sorted({str(b) for b in b_arr})
-        if len(blocos_unicos) < 3:
+        for t, v in e["grupos"].items():
+            yt = todos[pos:pos + len(v)]
+            pos += len(v)
+            # grupo sem variação (todo zero, todo 100%) não tem ordem nenhuma
+            if len(v) >= 3 and float(np.ptp(v)) > 0:
+                ys.append(yt)
+                ts += [t] * len(v)
+                bs += [str(b).strip() for b in e["blocos"][t]]
+        trats = list(dict.fromkeys(ts))
+        blocos = sorted(set(bs))
+        if len(trats) < 2 or len(blocos) < 3:
             continue
-        r = y.astype(float).copy()
-        for _ in range(4):  # centragem alternada trat/bloco
-            for t in trats:
-                m = t_arr == t
-                r[m] -= r[m].mean()
-            for b in blocos_unicos:
-                m = np.asarray([str(x) == b for x in b_arr])
-                if m.any():
-                    r[m] -= r[m].mean()
-        # tendência comum entre blocos (contexto, não sinal)
-        medias_b, ordem_b = [], []
-        for b in blocos_unicos:
-            m = np.asarray([str(x) == b for x in b_arr])
-            medias_b.append(float(y[m].mean()))
-            try:
-                ordem_b.append(float(b.strip()))
-            except Exception:
-                ordem_b.append(float(blocos_unicos.index(b)))
-        if len(set(ordem_b)) >= 3:
-            comuns.append((np.asarray(ordem_b), np.asarray(medias_b)))
-        for t in trats:
-            m = t_arr == t
-            try:
-                ordem = np.array([float(str(x).strip()) for x in b_arr[m]])
-            except Exception:
-                ordem = np.array([blocos_unicos.index(str(x)) for x in b_arr[m]], float)
-            if np.unique(ordem).size >= 3:
-                pares.append((stats.rankdata(ordem), stats.rankdata(r[m])))
+        y = np.concatenate(ys).astype(float)
+        ti = np.array([trats.index(t) for t in ts])
+        bi = np.array([blocos.index(b) for b in bs])
+        try:
+            num = np.array([float(b) for b in blocos])
+        except ValueError:
+            num = np.arange(len(blocos), dtype=float)
+        d = {"ti": ti, "bi": bi, "a": len(trats), "r": len(blocos)}
+        r = _res_bidir(y, d)
+        et = np.array([y[ti == k].mean() for k in range(d["a"])])
+        eb = np.array([(y - et[ti])[bi == k].mean() for k in range(d["r"])])
+        x = _res_bidir((et[ti] - et.mean()) * eb[bi], d)
+        sx = float(np.sum(x ** 2))
+        if sx > 1e-12 and y.size - d["a"] - d["r"] + 1 >= 4:
+            r = r - x * float(np.sum(x * r)) / sx
+        if len(set(num.tolist())) >= 3:
+            comuns.append((num, np.array([y[bi == k].mean() for k in range(d["r"])])))
+        for k, t in enumerate(trats):
+            m = ti == k
+            if len(set(bi[m].tolist())) >= 3:
+                pares.append((t, [blocos[j] for j in bi[m]], num[bi[m]], r[m]))
     return pares, comuns
 
 
-def confer_gradiente_numeracao(estratos, tipo):
+def confer_gradiente_numeracao(estratos, tipo, escala=None):
     """
     Tendência comum das médias ao longo do número da repetição. É CONTEXTO, não
     sinal: um gradiente espacial real (rep 1 na borda, rep n no fundo — a
@@ -1032,7 +1141,7 @@ def confer_gradiente_numeracao(estratos, tipo):
     mesmo efeito comum, e nenhuma estatística separa os dois. Pontuar isso como
     indício marcava ~90% dos estudos honestos com gradiente forte.
     """
-    _, comuns = _residuos_trat_bloco(estratos, tipo)
+    _, comuns = _residuos_trat_bloco(estratos, tipo, escala)
     if not comuns:
         return None
     rs = []
@@ -1059,18 +1168,19 @@ def confer_gradiente_numeracao(estratos, tipo):
         chave="gradiente_num")
 
 
-def teste_ordem_repeticao(estratos, rng, N, tipo):
+def teste_ordem_repeticao(estratos, rng, N, tipo, escala=None):
     """
-    Ordenação das repetições ESPECÍFICA DE CADA TRATAMENTO (NOVO). O efeito
+    Ordenação das repetições ESPECÍFICA DE CADA TRATAMENTO. O efeito
     comum a todos os tratamentos é removido antes (médias de tratamento e de
     bloco), porque ele é indistinguível de um gradiente de campo legítimo e
     fazia o teste marcar 90% dos ensaios honestos numerados na ordem espacial.
     O que sobra — cada tratamento subindo ou descendo com a repetição no seu
     próprio ritmo — não tem explicação espacial: o gradiente do terreno atinge
     todas as parcelas da mesma repetição, não uma linha da planilha.
-    Nulo por permutação dos resíduos dentro do tratamento.
+    Nulo por permutação das parcelas dentro do tratamento: a mesma permutação
+    vale para todas as datas, porque a parcela é a mesma.
     """
-    pares, _ = _residuos_trat_bloco(estratos, tipo)
+    pares, _ = _residuos_trat_bloco(estratos, tipo, escala)
     if len(pares) < 4:
         return _inconclusivo(
             "Ordenação das repetições por tratamento", "dados insuficientes",
@@ -1081,11 +1191,16 @@ def teste_ordem_repeticao(estratos, rng, N, tipo):
     M = min(int(N), 1000)
     obs_acc = 0.0
     nul_acc = np.zeros(M)
-    for ro, rv in pares:
-        n = rv.size
-        obs_acc += float(np.abs(_corr_lote(ro, rv[None, :]))[0])
-        perm = rv[np.argsort(rng.random((M, n)), axis=1)]
-        nul_acc += np.abs(_corr_lote(ro, perm))
+    sorteio = {}
+    for t, blocos, num, res in pares:
+        ro, rv = stats.rankdata(num), stats.rankdata(res)
+        obs_acc += float(np.abs(_corr_lote(rv, ro[None, :]))[0])
+        for b in blocos:
+            if (t, b) not in sorteio:
+                sorteio[(t, b)] = rng.random(M)
+        chaves = np.stack([sorteio[(t, b)] for b in blocos], axis=1)
+        lugar = np.argsort(np.argsort(chaves, axis=1), axis=1)
+        nul_acc += np.abs(_corr_lote(rv, np.sort(ro)[lugar]))
     obs = obs_acc / len(pares)
     nulos = nul_acc / len(pares)
     p = _p_mc(obs, nulos, "maior")
@@ -1093,19 +1208,140 @@ def teste_ordem_repeticao(estratos, rng, N, tipo):
     return _achado(
         "Ordenação das repetições por tratamento", "clear",
         f"|ρ| residual {obs:.2f} (nulo {esp:.2f}) · {len(pares)} grupos · p={_fmt_p(p)}",
-        (f"Depois de remover o efeito do tratamento e o gradiente comum entre "
-         f"repetições, sobra |ρ| = {obs:.2f} contra {esp:.2f} esperado "
-         f"(p={_fmt_p(p)}). "
-         + ("Cada tratamento ainda sobe ou desce com o número da repetição no "
-            "seu próprio ritmo — um gradiente de terreno atinge todas as "
-            "parcelas de uma repetição igualmente e não explica isso."
-            if p < 0.10 else
-            "Nenhuma ordenação sobra por tratamento; a variação entre "
-            "repetições é a comum a todos, compatível com gradiente de campo.")),
+        (f"Depois de remover tratamento e gradiente comum entre repetições, sobra "
+         f"|ρ| = {obs:.2f} contra {esp:.2f} esperado (p={_fmt_p(p)}). "
+         + ("Os tratamentos sobem ou descem com o número da repetição, cada um "
+            "do seu jeito. Confira a ordem de anotação das parcelas."
+            if p < 0.05 else
+            "Nenhuma ordenação própria de tratamento além do acaso.")),
         "Manejo diferente por faixa (a repetição 1 de cada tratamento colhida "
         "primeiro, bordadura de um lado só, irrigação desigual ao longo da "
         "linha) pode produzir ordenação específica de tratamento sem fraude.",
         p=p, chave="ordem")
+
+
+def _por_parcela(estratos, parcela):
+    """[{(tratamento, repetição): valor}] por estrato, só quando a repetição identifica a parcela."""
+    out = []
+    for e in estratos:
+        cel = {}
+        for t, vals in e["grupos"].items():
+            for b, v in zip(e[parcela][t], vals):
+                if not str(b).strip() or (t, str(b)) in cel:
+                    return None
+                cel[(t, str(b))] = float(v)
+        out.append(cel)
+    return out
+
+
+def teste_copia_datas(estratos, valores, escala=None, estavel=False, parcela="parcelas"):
+    """
+    Avaliação repetida: as notas de uma data iguais às de outra, parcela a
+    parcela. Reler a mesma parcela dá, com alguma frequência, a mesma nota; por
+    isso o nulo é generoso: metade das parcelas iguais em registro livre, 75%
+    em escala de passos ou de níveis. Zeros e 100% ficam fora (doença que não
+    apareceu, praga toda morta), e uma data precisa ter valores distintos.
+    """
+    nome = "Avaliação igual à de outra data"
+    if len(estratos) < 2:
+        return None
+    cels = _por_parcela(estratos, parcela)
+    if cels is None:
+        return None
+    livre = _escala_registro(valores) is None
+    p0 = 0.5 if livre else 0.75
+    piso, teto = _limites_escala(valores, escala)
+    pares, k = [], 0
+    for i in range(len(cels)):
+        for j in range(i + 1, len(cels)):
+            com = [(cels[i][c], cels[j][c]) for c in cels[i] if c in cels[j]]
+            com = [(a, b) for a, b in com
+                   if not (a == b and ((piso is not None and a == piso) or (teto is not None and a == teto)))]
+            if len(com) < 8 or len({a for a, _ in com}) < 4:
+                continue
+            k += 1
+            ig = sum(1 for a, b in com if a == b)
+            pares.append((float(stats.binom.sf(ig - 1, len(com), p0)), ig, len(com), i, j))
+    if not pares:
+        return _inconclusivo(
+            nome, "dados insuficientes",
+            "Exige duas avaliações com ao menos 8 parcelas em comum, fora zeros e 100%. "
+            "Não foi executado.", chave="copia_datas")
+    pares.sort()
+    p1, ig, tot, i, j = pares[0]
+    p = min(1.0, p1 * k)
+    ra, rb = str(estratos[i]["rotulo"]), str(estratos[j]["rotulo"])
+    return _achado(
+        nome, "clear", f"{ig} de {tot} parcelas iguais · p={_fmt_p(p)}",
+        (f"{ig} de {tot} parcelas têm exatamente a mesma nota em {ra} e {rb}. "
+         "Confira se uma avaliação não foi copiada da outra." if p < 0.05 else
+         f"Nenhum par de datas com notas repetidas além do comum (maior: {ra} e {rb}, "
+         f"{ig} de {tot} parcelas). Cópia com pequenas alterações não é detectada.")
+        + " Zeros e 100% não contam.",
+        "Variável que não muda entre as datas (estande, altura depois do fim do "
+        "crescimento, doença parada).",
+        p=p, chave="copia_datas", teto="watch" if estavel else None)
+
+
+def teste_copia_repeticoes(estratos, nulo, valores, tipo, escala=None, parcela="parcelas"):
+    """
+    Repetição copiada de outra: em todos os tratamentos, uma repetição igual a
+    outra ou diferente por muito pouco. A estatística é a menor variância da
+    diferença entre duas repetições (na escala aditiva), em qualquer data; o
+    nulo são as mesmas réplicas da comparação de grupos. Pegar a data mais
+    extrema, e não somar as datas, mantém o teste honesto com medida repetida.
+    """
+    nome = "Repetição igual a outra"
+    reps = sorted({str(b).strip() for e in estratos for t in e["grupos"] for b in e[parcela][t]} - {""})
+    if len(reps) < 2 or _por_parcela(estratos, parcela) is None:
+        return None
+    X = np.vstack([valores[None, :], nulo])
+    piso, teto = _limites_escala(valores, escala)
+    if tipo == "count":
+        Z = np.sqrt(np.maximum(X, 0))
+    elif teto == 100.0:
+        Z = np.arcsin(np.sqrt(np.clip(X, 0, 100) / 100.0))
+    else:
+        Z = X
+    melhor, onde, pos = np.full(X.shape[0], np.inf), None, 0
+    for e in estratos:
+        ind = {}
+        for t, vals in e["grupos"].items():
+            for q, b in enumerate(e[parcela][t]):
+                if float(np.ptp(vals)) > 0:
+                    ind[(t, str(b).strip())] = pos + q
+            pos += len(vals)
+        difs = []
+        for i in range(len(reps)):
+            for j in range(i + 1, len(reps)):
+                c = [(ind[(t, reps[i])], ind[(t, reps[j])]) for t in e["grupos"]
+                     if (t, reps[i]) in ind and (t, reps[j]) in ind]
+                if len(c) >= 4:
+                    c = np.asarray(c)
+                    difs.append((np.var(Z[:, c[:, 0]] - Z[:, c[:, 1]], axis=1, ddof=1), c, reps[i], reps[j]))
+        if len(difs) < 3:
+            continue
+        ref = np.mean([d[0] for d in difs], axis=0)
+        for v, c, a, b in difs:
+            q = np.where(ref > 0, v / np.where(ref > 0, ref, 1.0), 1.0)
+            if onde is None or q[0] < melhor[0]:
+                ig = int(np.sum(valores[c[:, 0]] == valores[c[:, 1]]))
+                onde = (a, b, str(e["rotulo"]), ig, len(c))
+            melhor = np.minimum(melhor, q)
+    if onde is None:
+        return _inconclusivo(
+            nome, "dados insuficientes",
+            "Exige 3 repetições e 4 tratamentos com notas que variam. Não foi executado.",
+            chave="copia_rep")
+    p = _p_mc(float(melhor[0]) + 1e-12, melhor[1:], "menor")
+    a, b, rot, ig, tot = onde
+    return _achado(
+        nome, "clear", f"R{a} e R{b}: {ig} de {tot} tratamentos iguais · p={_fmt_p(p)}",
+        (f"As repetições {a} e {b} em {rot} são quase iguais em todos os tratamentos "
+         f"({ig} de {tot} com a mesma nota). Confira se uma não foi copiada da outra." if p < 0.05 else
+         f"Nenhuma repetição acompanha outra além do acaso (par mais próximo: {a} e {b} em {rot})."),
+        "Repetições lidas na mesma parcela, ou variável com poucos valores possíveis.",
+        p=p, chave="copia_rep")
 
 
 def teste_acoplamento(grupos_a, grupos_b, rng, N=5000):
@@ -1386,7 +1622,9 @@ def analisar_forense(dados, papeis, opcoes=None):
         estrato_lab = np.asarray(
             [" · ".join(str(p[i]) for p in partes) for i in range(len(y))], dtype=object)
 
-    estratos = _montar_estratos(y, t, rep, estrato_lab)
+    # em DIC a repetição não é bloco, mas ainda diz qual parcela é qual
+    parcela = _txt(dados, papeis.get("parcela"))
+    estratos = _montar_estratos(y, t, rep, estrato_lab, parcela)
     if not estratos:
         return {"ok": False,
                 "erro": "São necessários ao menos 2 grupos com valores válidos."}
@@ -1411,7 +1649,7 @@ def analisar_forense(dados, papeis, opcoes=None):
 
     # nulo condicional compartilhado pelos testes de dígito/arredondamento/duplicata
     nulo = _gerar_nulo(estratos, tipo, _rng(seed, "nulo"), N,
-                       desenho=mats, escala_reg=escala_reg)
+                       desenho=mats, escala_reg=escala_reg, escala=escala)
 
     # ESTRATO SEM VARIAÇÃO (rodada da 4.7.8, F02). A prévia T0 com zero em
     # todas as parcelas dava três sinais fortes: dígito final 0, múltiplos de 5
@@ -1436,7 +1674,7 @@ def analisar_forense(dados, papeis, opcoes=None):
             val_t = _todos_valores(est_t)
             mats_t = _desenho_bidirecional(est_t) if rep is not None else None
             nulo_t = _gerar_nulo(est_t, tipo, _rng(seed, "nulo"), N,
-                                 desenho=mats_t, escala_reg=_escala_registro(val_t))
+                                 desenho=mats_t, escala_reg=_escala_registro(val_t), escala=escala)
 
     def _so_sem_variacao(nome, chave):
         return _inconclusivo(nome, "todos os valores iguais",
@@ -1460,10 +1698,15 @@ def analisar_forense(dados, papeis, opcoes=None):
         else:
             testes.append(_so_sem_variacao("Preferência por dígito final", "digito"))
             testes.append(_so_sem_variacao("Arredondamento preferencial (múltiplos de 5)", "heaping"))
-    testes.append(teste_duplicatas(estratos, nulo, valores, _rng(seed, "duplicatas")))
+    nulo_c = _gerar_nulo(estratos, tipo, _rng(seed, "nulo_copia"), N, desenho=mats,
+                         escala_reg=escala_reg, escala=escala, redondos=True)
+    testes.append(teste_duplicatas(estratos, nulo_c, valores, _rng(seed, "duplicatas")))
+    if rep is not None or parcela is not None:
+        testes.append(teste_copia_repeticoes(estratos, nulo_c, valores, tipo, escala))
+        testes.append(teste_copia_datas(estratos, valores, escala, bool(opcoes.get("estavel"))))
     if rep is not None:
-        testes.append(teste_gradiente_campo(estratos))
-        testes.append(teste_ordem_repeticao(estratos, _rng(seed, "ordem"), N, tipo))
+        testes.append(teste_gradiente_campo(estratos, tipo, escala))
+        testes.append(teste_ordem_repeticao(estratos, _rng(seed, "ordem"), N, tipo, escala))
 
     resp2 = papeis.get("resposta2")
     tem_segundo = bool(resp2 and resp2 in dados)
@@ -1487,7 +1730,7 @@ def analisar_forense(dados, papeis, opcoes=None):
     conferencias = [c for c in (confer_estrutura(estratos),
                                 confer_escala_visual(valores, escala_reg) if visual else None,
                                 confer_grade_contagem(valores, escala_reg, tipo),
-                                confer_gradiente_numeracao(estratos, tipo) if rep is not None else None,
+                                confer_gradiente_numeracao(estratos, tipo, escala) if rep is not None else None,
                                 confer_limites(valores, escala),
                                 confer_eficacia(estratos, controle)) if c is not None]
 
