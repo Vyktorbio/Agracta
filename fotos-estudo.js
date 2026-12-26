@@ -48,13 +48,18 @@ function contexto(qid,sid){
   var st=estudo(qid,sid); if(!st) return null;
   var rows=[]; try{ rows=w._avRowsForStudy(st,true)||[]; }catch(e){}
   var trats={}; (st.tratamentos||[]).forEach(function(t){ if(t&&t.id) trats[t.id]=t; });
-  var parcelas=rows.map(function(r){ var t=trats[r.tratId]||{}; return {tratamento:r.tratId, rep:r.rep, parcela:String(r.parcela||r.campo||r.label||r.key), produto:t.produto||'', chave:r.key}; });
+  /* Produto com código cego sai com o código nas fotos e nos slides, como no
+     relatório e na prancha (testadores 26/12, D1). */
+  var cego={}; try{ var pj=w.agConhecimento&&w.agConhecimento.projetar?w.agConhecimento.projetar(qid,st,(w.data||{})[qid]):null;
+    ((pj&&pj.tratamentos)||[]).forEach(function(x){ var t=x&&trats[x.id]; if(t&&t.produto&&x.produto&&x.produto!==t.produto) cego[x.id]=x.produto; }); }catch(e){}
+  var nomeT=function(t){ return (t&&cego[t.id])||(t&&t.produto)||''; };
+  var parcelas=rows.map(function(r){ var t=trats[r.tratId]||{}; return {tratamento:r.tratId, rep:r.rep, parcela:String(r.parcela||r.campo||r.label||r.key), produto:nomeT(t), chave:r.key}; });
   var avs=(st.avaliacoes||[]).filter(function(a){ return a&&a.id; }).map(function(a,i){
     var rot=''; try{ rot=w.avRotuloMomento(st,a); }catch(e){}
     return {id:a.id, data:a.data||'', rotulo:rot||FC.br(a.data)||a.id, ordem:i};
   });
   return {qid:qid, sid:sid, st:st, codigo:st.codigo||st.id, parcelas:parcelas, avaliacoes:avs,
-    tratamentos:(st.tratamentos||[]).map(function(t){ return {id:t.id, produto:t.produto||'', dose:t.dose||''}; })};
+    tratamentos:(st.tratamentos||[]).map(function(t){ return {id:t.id, produto:nomeT(t), dose:t.dose||''}; })};
 }
 function avRotulo(ctx, avId){ var a=(ctx.avaliacoes||[]).filter(function(x){ return String(x.id)===String(avId); })[0]; return a?a.rotulo:''; }
 
@@ -218,6 +223,7 @@ function atualizarContagens(){
   }).catch(function(){});
 }
 w.fotosAtualizarContagens=function(){ _cont.chave=null; return atualizarContagens(); };
+w._fotosContexto=contexto; /* teste do cegamento */
 /* Guarda a foto de uma parcela da grade aberta com dados junto (a medida da
    colônia medida na foto, por exemplo). Sem avaliação salva, não guarda: a
    foto ficaria sem leitura. Devolve quantas guardou. */

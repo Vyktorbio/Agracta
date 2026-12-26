@@ -1,3 +1,11 @@
+AGRACTA — CÓDIGO CEGO NO RELATÓRIO, NA PRANCHA E NAS FOTOS (613)     26/12/2026
+
+O QUE MUDOU
+- Relatório, "Preparo da calda": produto com código cego sai com o código ("DEMO-REF 1,8 mL"). Antes saía o nome do ativo da memória de cálculo ("Azoxistrobina 1,8 mL").
+- Prancha de gráficos: o nome do tratamento sai com o código cego, sem o ativo. Só o texto do nome mudou; o desenho é o mesmo.
+- Fotos e slides das parcelas: mesmo código cego.
+- O estudo gravado não muda: a troca é só na cópia exportada.
+- Randomização, modelos da Plantec, sincronização e gráficos exportados: sem mudança no desenho.
 AGRACTA — NOTA QUE NÃO SE PERDE (612)     26/12/2026
 
 O QUE MUDOU
