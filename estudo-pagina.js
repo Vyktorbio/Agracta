@@ -427,7 +427,7 @@ function analysisData(st,s){
 function seloAnalise(j,r){
  if(!r)return {t:'Pendente',c:''};
  if(r.ok!==true)return {t:'Erro',c:'erro'};
- if(j.modo==='forense'){var n=String((r.veredito||{}).nivel||'Calculado');return {t:/^SEM/.test(n)?'Sem sinais':n.charAt(0)+n.slice(1).toLowerCase(),c:/INVESTIGAR/.test(n)?'erro':/OBSERVAR|ATEN/.test(n)?'aviso':'ok'};}
+ if(j.modo==='forense'){var n=String((r.veredito||{}).nivel||'Calculado');if(/INSUFICIENTE/.test(n))return {t:'Poucos dados',c:'aviso'};return {t:/^SEM/.test(n)?'Sem sinais':n.charAt(0)+n.slice(1).toLowerCase(),c:/INVESTIGAR/.test(n)?'erro':/OBSERVAR|ATEN/.test(n)?'aviso':'ok'};}
  if(j.modo==='tempo')return {t:'Calculado',c:'ok'};
  var p=typeof w._bioestatP==='function'?w._bioestatP(r):null;
  return p==null||!isFinite(p)?{t:'Calculado',c:'ok'}:{t:p<0.001?'p < 0,001':'p = '+Number(p).toLocaleString('pt-BR',{maximumFractionDigits:3}),c:p<.05?'ok':''};

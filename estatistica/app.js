@@ -5,7 +5,7 @@ const ARQ_ENGINE = ["__init__.py","detect.py","diagnostics.py","doseresponse.py"
                     "posthoc.py","anova.py","glmcount.py","contrastes.py","mistos.py","equivalencia.py",
                     "dosecontinua.py","poder.py","decide.py","tempo.py",
                     "validacao.py","forense.py","efeito.py","subdividida.py"];
-const APP_VERSION = "bioensaio-auditoria-28";
+const APP_VERSION = "bioensaio-auditoria-29";
 const ENGINE_VERSION = APP_VERSION;
 const SW_CACHE_VERSION = "bioensaio-v65-interface";
 const AUDIT_FORMAT = "BioEnsaio audit package v2";
@@ -1982,7 +1982,7 @@ function avaliarPipelineForense(){
   const nLin=COLUNAS[0]?.valores.length || 0;
   const rota={
     titulo:"Triagem forense de dados",
-    descricao:"Rastrear padrões atípicos (subdispersão de Poisson, homogeneidade de variância, dígito final, arredondamento, duplicatas, extremos, gradiente de campo, ordem das repetições, acoplamento) que merecem verificação humana. Cada teste tem p-valor calibrado por reamostragem e severidade corrigida por Benjamini-Hochberg.",
+    descricao:"Rastrear padrões atípicos (subdispersão de Poisson, homogeneidade de variância, dígito final, arredondamento, tratamentos, repetições e avaliações copiados, extremos, blocos parecidos, ordem das repetições, acoplamento) que merecem verificação humana. Cada teste tem p-valor calibrado por reamostragem e severidade corrigida por Benjamini-Hochberg.",
     chips:["triagem","não é prova","verificar fonte","p calibrado"]
   };
   pushCheck(checks,"ok","Dados carregados",`${nLin} ${pl(nLin,'linha','linhas')} e ${COLUNAS.length} ${pl(COLUNAS.length,'coluna','colunas')}.`);
@@ -2008,9 +2008,9 @@ function avaliarPipelineForense(){
     }
   }
   if(papeis.repeticao){
-    pushCheck(checks,"ok","Gradiente de campo habilitado","Repetição/bloco marcada: o motor desconta o efeito de bloco e roda os testes de gradiente de campo e de ordem das repetições.");
+    pushCheck(checks,"ok","Gradiente de campo habilitado","Repetição/bloco marcada: o motor desconta o efeito de bloco e roda os testes de blocos parecidos, ordem das repetições e cópia entre repetições e datas.");
   } else {
-    pushCheck(checks,"aviso","Sem repetição/bloco","Sem ela, um gradiente de campo pode imitar anomalia — homogeneidade e extremos ficam limitados a ATENÇÃO — e dois testes não rodam.");
+    pushCheck(checks,"aviso","Sem repetição/bloco","Sem ela, um gradiente de campo pode imitar anomalia — homogeneidade e extremos ficam limitados a ATENÇÃO — e quatro testes não rodam.");
   }
   if(papeis.estrato && papeis.estrato.length){
     pushCheck(checks,"ok","Triagem em estratos",`${papeis.estrato.join(" + ")} define(m) os estratos: cada um mantém sua escala e os testes somam volume entre eles.`);
@@ -2925,6 +2925,12 @@ async function analisarForense(){
     tipo: tipoSel==="pct" ? "cont" : tipoSel,
     modo: $("#opt-forense-modo").value,        // "conservador" | "sensivel"
   };
+  /* só no pedido do Agracta: a coluna que diz qual parcela é qual (no DIC a
+     repetição não é bloco, mas identifica a parcela) e a variável que não muda
+     entre as datas (estande) */
+  const doAgracta = window.__agractaForense || {};
+  if(doAgracta.parcela && COLUNAS.some(c=>c.nome===doAgracta.parcela)) papeis.parcela = doAgracta.parcela;
+  if(doAgracta.estavel) opcoes.estavel = true;
   /* estimativa visual (%): o motor não pontua dígito/arredondamento — preferir nós de 5 e
      10 é o viés normal de quem estima a olho — e confere os limites 0–100 */
   if(tipoSel==="pct") opcoes.escala="pct";
@@ -3317,7 +3323,7 @@ function renderComparacoes(out, cm, descritiva){
     let h=`<div class="tab-rolavel"><table><thead><tr><th>Tratamento</th><th>${rotuloValor}</th>${r.medianas?"":"<th>± EP</th>"}${comLetras?'<th>Grupo</th>':''}${comT?colT.cab:''}</tr></thead><tbody>`;
     ordem.forEach(t=> h+=`<tr><td>${esc(t)}</td><td>${fmt(valores[t],3)}</td>${r.medianas?"":`<td>${ep[t]!=null?"± "+fmt(ep[t],2):"—"}</td>`}${comLetras?`<td><span class="letra">${esc(r.letras[t]||"")}</span></td>`:''}${comT?colT.cel(t):''}</tr>`);
     h+=`</tbody></table></div><p class="dica">${r.contra_controle?'Comparações somente contra '+esc(r.controle)+'.':comLetras?`Compartilhar uma letra indica que não se detectou diferença (α=${r.alfa}); não comprova equivalência.`:'Estimativas sem agrupamento por letras.'}${r.medianas?"":" Barras = média ± erro-padrão."}`+
-      (r.escala_teste && r.escala_teste !== "original" ? ` Comparações calculadas na escala ${esc(r.escala_teste)}; valores exibidos na escala original.` : "")+
+      (r.escala_teste && r.escala_teste !== "original" ? ` Comparações calculadas na escala ${esc(r.escala_teste)}; ${r.ajustadas?'médias observadas, sem o ajuste pela parcela perdida':'valores exibidos na escala original'}.` : "")+
       `</p>`+(colT?colT.dica:'');
     if(r.margem!=null&&r.comparacoes?.length){
       h+=tabelaEquivalencia(r);
@@ -3762,7 +3768,7 @@ function forenseTabelaTexto(rel){
     achados.forEach((a, i) => {
       _forQuebrar("[" + (i + 1) + "] ", a.leitura).forEach(l => linhas.push(l));
       if(a.explicacao_inocente)
-        _forQuebrar("    explicação inocente possível: ", a.explicacao_inocente).forEach(l => linhas.push(l));
+        _forQuebrar("    pode ser legítimo: ", a.explicacao_inocente).forEach(l => linhas.push(l));
     });
     linhas.push("");
   }
@@ -4478,6 +4484,7 @@ function __agractaHandoff(payload){
            Com ela no papel de bloco o motor rodava "efeito de bloco" e "ordem
            das repetições" e descontava um bloco que não existe. */
         if(papeis && modo === 'forense' && payload.delineamento === 'dic') delete papeis.repeticao;
+        window.__agractaForense = modo === 'forense' ? {parcela:'bloco', estavel:!!payload.forenseEstavel} : null;
         /* Quadrado latino e parcela subdividida: os papéis vêm das colunas que
            o Agracta manda (Coluna; FatorA/FatorB). */
         if(papeis && modo === 'analise' && (payload.delineamento === 'dql' || payload.delineamento === 'subdividida'))
@@ -4508,6 +4515,8 @@ function __agractaHandoff(payload){
         _setSel('opt-posteste-tempo', payload.posteste==='scott_knott'?'scott_knott':'tukey');
         if(typeof atualizarCamposComparacao==='function') atualizarCamposComparacao();
         $('#opt-testemunha').value=payload.controle||'';
+        /* Sobrevivência no tempo: a testemunha do estudo, não o 1º tratamento. */
+        if(modo==='tempo'){ if(typeof popularControleNeg==='function') popularControleNeg(); _setSel('opt-controle-neg', payload.controle); }
         /* A natureza registrada tem precedência sobre adivinhar pela aparência
            dos números: uma contagem pequena não vira medida contínua. */
         var tipoEl=document.getElementById('opt-tipo');

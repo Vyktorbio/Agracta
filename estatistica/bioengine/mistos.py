@@ -213,13 +213,30 @@ def analisar_misto(dados,papeis,opcoes):
     df['_grupo']=1
     def ajustar(vc_,inicio=None):
         # inicio: razões variância/resíduo por componente, para recomeçar de um ajuste conhecido.
-        with warnings.catch_warnings(record=True) as ws_:
-            warnings.simplefilter('always')
-            m_=smf.mixedlm(formula,df,groups='_grupo',re_formula='0',vc_formula=vc_)
-            kw={} if inicio is None else {'start_params':MixedLMParams.from_components(
-                vcomp=np.array([inicio[n] for n in m_.exog_vc.names],float))}
-            f_=m_.fit(reml=True,method=['lbfgs','bfgs'],maxiter=500,disp=False,**kw)
-        return m_,f_,ws_
+        # Sem ponto de partida, tenta mais de um: o otimizador às vezes para antes do
+        # máximo ou não converge, e aí o teste tratamento × local saía
+        # "indisponível" justamente com interação forte. Fica o de maior verossimilhança.
+        melhor=None
+        for ini,met in ([(inicio,'g')] if inicio is not None else [(None,'g'),(1.0,'g'),(.1,'g'),(1.0,'s')]):
+            if met=='s' and melhor is not None and melhor[0][0]: break
+            with warnings.catch_warnings(record=True) as ws_:
+                warnings.simplefilter('always')
+                m_=smf.mixedlm(formula,df,groups='_grupo',re_formula='0',vc_formula=vc_)
+                kw={} if ini is None else {'start_params':MixedLMParams.from_components(
+                    vcomp=np.array([ini[n] if isinstance(ini,dict) else ini for n in m_.exog_vc.names],float))}
+                try:
+                    if met=='s':
+                        # sem gradiente, que é ruim perto da fronteira; depois refina
+                        f0=m_.fit(reml=True,method='nm',maxiter=2000,disp=False,**kw)
+                        kw={'start_params':MixedLMParams.from_components(vcomp=np.maximum(np.asarray(f0.vcomp,float)/float(f0.scale),1e-6))}
+                    f_=m_.fit(reml=True,method=['lbfgs','bfgs','powell'] if met=='s' else ['lbfgs','bfgs'],maxiter=500,disp=False,**kw)
+                except (np.linalg.LinAlgError,ValueError):
+                    if melhor is None and met=='s': raise
+                    continue
+            nota=(bool(f_.converged),float(f_.llf) if np.isfinite(f_.llf) else -np.inf)
+            if melhor is None or nota[0]>melhor[0][0] or (nota[0]==melhor[0][0] and nota[1]>melhor[0][1]+1e-6):
+                melhor=(nota,m_,f_,ws_)
+        return melhor[1:]
     modelo,fit,ws=ajustar(vc)
     # INTERAÇÃO TRATAMENTO × LOCAL. O componente já entrava no modelo, mas só
     # como um número na tabela de variâncias: sem teste, sem leitura. Aqui ele
