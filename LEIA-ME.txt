@@ -1,3 +1,12 @@
+AGRACTA — LABORATÓRIO EM PPM (XXX)     26/12/2026
+
+O QUE MUDOU
+- Escada de doses em estudo de laboratório em concentração: a receita mostra ppm. Antes o componente era gravado em ppm, mas a linha mostrava "L/ha" escolhido, e qualquer edição na linha trocava a unidade. Em ppm a lista tem ppm, mg/L, g/L, mL/L, % m/v e % v/v; a unidade gravada nunca some da lista.
+- A escada fala de ppm em estudo de concentração (exemplo, dica e aviso) e recusa referência em L/ha ou g/ha.
+- Ao escolher "Concentração (ppm)", aparece a dica de que as doses são em ppm (mg/L) no volume do pote.
+- Conta de laboratório: dose escrita em outra unidade ("25 L/ha") num estudo em ppm é recusada, em vez de virar 25 ppm. A conta em ppm segue igual.
+- Randomização, modelos da Plantec, sincronização e gráficos exportados: sem mudança.
+
 AGRACTA — CÓDIGO CEGO NO RELATÓRIO, NA PRANCHA E NAS FOTOS (613)     26/12/2026
 
 O QUE MUDOU

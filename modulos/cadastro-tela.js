@@ -262,6 +262,8 @@ function renderStudyEditModal(){
     }).join('')+'</select></div>';
   h+='</div>';
   h+='<div id="seDoseUnidDica" style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px'+(_dm==='ppm'?';display:none':'')+'">Vale para os tratamentos sem unidade própria. Cada um pode ter a sua, ao lado da dose.</div>';
+  /* Em ppm o campo "Unidade da dose" some: diz qual unidade passa a valer (papel 6, F3). */
+  if(isQuadraLab(curV)) h+='<div id="seDosePpmDica" style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px'+(_dm==='ppm'?'':';display:none')+'">Doses em ppm (mg/L) no volume do pote. Escreva cada dose em ppm, ex.: 25 ppm.</div>';
   if(_dm!=='ppm' && typeof doseUnidadePendente==='function' && doseUnidadePendente(s)){
     h+='<div class="se-warn" style="font-size:11px;margin:-4px 0 8px;color:var(--ag-warn,#d08a3a)">⚠ Há dose sem unidade. Até declarar, o gráfico sai sem unidade e a calculadora não prepara.</div>';
   }

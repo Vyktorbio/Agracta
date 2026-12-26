@@ -31,20 +31,33 @@ var TRAT_COMP_UNIDADES=[
   ['L/ha','L/ha'], ['mL/ha','mL/ha'], ['g/ha','g/ha'], ['kg/ha','kg/ha'], ['mg/ha','mg/ha'],
   ['% v/v','% v/v — adjuvante líquido']
 ];
+/* Laboratório em concentração: a receita é em ppm, mg/L… A lista só tinha as
+   de campo, e a escada em ppm aparecia com "L/ha" escolhido (papel 6, F1). */
+var TRAT_COMP_UNIDADES_CONC=[
+  ['ppm','ppm'], ['mg/L','mg/L'], ['g/L','g/L'], ['mL/L','mL/L'], ['% m/v','% m/v'], ['% v/v','% v/v']
+];
+function _seCompModoPpm(){
+  try{ var el=document.getElementById('seDoseModo'); if(el&&el.value) return el.value==='ppm'; }catch(e){}
+  return !!(workingStudy&&workingStudy.doseModo==='ppm');
+}
 function _seCompUnidadeNormalizar(u){
   var s=String(u||'').trim();
   if(s==='%' || /^%\s*v\s*\/\s*v$/i.test(s)) return '% v/v';
-  var achou=TRAT_COMP_UNIDADES.filter(function(x){return x[0].toLowerCase()===s.toLowerCase();})[0];
+  var achou=TRAT_COMP_UNIDADES.concat(typeof TRAT_COMP_UNIDADES_CONC!=='undefined'?TRAT_COMP_UNIDADES_CONC:[]).filter(function(x){return x[0].toLowerCase()===s.toLowerCase();})[0];
   return achou?achou[0]:'';
 }
 function _seCompUnidadeOptions(atual){
-  var sel=_seCompUnidadeNormalizar(atual)||'L/ha';
-  return TRAT_COMP_UNIDADES.map(function(x){
+  var lista=(typeof _seCompModoPpm==='function'&&_seCompModoPpm()&&typeof TRAT_COMP_UNIDADES_CONC!=='undefined')?TRAT_COMP_UNIDADES_CONC:TRAT_COMP_UNIDADES;
+  var sel=_seCompUnidadeNormalizar(atual)||lista[0][0];
+  /* A unidade gravada fica na lista: nunca troca calada por outra. */
+  if(!lista.some(function(x){ return x[0]===sel; })) lista=lista.concat([[sel,sel]]);
+  return lista.map(function(x){
     return '<option value="'+x[0]+'"'+(x[0]===sel?' selected':'')+'>'+x[1]+'</option>';
   }).join('');
 }
 function _seCompUnidadePadrao(itemId){
   var it=(typeof itemPorId==='function')?itemPorId(itemId):null;
+  if(typeof _seCompModoPpm==='function'&&_seCompModoPpm()) return 'ppm';
   if(it&&it.tipo==='adjuvante') return '% v/v';
   var u=(workingStudy&&workingStudy.doseUnidade)||'L/ha';
   return _seCompUnidadeNormalizar(u)||'L/ha';
