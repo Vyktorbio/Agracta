@@ -12,7 +12,8 @@ function flatten(value,path='',out=[]){
 const ISO_D=/^(\d{4})-(\d{2})-(\d{2})$/,ISO_T=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/;
 function brData(v){const t=txt(v),m=ISO_D.exec(t);return m?m[3]+'/'+m[2]+'/'+m[1]:t;}
 function brDataHora(v){const t=txt(v);if(!ISO_T.test(t))return brData(t);const d=new Date(t);if(isNaN(d))return t;const z=n=>String(n).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear()+' '+z(d.getHours())+':'+z(d.getMinutes());}
-function brNum(v,casas){if(v==null||v==='')return '';const n=typeof v==='number'?v:number(v);if(n==null)return txt(v);const k=casas==null?2:casas,f=Math.pow(10,k);let r=Math.round(n*f)/f;if(Object.is(r,-0))r=0;return (k>0?r.toFixed(k).replace(/\.?0+$/,''):r.toFixed(0)).replace('.',',');}
+function brNum(v,casas){if(v==null||v==='')return '';const n=typeof v==='number'?v:number(v);if(n==null)return txt(v);const k=casas==null?2:casas,f=Math.pow(10,k);let r=(n<0?-1:1)*Math.round(Number((Math.abs(n)*f).toPrecision(12)))/f;if(Object.is(r,-0))r=0;return (k>0?r.toFixed(k).replace(/\.?0+$/,''):r.toFixed(0)).replace('.',',');}
+function pSinal(p){const t=pTxt(p);return /^[<>≤≥]/.test(t)?'p'+t:'p='+t;}
 /* "Plantas com dano (%)" + "%" não vira "(%) (%)"; sem unidade não vira "()". */
 function varRotulo(v,u){v=txt(v);u=txt(u).trim();if(!u)return v;const low=v.toLowerCase();return low.indexOf('('+u.toLowerCase()+')')>=0||low.endsWith(' '+u.toLowerCase())?v:v+' ('+u+')';}
 function avOrdem(st){return A(st&&st.avaliacoes).map((a,i)=>({a,i})).sort((x,y)=>txt(x.a.data).localeCompare(txt(y.a.data))||x.i-y.i).map(o=>o.a);}
@@ -117,7 +118,7 @@ function estatLegivel(st,an){
   out.push({title:'Pressupostos e transformação',headers:['Avaliação','Análise','Transformação','CV (%)','Normalidade dos resíduos','Homogeneidade'],
    rows:comAnova.map(j=>{const a=res[j.jobKey].analise,nm=a.normalidade||{},h=a.homogeneidade||{};
     return [jobRotulo(st,j),txt(a.tipo_analise),txt(a.transformacao)||'Nenhuma',cvTxt(a),
-     nm.teste?nm.teste+' p='+pTxt(nm.p):'—',h.teste?h.teste+' p='+pTxt(h.p):'—'];})});
+     nm.teste?nm.teste+' '+pSinal(nm.p):'—',h.teste?h.teste+' '+pSinal(h.p):'—'];})});
   /* Prévia: médias sim, letras não (nada foi aplicado ainda). */
   const previas=A(an&&an.previas).map(String);
   const ehPrevia=j=>{const k=txt(j&&j.jobKey),i=k.indexOf('|');const id=txt((j&&j.avId)||(i>=0?k.slice(0,i):''));return !!id&&previas.indexOf(id)>=0;};

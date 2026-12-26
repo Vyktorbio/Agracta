@@ -21,7 +21,7 @@ function _unNome(v,tipo){
   function viewLimpa(){return {aba:'estudos',busca:'',filtro:{},selecionado:'',estudo:'',estadoEstudo:'todos',fEstudo:{ordem:'recente'}};}
   function e(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   /* casas: 3 por padrão; médias e DP com 2, porcentagens de controle com 1 (a exportação leva o valor inteiro) */
-  function n(x,d){return x==null?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:(d==null?3:d)});}
+  function n(x,d){return x==null?'—':Number(Number(x).toPrecision(12)).toLocaleString('pt-BR',{maximumFractionDigits:(d==null?3:d)});}
   function dataBR(x){return /^\d{4}-\d{2}-\d{2}$/.test(String(x))?x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(0,4):e(x||'Sem data');}
   function lista(x){return C.lista(x);}
   function dinheiro(x){return x==null?'Sem preço':Number(x).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}

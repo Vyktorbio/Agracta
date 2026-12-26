@@ -350,7 +350,7 @@ function renderStudyEditModal(){
        '<div class="e-hint">Ligue só quando for verdade — ex.: T1 e T2 de drone, T3 de trator no mesmo estudo. Desligado, todos usam o método acima e a tela não repete o rótulo em cada tratamento.</div></div>';
   }
 
-  h+='<div class="e-hint" style="margin:2px 0 9px">Marque <b>Testemunha</b> nos controles. A primeira marcada, a sem aplicação, é a base do % de controle'+(isQuadraLab(curV)?'':' e da AUDPC')+'.</div>';
+  h+='<div class="e-hint" style="margin:2px 0 9px">Marque <b>Testemunha</b> nos controles. A primeira marcada, a sem aplicação, é a base do % de controle'+(isQuadraLab(curV)?'':' e da AACPD')+'.</div>';
   h+='<div id="seTratList">';
   if(s.tratamentos.length===0){
     h+='<div class="se-empty">Nenhum tratamento. Toque em + para adicionar.</div>';

@@ -139,9 +139,11 @@ function _notasFinalizacao(qid,s,review,naTela){
     e.n++; if(!e.vars.some(function(x){ return x.toLowerCase()===v.toLowerCase(); })) e.vars.push(v);
   });
   var atRes=[];
-  if(porEstado.pendente.n) atRes.push(porEstado.pendente.n+' '+_nP(porEstado.pendente.n,'análise estatística não calculada','análises estatísticas não calculadas')+' — '+porEstado.pendente.vars.join(', ')+
+  if(porEstado.pendente.n) /* Estatística e triagem da mesma nota são dois cálculos: "2 análises" com uma
+     variável só confundia. O que a pessoa reconhece é a variável. */
+  atRes.push('Estatística ainda não calculada — '+porEstado.pendente.vars.join(', ')+
     (naTela?'. Calcule em Análise estatística, acima.':'. Para calcular antes de fechar: Cancelar → Estatística → Iniciar cálculos estatísticos.'));
-  if(porEstado.erro.n) atRes.push(porEstado.erro.n+' '+_nP(porEstado.erro.n,'análise','análises')+' com erro de cálculo — '+porEstado.erro.vars.join(', '));
+  if(porEstado.erro.n) atRes.push('Estatística com erro de cálculo — '+porEstado.erro.vars.join(', '));
   return atRes.concat(review.notes.slice(nEst));
 }
 function _resumoFinalizacao(qid,s,prev,review){
