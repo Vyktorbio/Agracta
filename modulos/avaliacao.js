@@ -1224,6 +1224,27 @@ function _avSigBase(av){
       if(!(cq && cq.o===av)) _avSigGuarda(k, av, _avSigPersist({n:(L[q]||{}).notas,b:(L[q]||{}).bruto})); });
   }catch(e){}
 }
+/* ABRIR E PASSAR PELOS CAMPOS NÃO É EDIÇÃO (26/12). A grade nasce com valores
+   que a avaliação ainda não tem (N herdado, N padrão do bioensaio, resultado das
+   sub-amostras), e a primeira saída de campo, mesmo com a nota igual, carimbava
+   e regravava a avaliação na nuvem. A base passa a ser o que a tela gravaria sem
+   ninguém tocar em nada; esses valores sobem com a primeira mudança de verdade.
+   Só na primeira abertura do objeto: reabrir no meio da edição mantém a base. */
+function _avSigBaseTela(av){
+  try{
+    var x=JSON.parse(JSON.stringify(av)), g=JSON.parse(JSON.stringify(_avGrid));
+    var val=function(id,k){ var el=document.getElementById(id); if(el) x[k]=(k==='obs')?String(el.value||'').trim():el.value; else if(x[k]==null) x[k]=''; };
+    var d=document.getElementById('vData'); if(d&&d.value) x.data=d.value;
+    val('vTipo','tipo'); val('vBBCH','bbch'); val('vObs','obs');
+    x.variaveis=(g.variaveis||[]).slice(); x.tipos=g.tipos; x.notasMeta=g.meta||{}; x.varcfg=g.varcfg||{};
+    var q=(typeof avQuemAtivo==='function')?avQuemAtivo():null;
+    if(typeof avDupla==='function' && avDupla(av) && q){
+      var L=avAvaliadores(x)[q]; L.notas=g.notas; L.bruto=g.bruto||{}; avConsolidar(x);
+      _avSigGuarda(av.id+'|'+q, av, _avSigPersist({n:L.notas,b:L.bruto}));
+    } else { x.notas=g.notas; x.bruto=g.bruto||{}; }
+    _avSigGuarda(av.id, av, _avSigPersist(x));
+  }catch(e){}
+}
 function _avSigPersist(av){
   function ord(x){ if(Array.isArray(x)) return x.map(ord); if(x&&typeof x==='object'){ var o={}; Object.keys(x).sort().forEach(function(k){ if(k!=='_ts') o[k]=ord(x[k]); }); return o; } return x; }
   try{ var c={}; Object.keys(av||{}).forEach(function(k){ if(k!=='_ts') c[k]=av[k]; }); return JSON.stringify(ord(c)); }catch(e){ return String(Math.random()); }
@@ -1843,7 +1864,7 @@ function avTipoCol(name){
   function troca(o){ if(!o||!o.tipos) return 0; var tem=(o.variaveis||[]).indexOf(name)>=0 || Object.prototype.hasOwnProperty.call(o.tipos,name); if(!tem) return 0; o.tipos[name]=novo; return 1; }
   if(!_avGrid.tipos) _avGrid.tipos={};
   _avGrid.tipos[name]=novo;
-  var n=1; ((st&&st.avaliacoes)||[]).forEach(function(a){ if(a && (a.variaveis||[]).indexOf(name)>=0){ if(!a.tipos) a.tipos={}; n+=troca(a); } });
+  var n=1; ((st&&st.avaliacoes)||[]).forEach(function(a){ if(a && (a.variaveis||[]).indexOf(name)>=0){ if(!a.tipos) a.tipos={}; if(troca(a)){ n++; a._ts=_agoraTS(a._ts); } } }); /* sem a hora da avaliação, a mescla devolvia o tipo antigo */
   if(st && st.avaliacaoProtocolo && Array.isArray(st.avaliacaoProtocolo.variaveis)){
     st.avaliacaoProtocolo.variaveis.forEach(function(r){ if(r && r.nome===name) r.tipo=novo; });
   }
@@ -1982,6 +2003,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
     av=candidatas[0];
   }
   if(!av)return;
+  var _sigNova=aid!=='__new__' && !((_avSigCarimbo[av.id]||{}).o===av);
   _avSigBase(av); /* base do carimbo: o que está gravado agora (ver _avSigCarimbo) */
   /* Base da trilha: tirada na PRIMEIRA abertura desta avaliação. As reaberturas
      no meio da edição (trocar avaliador, leitura dupla, rascunho novo que a
@@ -2153,6 +2175,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   _avDadosPinta();
   _avDobras={croqui:false,grade:!_avAuto.on||(window.innerWidth||0)>900};   /* no computador a grade fica à vista */
   renderAvGrid();
+  if(_sigNova && !locked) _avSigBaseTela(av);
   if(typeof fpTopo==="function") fpTopo(document.getElementById("eeOvl"),"");
   window._avEditing=true; document.getElementById("eeOvl").classList.add("open");
   /* Quem chegou aqui por uma pendência já disse QUAL parcela quer. `avCroquiSelect`
