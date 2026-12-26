@@ -505,7 +505,7 @@
       var arr = [];
       snap.forEach(function(d){
         var m = d.data()||{};
-        arr.push({email:(m.email||d.id), nome:m.nome||'', active:m.active!==false, janela:normalizar(m.janela), papelEquipe:m.papel||''});
+        arr.push({email:(m.email||d.id), nome:m.nome||'', active:m.active!==false, janela:normalizar(m.janela), papelEquipe:m.papel||'', semLogin:!m.uid});
       });
       Object.keys(ADMINS).forEach(function(a){
         var f = arr.find(function(x){ return String(x.email).toLowerCase()===a; });
@@ -541,6 +541,14 @@
       if(p.papel === 'admin') return;
       var linha = linhas[i];
       if(!linha) return;
+      if(p.semLogin && p.active !== false){
+        /* Cadastro ativo que nenhuma conta usou ainda (sem uid). */
+        var aviso = document.createElement('div');
+        aviso.className = 'adm-sem-login';
+        aviso.style.cssText = 'margin-top:6px;font-size:11px;line-height:1.4;color:var(--ag-warn,#e0b050)';
+        aviso.textContent = 'Sem login vinculado: ninguém entrou com este cadastro. Se a pessoa não usa o app, desative.';
+        linha.appendChild(aviso);
+      }
       var j = normalizar(p.janela);
       var wrap = document.createElement('div');
       wrap.style.cssText = 'margin-top:7px;border-top:1px dashed #22312a;padding-top:7px';
