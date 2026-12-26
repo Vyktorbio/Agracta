@@ -871,6 +871,7 @@ function migracaoLigar(chave, itemId){
         logStudyAuditInObject(estudosTocados[sid],'tratamento.item',
           'Produto digitado vinculado ao item "'+(it.nome||it.id)+'" do banco',
           {itemId:it.id, origem:'migracao'});
+      estudosTocados[sid]._ts=_agoraTS(); /* sem o carimbo o vínculo empatava com a nuvem e voltava (603) */
     }catch(e){}
   });
   try{ save(); }catch(e){}

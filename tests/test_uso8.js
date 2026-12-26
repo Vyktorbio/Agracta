@@ -44,7 +44,7 @@ let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};
 {
   const escuro=neu.slice(neu.indexOf('html:not(.light):has(#authGate){'));
   const bloco=escuro.slice(0,escuro.indexOf('}'));
-  ok(/--accent:#37d684/.test(bloco)&&/--accent-d:#ededed/.test(bloco)&&/--accent-deep:#0c1a12/.test(bloco),'accent definido no escuro');
+  ok(/--accent:#7fe0ac/.test(bloco)&&/--accent-d:#eef4f0/.test(bloco)&&/--accent-deep:#0c1a12/.test(bloco),'accent definido no escuro');
   ok(/\.ndvi-panel \.gr-title\{color:var\(--gp-text,#15171a\)!important\}/.test(sty),'título do Clima/NDVI segue o tema');
   ok(/\.ndvi-panel \.gr-ctl select\{background:var\(--surface,#fff\)!important;color:var\(--text,#16201b\)!important/.test(sty),'seletor do Clima segue o tema');
   ok(/\.fen-item\.on \.fen-code[^{]*\{color:var\(--skin-selection-ink,#fff\)!important\}/.test(neu),'chip BBCH selecionado usa a tinta de seleção');

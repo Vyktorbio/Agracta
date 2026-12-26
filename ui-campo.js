@@ -47,6 +47,10 @@
     ajustes:'<line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/>',
     solo:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M3 14h18"/><path d="M8 4v5"/><path d="M15 9v5"/><path d="M11 14v6"/>',
     x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    mais:'<path d="M12 5v14"/><path d="M5 12h14"/>',
+    menos:'<path d="M5 12h14"/>',
+    baixar:'<path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>',
+    limpa:'<path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/>',
     contraste:'<circle cx="12" cy="12" r="9"/><path d="M12 21a9 9 0 0 0 0-18v18Z"/>',
     termometro:'<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>',
     gota:'<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7Z"/>',
@@ -82,6 +86,11 @@
     '</button>';
   }
 
+  /* Ação de um toque (não fica ligada): ícone em cima, nome embaixo. */
+  function tijolo(id, icone, titulo, acao){
+    return '<button class="ag-row" id="'+id+'" onclick="'+acao+'"><span class="ag-ic">'+svg(icone,25)+'</span><span class="ag-lbl">'+titulo+'</span></button>';
+  }
+
   function montarGaveta(){
     if($('agDrawer')) return;
 
@@ -102,52 +111,38 @@
         '<button class="ag-dw-x" onclick="agToggleDrawer(false)" aria-label="Fechar">'+svg(IC.x,20)+'</button>'+
       '</div>'+
       '<div class="ag-dw-body">'+
-        '<div class="ag-sec">'+
-          '<div class="ag-sec-t">Enquadrar o mapa</div>'+
-          '<div class="ag-steps">'+
-            '<button onclick="agZoom(1)">Aproximar +</button>'+
-            '<button onclick="agZoom(-1)">Afastar −</button>'+
-          '</div>'+
-          linha('agRowGirar', IC.bussola, 'Girar o mapa',
-                'Abre a régua de giro no rodapé', 'agRotBar(true)')+
-          linha('agRowMasc', IC.contraste, 'Opacidade da máscara',
-                'Cor por cima do satélite', 'agMascBar(true)')+
-          linha('agRowHa', IC.quadrado, 'Quadrado de 1 hectare',
-                'Referência de 100 × 100 m no centro', 'agAcao(\'toggleHaRef\')')+
-          linha('agRowEditar', IC.lapis, 'Editar quadras',
-                'Mover vértices e redesenhar', 'agAcao(\'toggleQuadraEdit\')')+
-        '</div>'+
+        /* O que se toca no talhão vem primeiro. mapa-inicio.js põe "Ensaios no
+           mapa" depois de Campo e "Início" no fim. */
+        '<div class="ag-sec" data-gav="campo"><div class="ag-sec-t">Campo</div><div class="ag-tjs">'+
+          tijolo('agRowNota', IC.pino, 'Observação', 'agAcao(\'toggleScoutingMode\')')+
+          tijolo('agRowMedir', IC.regua, 'Medir área', 'agAcao(\'toggleMeasure\')')+
+          tijolo('agRowGps', IC.gps, 'Minha localização', 'agGps()')+
+        '</div></div>'+
+        '<div class="ag-sec"><div class="ag-sec-t">Enquadrar</div><div class="ag-tjs">'+
+          tijolo('agRowMais', IC.mais, 'Aproximar', 'agZoom(1)')+
+          tijolo('agRowMenos', IC.menos, 'Afastar', 'agZoom(-1)')+
+          tijolo('agRowGirar', IC.bussola, 'Girar', 'agRotBar(true)')+
+          tijolo('agRowMasc', IC.contraste, 'Opacidade da máscara', 'agMascBar(true)')+
+          tijolo('agRowHa', IC.quadrado, 'Quadrado de 1 ha', 'agAcao(\'toggleHaRef\')')+
+          tijolo('agRowLimpa', IC.limpa, 'Tela limpa', 'agAcao(\'agTelaLimpa\')')+
+          tijolo('agRowEditar', IC.lapis, 'Editar quadras', 'agAcao(\'toggleQuadraEdit\')')+
+        '</div></div>'+
         '<div class="ag-sec">'+
           '<div class="ag-sec-t">Satélite</div>'+
-          /* Cada camada pelo que ela mostra (a fonte vai no subtítulo), e o
-             ajuste que depende de uma camada logo abaixo dela. */
-          linha('agRowNdvi', IC.folha, 'Índices de vegetação',
-                'Sentinel-2 · abre na data mais recente', 'agLigarIndices()', true)+
-          linha('agRowZonas', IC.camadas, 'Colorir quadras por valor',
-                'Pelo índice ligado no mapa', 'agZonas()', true)+
-          linha('agRowLandsat', IC.termometro, 'Temperatura da superfície',
-                'Landsat 8 e 9 · °C, grade de 30 m', 'agSateliteAbrir(\'landsat\')', true)+
-          linha('agRowSmap', IC.gota, 'Umidade do solo',
-                'SMAP · mapa regional de 9 km', 'agSateliteAbrir(\'smap\')', true)+
-          linha('agRowFirms', IC.chama, 'Focos de calor',
-                'Detectados por satélite, com a distância às quadras', 'agSateliteAbrir(\'firms\')', true)+
-          linha('agRowSolo', IC.solo, 'Mapa de solos',
-                'Levantamento pedológico da Embrapa', 'agAcao(\'toggleSoloLayer\')', true)+
-          linha('agRowSoloRec', IC.quadrado, 'Recortar pelas quadras',
-                'Mostra o solo só dentro das quadras', 'agSoloRecorte()', true)+
+          /* Cada camada pelo que ela mostra; a fonte vai no subtítulo. */
+          linha('agRowNdvi', IC.folha, 'Índices de vegetação', 'Sentinel-2 · data mais recente', 'agLigarIndices()', true)+
+          linha('agRowZonas', IC.camadas, 'Colorir quadras por valor', 'Índice ligado no mapa', 'agZonas()', true)+
+          linha('agRowLandsat', IC.termometro, 'Temperatura da superfície', 'Landsat 8 e 9 · 30 m', 'agSateliteAbrir(\'landsat\')', true)+
+          linha('agRowSmap', IC.gota, 'Umidade do solo', 'SMAP · mapa regional de 9 km', 'agSateliteAbrir(\'smap\')', true)+
+          linha('agRowFirms', IC.chama, 'Focos de calor', 'Com a distância às quadras', 'agSateliteAbrir(\'firms\')', true)+
+          linha('agRowSolo', IC.solo, 'Mapa de solos', 'Embrapa', 'agAcao(\'toggleSoloLayer\')', true)+
+          linha('agRowSoloRec', IC.quadrado, 'Recortar pelas quadras', 'Só no mapa de solos', 'agSoloRecorte()', true)+
         '</div>'+
-        '<div class="ag-sec">'+
-          '<div class="ag-sec-t">Campo</div>'+
-          linha('agRowNota', IC.pino, 'Registrar observação', 'Nota de campo georreferenciada', 'agAcao(\'toggleScoutingMode\')')+
-          linha('agRowMedir', IC.regua, 'Medir área', 'No mapa ou caminhando com o GPS', 'agAcao(\'toggleMeasure\')')+
-          linha('agRowGps', IC.gps, 'Minha localização', 'Toque de novo para esconder', 'agGps()', true)+
-        '</div>'+
-        '<div class="ag-sec">'+
-          '<div class="ag-sec-t">Consultar</div>'+
-          linha('agRowClima', IC.clima, 'Clima do local', 'Estação do local ou previsão do modelo', 'agAcao(\'toggleClima\')')+
-          linha('agRowCroqui', IC.croqui, 'Croqui das quadras', 'Desenho das quadras para o relatório', 'agAcao(\'openCroqui\')')+
-          linha('agRowGeoExp', IC.croqui, 'Exportar quadras', 'KML para o Google Earth e GPS, GeoJSON para o QGIS', 'agAcao(\'abrirExportarQuadras\')')+
-        '</div>'+
+        '<div class="ag-sec"><div class="ag-sec-t">Consultar</div><div class="ag-tjs">'+
+          tijolo('agRowClima', IC.clima, 'Clima do local', 'agAcao(\'toggleClima\')')+
+          tijolo('agRowCroqui', IC.croqui, 'Croqui das quadras', 'agAcao(\'openCroqui\')')+
+          tijolo('agRowGeoExp', IC.baixar, 'Exportar quadras', 'agAcao(\'abrirExportarQuadras\')')+
+        '</div></div>'+
       '</div>';
     document.body.appendChild(d);
   }
@@ -189,7 +184,9 @@
     var n = $('agRowNota');
     if(n) n.classList.toggle('on', !!window.scoutingModeActive);
     var g = $('agRowGps');
-    if(g) g.classList.toggle('on', document.body.classList.contains('gps-manual-visible'));
+    var gpsOn = document.body.classList.contains('gps-manual-visible');
+    if(g){ g.classList.toggle('on', gpsOn); g.setAttribute('aria-pressed', gpsOn ? 'true' : 'false'); }
+    if(typeof window.agMapaBotoes === 'function') window.agMapaBotoes();
     var so = $('agRowSolo');
     if(so) so.classList.toggle('on', typeof window.soloLayerAtiva === 'function' && window.soloLayerAtiva());
     var sr = $('agRowSoloRec');
@@ -763,27 +760,32 @@
     if(!ids.length) return '<div class="ag-local-dica">Nenhum local cadastrado ainda.</div>';
     /* Localidade (LOCAIS[id].localidade) agrupa locais já salvos: o menu
        mostrava os locais soltos, e o agrupamento criado não aparecia aqui. */
-    function linhaLocal(id, dentro){
+    function linhaLocal(id){
       var L = LOCAIS[id] || {}, n = 0;
       try{ n = (quadrasDoLocal(id) || []).length; }catch(err){}
       var ativo = (id === localAtivo);
-      return '<button class="ag-row ag-local' + (ativo ? ' on' : '') + '"' + (dentro ? ' style="margin-left:14px;width:calc(100% - 14px)"' : '') + ' onclick="agIrParaLocal(' + JSON.stringify(id).replace(/"/g,'&quot;') + ')">' +
+      return '<button class="ag-row ag-local' + (ativo ? ' on' : '') + '"'  + ' onclick="agIrParaLocal(' + JSON.stringify(id).replace(/"/g,'&quot;') + ')">' +
              '<span class="ag-ic">' + svg(ativo ? I.pinCheio : I.pin) + '</span>' +
              '<span class="ag-lbl">' + e_(L.nome || id) +
-               '<span class="ag-sub">' + n + ' quadra' + (n === 1 ? '' : 's') + (ativo ? ' · aqui agora' : '') + '</span>' +
-             '</span>' +
+               '<span class="ag-sub">' + n + ' quadra' + (n === 1 ? '' : 's') + '</span>' +
+             '</span>' + (ativo ? '<span class="ag-aqui">Aqui agora</span>' : '') +
            '</button>';
     }
     var grupos = {}, ordem = [];
     ids.forEach(function(id){
       var g = String((LOCAIS[id] || {}).localidade || '').trim();
-      if(!g){ h += linhaLocal(id, false); return; }
+      if(!g){ h += linhaLocal(id); return; }
       if(!grupos[g]){ grupos[g] = []; ordem.push(g); }
       grupos[g].push(id);
     });
+    /* A localidade fica fechada, com a conta do que tem dentro; abre sozinha
+       quando o local ativo mora nela. */
     ordem.forEach(function(g){
-      h += '<div class="ag-sec-t" style="margin-top:8px">' + e_(g) + ' <span style="font-weight:400;opacity:.7">· localidade · ' + grupos[g].length + ' ' + (grupos[g].length === 1 ? 'local' : 'locais') + '</span></div>';
-      grupos[g].forEach(function(id){ h += linhaLocal(id, true); });
+      var nq = 0, k = grupos[g].length;
+      grupos[g].forEach(function(id){ try{ nq += (quadrasDoLocal(id) || []).length; }catch(err){} });
+      h += '<details class="ag-menu-details ag-localidade"' + (grupos[g].indexOf(localAtivo) >= 0 ? ' open' : '') + '><summary><span class="ag-ic">' + svg(I.pin) + '</span><span>' + e_(g) +
+             '<span class="ag-sub">' + k + (k === 1 ? ' local' : ' locais') + ' · ' + nq + (nq === 1 ? ' quadra' : ' quadras') + '</span></span></summary>' +
+             grupos[g].map(linhaLocal).join('') + '</details>';
     });
     /* Desligar a troca automatica nao pode ser porta sem maçaneta do outro lado:
        quem disse "nao" um dia tem de conseguir dizer "pode de novo". Aparece so
@@ -936,14 +938,6 @@
         '<div class="ag-sec-t">Locais</div>'+
         listaLocais()+
       '</div>'+
-      '<div class="ag-sec">'+
-        '<div class="ag-sec-t">Dados</div>'+
-        /* O banco de itens e da ORGANIZACAO, nao de uma quadra: por isso mora aqui,
-           e nao dentro de um estudo. */
-        linha(I.caixa, 'Banco de itens', 'Produtos e doses usados nos protocolos', 'agMenuAcao(\'abrirItens\')')+
-        /* Fichas de equipamento: também da organização (modulos/equipamentos.js). */
-        linha(I.engrenagem, 'Equipamentos', 'Calibração e manutenção de cada aparelho', 'agMenuAcao(\'abrirEquipamentos\')')+
-      '</div>'+
       /* Trabalho por pessoa (modulos/gestao-trabalho.js). O painel é para
          supervisor ou acima; Minhas tarefas é de todo mundo. */
       '<div class="ag-sec">'+
@@ -952,7 +946,16 @@
         (gestaoPainel ? linha(I.info, 'Gestão do trabalho', 'Prazos, andamento, responsáveis e pendências', 'agMenuAcao(\'abrirGestao\')') : '')+
         /* Conhecimento saiu daqui: tem botão dedicado na barra, ao lado de Hoje
            e Agenda. Duas portas para a mesma tela é o que já confundiu uma vez. */
-      '</div><details class="ag-sec ag-menu-details"><summary>Cópias e recuperação</summary>'+
+      '</div>'+
+      '<div class="ag-sec">'+
+        '<div class="ag-sec-t">Dados</div>'+
+        /* O banco de itens e da ORGANIZACAO, nao de uma quadra: por isso mora aqui,
+           e nao dentro de um estudo. */
+        linha(I.caixa, 'Banco de itens', 'Produtos e doses usados nos protocolos', 'agMenuAcao(\'abrirItens\')')+
+        /* Fichas de equipamento: também da organização (modulos/equipamentos.js). */
+        linha(I.engrenagem, 'Equipamentos', 'Calibração e manutenção de cada aparelho', 'agMenuAcao(\'abrirEquipamentos\')')+
+      '</div>'+
+      '<details class="ag-menu-details"><summary>Cópias e recuperação</summary>'+
         linha(I.baixar, 'Salvar cópia', 'Arquivo com os dados do Agracta', 'agMenuAcao(\'exportData\')')+
         linha(I.subir, 'Importar arquivo', subImportar, 'agImportar()')+
         linha(I.caixa, 'Cópias de segurança', 'Voltar a um ponto anterior', 'agMenuAcao(\'openBackups\')')+
@@ -963,7 +966,7 @@
         linha(I.caixa, 'Armazenamento do aparelho', 'O que ocupa espaço e o que pode sair', 'agMenuAcao(\'openArmazenamento\')')+
         linha(I.escudo, 'Verificação de integridade', 'Aponta estudos e dados a revisar', 'agMenuAcao(\'openIntegridade\')')+
       '</details>'+
-      '<details class="ag-sec ag-menu-details"><summary>Preferências</summary>'+
+      '<details class="ag-menu-details"><summary>Preferências</summary>'+
         linha(I.lua, escuro?'Tema escuro':'Tema claro', 'Alterna o visual', 'agMenuAcao(\'toggleTheme\')')+
         linha(I.lapis, 'Meu nome e assinatura', 'Como você assina na trilha BPL', 'agMenuAcao(\'definirMeuNome\')')+
         linha(I.recarregar, 'Atualizar Agracta', 'Baixa e abre a versão mais recente', 'agMenuAcao(\'forcarAtualizacao\')')+
@@ -971,7 +974,7 @@
         linha(I.info, 'Versão e diagnóstico', versaoApp(), 'agMenuAcao(\'agVersaoDiagnostico\')')+
         (instalar ? linha(I.celular, 'Instalar o app', 'Fica como aplicativo na tela inicial', 'agMenuAcao(\'installApp\')') : '')+
       '</details>'+
-      (adm ? '<details class="ag-sec ag-menu-details"><summary>Administração</summary>'+
+      (adm ? '<details class="ag-menu-details"><summary>Administração</summary>'+
         linha(I.engrenagem, 'Painel Admin', 'Técnicos, horários e acessos', 'agMenuAcao(\'openAdminPanel\')')+
         linha(I.escudo, 'Conformidade &amp; ISMS', 'Registro de segurança da informação', 'agMenuAcao(\'openComplianceISMS\')')+
       '</details>' : '')+
@@ -1007,7 +1010,8 @@
       // As seções expansíveis ocupam uma coluna independente no desktop.
       var settings=document.createElement('div');
       settings.className='ag-settings';
-      var groups=body.querySelectorAll('details.ag-menu-details');
+      var groups=body.querySelectorAll('details.ag-menu-details:not(.ag-localidade)');
+      settings.innerHTML='<div class="ag-sec-t">Sistema</div>';
       body.insertBefore(settings,groups[0]);
       groups.forEach(function(group){settings.appendChild(group);});
       if(window.agNavegacao)window.agNavegacao(d,5,function(){agMenu(false);});
@@ -1073,13 +1077,13 @@
       '<input type="range" id="agMascRange" min="0" max="100" step="5" value="'+v+'" '+
         'oninput="agMascSet(this.value)" aria-label="Opacidade da máscara das quadras">'+
       '<span class="rb-v" id="agMascVal">'+v+'%</span>'+
-      '<button onclick="agMascSet(50)">Padrão</button>'+
+      '<button onclick="agMascSet(window.mascaraPctPadrao?mascaraPctPadrao():50)">Padrão</button>'+
       '<button class="ok" onclick="agMascBar(false)">Pronto</button>';
     document.body.appendChild(el);
     return el;
   }
   window.agMascSet = function(v){
-    /* 0 a 100% e o numero E a opacidade: 0 some, 50 e o padrao de fabrica,
+    /* 0 a 100% e o numero E a opacidade: 0 some, 30 e o padrao de fabrica,
        100 deixa a quadra solida. Quem converte para o fator interno e o
        proprio app.js, para a conta morar num lugar so. */
     var n = Math.max(0, Math.min(100, Math.round(Number(v)||0)));

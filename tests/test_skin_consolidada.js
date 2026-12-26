@@ -18,6 +18,8 @@
  * Repaginada de 12/2026: a fonte passou de Arial para a do próprio aparelho
  * (system-ui, com Arial no fim da lista), ainda sem nada baixado, e a seleção
  * passou do azul royal para o verde da marca. O acordo continua o mesmo.
+ * Na 6.1.0 (paleta Consolidada) o verde escureceu de #178048 para #006342: ação
+ * e seleção são a mesma cor, 7:1 com texto branco, para o sol do campo.
  *
  * Rodar: node tests/test_skin_consolidada.js
  */
@@ -69,9 +71,10 @@ const iGrupo = neutra.indexOf('html :is(.con-btn.ativo,.con-btn.primary,.btn-sav
 const iSel = neutra.indexOf('html :is(.con-btn.ativo,.con-btn.primary){background:var(--skin-selection)');
 assert.ok(iGrupo >= 0 && iSel > iGrupo,
   'o botão ligado precisa vir DEPOIS do grupo escuro, com o mesmo seletor-base, para vencer na cascata');
-assert.match(neutra, /html \.ag-row\.on\{background:var\(--skin-selection\)/, 'a linha ligada da gaveta usa a cor de seleção');
+assert.match(ler('agracta-visual.css'), /\.ag-row\.on\{background:var\(--campo-suave\)\}/, 'a linha ligada da gaveta usa o tom suave da marca');
 
-assert.match(claro, /--skin-selection:#178048/, 'a seleção é o verde da marca no tom que segura texto branco (4,98:1)');
+assert.match(claro, /--skin-selection:#006342/, 'a seleção é o verde da marca, no mesmo tom da ação (contraste medido em test_visual_consolidada.js)');
+assert.match(claro, /--acao-bg:#006342/, 'e a ação usa o mesmo verde');
 assert.ok(!/4169e1/i.test(neutra), 'o azul royal da skin antiga voltou: o app teria duas marcas');
 
 console.log('Skin consolidada: cores na interface, fonte do aparelho sem download, figuras com a própria fonte OK.');

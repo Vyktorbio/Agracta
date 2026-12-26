@@ -80,6 +80,28 @@ function _labRotulosDesempatar(){
   }catch(e){}
 }
 
+/* RÓTULO DO TAMANHO DA QUADRA. A placa tem fundo, e num local com dezenas de
+   quadras vistas de longe uma cobriria a outra. Cada rótulo mede a própria
+   quadra na tela e escolhe: placa inteira, só o nome, ou o nome solto sobre a
+   imagem. A largura do texto é estimada (letra x 8 px) para não medir o DOM de
+   todas a cada zoom. */
+var _qRotulos=[];
+function _qRotuloModo(larg,alt,l1,l2){
+  var n1=l1*8.2+20, n2=l2?l2*6.8+33:0;
+  if(larg>=Math.max(n1,n2) && alt>=(l2?46:30)) return '';
+  if(larg>=n1-4 && alt>=26) return 'q-curto';
+  return 'q-mini';
+}
+function _qRotulosAjustar(){
+  if(!_map||!_map.latLngToLayerPoint) return;
+  _qRotulos.forEach(function(r){
+    var el=r.m&&r.m.getElement&&r.m.getElement(); if(!el||!el.classList) return;
+    var xs=[],ys=[];
+    r.pts.forEach(function(p){ var q=_map.latLngToLayerPoint(p); xs.push(q.x); ys.push(q.y); });
+    var modo=_qRotuloModo(Math.max.apply(null,xs)-Math.min.apply(null,xs),Math.max.apply(null,ys)-Math.min.apply(null,ys),r.l1,r.l2);
+    el.classList.toggle('q-curto',modo==='q-curto'); el.classList.toggle('q-mini',modo==='q-mini');
+  });
+}
 function render(){
   initMap();
   if(!_qLayer) return;
@@ -88,13 +110,13 @@ function render(){
   _mascaraPrazoCache=null;   /* prazos relidos a cada desenho (o dia vira, a nota entra) */
   ensureQGEO(); ensureLocais();
   if(!QGEO) return;
-  _editPoly=null;
-  var ids=quadrasAtivas();
+  _editPoly=null; _qRotulos=[];
+  var ids=quadrasAtivas(), _estados={};
   for(var k=0;k<ids.length;k++){
     var id=ids[k], latlngs=QGEO[id], d=data[id]||{}, dap=cDAP(d.plantio), st=estadioQuadra(id), ac=gC(d.cultura);
     if(isQuadraLab(id)){ renderQuadraLab(id); continue; } /* lab: marcador, não polígono */
     if(!latlngs || latlngs.length<3) continue;
-    var dapStr=dap!==null?(dap>=0?dap+"d":"\u2013"+Math.abs(dap)+"d"):"";
+    var dapStr=dap===null||dap<0?"":dap+" DAP";
     var hasAlert=quadraHasAlert(id);
     var isEd=(editMode && id===editId);
 
@@ -108,7 +130,7 @@ function render(){
        controle e o realce do ponteiro leem o mesmo número. */
     var _zfoBase=_zona?0.62:(_mask?_mask.preenchimento:(isEd?0.18:0.26));
     var _borda=isEd?(_mask?_mask.cor:'#ffce00'):_zc;
-    var poly=LF.polygon(latlngs,{className:'q-poly',color:_borda,weight:isEd?3:2,opacity:0.95,fillColor:_zc,fillOpacity:_zfoBase,interactive:(!drawMode && !ndviProbe && !scoutingModeActive && !(_measure&&_measure.mode==='draw') && !window._agDesenhoLivre)});
+    var poly=LF.polygon(latlngs,{className:'q-poly',color:_borda,weight:3,opacity:0.95,fillColor:_zc,fillOpacity:_zfoBase,interactive:(!drawMode && !ndviProbe && !scoutingModeActive && !(_measure&&_measure.mode==='draw') && !window._agDesenhoLivre)});
     /* O NDVI fica de fora do controle: ali a cor É medida do satélite, e ele
        já tem a opacidade dele no painel de índices. O que o controle mexe é a
        tinta que o app põe por cima do satélite. */
@@ -120,29 +142,33 @@ function render(){
         poly.on('click',function(ev){ if(typeof _labPick!=='undefined'&&_labPick&&ev&&ev.latlng){ labCliqueMapa(ev); return; } if(scoutingModeActive) return; /* modo observação: o toque é da NOTA, não abre a quadra */ if(_measure&&_measure.mode==='draw') return; /* marcando parcelas livres / medindo: o toque é do desenho */ if(window._agDesenhoLivre) return; if(editMode) selectQuadra(qid); else showD(qid); });
         /* O realce do ponteiro soma ao que já está pintado. Fixo em 0.38 ele
            CLAREAVA uma máscara de estado (0.50) em vez de destacá-la. */
-        if(!editMode){ poly.on('mouseover',function(){this.setStyle({fillOpacity:zona?0.8:Math.min(0.82,_mascaraFill(this)+0.22),weight:3});}); poly.on('mouseout',function(){this.setStyle({fillOpacity:_mascaraFill(this),weight:2});}); }
+        if(!editMode){ poly.on('mouseover',function(){this.setStyle({fillOpacity:zona?0.8:Math.min(0.82,_mascaraFill(this)+0.22),weight:4});}); poly.on('mouseout',function(){this.setStyle({fillOpacity:_mascaraFill(this),weight:3});}); }
       }
     })(id,_zona);
     poly.addTo(_qLayer);
     if(isEd) _editPoly=poly;
 
     var nEst=estudosAtivos(id).length, inner='';
-    if(hasAlert) inner+='<div class="q-alert"></div>';
-    inner+='<div class="q-dot" style="background:'+st.c+'"></div>';
-    var _ncult=getCulturas(d).length;
-    inner+='<div class="q-id">'+esc(quadraNome(id))+(_ncult>=2?'<span class="q-multi">+'+(_ncult-1)+'</span>':'')+'</div>';
-    inner+='<div class="q-st" style="color:'+st.c+'">'+esc(st.s)+'</div>';
-    if(dapStr) inner+='<div class="q-dap">'+dapStr+'</div>';
-    if(nEst>0){ var bc=hasAlert?'#ff5252':'#1e3a1e', bb=hasAlert?'#ff8a80':'#5a8a5a'; inner+='<div class="q-badge" style="background:'+bc+';border:1px solid '+bb+'">'+nEst+'</div>'; }
+    var _ncult=getCulturas(d).length, _nome=quadraNome(id);
+    inner+='<div class="q-id">'+esc(_nome)+(_ncult>=2?'<span class="q-multi">+'+(_ncult-1)+'</span>':'')+'</div>';
+    /* Segunda linha: estádio (a cor dele no quadradinho) e dias após o plantio.
+       Sem data de plantio não há o que dizer, e a linha não aparece. */
+    var _l2=dap===null?'':(dap<0?'Plantio em '+Math.abs(dap)+' d':(/^\d/.test(st.s)?'BBCH ':'')+esc(st.s)+' · '+dapStr);
+    if(_l2) inner+='<div class="q-l2"><span class="q-dot" style="background:'+st.c+'"></span>'+_l2+'</div>';
     if(ndviMeans && ndviMeans[id]!=null) inner+='<div class="q-ndvi">'+ndviMeans[id].toFixed(2)+'</div>';
+    if(nEst>0||hasAlert) inner+='<div class="q-badge'+(hasAlert?' al':'')+'">'+(nEst||'!')+'</div>';
     var icon=LF.divIcon({className:'q-label',html:'<div class="q-lblbox">'+inner+'</div>',iconSize:[0,0],iconAnchor:[0,0]});
-    LF.marker(polyCentroid(latlngs),{icon:icon,interactive:false,keyboard:false}).addTo(_qLayer);
+    var _rot=LF.marker(polyCentroid(latlngs),{icon:icon,interactive:false,keyboard:false}).addTo(_qLayer);
+    _qRotulos.push({m:_rot, pts:latlngs, l1:String(_nome).length+(_ncult>=2?3:0), l2:_l2.length});
+    if(_mask) for(var _e in MascaraCore.CORES) if(MascaraCore.CORES[_e]===_mask) _estados[_e]=(_estados[_e]||0)+1;
   }
   if(editMode) drawVertexHandles();
   if(typeof renderNotas==='function') renderNotas();
   try{ renderCroquis(); }catch(e){}
+  _qRotulosAjustar();
+  if(typeof agMapaLegenda==='function') agMapaLegenda(_estados);
   setTimeout(_labRotulosDesempatar,0);
-  if(_map && !_map.__labRotulos){ _map.__labRotulos=true; _map.on('zoomend', function(){ setTimeout(_labRotulosDesempatar,0); }); }
+  if(_map && !_map.__labRotulos){ _map.__labRotulos=true; _map.on('zoomend', function(){ _qRotulosAjustar(); setTimeout(_labRotulosDesempatar,0); }); }
 }
 
 /* ============ LEGEND: removida da UI. Os nomes ficam porque ainda são chamados ao desenhar o mapa. ============ */

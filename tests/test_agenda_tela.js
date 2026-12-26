@@ -61,6 +61,7 @@ function montar(opts){
   w.quadraNome=q=>({Q1:'Talhão Norte',Q2:'Talhão Sul'}[q]||q);
   w.ic=()=>'';
   w.save=()=>{}; w.cloudSaveSoon=()=>{}; w.render=()=>{}; w.updateAgendaBadge=()=>{};
+  w._agoraTS=()=>Date.now(); /* hora própria da lista de dispensados (603) */
   w.logStudyAuditInObject=()=>{}; w._currentUserName=()=>'Teste'; w._stxToast=()=>{};
   w.openStudyDetail=(q,s)=>chamadas.push(['estudo',q,s]);
   w.openStudyEditAvaliacao=(id,tipo,forca,parcela)=>chamadas.push(['avaliacao',id,parcela||'']);
