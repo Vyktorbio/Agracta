@@ -82,7 +82,17 @@ ok(L2.length===2 && L2[0].length===2,'par grande sozinho, sem ser partido');
   ok(V.bytes(cs.map(x=>x.valor))<500,'o envio é pequeno perto do documento');
   eq(V.campos(A,A),[],'nada mudou, nada sobe');
   eq(V.campos({d:{'':1}},{d:{'':2}}).map(x=>x.caminho),[['d']],'nome de campo inválido: o pai vira folha');
-  eq(V.campos({d:{_agractaArray:true,_agractaLength:1,_agractaItems:{0:1}}},{d:{_agractaArray:true,_agractaLength:2,_agractaItems:{0:1,1:2}}}).map(x=>x.caminho),[['d']],'lista codificada vai inteira');
+  eq(V.campos({d:{_agractaArray:true,_agractaLength:1,_agractaItems:{0:1}}},{d:{_agractaArray:true,_agractaLength:2,_agractaItems:{0:1,1:2}}}).map(x=>x.caminho),[['d']],'lista curta que muda pela metade vai inteira');
+  /* lista que só cresce (trilha): sobe o item novo, e volta exata (601) */
+  const L=n=>({_agractaArray:true,_agractaLength:n,_agractaItems:Object.fromEntries(Array.from({length:n},(_,i)=>[String(i),{t:i}]))});
+  const la={id:'E',data:{audit:L(20),v:1}},lb={id:'E',data:{audit:L(21),v:1}},cl=V.campos(la,lb);
+  eq(cl.map(x=>x.caminho.join('.')).sort(),['data.audit._agractaItems.20','data.audit._agractaLength'],'linha nova na trilha: só ela sobe');
+  eq(V.aplicarCampos(la,cl),lb,'aplicada, dá a lista nova');
+  for(const [x,y] of [[la,lb],[lb,la],[la,{id:'E',data:{v:1}}],[{id:'E',data:{v:1}},la]]){
+    const mm=V.mudancas({estudos:{E:x}},{estudos:{E:y}},['estudos'])[0];mm.campos=V.campos(x,y);
+    const reg=JSON.parse(JSON.stringify(V.registro(mm,5)));
+    eq(V.estadoAntesDe({estudos:{E:y}},[reg],5).flat.estudos.E,x,'lista que cresce, encolhe, some ou nasce volta exata');
+  }
   /* golden: sequência com gravações parciais restaura cada momento exato */
   let srv={estudos:{}}, hist=[], ant={};
   function gp(rev,novo){

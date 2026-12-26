@@ -276,7 +276,7 @@ function _impCriar(){
   s._ts=_agoraTS();
   data[qid].estudos.push(s);
   /* cultura na quadra, se vazia */
-  if(f.cultura && !data[qid].cultura){ data[qid].cultura=f.cultura; if(f.cultivar) data[qid].cultivar=f.cultivar; }
+  if(f.cultura && !data[qid].cultura){ data[qid].cultura=f.cultura; if(f.cultivar) data[qid].cultivar=f.cultivar; data[qid]._ts=_agoraTS(); }
   save();
   try{ render&&render(); renderLeg&&renderLeg(); updateAgendaBadge&&updateAgendaBadge(); }catch(e){}
   closeImport();
