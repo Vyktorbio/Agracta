@@ -72,7 +72,7 @@
       '.livre-so{display:none}.croqui-modo-livre .livre-so{display:block}.croqui-modo-livre .livre-seg.livre-so,.croqui-modo-livre .livre-acts.livre-so{display:flex}.croqui-modo-livre .croqui-nums.livre-so{display:grid}' +
       '.croqui-modo-livre .croqui-ajustes>.croqui-seg,.croqui-modo-livre .croqui-ajustes>.croqui-nums{display:none}' +
       '.livre-prox{font-size:12px;line-height:1.45;background:#0c1210;border:1px solid #6b5a2f;color:#ffd24a;border-radius:10px;padding:8px;margin-bottom:9px}.livre-prox b{font-size:15px;color:#fff}' +
-      '.livre-acts{display:flex;gap:6px;margin-bottom:9px}.livre-acts button{flex:1;border-radius:9px;padding:8px 4px;font:700 11px system-ui,sans-serif;border:1px solid #2c3a32;background:#0c1210;color:#b9c6bd;cursor:pointer}';
+      '.livre-acts{display:flex;gap:6px;margin-bottom:9px}.livre-acts [data-livre-acao=limpar]:not(:disabled){color:#ff9d92;border-color:#7a3a33}.livre-acts button:disabled{opacity:.5;cursor:default}.livre-acts button{flex:1;border-radius:9px;padding:8px 4px;font:700 11px system-ui,sans-serif;border:1px solid #2c3a32;background:#0c1210;color:#b9c6bd;cursor:pointer}';
     d.head.appendChild(s);
   }
   function instalarNoPainel() {
@@ -96,7 +96,7 @@
       campo('comprimento', 'Comprimento (m)', 0.5) + campo('largura', 'Largura (m)', 0.5) + '</div>' +
       '<div class="livre-prox livre-so"></div>' +
       '<div class="livre-acts livre-so"><button type="button" data-livre-acao="voltar">◀ Parcela</button><button type="button" data-livre-acao="desfazer">Desfazer</button><button type="button" data-livre-acao="pular">Parcela ▶</button></div>' +
-      '<div class="livre-acts livre-so"><button type="button" data-livre-acao="limpar" style="color:var(--ag-err,#f0a3a3);border-color:var(--ag-err-line,#5a2f2f)">Apagar parcelas livres</button></div>';
+      '<div class="livre-acts livre-so"><button type="button" data-livre-acao="limpar">Apagar parcelas livres</button></div>';
     var aj = painel.querySelector('#croquiAjustes') || painel;
     aj.insertBefore(bloco, aj.firstChild);
     bloco.addEventListener('click', function (ev) {
@@ -151,6 +151,7 @@
     ['comprimento', 'largura'].forEach(function (k) { var i = painel.querySelector('[data-livre-cfg="' + k + '"]'); if (i) i.parentNode.style.display = ponto ? 'none' : ''; });
     var box = painel.querySelector('.livre-prox'), at = ED.cfg.atual, tot = ED.fila.length, p = ED.fila[at - 1];
     var feitas = (ED.guardado.itens || []).length;
+    var apaga = painel.querySelector('[data-livre-acao="limpar"]'); if (apaga) apaga.disabled = !feitas;
     if (!p) box.innerHTML = '✓ Todas as ' + tot + ' parcelas têm lugar (' + feitas + '). Salve, ou volte para corrigir.';
     else {
       var porParc = Math.max(1, Math.round(num(ED.cfg.porParcela, 1))), ja = plantasNa(ED.guardado, at);

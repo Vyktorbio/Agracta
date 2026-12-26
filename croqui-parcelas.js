@@ -66,7 +66,7 @@ function layout(st){
  }
  g.pos=pos;return g;
 }
-function legend(counts){const plural={empty:'pendentes',partial:'parciais',done:'concluídas',planned:'sem avaliação',perdida:'perdidas'};return '<div class="pc-legend">'+Object.keys(counts).map(k=>'<span><i style="background:'+colors[k]+'"></i>'+counts[k]+' '+(counts[k]===1?labels[k].toLowerCase():plural[k])+'</span>').join('')+'<span><i style="background:#2263ce"></i>Selecionada</span></div>';}
+function legend(counts){const plural={empty:'pendentes',partial:'parciais',done:'concluídas',planned:'sem avaliação',perdida:'perdidas'};return '<div class="pc-legend">'+Object.keys(counts).map(k=>'<span><i class="'+k+'"></i>'+counts[k]+' '+(counts[k]===1?labels[k].toLowerCase():plural[k])+'</span>').join('')+'<span><i class="selected"></i>Selecionada</span></div>';}
 function diagram(st,g,av,selected,mode,grid){
  if(!g.parcelas.length)return '<p class="pc-notice">'+e((g.problemas||[]).join(' '))+'</p>';
  const vars=grid?grid.variaveis:schema(st,av),map=grid?grid.notas:notes(av),counts={empty:0,partial:0,done:0};
@@ -91,7 +91,7 @@ function diagram(st,g,av,selected,mode,grid){
  w.CroquiCore.setas(g).forEach(s=>{svg+='<polyline class="pc-arrow" points="'+s.map(p=>point(xy(p[0],p[1]))).join(' ')+'"/>';});
  const first=g.parcelas[0],start=xy(first.x,first.y);
  svg+='<circle class="pc-start" cx="'+start[0]+'" cy="'+start[1]+'" r="5"/><text class="pc-start-label" x="'+start[0]+'" y="'+(start[1]+22)+'">Início</text></svg>';
- return '<div class="pc-map-meta"><span>'+(g.livre?(g.parcelas.length+' parcelas marcadas no mapa'+(g.faltam?' · '+g.faltam+' sem lugar':'')):(g.colunas+' colunas × '+g.linhas+' linhas · '+e(g.serpentina?'Vai e volta':'Sempre no mesmo sentido')))+'</span><span title="Norte geográfico">↑ N</span></div><div class="pc-viewport" tabindex="0" aria-label="Croqui rolável">'+svg+'</div>'+legend(counts)+'<p class="pc-hint">Toque na parcela. Arraste a área ou use a rolagem para percorrer o desenho. Dimensões, vãos e orientação seguem o croqui salvo.</p>';
+ return '<div class="pc-map-meta"><span>'+(g.livre?(g.parcelas.length+' parcelas marcadas no mapa'+(g.faltam?' · '+g.faltam+' sem lugar':'')):(g.colunas+' colunas × '+g.linhas+' linhas · '+e(g.serpentina?'Vai e volta':'Sempre no mesmo sentido')))+'</span><span title="Norte geográfico">↑ N</span></div><div class="pc-viewport" tabindex="0" aria-label="Croqui rolável">'+svg+'</div>'+legend(counts)+'<p class="pc-hint">Dimensões, vãos e orientação do croqui salvo.</p>';
 }
 /* A FIGURA DO CROQUI PARA O RELATÓRIO. Relato de uso: "não posso baixar a
    imagem desse croqui? Era legal ter o croqui do estudo além do das quadras".
@@ -157,8 +157,9 @@ function figura(st,g,qidFora){
    botões T1A, T1B, T1C… — a ordem do cadastro, que não é a do campo. Quem vai
    estaquear precisa da ordem do SORTEIO, bloco a bloco. Sem escala: a geometria
    real só existe depois de posicionar. */
-function rowList(st,g){
+function rowList(st,g,av,selected){
  if(g.parcelas.length)return '';
+ const vars=schema(st,av),map=notes(av),src=source(st,av),counts=av?{empty:0,partial:0,done:0}:{planned:0};
  const rows=w._avRowsForStudy(JSON.parse(JSON.stringify(st)),true),blocos=[];
  rows.forEach(r=>{let b=blocos.find(x=>x.rep===r.rep);if(!b){b={rep:r.rep,label:r.repLabel||String(r.rep),rows:[]};blocos.push(b);}b.rows.push(r);});
  const sorteado=!!st.randomizado;
@@ -172,10 +173,13 @@ function rowList(st,g){
   const doModelo=emOrdem&&String(b.rep)==='1'&&st.randomizacao&&st.randomizacao.modelo==='planilha';
   /* No quadrado latino cada repetição é uma LINHA, e a ordem dentro dela é a
      das colunas; na subdividida, as parcelas principais vêm juntas no bloco. */
-  h+='<div class="pc-bloco"><span class="pc-bloco-rot">'+(st.desenho==='dql'?'Linha ':'Bloco ')+e(b.label)+(doModelo?'<small>em ordem T1→T'+b.rows.length+': bloco de identificação do modelo de randomização da casa</small>':emOrdem?'<small>em ordem T1→T'+b.rows.length+': confira se é o planejado</small>':'')+'</span>'+
-   '<div class="pc-list">'+b.rows.map(r=>'<button type="button" data-pc-pick="'+e(r.key)+'" aria-label="'+e('Parcela '+(r.campo||r.label)+' · '+r.tratId+' · bloco '+b.label)+'"><b>'+e(r.campo||r.label)+'</b><small>'+e(r.tratId)+'</small></button>').join('')+'</div></div>';
+  h+='<div class="pc-bloco"><span class="pc-bloco-rot"><small>'+(st.desenho==='dql'?'Linha':'Bloco')+'</small>'+e(b.label)+'</span>'+
+   '<div class="pc-list'+(b.rows.length>7?' muitas':'')+'" style="--pc-col:'+b.rows.length+'">'+b.rows.map(r=>{
+    const s=status(r,vars,map,!!av,src,false,st,av),sel=selected===r.key;counts[s]=(counts[s]||0)+1;
+    return '<button type="button" class="pc-parc '+s+(sel?' selected':'')+'" data-pc-pick="'+e(r.key)+'" aria-pressed="'+sel+'" aria-label="'+e('Parcela '+(r.campo||r.label)+' · '+r.tratId+' · bloco '+b.label+' · '+labels[s])+'"><b>'+e(r.campo||r.label)+'</b><small>'+e(r.tratId)+'</small></button>';
+   }).join('')+'</div>'+(emOrdem?'<small class="pc-bloco-obs">em ordem T1→T'+b.rows.length+(doModelo?': bloco de identificação do modelo de randomização da casa':': confira se é o planejado')+'</small>':'')+'</div>';
  });
- return h+'<p class="pc-hint">Esquema sem escala'+(sorteado?', na ordem do sorteio de cada bloco':', na ordem do cadastro')+'.</p></div>';
+ return h+legend(counts)+'<p class="pc-hint">Esquema sem escala'+(sorteado?', na ordem do sorteio de cada bloco':', na ordem do cadastro')+'.</p></div>';
 }
 function rowFor(st,key){return w._avRowsForStudy(JSON.parse(JSON.stringify(st)),false).find(r=>r.key===key);}
 function detail(st){
@@ -183,7 +187,7 @@ function detail(st){
  const av=chosen(st),vars=schema(st,av),map=notes(av),s=status(row,vars,map,!!av,source(st,av),false,st,av);
  const projected=w.agConhecimento&&w.agConhecimento.projetar(current.qid,st,w.data[current.qid]);
  const t=projected&&projected.tratamentos.find(t=>t.id===row.tratId);
- let h='<h3 id="pc-detail-title">Parcela '+e(row.campo||row.label)+'</h3><p>'+e(row.tratId)+' · repetição '+e(row.repLabel||row.rep)+(t?'<br>'+e(t.produto)+(t.dose?' · '+e(t.dose):''):'')+'</p><p class="pc-state '+s+'">'+labels[s]+'</p>';
+ let h='<div class="pc-detail-t"><h3 id="pc-detail-title">Parcela '+e(row.campo||row.label)+'</h3><span class="pc-state '+s+'">'+labels[s]+'</span></div><p>'+e(row.tratId)+' · repetição '+e(row.repLabel||row.rep)+(t?'<br>'+e(t.produto)+(t.dose?' · '+e(t.dose):''):'')+'</p>';
  if(av){
   h+='<dl class="pc-values">'+vars.map(v=>'<div><dt>'+e(v)+'</dt><dd>'+e(String(value(map,row,v)).trim()===''?'—':value(map,row,v))+'</dd></div>').join('')+'</dl>';
   if(!vars.length)h+='<p class="pc-hint">Esta avaliação ainda não tem variáveis definidas.</p>';
@@ -204,7 +208,7 @@ function render(){
  const st=study(current.qid,current.sid);if(!st||!allowed()){close();return;}
  const old=dialog.querySelector('.pc-viewport'),scroll=old?{top:old.scrollTop,left:old.scrollLeft}:null;
  const g=layout(st),av=chosen(st);
- dialog.innerHTML='<header class="pc-head"><div><p>Croqui das parcelas</p><h2>'+e(st.codigo||st.nome||st.id)+'</h2><span>'+e(w.quadraNome(current.qid))+' · '+e(dimTxt((st.protocolo||{}).tamanhoParcela)||'Dimensões não informadas')+'</span></div><button type="button" data-pc-action="close" aria-label="Fechar croqui">×</button></header><div class="pc-toolbar"><label>Avaliação<select id="pc-assessment">'+(av?assessments(st).map(a=>'<option value="'+e(a.id)+'"'+(a.id===av.id?' selected':'')+'>'+e(dateText(a))+'</option>').join(''):'<option value="">Nenhuma avaliação cadastrada</option>')+'</select></label><button type="button" data-pc-action="fit">'+(current.fit?'Ampliar croqui':'Enquadrar tudo')+'</button>'+(!w.estudoFinalizado(st)?'<button type="button" data-pc-action="position">'+(g.pos?'Ajustar posição':'Posicionar no mapa')+'</button>':'')+(g.parcelas.length?'<button type="button" data-pc-action="png">Baixar PNG</button><button type="button" data-pc-action="svg">Baixar SVG</button>'+(g.pos&&w.exportarEstudoGeo?'<button type="button" data-pc-action="kml">Baixar KML</button><button type="button" data-pc-action="geojson">Baixar GeoJSON</button>':''):'')+'</div><div class="pc-body"><section class="pc-drawing">'+diagram(st,g,av,current.key,'pick')+rowList(st,g)+(g.parcelas.length&&(g.problemas||[]).length?'<p class="pc-notice">'+e(g.problemas.join(' '))+'</p>':'')+'</section><aside class="pc-detail" aria-labelledby="pc-detail-title">'+detail(st)+'</aside></div>';
+ dialog.innerHTML='<header class="pc-head"><div><p>Croqui das parcelas</p><h2>'+e(st.codigo||st.nome||st.id)+'</h2><span>'+e(w.quadraNome(current.qid))+' · '+e(dimTxt((st.protocolo||{}).tamanhoParcela)||'Dimensões não informadas')+'</span></div><button type="button" data-pc-action="close" aria-label="Fechar croqui">×</button></header><div class="pc-toolbar"><label>Avaliação<select id="pc-assessment">'+(av?assessments(st).map(a=>'<option value="'+e(a.id)+'"'+(a.id===av.id?' selected':'')+'>'+e(dateText(a))+'</option>').join(''):'<option value="">Nenhuma avaliação cadastrada</option>')+'</select></label><div class="pc-acoes">'+(g.parcelas.length?'<button type="button" data-pc-action="fit">'+(current.fit?'Ampliar croqui':'Enquadrar tudo')+'</button>':'')+(!w.estudoFinalizado(st)?'<button type="button" data-pc-action="position">'+(g.pos?'Ajustar posição':'Posicionar no mapa')+'</button>':'')+(g.parcelas.length?'<details class="fp-mais"><summary>Baixar</summary><div class="fp-mais-l"><button type="button" data-pc-action="png">Imagem PNG</button><button type="button" data-pc-action="svg">Imagem SVG</button>'+(g.pos&&w.exportarEstudoGeo?'<button type="button" data-pc-action="kml">Mapa KML</button><button type="button" data-pc-action="geojson">Mapa GeoJSON</button>':'')+'</div></details>':'')+'</div></div><div class="pc-body"><section class="pc-drawing">'+diagram(st,g,av,current.key,'pick')+rowList(st,g,av,current.key)+(g.parcelas.length&&(g.problemas||[]).length?'<p class="pc-notice">'+e(g.problemas.join(' '))+'</p>':'')+'</section><aside class="pc-detail" aria-labelledby="pc-detail-title">'+detail(st)+'</aside></div>';
  const next=dialog.querySelector('.pc-viewport');if(next)next.classList.toggle('pc-fit',!!current.fit);if(scroll&&next){next.scrollTop=scroll.top;next.scrollLeft=scroll.left;}
 }
 function close(){if(dialog&&dialog.open)dialog.close();}

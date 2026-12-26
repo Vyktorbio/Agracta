@@ -29,13 +29,6 @@ html.light{
 }
 
 /* Etapas do estudo (Protocolo → Dossiê): o fundo acompanha a cor nova. */
-.study-workflow-step.complete{color:var(--ag-ok)!important;background:var(--ag-ok-bg)!important}
-.study-workflow-step.complete .study-workflow-n{background:var(--ag-ok-bg)!important;border-color:var(--ag-ok-line)!important;color:var(--ag-ok)!important}
-.study-workflow-step.active{color:var(--ag-info)!important;background:var(--ag-info-bg)!important;border-color:var(--ag-info-line)!important}
-.study-workflow-step.active .study-workflow-n{border-color:var(--ag-info-line)!important;color:var(--ag-info)!important}
-.study-workflow-step.ready{color:var(--ag-warn)!important}
-.study-workflow-step.ready .study-workflow-n{border-color:var(--ag-warn-line)!important;color:var(--ag-warn)!important}
-.study-workflow-step.attention{color:var(--ag-err)!important;background:var(--ag-err-bg)!important}
 
 /* Lista dos campos pendentes no cartão da avaliação (AvaliacaoCore.pendentes). */
 .av-pendentes{margin:6px 0 4px;padding:8px 10px;border-radius:8px;background:var(--ag-warn-bg);border:1px solid var(--ag-warn-line);font-size:12px;line-height:1.45}

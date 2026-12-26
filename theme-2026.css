@@ -194,13 +194,13 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 }
 .panel-body{padding:18px 22px 22px!important}
 .panel-qid{font:600 30px/1 var(--ag-display)!important;color:var(--gp-text)!important}
-.panel-qlbl,.edit-title,.studies-title,.sd-section-title,.se-section-title,.gr-title,.ag-title{
+.panel-qlbl,.edit-title,.studies-title,.se-section-title,.gr-title{
   color:var(--gp-text-3)!important;
   font-family:var(--ag-font)!important;
   font-weight:600!important;
   letter-spacing:.08em!important;
 }
-.info-l,.prog-t,.prog-p,.fen-title,.sd-meta-lbl,.se-field label,.ag-group-title{
+.info-l,.prog-t,.prog-p,.fen-title,.se-field label{
   color:var(--gp-text-3)!important;
   font-family:var(--ag-font)!important;
   font-size:11px!important;
@@ -214,14 +214,14 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
    faixa + 8px de folga + o indicador). Em tela larga elas nem se cruzam. */
 @media(min-width:721px) and (max-width:1209px){.agenda-panel{max-height:calc(100dvh - 156px - env(safe-area-inset-bottom,0px))!important}}
 
-.study-card,.study-card-v2,.sd-meta,.today-card,.today-sum-item,.trat-table,.evento-item,.se-trat,.ag-item,.search-item,.clima-card,.sd-descricao,.sd-empty,.se-empty,.q-noest,.study-plan-card,.study-dossier{
+.study-card,.study-card-v2,.se-trat,.search-item,.clima-card,.sd-descricao,.se-empty,.q-noest,.study-dossier{
   color:var(--gp-text-2)!important;
   background:var(--gp-s2)!important;
   border:1px solid var(--gp-line)!important;
   border-radius:14px!important;
   box-shadow:none!important;
 }
-.study-card-v2:hover,.search-item:hover,.ag-item:hover,.today-card:hover{
+.study-card-v2:hover,.search-item:hover{
   background:var(--gp-s2)!important;
   border-color:var(--gp-line-2)!important;
   box-shadow:var(--ag-card-shadow)!important;
@@ -244,11 +244,11 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   box-shadow:var(--ag-focus)!important;
 }
 
-.studies-add,.sd-add,.se-add-trat,.btn-save,.today-card-quick,.gr-ok,.e-save,.p-btn-edit,.study-focus button,.study-plan-actions button,.study-dossier-actions button,.study-parcelas-actions button{
+.studies-add,.se-add-trat,.btn-save,.gr-ok,.e-save,.p-btn-edit,.study-dossier-actions button,.study-parcelas-actions button{
   padding:0 15px!important;
   letter-spacing:0!important;
 }
-.btn-cancel,.e-cancel,.gr-cancel,.sd-back,.ndvi-ix,.sd-actions .btn-sm,.search-close{
+.btn-cancel,.e-cancel,.gr-cancel,.ndvi-ix,.search-close{
   min-height:42px!important;
   padding:0 14px!important;
   color:var(--gp-text-2)!important;
@@ -258,7 +258,7 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   box-shadow:none!important;
   font:600 12px/1 var(--ag-font)!important;
 }
-.btn-cancel:hover,.e-cancel:hover,.gr-cancel:hover,.sd-back:hover,.search-close:hover{
+.btn-cancel:hover,.e-cancel:hover,.gr-cancel:hover,.search-close:hover{
   color:var(--gp-text)!important;background:var(--gp-s3)!important;border-color:var(--gp-line-2)!important
 }
 
@@ -268,51 +268,21 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 .today-overlay,.sd-overlay{
   color:var(--gp-text-2)!important;
 }
-.today-head,.sd-header{
-  background:var(--gp-glass-strong)!important;
-  border-bottom:1px solid var(--gp-line)!important;
-  backdrop-filter:blur(20px)!important;
-  -webkit-backdrop-filter:blur(20px)!important;
-}
-.sd-codigo{font-size:clamp(18px,3vw,27px)!important;color:var(--gp-text)!important}
-.today-date{font-family:var(--ag-font)!important;color:var(--gp-text-3)!important}
-.today-sum-item{padding:17px 12px!important}
 
-.study-workflow-rail,.se-wizard{padding:6px!important;gap:6px!important;background:var(--gp-s2)!important;border-color:var(--gp-line)!important;border-radius:18px!important}
-.study-workflow-step,.se-wizard-step{border-radius:14px!important}
-.study-focus{padding:14px 15px!important;border-radius:18px!important;background:var(--gp-s2)!important}
-.av-croqui,.study-plan-card,.study-dossier{border-radius:18px!important}
-.av-croqui-parcela{border-radius:10px!important}
+.se-wizard{padding:6px!important;gap:6px!important;background:var(--gp-s2)!important;border-color:var(--gp-line)!important;border-radius:18px!important}
+.se-wizard-step{border-radius:14px!important}
+.study-dossier{border-radius:18px!important}
 
 /* A tela do estudo é a mesa de trabalho do ensaio. Mais respiro, hierarquia e
    estados explicados substituem a pilha de caixas e botões do casco antigo. */
 #sdPnl{width:min(1040px,100%)!important;margin:0 auto!important;padding:18px 24px 64px!important;box-sizing:border-box!important}
-.sd-header{gap:10px!important;padding:11px 0 15px!important;margin-bottom:16px!important}
-.sd-actions{gap:7px!important;flex-wrap:wrap!important;justify-content:flex-end!important}
-.sd-actions .btn-sm{min-height:38px!important;padding:0 12px!important;text-transform:none!important;letter-spacing:0!important}
-.sd-meta{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 24px!important;padding:13px 16px!important;margin-bottom:18px!important}
-.sd-meta-item{min-height:34px!important;padding:7px 0!important;gap:16px!important;align-items:center!important}
-.sd-meta-item>span:last-child{text-align:right!important;color:var(--gp-text)!important;font-weight:600!important}
-.sd-section{margin:25px 0!important}
-.sd-section-title{margin-bottom:11px!important;text-transform:none!important;letter-spacing:.01em!important;font-size:13px!important;color:var(--gp-text)!important}
-.sd-section-title::before,.sd-section-title::after,.se-section-title::before,.se-section-title::after{content:none!important} /* no editor o tracinho caía na linha de base e parecia um '_' antes do título */
+.se-section-title::before,.se-section-title::after{content:none!important} /* no editor o tracinho caía na linha de base e parecia um '_' antes do título */
 .sd-descricao,.study-protocol-origin{padding:14px 16px!important;line-height:1.6!important}
 .study-protocol-origin{color:var(--gp-text-2)!important;background:var(--gp-s2)!important;border:1px solid var(--gp-line)!important;border-radius:18px!important;font-size:12px!important}
 .study-protocol-origin>b{color:var(--gp-text)!important}
-.sd-empty{padding:22px 16px!important;border-radius:18px!important;line-height:1.5!important}
-.sd-next{padding:16px 17px!important;margin:14px 0 21px!important;border-radius:18px!important}
-.sd-next-lbl{text-transform:none!important;letter-spacing:.01em!important;font-weight:600!important}
-.sd-next-evt{margin:4px 0!important;font-size:17px!important;letter-spacing:-.015em!important}
-.trat-table{border-radius:18px!important;overflow:hidden!important}
-.trat-head{padding:10px 14px!important;text-transform:none!important;letter-spacing:.01em!important;font-weight:600!important}
-.trat-row{padding:13px 14px!important;min-height:48px!important}
-.evento-item{padding:14px!important}
-.evento-head{min-height:30px!important}.evento-del{width:34px!important;height:34px!important;padding:0!important;border-radius:10px!important}
-.evento-del:hover{background:rgba(189,75,62,.10)!important}
-.evento-tipo{padding:5px 8px!important;border-radius:10px!important}
-.study-plan-card,.study-dossier{padding:17px!important}
-.study-plan-actions,.study-dossier-actions{gap:8px!important;flex-wrap:wrap!important}
-.study-plan-actions .secondary,.study-dossier-actions .secondary{color:var(--gp-text-2)!important;background:var(--gp-s2)!important;border-color:var(--gp-line-2)!important;box-shadow:none!important}
+.study-dossier{padding:17px!important}
+.study-dossier-actions{gap:8px!important;flex-wrap:wrap!important}
+.study-dossier-actions .secondary{color:var(--gp-text-2)!important;background:var(--gp-s2)!important;border-color:var(--gp-line-2)!important;box-shadow:none!important}
 .study-dossier-copy{max-width:730px!important;color:var(--gp-text-3)!important;line-height:1.55!important}
 
 .study-finalized-banner{display:flex!important;align-items:flex-start!important;gap:11px!important;margin:0 0 13px!important;padding:13px 15px!important;color:var(--gp-text-2)!important;background:rgba(35,132,82,.10)!important;border:1px solid rgba(35,132,82,.32)!important;border-radius:18px!important;font-size:12px!important;line-height:1.5!important}
@@ -327,7 +297,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 /* Formulários e lançamentos: alvos táteis consistentes e menos "janela de
    sistema". Os rótulos continuam claros sem gritar em caixa alta. */
 .se-panel{max-width:650px!important;padding:20px!important}
-.se-head{margin-bottom:18px!important}.se-head h3{color:var(--gp-text)!important;font:600 21px/1.1 var(--ag-display)!important;letter-spacing:-.025em!important}.se-x{width:42px!important;height:42px!important;border-radius:14px!important}.se-x:hover{background:var(--gp-s3)!important}
 .se-field{margin-bottom:15px!important}.se-field label,.e-lbl{text-transform:none!important;letter-spacing:.01em!important;font-size:11px!important;font-weight:600!important;color:var(--gp-text-2)!important}.se-section-title{text-transform:none!important;letter-spacing:.01em!important;font-size:13px!important}
 .se-actions{position:sticky!important;bottom:0!important;z-index:5!important;margin:20px -20px 0!important;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px))!important;background:var(--gp-glass-strong)!important;border-top:1px solid var(--gp-line)!important;backdrop-filter:blur(18px)!important}
 .se-actions .btn-save,.se-actions .btn-cancel{min-height:46px!important}
@@ -342,7 +311,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
    indicador. */
 .se-panel:has(>.se-actions:last-child){padding-bottom:0!important}
 .se-trat{padding:13px!important;border-radius:14px!important;gap:8px!important}
-.av-auto-box{border-radius:18px!important}.av-auto-input{min-height:56px!important;border-radius:14px!important;font-size:22px!important}.av-auto-nav button,.av-auto-count button{min-height:42px!important;border-radius:14px!important}
 
 /* Modal antigo de randomização recebe a mesma superfície do restante. */
 #rzModal{background:rgba(9,20,13,.52)!important;backdrop-filter:blur(10px)!important}
@@ -404,26 +372,12 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   .study-summary-card b{font-size:26px!important}
   .study-filter-search{order:2!important;flex-basis:100%!important;margin-left:0!important}
   .studies-dashboard-list{grid-template-columns:1fr!important}
-
-  .today-head,.sd-header{padding-left:12px!important;padding-right:12px!important}
   .sd-main{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
-  #sdPnl{padding:10px 12px calc(94px + env(safe-area-inset-bottom,0px))!important}
-  .sd-header{margin:0 -2px 13px!important;padding:8px 2px 13px!important}
-  .sd-codigo{order:1!important;flex:1 1 calc(100% - 100px)!important;font-size:21px!important}
-  .sd-back{order:0!important}.sd-actions{order:2!important;width:100%!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
-  .sd-actions .btn-sm{min-width:0!important;padding:0 6px!important;font-size:11px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
-  .sd-meta{grid-template-columns:1fr!important;padding:11px 14px!important}.sd-meta-item{min-height:38px!important}
-  .sd-section{margin:21px 0!important}.study-plan-card,.study-dossier{padding:14px!important}
-  .study-plan-actions,.study-dossier-actions{display:grid!important;grid-template-columns:1fr 1fr!important}.study-plan-actions button,.study-dossier-actions button{min-width:0!important;padding:0 9px!important}
+  #sdPnl{padding:10px 12px calc(94px + env(safe-area-inset-bottom,0px))!important}.study-dossier{padding:14px!important}
+  .study-dossier-actions{display:grid!important;grid-template-columns:1fr 1fr!important}.study-dossier-actions button{min-width:0!important;padding:0 9px!important}
   .study-finalized-card{grid-template-columns:1fr!important}.study-finalized-card>span{grid-column:1!important}
   .studies-dashboard-empty-start{grid-template-columns:1fr!important;text-align:center!important;padding:36px 20px!important}.studies-dashboard-empty-start .empty-mark{grid-row:auto!important;margin:0 auto 5px!important}.studies-dashboard-empty-start button{justify-self:center!important}
   .se-panel{padding:18px!important}.se-panel:has(>.se-actions:last-child){padding-bottom:0!important}.se-actions{bottom:0!important;margin:20px -18px 0!important;padding-left:18px!important;padding-right:18px!important}
-}
-
-@media(max-width:430px){
-  .study-workflow-step{flex-basis:132px!important}
-  .study-plan-grid{grid-template-columns:1fr!important}
-  .study-plan-grid>div:last-child{grid-column:auto!important}
 }
 
 @media(prefers-reduced-motion:reduce){

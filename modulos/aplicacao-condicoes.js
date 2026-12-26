@@ -62,15 +62,26 @@ function _aplRenderClimaBox(){
   var _hoje=(typeof todayISO==='function')?todayISO():'';
   var _labIF=false; try{ _labIF=isQuadraLab(curV); }catch(e){}
   /* na bancada o clima da estação não descreve a sala: só a hora */
-  function ln(rot,o){ if(!o) return '<div style="color:var(--text-3,#8aa88a)">'+rot+': —</div>'; var cl=_labIF?{}:(o.clima||{});
-    /* Dia junto quando não é hoje — sem ele, "08:14" de uma aplicação de ontem
-       se lê como sendo de hoje, que é exatamente a confusão que se quer evitar. */
-    var _d=(o.data&&o.data!==_hoje)?(((typeof isoToBR==='function'&&isoToBR(o.data))||o.data)+' '):'';
-    return '<div><b style="color:var(--accent,#37d684)">'+rot+'</b> '+esc(_d+(o.hora||''))+(cl.temp!=null?' · '+String(cl.temp).replace('.',',')+' °C':'')+(cl.umidade!=null?' · '+'UR '+Math.round(cl.umidade)+' %':'')+(cl.vento!=null?' · vento '+String(cl.vento).replace('.',',')+' km/h':'')+(cl.fonte==='manual'?' <span style="font-size:11px;opacity:.7">(medição manual)</span>':'')+(cl.clima_falhou?' <span style="color:var(--ag-warn,#fbbf24);font-size:11px">'+(rot==='Início'?'(sem rede — condições iniciais nos campos abaixo)':'(sem clima — só horário)')+'</span>':'')+'</div>'; }
-  var dur=_aplDur(ap);
+  /* O que cada momento gravou: a hora está no relógio; aqui, o dia (quando não é
+     hoje: "08:14" de uma aplicação de ontem se lê como sendo de hoje) e o clima. */
+  function ln(rot,o){ if(!o) return ''; var cl=_labIF?{}:(o.clima||{}), p=[];
+    if(o.data&&o.data!==_hoje) p.push((typeof isoToBR==='function'&&isoToBR(o.data))||o.data);
+    if(cl.temp!=null) p.push(String(cl.temp).replace('.',',')+' °C');
+    if(cl.umidade!=null) p.push('UR '+Math.round(cl.umidade)+' %');
+    if(cl.vento!=null) p.push('vento '+String(cl.vento).replace('.',',')+' km/h');
+    if(cl.fonte==='manual') p.push('medição manual');
+    if(cl.clima_falhou) p.push(rot==='Início'?'sem rede, condições iniciais nos campos abaixo':'sem clima, só horário');
+    return p.length?'<div><b>'+rot+'</b> '+esc(p.join(' · '))+'</div>':''; }
+  var dur=_aplDur(ap), ini=ap&&ap.inicio, fim=ap&&ap.fim, corre='';
+  if(ini&&ini.ts&&!fim){ var _m=Math.round((Date.now()-ini.ts)/60000); if(_m>=0&&_m<720) corre=_m>=60?(Math.floor(_m/60)+'h'+(_m%60?' '+(_m%60)+'min':'')):_m+'min'; }
+  var cel=function(r,v){ return '<div>'+r+'<b>'+esc(v||'–')+'</b></div>'; };
+  var pe=ln('Início',ini)+ln('Fim',fim);
   /* Nada marcado ainda: uma linha só diz o que os botões fazem. */
-  if(!(ap&&(ap.inicio||ap.fim))){ box.innerHTML='<div style="color:var(--text-3,#8aa88a)">'+(_labIF?'Toque em Iniciar e Terminar na hora: a hora de cada momento fica gravada.':'Toque em Iniciar e Terminar na hora: a hora e o clima de cada momento ficam gravados.')+'</div>'; return; }
-  box.innerHTML=ln('Início',ap&&ap.inicio)+ln('Fim',ap&&ap.fim)+(dur?('<div style="margin-top:4px;color:var(--accent,#37d684)">⏱ Tempo de aplicação: <b>'+dur+'</b></div>'):'');
+  if(!ini&&!fim) pe='<div>'+(_labIF?'Toque em Iniciar e Terminar na hora: a hora de cada momento fica gravada.':'Toque em Iniciar e Terminar na hora: a hora e o clima de cada momento ficam gravados.')+'</div>';
+  box.innerHTML='<div class="ap-relogio">'+cel('Início',ini&&ini.hora)+cel('Fim',fim&&fim.hora)+cel(dur||!corre?'Duração':'Decorrido',dur||corre)+'</div>'+(pe?'<div class="ap-nota">'+pe+'</div>':'');
+  var bi=document.getElementById('aplIniBtn'), bf=document.getElementById('aplFimBtn');
+  if(bi&&bi.classList) bi.classList.toggle('pri',!ini);
+  if(bf&&bf.classList) bf.classList.toggle('pri',!!ini&&!fim);
 }
 function aplMarcarClima(qual){
   var ap=_aplAtual(); if(!ap){ if(typeof _stxToast==='function')_stxToast('Abra a aplicação primeiro'); return; }
@@ -120,7 +131,7 @@ function aplMarcarClima(qual){
 function _aplMarcarSeguir(qual, ap, dia, now, passado, _difere, hora){
   var ts=now.getTime();
   if(passado || _difere){ var _ep=_agLocalEpoch(dia,hora); if(isFinite(_ep))ts=_ep; }
-  var btn=document.getElementById(qual==='inicio'?'aplIniBtn':'aplFimBtn'); if(btn){ btn.disabled=true; var _t=btn.textContent; btn.textContent='Clima…'; btn._txt=_t; }
+  var btn=document.getElementById(qual==='inicio'?'aplIniBtn':'aplFimBtn'); if(btn){ btn.disabled=true; btn._txt=btn.innerHTML; btn.textContent='Clima…'; }
   /* O clima vem da rede. Se o editor fechar antes, a sincronização troca os
      dados: grava no registro de agora, e não na cópia de antes (603). */
   var _q0=curV, _s0=curSid;
@@ -130,7 +141,7 @@ function _aplMarcarSeguir(qual, ap, dia, now, passado, _difere, hora){
     ap[qual]={ ts:ts, data:dia, hora:hora, clima: cl?{fonte:cl.fonte, temp:cl.temp, umidade:cl.umidade, vento:cl.vento, vpd:cl.vpd, chuva:cl.chuva}:{clima_falhou:true} };
     if(qual==='inicio'){ var _eh=document.getElementById('aeHora'); if(_eh && !_eh.value) _eh.value=hora; }
     if(qual==='inicio' && cl){ try{ _aplCondPreencherClima(cl); }catch(e){} }
-    if(btn){ btn.disabled=false; if(btn._txt)btn.textContent=btn._txt; }
+    if(btn){ btn.disabled=false; if(btn._txt)btn.innerHTML=btn._txt; }
     _aplRenderClimaBox();
     /* salva já (o horário/clima é dado de campo no momento — não pode depender de lembrar de Salvar) */
     try{ if(typeof save==='function') save(); if(typeof setUnsavedChanges==='function')setUnsavedChanges(true); if(typeof cloudSaveSoon==='function')cloudSaveSoon(); }catch(e){}
@@ -213,7 +224,7 @@ function _aplCondInicial(study, ap){
    bico e pressão digitados não são medição: sem marca (rodada 5.9.9, N4). As
    outras origens (da aplicação anterior, do protocolo, da ficha) continuam. */
 var APL_COND_MEDIDA={temp:1,umidade:1,vento:1,ventoDir:1,ceu:1,deposito:1};
-function _aplCondRotFonte(k,f){ if(!f) return ''; if(f==='manual'&&!APL_COND_MEDIDA[k]) return ''; return ' · '+(APL_FONTE_ROT[f]||f); }
+function _aplCondRotFonte(k,f){ if(!f) return ''; if(f==='manual'&&!APL_COND_MEDIDA[k]) return ''; return (k==='temp'||k==='umidade'||k==='vento'?'':' · ')+(APL_FONTE_ROT[f]||f); }
 function _aplCondTag(k,f){ return '<span id="aeCondF_'+k+'" style="font-weight:400;opacity:.7;text-transform:none;letter-spacing:0">'+esc(_aplCondRotFonte(k,f))+'</span>'; }
 function _aplCondHtml(study, ap){
   var ini=_aplCondInicial(study, ap), v=ini.vals, fo=ini.fonte;
@@ -227,8 +238,12 @@ function _aplCondHtml(study, ap){
     if(k==='equipamento'){ try{ if(typeof equipSeletorHtml==='function') inp+=equipSeletorHtml(study, ap); }catch(e){} }
     return '<div class="se-field"><label>'+esc(f[1])+_aplCondTag(k,fo[k])+'</label>'+inp+'</div>';
   }
-  var h='<div class="se-field"><label>Condições e execução</label>'+
-    '<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:0 0 6px">Clima digitado fica marcado como medição manual.</div>';
+  /* Temperatura, UR e vento: valor, de onde veio e a régua do limite. */
+  function medida(f){
+    var k=f[0], m=/^(.*) \((.*)\)$/.exec(f[1])||[0,f[1],''], val=(v[k]==null?'':String(v[k]).replace('.',','));
+    return '<div class="ap-cond"><div class="ap-cond-t"><label for="aeCond_'+k+'">'+esc(m[1])+_aplCondTag(k,fo[k])+'</label><div class="ap-val"><input type="text" inputmode="decimal" id="aeCond_'+k+'" data-fonte="'+esc(fo[k]||'')+'" oninput="_aplCondManual(this)" onchange="_aplCondManual(this)" value="'+esc(val)+'"><span>'+esc(m[2])+'</span></div></div><div id="apRegua_'+k+'"></div></div>';
+  }
+  var h='<div class="se-section-title">Condições e execução</div><div class="ap-nota">Clima digitado fica marcado como medição manual.</div>';
   /* Bancada não tem vento, céu nem bico: perguntar isso no laboratório era
      ruído (uso 2, #53). Fica sala, quem aplicou, o equipamento, a pressão e o
      depósito pesado. */
@@ -239,13 +254,38 @@ function _aplCondHtml(study, ap){
     /* pressão e depósito pesado são da Torre de Potter */
     var _bmC=''; try{ _bmC=bioensaioMetodo(study,curV); }catch(e){}
     if(_bmC==='potter') h+='<div class="se-row">'+campo(APL_COND_CAMPOS[8])+campo(APL_COND_CAMPOS[9])+'</div>';
-    return h+'</div>';
+    return h;
   }
-  h+='<div class="se-row">'+campo(APL_COND_CAMPOS[0])+campo(APL_COND_CAMPOS[1])+'</div>';
-  h+='<div class="se-row">'+campo(APL_COND_CAMPOS[2])+campo(APL_COND_CAMPOS[3])+campo(APL_COND_CAMPOS[4])+'</div>';
+  h+='<div class="ap-conds">'+[0,1,2].map(function(i){ return medida(APL_COND_CAMPOS[i]); }).join('')+'</div>';
+  h+='<div class="se-row">'+campo(APL_COND_CAMPOS[3])+campo(APL_COND_CAMPOS[4])+'</div>';
   h+='<div class="se-row">'+campo(APL_COND_CAMPOS[5])+campo(APL_COND_CAMPOS[6])+'</div>';
   h+='<div class="se-row">'+campo(APL_COND_CAMPOS[7])+campo(APL_COND_CAMPOS[8])+'</div>';
-  return h+'</div>';
+  return h;
+}
+/* RÉGUA: onde o valor está em relação ao limite de pulverização. Os limites são os
+   mesmos da página do clima e do quadro "Agora" (agClimaLimites); a régua só
+   mostra, não bloqueia nem grava nada. Fora da escala, a marca para na ponta. */
+function _aplLimites(k){
+  var L=(typeof window!=='undefined'&&window.agClimaLimites)||{ventoMax:10,urMin:50,urMax:90,tempMin:15,tempMax:30};
+  return {temp:{e:[5,40],l:[L.tempMin,L.tempMax],tx:L.tempMin+' a '+L.tempMax+' °C'},
+          umidade:{e:[20,100],l:[L.urMin,L.urMax],tx:L.urMin+' a '+L.urMax+' %'},
+          vento:{e:[0,20],l:[0,L.ventoMax],tx:'até '+L.ventoMax+' km/h'}}[k];
+}
+function _aplReguas(){
+  ['temp','umidade','vento'].forEach(function(k){
+    var el=document.getElementById('aeCond_'+k), rg=document.getElementById('apRegua_'+k); if(!el||!rg) return;
+    var r=_aplLimites(k), n=_numBR(String(el.value||''),NaN), tem=isFinite(n), fora=tem&&(n<r.l[0]||n>r.l[1]);
+    var pct=function(v){ return Math.max(0,Math.min(100,(v-r.e[0])/(r.e[1]-r.e[0])*100)); };
+    rg.innerHTML='<div class="ap-regua" aria-hidden="true"><i class="z" style="left:'+pct(r.l[0])+'%;width:'+(pct(r.l[1])-pct(r.l[0]))+'%"></i>'+(tem?'<i class="v" style="left:'+pct(n)+'%"></i>':'')+'</div>'+
+      '<div class="ap-regua-n"><span>Limite: '+esc(r.tx)+'</span>'+(tem?'<span class="fp-selo '+(fora?'aviso':'ok')+'">'+(fora?'Fora do limite':'Dentro')+'</span>':'')+'</div>';
+    var c=rg.parentNode; if(c&&c.classList) c.classList.toggle('fora',!!fora);
+  });
+}
+/* " 2 de 3": a posição pela data, contra o número de aplicações do protocolo. */
+function _aplNumero(study,ap){
+  var l=(study.aplicacoes||[]).slice().sort(function(a,b){ return String(a.data||'').localeCompare(String(b.data||'')); }), i=l.map(function(a){ return a.id; }).indexOf(ap.id);
+  if(i<0) return ''; var n=Math.max(1,parseInt(study.numAplicacoes)||1);
+  return ' '+(i+1)+(n>1&&n>=i+1?' de '+n:'');
 }
 function _aplCondManual(el){
   if(!el) return;
@@ -253,7 +293,7 @@ function _aplCondManual(el){
   var k=String(el.id||'').replace('aeCond_',''), t=document.getElementById('aeCondF_'+k);
   if(t) t.textContent=String(el.value||'').trim()?_aplCondRotFonte(k,'manual'):'';
   /* Temperatura, UR e vento digitados mudam a conferência da janela. */
-  if(k==='temp'||k==='umidade'||k==='vento'){ try{ _janelaAoMudar(); }catch(e){} }
+  if(k==='temp'||k==='umidade'||k==='vento'){ try{ _aplReguas(); }catch(e){} try{ _janelaAoMudar(); }catch(e){} }
 }
 /* Clima chegou depois de a folha abrir: preenche só o que ainda está vazio. */
 function _aplCondPreencherClima(cl){
@@ -263,8 +303,9 @@ function _aplCondPreencherClima(cl){
     var el=document.getElementById('aeCond_'+x[0]); if(!el||String(el.value||'').trim()||x[1]==null||x[1]==='') return;
     el.value=(x[2]==null)?x[1]:String(Math.round(x[1]*Math.pow(10,x[2]))/Math.pow(10,x[2])).replace('.',',');
     el.setAttribute('data-fonte',f);
-    var t=document.getElementById('aeCondF_'+x[0]); if(t) t.textContent=' · '+APL_FONTE_ROT[f];
+    var t=document.getElementById('aeCondF_'+x[0]); if(t) t.textContent=_aplCondRotFonte(x[0],f);
   });
+  try{ _aplReguas(); }catch(e){}
 }
 function _aplCondLer(){
   var out={}, fonte={}, algum=false;
@@ -364,19 +405,18 @@ function openStudyEditAplicacao(aid){
   var _cor=!!_aplReopen;
   var bbchList=bbchListDaQuadra(curV, studyCultura(study,q));
 
-  var h='<div class="se-head"><h3>Aplicação'+(aid==="__new__"?' (nova)':(_cor?' — correção':''))+'</h3><button class="se-x" onclick="closeEventEdit()" aria-label="Fechar aplicação" title="Fechar">×</button></div>';
-  if(typeof contextoDeCampo==='function') h+=contextoDeCampo(curV,study);
+  var h=_folhaCab('Aplicação'+(aid==="__new__"?' (nova)':(_aplNumero(study,ap)+(_cor?' — correção':''))),study,curV,'Fechar aplicação');
   /* Data E hora. Sem a hora, uma aplicação de ontem só podia receber a MÉDIA do
      dia — que mistura a madrugada com a tarde e não é a condição em que se
      aplicou. Com a hora, o carimbo busca a leitura daquele instante na estação. */
-  if(_cor) h+='<div style="margin:0 0 10px;padding:8px 10px;border-radius:9px;border:1px solid var(--ag-warn,#b7791f);font-size:12px;line-height:1.45">Correção de aplicação registrada. <b>Motivo:</b> '+esc(_aplReopen.motivo)+'<br><span style="opacity:.8">Ao salvar, a trilha guarda o que mudou (de → para) com este motivo.</span></div>';
+  if(_cor) h+='<div class="av-previa-dica aviso">Correção de aplicação registrada. <b>Motivo:</b> '+esc(_aplReopen.motivo)+'<br><span style="opacity:.8">Ao salvar, a trilha guarda o que mudou (de → para) com este motivo.</span></div>';
   h+='<div class="se-row">';
   h+='<div class="se-field"><label>Data</label><input type="date" id="aeData" value="'+esc(ap.data)+'" onchange="_bbchSugAtualiza(\'aeBBCH\',\'aeData\',\'aeBBCHSug\');_aplDataMudou()"></div>';
   /* Uma hora só: a de INÍCIO. O ▶ Iniciar usa a que estiver aqui e, vazio o
      campo, preenche-o com a que marcar. */
   h+='<div class="se-field"><label>Hora de início</label><input type="time" id="aeHora" value="'+esc(ap.hora||(ap.inicio&&ap.inicio.hora)||'')+'" onchange="_aplDataMudou()"></div>';
   h+='</div>';
-  h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">'+(isQuadraLab(curV)?'Hora em que o tratamento começou.':'Hora em que a pulverização começou. O clima da estação é o desse horário.')+'</div>';
+  h+='<div class="ap-nota">'+(isQuadraLab(curV)?'Hora em que o tratamento começou.':'Hora em que a pulverização começou. O clima da estação é o desse horário.')+'</div>';
   if(bbchList){
     h+=bbchAvisoHtml(studyCultura(study,q));
     var _sgA=(aid==="__new__"&&!ap.bbch)?bbchSugeridoQuadra(curV,study,ap.data||todayISO(),bbchList):null;
@@ -388,20 +428,19 @@ function openStudyEditAplicacao(aid){
   }
   /* §7.4 — o que a aplicação já sabe do estudo, sem ninguém redigitar. */
   try{ h+=aplicacaoHerancaHtml(study, curV, ap); }catch(e){}
-  var weatherHtml = '<div id="aeWeatherAlert" style="margin-bottom:12px;padding:10px;border-radius:10px;background:var(--surface-2,#0c1210);border:1px solid var(--border,#26322b);font-size:12px;line-height:1.45">' +
+  var weatherHtml = '<div id="aeWeatherAlert">' +
     'Obtendo condições meteorológicas atuais para a janela BPL…' +
     '</div>';
   h+=weatherHtml;
   /* Janela da aplicação: clima INICIAL e FINAL (BPL / preenche o modelo) + tempo de aplicação */
-  h+='<div class="se-field"><label>Início e fim da aplicação</label>'+
-    '<div style="display:flex;gap:8px;margin-bottom:7px"><button type="button" id="aplIniBtn" class="btn-sm" style="flex:1" onclick="aplMarcarClima(\'inicio\')">▶ Iniciar</button><button type="button" id="aplFimBtn" class="btn-sm" style="flex:1" onclick="aplMarcarClima(\'fim\')">⏹ Terminar</button></div>'+
-    '<div id="aplClimaBox" style="font-size:12px;line-height:1.7;background:var(--surface-2,#0c1210);border:1px solid var(--border,#26322b);border-radius:9px;padding:8px 10px"></div></div>';
+  h+='<div class="ap-tempo"><div id="aplClimaBox"></div>'+
+    '<div class="ap-botoes"><button type="button" id="aplIniBtn" class="fp-bt" onclick="aplMarcarClima(\'inicio\')">'+ic('tocar',20)+'<span>Iniciar</span></button><button type="button" id="aplFimBtn" class="fp-bt" onclick="aplMarcarClima(\'fim\')">'+ic('parar',20)+'<span>Terminar</span></button></div></div>';
   try{ h+=_aplCondHtml(study, ap); }catch(e){}
   h+='<div class="se-field"><label>Observações</label><textarea id="aeObs" rows="4" placeholder="Ocorrências, deriva, interrupções...">'+esc(ap.obs||"")+'</textarea></div>';
   h+='<div class="se-actions"><button class="btn-save" onclick="saveAplicacao()">'+(_cor?'Salvar correção':'Salvar aplicação')+'</button><button class="btn-cancel" onclick="closeEventEdit()">Cancelar</button></div>';
 
   document.getElementById("eePnl").innerHTML=h;
-  _aplRenderClimaBox();
+  _aplRenderClimaBox(); _aplReguas();
   window._avEditing=true; document.getElementById("eeOvl").classList.add("open");
   
   /* A janela do protocolo entra ANTES do clima chegar: BBCH e intervalo já dão
@@ -437,14 +476,13 @@ function openStudyEditAplicacao(aid){
       : {ok:true,falhas:[]};
     var br=function(v,d){ return (v==null||!isFinite(v))?'—':Number(v).toFixed(d).replace('.',','); };
     var _h=(cl.hora&&String(cl.hora).indexOf('T')>=0)?String(cl.hora).split('T')[1].slice(0,5):'';
-    var html='<div class="'+(av.ok?'bpl-ok':'bpl-bad')+'" style="display:flex;align-items:center;gap:8px;font-weight:700">'+
-      '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+(av.ok?'#37d684':'#ff6b6b')+'"></span>'+
-      'Agora'+(_h?(' ('+_h+')'):'')+': '+(av.ok?'dentro dos limites de pulverização':('fora dos limites — '+esc(av.falhas.join(' · '))))+'</div>';
-    html+='<div class="bpl-vals" style="margin-top:5px;font-size:11px;display:flex;flex-wrap:wrap;gap:8px">'+
+    var html='<div class="'+(av.ok?'bpl-ok':'bpl-bad')+' ap-agora"><i aria-hidden="true"></i><span>'+
+      'Agora'+(_h?(' ('+_h+')'):'')+': '+(av.ok?'dentro dos limites de pulverização':('fora dos limites — '+esc(av.falhas.join(' · '))))+'</span></div>';
+    html+='<div class="bpl-vals">'+
       '<span>Temp. <strong>'+br(cl.temp,1)+' °C</strong></span>'+
       '<span>UR <strong>'+(cl.umidade!=null?Math.round(cl.umidade)+' %':'—')+'</strong></span>'+
       '<span>Vento <strong>'+br(cl.vento,1)+' km/h</strong></span></div>';
-    html+='<div style="margin-top:4px;font-size:10.5px;color:var(--text-3,#8aa88a)">Limites: vento ≤ '+L.ventoMax+' km/h · UR '+L.urMin+'–'+L.urMax+' % · '+L.tempMin+'–'+L.tempMax+' °C · sem chuva.'+
+    html+='<div class="ap-nota">Limites: vento ≤ '+L.ventoMax+' km/h · UR '+L.urMin+'–'+L.urMax+' % · '+L.tempMin+'–'+L.tempMax+' °C · sem chuva.'+
       '<span id="aeWeatherNota"></span></div>';
     el.innerHTML = html;
     window._aplClimaAgora=cl;

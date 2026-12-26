@@ -60,7 +60,7 @@ assert.match(app,/\.croqui-title\{[^}]*color:#e8efe9/);
  assert.match(ij,/\[rotulo\(x\.s\.ambiente==='laboratorio'\?\(x\.s\.labTipo\|\|'Laboratório'\):x\.s\.cultura\),dataBR\(x\.av\.data\)\]\.filter\(Boolean\)/);
  /* 10. Ficha: um botão de protocolo e sem "Próxima atividade" repetindo a próxima ação. */
  assert.match(app,/if\(ne && !_fin && !_studyWorkflowHtml\.mostrouEvento\)/);
- assert.match(fs.readFileSync('protocolo-menu.js','utf8'),/nb\.textContent = 'Protocolo';[\s\S]{0,300}b\.style\.setProperty\('display', 'none', 'important'\)/);}
+ assert.match(fs.readFileSync('protocolo-menu.js','utf8'),/nb\.innerHTML = [^\n]*'<span>Protocolo<\/span>';[\s\S]{0,300}b\.style\.setProperty\('display', 'none', 'important'\)/);}
 
 /* 11. Mapa: um carregador AMD na página não impede o Leaflet de criar L (v451 não abria no iPhone). */
 {const ix=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');

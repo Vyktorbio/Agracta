@@ -45,12 +45,11 @@ html.light,html.ag-depth-light{
 }
 .ag-drawer{background-image:var(--depth-sheen);box-shadow:inset 1px 0 0 var(--depth-highlight),-12px 0 24px -10px rgba(0,0,0,.22),-30px 0 60px -25px rgba(0,0,0,.28)!important}
 .calc-box{background-image:var(--depth-sheen)!important}
-.panel-header,.calc-top,.se-head{border-bottom-color:var(--depth-edge)!important}
+.panel-header,.calc-top{border-bottom-color:var(--depth-edge)!important}
 /* Nível 2: cartões de trabalho. As cores de estado continuam vindo do módulo. */
-.study-card,.study-card-v2,.today-card,.today-sum-item,.clima-card,
-.study-plan-card,.study-dossier,.study-finalized-card,.studies-summary-card,.con-estudo,.con-btn.card,.con-painel,
+.study-card,.study-card-v2,.clima-card,.study-dossier,.study-finalized-card,.studies-summary-card,.con-estudo,.con-btn.card,.con-painel,
 .ep-chart,.ep-stats>div,.calc-card,.calc-barrares,.calc-mem,.calclab-out,
-.bio-fast-card,.evento-item,.se-trat,.ag-item{
+.bio-fast-card,.se-trat{
   box-shadow:var(--depth-card)!important;
   border-color:var(--depth-edge)!important;
   background-image:var(--depth-sheen)!important;
@@ -60,7 +59,7 @@ html.light,html.ag-depth-light{
 .con-estudo{border-radius:18px}
 .con-acoes{background-image:linear-gradient(180deg,var(--depth-wash),transparent)}
 .con-painel,.ep-chart,.calc-card{border-radius:18px!important}
-.sd-meta,.sd-descricao,.study-protocol-origin,.trat-table,.con-scroll,.ep-facts{
+.sd-descricao,.study-protocol-origin,.con-scroll,.ep-facts{
   box-shadow:inset 0 1px 0 var(--depth-highlight),0 3px 9px -5px var(--depth-recess)!important;
   border-color:var(--depth-edge)!important;
 }
@@ -68,7 +67,7 @@ html.light,html.ag-depth-light{
 /* Nível 1: controles com uma borda iluminada e uma pequena sombra de contato. */
 .btn-sm,.btn-save,.btn-cancel,
 .study-filter-btn,.con-btn,.calc-copy,.calc-navb,.calc-edit,
-.se-add-trat,.sd-add,.ag-ndvi-date,.btn-tools{
+.se-add-trat,.ag-ndvi-date,.btn-tools{
   box-shadow:var(--depth-raised)!important;
   background-image:var(--depth-sheen)!important;
 }
@@ -114,8 +113,8 @@ html.ag-depth-light:not(.ag-depth-stat) body{background:var(--depth-canvas)}
   box-shadow:none!important;background-image:none!important;cursor:not-allowed;
 }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-  .con-btn,.study-card-v2,.today-card,.calc-copy,.calc-navb{transition:box-shadow .18s ease,border-color .18s ease,background-color .18s ease}
-  .con-btn:not(.link):not(:disabled):hover,.study-card-v2:hover,.today-card:hover{box-shadow:var(--depth-float)!important}
+  .con-btn,.study-card-v2,.calc-copy,.calc-navb{transition:box-shadow .18s ease,border-color .18s ease,background-color .18s ease}
+  .con-btn:not(.link):not(:disabled):hover,.study-card-v2:hover{box-shadow:var(--depth-float)!important}
 }
 @media(max-width:600px){
   .con-estudo,.con-painel,.ep-chart,.calc-card,.cli-report{border-radius:15px!important}
@@ -124,7 +123,7 @@ html.ag-depth-light:not(.ag-depth-stat) body{background:var(--depth-canvas)}
   .ag-depth-stat :is(.card,.painel,.preview){border-radius:12px}
 }
 @media(prefers-reduced-motion:reduce){
-  .con-btn,.study-card-v2,.today-card,.calc-copy,.calc-navb{transition:none!important}
+  .con-btn,.study-card-v2,.calc-copy,.calc-navb{transition:none!important}
 }
 @media(forced-colors:active){
   .con-estudo,.con-btn,.panel,.ag-drawer,.calc-card,.ep-chart{border:1px solid CanvasText!important;box-shadow:none!important;background-image:none!important}
