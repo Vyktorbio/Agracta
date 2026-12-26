@@ -76,6 +76,17 @@ w.removeAvaliacaoV2('a3');
 const rv=w.eval('data.Q1.estudos[0].audit').slice(-1)[0]||{};
 ok(pedido&&pedido.motivo&&rv.action==='Remoção de Avaliação'&&rv.motivo==='aplicação em duplicidade','avaliação não assinada também pede motivo');
 
+console.log('\n[28] linha de correção apagada da trilha do estudo: a trilha formal não fica "Íntegra"');
+const E=w.EventosCore, ctxE={autor:{email:'a@b',nome:'Ana',papel:'supervisor'},organizacao:null,em:'2026-12-20T10:00:00Z'};
+let reg=[]; reg=E.anexar(reg,'observacao.corrigida',{entidade:{tipo:'observacao',id:'obs1'},motivo:'erro de digitação',de:40,para:45},ctxE).registro;
+const stC={id:'S9',audit:[{action:'Correção de Avaliação',motivo:'erro de digitação',mudancas:[{parcela:'T1R1',variavel:'Sev',de:'40',para:'45'}]}]};
+ok(w.AgractaTrilhaFormal.confereComTrilha(reg,stC).length===0,'com a linha: confere');
+stC.audit[0].mudancas[0].para='44';
+const pr=w.AgractaTrilhaFormal.confereComTrilha(reg,stC);
+ok(pr.length===1&&/linha apagada ou alterada/.test(pr[0].problema),'linha reescrita (45 → 44): aponta');
+stC.audit=[];
+ok(w.AgractaTrilhaFormal.confereComTrilha(reg,stC).length===1,'linha apagada: aponta');
+
 ok(!erros.length,'nenhum erro de execução no app ('+erros.length+')'+(erros.length?': '+erros[0]:''));
 console.log('\nLote trilha: '+n+' verificações, '+falhas+' falhas.');
 process.exit(falhas?1:0);
