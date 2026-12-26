@@ -268,6 +268,17 @@ async function estudo(vars, nt, extra) {
   console.log('[grav. 4] pedido grande demais');
   const grande = await fetch(b.base + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + b.token }, body: 'x'.repeat(210000) });
   check(grande.status === 413 && /grande demais/.test(await grande.text()), 'pedido de 210 KB responde 413 com mensagem');
+  console.log('[revisão 2] permissão antiga depois da troca de senha');
+  {
+    const tokVelho = await b.conectar('rt-victor');
+    await b.chamar('listar_estudos', {}, tokVelho);
+    const tokNovo = await b.conectar('rt-victor-2');
+    delete b.contas['rt-victor']; // a troca de senha desfaz o refresh token antigo
+    relogio += 3400 * 1000; // dentro da validade da permissão do agente, fora da do token do Google
+    const novo = await b.chamar('listar_estudos', {}, tokNovo);
+    const velho = await b.chamar('listar_estudos', {}, tokVelho);
+    check(!novo.erro && velho.erro && /Conecte de novo/.test(velho.texto), 'permissão antiga não usa o login da conexão nova');
+  }
   await b.fechar();
 
   console.log('\n' + n + ' ok, ' + f + ' falha(s)');

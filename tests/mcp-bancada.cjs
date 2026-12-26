@@ -35,7 +35,7 @@ async function criarBancada(op) {
   const agora = op.relogio || (() => Date.now());
   const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const jwk = Object.assign(publicKey.export({ format: 'jwk' }), { kid: 'k1', alg: 'RS256', use: 'sig' });
-  const CONTAS = { 'rt-victor': { email: 'victor@exemplo.com', uid: 'uid-victor' }, 'rt-maria': { email: 'maria@exemplo.com', uid: 'uid-maria' }, 'rt-fora': { email: 'fora@exemplo.com', uid: 'uid-fora' } };
+  const CONTAS = { 'rt-victor': { email: 'victor@exemplo.com', uid: 'uid-victor' }, 'rt-victor-2': { email: 'victor@exemplo.com', uid: 'uid-victor' }, 'rt-maria': { email: 'maria@exemplo.com', uid: 'uid-maria' }, 'rt-fora': { email: 'fora@exemplo.com', uid: 'uid-fora' } };
   const idTok = (rt) => { const s = Math.floor(agora() / 1000), c = CONTAS[rt];
     const cab = Buffer.from(JSON.stringify({ alg: 'RS256', kid: 'k1', typ: 'JWT' })).toString('base64url');
     const cor = Buffer.from(JSON.stringify({ iss: 'https://securetoken.google.com/' + PROJ, aud: PROJ, iat: s, auth_time: s, exp: s + 3600, sub: c.uid, user_id: c.uid, email: c.email, email_verified: true })).toString('base64url');
@@ -51,7 +51,7 @@ async function criarBancada(op) {
   };
   const banco = new Map(); let relog = 0;
   const ut = () => new Date(1.7e12 + (++relog)).toISOString();
-  const b = { app, banco, latencia: 0, falhar: null, chamadas: [], logs: [] };
+  const b = { app, banco, latencia: 0, falhar: null, chamadas: [], logs: [], contas: CONTAS };
   const por = (cam, js) => banco.set(cam, { fields: FB.codificar(enc(js)).mapValue.fields, updateTime: ut() });
   const flat = app.AgractaFirebase.splitState(clone(estado0));
   Object.keys(flat).forEach((c) => Object.keys(flat[c] || {}).forEach((id) => por(c + '/' + id, flat[c][id])));

@@ -139,9 +139,12 @@ function criarFirebase(op) {
   }
 
   /* ---------- token de cada hora ---------- */
-  const tokens = new Map(); // uid -> {idToken, ate}
+  /* Por permissão (hash do refresh token), não por conta: com a chave por uid, a
+   permissão antiga, desfeita pela troca de senha, usava o token da conexão nova. */
+  const tokens = new Map(); // sha256(rt) -> {idToken, ate}
+  const chaveTok = (sessao) => crypto.createHash('sha256').update(String(sessao.rt || '')).digest('hex');
   async function tokenDe(sessao) {
-    const t = tokens.get(sessao.uid);
+    const t = tokens.get(chaveTok(sessao));
     if (t && agora() < t.ate) return t.idToken;
     let r;
     try {
@@ -159,13 +162,13 @@ function criarFirebase(op) {
       throw new ErroAgracta('O login do Google não respondeu agora (' + r.status + '). Tente de novo em instantes; não precisa reconectar.', 'rede');
     }
     if (!r.ok) {
-      tokens.delete(sessao.uid);
+      tokens.delete(chaveTok(sessao));
       throw new ErroAgracta('O login do Agracta venceu ou foi desfeito (por exemplo, troca de senha). Conecte de novo.', 'reconectar');
     }
     const j = await r.json();
     if (String(j.user_id) !== String(sessao.uid)) throw new ErroAgracta('O login renovado é de outra conta.', 'reconectar');
     const ate = agora() + Math.max(60, (Number(j.expires_in) || 3600) - 300) * 1000;
-    tokens.set(sessao.uid, { idToken: j.id_token, ate });
+    tokens.set(chaveTok(sessao), { idToken: j.id_token, ate });
     return j.id_token;
   }
 
@@ -206,6 +209,9 @@ function criarFirebase(op) {
     } catch (e) { return null; }
   }
   async function comCache(chave, fn, sessao, fresco) {
+    /* A cópia curta é da conta, não da permissão: antes de servir, a permissão
+       desta chamada precisa estar válida (a antiga, desfeita, lia a cópia). */
+    if (sessao) await tokenDe(sessao);
     const c = cache.get(chave);
     if (c && agora() < c.ate) {
       /* fresco: confere a revisão sempre (antes de gravar um estudo novo, o
