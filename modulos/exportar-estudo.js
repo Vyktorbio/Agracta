@@ -15,6 +15,13 @@
 /* A coluna do modelo diz "Dose (g/ha) (ml/ha)": sem a unidade na célula, 0,5 L/ha
    era lido como 0,5 g/ha. O adjuvante em "%" já traz a dele. */
 function _dosePlanilha(s,raw){ return doseTextoDe(s,raw).replace(/%\s+(?:[mk]?g|m?L)\/ha/g,'%'); }
+/* O delineamento que a análise usa, escrito para a planilha. O texto livre do
+   estudo só vale quando diz o mesmo que ele. */
+function _delineamentoPlanilha(s){
+  var txt=s.delineamento||(s.protocolo||{}).delineamento||'', d=s.desenho||'dbc';
+  if(d==='dbc'||_protoDesenho(txt)===d) return txt||'DBC';
+  return {dic:'DIC',dql:'DQL',subdividida:'Parcelas subdivididas (DBC)',faixas:'Faixas'}[d];
+}
 /* ===== EXPORT NO LAYOUT DA PLANILHA DO USUÁRIO (modelo.xls) — colável em A1 ===== */
 function buildStudyModelo(qid, s, opts){
   opts=opts||{}; var soDados=!!opts.soDados, paraColar=soDados||!!opts.paraColar;
@@ -51,7 +58,7 @@ function buildStudyModelo(qid, s, opts){
   lbl(5,0,'UF:'); put(5,1,lx.uf||''); lbl(5,2,'Cultura:'); put(5,3,studyCultura(s,q)); lbl(5,4,'Espaçamento de plantio:'); put(5,5,q.espacamento||''); lbl(5,6,'Ponta de pulverização:');
   lbl(6,0,'Latitude (S):'); put(6,1,ctr?ctr[0].toFixed(6):''); lbl(6,2,'Alvo:'); put(6,3,s.alvo||q.alvo||''); lbl(6,4,'Tamanho da Parcela'); put(6,5,parc?(parc.comprimento+'x'+parc.largura+' m'):''); lbl(6,6,'Nº de Bicos:');
   lbl(7,0,'Longitude (O):'); put(7,1,ctr?ctr[1].toFixed(6):''); lbl(7,2,'Data de Início (1ª aplicação):'); put(7,3,BR(s.dataInicio)); lbl(7,4,'População:'); lbl(7,6,'Distância bico-cultura:');
-  lbl(8,0,'Altitude:'); lbl(8,2,'Data de Término:'); lbl(8,4,'Quadra:'); put(8,5,(typeof quadraNome==='function'?quadraNome(qid):qid)); lbl(8,6,'Delineamento estatístico'); put(8,7,s.delineamento||'DBC');
+  lbl(8,0,'Altitude:'); lbl(8,2,'Data de Término:'); lbl(8,4,'Quadra:'); put(8,5,(typeof quadraNome==='function'?quadraNome(qid):qid)); lbl(8,6,'Delineamento estatístico'); put(8,7,_delineamentoPlanilha(s));
   lbl(9,0,'Estação Experimental:'); put(9,1,loc.nome||''); lbl(9,2,'Número de Tratamentos:'); put(9,3,trats.length); lbl(9,4,'Adjuvante Utilizado:');
   lbl(10,0,'Endereço:'); put(10,1,lx.endereco||''); lbl(10,2,'Número de Repetições:'); put(10,3,reps); lbl(10,4,'Classe de Solo:'); put(10,5,soloClasseRelatorio(qid,s.protocolo));
   lbl(12,0,'PROTOCOLO');
@@ -706,7 +713,7 @@ async function downloadStudyWorkbook(qid,sid){
       [6,1,p.uf||lx.uf],[6,3,p.cultura||studyCultura(s,q)],[6,5,p.espacamento||q.espacamento],[6,7,p.ponta],
       [7,1,p.latitude||(ctr&&ctr[0].toFixed(6)),'medida'],[7,3,s.alvo||p.alvo],[7,5,p.tamanhoParcela||(parc&&(parc.comprimento+'x'+parc.largura+' m'))],[7,7,p.bicos],
       [8,1,p.longitude||(ctr&&ctr[1].toFixed(6)),'medida'],[8,3,isoToBR(s.dataInicio)],[8,5,p.populacao],[8,7,p.distanciaBico],
-      [9,1,p.altitude],[9,3,isoToBR(p.termino)],[9,5,p.quadra||quadraNome(qid),'texto'],[9,7,s.delineamento||p.delineamento||'DBC'],
+      [9,1,p.altitude],[9,3,isoToBR(p.termino)],[9,5,p.quadra||quadraNome(qid),'texto'],[9,7,_delineamentoPlanilha(s)],
       [10,1,p.estacao||loc.nome],[10,3,s.tratamentos.length],[10,5,p.adjuvante],
       [11,1,p.endereco||lx.endereco],[11,3,s.numRepeticoes],[11,5,soloClasseRelatorio(qid,p)]
     ].forEach(function(x){_xlsPut(ws,x[0],x[1],x[2],x[3]);});

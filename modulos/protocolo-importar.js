@@ -207,6 +207,39 @@ function _protoNumerar(ls,novo){
   if(sem.length) avisos.push(_nP(sem.length,'Tratamento','Tratamentos')+' sem produto na planilha: '+sem.join(', ')+'. Confira antes de usar.');
   return {lista:out, avisos:avisos};
 }
+/* O delineamento escrito na planilha, na chave que a análise usa. '' = não veio
+   ou não foi reconhecido. */
+function _protoDesenho(v){
+  var n=_protoNorm(v);
+  if(/subdividid|split.?plot/.test(n)) return 'subdividida';
+  if(/\bdql\b|quadrado latino|latin square/.test(n)) return 'dql';
+  if(/\bdic\b|inteiramente (casualizad|ao acaso)|completely random/.test(n)) return 'dic';
+  if(/\bfaixas?\b|\bstrips?\b/.test(n)) return 'faixas';
+  if(/\bdbc\b|\bblocos?\b|\brcbd?\b|complete block/.test(n)) return 'dbc';
+  return '';
+}
+/* Põe no estudo o delineamento lido. Quadrado latino e subdividida com nota já
+   têm ordem no campo, e a planilha não a traz: sortear agora inventaria a
+   coluna de cada parcela. Fica marcada como faltando até a pessoa colar. */
+function _protoAplicarDesenho(s,texto,lab){
+  var d=_protoDesenho(texto), avisos=[];
+  if(!String(texto||'').trim()) return avisos;
+  if(!d){ d=s.desenho||'dbc'; avisos.push('Delineamento não reconhecido: "'+String(texto).trim()+'". A análise segue como '+rotuloDelineamento(d)+'.'); }
+  else if(lab && d!=='dic') d='dbc';
+  s.desenho=d;
+  if(d==='dql'||d==='subdividida'){
+    s.randomizado=true;
+    var comNota=(s.avaliacoes||[]).some(function(a){ return a&&a.notas&&Object.keys(a.notas).length; });
+    var ord=(s.randomizacao&&s.randomizacao.ordem)||[], tem=ord.length && (d!=='dql' || ord.every(function(p){ return p&&p.colQL; }));
+    if(comNota && !tem){
+      if(d==='dql') normalizeStudy(s);
+      s.randomizacao=_rzSemCroqui(s);
+    }
+    if(d==='dql' && comNota && !tem) avisos.push('Quadrado latino: a planilha não traz a ordem das parcelas. Cole em Randomização a ordem do campo para liberar a análise.');
+    if(d==='subdividida' && delineamentoPendencia(s)) avisos.push('Parcelas subdivididas: informe os níveis dos dois fatores em cada tratamento para liberar a análise.');
+  }
+  return avisos;
+}
 function parseStudyProtocolRows(rows,nomeArquivo){
   rows=(rows||[]).map(function(r){return Array.isArray(r)?r:[];});
   var meta={
@@ -356,17 +389,18 @@ function applyStudyProtocol(parsed){
   workingStudy.intervaloDias=parsed.intervaloDias!=null?parsed.intervaloDias:workingStudy.intervaloDias;
   workingStudy.numRepeticoes=parsed.numRepeticoes||workingStudy.numRepeticoes||4;
   if(parsed.tratamentos&&parsed.tratamentos.length){workingStudy.tratamentos=parsed.tratamentos;_protoDosePpm(workingStudy);}
-  var rel={}, avisos=(parsed.avisos||[]).slice();
+  var rel={}, avisos=(parsed.avisos||[]).slice(), desAntes=workingStudy.desenho||'dbc';
   if(parsed.avaliacoes&&parsed.avaliacoes.length)workingStudy.avaliacoes=_mergeProtocolAvaliacoes(workingStudy.avaliacoes,parsed.avaliacoes,rel);
   if(parsed.clima&&parsed.clima.length)workingStudy.aplicacoes=_mergeProtocolClima(workingStudy.aplicacoes,parsed.clima);
   workingStudy.objetivo=m.objetivo||workingStudy.objetivo||'';
   workingStudy.alvo=m.alvo||workingStudy.alvo||'';
   workingStudy.delineamento=m.delineamento||workingStudy.delineamento||'';
   if(/dbc|blocos/i.test(workingStudy.delineamento||''))workingStudy.randomizado=true;
-  avisos=avisos.concat(_protoAvisoAssinadas(rel));
+  avisos=avisos.concat(_protoAplicarDesenho(workingStudy,m.delineamento,isQuadraLab(curV)),_protoAvisoAssinadas(rel));
   workingStudy.protocolo=m; workingStudy.protocoloOrigem=parsed.origem;
   var ft=(workingStudy.tratamentos||[]).find(function(t){return t.testemunha;}); if(ft)workingStudy.testemunha=ft.id;
   var _arq=(parsed.origem&&parsed.origem.nome)||'';
+  if(workingStudy.desenho!==desAntes) logStudyAuditInObject(workingStudy,'Protocolo importado da planilha','Delineamento: '+rotuloDelineamento(desAntes)+' -> '+rotuloDelineamento(workingStudy.desenho)+(_arq?'. Origem: '+_arq:'')+'.');
   _protoTrilhaNotas(workingStudy,rel,_arq);
   renderStudyEditModal();
   var _nt=workingStudy.tratamentos.length, _na=workingStudy.avaliacoes.length;

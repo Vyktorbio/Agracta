@@ -54,7 +54,8 @@ function _rzExecucaoRegistrada(study){
    Devolve o motivo, ou null quando não pode/foi cancelado. */
 function _rzMotivoParaMudar(qid,sid,study,acao,cb){
   if(_bloqueadoPorFinalizacao(qid,sid)) return null;
-  if(_rzExecucaoRegistrada(study)){
+  /* Importado sem a ordem do campo: colar a verdadeira é o que falta. */
+  if(_rzExecucaoRegistrada(study) && !(study.randomizacao&&study.randomizacao.semCroqui)){
     alert('A ordem das parcelas já está no campo: há aplicação ou leitura registrada neste estudo.\n\nMudar a randomização agora mudaria o croqui e a identificação das parcelas. Se o campo foi instalado em outra ordem, registre um desvio.');
     return null;
   }
@@ -167,6 +168,7 @@ function resetRandomizacaoAuto(){
   var q=data[_rzCtx.qid]||{}, study=(q.estudos||[]).find(function(s){return s.id===_rzCtx.sid});
   if(!study)return;
   study=normalizeStudy(study);
+  if(study.randomizacao&&study.randomizacao.semCroqui){ var _e=document.getElementById('rzErr'); if(_e)_e.textContent='O estudo já tem notas. Cole a ordem instalada no campo.'; return; }
   var qid=_rzCtx.qid, sid=_rzCtx.sid, nova=buildRandomizacao(study);
   if(study.randomizado && _rzMesmaOrdem(study.randomizacao,nova)){ closeRandomizacaoModal(); return; }
   _rzMotivoParaMudar(qid,sid,study,'Gerar a randomização automática',function(motivo){ _rzGravar(qid,sid,study,nova,'Ordem das parcelas alterada (automática)',motivo); });
