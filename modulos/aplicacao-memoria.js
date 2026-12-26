@@ -836,7 +836,8 @@ function aplicacaoMemoriaResumo(ap){
       aviso junto. Perder o registro do que foi aplicado por causa do estoque
       seria trocar o dado importante pelo secundário.
    2. NUNCA BAIXA DUAS VEZES. Cada baixa é gravada em `ap.consumos` com a chave
-      tratamento|componente|lote. Salvar a aplicação de novo não repete nada.
+      tratamento|componente|lote. Salvar a aplicação de novo não repete nada, e
+      receita ou lote trocado depois da baixa vira aviso, não baixa nova.
    3. ORIGEM VAI MARCADA. O evento nasce `derivada`, e sabe de que aplicação
       veio. Um consumo automático que se pareça com um lançamento conferido à mão
       apagaria a diferença entre o que o app concluiu e o que alguém confirmou.
@@ -894,7 +895,8 @@ function consumoPlanoDaAplicacao(study, ap){
   });
   return C.planejar({memoria:ap.memoriaCalculo, tratamentos:trats,
                      lotes:_consumoLotesDoEstudo(study, ap), data:(ap.data||''),
-                     jaRegistrados:aplicacaoConsumos(ap).map(function(x){ return x.chave; })});
+                     jaRegistrados:aplicacaoConsumos(ap).map(function(x){ return x.chave; }),
+                     jaConsumos:aplicacaoConsumos(ap)});
 }
 
 /* Executa o plano. Devolve o que efetivamente foi gravado — e guarda na própria
@@ -995,7 +997,9 @@ function consumoBlocoHtml(ap, study){
     h+='<div class="jan-cob">⚠ '+avisos.map(function(a){
       return esc((a.nome?(a.nome+': '):'')+(a.motivo||''));
     }).join('<br>⚠ ')+'</div>';
-    h+='<div class="jan-pe">Nada foi baixado nesses casos. Corrija no banco de itens e toque em conferir.</div>';
+    /* `repetida`: a receita ou o lote mudou depois da baixa. Reconferir não muda nada. */
+    if(avisos.some(function(a){ return a.causa!=='repetida'; })) h+='<div class="jan-pe">Nada foi baixado nesses casos. Corrija no banco de itens e toque em conferir.</div>';
+    if(avisos.some(function(a){ return a.causa==='repetida'; })) h+='<div class="jan-pe">Se o lote usado foi outro, acerte os dois lotes no banco de itens (ajuste com motivo).</div>';
   }
   if(_div.length){
     var _br=function(x){ return String(Math.round(x*100)/100).replace('.',','); };
