@@ -291,7 +291,7 @@ function _mergeById(la,ca,mergeFn,deleted){
    do celular, um aparelho adiantado 1 h vencia uma correção feita 30 min depois
    em outro. O acesso-horario.js já mede o desvio para a hora do servidor; aqui
    ele passa a valer para todo carimbo de mescla e lápide.
-   DEPOIS DO ANTERIOR (612). O desvio só vale depois de medido: a nota de um
+   DEPOIS DO ANTERIOR (26/12). O desvio só vale depois de medido: a nota de um
    celular ainda não medido fica com hora futura, e a correção feita em seguida,
    com hora certa, perdia para ela. Quem regrava passa o carimbo que está
    substituindo (`ant`): o novo é sempre maior que ele. */
@@ -368,7 +368,7 @@ function _mergeRZLib(a,b,del){
   return normalizeRZLib((b||[]).concat(a||[]).map(function(x){ return x&&typeof x==='object'?Object.assign({},x):x; }))
     .filter(function(x){ return !(del[x.id] && del[x.id]>=(x.updatedAt||0)); });
 }
-/* A lápide nasce mais nova que o item que ela apaga (612). */
+/* A lápide nasce mais nova que o item que ela apaga (26/12). */
 function _lapideQuadraTS(id){ return _agoraTS(Math.max(Number(((typeof data==='object'&&data&&data[id])||{})._ts)||0,Number((QGEO_TS||{})[id])||0,Number(_delQuadras[id])||0)); }
 function _markDeleted(o,key,id){
   if(!o||!id)return; if(!o[key]||typeof o[key]!=='object')o[key]={};
@@ -392,7 +392,7 @@ function _varsMapa(lista){
 function _varsLista(mapa){ return Object.keys(mapa||{}).sort().map(function(v){ return {v:v,ts:mapa[v]}; }); }
 function _varsMarca(av,campo,nome,ts){
   if(!av||!nome) return;
-  /* Readicionar vale depois da remoção, e remover depois da adição (612). */
+  /* Readicionar vale depois da remoção, e remover depois da adição (26/12). */
   var m=_varsMapa(av[campo]), outra=_varsMapa(av[campo==='_varsDel'?'_varsAdd':'_varsDel'])[nome];
   m[nome]=Math.max(m[nome]||0,ts||_agoraTS(),(outra||0)+1); av[campo]=_varsLista(m);
 }
@@ -488,7 +488,7 @@ function _mergeAval(la,ca){
      carimbo, segue a união de antes — e um lado carimbado só vence o outro sem
      carimbo quando é mais novo que a avaliação inteira daquele lado (o mapa sem
      carimbo não pode ter sido gravado depois disso).
-     CÉLULA A CÉLULA (612). O mapa inteiro do lado mais novo apagava o que o mesmo
+     CÉLULA A CÉLULA (26/12). O mapa inteiro do lado mais novo apagava o que o mesmo
      avaliador lançou em outro aparelho (celular sem sinal, agente). Agora decide
      a hora da célula (_celTsLeitor); empate ou sem hora, fica o lado de antes, e
      a parcela que ele nunca teve vem do outro. */

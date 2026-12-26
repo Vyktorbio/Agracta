@@ -54,7 +54,7 @@ function _remapTratIds(study, mapa){
   };
   (study.avaliacoes||[]).forEach(function(a){
     if(!a) return;
-    /* TROCA DE PARCELA NA MESCLA (612). A mescla compara célula com célula pela
+    /* TROCA DE PARCELA NA MESCLA (26/12). A mescla compara célula com célula pela
        hora, e a nota que mudou de chave levava a hora antiga: a nuvem ainda tinha,
        na mesma chave, a nota do tratamento que saiu, e ela voltava. Toda célula
        que mudou de chave, ou ficou vazia com a troca, recebe a hora da troca

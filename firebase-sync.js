@@ -914,7 +914,7 @@
               });
             });
           });
-          /* LEITURA DUPLA (612): a leitura apagada não tem média, e a célula ficava
+          /* LEITURA DUPLA (26/12): a leitura apagada não tem média, e a célula ficava
              sem a hora na nuvem. Sem a hora, o outro aparelho não sabia que foi
              apagada e o valor antigo ficava. */
           if(av.avaliadores)Object.keys(metas).forEach(function(parcela){

@@ -330,7 +330,7 @@ function _avTouchCell(row,v){
   if(!_avGrid.meta||typeof _avGrid.meta!=='object') _avGrid.meta={};
   if(!_avGrid.meta[row]) _avGrid.meta[row]={};
   /* Depois do carimbo que substitui: a nota corrigida pode ter vindo de um
-     celular adiantado (612). */
+     celular adiantado (26/12). */
   var ant=_avGrid.meta[row][v], m={
     ts:_agoraTS(_celTs(ant)),
     user:_avGridUser(),

@@ -1,4 +1,4 @@
-/* Junção entre aparelhos (612) — app real, relógio virtual e nuvem falsa.
+/* Junção entre aparelhos (26/12) — app real, relógio virtual e nuvem falsa.
  *
  * Achados do teste do agente de 26/12/2026 (testes-mcp, itens 10 e 11) e um
  * terceiro da mesma família, achado ao repetir os dois:
@@ -7,7 +7,7 @@
  *       lançada em outro aparelho sumia;
  *   T   tirar um tratamento renumera as parcelas, e a nota de cada uma voltava
  *       a ser a da parcela antiga.
- * As conferências marcadas com [612] falhavam na 6.1.1. */
+ * As conferências marcadas com [antes falhava] falhavam na 6.1.1. */
 'use strict';
 const vm=require('vm');
 const {mundo,ROOT,MIN}=require('./_nuvem_simulada.cjs');
@@ -39,34 +39,34 @@ const CENAS={
   ck(n1(b,'T1a')==='80'&&n1(c,'T1a')==='80','nota do celular 10 min adiantado chega aos outros');
   lanca(b,'av0_0','T1a',8);await m.corre(2*MIN);
   a.c.save();a.c.cloudSave();c.c.save();c.c.cloudSave();await m.corre(5*MIN);
-  ck([a,b,c].every(z=>n1(z,'T1a')==='8'),'[612] a correção de depois fica nos três aparelhos',[a,b,c].map(z=>n1(z,'T1a')).join('/'));
-  ck(nuvAv(N,'av0_0').includes('"8"'),'[612] e na nuvem');},
+  ck([a,b,c].every(z=>n1(z,'T1a')==='8'),'[antes falhava] a correção de depois fica nos três aparelhos',[a,b,c].map(z=>n1(z,'T1a')).join('/'));
+  ck(nuvAv(N,'av0_0').includes('"8"'),'[antes falhava] e na nuvem');},
  async relogioAdiantadoOutrosCampos(){const x=await inicia(['ana','bia']),{m,aps:[a,b]}=x;
   adianta(a,10*MIN);
   roda(a,"var s=data.Q0.estudos[0];s.numAplicacoes=7;s._ts=_agoraTS(s._ts);s.avaliacoes[1].obs='antiga';s.avaliacoes[1]._ts=_agoraTS();s.avaliacoes[2]._ts=_agoraTS();save();");
   await m.corre(MIN);
   roda(b,"var s=data.Q0.estudos[0];s.numAplicacoes=4;s._ts=_agoraTS(s._ts);var v=s.avaliacoes[1];v.obs='nova';v._ts=_agoraTS(v._ts);_markDeleted(s,'_deletedAvaliacoes','av0_2');s.avaliacoes=s.avaliacoes.filter(function(q){return q.id!=='av0_2';});save();");
   await m.corre(2*MIN);a.c.save();a.c.cloudSave();await m.corre(5*MIN);
-  ck([a,b].every(z=>est(z).numAplicacoes===4),'[612] campo do estudo corrigido depois fica',[a,b].map(z=>est(z).numAplicacoes).join('/'));
-  ck([a,b].every(z=>est(z).avaliacoes.find(q=>q.id==='av0_1').obs==='nova'),'[612] observação corrigida depois fica');
-  ck([a,b].every(z=>!est(z).avaliacoes.some(q=>q.id==='av0_2')),'[612] avaliação excluída depois não volta');},
+  ck([a,b].every(z=>est(z).numAplicacoes===4),'[antes falhava] campo do estudo corrigido depois fica',[a,b].map(z=>est(z).numAplicacoes).join('/'));
+  ck([a,b].every(z=>est(z).avaliacoes.find(q=>q.id==='av0_1').obs==='nova'),'[antes falhava] observação corrigida depois fica');
+  ck([a,b].every(z=>!est(z).avaliacoes.some(q=>q.id==='av0_2')),'[antes falhava] avaliação excluída depois não volta');},
  async duplaDoisAparelhos(){const x=await inicia(['ana','caio','bia']),{m,aps:[a,b,c]}=x;await dupla(x);
   /* A sem sinal lança T2a; noutro aparelho a leitura de A em T1a é corrigida. */
   a.rede(false);lanca(a,'av0_0','T2a',9,'A');await m.corre(MIN);
   lanca(b,'av0_0','T1a',44,'A');await m.corre(MIN);lanca(c,'av0_0','T2a',20,'B');await m.corre(MIN);
   a.rede(true);a.c.cloudSave();await m.corre(5*MIN);
-  ck([a,b,c].every(z=>leit(z,'A','T2a')==='9'),'[612] leitura lançada antes, sem sinal, fica',[a,b,c].map(z=>leit(z,'A','T2a')).join('/'));
+  ck([a,b,c].every(z=>leit(z,'A','T2a')==='9'),'[antes falhava] leitura lançada antes, sem sinal, fica',[a,b,c].map(z=>leit(z,'A','T2a')).join('/'));
   ck([a,b,c].every(z=>leit(z,'A','T1a')==='44'),'a correção do outro aparelho fica');
   ck([a,b,c].every(z=>leit(z,'B','T2a')==='20'&&n1(z,'T2a')===14.5),'a leitura de B fica e a média é a dos dois',n1(a,'T2a'));},
  async duplaDepois(){const x=await inicia(['ana','caio']),{m,aps:[a,b]}=x;await dupla(x);
   a.rede(false);await m.corre(1000);lanca(b,'av0_0','T1a',44,'A');await m.corre(MIN);
   lanca(a,'av0_0','T2a',9,'A');await m.corre(MIN);a.rede(true);a.c.cloudSave();await m.corre(5*MIN);
-  ck([a,b].every(z=>leit(z,'A','T1a')==='44'),'[612] correção não é desfeita por leitura posterior em outra parcela',[a,b].map(z=>leit(z,'A','T1a')).join('/'));
+  ck([a,b].every(z=>leit(z,'A','T1a')==='44'),'[antes falhava] correção não é desfeita por leitura posterior em outra parcela',[a,b].map(z=>leit(z,'A','T1a')).join('/'));
   ck([a,b].every(z=>leit(z,'A','T2a')==='9'),'e a leitura posterior fica');
   /* apagar continua valendo nos dois, mesmo com a outra ponta lançando depois */
   a.rede(false);await m.corre(1000);lanca(b,'av0_0','T1a','','A');await m.corre(MIN);lanca(a,'av0_0','T3a',5,'A');await m.corre(MIN);
   a.rede(true);a.c.cloudSave();await m.corre(5*MIN);
-  ck([a,b].every(z=>!leit(z,'A','T1a')),'[612] leitura apagada continua apagada',[a,b].map(z=>leit(z,'A','T1a')).join('/'));
+  ck([a,b].every(z=>!leit(z,'A','T1a')),'[antes falhava] leitura apagada continua apagada',[a,b].map(z=>leit(z,'A','T1a')).join('/'));
   ck([a,b].every(z=>leit(z,'A','T3a')==='5'&&leit(z,'A','T2a')==='9'),'e as outras ficam');
   const w=x.N.c.commits;await m.corre(30*MIN);ck(x.N.c.commits===w,'nada é regravado depois',x.N.c.commits-w);},
  async tiraTratamento(){const x=await inicia(['ana','bia']),{m,aps:[a,b]}=x;
@@ -77,8 +77,8 @@ const CENAS={
   roda(a,"var s=data.Q0.estudos[0];_remapTratIds(s,{T1:'T1',T2:null,T3:'T2',T4:'T3'});s.tratamentos=s.tratamentos.filter(function(t){return t.id!=='T2';});s.tratamentos.forEach(function(t,i){t.id='T'+(i+1);});s._ts=_agoraTS();save();");
   await m.corre(5*MIN);b.c.save();b.c.cloudSave();await m.corre(5*MIN);
   const r=z=>['T1R1','T2R1','T3R1','T4R1'].map(k=>n1(z,k)||'-').join('/');
-  ck(r(a)==='10/-/40/-','[612] tirar o T2: cada nota segue o seu tratamento',r(a));
-  ck(r(b)==='10/-/40/-','[612] e no outro aparelho',r(b));},
+  ck(r(a)==='10/-/40/-','[antes falhava] tirar o T2: cada nota segue o seu tratamento',r(a));
+  ck(r(b)==='10/-/40/-','[antes falhava] e no outro aparelho',r(b));},
  async tiraTratamentoDupla(){const x=await inicia(['ana','bia']),{m,N,aps:[a,b]}=x;
   roda(a,"var s=data.Q0.estudos[0],v=s.avaliacoes[0];s.tratamentos=['T1','T2','T3'].map(function(i){return {id:i,nome:'P'+i};});v.duplaLeitura=true;v.notas={};v.notasMeta={};v.avaliadores={A:{nome:'',notas:{},bruto:{}},B:{nome:'',notas:{},bruto:{}}};v._ts=_agoraTS();s._ts=_agoraTS();save();");
   ['T1R1','T2R1','T3R1'].forEach((k,i)=>{lanca(a,'av0_0',k,(i+1)*10,'A');});await m.corre(MIN);
@@ -86,8 +86,8 @@ const CENAS={
   roda(a,"var s=data.Q0.estudos[0];_remapTratIds(s,{T1:'T1',T2:null,T3:'T2'});s.tratamentos=[{id:'T1',nome:'PT1'},{id:'T2',nome:'PT3'}];s._ts=_agoraTS();save();");
   await m.corre(5*MIN);b.c.save();b.c.cloudSave();await m.corre(5*MIN);
   const r=z=>['T1R1','T2R1','T3R1'].map(k=>(leit(z,'A',k)||'-')+'+'+(leit(z,'B',k)||'-')+'='+(n1(z,k)==null?'-':n1(z,k))).join(' ');
-  ck(r(a)==='10+12=11 30+32=31 -+-=-','[612] leitura dupla: as duas leituras seguem o tratamento',r(a));
-  ck(r(b)===r(a),'[612] e no outro aparelho',r(b));
+  ck(r(a)==='10+12=11 30+32=31 -+-=-','[antes falhava] leitura dupla: as duas leituras seguem o tratamento',r(a));
+  ck(r(b)===r(a),'[antes falhava] e no outro aparelho',r(b));
   const w=N.c.commits;await m.corre(30*MIN);ck(N.c.commits===w,'nada é regravado depois',N.c.commits-w);},
  async tiraTratamentoBruto(){const x=await inicia(['ana','bia']),{m,aps:[a,b]}=x;
   roda(a,"var s=data.Q0.estudos[0],v=s.avaliacoes[0];s.tratamentos=['T1','T2','T3'].map(function(i){return {id:i,nome:'P'+i};});v.notas={};v.notasMeta={};v.bruto={};"+
@@ -96,7 +96,7 @@ const CENAS={
   roda(a,"var s=data.Q0.estudos[0];_remapTratIds(s,{T1:'T1',T2:null,T3:'T2'});s.tratamentos=[{id:'T1',nome:'PT1'},{id:'T2',nome:'PT3'}];s._ts=_agoraTS();save();");
   await m.corre(5*MIN);b.c.save();b.c.cloudSave();await m.corre(5*MIN);
   const br=z=>JSON.stringify((est(z).avaliacoes[0].bruto.T2R1||{})[V]);
-  ck([a,b].every(z=>n1(z,'T2R1')==='30'&&br(z)===undefined),'[612] a sub-amostra do tratamento que saiu não fica na parcela',[a,b].map(z=>n1(z,'T2R1')+' '+br(z)).join(' | '));
+  ck([a,b].every(z=>n1(z,'T2R1')==='30'&&br(z)===undefined),'[antes falhava] a sub-amostra do tratamento que saiu não fica na parcela',[a,b].map(z=>n1(z,'T2R1')+' '+br(z)).join(' | '));
   ck([a,b].every(z=>n1(z,'T1R1')==='10'&&est(z).avaliacoes[0].bruto.T1R1),'e a do que ficou continua');},
 };
 (async()=>{const so=process.argv[2];for(const k of Object.keys(CENAS)){if(so&&so!==k)continue;console.log(k);try{await CENAS[k]();}catch(e){f++;console.log('  FALHA '+k+' '+e.stack);}}

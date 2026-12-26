@@ -69,7 +69,7 @@ const ler = f => fs.readFileSync(f, 'utf8');
   const codigo = fatia(ler('modulos/cadastro-salvar.js'), 'function _remapTratIds(', '/* Quantas notas de campo');
   const c = { Object, Array, String, Math, Number, parseInt, Date, isFinite }; vm.createContext(c); require('./_agora_ts.js')(vm, c);
   vm.runInContext(fatia(ler('modulos/sync-mescla.js'), 'function _celTs(', '/* LEITURA DUPLA: hora em que') + codigo, c);
-  /* a parcela que saiu fica vazia, com a hora da troca: ausente, a nuvem devolvia a nota (612) */
+  /* a parcela que saiu fica vazia, com a hora da troca: ausente, a nuvem devolvia a nota (26/12) */
   const vazia = l => !l || Object.values(l).every(x => x === '');
   const st = {
     tratamentos: [{ id: 'T1' }, { id: 'T2' }, { id: 'T3' }],
