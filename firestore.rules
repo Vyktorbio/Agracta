@@ -73,10 +73,13 @@ service cloud.firestore {
        não tem login. Um membro registrado "sem criar login" podia ser tomado
        assim. Agora o cadastro guarda o uid da conta que o usa: o painel grava
        ao criar o login, e a primeira entrada grava se faltar (ver vinculoProprio).
-       Com uid gravado, só aquela conta passa. */
+       Com uid gravado, só aquela conta passa. Sem uid, o cadastro feito "sem
+       criar login" (semLogin) segue a mesma condição do vínculo (vinculoProprio). */
     function vinculoOk() {
-      return memberData().get('uid', null) == null
-        || memberData().get('uid', null) == request.auth.uid;
+      return memberData().get('uid', null) == request.auth.uid
+        || (memberData().get('uid', null) == null
+            && (memberData().get('semLogin', false) == false
+                || request.auth.token.get('email_verified', false) == true));
     }
 
     function isActiveMember() {
