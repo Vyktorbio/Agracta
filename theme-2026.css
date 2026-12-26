@@ -275,7 +275,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 
 /* A tela do estudo é a mesa de trabalho do ensaio. Mais respiro, hierarquia e
    estados explicados substituem a pilha de caixas e botões do casco antigo. */
-#sdPnl{width:min(1040px,100%)!important;margin:0 auto!important;padding:18px 24px 64px!important;box-sizing:border-box!important}
 .se-section-title::before,.se-section-title::after{content:none!important} /* no editor o tracinho caía na linha de base e parecia um '_' antes do título */
 .sd-descricao,.study-protocol-origin{padding:14px 16px!important;line-height:1.6!important}
 .study-protocol-origin{color:var(--gp-text-2)!important;background:var(--gp-s2)!important;border:1px solid var(--gp-line)!important;border-radius:18px!important;font-size:12px!important}
@@ -373,7 +372,7 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   .study-filter-search{order:2!important;flex-basis:100%!important;margin-left:0!important}
   .studies-dashboard-list{grid-template-columns:1fr!important}
   .sd-main{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
-  #sdPnl{padding:10px 12px calc(94px + env(safe-area-inset-bottom,0px))!important}.study-dossier{padding:14px!important}
+  .study-dossier{padding:14px!important}
   .study-dossier-actions{display:grid!important;grid-template-columns:1fr 1fr!important}.study-dossier-actions button{min-width:0!important;padding:0 9px!important}
   .study-finalized-card{grid-template-columns:1fr!important}.study-finalized-card>span{grid-column:1!important}
   .studies-dashboard-empty-start{grid-template-columns:1fr!important;text-align:center!important;padding:36px 20px!important}.studies-dashboard-empty-start .empty-mark{grid-row:auto!important;margin:0 auto 5px!important}.studies-dashboard-empty-start button{justify-self:center!important}

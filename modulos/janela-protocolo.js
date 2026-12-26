@@ -106,22 +106,18 @@ function janelaConfereHtml(study, ap, clima){
     temp:(clima&&clima.temp), ur:(clima&&clima.umidade), vento:(clima&&clima.vento)
   };
   var r=J.verificar(_janelaParaConferir(jan, study, ap, _dt), obs);
-  var cor = r.desvios.length ? ['#2a210c','#6b531b','#ffd98a']
-          : (r.lacunas.length ? ['#101c26','#2b4c66','#a9d3f0']
-                              : ['#0f1d14','#245a36','#9fe0b6']);
-  var h='<div id="aeJanela" style="margin-bottom:12px;padding:10px;border-radius:10px;font-size:12px;line-height:1.5;'+
-        'background:'+cor[0]+';border:1px solid '+cor[1]+';color:'+cor[2]+'">'+
-        '<b>'+(r.desvios.length?'⚠ Fora da janela do protocolo':(r.lacunas.length?'ℹ Janela do protocolo':'✓ Dentro da janela do protocolo'))+'</b>'+
-        '<div style="font-size:11px;opacity:.85;margin-top:2px">'+esc(J.resumo(jan))+'</div>';
-  r.achados.forEach(function(a){ h+='<div style="margin-top:5px">• '+esc(a.texto)+'</div>'; });
+  var tom = r.desvios.length ? ' aviso' : (r.lacunas.length ? ' info' : '');
+  var h='<div id="aeJanela" class="jan-conf'+tom+'">'+
+        '<b>'+(r.desvios.length?'Fora da janela do protocolo':(r.lacunas.length?'Janela do protocolo':'Dentro da janela do protocolo'))+'</b>'+
+        '<p>'+esc(J.resumo(jan))+'</p>';
+  if(r.achados.length) h+='<ul>'+r.achados.map(function(a){ return '<li>'+esc(a.texto)+'</li>'; }).join('')+'</ul>';
   if(r.desvios.length){
     /* O desvio não impede salvar — pede motivo. Ensaio existe para sair do
        padrão; o que não pode é sair sem registro de por quê. */
     var jus=(ap&&ap.janela&&ap.janela.justificativa)||'';
-    h+='<div style="margin-top:8px"><label style="display:block;font-size:10px;letter-spacing:.6px;text-transform:uppercase;opacity:.8;margin-bottom:3px">Por que fora da janela</label>'+
-       '<textarea id="aeJanelaJus" rows="2" style="width:100%;box-sizing:border-box;padding:7px 8px;border-radius:8px;'+
-       'border:1px solid '+cor[1]+';background:rgba(0,0,0,.25);color:inherit;font:inherit" '+
-       'placeholder="ex.: chuva prevista para os 3 dias seguintes; aplicado com vento acima do previsto">'+esc(jus)+'</textarea></div>';
+    h+='<label for="aeJanelaJus">Por que fora da janela</label>'+
+       '<textarea id="aeJanelaJus" rows="2" '+
+       'placeholder="ex.: chuva prevista para os 3 dias seguintes; aplicado com vento acima do previsto">'+esc(jus)+'</textarea>';
   }
   return h+'</div>';
 }
