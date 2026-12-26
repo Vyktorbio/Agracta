@@ -5,7 +5,7 @@ const ARQ_ENGINE = ["__init__.py","detect.py","diagnostics.py","doseresponse.py"
                     "posthoc.py","anova.py","glmcount.py","contrastes.py","mistos.py","equivalencia.py",
                     "dosecontinua.py","poder.py","decide.py","tempo.py",
                     "validacao.py","forense.py","efeito.py","subdividida.py"];
-const APP_VERSION = "bioensaio-auditoria-26";
+const APP_VERSION = "bioensaio-auditoria-27";
 const ENGINE_VERSION = APP_VERSION;
 const SW_CACHE_VERSION = "bioensaio-v65-interface";
 const AUDIT_FORMAT = "BioEnsaio audit package v2";

@@ -135,6 +135,18 @@ def _ajustar(df, nomes_fatores, tem_bloco, com_interacao=True, usar_covariavel=T
     return modelo, aov, formula
 
 
+def sem_residuo(ssr, y):
+    """O que sobrou no erro é só ruído de arredondamento do computador?
+
+    Com 100 em todas as parcelas a SQ total também é ruído (1e-28), e comparar o
+    erro só com ela deixava passar: o F saía de ruído ÷ ruído, com p = 0,02 e
+    letras diferentes para notas iguais (26/12/2026). O piso acompanha o tamanho
+    das notas."""
+    y = np.asarray(y, float)
+    sq_total = float(np.sum((y - y.mean())**2))
+    return float(ssr) <= max(sq_total*1e-12, float(np.sum(y**2))*1e-20, 1e-42)
+
+
 def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
           tipo_resposta="continua", escala_proporcao=None, linha=None, coluna=None,
           covariavel=None, nome_covariavel=None):
@@ -206,7 +218,7 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
         modelo, aov, formula = _ajustar(df, nomes_fatores, tem_bloco)
     except ValueError as e:
         return {'ok': False, 'erro': str(e)}
-    if modelo.ssr <= max(float(np.sum((df['y']-df['y'].mean())**2)), 1e-30)*1e-12:
+    if sem_residuo(modelo.ssr, df['y']):
         return {'ok': False, 'erro': 'Sem variação residual estimável. Apresente médias e dados individuais; não há base para teste F ou letras.'}
     resid = modelo.resid.values
     norm = diag.normalidade(resid)

@@ -91,8 +91,13 @@ def compact_letters(ordem, difere):
                 unicas.append(c)
         return unicas
 
-    for par in difere:
-        a, b = tuple(par)
+    # `difere` é um conjunto: a ordem de percurso muda a cada abertura do Python.
+    # Sem ordenar os pares e desempatar pela coluna inteira, o mesmo dado saía
+    # com as letras trocadas de lugar de uma abertura para outra (26/12/2026).
+    idx = {t: i for i, t in enumerate(ordem)}
+    pares = sorted(tuple(sorted(idx[t] for t in par)) for par in difere)
+    for ia, ib in pares:
+        a, b = ordem[ia], ordem[ib]
         novas = []
         for col in colunas:
             if a in col and b in col:
@@ -103,8 +108,7 @@ def compact_letters(ordem, difere):
         colunas = absorver(novas)
 
     # ordena colunas para que 'a' fique no topo (maior média = primeiro em 'ordem')
-    idx = {t: i for i, t in enumerate(ordem)}
-    colunas.sort(key=lambda c: min(idx[t] for t in c))
+    colunas.sort(key=lambda c: sorted(idx[t] for t in c))
 
     letras_de = {t: "" for t in ordem}
     abc = "abcdefghijklmnopqrstuvwxyz"
