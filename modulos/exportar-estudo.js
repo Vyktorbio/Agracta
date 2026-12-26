@@ -12,6 +12,9 @@
  * aparelho.
  */
 
+/* A coluna do modelo diz "Dose (g/ha) (ml/ha)": sem a unidade na célula, 0,5 L/ha
+   era lido como 0,5 g/ha. O adjuvante em "%" já traz a dele. */
+function _dosePlanilha(s,raw){ return doseTextoDe(s,raw).replace(/%\s+(?:[mk]?g|m?L)\/ha/g,'%'); }
 /* ===== EXPORT NO LAYOUT DA PLANILHA DO USUÁRIO (modelo.xls) — colável em A1 ===== */
 function buildStudyModelo(qid, s, opts){
   opts=opts||{}; var soDados=!!opts.soDados, paraColar=soDados||!!opts.paraColar;
@@ -55,7 +58,7 @@ function buildStudyModelo(qid, s, opts){
   /* TRATAMENTOS — DESCRIÇÃO linha 13, cabeçalho 14, dados 15+ (igual ao modelo.xls) */
   lbl(13,0,'DESCRIÇÃO DOS TRATAMENTOS');
   ['Nº','Tratamentos','Ingrediente Ativo','Concentração (g/kg) (g/l)','Dose (g/ha) (ml/ha)','Concentração de g i.a./ha','Nº de Aplicações','Intervalo de Aplicação (Dias)','Volume de Calda','Adjuvante'].forEach(function(h,c){ lbl(14,c,h); });
-  trats.forEach(function(t,i){ var r=15+i; var nm=(t.produto||'').trim(); if(test===t.id) nm=nm?(/test|untreat|controle|check/i.test(nm)?nm:(nm+' (testemunha)')):'Testemunha'; put(r,0,i+1); put(r,1,nm); put(r,2,t.ia||''); put(r,4,t.dose||''); put(r,6,s.numAplicacoes||''); put(r,7,s.intervaloDias||''); put(r,8,t.volume||''); });
+  trats.forEach(function(t,i){ var r=15+i; var nm=(t.produto||'').trim(); if(test===t.id) nm=nm?(/test|untreat|controle|check/i.test(nm)?nm:(nm+' (testemunha)')):'Testemunha'; put(r,0,i+1); put(r,1,nm); put(r,2,t.ia||''); put(r,4,_dosePlanilha(s,t.dose)); put(r,6,s.numAplicacoes||''); put(r,7,s.intervaloDias||''); put(r,8,t.volume||''); });
   /* CLIMA (rótulos col 11 ; aplicações cols 12+) — linhas 0–12, igual ao modelo.xls */
   lbl(0,11,'Dados climáticos relativos à aplicação');
   [[1,'Aplicação'],[2,'Data da aplicação'],[3,'Horário inicial'],[4,'Horário final'],[5,'T °C inicial'],[6,'T °C final'],[7,'UR (%) inicial'],[8,'UR (%) final'],[9,'Vento (km/h) inicial'],[10,'Vento (km/h) final'],[11,'Nebulosidade (%)'],[12,'Estádio fenológico']].forEach(function(p){ lbl(p[0],11,p[1]); });
@@ -709,7 +712,7 @@ async function downloadStudyWorkbook(qid,sid){
     ].forEach(function(x){_xlsPut(ws,x[0],x[1],x[2],x[3]);});
     var test=studyTestemunha(s);
     (s.tratamentos||[]).forEach(function(t,i){var r=17+i,nm=t.produto||'';if(t.id===test)nm+=(nm?' (testemunha)':'Testemunha');
-      [[0,i+1],[1,nm],[2,t.ingredienteAtivo],[3,t.concentracao],[4,t.dose],[5,t.concentracaoAtivo],[6,s.numAplicacoes],[7,s.intervaloDias],[8,t.volume],[9,t.adjuvante]].forEach(function(x){_xlsPut(ws,r,x[0],x[1]);});
+      [[0,i+1],[1,nm],[2,t.ingredienteAtivo],[3,t.concentracao],[4,_dosePlanilha(s,t.dose)],[5,t.concentracaoAtivo],[6,s.numAplicacoes],[7,s.intervaloDias],[8,t.volume],[9,t.adjuvante]].forEach(function(x){_xlsPut(ws,r,x[0],x[1]);});
     });
     (s.aplicacoes||[]).slice().sort(function(a,b){return (a.data||'').localeCompare(b.data||'');}).slice(0,8).forEach(function(a,i){
       var c=12+i, ini=_aplClimaIni(a), fim=(a.fim&&a.fim.clima)||{};

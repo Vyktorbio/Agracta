@@ -24,6 +24,9 @@ function _protoNum(v){
   var s=String(v==null?'':v).trim().replace(/\s/g,'').replace(/^(\D*[1-9]\d{0,2}(?:\.\d{3})+)(?=,|[^\d.]|$)/,function(n){ return n.replace(/\.(?=\d)/g,''); }).replace(',','.');
   var n=parseFloat(s.replace(/[^\d.+-]/g,'')); return isFinite(n)?n:null;
 }
+/* Número de célula como texto do app: 0.125 vira "0,125". Com ponto, "1.125"
+   seria lido como milhar na dose. */
+function _protoCelula(v){ return typeof v==='number'?String(v).replace('.',','):String(v==null?'':v).trim(); }
 /* Nota colada como "1.234,5" é 1234,5; com o ponto ela virava 1,234 na conta. */
 function _protoNota(v){ return (typeof v==='string' && /^\s*[+-]?[1-9]\d{0,2}(?:\.\d{3})+,\d+\s*$/.test(v))?_protoNum(v):v; }
 function _protoIso(v){
@@ -134,6 +137,22 @@ function _protoClima(rows){
   });
   return out;
 }
+/* "Dose (L/ha)" diz a unidade; "Dose (g/ha) (ml/ha)", do modelo da casa, não diz
+   qual das duas: a dose fica sem unidade, e a pessoa declara. */
+function _protoDoseUnidade(cab){
+  var us=String(cab||'').match(/\(([^)]+)\)/g)||[], u=us.length===1?us[0].slice(1,-1).trim():'';
+  return (/\sou\s|[,;]/i.test(u) || (u.match(/\/\s*ha/gi)||[]).length>1)?'':u;
+}
+function _protoDose(v,un){
+  var d=_protoCelula(v);
+  return (un && /^\d+(?:[.,]\d+)*$/.test(d))?d+' '+un:d;
+}
+/* Todas as doses em ppm: a definição da dose do estudo é ppm. */
+function _protoDosePpm(s){
+  var ts=(s.tratamentos||[]).filter(function(t){ return String(t.dose||'').trim(); });
+  if(!ts.length || !ts.every(function(t){ return /^[\d.,]+\s*ppm$/i.test(String(t.dose).trim()); })) return;
+  s.doseModo='ppm'; ts.forEach(function(t){ t.dose=String(t.dose).replace(/\s*ppm\s*$/i,'').trim(); });
+}
 function parseStudyProtocolRows(rows,nomeArquivo){
   rows=(rows||[]).map(function(r){return Array.isArray(r)?r:[];});
   var meta={
@@ -169,8 +188,8 @@ function parseStudyProtocolRows(rows,nomeArquivo){
       if(!tem && (!maxTrat || n>maxTrat))continue;
       var prod=String(row[1]||'').trim(), testemunha=/testemunha|controle|check/i.test(prod);
       trats.push({id:'T'+n,produto:prod.replace(/\s*\((testemunha|controle|check)\)\s*/ig,'').trim(),
-        ingredienteAtivo:String(row[2]||'').trim(),concentracao:String(row[3]||'').trim(),dose:String(row[4]||'').trim(),
-        concentracaoAtivo:String(row[5]||'').trim(),volume:String(row[8]||'').trim(),adjuvante:String(row[9]||'').trim(),
+        ingredienteAtivo:String(row[2]||'').trim(),concentracao:_protoCelula(row[3]||''),dose:_protoDose(row[4]||'',_protoDoseUnidade((rows[hrow]||[])[4])),
+        concentracaoAtivo:_protoCelula(row[5]||''),volume:_protoCelula(row[8]||''),adjuvante:String(row[9]||'').trim(),
         testemunha:testemunha,obs:''});
       var _na=_protoNum(row[6]); if(_na!=null&&_na>0&&(numAp==null||_na>numAp))numAp=_na; /* máx. de aplicações entre tratamentos: testemunha (0) não define o estudo */
       var _ia=_protoNum(row[7]); if(_ia!=null&&_ia>0&&intAp==null)intAp=_ia;
@@ -247,7 +266,7 @@ function applyStudyProtocol(parsed){
   workingStudy.numAplicacoes=parsed.numAplicacoes||workingStudy.numAplicacoes||1;
   workingStudy.intervaloDias=parsed.intervaloDias!=null?parsed.intervaloDias:workingStudy.intervaloDias;
   workingStudy.numRepeticoes=parsed.numRepeticoes||workingStudy.numRepeticoes||4;
-  if(parsed.tratamentos&&parsed.tratamentos.length)workingStudy.tratamentos=parsed.tratamentos;
+  if(parsed.tratamentos&&parsed.tratamentos.length){workingStudy.tratamentos=parsed.tratamentos;_protoDosePpm(workingStudy);}
   if(parsed.avaliacoes&&parsed.avaliacoes.length)workingStudy.avaliacoes=_mergeProtocolAvaliacoes(workingStudy.avaliacoes,parsed.avaliacoes);
   if(parsed.clima&&parsed.clima.length)workingStudy.aplicacoes=_mergeProtocolClima(workingStudy.aplicacoes,parsed.clima);
   workingStudy.objetivo=m.objetivo||workingStudy.objetivo||'';

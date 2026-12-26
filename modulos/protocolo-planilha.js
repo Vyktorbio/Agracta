@@ -63,7 +63,7 @@ function _impTratamentos(aoa){
      noutra, "Nome comercial"/"Produto". Antes só o modelo da casa era lido (nº
      puro na 1ª coluna) e o estudo nascia com 0 tratamentos. */
   var idNaColTrat=false;
-  var doseUn=(cols.dose!=null)?((String((aoa[hr]||[])[cols.dose]||'').match(/\(([^)]+)\)/)||[])[1]||'').trim():'';
+  var doseUn=(cols.dose!=null)?_protoDoseUnidade((aoa[hr]||[])[cols.dose]):'';
   if(cols.num==null && cols.produto!=null){
     for(var r1=hr+1;r1<aoa.length;r1++){ var v1=String((aoa[r1]||[])[cols.produto]||'').trim(); if(!v1) continue;
       /* "1, 2, 3" na coluna Tratamentos com o produto noutra coluna também é id. */
@@ -74,10 +74,10 @@ function _impTratamentos(aoa){
     var mNum=ns.match(/^t?\s*(\d+)$/i);
     if(!mNum){ if(out.length) break; else continue; }
     ns=mNum[1];
-    function g(c){ var v=c!=null?String(row2[c]==null?'':row2[c]).trim():''; return /^[-–—]$/.test(v)?'':v; }
+    function g(c){ var v=c!=null?_protoCelula(row2[c]):''; return /^[-–—]$/.test(v)?'':v; }
     var prod=idNaColTrat?g(cols.nome):(g(cols.produto)||g(cols.nome)), dose=g(cols.dose), vol=g(cols.volume);
     /* "Dose (L/ha)" no cabeçalho e só "0,5" na célula: a unidade vai junto. */
-    if(doseUn && /^\d+(?:[.,]\d+)?$/.test(dose)) dose=dose+' '+doseUn;
+    dose=_protoDose(dose,doseUn);
     out.push({ id:'T'+ns, produto:prod, dose:dose, volume:vol,
       ia:g(cols.ia), conc:g(cols.conc), concIa:g(cols.concIa), adj:g(cols.adj),
       _numApl:g(cols.numApl), _intervalo:g(cols.intervalo) });
@@ -126,6 +126,8 @@ function _importParse(aoa){
   var trats=tr.rows.filter(function(t){ return t.produto || t.dose; });
   if(!trats.length && tr.rows.length) trats=tr.rows; /* template em branco: mantém os numerados */
   var warnings=[];
+  var semUn=trats.filter(function(t){ return doseSemUnidade(t.dose) && !/^0+([.,]0+)?$/.test(t.dose); }).map(function(t){ return t.id; });
+  if(semUn.length) warnings.push('Dose sem unidade na planilha: '+semUn.join(', ')+'. O estudo é criado sem ela. Declare a unidade no cadastro.');
   if(!tr.header) warnings.push('Não achei a tabela "DESCRIÇÃO DOS TRATAMENTOS" (preciso de uma linha com "Tratamentos" e "Dose").');
   var nt=parseInt(f.numTratamentos)||0;
   if(nt && trats.length && nt!==trats.length) warnings.push('Planilha diz '+nt+' tratamentos, mas li '+trats.length+'.');
@@ -247,6 +249,7 @@ function _impCriar(){
   s.tratamentos=tr.map(function(t,i){ return { id:'T'+(i+1), produto:t.produto||'', dose:t.dose||'', volume:t.volume||f.volume||'',
     ingredienteAtivo:t.ia||'', concentracao:t.conc||'', concentracaoAtivo:t.concIa||'', adjuvante:t.adj||'',
     obs:'', testemunha:/test/i.test(t.produto||'') }; });
+  _protoDosePpm(s);
   var na=tr.map(function(t){return parseInt(t._numApl);}).filter(function(x){return x>0;}); if(na.length) s.numAplicacoes=Math.max.apply(null,na);
   var iv=tr.map(function(t){return parseInt(t._intervalo);}).filter(function(x){return x>0;}); if(iv.length) s.intervaloDias=iv[0];
   /* GRADE DE AVALIAÇÕES (a/b/c/d) + PROGRAMAÇÃO + CLIMA: reaproveita o conteúdo colado/arquivo
