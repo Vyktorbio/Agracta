@@ -47,8 +47,7 @@ html.light,html.ag-depth-light{
 .calc-box{background-image:var(--depth-sheen)!important}
 .panel-header,.calc-top{border-bottom-color:var(--depth-edge)!important}
 /* Nível 2: cartões de trabalho. As cores de estado continuam vindo do módulo. */
-.study-card,.study-card-v2,.clima-card,.study-dossier,.study-finalized-card,.studies-summary-card,.con-estudo,.con-btn.card,.con-painel,
-.ep-chart,.ep-stats>div,.calc-card,.calc-barrares,.calc-mem,.calclab-out,
+.study-card,.study-card-v2,.clima-card,.study-dossier,.study-finalized-card,.studies-summary-card,.con-estudo,.con-btn.card,.con-painel,.calc-card,.calc-barrares,.calc-mem,.calclab-out,
 .bio-fast-card,.se-trat{
   box-shadow:var(--depth-card)!important;
   border-color:var(--depth-edge)!important;
@@ -58,12 +57,11 @@ html.light,html.ag-depth-light{
 .con-estudo>.con-btn.card{box-shadow:none!important;background-image:none!important}
 .con-estudo{border-radius:18px}
 .con-acoes{background-image:linear-gradient(180deg,var(--depth-wash),transparent)}
-.con-painel,.ep-chart,.calc-card{border-radius:18px!important}
-.sd-descricao,.study-protocol-origin,.con-scroll,.ep-facts{
+.con-painel,.calc-card{border-radius:18px!important}
+.sd-descricao,.study-protocol-origin,.con-scroll{
   box-shadow:inset 0 1px 0 var(--depth-highlight),0 3px 9px -5px var(--depth-recess)!important;
   border-color:var(--depth-edge)!important;
 }
-.ep-hero{box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 3px 0 #0b3128,0 20px 38px -17px rgba(9,50,41,.42)!important}
 /* Nível 1: controles com uma borda iluminada e uma pequena sombra de contato. */
 .btn-sm,.btn-save,.btn-cancel,
 .study-filter-btn,.con-btn,.calc-copy,.calc-navb,.calc-edit,
@@ -117,7 +115,7 @@ html.ag-depth-light:not(.ag-depth-stat) body{background:var(--depth-canvas)}
   .con-btn:not(.link):not(:disabled):hover,.study-card-v2:hover{box-shadow:var(--depth-float)!important}
 }
 @media(max-width:600px){
-  .con-estudo,.con-painel,.ep-chart,.calc-card,.cli-report{border-radius:15px!important}
+  .con-estudo,.con-painel,.calc-card,.cli-report{border-radius:15px!important}
   .cli-report{padding:16px}
   /* Sem desfoque adicional no celular: as superfícies permanecem leves. */
   .ag-depth-stat :is(.card,.painel,.preview){border-radius:12px}
@@ -126,11 +124,11 @@ html.ag-depth-light:not(.ag-depth-stat) body{background:var(--depth-canvas)}
   .con-btn,.study-card-v2,.calc-copy,.calc-navb{transition:none!important}
 }
 @media(forced-colors:active){
-  .con-estudo,.con-btn,.panel,.ag-drawer,.calc-card,.ep-chart{border:1px solid CanvasText!important;box-shadow:none!important;background-image:none!important}
+  .con-estudo,.con-btn,.panel,.ag-drawer,.calc-card{border:1px solid CanvasText!important;box-shadow:none!important;background-image:none!important}
 }
 /* Relatórios impressos continuam limpos e sem sombras que gastam tinta. */
 @media print{
   *,*::before,*::after{box-shadow:none!important;text-shadow:none!important}
   .sd-overlay,.today-overlay,.con-overlay,.ag-depth-stat body,.cli-report{background:#fff!important}
-  .con-btn,.con-estudo,.ep-chart,.calc-card,.ag-depth-stat .card{background-image:none!important}
+  .con-btn,.con-estudo,.calc-card,.ag-depth-stat .card{background-image:none!important}
 }

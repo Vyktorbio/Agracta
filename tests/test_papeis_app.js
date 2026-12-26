@@ -138,7 +138,8 @@ const M = e => 'workspaces/agracta/members/' + e, POL = 'workspaces/agracta/poli
   const box = d.getElementById('admPapeisPolitica');
   ok(box && /Quem pode o quê/.test(box.textContent), 'a tabela aparece abaixo da lista de contas');
   eq(box.querySelectorAll('select').length, t.w.PapeisCore.ACOES.length, 'uma linha por ação');
-  ok(/BANCO/.test(box.textContent) && /TELA/.test(box.textContent), 'diz o que o banco confere e o que só a tela confere');
+  const rot = [...box.querySelectorAll('span')].map(s => s.textContent);
+  ok(rot.includes('Banco') && rot.includes('Tela'), 'diz o que o banco confere e o que só a tela confere');
   d.getElementById('ppol_finalizar').value = 'supervisor';
   d.getElementById('ppol_propria').checked = false;
   t.w.AgractaPapeis._salvarPolitica();

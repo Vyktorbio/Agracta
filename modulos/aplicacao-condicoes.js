@@ -441,6 +441,7 @@ function openStudyEditAplicacao(aid){
 
   document.getElementById("eePnl").innerHTML=h;
   _aplRenderClimaBox(); _aplReguas();
+  if(typeof fpTopo==="function") fpTopo(document.getElementById("eeOvl"),"");
   window._avEditing=true; document.getElementById("eeOvl").classList.add("open");
   
   /* A janela do protocolo entra ANTES do clima chegar: BBCH e intervalo já dão
