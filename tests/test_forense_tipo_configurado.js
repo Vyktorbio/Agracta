@@ -6,7 +6,7 @@ const study={id:'S',avaliacoes:[{id:'A',variaveis:['v1','Severidade','Razao','Cl
 // O job agregado por variável já traz o tipo configurado e não possui avId.
 // A classificação atual distingue contagens reguladas e estimativas visuais.
 for(const [variavel,tipo,expected] of [
- ['v1','pct','cont'],['Severidade','contagem','count'],['Severidade','pct','pct'],
+ ['v1','pct','pct'],['Controle','pct','pct'],['Vigor','pct','pct'],['Altura (cm)','pct','cont'],['Severidade','contagem','count'],['Severidade','pct','pct'],
  ['Lagartas','pct','cont'],['Estande plantas','contagem','cont'],
  ['Razao','razao','cont'],['Classe','escala','pct']
 ])assert.equal(c._bioestatForenseTipo({variavel,tipo}),expected,variavel+' / '+tipo);

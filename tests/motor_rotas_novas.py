@@ -58,12 +58,12 @@ assert not sem_margem['ok'] and 'margem' in sem_margem['erro'].lower()
 sem_ref = analisar(d2, p2, {'comparacao': 'equivalencia', 'margem': 5.})
 assert not sem_ref['ok'] and 'referência' in sem_ref['erro'].lower()
 
-# GLM: o contraste vive na escala de ligação, e a margem do usuário não vale lá.
+# Contagem: o contraste vive na escala √(x + 0,5), e a margem do usuário não vale lá.
 cont = {'trat': list(np.repeat(['A', 'B', 'C'], 5)),
         'n': [12, 9, 14, 11, 10, 30, 34, 28, 31, 33, 60, 57, 63, 58, 61]}
 gl = analisar(cont, {'resposta': 'n', 'fatores': ['trat'], 'tipo_resposta': 'contagem'},
               {'comparacao': 'equivalencia', 'controle': 'A', 'margem': 5.})
-assert not gl['ok'] and 'ligação' in gl['erro'], gl
+assert not gl['ok'] and 'escala transformada' in gl['erro'], gl
 
 # --------------------------------------------------- planejamento exportado
 pl = planejar(k=4, delta=8., dp=10., poder_alvo=.8)

@@ -242,7 +242,7 @@ def _analisar(dados, papeis, opcoes=None):
                                           'uma avaliação, com resposta contínua ou em %, em DIC ou DBC.'}
         if tipo == 'contagem':
             avisos.append('Contagem com covariável: analisada pela ANCOVA (resposta tratada como contínua, com '
-                          'busca de transformação se os pressupostos falharem); o GLM de contagem não leva covariável.')
+                          'busca de transformação se os pressupostos falharem).')
             tipo = 'continua'
             relatorio['deteccao']['tipo_resposta'] = tipo
     if (quadrado or fator_parcela) and modelo not in (None, '', 'auto'):
@@ -260,8 +260,7 @@ def _analisar(dados, papeis, opcoes=None):
                                       'Marque a coluna como fator.'}
         if tipo == 'contagem':
             avisos.append('Contagem em '+nome_d+': analisada pela ANOVA do delineamento, com busca '
-                          'de transformação quando os pressupostos falham (o GLM de contagem ainda não '
-                          'tem este delineamento).')
+                          'de transformação quando os pressupostos falham.')
             tipo = 'continua'
             relatorio['deteccao']['tipo_resposta'] = tipo
         if fator_parcela:
@@ -319,27 +318,27 @@ def _analisar(dados, papeis, opcoes=None):
             fatores_vals = [dados["dose"]]
 
     # ----------------------------------------------------------------- #
-    # ROTA B — CONTAGEM (sem dose) -> Poisson/Binomial Negativa
+    # ROTA B — CONTAGEM (sem dose) -> ANOVA + Tukey em √(x + 0,5)
     # ----------------------------------------------------------------- #
     if tipo == "contagem" and chaves is not None and not dinfo["tem_dose"]:
-        relatorio["decisao"] = ("Resposta de CONTAGEM (inteiros ≥ 0). Escolhido GLM "
-                                "de Poisson; se houver sobredispersão, troca-se "
-                                "automaticamente por Binomial Negativa.")
-        relatorio["descritiva"] = _descritiva(rinfo["valores"], chaves)
-        relatorio["analise"] = glmcount.glm_contagem(rinfo["valores"], chaves, alfa, bloco=bloco, maior_melhor=bool(opcoes.get('maior_melhor', True)))
-        return relatorio
+        if opcoes.get('comparacao') in ('equivalencia', 'nao_inferioridade'):
+            return {'ok': False, 'erro': EQUIVALENCIA_SEM_ESCALA}
+        return _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals, bloco, chaves, tipo, alfa,
+                            opcoes, avisos, escala_fixa=ESCALA_CONTAGEM)
 
     # ----------------------------------------------------------------- #
-    # ROTA C — PROPORÇÃO x de n (sem dose) -> GLM Binomial
+    # ROTA C — PROPORÇÃO x de n (sem dose) -> ANOVA + Tukey em arcsen√(x/n)
     # ----------------------------------------------------------------- #
     if tipo == "binomial" and chaves is not None and not dinfo["tem_dose"]:
-        relatorio["decisao"] = ("Resposta BINOMIAL (x de n). Escolhido GLM Binomial "
-                                "(logístico); correção de escala se sobredisperso.")
-        prop = np.asarray(rinfo["valores"], float) / np.asarray(rinfo["n_total"], float)
-        relatorio["descritiva"] = _descritiva(prop * 100, chaves)
-        relatorio["analise"] = glmcount.glm_proporcao(
-            rinfo["valores"], rinfo["n_total"], chaves, alfa, bloco=bloco, maior_melhor=bool(opcoes.get('maior_melhor', True)))
-        return relatorio
+        if opcoes.get('comparacao') in ('equivalencia', 'nao_inferioridade'):
+            return {'ok': False, 'erro': EQUIVALENCIA_SEM_ESCALA}
+        y_ev, n_ev = np.asarray(rinfo["valores"], float), np.asarray(rinfo["n_total"], float)
+        ha = np.isfinite(y_ev)
+        if np.any(~np.isfinite(n_ev[ha])) or np.any(n_ev[ha] <= 0) or np.any(y_ev[ha] < 0) or np.any(y_ev[ha] > n_ev[ha]) \
+                or np.any(y_ev[ha] != np.floor(y_ev[ha])) or np.any(n_ev[ha] != np.floor(n_ev[ha])):
+            raise ValueError('Confira eventos e total: inteiros finitos com 0 ≤ eventos ≤ total e total positivo.')
+        return _rodar_anova(relatorio, dados, {**rinfo, "valores": 100.0*y_ev/n_ev}, fatores_cols, fatores_vals,
+                            bloco, chaves, tipo, alfa, opcoes, avisos, escala_fixa=ESCALA_X_DE_N)
 
     # ----------------------------------------------------------------- #
     # ROTA D — BINÁRIO individual (sem dose) -> agrega para x de n e GLM Binomial
@@ -478,8 +477,21 @@ def _rodar_dose_resposta(dados, papeis, rinfo, chaves, fatores_cols, opcoes, alf
     return resultado
 
 
+# Contagem e x de n: até a 6.3 iam para GLM com teste de Wald. O tratamento com 0 em
+# todas as parcelas (ou 100% de mortalidade) recebia a letra da testemunha, e insetos sem
+# efeito nenhum saíam com letras diferentes em 21 a 38% dos ensaios simulados. O Victor
+# escolheu Tukey no dado transformado (26/12/2026).
+ESCALA_CONTAGEM = ('√(x + 0,5)', lambda x: np.sqrt(np.asarray(x, float) + 0.5), lambda z: np.asarray(z)**2 - 0.5)
+ESCALA_X_DE_N = ('arcsen√ (proporção 0–100)',
+                 lambda x: np.arcsin(np.sqrt(np.clip(np.asarray(x, float)/100.0, 0, 1))),
+                 lambda z: 100.0*np.sin(z)**2)
+EQUIVALENCIA_SEM_ESCALA = ('Equivalência ainda não é oferecida para contagem ou x de n: a comparação é feita na escala '
+                           'transformada, e uma margem declarada em unidade da variável não vale lá. Declare a '
+                           'resposta como contínua.')
+
+
 def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
-                 bloco, chaves, tipo, alfa, opcoes, avisos, linha=None, coluna=None):
+                 bloco, chaves, tipo, alfa, opcoes, avisos, linha=None, coluna=None, escala_fixa=None):
     valores = np.asarray(rinfo["valores"], float)
     # 'a' vai para o MELHOR tratamento; qual lado é o melhor depende da variável
     # (severidade: quanto menos, melhor / mortalidade: quanto mais, melhor).
@@ -494,7 +506,10 @@ def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
         transformar_auto=bool(opcoes.get('transformar_auto', True)),
         escala_proporcao=opcoes.get('escala_proporcao'), linha=linha, coluna=coluna,
         covariavel=(dados[cov_col] if cov_col else None),
-        nome_covariavel=(str(opcoes.get('nome_covariavel') or '').strip() or cov_col) if cov_col else None)
+        nome_covariavel=(str(opcoes.get('nome_covariavel') or '').strip() or cov_col) if cov_col else None,
+        escala_fixa=escala_fixa,
+        # DBC contínuo e em % segue como era; o Victor decidiu para insetos, mortalidade e DIC
+        isolar_sem_variacao=escala_fixa is not None or (bloco is None and linha is None))
 
     # A ANOVA pode recusar antes de calcular — ensaio sem repetição, por exemplo,
     # onde não sobra grau de liberdade para o erro. Sem esta guarda o código
@@ -508,24 +523,26 @@ def _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals,
             relatorio.setdefault("avisos", []).extend(res_anova["avisos"])
         return relatorio
 
-    decisao = ("Resposta CONTÍNUA" if tipo == "continua"
-               else "Resposta de PROPORÇÃO/SEVERIDADE contínua")
-    decisao += ". Verificadas normalidade dos resíduos (Shapiro-Wilk) e "
-    decisao += "homogeneidade de variância (Levene). "
-    if res_anova["transformacao"]:
+    testou_h = res_anova["homogeneidade"].get("homogenea") is not None
+    decisao = {"continua": "Resposta CONTÍNUA", "contagem": "Resposta de CONTAGEM", "binomial": "Resposta x DE n (% por parcela)"
+               }.get(tipo, "Resposta de PROPORÇÃO/SEVERIDADE contínua")
+    if escala_fixa is not None:
+        decisao += (f". ANOVA e comparação de médias na escala {res_anova['transformacao']}; "
+                    "a descritiva permanece na escala original. ")
+    decisao += ("" if escala_fixa is not None else ". ") + "Verificadas normalidade dos resíduos (Shapiro-Wilk)"
+    decisao += " e homogeneidade de variância (Levene). " if testou_h else "; com 2 repetições a homogeneidade não é testável. "
+    if res_anova["transformacao"] and escala_fixa is None:
         decisao += (f"Pressupostos violados na escala original → aplicada "
                     f"transformação {res_anova['transformacao']}. "
                     "ANOVA e pós-testes paramétricos usam a mesma escala "
                     "transformada; a descritiva permanece na escala original. ")
     if res_anova["pressupostos_ok"]:
-        decisao += "Pressupostos atendidos → ANOVA paramétrica."
+        decisao += "Pressupostos atendidos → ANOVA paramétrica." if testou_h else "ANOVA paramétrica."
     elif linha is not None:
         decisao += ('Pressupostos não confirmados. O modelo mantém linhas e colunas do quadrado '
                     'latino; interprete a análise paramétrica com cautela.')
     elif bloco is None:
-        decisao += ("Pressupostos ainda violados → resultados da ANOVA "
-                    "apresentados com cautela e teste não-paramétrico "
-                    "(Kruskal-Wallis/Dunn) incluído.")
+        decisao += 'Pressupostos não confirmados. Interprete a ANOVA e a comparação de médias com cautela.'
     else:
         decisao += ('Pressupostos não confirmados. O modelo mantém os blocos; '
                     'Kruskal-Wallis/Dunn não substitui um ensaio em blocos. '
@@ -669,7 +686,7 @@ def analisar(dados,papeis,opcoes=None):
                 # ou "10 pontos de severidade" não é 5 nem 10 ali dentro, e converter
                 # pelas costas entregaria um veredito de equivalência sobre outra
                 # pergunta. Recusar é a resposta certa.
-                return {'ok':False,'erro':'Equivalência ainda não é oferecida para GLM de contagem ou x de n: '
+                return {'ok':False,'erro':'Equivalência ainda não é oferecida para resposta sim/não: '
                                           'os contrastes ficam na escala de ligação, e uma margem declarada em '
                                           'unidade da variável não vale lá. Declare a resposta como contínua, '
                                           'ou compare as estimativas com o intervalo mostrado.'}

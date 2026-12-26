@@ -1,4 +1,4 @@
-AGRACTA — REVISÃO DO CÓDIGO: APLICAÇÃO, ESTOQUE, CLIMA E PLANILHAS (636)     26/12/2026
+AGRACTA — REVISÃO DO CÓDIGO: APLICAÇÃO, ESTOQUE, CLIMA E PLANILHAS (639)     26/12/2026
 
 O QUE MUDOU
 - Baixa de estoque: receita ou lote trocado depois da aplicação não baixa de novo. A aplicação mostra o que já saiu e o que a receita de agora pede. Produto novo na receita continua baixando.
@@ -13,6 +13,40 @@ O QUE MUDOU
 - Nome com apóstrofo ou aspas funciona nos botões de coluna, estudo, quadra, local, item e solo.
 - Registro da OQ: regra do banco que falha sai REPROVADO.
 - Registros já gravados, sorteio de estudo novo, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
+
+AGRACTA — TRIAGEM FORENSE E ESTATÍSTICA: ACUSAÇÕES INDEVIDAS E CÓPIAS (635 · motor auditoria-29)     26/12/2026
+
+O QUE MUDOU
+- Triagem forense: não acusa mais fitotoxicidade com a maioria em zero, mortalidade de 100%, estudo com várias datas nem gradiente do terreno.
+- Triagem forense: pega avaliação copiada de outra data e repetição copiada de outra, também em DIC.
+- Coluna em % sem "(%)" no nome (Controle, Necrose, Clorose, Vigor) é triada como nota a olho.
+- Triagem com poucos dados aparece como "poucos dados", não mais "sem anomalias". Cada sinal traz a explicação legítima possível, e o resumo diz o que a triagem não detecta.
+- Triagem rápida da planilha: notas inteiras repetidas e contagens baixas não geram atenção.
+- Prévia declarada e média de leitura dupla não aparecem mais como "conferir".
+- Sobrevivência no tempo: usa a testemunha do estudo, não o T1.
+- Resultado guardado é refeito quando muda a unidade da dose ou a data da aplicação.
+- Eficácia pior que -100% aparece com o número, não mais "—".
+- SNK do protocolo vale também na parcela subdividida.
+- CL90, CL95 e CL99 fora das doses testadas: aviso de extrapolação.
+- Análise conjunta: o teste tratamento x local não fica mais "indisponível".
+- Kappa da leitura dupla: pesa a distância entre as notas.
+- DIC com o nome certo (ANOVA-DIC) no resultado imediato; frase quando o teste F acusa diferença e as letras são iguais.
+- Estudo finalizado não muda.
+
+AGRACTA — ESTATÍSTICA: TUKEY EM INSETOS, MORTALIDADE E DIC (634 · motor auditoria-28)     26/12/2026
+
+O QUE MUDOU
+- Contagem (insetos) e mortalidade (x de n): Tukey sobre √(x + 0,5) e arcsen√. O produto que zera a praga fica com a própria letra; insetos sem efeito deixam de sair com letras diferentes.
+- DIC: Tukey sempre. Antes trocava para o teste de Dunn e, com 2 repetições, nunca mostrava diferença.
+- Tratamento com todas as notas iguais (zero ou 100%) sai do cálculo do erro e continua na comparação; a tela diz quais.
+- SNK e Scott-Knott do protocolo passam a valer em contagem e x de n.
+- Notas todas iguais: sem teste, com o motivo. Antes podiam sair com letras diferentes.
+- Selo de significância lê o teste que decidiu as letras; na subdividida, mostra os três efeitos.
+- As letras não mudam mais ao abrir de novo o mesmo estudo.
+- p com três casas nas planilhas e no registro.
+- Insetos: a coluna "vs test." sai do cartão, porque a % não vale na escala transformada. A eficácia continua nos outros quadros.
+- Script R do pacote de reprodução refaz as contas novas.
+- As letras podem mudar ao recalcular estudos em andamento. Estudo finalizado não muda.
 
 AGRACTA — VISUAL: AJUSTES FINOS (633 · agente 1.2.14)     26/12/2026
 

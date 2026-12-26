@@ -191,7 +191,7 @@ const REL = {"ok": true, "deteccao": {"resposta": "Sev", "tipo_resposta": "conti
     let j = i, d = 0, viu = false; for (; j < src.length; j++) { if (src[j] === '{') { d++; viu = true; } else if (src[j] === '}') { d--; if (viu && d === 0) { j++; break; } } } return src.slice(i, j); };
   const ctx = { String, Number, Math, isFinite, JSON, parseFloat, parseInt, Object, isNaN, Date, isoToBR: x => x, data: {} };
   ctx.window = ctx; vm.createContext(ctx);
-  ['esc', '_bioestatP', '_bioestatRotuloDose', '_bioestatDoseHtml', '_bioestatCurvaContinuaHtml', '_bioestatDecisaoHtml', '_pTxt', '_cvClassePG', '_bioestatResumoCard',
+  ['esc', '_bioestatTestes','_bioestatPTexto','_pNum','_bioestatFonte','_bioestatSubdivididaHtml','_bioestatP', '_bioestatRotuloDose', '_bioestatDoseHtml', '_bioestatCurvaContinuaHtml', '_bioestatDecisaoHtml', '_pTxt', '_cvClassePG', '_bioestatResumoCard',
    'studyTestemunha', '_bioestatTestemunhaBase', '_bioCmpEscolhido', '_bioestatCovariavelHtml'].forEach(k => vm.runInContext(pega(k), ctx));
   const h = ctx._bioestatResumoCard({ variavel: 'Sev', date: '2026-11-15', jobKey: 'a1|Sev', avId: 'a1' }, REL);
   ok(/SNK \(Student-Newman-Keuls\) — médias ajustadas pela covariável/.test(h), 'cartão diz que é SNK com médias ajustadas');

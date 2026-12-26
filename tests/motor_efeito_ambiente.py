@@ -204,7 +204,7 @@ try:
     r4 = analisar(df.to_dict('list'), pap, {'modelo': 'misto', 'comparacao': 'controle', 'controle': 'C', 'maior_melhor': False})
 finally:
     mistos.smf.mixedlm = _mixedlm
-assert r4['ok'] and recomecos == [1], (r4, recomecos)
+assert r4['ok'] and recomecos, (r4, recomecos)  # pelo menos um recomeço (o ajuste agora tenta mais de um ponto de partida)
 i4 = r4['analise']['interacao_local']
 assert not i4['na_fronteira'] and not i4['reajustado_sem'] and abs(i4['lrt'] - lrt) < 1e-3 * max(1, lrt), i4
 assert abs(r4['analise']['componentes_variancia']['tratamento_local'] - o['s2_tl']) / o['s2_tl'] < 1e-3
@@ -246,7 +246,7 @@ assert 'efeito_testemunha' not in analisar(d9, pap9, {'comparacao': 'todos'})['c
 assert analisar(d9, pap9, {'comparacao': 'todos', 'testemunha': 'Nenhum', 'transformar_auto': False}
                 )['comparacao_medias']['tukey']['efeito_testemunha']['motivo'].startswith('A testemunha indicada')
 
-# --------------------- 10. Contagem (GLM Poisson): razão de taxas contra a testemunha
+# --------------------- 10. Contagem: Tukey em √(x + 0,5); % da testemunha não vale nessa escala
 rc = np.random.default_rng(2)
 d10 = {'y': [], 'tratamento': [], 'bloco': []}
 for b_ in range(5):
@@ -254,19 +254,9 @@ for b_ in range(5):
         d10['y'].append(int(rc.poisson(m_))); d10['tratamento'].append(t_); d10['bloco'].append('B%d' % b_)
 r10 = analisar(d10, {'resposta': 'y', 'fatores': ['tratamento'], 'bloco': 'bloco', 'tipo_resposta': 'contagem'},
                {'comparacao': 'todos', 'maior_melhor': False, 'testemunha': 'Test'})
-a10 = r10['analise']
-assert r10['ok'] and a10['familia'].startswith('Poisson') and not a10['sobredispersao']['sobredisperso'], a10.get('familia')
-df10 = pd.DataFrame(d10)
-df10['tratamento'] = pd.Categorical(df10['tratamento'], categories=['Test', 'T2', 'T3'])   # testemunha como referência
-g10 = smf.glm('y ~ tratamento + bloco', df10, family=sm.families.Poisson()).fit()
-z10 = stats.norm.ppf(1 - .05 / (2 * 3))                 # Bonferroni nos 3 pares: a família das letras de Holm
-for t_ in ['T2', 'T3']:
-    nome = 'tratamento[T.%s]' % t_
-    d_, se_ = g10.params[nome], g10.bse[nome]
-    e10 = a10['efeito_testemunha']['tratamentos'][t_]
-    assert abs(e10['relativo_pct'] - 100 * (np.exp(d_) - 1)) < 1e-6
-    assert abs(e10['relativo_ic_inf'] - 100 * (np.exp(d_ - z10 * se_) - 1)) < 1e-5
-    assert abs(e10['relativo_ic_sup'] - 100 * (np.exp(d_ + z10 * se_) - 1)) < 1e-5
+assert r10['ok'] and r10['analise']['transformacao'] == '√(x + 0,5)', r10
+et10 = r10['comparacao_medias']['tukey']['efeito_testemunha']
+assert et10['tratamentos'] == {} and '√(x + 0,5)' in et10['motivo']
 
 # -------------------- 11. Modelo misto em "todos entre si": % no crítico do IC do par
 r11 = analisar(df.to_dict('list'), pap, {'modelo': 'misto', 'comparacao': 'todos', 'testemunha': 'C', 'maior_melhor': False})
@@ -291,4 +281,4 @@ assert {'pred_inf', 'pred_sup', 'relativo_pct'} <= set(rm['comparacao_medias']['
 print('Efeito e ambiente: ω² parcial e CV% (fórmula fechada), Fieller (raízes), % da testemunha, '
       'REML = QM esperados, LRT de forma fechada, IC de predição, inversões, derivada na fronteira, '
       'reajuste sem a interação, recomeço do otimizador e % contra a testemunha em "todos entre si" '
-      '(Tukey, Poisson e misto) OK.')
+      '(Tukey e misto) OK.')
