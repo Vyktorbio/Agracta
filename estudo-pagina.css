@@ -12,11 +12,10 @@ html:not(.light) .ep-page{--ep-s1:#7fb2c4;--ep-s6:#b393bf}
 .ep-hero p{margin:0;font-size:16px;line-height:1.45}
 .ep-hero :is(.ep-eyebrow,.ep-location),.ep-eyebrow{color:var(--text-2);font-size:14px}
 .ep-eyebrow{margin:0 0 2px}
-.ep-progress{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;color:var(--text-2);font-size:14px}
-.ep-progress .con-selo{justify-self:start}
+.ep-progress{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;color:var(--text-2);font-size:14px}
 .ep-progress>strong{color:var(--text);font-size:24px;font-weight:600;line-height:1.2;text-align:right;font-variant-numeric:tabular-nums}
 .ep-progress strong small{display:inline;margin:0;font-size:15px;color:inherit}
-.ep-progress>span:last-of-type,.ep-progress progress{grid-column:1/-1}
+.ep-progress>span:last-of-type,.ep-progress progress{flex:1 0 100%}
 .ep-progress progress{width:100%;height:8px;accent-color:var(--acao-bg)}
 .ep-acoes{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 .ep-acoes .con-btn{min-height:38px;padding:0 14px;font-size:15px}
