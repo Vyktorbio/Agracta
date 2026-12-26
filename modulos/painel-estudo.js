@@ -65,8 +65,10 @@ function _studyWorkflow(qid,study){
   if(tr.some(function(t){return t.id!==test&&!t.testemunha&&!String(t.dose||'').trim();}))faltas.push('dose');
   /* Protocolo "Completo" com avaliação sem nenhuma variável, enquanto a
      finalização acusava "Avaliação sem grade definida" (rodada 22/12, R2). */
-  try{ if(window.AvaliacaoCore&&(study.avaliacoes||[]).some(function(a){ return a&&!((AvaliacaoCore.esquema(study,a)||{}).variaveis||[]).length; })) faltas.push('variável de avaliação'); }catch(e){}
+  var _avSemVar=null;
+  try{ if(window.AvaliacaoCore){ _avSemVar=(study.avaliacoes||[]).slice().sort(function(a,b){ return String(a&&a.data||'').localeCompare(String(b&&b.data||'')); }).filter(function(a){ return a&&!((AvaliacaoCore.esquema(study,a)||{}).variaveis||[]).length; })[0]||null; if(_avSemVar) faltas.push('variável de avaliação'); } }catch(e){}
   var protocolo={id:'protocolo',label:'Protocolo',anchor:'study-stage-protocolo',state:faltas.length?'attention':'complete',detail:faltas.length?('Falta '+faltas.join(', ')):_protocoloStatusCurto(study)};
+  if(faltas.length===1&&_avSemVar&&_avSemVar.id) protocolo.semVariavel=_avSemVar.id;
   var reps=Math.max(0,parseInt(study.numRepeticoes)||0), nparcelas=tr.length*reps;
   var randomOk=_studyRandomOk(study);
   /* Laboratório não tem croqui: tem bancada, e a posição dos potes é rodízio,
@@ -123,6 +125,9 @@ function _studyWorkflowHtml(qid,sid,study){
   else if(_ret) focus={title:_ret.texto, text:_ret.detalhe, button:'Retomar',
                   onclick:"pendIr('"+q+"','"+s+"','avaliacao','"+_avCroquiEscJs(_ret.avId||'')+"','"+_avCroquiEscJs(_ret.parcela||'')+"')",
                   marca:'Continue de onde parou'};
+  /* Só falta a variável: ela entra pela avaliação ("+ coluna"), não pelo
+     cadastro do protocolo, que não tem esse campo (rodada 5.9.9, N3). */
+  else if(w.protocolo.state!=='complete'&&w.protocolo.semVariavel)focus={title:'Defina a variável da avaliação',text:w.protocolo.detail,button:'Abrir avaliação',onclick:"openStudyEditAvaliacao('"+_avCroquiEscJs(w.protocolo.semVariavel)+"')"};
   else if(w.protocolo.state!=='complete')focus={title:'Complete o protocolo',text:w.protocolo.detail,button:'Editar protocolo',onclick:"openStudyEditV2('"+q+"','"+s+"')"};
   else if(w.planejamento.state!=='complete'&&typeof studyEhBancada==='function'&&studyEhBancada(qid))focus={title:'Complete o planejamento',text:w.planejamento.detail+' para montar a bancada.',button:'Editar planejamento',onclick:"openStudyEditV2('"+q+"','"+s+"')"};
   else if(w.planejamento.state!=='complete')focus={title:'Confira o planejamento',text:'Valide repetições, randomização e posição das parcelas antes de instalar.',button:'Ver croqui',onclick:"openStudyParcelas('"+q+"','"+s+"')"};

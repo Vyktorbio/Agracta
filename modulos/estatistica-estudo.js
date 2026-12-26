@@ -2743,6 +2743,9 @@ function _progressSvg(study,v,avs,test,ts){
      23/12). A posição continua em dias desde a 1ª aplicação, como a AACPD. */
   var _rotEixo=function(a,dd){ try{ if(typeof avRotuloMomento==='function'){ var r=avRotuloMomento(study,a); if(r) return r; } }catch(e){} return dd+' DAA'; };
   var _rIni=_rotEixo(avs[0],days[0]), _rFim=(maxD===days[days.length-1])?_rotEixo(avs[avs.length-1],maxD):(maxD+' DAA');
+  /* "7 DAA → 7 DAA (APL 2)" lia como a mesma data: com a outra ponta numa
+     aplicação seguinte, a primeira diz de qual é (rodada 5.9.9, N2). */
+  if(/\(APL \d+\)$/.test(_rFim)&&/\d (DAA|DAT|HAT)$/.test(_rIni)) _rIni+=' (APL 1)';
   h+='<text x="'+pad+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e">'+esc(_rIni)+'</text><text x="'+(W-pad)+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e" text-anchor="end">'+esc(_rFim)+'</text>';
   var leg='';
   ts.forEach(function(t,ti){ var col=(t.id===test)?'#222':_chartPal(ti), pp=[]; avs.forEach(function(a,i){ var y=means[i][t.id]&&means[i][t.id][v]; if(y!=null)pp.push([X(days[i]),Y(y)]); });

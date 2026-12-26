@@ -1,3 +1,15 @@
+AGRACTA — ACHADOS DA RODADA DE CONFIRMAÇÃO NA 5.9.9 (600 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Clima da aplicação: temperatura, UR e vento digitados (medição manual) valem sobre o modelo e a estação no dossiê, no relatório, na planilha e na prancha. O automático aparece ao lado, marcado como referência. Antes o dossiê mostrava 22,7 °C do modelo com 26 °C medidos e gravados na trilha.
+- Relatório: a tabela de aplicações traz as condições do início (medição e referência).
+- Relatório: o anexo não repete o contexto; o contexto não traz os campos internos do mapa de solos nem os vértices da quadra (só quantos são); campos vazios saem; nomes legíveis ("Versão", "Tamanho da parcela", "Nenhuma" no lugar de "[]"). O registro integral segue no pacote para R.
+- Emenda: "veículo da calda", não "veiculo".
+- Gráfico da tela ao longo do tempo: com a outra ponta numa aplicação seguinte, a primeira diz "7 DAA (APL 1)". Gráficos exportados sem mudança.
+- Fluxo do estudo: faltando só a variável, o botão abre a avaliação ("Abrir avaliação"), não o cadastro do protocolo.
+- Aplicação: "medição manual" só em clima, céu e depósito; aplicador, equipamento, bicos e pressão digitados ficam sem marca.
+- Randomização e modelos da Plantec: sem mudança. Agente sem mudança.
+
 AGRACTA — ACHADOS DA RODADA DE CONFIRMAÇÃO (599 · agente 1.2.11)     26/12/2026
 
 O QUE MUDOU
