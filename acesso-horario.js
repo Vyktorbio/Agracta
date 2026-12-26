@@ -479,6 +479,7 @@
        vinculoOk). Refazer o acesso no Painel Admin solta o vínculo. */
     var meuUid = (window._authUser && window._authUser.uid) || '';
     if(membro.uid && meuUid && membro.uid !== meuUid) return 'O cadastro de '+email+' está ligado a outra conta de login. No Painel Admin, use "Criar acesso do técnico" de novo para este e-mail.';
+    if(membro.semLogin === true && !membro.uid && window._authUser && window._authUser.email_verified === false) return 'O cadastro de '+email+' foi feito sem login. Entre com a conta Google deste e-mail ou peça "Criar acesso do técnico" no Painel Admin.';
     var j = normalizar(membro.janela);
     if(!dentro(j)){
       var a = agoraLocal();

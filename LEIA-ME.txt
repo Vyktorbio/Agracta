@@ -19,12 +19,24 @@ O QUE MUDOU
 - Leitura: doses da folha de aplicação, memória de cálculo, "Anotar chuva" e outros textos saíam quase brancos no tema claro. Agora usam a cor do tema.
 - Estudo: próxima ação com a data no topo; etapas em lista; ferramentas com ícone e nome; linha do tempo com aplicações e avaliações, previstas e feitas.
 - Estudo: equipe, garantia da qualidade, inspeções e trilha recolhidas, com o resumo em uma linha. Ações menos usadas ficam no botão de três pontos.
-- Avaliação: parcela atual grande, valores rápidos maiores, "Salvar e próximo" sempre à vista. Opções da coluna (escala, fórmula, excluir) no menu da coluna.
+- Avaliação: parcela atual grande, "Salvar e próximo" sempre à vista. Opções da coluna (escala, fórmula, excluir) no menu da coluna.
 - Aplicação: relógio de início, fim e duração; temperatura, umidade e vento com régua e o limite escrito.
-- Agenda: círculo é aplicação, quadrado é avaliação; verde é feito, vermelho é atrasado. Dias e botões maiores.
+- Agenda: círculo é aplicação, quadrado é avaliação; verde é feito, vermelho é atrasado.
 - Croqui: por bloco, na ordem do sorteio, com a cor do andamento mesmo sem posição no mapa. Parcela escolhida em amarelo. PNG, SVG, KML e GeoJSON no botão "Baixar".
 - "Apagar parcelas livres" fica desligado quando não há nenhuma marcada.
 - Randomização, cálculos, limites do clima, modelos da Plantec, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
+- Mapa: "Buscar" menor, sem cobrir o botão da localização.
+
+AGRACTA — JUNÇÃO ENTRE APARELHOS: NOTA NA PARCELA CERTA (616 · agente 1.2.13)     26/12/2026
+
+O QUE MUDOU
+- Tirar ou reordenar um tratamento renumera as parcelas. Na sincronização, a nota do tratamento que saiu voltava na parcela de quem assumiu o número. Agora cada nota segue o seu tratamento, com a sub-amostra e as leituras A e B.
+- Leitura dupla: as leituras do mesmo avaliador em dois aparelhos se juntam parcela a parcela. Antes o mapa mais novo vencia inteiro, e a leitura feita sem sinal sumia ou a correção era desfeita.
+- Leitura apagada na leitura dupla continua apagada nos outros aparelhos.
+- Correção, exclusão ou mudança feita depois de um registro de aparelho com relógio adiantado: fica. Antes voltava ao valor antigo. Vale para notas, avaliações, aplicações, estudos, quadras, locais, itens, equipamentos e notas de campo.
+- A hora de lançamento da nota não muda com a troca de parcela.
+- Painel Admin: criar acesso para quem estava só registrado pergunta antes de liberar um login que já existia. A tela de login explica o cadastro sem login.
+- Sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
 
 AGRACTA — MAPA E MENUS MAIS COMPACTOS (615)     26/12/2026
 

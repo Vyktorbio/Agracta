@@ -125,9 +125,9 @@ function igual(a, b, msg){ assert.strictEqual(JSON.stringify(a), JSON.stringify(
   const fonteAv = fs.readFileSync('modulos/avaliacao.js', 'utf8');
   const fonteReg = fs.readFileSync('modulos/registro-bpl.js', 'utf8');
   const fonteConf = fs.readFileSync('modulos/avaliacao-conferencia.js', 'utf8');
-  ok(/avAvaliadores\(av\)\[_q2\]\._ts=_agoraTS\(\)/.test(fonteAv), 'S3: gravação automática carimba o avaliador');
-  ok(/avAvaliadores\(av\)\[_quem\]\._ts=_agoraTS\(\)/.test(fonteReg), 'S3: Salvar carimba o avaliador');
-  ok(/avAvaliadores\(av\)\[atual\]\._ts=_agoraTS\(\)/.test(fonteConf) && /avaliadores\.A\._ts=_agoraTS\(\)/.test(fonteConf),
+  ok(/avAvaliadores\(av\)\[_q2\]\._ts=_agoraTS\(/.test(fonteAv), 'S3: gravação automática carimba o avaliador');
+  ok(/avAvaliadores\(av\)\[_quem\]\._ts=_agoraTS\(/.test(fonteReg), 'S3: Salvar carimba o avaliador');
+  ok(/avAvaliadores\(av\)\[atual\]\._ts=_agoraTS\(/.test(fonteConf) && /avaliadores\.A\._ts=_agoraTS\(/.test(fonteConf),
      'S3: trocar de avaliador e ligar a leitura dupla carimbam');
 }
 

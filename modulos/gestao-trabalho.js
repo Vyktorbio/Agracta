@@ -126,7 +126,7 @@ function _gtEntrada(){
 /* ---- gravar ------------------------------------------------------------- */
 function _gtGravarEstudo(qid,sid,s,acao,detalhes){
   if(detalhes && typeof logStudyAuditInObject==='function') logStudyAuditInObject(s,acao,detalhes);
-  s._ts=_gtAgora();
+  s._ts=Math.max(_gtAgora(),(Number(s._ts)||0)+1);
   try{ save(); }catch(e){}
   try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){}
   _gtRepintar();
@@ -189,7 +189,7 @@ function _gtLogTarefaNoEstudo(t,txt){
   if(!t||!t.qid||!t.sid) return;
   var s=_agAcharEstudo(t.qid,t.sid); if(!s) return;
   if(typeof logStudyAuditInObject==='function') logStudyAuditInObject(s,'gestao.tarefa',txt);
-  s._ts=_gtAgora();
+  s._ts=Math.max(_gtAgora(),(Number(s._ts)||0)+1);
 }
 function gestaoConcluirTarefa(id){
   var C=window.GestaoCore, t=_gtTarefa(id); if(!C||!t) return;

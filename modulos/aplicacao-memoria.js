@@ -741,7 +741,7 @@ function calcGravarMemoria(){
      distingue esta da memória derivada automaticamente ao salvar a aplicação. */
   mem.origem='conferida';
   ap.memoriaCalculo=mem;
-  ap._ts=_agoraTS();
+  ap._ts=_agoraTS(ap._ts);
   /* §7.3 — o perfil se APRENDE aqui, de uma calibração que já foi julgada boa o
      bastante para ser gravada. Só a configuração; as leituras nunca. */
   try{ if(mem.barra) perfilEquipGravar(mem.barra); }catch(e){}
@@ -1001,7 +1001,7 @@ function consumoConferir(qid, sid, apid){
   if(typeof _bloqueadoPorFinalizacao==='function' && _bloqueadoPorFinalizacao(qid,sid)) return;
   var r=aplicacaoBaixarLotes(study, qid, ap);
   if(r&&r.feitas.length){
-    ap._ts=_agoraTS();
+    ap._ts=_agoraTS(ap._ts);
     try{ save(); }catch(e){}
     if(typeof _stxToast==='function') _stxToast('✓ '+r.feitas.length+' '+_nP(r.feitas.length,'baixa registrada','baixas registradas')+'');
   }else if(typeof _stxToast==='function'){

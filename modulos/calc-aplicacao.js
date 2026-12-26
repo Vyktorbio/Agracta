@@ -650,7 +650,7 @@ function _calcCompGravar(st,t,c,tratId,de,para,antes,aprovado,dif,motivo){
     'Tratamento '+tratId+' · '+(c.nome||'componente')+': '+de+' → '+para,
     {origem:'calculadora', motivo:motivo||null, emenda:em?em.n:null,
      mudancas:[{campo:'Dose '+tratId+' · '+(c.nome||'componente'),de:de,para:para}], total_mudancas:1}); }catch(e){}
-  st._ts=_agoraTS();
+  st._ts=_agoraTS(st._ts);
   try{ save(); }catch(e){}
   try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){}
   _calcRenderShell();
@@ -907,7 +907,7 @@ function calcConfirmarVolume(valor){
       'confirmado '+String(v).replace('.',',')+' L/ha como volume de calda.',
       {origem:'confirmada'});
   }catch(e){}
-  st._ts=_agoraTS();
+  st._ts=_agoraTS(st._ts);
   try{ save(); }catch(e){}
   try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){}
   try{ _calcRenderShell(); }catch(e){}
@@ -929,7 +929,7 @@ function calcConfirmarUnidadeDose(u){
       ' (antes: '+antes+'). É ela que passa a completar toda dose escrita sem unidade.',
       {origem:'confirmada'});
   }catch(e){}
-  st._ts=_agoraTS();
+  st._ts=_agoraTS(st._ts);
   try{ save(); }catch(e){}
   try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){}
   try{ _calcRenderShell(); }catch(e){}

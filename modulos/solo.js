@@ -87,7 +87,7 @@ function _soloSet(id, patch){
   var solo=data[id].solo||{};
   for(var k in patch){ if(Object.prototype.hasOwnProperty.call(patch,k)) solo[k]=patch[k]; }
   data[id].solo=solo;
-  data[id]._ts=_agoraTS();
+  data[id]._ts=_agoraTS(data[id]._ts);
   try{ save(); }catch(e){}
 }
 function _soloGravar(id, cart){ _soloSet(id, {cartografico:cart}); }

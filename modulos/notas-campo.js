@@ -602,7 +602,7 @@ function _salvarNotaEditada(title,category,severity,recommendation,description){
   var emailEditor=(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'';
   function concluir(){
     n.titulo=title; n.categoria=category; n.severidade=severity; n.recomendacao=recommendation; n.descricao=description;
-    n.editadoEm=new Date().toISOString(); n.editadoPor=editor; n.editadoPorEmail=emailEditor; n._ts=_agoraTS();
+    n.editadoEm=new Date().toISOString(); n.editadoPor=editor; n.editadoPorEmail=emailEditor; n._ts=_agoraTS(n._ts);
     if(tirar){
       delete n.fotoLocal; delete n.foto; delete _FOTO_NOTA[n.id];
       try{ var st=_fotosNotasStore(); if(st) st.apagar(n.id).catch(function(){}); }catch(e){}
@@ -648,7 +648,7 @@ function toggleNoteResolved(noteId){
   }
   if(idx!==-1){
     NOTAS_CAMPO[idx].resolvido=!NOTAS_CAMPO[idx].resolvido;
-    NOTAS_CAMPO[idx]._ts=_agoraTS(); /* carimbo: resolver/reabrir mais novo vence no merge */
+    NOTAS_CAMPO[idx]._ts=_agoraTS(NOTAS_CAMPO[idx]._ts); /* carimbo: resolver/reabrir mais novo vence no merge */
     saveNotas();
     try{ _map.closePopup(); }catch(e){}
     renderNotas(true);
@@ -677,7 +677,7 @@ function deleteNote(noteId){
         if(!guardado)throw Error('Não foi possível guardar a cópia de segurança.');
         var atual=NOTAS_CAMPO.findIndex(function(n){return n.id===noteId;});
         if(atual<0)return false;
-        _delNotas[noteId]=_agoraTS();
+        _delNotas[noteId]=_agoraTS(NOTAS_CAMPO[atual]._ts);
         NOTAS_CAMPO.splice(atual,1);
         saveNotas();
         delete _FOTO_NOTA[noteId];

@@ -209,7 +209,7 @@ html body .con-acoes .con-mais[open]>.con-btn{position:absolute!important;right:
     border-radius:12px!important; box-shadow:none!important;
   }
   html body .top-bar-right .btn-sm :is(.tb-nav-label,.ic){color:inherit!important}
-  html body .top-bar-right .btn-sm>svg{width:19px!important;height:19px!important;flex:none!important}
+  html body .top-bar-right .btn-sm>svg{width:19px!important;height:19px!important;margin:0!important;flex:none!important}
   html body .top-bar-right .btn-sm:focus-visible{outline:2px solid white!important;outline-offset:-3px!important}
   @media(hover:hover){
     html body .top-bar-right button.btn-sm:hover{background:#ffffff20!important}
@@ -275,10 +275,11 @@ html body .top-bar-right #ec-launch{order:2!important;display:flex!important;fle
 html body .top-bar-right #agResultados{order:3!important}
 html body .top-bar-right #agMenuBtn{order:5!important}
 html body .top-bar-right #ec-weather{order:4!important;display:none!important}
-#ec-tools{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;gap:4px;pointer-events:auto;background:var(--campo-pinheiro);border-radius:16px;padding:2px}
-html body #ec-tools button.btn-sm{position:relative;display:flex!important;align-items:center;justify-content:center;width:42px!important;height:42px!important;color:white!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
+#ec-tools{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;gap:4px;pointer-events:auto;background:var(--campo-pinheiro);border-radius:var(--raio-controle)}
+html body #ec-tools button.btn-sm{position:relative;display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;width:38px!important;height:38px!important;color:white!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
 #ec-tools .tb-nav-label,html body #ec-tools button::before{display:none!important}
-html body #ec-tools button .ic{display:block!important;width:20px;height:20px}
+html body #ec-tools button .ic{display:block!important;width:18px;height:18px;margin:0}
+#ec-tools button::after{content:""!important;display:block!important;position:absolute;inset:-4px}
 #estudosCampo{
   --paper:var(--gp-bg);--tile:var(--gp-s1);--edge:var(--gp-line);--tone:var(--gp-text);--secondary:var(--gp-text-2);--green:var(--campo-icone);
   position:fixed;inset:0;z-index:1800;background:var(--paper);color:var(--tone);
@@ -445,7 +446,7 @@ html body #paModal{padding-bottom:0}   /* a barra de ações gruda na borda, sem
 
 .top-bar-right .ec-scene{display:none}
 /* Mapa: preserva a área de desenho e os controles nativos do Leaflet. */
-html body #ec-tools button.btn-sm{min-width:42px!important;order:0!important}
+html body #ec-tools button.btn-sm{min-width:38px!important;order:0!important}
 @media(min-width:941px) and (min-height:620px){
   html body .top-bar .top-bar-right{
     left:0!important;right:auto!important;top:0!important;bottom:0!important;
@@ -468,7 +469,6 @@ html body #ec-tools button.btn-sm{min-width:42px!important;order:0!important}
     height:40px!important;padding:0 12px!important;border-radius:var(--raio-controle)!important;gap:12px!important;flex:none!important;
   }
   html body .top-bar .top-bar-right button .tb-nav-label{font-size:14px!important}
-  html body #ec-tools{padding:4px;gap:4px;border-radius:15px}
   html body #ec-tools button.btn-sm{width:auto!important;gap:8px!important;padding:0 13px!important}
   html body #ec-tools button .tb-nav-label{display:block!important;font-size:14px!important}
   html body #ec-tools button:hover{background:#ffffff25!important}

@@ -26,6 +26,14 @@ const ler = f => fs.readFileSync(f, 'utf8');
   ok(/uid: \(created && uidNovo\) \? uidNovo : FV\.delete\(\)/.test(fb), 'criar acesso liga o login novo ou solta o antigo');
   ok(/if\(!d\|\|!d\.exists\) dados\.semLogin=true;/.test(fb), '"só registrar" marca o cadastro como sem login');
   ok(/membro\.uid && meuUid && membro\.uid !== meuUid/.test(ler('acesso-horario.js')), 'a tela de login explica o cadastro ligado a outra conta');
+  ok(/if\(cad && \(cad\.uid \|\| cad\.semLogin !== true\)\) return finishAccount\(false\);/.test(fb), 'cadastro sem login: liberar um login que já existia pede confirmação');
+  {
+    const h = ler('acesso-horario.js'), i = h.indexOf('  window.agAcessoMotivo = function'), corpo = h.slice(i, h.indexOf('\n  };', i) + 5);
+    const w = { _authUser: { uid: 'u1', email_verified: false } }, cx = { window: w, ADMINS: {}, Object, String, normalizar: j => j, dentro: () => true };
+    vm.createContext(cx); vm.runInContext(corpo, cx);
+    ok(/feito sem login/.test(w.agAcessoMotivo('a@b.c', { active: true, semLogin: true })), 'a tela explica o cadastro sem login');
+    ok(!w.agAcessoMotivo('a@b.c', { active: true, semLogin: true, uid: 'u1' }) && !w.agAcessoMotivo('a@b.c', { active: true }), 'quem está ligado, ou é cadastro antigo, não vê o aviso');
+  }
   const regras = ler('firestore.rules');
   ok(/function vinculoOk\(\)/.test(regras) && /&& vinculoOk\(\)/.test(regras), 'regra: só a conta ligada passa');
   ok(/function nomesSoDaSessao\(\)/.test(regras), 'regra: nome de assinatura por pessoa');
