@@ -605,6 +605,7 @@ assert.ok(!/^function renderStudyEditModal\(/m.test(app),'a tela do cadastro sai
 }
 { let lidas43=0;
 const csctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
+  _agoraTS:a=>(Number(a)||0)+1,
   localStorage:{getItem:()=>{lidas43++;return null;},setItem:()=>{}}};
 csctx.window=csctx; vm.createContext(csctx);
 vm.runInContext(fs.readFileSync('modulos/cadastro-salvar.js','utf8'),csctx);

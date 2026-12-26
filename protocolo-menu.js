@@ -83,6 +83,7 @@
       inicio: br(st.dataInicio), nApl: parseInt(st.numAplicacoes, 10) || 0, intervalo: parseInt(st.intervaloDias, 10) || 0,
       janela: !!(st.janela && Object.keys(st.janela).length),
       variaveis: vars, avalNum: parseInt(st.avalNum, 10) || 0, avalIntervalo: parseInt(st.avalIntervalo, 10) || 0, avalInicio: br(st.avalInicio),
+      diverge: typeof w._pvDiverge === 'function' ? w._pvDiverge(st).length : 0,
       aprovado: !!(inf && inf.aprovado), versao: inf && inf.versao, emendas: (st.emendas || []).length, desvios: (st.desvios || []).length,
       finalizado: typeof w.estudoFinalizado === 'function' ? !!w.estudoFinalizado(st) : false,
       lab: typeof w.studyEhBancada === 'function' ? !!w.studyEhBancada(qid) : false
@@ -120,7 +121,7 @@
     var r = resumo(qid, st), dg = diagnostico(qid, st), fin = r.finalizado;
     var lab = typeof w.isQuadraLab === 'function' && w.isQuadraLab(qid);
     var h = '<div class="pm-head"><div><h2>Protocolo · ' + esc(r.codigo) +
-      (r.aprovado ? '<span class="pm-chip pm-ok">Aprovado · v' + esc(r.versao) + '</span>' : '<span class="pm-chip pm-warn">Não aprovado</span>') +
+      (r.aprovado ? (r.diverge ? '<span class="pm-chip pm-warn">Aprovado · v' + esc(r.versao) + ' · estudo diferente</span>' : '<span class="pm-chip pm-ok">Aprovado · v' + esc(r.versao) + '</span>') : '<span class="pm-chip pm-warn">Não aprovado</span>') +
       (fin ? '<span class="pm-chip pm-err">Finalizado</span>' : '') + '</h2>' +
       '</div>' +
       '<button class="pm-x" data-pm="fechar" aria-label="Fechar">×</button></div><div class="pm-body">';

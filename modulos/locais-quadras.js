@@ -47,7 +47,9 @@ function quadraNome(id){ if(!QNOME){ QNOME=loadQNome()||{}; } return (QNOME[id]!
    apagava os estudos dele neste aparelho. */
 function novoQuadraId(nome){ var b=String(nome||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'')||'Q';
   function usado(k){ return !!((QGEO&&QGEO[k]) || (_delQuadras&&_delQuadras[k]) || (typeof data==='object'&&data&&data[k])); }
-  if(!usado(b)) return b; var k; do{ k=b+'~'+Math.random().toString(36).slice(2,6); }while(usado(k)); return k; }
+  /* Sempre com sufixo: dois aparelhos sem sinal que criavam a quadra "T9" em
+     fazendas diferentes davam o mesmo id, e na volta da rede sobrava uma só. */
+  var k; do{ k=b+'~'+Math.random().toString(36).slice(2,8); }while(usado(k)); return k; }
 function _homeCentro(){ try{ if(_geo&&_geo.corners){ var c=_geo.corners; return [ (c[0][0]+c[2][0])/2, (c[0][1]+c[2][1])/2 ]; } }catch(e){} return ESTACAO_CENTER.slice(); }
 
 /* ===== TIPO DA QUADRA: 'campo' (padrão) ou 'lab' =====

@@ -119,6 +119,7 @@ function save(){
   /* O indice entre ensaios foi montado a partir do que estava gravado. Gravou de
      novo, ele deixa de valer -- e histórico velho é pior que histórico nenhum. */
   try{ _histInvalida(); }catch(e){}
+  try{ _tcCarimba(); }catch(e){}   /* hora de cada campo mudado do estudo (sync-mescla.js) */
   try{
     localStorage.setItem("iracema-v7",JSON.stringify(data));
     ok=true;
