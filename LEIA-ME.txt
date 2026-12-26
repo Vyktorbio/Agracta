@@ -13,6 +13,24 @@ O QUE MUDOU
 - Script R do pacote de reprodução refaz as contas novas.
 - As letras podem mudar ao recalcular estudos em andamento. Estudo finalizado não muda.
 
+AGRACTA — O QUE MUDA FICA, O QUE NÃO MUDA NÃO GRAVA (632 · agente 1.2.14)     26/12/2026
+
+O QUE MUDOU
+- Não voltam mais atrás na sincronização: tipo da coluna (% ou número), leitura dupla desligada, nome do avaliador, ficha ISMS, pino do laboratório e quadra que vira laboratório ou campo. Antes a tela dizia que salvou e o valor antigo voltava.
+- Estudo, avaliação ou aplicação que entra ou sai da lista não regrava mais os outros. Antes, tirar o primeiro estudo de uma quadra gravava todos de novo, cada um com sua linha no histórico do banco.
+- Abrir uma avaliação e passar pelos campos sem mudar nada não grava. Os valores que a tela completa sozinha (N herdado, N padrão) sobem com a primeira mudança.
+- Painel Admin: a lista de contas mostra o cadastro ativo com que ninguém entrou desde 20/12/2026 ("Sem login vinculado").
+- Trilha de auditoria, sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
+
+AGRACTA — CONTAS E REGISTROS DA APLICAÇÃO (632 · agente 1.2.14)     26/12/2026
+
+O QUE MUDOU
+- Avaliações: variável não prevista na data ou no tratamento sai da conta. O relatório dizia "60 de 60" com 40 valores lançados; agora "40 de 40". Na lista de variáveis da data e em "Dados individuais" ela sai "Não prevista", não "Ausente". O agente conta igual.
+- Memória de cálculo: nome digitado igual ao de um produto do cadastro, com "+" no nome, é um produto só. Antes virava mistura de dois e o tratamento saía "Não liberado".
+- Memória de cálculo: a aplicação escolhida fica escolhida enquanto se digita. Antes o seletor voltava para a mais recente a cada tecla, e o cálculo ia para a aplicação errada. O aviso diz a data da aplicação.
+- Aplicação nova com ▶ Iniciar marcado: fechar sem Salvar pergunta antes de descartar o início.
+- Condições da aplicação: 80 °C, UR 150%, vento negativo ou "8-10" não gravam. Faixas: −10 a 55 °C, UR 0 a 100%, vento 0 a 150 km/h.
+- "Janela Ideal BPL" no cartão da aplicação usa o critério da página do clima: UR 50–90%, vento até 10 km/h, 15–30 °C, sem chuva. Antes aparecia com chuva e UR 96%. A medição manual vence o modelo, e o selo diz por que ficou fora.
 AGRACTA — VISUAL: DEFEITOS VISTOS NOS TESTES DE USO (631 · agente 1.2.11)     26/12/2026
 
 O QUE MUDOU

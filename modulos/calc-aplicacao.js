@@ -1089,10 +1089,14 @@ function _calcCompute(){
        em "1,5 L + 0,2", num estudo declarado em g/ha, o "0,2" virava 0,2 L/ha —
        mil vezes, e líquido no lugar de sólido. A auditoria da declaração já diz
        o contrário: "é ela que passa a completar toda dose escrita sem unidade". */
+    /* Nome igual ao de um produto do cadastro: um produto só, como na memória (D2, 26/12). */
+    var _nomeDeItem=false;
+    try{ if(t.produto&&String(t.produto).indexOf('+')>=0&&typeof itensLista==='function'&&typeof _itemChave==='function'){
+      var _kN=_itemChave(t.produto); _nomeDeItem=!!_kN&&itensLista().some(function(it){ return it&&it.nome&&_itemChave(it.nome)===_kN; }); } }catch(e){ _nomeDeItem=false; }
     var _fbUnidade=doseUnidadeDeclarada(study)||dunit;
     var mix=(Array.isArray(t.componentes)&&t.componentes.length&&BC.parseStructuredComponents)
       ? BC.parseStructuredComponents(t.componentes,_fbUnidade)
-      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!(t.itemId||(t.loteRef&&t.loteRef.itemId))});
+      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!(t.itemId||(t.loteRef&&t.loteRef.itemId)||_nomeDeItem)});
     var res=null, err='';
     try{ res=BC.calculateMixture({components:mix.components, carrier:(t.veiculo||'Água'), sprayVolume:vol, plotLength:len, plotWidth:wid, numPlots:plots, numBottles:bottles, deadVolumeMl:dead, bottleCapacity:cap,
       minimumOperatingMl:typeof calcDroneMinimum==='function'?calcDroneMinimum(study,t):0}); }
