@@ -1431,8 +1431,20 @@ function _bioestatForenseTipo(j){
      estimativa visual: na rodada da 4.7.8 a ferrugem em % passava como
      contínua e o teste de dígito acusava a estimativa honesta. */
   var doenca=/ferrug|o[íi]dio|m[íi]ldio|antracnos|cercospor|septori|brusone|giberel|helminto|mofo|podrid|ramul[áa]ria|requeima|pinta preta|crestament|ascoquit|ferrugem|mela|carv[ãa]o|bacterios|virose|doen[çc]a/.test(nome);
-  if(tipo==='pct' && ((typeof _avEhPercentual==='function'?_avEhPercentual(nome):/sever|incid|%/.test(nome)) || (doenca && !(typeof _avEhMedidaLivre==='function'&&_avEhMedidaLivre(nome))))) return 'pct';
+  if(tipo==='pct' && ((typeof _avEhPercentual==='function'?_avEhPercentual(nome):/sever|incid|%/.test(nome)) || doenca)
+     && !(typeof _avEhMedidaLivre==='function'&&_avEhMedidaLivre(nome))) return 'pct';
+  /* A coluna declarada em % é nota a olho mesmo sem "%" no nome: "Controle",
+     "Necrose", "Clorose" e "Vigor" iam como medida, e quem arredonda parte das
+     notas para 5 saía INVESTIGAR em todos os estudos. Ficam fora a medida com
+     unidade (altura, kg/ha) e o organismo contado numa coluna de %. */
+  if(tipo==='pct' && !(typeof _avEhMedidaLivre==='function'&&_avEhMedidaLivre(nome))
+     && !/inset|lagart|percevej|pulg|ovos|ninf|adult|[áa]caro|mosca|trips|cigarr|besour|nemat|esporo|n[úu]mero/.test(nome)) return 'pct';
   return 'cont';
+}
+/* Contagem que não muda de uma data para outra (estande, vagens): notas iguais em
+   duas avaliações pedem conferência, mas não são sinal forte de cópia. */
+function _bioestatForenseEstavel(j){
+  return !!(j&&j.tipo==='contagem'&&_bioestatForenseTipo(j)==='cont')||/estande|\bstand\b/i.test(String((j&&j.variavel)||''));
 }
 /* A testemunha que vai ao motor para o "% contra a testemunha" ao lado das
    letras. Só a marcada de verdade: nunca o 1º tratamento por falta de marca
@@ -1477,7 +1489,7 @@ function _bioestatEnfileirar(qid,sid,study,key,sig,jobs,c,jobsT,jobsF){
          "ordem das repetições" num ensaio que não tem bloco e dizia "bloco
          descontado: sim" no laudo de um estudo de laboratório. */
       payload:{requestId:req,aoa:j.aoa,modo:'forense',titulo:tit,responsavel:resp,tipo:j.tipo,
-               doseUnit:doseUnit,forenseTipo:_ftipo(j),local:loc,quadra:qn,
+               doseUnit:doseUnit,forenseTipo:_ftipo(j),forenseEstavel:_bioestatForenseEstavel(j),local:loc,quadra:qn,
                delineamento:_bioestatDelineamentoPayload(study)}};
     _bioAutoQueue.push(item);_bioAutoPending[req]=item;
   });
@@ -2171,7 +2183,7 @@ function _bioestatForenseCard(job,rel){
   if(!rel||!rel.ok) return _bioestatResumoCard(job,rel);
   var v=rel.veredito||{}, flags=v.flags||0, watches=v.watches||0;
   /* SINAL e TESTE QUE NÃO RODOU são coisas diferentes (revisão da triagem).
-     O cartão listava os dois juntos ("Ausência de gradiente de campo — Exige
+     O cartão listava os dois juntos ("Blocos parecidos demais — Exige
      repetição… Não foi executado." ao lado de um sinal forte) e, bastando um
      teste inconclusivo, o selo dizia "Triagem parcial / inconclusiva" POR CIMA
      dos sinais fortes. Agora o selo conta os sinais e diz "parcial" depois; os
@@ -2181,11 +2193,13 @@ function _bioestatForenseCard(job,rel){
   var parcial=(v.cobertura_suficiente===false);
   /* Cores do tema (cores-padrao.css): o cartão era branco fixo e acendia no
      tema escuro. */
-  var _k=flags?'err':(watches?'warn':'ok');
+  /* Poucos testes rodaram e nenhum acusou: não é "sem anomalias" em verde. */
+  var poucos=parcial&&!flags&&!watches;
+  var _k=flags?'err':((watches||poucos)?'warn':'ok');
   var cor='var(--ag-'+_k+')', bd='var(--ag-'+_k+'-line)', bg='var(--ag-'+_k+'-bg)', chipbg='var(--ag-'+_k+'-bg)';
-  var rot=flags?(flags+' '+_nP(flags,'sinal forte','sinais fortes')):(watches?(watches+' '+_nP(watches,'ponto','pontos')+' de atenção'):'sem anomalias');
-  if(parcial) rot+=' · parcial';
-  var lis=sinais.map(function(a){ return '<li style="margin:2px 0"><b>'+esc(a.severidade==='flag'?'Sinal forte':'Atenção')+':</b> '+esc(a.nome)+(a.leitura?' — '+esc(a.leitura):(a.estatistica?' — '+esc(a.estatistica):''))+'</li>'; }).join('');
+  var rot=flags?(flags+' '+_nP(flags,'sinal forte','sinais fortes')):(watches?(watches+' '+_nP(watches,'ponto','pontos')+' de atenção'):(poucos?'poucos dados':'sem anomalias'));
+  if(parcial&&!poucos) rot+=' · parcial';
+  var lis=sinais.map(function(a){ return '<li style="margin:2px 0"><b>'+esc(a.severidade==='flag'?'Sinal forte':'Atenção')+':</b> '+esc(a.nome)+(a.leitura?' — '+esc(a.leitura):(a.estatistica?' — '+esc(a.estatistica):''))+(a.explicacao_inocente?' <i>Pode ser legítimo: '+esc(a.explicacao_inocente)+'</i>':'')+'</li>'; }).join('');
   /* O resumo do motor às vezes já lista o que não rodou; aí não repete. */
   if(/N[ãa]o rodaram|Fora do alcance/.test(String(v.resumo||''))) naoRodaram=[];
   var nr=naoRodaram.length?'<div style="font-size:10.5px;color:var(--gp-text-3,#8a948e);margin-top:5px">'+(parcial?'Triagem parcial, poucos dados ainda. ':'')+'Não '+(naoRodaram.length>1?'rodaram':'rodou')+' por falta de dados ou de desenho: '+esc(naoRodaram.join('; '))+'.</div>'

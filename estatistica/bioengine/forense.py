@@ -2,8 +2,8 @@
 Forense — triagem estatística de anomalias em dados de ensaio.
 
 Sinaliza padrões atípicos que merecem verificação humana (subdispersão,
-homogeneidade anômala de variância, arredondamento, duplicatas, ausência de
-gradiente de campo, acoplamento entre avaliações que deveriam ser
+homogeneidade anômala de variância, arredondamento, tratamentos, repetições ou
+avaliações copiados, blocos parecidos demais, acoplamento entre avaliações que deveriam ser
 independentes). NÃO emite veredito de fraude: cada sinal vem acompanhado de
 sua explicação inocente possível.
 
@@ -22,8 +22,10 @@ alarme falso em ensaios grandes e cega os pequenos. Os nulos são:
   · extremos .............. Monte Carlo normal, resíduos intra-grupo
   · dígito / arredondamento Monte Carlo condicional à dispersão observada
   · duplicatas ............ mesmo nulo condicional
-  · gradiente de campo .... F do bloco (cauda inferior), desenho balanceado
-  · ordem das repetições .. permutação dentro do grupo
+  · blocos parecidos ...... F do bloco (cauda inferior), um valor por parcela
+  · ordem das repetições .. permutação das parcelas, a mesma em todas as datas
+  · repetição copiada ..... menor variância da diferença entre duas repetições
+  · avaliação copiada ..... binomial das parcelas iguais entre duas datas
   · acoplamento ........... permutação por bloco
 A multiplicidade entre testes é controlada por Benjamini-Hochberg dentro do
 estudo, e a severidade é lida do q-valor — não do p bruto.
@@ -40,6 +42,8 @@ Entrada (formato longo, como os demais módulos):
     papeis["tratamento"] -> coluna de grupo (define as repetições por grupo)
     papeis["repeticao"]  -> (opcional) bloco/repetição — habilita gradiente de
                             campo e ordem das repetições
+    papeis["parcela"]    -> (opcional) coluna que identifica a parcela quando a
+                            repetição não é bloco (DIC): habilita as cópias
     papeis["estrato"]    -> (opcional) avaliação/variável — pode ser uma lista
                             de colunas, combinadas em um rótulo
     papeis["resposta2"]  -> (opcional) segunda avaliação p/ teste de acoplamento
@@ -47,6 +51,8 @@ Entrada (formato longo, como os demais módulos):
     opcoes["escala"]     -> (opcional) "pct" p/ checar limites 0–100
     opcoes["controle"]   -> (opcional) média do controle p/ reconciliar eficácia
     opcoes["modo"]       -> "conservador" (default) | "sensivel"
+    opcoes["estavel"]    -> variável que não muda entre datas (estande): notas
+                            iguais em duas datas ficam no máximo em ATENÇÃO
     opcoes["seed"]       -> semente das reamostragens (default 12345)
     opcoes["reamostras"] -> nº de reamostras Monte Carlo (default 2000)
 """
@@ -672,10 +678,9 @@ def teste_homogeneidade_var(estratos, rng, N, mats=None):
          f"desenho esperava-se ≈ {esperado:.2f} (p={_fmt_p(p)}, {N} reamostras)"
          + (", medido nos resíduos depois de remover tratamento e bloco. "
             if mats else ". ")
-         + ("As dispersões dos grupos são uniformes demais entre si, como se "
-            "tivessem saído de um mesmo molde."
-            if p < 0.10 else
-            "Dispersões desiguais entre grupos, como se espera de dados reais.")),
+         + ("As dispersões dos grupos são parecidas demais entre si."
+            if p < 0.05 else
+            "Dispersões diferentes entre grupos dentro do que o acaso produz.")),
         "Protocolos muito padronizados, tratamentos com efeito biológico "
         "parecido e variável com teto natural (ex.: severidade baixa em todos) "
         "aproximam as variâncias legitimamente."
@@ -763,10 +768,9 @@ def teste_extremos(estratos, rng, N, mats=None):
         (f"Maior resíduo = {z_obs:.2f}σ; o esperado neste desenho é "
          f"≈ {esperado:.2f}σ (p={_fmt_p(p)})"
          + (", depois de descontar tratamento e bloco. " if mats else ". ")
-         + ("Nenhuma repetição destoa das demais — dados mais lisos do que a "
-            "variação honesta produziria."
-            if p < 0.10 else
-            "A presença de valores destoantes é compatível com dados reais.")),
+         + ("Nenhuma repetição se afasta das demais tanto quanto o acaso produziria."
+            if p < 0.05 else
+            "Os maiores desvios estão dentro do que o acaso produz.")),
         "Amostras pequenas e variável pouco dispersa naturalmente não geram "
         "extremos. Depuração legítima de erros de anotação (com registro na "
         "trilha) também remove extremos."
@@ -814,7 +818,7 @@ def teste_ultimo_digito(estratos, nulo, valores):
          f"com a mesma dispersão (p={_fmt_p(p)}). "
          + ("A desigualdade excede o que a distribuição dos valores explica — "
             "compatível com preferência de quem anotou."
-            if p < 0.10 else
+            if p < 0.05 else
             "Sem preferência de dígito além do que a própria escala dos valores "
             "já produz.")),
         "Arredondamento previsto no protocolo (contar de 2 em 2, estimar de 5 em "
@@ -851,7 +855,7 @@ def teste_heaping(estratos, nulo, valores):
          f"sem arredondamento produziria {esp*100:.0f}% (p={_fmt_p(p)}). "
          + ("Concentração em valores redondos além do explicável — sugere "
             "estimativa visual em vez de contagem exata."
-            if p < 0.10 else
+            if p < 0.05 else
             "Sem excesso de valores redondos.")),
         "Se o protocolo prevê estimativa visual de percentual, valores redondos "
         "são esperados e legítimos. Só é relevante quando se espera contagem "
@@ -946,7 +950,7 @@ def teste_duplicatas(estratos, nulo, valores, rng):
     blocos = _blocos_indices(estratos, n_min=3, pular=set(sem_var))
     if len(blocos) < 3:
         return _inconclusivo(
-            "Blocos de repetições duplicados", "dados insuficientes",
+            "Tratamentos com as mesmas notas", "dados insuficientes",
             "São necessários ao menos 3 grupos com 3 ou mais repetições "
             "que variam entre si. Não foi executado." + nota_sem_var,
             chave="duplicatas")
@@ -977,7 +981,7 @@ def teste_duplicatas(estratos, nulo, valores, rng):
                + f". Sob reamostragem honesta esperava-se {esp:.2f} pares "
                  f"(p={_fmt_p(p)}).") + nota_sem_var
     return _achado(
-        "Blocos de repetições duplicados", "clear",
+        "Tratamentos com as mesmas notas", "clear",
         f"{obs} {_pl(obs, 'par', 'pares')} (nulo {esp:.2f}) · p={_fmt_p(p)}",
         leitura,
         "Com contagens pequenas e poucas repetições, coincidência é comum — por "
@@ -1085,7 +1089,7 @@ def _corr_lote(a, B):
     return np.where(den > 0, np.sum(Bc * ac, axis=1) / np.where(den > 0, den, 1.0), 0.0)
 
 
-def _residuos_trat_bloco(estratos, tipo, escala=None):
+def _residuos_trat_bloco(estratos, tipo, escala=None, bruta=False):
     """
     Resíduos depois de tirar tratamento, bloco e a parte do bloco que cresce com
     o nível do tratamento (1 gl de Tukey), por estrato, na escala aditiva.
@@ -1094,7 +1098,9 @@ def _residuos_trat_bloco(estratos, tipo, escala=None):
     vetor de médias por bloco de cada estrato.
     """
     pares, comuns = [], []
-    todos, pos = _escala_aditiva(_todos_valores(estratos), tipo, escala), 0
+    todos, pos = _todos_valores(estratos), 0
+    if not bruta:
+        todos = _escala_aditiva(todos, tipo, escala)
     for e in estratos:
         ys, ts, bs = [], [], []
         for t, v in e["grupos"].items():
@@ -1178,32 +1184,36 @@ def teste_ordem_repeticao(estratos, rng, N, tipo, escala=None):
     próprio ritmo — não tem explicação espacial: o gradiente do terreno atinge
     todas as parcelas da mesma repetição, não uma linha da planilha.
     Nulo por permutação das parcelas dentro do tratamento: a mesma permutação
-    vale para todas as datas, porque a parcela é a mesma.
+    vale para todas as datas, porque a parcela é a mesma. O sinal precisa
+    aparecer na escala da nota E na escala aditiva: gradiente que cresce com o
+    nível parece ordenação própria em uma delas, nunca nas duas.
     """
-    pares, _ = _residuos_trat_bloco(estratos, tipo, escala)
-    if len(pares) < 4:
+    M = min(int(N), 1000)
+    leituras, sorteio = [], {}
+    for bruta in (False, True):
+        pares, _ = _residuos_trat_bloco(estratos, tipo, escala, bruta)
+        if len(pares) < 4:
+            continue
+        obs_acc = 0.0
+        nul_acc = np.zeros(M)
+        for t, blocos, num, res in pares:
+            ro, rv = stats.rankdata(num), stats.rankdata(res)
+            obs_acc += float(np.abs(_corr_lote(rv, ro[None, :]))[0])
+            for b in blocos:
+                if (t, b) not in sorteio:
+                    sorteio[(t, b)] = rng.random(M)
+            chaves = np.stack([sorteio[(t, b)] for b in blocos], axis=1)
+            lugar = np.argsort(np.argsort(chaves, axis=1), axis=1)
+            nul_acc += np.abs(_corr_lote(rv, np.sort(ro)[lugar]))
+        obs, nulos = obs_acc / len(pares), nul_acc / len(pares)
+        leituras.append((_p_mc(obs, nulos, "maior"), obs, nulos, pares))
+    if not leituras:
         return _inconclusivo(
             "Ordenação das repetições por tratamento", "dados insuficientes",
-            "Exige repetição/bloco informado, ao menos 3 blocos e 4 grupos com 3 "
-            "ou mais repetições distintas após remover os efeitos de tratamento e "
-            "bloco. Não foi executado.",
+            "Exige bloco informado, ao menos 3 blocos e 4 grupos com 3 ou mais "
+            "repetições que variam. Não foi executado.",
             chave="ordem")
-    M = min(int(N), 1000)
-    obs_acc = 0.0
-    nul_acc = np.zeros(M)
-    sorteio = {}
-    for t, blocos, num, res in pares:
-        ro, rv = stats.rankdata(num), stats.rankdata(res)
-        obs_acc += float(np.abs(_corr_lote(rv, ro[None, :]))[0])
-        for b in blocos:
-            if (t, b) not in sorteio:
-                sorteio[(t, b)] = rng.random(M)
-        chaves = np.stack([sorteio[(t, b)] for b in blocos], axis=1)
-        lugar = np.argsort(np.argsort(chaves, axis=1), axis=1)
-        nul_acc += np.abs(_corr_lote(rv, np.sort(ro)[lugar]))
-    obs = obs_acc / len(pares)
-    nulos = nul_acc / len(pares)
-    p = _p_mc(obs, nulos, "maior")
+    p, obs, nulos, pares = max(leituras, key=lambda x: x[0])
     esp = float(np.mean(nulos))
     return _achado(
         "Ordenação das repetições por tratamento", "clear",
@@ -1397,7 +1407,7 @@ def teste_acoplamento(grupos_a, grupos_b, rng, N=5000):
          + ("As repetições das duas avaliações casam posição-a-posição mais do "
             "que o efeito de tratamento explicaria — compatível com tabelas "
             "alinhadas ou copiadas."
-            if p < 0.10 else
+            if p < 0.05 else
             "As duas avaliações concordam apenas no que o efeito de tratamento "
             "explica, como se espera de avaliações independentes.")),
         "Se as duas avaliações foram feitas na MESMA parcela física (mesma "
@@ -1492,7 +1502,7 @@ def confer_eficacia(estratos, controle):
 def _benjamini_hochberg(achados, modo):
     """
     Ajusta os p-valores dos testes executados (Benjamini-Hochberg) e só então
-    atribui severidade. Sem isso, 8 testes a 5% dariam ~34% de chance de ao
+    atribui severidade. Um sinal forte sozinho já leva a INVESTIGAR. Sem isso, 8 testes a 5% dariam ~34% de chance de ao
     menos um alarme falso em dados perfeitamente honestos.
     """
     com_p = [a for a in achados if a.get("executado") and a.get("p") is not None]
@@ -1539,10 +1549,8 @@ def _pontuar(achados, testes, modo):
         resumo = (
             f"{flags} {_pl(flags, 'teste sinalizando', 'testes sinalizando')} após correção de multiplicidade "
             f"(Benjamini-Hochberg, q ≤ {reg['flag']:.2f} em {executados} testes "
-            "executados). Isso significa que, sob o modelo de referência, o padrão "
-            "destoa do esperado mesmo descontado o número de testes feitos. Verifique os cadernos brutos e a "
-            "trilha de auditoria dos pontos marcados. Não constitui prova de "
-            "fraude: leia a explicação inocente de cada achado antes de concluir.")
+            "executados). Confira o caderno de campo e a trilha dos pontos marcados. "
+            "Não é prova de fraude nem de erro.")
     elif not suficiente:
         nivel, classe = "EVIDÊNCIA INSUFICIENTE", "watch"
         resumo = (
@@ -1557,16 +1565,16 @@ def _pontuar(achados, testes, modo):
         nivel, classe = "OBSERVAR", "watch"
         resumo = (
             f"{watches} {_pl(watches, 'sinal', 'sinais')} de atenção (q ≤ {reg['watch']:.2f}), nenhum "
-            f"forte, em {executados} testes executados. Um indício isolado nesta "
-            "faixa tem explicações legítimas frequentes — confira a origem dos "
-            "dados apontados, sem tratar como caso."
+            f"forte, em {executados} testes executados. Nesta faixa a explicação "
+            "legítima é frequente: confira a origem dos dados apontados."
             + (f" Não rodaram: {', '.join(nao_rodaram)}." if nao_rodaram else ""))
     else:
         nivel, classe = "SEM SINAIS RELEVANTES", "clear"
         resumo = (
-            f"Os {executados} testes executados não acusaram anomalia. Isto NÃO "
-            "certifica os dados como genuínos: significa que, nos padrões que "
-            "esta triagem sabe medir, nada destoa do esperado para dados reais."
+            f"Os {executados} testes executados não acusaram anomalia. Isto não "
+            "certifica os dados: tratamento ou avaliação copiados com pequenas "
+            "alterações, notas trocadas e valores inventados com cuidado não são "
+            "detectados."
             + (f" Fora do alcance desta rodada: {', '.join(nao_rodaram)} — "
                "por falta de dados, não por terem passado."
                if nao_rodaram else ""))
