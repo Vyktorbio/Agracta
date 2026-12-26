@@ -384,6 +384,13 @@ function equipEscolher(el){
     var f=document.getElementById('aeCondF_equipamento'); if(f) f.textContent=' · da ficha do equipamento';
   }
 }
+/* Estado do equipamento escolhido na folha da aplicação, no dia da tela. */
+function equipEstadoEscolhido(){
+  var el=document.getElementById('aeEquipId'), C=window.EquipamentosCore; if(!el||!el.value||!C) return null;
+  var eq=equipPorId(el.value); if(!eq) return null;
+  var e=C.estado(eq,_eqDiaDaTela());
+  return {geral:e.geral, rotulo:e.rotulo, motivos:e.motivos||[], nome:C.rotuloCurto(eq)};
+}
 /* Chamada de _aplCondLer: grava o id e o retrato do aparelho no dia da
    aplicação. Devolve true quando gravou algo. */
 function equipCondLer(out, fonte){

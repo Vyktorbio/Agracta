@@ -24,6 +24,17 @@ const inp=box.querySelector('input'); inp.value='2 L/ha'; w.seEqIAAtualiza(inp,0
 ok(/eq de 2 L\/ha/.test(box.querySelector('.se-eq-ia').textContent),'mostra o equivalente da dose nova: '+box.querySelector('.se-eq-ia').textContent);
 box.remove();
 
+console.log('\n[B11] equipamento Pendente pede confirmação');
+w.eval(`QLOCAL={Q1:'l'};LOCAIS={l:{nome:'Agracta Vitrine'}};QNOME={Q1:'Q1'};
+  data={Q1:{estudos:[{id:'S1',codigo:'TESTE-EQ',numRepeticoes:2,tratamentos:[{id:'T1'}],aplicacoes:[{id:'ap1',data:'2026-12-01'}],avaliacoes:[],audit:[]}]}};
+  curV='Q1';curSid='S1';editingAplId='ap1';`);
+w.equipEstadoEscolhido=()=>({geral:'nao_apto',rotulo:'Pendente',motivos:['calibração vencida'],nome:'Costal 1'});
+let perg=''; w.confirm=t=>{perg=t;return false;};
+const audAntes=w.eval('data.Q1.estudos[0].audit.length');
+try{ w.saveAplicacao(); }catch(e){ erros.push('saveAplicacao: '+e.message); }
+ok(/Costal 1: Pendente \(calibração vencida\)/.test(perg)&&w.eval('data.Q1.estudos[0].audit.length')===audAntes,'pergunta e, com Não, não grava: '+perg.slice(0,80));
+w.confirm=()=>true;
+
 ok(!erros.length,'nenhum erro de execução no app ('+erros.length+')'+(erros.length?': '+erros[0]:''));
 console.log('\nLote seção 3: '+n+' verificações, '+falhas+' falhas.');
 process.exit(falhas?1:0);

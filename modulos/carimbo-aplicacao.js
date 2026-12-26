@@ -236,6 +236,15 @@ function saveAplicacao(_pre){
   if(!ap)return;
   var _base=(_aplBase && _aplBase.id===ap.id)?_aplBase:JSON.parse(JSON.stringify(ap));
   var _cor=!!(!isNew && _aplReopen && _aplReopen.id===ap.id), _motivo=_cor?_aplReopen.motivo:'';
+  /* Equipamento Pendente, fora de uso ou em manutenção: o aviso ficava só na
+     linha da ficha e a aplicação gravava calada (testadores 26/12, B11). */
+  if(!(_pre&&_pre.equipOk) && typeof equipEstadoEscolhido==='function'){
+    var _eqE=equipEstadoEscolhido();
+    if(_eqE && _eqE.geral!=='apto' && _eqE.geral!=='atencao'){
+      if(!confirm('Equipamento '+_eqE.nome+': '+_eqE.rotulo+' ('+(_eqE.motivos||[]).join('; ')+'). Registrar a aplicação com ele assim mesmo? O estado fica gravado na aplicação.')) return;
+      _pre=Object.assign({},_pre||{},{equipOk:true});
+    }
+  }
   /* Aplicação REGISTRADA com data no futuro é digitação errada (o planejado é a
      agenda). Avisa antes de gravar; quem confirma segue — o forense ainda aponta. */
   var _novaData=document.getElementById("aeData").value;
