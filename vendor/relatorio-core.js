@@ -12,7 +12,7 @@ function flatten(value,path='',out=[]){
 const ISO_D=/^(\d{4})-(\d{2})-(\d{2})$/,ISO_T=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/;
 function brData(v){const t=txt(v),m=ISO_D.exec(t);return m?m[3]+'/'+m[2]+'/'+m[1]:t;}
 function brDataHora(v){const t=txt(v);if(!ISO_T.test(t))return brData(t);const d=new Date(t);if(isNaN(d))return t;const z=n=>String(n).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear()+' '+z(d.getHours())+':'+z(d.getMinutes());}
-function brNum(v,casas){if(v==null||v==='')return '';const n=typeof v==='number'?v:number(v);if(n==null)return txt(v);const k=casas==null?2:casas,f=Math.pow(10,k);let r=Math.round(n*f)/f;if(Object.is(r,-0))r=0;return r.toFixed(k).replace(/\.?0+$/,'').replace('.',',');}
+function brNum(v,casas){if(v==null||v==='')return '';const n=typeof v==='number'?v:number(v);if(n==null)return txt(v);const k=casas==null?2:casas,f=Math.pow(10,k);let r=Math.round(n*f)/f;if(Object.is(r,-0))r=0;return (k>0?r.toFixed(k).replace(/\.?0+$/,''):r.toFixed(0)).replace('.',',');}
 /* "Plantas com dano (%)" + "%" não vira "(%) (%)"; sem unidade não vira "()". */
 function varRotulo(v,u){v=txt(v);u=txt(u).trim();if(!u)return v;const low=v.toLowerCase();return low.indexOf('('+u.toLowerCase()+')')>=0||low.endsWith(' '+u.toLowerCase())?v:v+' ('+u+')';}
 function avOrdem(st){return A(st&&st.avaliacoes).map((a,i)=>({a,i})).sort((x,y)=>txt(x.a.data).localeCompare(txt(y.a.data))||x.i-y.i).map(o=>o.a);}
@@ -35,7 +35,7 @@ function jobRotulo(st,j){const k=txt(j&&j.jobKey),i=k.indexOf('|'),av=i>=0?k.sli
  if(j&&j.modo==='tempo'||av==='__tempo__')return 'Mortalidade no tempo · '+v;
  const id=(j&&j.avId)||av,dt=txt(j&&j.date)||((/^auto_(\d{4}-\d{2}-\d{2})/.exec(id)||[])[1]||'');const xs=avOrdem(st);const a=xs.find(x=>(x.id||'')===id)||(dt?xs.find(x=>txt(x.data)===dt):null);
  return (a?avRotulo(st,a.id||''):(dt?brData(dt):'Avaliação'))+' · '+v;}
-const NOMES={study:'Estudo',context:'Contexto',quadra:'Quadra',local:'Local',solo:'Solo',analises:'Análises',resultados:'Resultados',audit:'Histórico',auditLog:'Histórico técnico',antes:'Antes',depois:'Depois',tratamentos:'Tratamentos',avaliacoes:'Avaliações',aplicacoes:'Aplicações',eventos:'Eventos',achados:'Achados',codigo:'Código',protocolo:'Protocolo',finalizacao:'Finalização',notas:'Notas',variaveis:'Variáveis',tipos:'Tipos',varcfg:'Configuração das variáveis',condicoes:'Condições',consumos:'Consumos',geometria:'Geometria',vinculos:'Vínculos',custos:'Custos',estudo:'Estudo',jobs:'Análises',results:'Resultados',pendencias:'Pendências',indisponiveis:'Sem comparação',randomizacao:'Randomização',ordem:'Ordem',dose:'Dose',produto:'Produto',data:'Data',hora:'Hora',nome:'Nome',user:'Usuário',acao:'Ação',detalhes:'Detalhes',id:'Identificador',bruto:'Dados brutos',carimbo:'Carimbo',clima:'Clima',momento:'Momento',valor:'Valor',unidade:'Unidade',action:'Ação',details:'Detalhes',autenticado:'Autenticado',timestamp:'Quando',memoriaCalculo:'Memória de cálculo',barra:'Barra',componentes:'Componentes',veiculo:'Veículo',perFrasco:'Por frasco',taxaRealLHa:'Taxa real (L/ha)',desvioPct:'Desvio (%)',resultado:'Resultado',jobKey:'Análise',avId:'Avaliação',date:'Data',datas:'Datas',modo:'Modo',variavel:'Variável',estado:'Estado',motivo:'Motivo'};
+const NOMES={study:'Estudo',context:'Contexto',quadra:'Quadra',local:'Local',solo:'Solo',analises:'Análises',resultados:'Resultados',audit:'Histórico',auditLog:'Histórico técnico',antes:'Antes',depois:'Depois',tratamentos:'Tratamentos',avaliacoes:'Avaliações',aplicacoes:'Aplicações',eventos:'Eventos',achados:'Achados',codigo:'Código',protocolo:'Protocolo',finalizacao:'Finalização',notas:'Notas',variaveis:'Variáveis',tipos:'Tipos',varcfg:'Configuração das variáveis',condicoes:'Condições',consumos:'Consumos',geometria:'Geometria',vinculos:'Vínculos',custos:'Custos',estudo:'Estudo',jobs:'Análises',results:'Resultados',pendencias:'Pendências',indisponiveis:'Sem comparação',randomizacao:'Randomização',ordem:'Ordem',dose:'Dose',produto:'Produto',data:'Data',hora:'Hora',nome:'Nome',user:'Usuário',acao:'Ação',detalhes:'Detalhes',id:'Identificador',bruto:'Dados brutos',carimbo:'Leitura automática',clima:'Clima',tamanhoParcela:'Tamanho da parcela',versao:'Versão',geradoEm:'Gerado em',motor:'Motor',assinaturaAnalise:'Código de conferência da análise',cartografico:'Mapa de solos',classe:'Classe',fonte:'Fonte',escala:'Escala',temp:'Temperatura (°C)',umidade:'Umidade relativa (%)',vento:'Vento (km/h)',ventoDir:'Direção do vento',ceu:'Céu',aplicador:'Aplicador',equipamento:'Equipamento',bicos:'Bicos',pressao:'Pressão',momento:'Momento',valor:'Valor',unidade:'Unidade',action:'Ação',details:'Detalhes',autenticado:'Autenticado',timestamp:'Quando',memoriaCalculo:'Memória de cálculo',barra:'Barra',componentes:'Componentes',veiculo:'Veículo',perFrasco:'Por frasco',taxaRealLHa:'Taxa real (L/ha)',desvioPct:'Desvio (%)',resultado:'Resultado',jobKey:'Análise',avId:'Avaliação',date:'Data',datas:'Datas',modo:'Modo',variavel:'Variável',estado:'Estado',motivo:'Motivo'};
 const MODOS={analise:'Análise',forense:'Triagem forense',tempo:'No tempo'},ESTADOS={pendente:'Pendente',calculado:'Calculado',erro:'Erro'};
 /* Ações da trilha gravadas com chave técnica: o registro fica, o relatório mostra o nome. */
 const ACOES={'aplicacao.memoriaCalculo':'Memória de cálculo'};
@@ -145,13 +145,26 @@ function estatLegivel(st,an){
    rows:[].concat(...forense.map(j=>{const r=res[j.jobKey],v=r.veredito||{};
     return [[txt(j.variavel),'Veredito',txt(v.nivel),txt(v.resumo)]].concat(A(r.achados).filter(a=>a.executado!==false).map(a=>[txt(j.variavel),txt(a.nome||a.chave),txt(a.estatistica),txt(a.leitura)]));}))});}
  const resto={};jobs.forEach(j=>{if(!usados[j.jobKey]&&res[j.jobKey])resto[j.jobKey]=res[j.jobKey];});
- const meta={versao:an&&an.versao,geradoEm:an&&an.geradoEm,motor:an&&an.motor,assinatura:an&&an.assinatura,pendencias:an&&an.pendencias,indisponiveis:an&&an.indisponiveis};
- out.push({title:'Demais resultados estatísticos',text:'Registro completo do que não tem quadro próprio acima.',headers:['Campo','Registro'],rows:legivel(st,Object.keys(resto).length?{...meta,results:resto}:meta)});
+ const lista=x=>Array.isArray(x)?(x.length?x:'Nenhuma'):x;
+ const meta={versao:an&&an.versao,geradoEm:an&&an.geradoEm,motor:an&&an.motor,assinaturaAnalise:an&&an.assinatura,pendencias:lista(an&&an.pendencias),indisponiveis:lista(an&&an.indisponiveis)};
+ out.push({title:'Demais resultados estatísticos',text:'Registro completo do que não tem quadro próprio acima.',headers:['Campo','Registro'],rows:semVazios(legivel(st,Object.keys(resto).length?{...meta,results:resto}:meta))});
  return out;
 }
 /* O anexo repetia o histórico inteiro (já está em "Histórico e finalização")
    e as notas das parcelas (já em "Dados individuais das parcelas"): num estudo
    de 8 avaliações eram mais de 3 mil linhas iguais. Só os repetidos saem. */
+/* Rodada 5.9.9 (N5): o anexo repetia todo o contexto (já na seção própria) e
+   o contexto trazia o mapa de solos campo a campo (iso, ts, escalaN, camada,
+   unidades) e cada vértice da quadra: quase 200 mil caracteres num estudo de
+   12 parcelas. Fica o que a pessoa lê; o integral segue no pacote para R. */
+function semVazios(rows){return rows.filter(r=>txt(r[1]).trim()!==''&&r[1]!=='{}');}
+function contextoEnxuto(ctx){if(!ctx||typeof ctx!=='object')return ctx;const o={...ctx};
+ if(o.local&&typeof o.local==='object'){o.local={...o.local};delete o.local.id;}
+ if(o.quadra&&typeof o.quadra==='object'){o.quadra={...o.quadra};delete o.quadra.id;
+  const so=o.quadra.solo;if(so&&typeof so==='object'&&so.cartografico&&typeof so.cartografico==='object'){const k=so.cartografico;
+   o.quadra={...o.quadra,solo:{...so,cartografico:{classe:k.classe,ordem:k.Ordem||k.ordem,fonte:k.titulo||k.fonte,escala:k.escala}}};}}
+ if(Array.isArray(o.geometria))o.geometria=o.geometria.length+' vértices registrados (coordenadas no pacote para R)';
+ return o;}
 function semRepetidos(st){const o={...st};delete o.audit;delete o.auditLog;delete o.finalizacao;
  if(Array.isArray(st.aplicacoes))o.aplicacoes=st.aplicacoes.map(a=>{if(!a||!a.memoriaCalculo||typeof a!=='object')return a;const m={...a.memoriaCalculo};delete m.tratamentos;return {...a,memoriaCalculo:m};});
  if(Array.isArray(st.avaliacoes))o.avaliacoes=st.avaliacoes.map(a=>{if(!a||typeof a!=='object')return a;const x={...a};delete x.notas;return x;});return o;}
@@ -170,6 +183,19 @@ function preparoLinhas(st){const out=[];A(st.aplicacoes).forEach((a,i)=>{const m
   const sit=t.testemunha&&t.semPreparo?'Sem aplicação':t.erro?txt(t.erro):t.liberado?'Liberado':t.semPreparo?'Sem preparo':'Não liberado';
   out.push(['APL '+(i+1),txt(t.id),METODO[t.metodo]||txt(t.metodo),t.volumeCaldaLHa==null?'—':brNum(t.volumeCaldaLHa,1),prod||'—',
    t.veiculo&&t.veiculo.perFrasco!=null?brNum(t.veiculo.perFrasco,1):'—',t.caldaTotalMl==null?'—':brNum(t.caldaTotalMl,1),sit]);});});return out;}
+/* Rodada 5.9.9 (F1): temperatura, UR ou vento digitados são a medição da
+   aplicação; o clima do ▶ Iniciar ou do carimbo (estação, modelo) vem depois,
+   identificado como referência. Mesma regra do dossiê e da planilha. */
+function climaFonteTxt(f){f=txt(f);if(/esta/i.test(f))return 'estação';if(/openmeteo|modelo/i.test(f))return 'modelo meteorológico';if(f==='manual')return 'medição manual';return f;}
+function climaValTxt(c){const v=[];if(number(c.temp)!=null)v.push(brNum(number(c.temp),1)+' °C');if(number(c.umidade)!=null)v.push(brNum(number(c.umidade),0)+'% UR');if(number(c.vento)!=null)v.push('vento '+brNum(number(c.vento),1)+' km/h'+(c.ventoDir?' '+txt(c.ventoDir):''));else if(c.ventoDir)v.push('vento '+txt(c.ventoDir));return v.join(' · ');}
+function climaAplTxt(a){if(!a)return '';const co=a.condicoes||null,ci=a.inicio&&a.inicio.clima,cc=a.carimbo&&a.carimbo.clima;
+ const tem=c=>!!c&&(number(c.temp)!=null||number(c.umidade)!=null||number(c.vento)!=null);
+ const auto=tem(ci)&&!ci.clima_falhou?ci:(tem(cc)?cc:null);
+ const manual=!!co&&['temp','umidade','vento'].some(k=>co[k]!=null&&co[k]!==''&&(!co.fonte||!co.fonte[k]||co.fonte[k]==='manual'));
+ if(manual){const r=auto?' (referência automática, '+climaFonteTxt(auto.fonte)+': '+climaValTxt(auto)+')':'';return climaValTxt(co)+' · medição manual'+r;}
+ if(auto)return climaValTxt(auto)+' · '+climaFonteTxt(auto.fonte);
+ if(tem(co))return climaValTxt(co)+' · '+climaFonteTxt((co.fonte&&(co.fonte.temp||co.fonte.umidade||co.fonte.vento))||'');
+ return 'Não registradas';}
 function sections(c,d){const s=c.projection,st=c.study;
  /* Laboratório não tem cultura nem quadra de campo: diz a área e o lab. */
  const lab=s.ambiente==='laboratorio';
@@ -177,7 +203,7 @@ function sections(c,d){const s=c.projection,st=c.study;
  const sections=[{title:'Identificação e escopo',text:'Relatório dos registros disponíveis do estudo. Campos não registrados e análises pendentes permanecem explícitos. A interpretação e a aprovação científica cabem ao responsável.',headers:['Campo','Registro'],rows:[['Estudo',s.codigo],['Local',s.local],[lab?'Laboratório':'Quadra',s.quadra],['Situação',s.finalizado?'Finalizado':'Em execução'],['Gerado em',brDataHora(c.generated)],...missing.map(([k,v])=>[k,v||'Não registrado'])]},
  {title:'Tratamentos e protocolo',headers:['Tratamento','Produto','Dose','Método'],rows:s.tratamentos.map(t=>[t.id,t.testemunha?(t.produto||'Testemunha')+' (testemunha)':t.produto,t.testemunha&&/^0([.,]0+)?(\s*[^\d\s][^\d]*)?$/.test(txt(t.dose).trim())?'—':t.dose,t.metodo])},
  {title:lab?'Unidades e repetições':'Parcelas e repetições',text:lab?'Célula vazia significa que a unidade não foi identificada no registro.':'A identificação de campo é a randomização registrada. Célula vazia significa que a parcela não foi identificada no registro.',headers:['Tratamento','Repetição',lab?'Unidade':'Parcela','Chave'],rows:d.parcelas.map(p=>[p.tratamento,p.repeticao,p.parcela,p.chave])},
- {title:'Aplicações e condução',text:'Os registros completos de clima, preparo, calibração e execução estão discriminados no anexo.',headers:['Aplicação','Data','Hora','Responsável'],rows:A(st.aplicacoes).map((a,i)=>['APL '+(i+1),brData(a.data),a.hora||a.inicio&&a.inicio.hora||'',a.nome||a.responsavel||a.condicoes&&a.condicoes.aplicador||a.carimbo&&a.carimbo.user||'Não registrado'])},
+ {title:'Aplicações e condução',text:'Condições no início da aplicação. A medição digitada vale sobre o registro automático, que aparece só como referência. Preparo, calibração e execução completos estão no anexo.',headers:['Aplicação','Data','Hora','Responsável','Condições'],rows:A(st.aplicacoes).map((a,i)=>['APL '+(i+1),brData(a.data),a.hora||a.inicio&&a.inicio.hora||'',a.nome||a.responsavel||a.condicoes&&a.condicoes.aplicador||a.carimbo&&a.carimbo.user||'Não registrado',climaAplTxt(a)])},
  ...(preparoLab(st).length?[{title:'Preparo das soluções',text:'Memória de cálculo registrada no tratamento: quantidade de produto por pote.',headers:['Aplicação','Tratamento','Concentração','Produto','Solvente (mL)','Volume (mL)','Solução-mãe','Situação'],rows:preparoLab(st)}]:[]),
  ...(preparoLinhas(st).length?[{title:'Preparo da calda',text:'Memória de cálculo registrada em cada aplicação: quantidades por frasco de preparo.',headers:['Aplicação','Tratamento','Método','Calda (L/ha)','Produto por frasco','Água (mL)','Calda total (mL)','Situação'],rows:preparoLinhas(st)}]:[]),
  {title:'Avaliações',text:'Preenchimento operacional no instante da exportação. Uma nota parcial não conclui a avaliação; finalizar o estudo preserva as lacunas registradas.',headers:['Avaliação','Data','Variáveis','Preenchimento','Valores completos','Observações'],rows:A(st.avaliacoes).map((a,i)=>{
@@ -189,8 +215,8 @@ function sections(c,d){const s=c.projection,st=c.study;
  {title:'Estatística e investigação forense',text:'Resultados preservados na finalização ou disponíveis no momento da exportação. Alertas são sinais para revisão e não comprovam fraude. Não há cálculo novo nesta exportação.',headers:['Análise','Situação'],rows:A(c.analysis&&c.analysis.jobs).map(j=>{const r=(c.analysis.results||{})[j.jobKey];return [jobRotulo(st,j),!r?'Pendente':r.ok?'Calculado':r.erro||'Erro'];})},
  {title:'Dados individuais das parcelas',text:'Valores registrados antes de transformações estatísticas. O pacote para R inclui também avaliadores e subamostras separados.',headers:['Avaliação e variável','Tratamento','Rep.','Parcela','Valor','Estado'],rows:d.observacoes.map(r=>[avRotulo(st,r.avaliacao_id)+' · '+r.variavel,r.tratamento,r.repeticao,r.parcela,r.estado==='perdida'?'—':r.valor==null?r.valor_original:brNum(r.valor,4),{registrado:'Registrado',ausente:'Ausente',nao_numerico:'Não numérico',perdida:'Parcela perdida'}[r.estado]||r.estado])}];
  if(c.analysis){const i=sections.findIndex(x=>x.title==='Dados individuais das parcelas');sections.splice(i<0?sections.length:i,0,...estatLegivel(st,c.analysis));}
- for(const [title,value] of [['Protocolo registrado',st.protocolo],['Contexto, ambiente e custos',c.context],['Estatística do fechamento',st.estatisticaFinal],['Conferência dos registros',c.forensics],['Histórico e finalização',{audit:st.audit,auditLog:st.auditLog,finalizacao:st.finalizacao}]])sections.push({title,headers:['Campo','Registro'],rows:value?legivel(st,value):[],text:value?'':'Não registrado ou indisponível.'});
- sections.push({title:'Anexo completo dos registros do estudo',text:'Todos os campos exportáveis do estudo e do contexto vinculado estão discriminados abaixo. Identidades cegadas permanecem protegidas. Dados de outros estudos e credenciais não integram o relatório.',headers:['Campo','Registro'],rows:legivel(st,{study:semRepetidos(st),context:c.context})});
+ for(const [title,value] of [['Protocolo registrado',st.protocolo],['Contexto, ambiente e custos',contextoEnxuto(c.context)],['Estatística do fechamento',st.estatisticaFinal],['Conferência dos registros',c.forensics],['Histórico e finalização',{audit:st.audit,auditLog:st.auditLog,finalizacao:st.finalizacao}]])sections.push({title,headers:['Campo','Registro'],rows:value?semVazios(legivel(st,value)):[],text:value?'':'Não registrado ou indisponível.'});
+ sections.push({title:'Anexo completo dos registros do estudo',text:'Todos os campos exportáveis do estudo estão discriminados abaixo; o contexto vinculado está na sua seção. Identidades cegadas permanecem protegidas. Dados de outros estudos e credenciais não integram o relatório. O registro integral, sem cortes, vai no pacote para R.',headers:['Campo','Registro'],rows:semVazios(legivel(st,{study:semRepetidos(st)}))});
  return sections;
 }
 function csv(rows,headers){headers=headers||Object.keys(rows[0]||{});const cell=v=>'"'+txt(v).replace(/"/g,'""')+'"';return headers.map(cell).join(',')+'\r\n'+rows.map(r=>headers.map(k=>cell(r[k])).join(',')).join('\r\n')+'\r\n';}

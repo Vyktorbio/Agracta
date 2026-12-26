@@ -109,7 +109,7 @@
   /* Rótulos dos campos do tratamento que o resumo (produto, dose, testemunha)
      não mostra. */
   var CAMPO_TRAT={produto:'produto', dose:'dose', testemunha:'testemunha', papelControle:'papel', doseUnidade:'unidade da dose',
-    volumeCalda:'volume de calda', metodo:'método', componentes:'componentes', itemId:'item do banco', loteRef:'lote',
+    volumeCalda:'volume de calda', metodo:'método', componentes:'componentes', veiculo:'veículo da calda', itemId:'item do banco', loteRef:'lote',
     descricao:'descrição', obs:'observação', ia:'ingrediente ativo', concentracao:'concentração', formulacao:'formulação',
     adjuvante:'adjuvante', cor:'cor', codigoCego:'código cego', nome:'nome', aplicacao:'método de aplicação'};
   /* "Tratamento T1 alterado: T1 (Testemunha) → T1 (Testemunha)" não dizia o que

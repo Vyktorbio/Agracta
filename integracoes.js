@@ -150,7 +150,17 @@ function _unNome(v,tipo){
          quando o carimbo do ▶ não trouxe clima. Antes o dossiê dizia "Sem valores
          · Não informada" com temperatura, UR e vento registrados. */
       var cond=a.condicoes||null,cIni=clima(ini.clima||car.clima),temC=function(c){return !!(c&&(c.temp!=null||c.ur!=null||c.vento!=null));};
-      if(!temC(cIni)&&cond&&(cond.temp!=null||cond.umidade!=null||cond.vento!=null)){
+      /* Rodada 5.9.9 (F1): temperatura, UR ou vento digitados pela pessoa são a
+         medição da aplicação e valem sobre o modelo e a estação. O dossiê
+         mostrava 22,7 °C do modelo com 26 °C medidos e gravados na trilha. O
+         automático fica ao lado, identificado como referência. */
+      var manual=!!cond&&['temp','umidade','vento'].some(function(k){return cond[k]!=null&&cond[k]!==''&&(!cond.fonte||!cond.fonte[k]||cond.fonte[k]==='manual');});
+      if(manual){
+        var auto=temC(cIni)?cIni:null;
+        cIni=clima({fonte:'Medição manual',data:a.data||'',hora:a.hora||ini.hora||'',temp:cond.temp,umidade:cond.umidade,vento:cond.vento});
+        if(auto)cIni.referencia=auto;
+      }
+      else if(!temC(cIni)&&cond&&(cond.temp!=null||cond.umidade!=null||cond.vento!=null)){
         var fs=cond.fonte||{},rot={estacao:'Estação',modelo:'Modelo meteorológico',manual:'Medição manual',anterior:'Da aplicação anterior',protocolo:'Do protocolo'};
         var f=fs.temp||fs.umidade||fs.vento||'manual';
         cIni=clima({fonte:rot[f]||f,temp:cond.temp,umidade:cond.umidade,vento:cond.vento});
@@ -492,7 +502,9 @@ function _unNome(v,tipo){
   function climaHtml(c){
     if(!c)return '<span>Sem clima registrado</span>';
     var vs=[];[['temp','°C'],['ur','% UR'],['vento','km/h'],['chuva','mm'],['vpd','kPa VPD']].forEach(function(p){if(c[p[0]]!=null)vs.push(n(c[p[0]])+' '+p[1]);});
-    return e(vs.join(' · ')||'Sem valores')+'<small>'+e(c.fonte||'Fonte não informada')+(c.histor?(c.instante?' · leitura do instante':' · resumo diário'):'')+(c.defasagem_s>120?' · defasagem de '+n(c.defasagem_s/60)+' min':'')+'</small>';
+    var ref='';if(c.referencia){var r=c.referencia,rv=[];[['temp','°C'],['ur','% UR'],['vento','km/h'],['chuva','mm']].forEach(function(p){if(r[p[0]]!=null)rv.push(n(r[p[0]])+' '+p[1]);});
+      if(rv.length)ref='<small>Referência, não medida na parcela: '+e(rv.join(' · '))+' · '+e(r.fonte||'Fonte não informada')+'</small>';}
+    return e(vs.join(' · ')||'Sem valores')+'<small>'+e(c.fonte||'Fonte não informada')+(c.histor?(c.instante?' · leitura do instante':' · resumo diário'):'')+(c.defasagem_s>120?' · defasagem de '+n(c.defasagem_s/60)+' min':'')+'</small>'+ref;
   }
   function contextoHtml(s){
     var h='<h3>Aplicações, ambiente e avaliações</h3>',ev=C.ambiente(s);

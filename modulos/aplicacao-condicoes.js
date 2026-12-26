@@ -37,12 +37,22 @@ function _aplAtual(){
 }
 /* Clima inicial para exportar: o da estação/modelo no ▶ Iniciar; sem rede
    (clima_falhou), o que a pessoa mediu e digitou em "Condições e execução".
-   Antes a planilha saía com T/UR/vento iniciais em branco nesse caso. */
+   Antes a planilha saía com T/UR/vento iniciais em branco nesse caso.
+   Rodada 5.9.9 (F1): medição manual digitada vale sobre o modelo e a estação.
+   O registro automático segue junto em .modelo, para ser mostrado como
+   referência, nunca no lugar do que a pessoa mediu. */
 function _aplClimaIni(a){
   var tem=function(c){ return c && (c.temp!=null || c.umidade!=null || c.vento!=null); };
-  var ci=a&&a.inicio&&a.inicio.clima; if(tem(ci)) return ci;
-  var cc=a&&a.carimbo&&a.carimbo.clima; if(tem(cc)) return cc;
+  var ci=a&&a.inicio&&a.inicio.clima, cc=a&&a.carimbo&&a.carimbo.clima;
+  var base=(tem(ci)&&!ci.clima_falhou)?ci:(tem(cc)?cc:(tem(ci)?ci:null));
   var co=a&&a.condicoes, num=function(x){ var n=parseFloat(String(x==null?'':x).replace(',','.')); return isFinite(n)?n:null; };
+  var manual=!!co&&['temp','umidade','vento'].some(function(k){ return co[k]!=null && co[k]!=='' && (!co.fonte || !co.fonte[k] || co.fonte[k]==='manual'); });
+  if(manual){
+    var o={fonte:'manual', data:(a&&a.data)||'', hora:(a&&a.hora)||(base&&base.hora)||'', temp:num(co.temp), umidade:num(co.umidade), vento:num(co.vento)};
+    if(base) o.modelo=base;
+    return o;
+  }
+  if(base) return base;
   if(co && (co.temp!=null||co.umidade!=null||co.vento!=null)) return {fonte:'manual', temp:num(co.temp), umidade:num(co.umidade), vento:num(co.vento)};
   return ci||cc||{};
 }
@@ -194,7 +204,12 @@ function _aplCondInicial(study, ap){
   }
   return {vals:vals,fonte:fonte};
 }
-function _aplCondTag(k,f){ return '<span id="aeCondF_'+k+'" style="font-weight:400;opacity:.7;text-transform:none;letter-spacing:0">'+(f?(' · '+esc(APL_FONTE_ROT[f]||f)):'')+'</span>'; }
+/* "Medição manual" é do que se mede (clima, céu, depósito). Aplicador, equipamento,
+   bico e pressão digitados não são medição: sem marca (rodada 5.9.9, N4). As
+   outras origens (da aplicação anterior, do protocolo, da ficha) continuam. */
+var APL_COND_MEDIDA={temp:1,umidade:1,vento:1,ventoDir:1,ceu:1,deposito:1};
+function _aplCondRotFonte(k,f){ if(!f) return ''; if(f==='manual'&&!APL_COND_MEDIDA[k]) return ''; return ' · '+(APL_FONTE_ROT[f]||f); }
+function _aplCondTag(k,f){ return '<span id="aeCondF_'+k+'" style="font-weight:400;opacity:.7;text-transform:none;letter-spacing:0">'+esc(_aplCondRotFonte(k,f))+'</span>'; }
 function _aplCondHtml(study, ap){
   var ini=_aplCondInicial(study, ap), v=ini.vals, fo=ini.fonte;
   function campo(f){
@@ -208,7 +223,7 @@ function _aplCondHtml(study, ap){
     return '<div class="se-field"><label>'+esc(f[1])+_aplCondTag(k,fo[k])+'</label>'+inp+'</div>';
   }
   var h='<div class="se-field"><label>Condições e execução</label>'+
-    '<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:0 0 6px">O que for digitado fica marcado como medição manual.</div>';
+    '<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:0 0 6px">Clima digitado fica marcado como medição manual.</div>';
   /* Bancada não tem vento, céu nem bico: perguntar isso no laboratório era
      ruído (uso 2, #53). Fica sala, quem aplicou, o equipamento, a pressão e o
      depósito pesado. */
@@ -231,7 +246,7 @@ function _aplCondManual(el){
   if(!el) return;
   el.setAttribute('data-fonte', String(el.value||'').trim()?'manual':'');
   var k=String(el.id||'').replace('aeCond_',''), t=document.getElementById('aeCondF_'+k);
-  if(t) t.textContent=String(el.value||'').trim()?(' · '+APL_FONTE_ROT.manual):'';
+  if(t) t.textContent=String(el.value||'').trim()?_aplCondRotFonte(k,'manual'):'';
   /* Temperatura, UR e vento digitados mudam a conferência da janela. */
   if(k==='temp'||k==='umidade'||k==='vento'){ try{ _janelaAoMudar(); }catch(e){} }
 }
