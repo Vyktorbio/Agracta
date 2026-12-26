@@ -481,11 +481,16 @@ function saveStudyV2(_pre){
     var _estrut=_tdif.length || old.numRepeticoes!==s.numRepeticoes || old.numAplicacoes!==s.numAplicacoes ||
                 old.intervaloDias!==s.intervaloDias || old.dataInicio!==s.dataInicio || _duAntes!==_duDepois;
     var _motExec='';
+    /* Com o campo instalado, incluir ou tirar tratamento ou repetição refaz o
+       desenho do croqui: a pessoa sabe antes de confirmar. */
+    var _mudaCroqui=false;
+    try{ _mudaCroqui=_rzExecucaoRegistrada(old) && croquiMudaDeLugar(old,s); }catch(e){}
+    var _avisoCroqui='O desenho do croqui muda: parcelas já instaladas passam a aparecer em outro lugar. No campo, vale a estaca.';
     if(_execAntes && _estrut && !(window.ProtocoloVivoCore && window.ProtocoloVivoCore.info(s).aprovado)){
       _motExec=String((_pre&&_pre.exec)||'').trim();
       if(!_motExec){
         _formulario({titulo:'Estudo em execução', ok:'Salvar',
-          sub:_execAntes+' '+_nP(_execAntes,'aplicação registrada','aplicações registradas')+'. O que já foi aplicado não muda. Se foi o campo que saiu diferente do planejado, cancele e use "Registrar desvio".',
+          sub:_execAntes+' '+_nP(_execAntes,'aplicação registrada','aplicações registradas')+'. '+(_mudaCroqui?_avisoCroqui:'O que já foi aplicado não muda.')+' Se foi o campo que saiu diferente do planejado, cancele e use "Registrar desvio".',
           texto:'Mudanças:\n• '+changes.slice(0,8).join('\n• ')+(changes.length>8?'\n• …':''),
           campos:[{id:'m', rotulo:'Motivo da alteração', tipo:'textarea', obrigatorio:true}]},
           function(v){ var p=Object.assign({},_pre||{},{exec:v.m}); setTimeout(function(){ saveStudyV2(p); },0); return ''; });
@@ -505,7 +510,7 @@ function saveStudyV2(_pre){
         var _mot=String((_pre&&_pre.emenda)||'').trim();
         if(!_mot){
           _formulario({titulo:'Emenda '+((s.emendas||[]).length+1)+' ao protocolo', ok:'Registrar emenda',
-            sub:'Protocolo aprovado (versão '+_vAt+'): passa à versão '+(_vAt+1)+'. Se mudou só a execução, cancele e use "Registrar desvio".',
+            sub:'Protocolo aprovado (versão '+_vAt+'): passa à versão '+(_vAt+1)+'. Se mudou só a execução, cancele e use "Registrar desvio".'+(_mudaCroqui?(' '+_avisoCroqui):''),
             texto:'Mudanças:\n• '+_dif.slice(0,10).map(_PV.textoDiferenca).join('\n• ')+(_dif.length>10?('\n• … e mais '+(_dif.length-10)):''),
             campos:[{id:'m', rotulo:'Motivo da emenda', tipo:'textarea', obrigatorio:true}]},
             function(v){ var p=Object.assign({},_pre||{},{emenda:v.m}); setTimeout(function(){ saveStudyV2(p); },0); return ''; });
@@ -521,6 +526,10 @@ function saveStudyV2(_pre){
   } else {
     action = 'Criação do Estudo';
     details = 'Código: "' + s.codigo + '", ' + s.tratamentos.length + ' tratamentos, ' + s.numRepeticoes + ' repetições.';
+  }
+  if(typeof _mudaCroqui!=='undefined' && _mudaCroqui){
+    s.croquiMudouEm=todayISO();
+    details+=', desenho do croqui mudou de lugar com o campo já instalado';
   }
   logStudyAuditInObject(s, action, details, (typeof _motExec!=='undefined'&&_motExec)?{motivo:_motExec}:undefined);
   /* Correção de dado gravado nunca é silenciosa: quem ler a trilha precisa saber
@@ -540,7 +549,7 @@ function saveStudyV2(_pre){
   else q.estudos.push(s);
 
   save();
-  _stxToast('✓ Estudo salvo!');
+  _stxToast('✓ Estudo salvo!'+((typeof _mudaCroqui!=='undefined'&&_mudaCroqui)?' O desenho do croqui mudou de lugar.':''));
   /* Criado a partir do catálogo: a ficha nova volta para o catálogo ("‹ Estudos"). */
   var _orNovo=window._origemNovoEstudo; window._origemNovoEstudo=null;
   closeStudyEditV2();
