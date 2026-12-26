@@ -247,6 +247,11 @@ async function estudo(vars, nt, extra) {
   console.log('[47, 48] criar_estudo');
   r = await b.chamar('criar_estudo', { quadra: 'V2 Ensaios', codigo: 'POS-01', tratamentos: [{ produto: 'A', dose: '1 L/ha' }, { produto: 'Ref', papel: 'positivo', dose: '1 L/ha' }] });
   check(!r.erro && (r.dados.avisos || []).some((x) => /contra T2/.test(x)), 'sem testemunha: aviso diz contra T2');
+  r = await b.chamar('criar_estudo', { quadra: 'V2 Ensaios', codigo: 'PRE-01', plantio: '2026-11-01',
+    tratamentos: [{ produto: 'Testemunha', papel: 'testemunha' }, { produto: 'A', dose: '1 L/ha', ingredienteAtivo: 'Azoxistrobina', obs: 'lote piloto' }],
+    variaveis: [{ nome: 'Severidade (%)' }] });
+  const t2p = !r.erro && r.dados.tratamentos[1];
+  check(t2p && t2p.ingredienteAtivo === 'Azoxistrobina' && t2p.obs === 'lote piloto' && r.dados.detalhes.plantio === '2026-11-01' && r.dados.cultura === 'Soja', 'prévia mostra ingrediente ativo, obs e plantio; cultura vem da quadra');
   r = await b.chamar('criar_estudo', { quadra: 'V2 Ensaios', codigo: 'LAB-01', metodoAplicacao: 'lab', tratamentos: [{ produto: 'Testemunha', papel: 'testemunha' }, { produto: 'A', dose: '1 L/ha' }] });
   check(r.erro && /laboratório/.test(r.texto), 'método lab em quadra de campo recusado');
   console.log('[32] rede caindo na gravação');
