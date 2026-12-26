@@ -176,7 +176,7 @@
       if (p.papel === 'admin' || !linhas[i]) return;
       var atual = C.normalizarPapel(p.papelEquipe);
       var div = document.createElement('div');
-      div.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:7px;font-size:11px;color:#9fb8a8';
+      div.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:7px;font-size:14px;color:var(--text-2)';
       div.innerHTML = '<span>Papel</span><select id="pp_' + i + '" onchange="AgractaPapeis._salvarPapel(' + i + ')" style="' + CORES + ';flex:1">' +
         opcoes(atual) + '</select>';
       linhas[i].appendChild(div);
