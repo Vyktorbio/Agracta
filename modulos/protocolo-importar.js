@@ -290,10 +290,37 @@ function parseStudyProtocolRows(rows,nomeArquivo){
     numRepeticoes:Math.max(1,parseInt(meta.repeticoes)||4),avaliacoes:avals,clima:_protoClima(rows),avisos:avisos.concat(avisoGrade||[]),avisoGrade:avisoGrade,
     origem:{nome:nomeArquivo||'conteúdo colado',importadoEm:new Date().toISOString(),formato:'modelo.xls Agracta'}};
 }
-function _mergeProtocolAvaliacoes(existing,incoming){
+/* rel (opcional) recebe o que entrou, para a trilha, e as avaliações assinadas
+   que ficaram de fora: nota nova numa avaliação assinada derrubava a assinatura
+   sem ninguém ter reaberto. */
+function _mergeProtocolAvaliacoes(existing,incoming,rel){
+  rel=rel||{}; rel.assinadas=[]; rel.entraram=[];
   var out=(existing||[]).map(function(a){return JSON.parse(JSON.stringify(a));}), by={}; out.forEach(function(a){if(a.data)by[a.data]=a;});
-  (incoming||[]).forEach(function(a){ if(a.data&&by[a.data])_fundeAval(by[a.data],a); else{out.push(a);if(a.data)by[a.data]=a;} });
+  (incoming||[]).forEach(function(a){
+    var alvo=a.data&&by[a.data], notas={}, vars=[];
+    if(alvo){
+      if(alvo.carimbo&&(alvo.carimbo.rubrica||alvo.carimbo.assinatura)){ if((a.variaveis||[]).length) rel.assinadas.push(a.data); return; }
+      notas=JSON.parse(JSON.stringify(alvo.notas||{})); vars=(alvo.variaveis||[]).slice();
+      _fundeAval(alvo,a);
+    } else { alvo=a; out.push(a); if(a.data)by[a.data]=a; }
+    var mud=_avDiffCells(notas,alvo.notas||{}).filter(function(m){return m.para!=='';});
+    var novas=(alvo.variaveis||[]).filter(function(v){return vars.indexOf(v)<0;});
+    if(mud.length||novas.length) rel.entraram.push({avid:alvo.id,data:alvo.data||'',variaveis:novas,mudancas:mud});
+  });
   return out.sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
+}
+/* Uma linha da trilha por avaliação que recebeu nota ou variável da planilha. */
+function _protoTrilhaNotas(s,rel,arquivo){
+  ((rel&&rel.entraram)||[]).forEach(function(e){
+    var vs={}; e.mudancas.forEach(function(m){vs[m.variavel]=1;}); e.variaveis.forEach(function(v){vs[v]=1;});
+    logStudyAuditInObject(s,'Notas importadas da planilha','Avaliação de '+(isoToBR(e.data)||'(sem data)')+': '+e.mudancas.length+' '+_nP(e.mudancas.length,'nota','notas')+
+      ' ('+Object.keys(vs).join(', ')+')'+(e.variaveis.length?'. '+_nP(e.variaveis.length,'Variável nova','Variáveis novas')+': '+e.variaveis.join(', '):'')+(arquivo?'. Origem: '+arquivo:'')+'.',
+      {avid:e.avid,mudancas:e.mudancas,total_mudancas:e.mudancas.length});
+  });
+}
+function _protoAvisoAssinadas(rel){
+  var ds=(rel&&rel.assinadas)||[]; if(!ds.length) return [];
+  return [_nP(ds.length,'Avaliação assinada não recebeu','Avaliações assinadas não receberam')+' as notas da planilha: '+ds.map(function(d){return isoToBR(d)||d;}).join(', ')+'. Para importar, reabra a avaliação.'];
 }
 function _mergeProtocolClima(existing,clima){
   /* Mescla clima do protocolo nas aplicações do estudo sem clobberar dados já registrados em campo:
@@ -329,15 +356,18 @@ function applyStudyProtocol(parsed){
   workingStudy.intervaloDias=parsed.intervaloDias!=null?parsed.intervaloDias:workingStudy.intervaloDias;
   workingStudy.numRepeticoes=parsed.numRepeticoes||workingStudy.numRepeticoes||4;
   if(parsed.tratamentos&&parsed.tratamentos.length){workingStudy.tratamentos=parsed.tratamentos;_protoDosePpm(workingStudy);}
-  var avisos=(parsed.avisos||[]).slice();
-  if(parsed.avaliacoes&&parsed.avaliacoes.length)workingStudy.avaliacoes=_mergeProtocolAvaliacoes(workingStudy.avaliacoes,parsed.avaliacoes);
+  var rel={}, avisos=(parsed.avisos||[]).slice();
+  if(parsed.avaliacoes&&parsed.avaliacoes.length)workingStudy.avaliacoes=_mergeProtocolAvaliacoes(workingStudy.avaliacoes,parsed.avaliacoes,rel);
   if(parsed.clima&&parsed.clima.length)workingStudy.aplicacoes=_mergeProtocolClima(workingStudy.aplicacoes,parsed.clima);
   workingStudy.objetivo=m.objetivo||workingStudy.objetivo||'';
   workingStudy.alvo=m.alvo||workingStudy.alvo||'';
   workingStudy.delineamento=m.delineamento||workingStudy.delineamento||'';
   if(/dbc|blocos/i.test(workingStudy.delineamento||''))workingStudy.randomizado=true;
+  avisos=avisos.concat(_protoAvisoAssinadas(rel));
   workingStudy.protocolo=m; workingStudy.protocoloOrigem=parsed.origem;
   var ft=(workingStudy.tratamentos||[]).find(function(t){return t.testemunha;}); if(ft)workingStudy.testemunha=ft.id;
+  var _arq=(parsed.origem&&parsed.origem.nome)||'';
+  _protoTrilhaNotas(workingStudy,rel,_arq);
   renderStudyEditModal();
   var _nt=workingStudy.tratamentos.length, _na=workingStudy.avaliacoes.length;
   _stxToast('✓ Protocolo lido: '+_nt+(_nt===1?' tratamento':' tratamentos')+' e '+_na+(_na===1?' avaliação':' avaliações'));
