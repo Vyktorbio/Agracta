@@ -189,7 +189,7 @@ function avToggleDupla(){
     if(!Object.keys(av.avaliadores.A.notas).length && av.notas && Object.keys(av.notas).length){
       av.avaliadores.A.notas=JSON.parse(JSON.stringify(av.notas));
       if(!Object.keys(av.avaliadores.A.bruto||{}).length && av.bruto) av.avaliadores.A.bruto=JSON.parse(JSON.stringify(av.bruto));
-      av.avaliadores.A._ts=_agoraTS(); /* carimbo do avaliador (sync-mescla.js, _mergeAval) */
+      av.avaliadores.A._ts=_agoraTS(av.avaliadores.A._ts); /* carimbo do avaliador (sync-mescla.js, _mergeAval) */
     }
     avSetQuem('A');
   }else{
@@ -207,7 +207,7 @@ function avTrocarQuem(k){
      passar a prancheta para B. */
   try{ _avSyncInputs(); }catch(e){}
   var atual=avQuemAtivo();
-  if(atual && avDupla(av)){ avAvaliadores(av)[atual].notas=JSON.parse(JSON.stringify(_avGrid.notas||{})); avAvaliadores(av)[atual].bruto=JSON.parse(JSON.stringify(_avGrid.bruto||{})); avAvaliadores(av)[atual]._ts=_agoraTS(); avConsolidar(av); try{ save(); }catch(e){} }
+  if(atual && avDupla(av)){ avAvaliadores(av)[atual].notas=JSON.parse(JSON.stringify(_avGrid.notas||{})); avAvaliadores(av)[atual].bruto=JSON.parse(JSON.stringify(_avGrid.bruto||{})); avAvaliadores(av)[atual]._ts=_agoraTS(avAvaliadores(av)[atual]._ts); avConsolidar(av); try{ save(); }catch(e){} }
   avSetQuem(k);
   var _cab=_avCabGuardar();
   openStudyEditAvaliacao(av.id);

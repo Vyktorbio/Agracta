@@ -49,9 +49,10 @@ function _equipAutor(){
 }
 function _equipGuardar(eq){
   ensureEquip();
+  var _ant=Math.max(Number(EQUIP_TS[eq.id])||0, Number(_delEquip[eq.id])||0);
   delete _delEquip[eq.id];
   EQUIP[eq.id]=eq;
-  EQUIP_TS[eq.id]=Math.max(Number(eq._ts)||0, _equipAgora());
+  EQUIP_TS[eq.id]=Math.max(Number(eq._ts)||0, _equipAgora(), _ant+1);
   saveEquip();
   try{ if(typeof save==='function') save(); }catch(e){}
   return eq;
@@ -66,7 +67,7 @@ function equipPodeExcluir(id){
 }
 function equipExcluir(id){
   if(!equipPodeExcluir(id)) return false;
-  _delEquip[id]=_equipAgora();
+  _delEquip[id]=Math.max(_equipAgora(), (Number(EQUIP_TS[id])||0)+1);
   saveEquip();
   try{ if(typeof save==='function') save(); }catch(e){}
   return true;

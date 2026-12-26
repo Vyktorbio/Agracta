@@ -8,7 +8,7 @@ const app=require('./_fonte_app.cjs')();
 /* #1 #5 #16 contraste */
 ok(!/color:#eaf0ea;text-transform/.test(rd('mapa-inicio.js')),'"Abrir o app em": texto segue o tema');
 const neu=rd('interface-neutra.css');
-ok(/\.ag-row\.on \.ag-chk\{border-color:var\(--acao-bg\);background:var\(--acao-bg\)\}\s*\.ag-row\.on \.ag-chk::after\{transform:translateX\(20px\);background:#fff\}/.test(rd('agracta-visual.css')),'chave ligada com botão visível');
+ok(/\.ag-row\.on \.ag-chk\{border-color:var\(--acao-bg\);background:var\(--acao-bg\)\}\s*\.ag-row\.on \.ag-chk::after\{transform:translateX\(16px\);background:#fff\}/.test(rd('agracta-visual.css')),'chave ligada com botão visível');
 ok(/html \.loc-cancel\{background:var\(--gp-s2/.test(neu),'"Cancelar" legível');
 
 /* #4 uma folha por vez, Esc fecha */

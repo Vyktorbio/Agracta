@@ -42,7 +42,7 @@ ok(m.saiu()===1,'nada aberto: voltar sai como antes');
 ok(/class="panel-x-tr" onclick="closeToday\(\)" aria-label="Fechar a agenda" title="Fechar">✕</.test(app),'Agenda fecha com o ✕');
 ok(/\.ag-close\{width:30px!important;height:30px!important[^}]*border-radius:50%/.test(css)&&/\.ag-close::before\{content:'';position:absolute;inset:-7px/.test(css),'✕ redondo da Agenda, com toque de 44 px');
 ok(/\.ag-x::before\{content:'';position:absolute;inset:-6px\}/.test(css),'× dos lembretes com toque maior');
-ok(/\.ag-dw-x\{[^}]*width:48px;height:48px;[^}]*border-radius:50%/.test(require('fs').readFileSync(__dirname+'/../agracta-visual.css','utf8')),'Menu com o mesmo ✕ redondo');
+ok(/\.ag-dw-x\{[^}]*width:36px;height:36px;[^}]*border-radius:50%[^}]*\}\s*(?:[^}]*\}\s*)??\.ag-dw-x::before\{content:"";position:absolute;inset:-5px\}/.test(require('fs').readFileSync(__dirname+'/../agracta-visual.css','utf8')),'Menu com o mesmo ✕ redondo');
 ok(/html:not\(\.light\) \.con-overlay \.con-cartao-faixa\{background:hsl\(var\(--tom\) 26% 17%\)/.test(integ),'Resultados: faixa da cultura escura no tema escuro');
 ok(/html:not\(\.light\) \.con-overlay \.con-selo\.em-execucao/.test(integ),'e os selos também');
 console.log('\nuso (abas e voltar): '+n+' verificações OK.');

@@ -10,7 +10,7 @@ const src=require('./_fonte_app.cjs')();
 function pega(n){const i=src.indexOf('function '+n+'(');if(i<0)throw new Error('não achei '+n);let j=i,d=0,v=false;for(;j<src.length;j++){if(src[j]==='{'){d++;v=true;}else if(src[j]==='}'){d--;if(v&&d===0){j++;break;}}}return src.slice(i,j);}
 const ctx={JSON,Object,Array,String,Number,Math,Date,isFinite,console};vm.createContext(ctx);
 vm.runInContext("var AV_AVALIADORES=['A','B'];",ctx);
-['_agoraTS','_mergeCarimbo','_mescla2','_vivoTomb','_mergeTombs','_varsMapa','_varsLista','_mergeAval',
+['_agoraTS','_mergeCarimbo','_mescla2','_vivoTomb','_mergeTombs','_varsMapa','_varsLista','_celTs','_celTsLeitor','_mergeAval',
  'avDupla','avAvaliadores','avConsolidar','_avNum','_avCanon','_avSoNumeros'].forEach(n=>vm.runInContext(pega(n),ctx));
 const c=o=>JSON.parse(JSON.stringify(o));
 let nuvem={_ts:100,duplaLeitura:true,variaveis:['sev'],notas:{T1R1:{sev:11}},

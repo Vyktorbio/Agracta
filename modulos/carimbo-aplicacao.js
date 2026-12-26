@@ -26,7 +26,7 @@ function _carimboSet(qid,sid,recId,kind,field,val){
   if(!r.carimbo) r.carimbo={};
   r.carimbo[field]=val;
   /* sem carimbo de hora, a mescla via empate e os aparelhos brigavam (ver _mescla2) */
-  r._ts=_agoraTS(); try{ save(); }catch(e){}
+  r._ts=_agoraTS(r._ts); try{ save(); }catch(e){}
   try{ if(curV===qid && curSid===sid && document.getElementById('sdOvl') && document.getElementById('sdOvl').classList.contains('open')) openStudyDetail(qid,sid); }catch(e){}
 }
 function _carimboLoc(cb){
@@ -375,7 +375,7 @@ function saveAplicacao(_pre){
   try{ aplicacaoBaixarLotes(study, curV, ap); }catch(e){}
   if(!ap.carimbo) carimbar(curV,curSid,ap.id,'apl',ap.data,ap.hora);
   else _recarimbaEvento(curV,curSid,ap.id,'apl',ap.data,ap.hora);
-  ap._ts=_agoraTS(); /* carimbo: no merge, a edição mais nova vence */
+  ap._ts=_agoraTS(ap._ts); /* carimbo: no merge, a edição mais nova vence */
   if(_cor) logStudyAuditInObject(study, action, details, {motivo:_motivo, mudancas:_mud, total_mudancas:(_mud||[]).length});
   else if(_mud) logStudyAuditInObject(study, action, details, {mudancas:_mud, total_mudancas:_mud.length});
   else logStudyAuditInObject(study, action, details, _motTardio?{motivo:'Registro tardio: '+_motTardio}:undefined);

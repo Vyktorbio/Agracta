@@ -126,7 +126,7 @@ function _aplMarcarSeguir(qual, ap, dia, now, passado, _difere, hora){
   var _q0=curV, _s0=curSid;
   function done(cl){
     if(ap!==draftAp) ap=_carimboFind(_q0,_s0,ap.id,'apl')||ap;
-    ap._ts=_agoraTS();
+    ap._ts=_agoraTS(ap._ts);
     ap[qual]={ ts:ts, data:dia, hora:hora, clima: cl?{fonte:cl.fonte, temp:cl.temp, umidade:cl.umidade, vento:cl.vento, vpd:cl.vpd, chuva:cl.chuva}:{clima_falhou:true} };
     if(qual==='inicio'){ var _eh=document.getElementById('aeHora'); if(_eh && !_eh.value) _eh.value=hora; }
     if(qual==='inicio' && cl){ try{ _aplCondPreencherClima(cl); }catch(e){} }
@@ -148,7 +148,7 @@ function _aplMarcarSeguir(qual, ap, dia, now, passado, _difere, hora){
           if(u!==null && (u<0||u>100)) return 'Umidade vai de 0 a 100%.';
           if(t===null && u===null && ve===null) return '';
           var ap2=_aplAtual(); if(!ap2||!ap2.fim) return '';
-          ap2.fim.clima={fonte:'manual', temp:t, umidade:u, vento:ve}; ap2._ts=_agoraTS();
+          ap2.fim.clima={fonte:'manual', temp:t, umidade:u, vento:ve}; ap2._ts=_agoraTS(ap2._ts);
           _aplRenderClimaBox();
           try{ if(typeof save==='function') save(); if(typeof setUnsavedChanges==='function')setUnsavedChanges(true); }catch(e){}
           return '';
@@ -359,7 +359,7 @@ function _aplTrilhaPendente(){
   logStudyAuditInObject(study, cor?'Correção de Aplicação':'Edição de Aplicação',
     'Fechada sem tocar em Salvar: '+_aplDiffTexto(m),
     cor?{motivo:r.motivo, mudancas:m, total_mudancas:m.length}:{mudancas:m, total_mudancas:m.length});
-  ap._ts=_agoraTS(); save();
+  ap._ts=_agoraTS(ap._ts); save();
   return true;
 }
 function openStudyEditAplicacao(aid){

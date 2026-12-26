@@ -285,7 +285,7 @@ function grausDiaEditarBase(qid, sid){
       if(motivo.length<3) return 'Informe o motivo da mudança.';
       if(novo){ novo.por=quem; novo.em=new Date().toISOString(); study.grausDia=novo; }
       else delete study.grausDia;
-      study._ts=_agoraTS();
+      study._ts=_agoraTS(study._ts);
       try{ logStudyAuditInObject(study,'graus_dia_base','Base dos graus-dia: '+antes+' -> '+depois,{motivo:motivo}); }catch(e){}
       try{ save(); }catch(e){}
       grausDiaRecalcular(qid, sid);
