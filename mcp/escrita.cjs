@@ -506,6 +506,11 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         const avQ = quando(av.data, av.hora || '00:00');
         return tem && avQ < apQ && (!primAnt || avQ >= primAnt);
       });
+      /* Marcada "Prévia" e de data depois desta, que vira a 1ª aplicação: deixa
+         de ser prévia (ganha % de controle e letras). Vai na prévia e na trilha,
+         como no app (rodada de confirmação, 23/12). */
+      const deixaPrevia = antesDeOutra ? [] : lista(s.avaliacoes).filter((av) => av && av.data && String(av.tipo || '') === 'Prévia' &&
+        String(av.data) > String(dataAp) && (!primAnt || quando(av.data, av.hora || '00:00') < primAnt));
       if (!Array.isArray(s.aplicacoes)) s.aplicacoes = [];
       s.aplicacoes.push(ap);
       let memoria = false;
@@ -527,6 +532,12 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
           ' a ser leitura prévia (sem % de controle nem letras): ' + viraPrevia.map((av) => app.isoToBR(av.data) + (av.hora ? ' ' + av.hora : '')).join(', ') + '.',
           { aplicacao: ap.id, origem: ORIGEM });
       }
+      if (deixaPrevia.length) {
+        app.logStudyAuditInObject(s, 'Leitura prévia', deixaPrevia.length + (deixaPrevia.length === 1 ? ' avaliação marcada Prévia ficou' : ' avaliações marcadas Prévia ficaram') +
+          ' depois da aplicação de ' + app.isoToBR(ap.data) + (ap.hora ? ' às ' + ap.hora : '') + ' e ' + (deixaPrevia.length === 1 ? 'deixou' : 'deixaram') +
+          ' de ser prévia (passa' + (deixaPrevia.length === 1 ? '' : 'm') + ' a ter % de controle e letras): ' + deixaPrevia.map((av) => app.isoToBR(av.data) + (av.hora ? ' ' + av.hora : '')).join(', ') + '.',
+          { aplicacao: ap.id, origem: ORIGEM });
+      }
       s._ts = app._agoraTS();
       const n = lista(s.aplicacoes).filter((x) => x && x.data).sort((p, q) => quando(p.data, p.hora).localeCompare(quando(q.data, q.hora))).indexOf(ap) + 1;
       return { celulas: 1, resumo: { estudo: s.codigo || s.id,
@@ -536,6 +547,8 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
           : (modelo ? ('modelo meteorológico (Open-Meteo), leitura das ' + modelo.hora + ' de ' + app.isoToBR(dataAp) + (disse ? '; o que foi dito vale como medição manual' : '')) : 'medição manual (o que foi dito)')),
         memoriaDeCalculo: memoria ? 'derivada do estudo, como o app faz' : 'não derivada (falta dado no estudo); confira no app',
         leituraPrevia: viraPrevia.length ? viraPrevia.map((av) => av.data) : undefined,
+        deixaDeSerPrevia: deixaPrevia.length ? { avaliacoes: deixaPrevia.map((av) => av.data),
+          aviso: 'Marcada Prévia, fica depois desta aplicação: passa a ter % de controle e letras. Repita isso para a pessoa antes do OK.' } : undefined,
         pendenteNoApp: 'Baixa de estoque dos lotes: baixar_estoque (ou conferir baixa em lote no app). A estação meteorológica e o GPS não são lidos pelo agente.' } };
     });
   }
@@ -559,6 +572,27 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       if (!av.hora) delete av.hora;
       const h = app.AvaliacaoCore.esquema(s, av) || {};
       const pedidas = lista(a.variaveis).map(texto).filter(Boolean);
+      /* Nome repetido sem olhar caixa, acento e espaços, como no app (5.9.8):
+         "Severidade (%)" e "severidade  (%)" viravam duas colunas. Entre as
+         pedidas é recusa; parecido com uma variável que o estudo já tem, a
+         recusa diz qual nome usar (rodada de confirmação, 23/12). */
+      if (pedidas.length) {
+        const chave = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+        const vistas = {};
+        pedidas.forEach((v) => {
+          const k = chave(v);
+          if (vistas[k] != null) throw new ErroAgracta('Variável repetida: "' + vistas[k] + '" e "' + v + '" são o mesmo nome. Mande só uma.', 'pedido');
+          vistas[k] = v;
+        });
+        const doEstudo = [];
+        lista(s.avaliacoes).forEach((x) => lista(x && x.variaveis).forEach((v) => { if (doEstudo.indexOf(v) < 0) doEstudo.push(v); }));
+        lista((s.avaliacaoProtocolo || {}).variaveis).forEach((v) => { if (v && v.nome && doEstudo.indexOf(v.nome) < 0) doEstudo.push(v.nome); });
+        pedidas.forEach((v) => {
+          if (doEstudo.indexOf(v) >= 0) return;
+          const igual = doEstudo.filter((e) => chave(e) === chave(v))[0];
+          if (igual) throw new ErroAgracta('O estudo já tem a variável "' + igual + '". Use o mesmo nome, sem mudar maiúscula, acento ou espaços.', 'pedido');
+        });
+      }
       if (pedidas.length) {
         av.variaveis = pedidas;
         av.tipos = {}; av.varcfg = {};

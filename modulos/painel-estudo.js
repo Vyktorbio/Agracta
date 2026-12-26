@@ -154,15 +154,29 @@ function _studyWorkflowHtml(qid,sid,study){
 function avRotuloMomento(st,av){
   /* Mesma derivação do retrato da estatística: momento declarado quando existe,
      senão o DAA contado da base do estudo. Uma segunda regra aqui faria a mesma
-     avaliação se chamar "7 DAA" numa tela e "12/09" na outra. */
-  var daa=null;
+     avaliação se chamar "7 DAA" numa tela e "12/09" na outra.
+     Rodada de confirmação (23/12): é o rótulo único da lista, do painel, das
+     pendências e do eixo do gráfico. A prévia diz "Prévia (21/12)", não
+     "-1 DAA"; o momento declarado depois da 2ª aplicação diz "7 DAA (APL 2)",
+     como o relatório e a prancha. */
+  var dataBR=isoToBR(av&&av.data)||(av&&av.data)||'';
+  try{ if(typeof _avEhPrevia==='function' && _avEhPrevia(st,av)) return 'Prévia'+(dataBR?(' ('+dataBR.slice(0,5)+')'):''); }catch(e){}
+  var daa=null, dt=null;
   try{
     var base=(typeof _pranchaBase==='function')?_pranchaBase(st):null;
-    var dt=pD(isoToBR(av.data))||pD(av.data);
+    dt=pD(isoToBR(av.data))||pD(av.data);
     if(base&&base.data&&dt&&!isNaN(dt)) daa=daysBetween(base.data,dt);
   }catch(e){}
-  try{ var m=avMomento(av,daa); return m&&m.rotulo?m.rotulo:(isoToBR(av.data)||av.data||''); }
-  catch(e){ return isoToBR(av.data)||av.data||''; }
+  try{
+    var m=avMomento(av,daa);
+    if(m&&m.explicito){
+      try{ if(typeof _momentoNaSerie==='function'&&typeof _aplicacoesOrdem==='function'){ var ap=_aplicacoesOrdem(st);
+        if(ap.length&&dt&&!isNaN(dt)) m=_momentoNaSerie(st,m,dt,ap[0]); } }catch(_e){}
+      return m.rotulo;
+    }
+    if(daa!=null&&m&&m.rotulo) return m.rotulo;
+  }catch(e){}
+  return dataBR;
 }
 function _pendOpts(qid,study){
   var q=data[qid]||{}, test='';

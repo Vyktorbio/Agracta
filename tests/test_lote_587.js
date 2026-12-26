@@ -15,7 +15,7 @@ ok(/_protocoloNaoAvalia\(study,av,v\)/.test(fp) && /_avCelulaFora/.test(fp) && /
 
 /* R10: curva no tempo em DAA */
 const ps = pega(est, '_progressSvg');
-ok(/_pranchaBase\(study\)/.test(ps) && / DAA<\/text>/.test(ps), 'curva no tempo conta DAA desde a 1ª aplicação');
+ok(/_pranchaBase\(study\)/.test(ps) && / DAA(<\/text>|')/.test(ps), 'curva no tempo conta DAA desde a 1ª aplicação');
 
 /* R4: rótulos da trilha */
 const tr = ler('modulos/trilha-avaliacao.js');

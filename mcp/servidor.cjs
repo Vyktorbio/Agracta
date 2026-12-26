@@ -30,7 +30,7 @@ const { criarAgracta } = require('./agracta.cjs');
 const { criarEscrita } = require('./escrita.cjs');
 
 const RAIZ = path.join(__dirname, '..');
-const VERSAO = '1.2.10';
+const VERSAO = '1.2.11';
 const PROTOCOLOS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 function configFirebase() {
@@ -210,7 +210,7 @@ const ESCRITA = [
   {
     name: 'nova_avaliacao',
     title: 'Nova avaliação',
-    description: 'Cria uma avaliação vazia numa data (já passada ou hoje), com as variáveis da avaliação anterior ou as informadas. Se já houver avaliação na data (por exemplo a da agenda), use lancar_notas nela. Prévia antes de gravar.',
+    description: 'Cria uma avaliação vazia numa data (já passada ou hoje), com as variáveis da avaliação anterior ou as informadas. Se já houver avaliação na data (por exemplo a da agenda), use lancar_notas nela. Nome de variável repetido (sem olhar maiúscula, acento e espaços) é recusado, e parecido com um que o estudo já tem pede o mesmo nome. Prévia antes de gravar.',
     inputSchema: { type: 'object', properties: Object.assign({
       estudo: { type: 'string' }, data: { type: 'string', description: 'AAAA-MM-DD.' }, hora: { type: 'string', description: 'HH:MM.' },
       tipo: { type: 'string', description: 'Ex.: Eficácia, Severidade, Prévia.' }, bbch: { type: 'string' }, obs: { type: 'string' },
@@ -221,7 +221,7 @@ const ESCRITA = [
   {
     name: 'registrar_aplicacao',
     title: 'Registrar aplicação',
-    description: 'Registra uma aplicação feita (data, hora, BBCH, clima e observação) como o app: memória de cálculo derivada do estudo e linha na trilha. Sem data, é hoje e agora. Aplicação de outro dia pede motivo. Clima: o que a pessoa disser vale como medição manual; o que faltar vem do modelo meteorológico na data e hora da aplicação. A baixa de estoque não sai aqui: use baixar_estoque depois. Prévia antes de gravar.',
+    description: 'Registra uma aplicação feita (data, hora, BBCH, clima e observação) como o app: memória de cálculo derivada do estudo e linha na trilha. Sem data, é hoje e agora. Aplicação de outro dia pede motivo. Clima: o que a pessoa disser vale como medição manual; o que faltar vem do modelo meteorológico na data e hora da aplicação. A baixa de estoque não sai aqui: use baixar_estoque depois. Avaliação marcada Prévia que fica depois da nova 1ª aplicação deixa de ser prévia (deixaDeSerPrevia na prévia): repita isso para a pessoa antes do OK. Prévia antes de gravar.',
     inputSchema: { type: 'object', properties: Object.assign({
       estudo: { type: 'string' }, data: { type: 'string', description: 'AAAA-MM-DD. Padrão: hoje.' }, hora: { type: 'string', description: 'HH:MM. Padrão: agora, se for hoje.' },
       bbch: { type: 'string' }, obs: { type: 'string' },
