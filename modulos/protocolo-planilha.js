@@ -20,7 +20,7 @@ function _impFindVal(aoa, labels){
     for(var c=0;c<row.length;c++){ var cell=_impNorm(row[c]); if(!cell) continue;
       for(var li=0;li<labels.length;li++){ var lab=labels[li];
         if(cell===lab || cell.indexOf(lab)===0){
-          for(var k=c+1;k<Math.min(row.length,c+6);k++){ var v=row[k]; if(v!=null && String(v).trim()!=='') return String(v).trim(); }
+          for(var k=c+1;k<Math.min(row.length,c+6);k++){ var v=row[k]; if(v!=null && String(v).trim()!=='') return (typeof _protoEhRotulo==='function'&&_protoEhRotulo(v))?'':String(v).trim(); }
           return '';
         }
       }
@@ -58,7 +58,7 @@ function _impTratamentos(aoa){
     }
   }
   if(hr<0) return {rows:[], header:false};
-  var numCol=(cols.num!=null?cols.num:0), out=[];
+  var numCol=(cols.num!=null?cols.num:0), out=[], ultN=0;
   /* Planilha comum (uso 7): a coluna "Tratamentos" traz T1, T2… e o produto vem
      noutra, "Nome comercial"/"Produto". Antes só o modelo da casa era lido (nº
      puro na 1ª coluna) e o estudo nascia com 0 tratamentos. */
@@ -72,13 +72,14 @@ function _impTratamentos(aoa){
   for(var r2=hr+1;r2<aoa.length;r2++){ var row2=aoa[r2]||[];
     var ns=String(row2[numCol]==null?'':row2[numCol]).trim();
     var mNum=ns.match(/^t?\s*(\d+)$/i);
-    if(!mNum){ if(out.length) break; else continue; }
-    ns=mNum[1];
-    function g(c){ var v=c!=null?_protoCelula(row2[c]):''; return /^[-–—]$/.test(v)?'':v; }
+    if(!mNum){ if(out.length && !_protoLinhaPulada(aoa,r2,numCol,ultN)) break; else continue; }
+    ns=mNum[1]; ultN=parseInt(ns);
+    var traco=false;
+    function g(c){ var v=c!=null?_protoCelula(row2[c]):''; if(/^[-–—]$/.test(v)){ traco=true; return ''; } return v; }
     var prod=idNaColTrat?g(cols.nome):(g(cols.produto)||g(cols.nome)), dose=g(cols.dose), vol=g(cols.volume);
     /* "Dose (L/ha)" no cabeçalho e só "0,5" na célula: a unidade vai junto. */
     dose=_protoDose(dose,doseUn);
-    out.push({ id:'T'+ns, produto:prod, dose:dose, volume:vol,
+    out.push({ id:'T'+ns, _n:ultN, _linha:r2-hr-1, _vazio:!prod&&!dose&&!traco, produto:prod, dose:dose, volume:vol,
       ia:g(cols.ia), conc:g(cols.conc), concIa:g(cols.concIa), adj:g(cols.adj),
       _numApl:g(cols.numApl), _intervalo:g(cols.intervalo) });
   }
@@ -123,13 +124,17 @@ function _importParse(aoa){
     longitude:_impFindVal(aoa,['longitude'])
   };
   var tr=_impTratamentos(aoa);
-  var trats=tr.rows.filter(function(t){ return t.produto || t.dose; });
+  var nt=parseInt(f.numTratamentos)||0, erow=_protoLinhaAval(aoa);
+  var num=_protoNumerar(tr.rows.map(function(t){ return {n:t._n, linha:t._linha, t:t,
+      vazio:t._vazio && !(nt&&t._n<=nt) && !_protoTemNota(aoa,erow,t._n,t._linha)}; }),
+    function(){ return {produto:'',dose:'',volume:'',ia:'',conc:'',concIa:'',adj:'',_numApl:'',_intervalo:''}; });
+  var trats=num.lista.map(function(x){ return x.t; });
   if(!trats.length && tr.rows.length) trats=tr.rows; /* template em branco: mantém os numerados */
-  var warnings=[];
+  var warnings=num.avisos.slice();
+  try{ var _g=parseStudyProtocolRows(aoa).avisoGrade; if(_g) warnings.push(_g); }catch(e){}
   var semUn=trats.filter(function(t){ return doseSemUnidade(t.dose) && !/^0+([.,]0+)?$/.test(t.dose); }).map(function(t){ return t.id; });
   if(semUn.length) warnings.push('Dose sem unidade na planilha: '+semUn.join(', ')+'. O estudo é criado sem ela. Declare a unidade no cadastro.');
   if(!tr.header) warnings.push('Não achei a tabela "DESCRIÇÃO DOS TRATAMENTOS" (preciso de uma linha com "Tratamentos" e "Dose").');
-  var nt=parseInt(f.numTratamentos)||0;
   if(nt && trats.length && nt!==trats.length) warnings.push('Planilha diz '+nt+' tratamentos, mas li '+trats.length+'.');
   if(!f.codigo) warnings.push('Não achei o "Número de Estudo".');
   return { fields:f, tratamentos:trats, warnings:warnings };
@@ -246,7 +251,7 @@ function _impCriar(){
     var _mA=String(f.alvo).match(/^(.+?)\s*\(\s*([A-Z][a-z]+(?:\s+[a-z][a-z.-]+){1,2})\s*\)\s*$/);
     if(_mA){ s.alvo=_mA[1].trim(); if(!s.alvoSci) s.alvoSci=_mA[2]; } else s.alvo=f.alvo;
   }
-  s.tratamentos=tr.map(function(t,i){ return { id:'T'+(i+1), produto:t.produto||'', dose:t.dose||'', volume:t.volume||f.volume||'',
+  s.tratamentos=tr.map(function(t){ return { id:t.id, produto:t.produto||'', dose:t.dose||'', volume:t.volume||f.volume||'',
     ingredienteAtivo:t.ia||'', concentracao:t.conc||'', concentracaoAtivo:t.concIa||'', adjuvante:t.adj||'',
     obs:'', testemunha:/test/i.test(t.produto||'') }; });
   _protoDosePpm(s);

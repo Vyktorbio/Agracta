@@ -66,7 +66,7 @@ ok(/climaPaginaOvl[\s\S]{0,120}fecharClimaPagina\(\)/.test(rd('mapa-inicio.js'))
 {
   ok(/onclick="openImportProtocolo\(\\''\+id\+'\\'\)"[^>]*>Planilha<\/button>/.test(app),'botão PLANILHA na quadra');
   const ctx={};vm.createContext(ctx);
-  vm.runInContext(['_impNorm','_protoCelula','_protoDoseUnidade','_protoDose','_impTratamentos'].map(f=>fn(app,f)).join(';')+';this.t=_impTratamentos;',ctx);
+  vm.runInContext(['_impNorm','_protoEmpty','_protoCelula','_protoDoseUnidade','_protoDose','_protoLinhaPulada','_impTratamentos'].map(f=>fn(app,f)).join(';')+';this.t=_impTratamentos;',ctx);
   const r=ctx.t([['Número de Estudo:','X'],[],['Tratamentos','Nome comercial','Dose (L/ha)'],['T1','Testemunha','-'],['T2','Fungicida X','0,5'],['T3','Fungicida Y','0,6 kg/ha']]);
   ok(r.rows.length===3,'lê T1..T3');
   ok(r.rows[1].produto==='Fungicida X'&&r.rows[1].dose==='0,5 L/ha','produto da coluna Nome comercial e unidade do cabeçalho');
