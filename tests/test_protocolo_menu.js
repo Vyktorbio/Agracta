@@ -12,6 +12,10 @@ const M = ctx.AgProtocoloMenu;
 const st = { id: 'S1', codigo: 'E1', numRepeticoes: 4, dataInicio: '2026-03-01', protocolo: { tamanhoParcela: '3 x 5' },
   tratamentos: [{ id: 'T1', produto: 'Test.', testemunha: true, papelControle: 'sem_intervencao' }, { id: 'T2', produto: 'A', dose: '1 L/ha' }] };
 let dg = M.diagnostico('Q', st);
+/* Sem variável de avaliação o protocolo não está completo (testadores 26/12, A8). */
+ok(dg.falta.length === 1 && /variável/.test(dg.falta[0].txt), 'sem variável: falta "variável de avaliação"');
+st.avaliacaoProtocolo = { variaveis: [{ nome: 'Severidade (%)' }] };
+dg = M.diagnostico('Q', st);
 ok(!dg.falta.length && !dg.aviso.length, 'protocolo completo: nada a apontar');
 st.tratamentos[1].papelControle = 'sem_intervencao';
 ok(M.testemunhaConflitos(st).length === 1 && /T2 tem papel "Testemunha \(controle negativo\)"/.test(M.testemunhaConflitos(st)[0]), 'papel Testemunha sem a marca: apontado');

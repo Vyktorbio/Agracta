@@ -165,13 +165,15 @@ function _carimboTSV(c,recDate,recHora){
    15–30 °C, sem chuva). Só temp < 30, UR > 50 e vento < 10 punha "Janela Ideal
    BPL" com chuva e UR 96% (testadores 26/12, B4). Medição manual vence o
    modelo; a chuva fica a do carimbo. */
-function _carimboJanela(cl,ap){
+function _carimboJanela(cl,ap,study){
   var co=ap&&ap.condicoes, h={temp:cl.temp,ur:cl.umidade,vento:cl.vento,chuva:cl.chuva}, manual=false;
   if(co){ [['temp','temp'],['umidade','ur'],['vento','vento']].forEach(function(k){
     var v=co[k[0]]; if(v!=null&&v!==''&&(!co.fonte||!co.fonte[k[0]]||co.fonte[k[0]]==='manual')){ var n=parseFloat(String(v).replace(',','.')); if(isFinite(n)){ h[k[1]]=n; manual=true; } } }); }
   if(h.temp==null||h.ur==null||h.vento==null) return null;
-  var r=(typeof window!=='undefined'&&typeof window.agClimaAvaliarHora==='function')?window.agClimaAvaliarHora(h):null;
-  if(!r){ var L={ventoMax:10,urMin:50,urMax:90,tempMin:15,tempMax:30,chuvaMax:0.2}, f=[];
+  /* Com janela declarada no protocolo, vale a do protocolo (como a régua). */
+  var Lp=(typeof _aplLimitesEstudo==='function')?_aplLimitesEstudo(study):null;
+  var r=(!(Lp&&Lp.protocolo)&&typeof window!=='undefined'&&typeof window.agClimaAvaliarHora==='function')?window.agClimaAvaliarHora(h):null;
+  if(!r){ var L=Lp||{ventoMax:10,urMin:50,urMax:90,tempMin:15,tempMax:30,chuvaMax:0.2}, f=[];
     if(h.vento>L.ventoMax) f.push('vento '+h.vento+' km/h');
     if(h.ur<L.urMin||h.ur>L.urMax) f.push('UR '+h.ur+' %');
     if(h.temp<L.tempMin||h.temp>L.tempMax) f.push('temp '+h.temp+' °C');
@@ -179,7 +181,7 @@ function _carimboJanela(cl,ap){
     r={ok:!f.length,falhas:f}; }
   r.manual=manual; return r;
 }
-function carimboHtml(c,recDate,recHora,ap){
+function carimboHtml(c,recDate,recHora,ap,study){
   if(!c) return '';
   var p=[];
   /* Primeiro o DIA DO ENSAIO — é o que o relatório e o auditor procuram. A hora
@@ -193,7 +195,7 @@ function carimboHtml(c,recDate,recHora,ap){
     if(cl.vento!=null)s+=' · '+ic('wind',12)+(Math.round(cl.vento*10)/10)+'km/h';
     if(cl.chuva!=null)s+=' · '+ic('rain',12)+(Math.round(cl.chuva*10)/10)+'mm';
     
-    var _jn=_carimboJanela(cl,ap);
+    var _jn=_carimboJanela(cl,ap,study);
     var bplBadge = _jn
       ? (_jn.ok ? ' <span class="bpl-ok" style="font-weight:700">Janela Ideal BPL'+(_jn.manual?' (medição manual)':'')+'</span>'
                : ' <span class="bpl-bad" style="font-weight:700">Fora da Janela: '+esc(_jn.falhas.join(' · '))+(_jn.manual?' (medição manual)':'')+'</span>')
@@ -348,6 +350,9 @@ function saveAplicacao(_pre){
   } else {
     _mud = _aplDiff(_base, ap);
     details = _aplDiffTexto(_mud); /* o motivo sai na linha própria da trilha (entry.motivo), uma vez só */
+    /* Qual aplicação: com duas ou mais, a linha não dizia (testadores 26/12, E5). */
+    try{ var _ix=(study.aplicacoes||[]).slice().sort(function(a,b){ return String(a.data||'').localeCompare(String(b.data||'')); }).indexOf(ap);
+      details = 'APL '+(_ix>=0?(_ix+1)+' ':'')+'de '+(isoToBR(ap.data)||ap.data||'sem data')+': '+details; }catch(e){}
   }
   _aplBase=null; _aplReopen=null;
   

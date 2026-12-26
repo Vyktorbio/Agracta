@@ -20,9 +20,12 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
-      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: python3 tools/agrofit-atualiza.py
-      - run: npm test
+      # Sem novidade no catálogo, a versão é a mesma do ar e isso está certo: o
+      # passo seguinte não abre nada. Sem --pull-request, a semana sem novidade
+      # reprovava. Com novidade, tools/versao_app.py já subiu o número.
+      - run: npm test -- --pull-request
       - name: Abrir revisão do catálogo
         env:
           GH_TOKEN: ${{ github.token }}

@@ -39,7 +39,8 @@ cloud-*.json
 # o app num DOM de verdade (npm install). NUNCA vai para o repositorio: o site e
 # servido daqui.
 node_modules/
-package-lock.json
+# O package-lock.json vai para o repositorio: a checagem instala sempre as mesmas
+# versoes (npm ci). Para atualizar: npm install e enviar o arquivo junto.
 
 # Python / sistema
 __pycache__/

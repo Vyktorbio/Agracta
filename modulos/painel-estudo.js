@@ -105,6 +105,10 @@ function studyGoStage(id){
   var el=document.getElementById(id);if(!el)return;
   try{el.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){el.scrollIntoView();}
 }
+function _semAssinar(study){
+  return (study.avaliacoes||[]).filter(function(a){ if(!a||(a.carimbo&&(a.carimbo.rubrica||a.carimbo.assinatura))) return false;
+    var n=a.notas||{}; return Object.keys(n).some(function(k){ var r=n[k]||{}; return Object.keys(r).some(function(v){ return r[v]!=null&&String(r[v])!==''; }); }); });
+}
 function _studyWorkflowHtml(qid,sid,study){
   var w=_studyWorkflow(qid,study), q=_avCroquiEscJs(qid), s=_avCroquiEscJs(sid), next=(typeof nextAcaoV2==='function'?nextAcaoV2:nextEventV2)(study), focus={};
   /* CONTINUAR DE ONDE PAROU vem antes de tudo, e só existe quando há leitura
@@ -137,6 +141,10 @@ function _studyWorkflowHtml(qid,sid,study){
   else if(w.analise.state!=='complete')focus={title:'Confira a análise',text:w.analise.detail,button:'Ir para análise',onclick:"studyGoStage('study-stage-analise')"};
   /* O bloco do dossiê saiu da ficha; o último passo é conferir e finalizar
      (estudo completo, 21/12: o botão levava a um espaço vazio). */
+  /* Avaliação sem assinatura ou protocolo não aprovado ainda não é "revise e
+     finalize" (testadores 26/12, E13). */
+  else if(_semAssinar(study).length)focus={title:'Assine as avaliações',text:_semAssinar(study).length+' '+_nP(_semAssinar(study).length,'avaliação lançada sem assinatura','avaliações lançadas sem assinatura'),button:'Ver avaliações',onclick:"studyGoStage('study-stage-avaliacoes')"};
+  else if(window.ProtocoloVivoCore&&!window.ProtocoloVivoCore.info(study).aprovado)focus={title:'Aprove o protocolo',text:'Protocolo ainda em rascunho',button:'Ir para o protocolo',onclick:"studyGoStage('study-stage-protocolo')"};
   else focus={title:'Revise e finalize o estudo',text:w.dossie.detail,button:'Ir para a finalização',onclick:"studyGoStage('study-stage-finalizar')"};
   /* Etapas em lista, uma por linha (6.2.0): ícone, nome, situação e, à direita, o
      selo só quando ele acrescenta. "Completo" com selo "Não aprovado" é uma coisa só dita uma vez. */

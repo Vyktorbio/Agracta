@@ -56,7 +56,7 @@
     if(min==null && max==null) return;                 /* nada declarado */
     if(val==null){
       out.push({campo:cfg.campo, tipo:'lacuna', rotulo:cfg.rotulo,
-                texto:cfg.rotulo+' não foi registrado, então não dá para conferir contra a janela do protocolo.'});
+                texto:cfg.rotulo+' não foi registrad'+(/^A /.test(cfg.rotulo)?'a':'o')+', então não dá para conferir contra a janela do protocolo.'});
       return;
     }
     var faixa=(min!=null&&max!=null)?(cfg.fmt(min)+' a '+cfg.fmt(max))

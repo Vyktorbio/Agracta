@@ -23,7 +23,7 @@ function varUn(v,u){v=String(v||'');u=String(u||'').trim();return !u||v.toLowerC
 function medida(v){return v==null||v===''?v:String(v).replace(/(\d)\.(\d)/g,'$1,$2').replace(/(\d)\s*[xX×]\s*(\d)/g,'$1 × $2');}
 /* Início é a 1ª aplicação registrada; sem ela, a data planejada, dita como tal. */
 function inicioTexto(st,s){var ds=arr(st.aplicacoes).map(function(a){return String(a&&a.data||'');}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort();return ds.length?date(ds[0])+' (1ª aplicação)':s.inicio?date(s.inicio)+' (planejado)':'';}
-function label(r){return date(r.data)+(r.hora?' · '+r.hora:'')+(r.eficacia==='previa'?' · prévia':r.momento?' · '+r.momento:'');}
+function label(r){var m=r.rotuloMomento||r.momento;return date(r.data)+(r.hora?' · '+r.hora:'')+(r.eficacia==='previa'?' · prévia':m?' · '+m:'');}
 /* Mesmo produto em dois tratamentos (curva de dose): só a dose distingue, e ela vai no rótulo. */
 function prodRot(t){var ts=(state&&state.s&&state.s.tratamentos)||[],p=String(t&&t.produto||'');var dup=p&&ts.filter(function(x){return x&&x.produto===p;}).length>1;return dup&&t.dose?p+' '+t.dose:p;}
 function tr(s,id){return s.tratamentos.find(function(t){return t.id===id;})||{id:id,produto:'Sem produto'};}
@@ -448,14 +448,17 @@ function analyses(st,s){
  if(!a)return empty(s.finalizado?'Este fechamento antigo não preservou o relatório avançado. A estatística disponível continua na seção Resultados.':'Motor estatístico indisponível nesta versão.');
  a=protectedReport(a,st,s);
  html+='<p class="con-note">'+(s.finalizado?'Relatórios preservados no fechamento de '+date(a.geradoEm.slice(0,10))+'.':'Cada resultado aparece quando a análise termina.')+'</p>';
- var count={calculado:0,pendente:0,erro:0};arr(a.jobs).forEach(function(j){var r=a.results[j.jobKey];count[!r?'pendente':r.ok===true?'calculado':'erro']++;});
- html+='<div class="ep-analysis-counts" role="status">'+count.calculado+(count.calculado===1?' calculado':' calculados')+' · '+count.pendente+(count.pendente===1?' pendente':' pendentes')+' · '+count.erro+' com erro · '+arr(a.indisponiveis).length+' sem comparação</div>';
+ /* Variável toda igual não é erro de cálculo: é "sem variação", como no
+    relatório e na prancha (testadores 26/12, D6). */
+ var semVar=function(r){return typeof w._bioestatSemVariacao==='function'?w._bioestatSemVariacao(r):!!(r&&r.ok===false&&/Sem varia[çc][ãa]o residual/i.test(String(r.erro||'')));};
+ var count={calculado:0,pendente:0,erro:0,semvar:0};arr(a.jobs).forEach(function(j){var r=a.results[j.jobKey];count[!r?'pendente':r.ok===true?'calculado':semVar(r)?'semvar':'erro']++;});
+ html+='<div class="ep-analysis-counts" role="status">'+count.calculado+(count.calculado===1?' calculado':' calculados')+' · '+count.pendente+(count.pendente===1?' pendente':' pendentes')+' · '+count.erro+' com erro'+(count.semvar?' · '+count.semvar+' sem variação':'')+' · '+arr(a.indisponiveis).length+' sem comparação</div>';
  if(!s.finalizado&&count.erro&&!count.pendente)html+='<button class="con-btn" data-ep-action="retry">Tentar os cálculos novamente</button>';
  html+='<button class="con-btn" data-ep-action="download">Baixar dossiê de análises</button>';
  html+=quadroAnalises(a);
  var jobs=arr(a.jobs),abre=jobs.length<3?null:(jobs.filter(function(j){var r=a.results[j.jobKey];return j.modo!=='forense'&&j.modo!=='tempo'&&r&&r.ok===true;}).pop()||jobs[0]).jobKey;
  jobs.forEach(function(j){
-  var r=a.results[j.jobKey], status=!r?'Pendente':r.ok===true?'Calculado':'Erro de cálculo', title=(j.modo==='forense'?'Triagem forense':j.modo==='tempo'?'Sobrevivência no tempo':'Estatística')+' · '+j.variavel+(j.date?' · '+momentoDe(st,j.avId,j.date):'');
+  var r=a.results[j.jobKey], status=!r?'Pendente':r.ok===true?'Calculado':semVar(r)?'Sem variação':'Erro de cálculo', title=(j.modo==='forense'?'Triagem forense':j.modo==='tempo'?'Sobrevivência no tempo':'Estatística')+' · '+j.variavel+(j.date?' · '+momentoDe(st,j.avId,j.date):'');
   var sel=seloAnalise(j,r);
   html+='<details class="ep-analysis-card" data-report-key="'+e('cartao|'+j.jobKey)+'" data-ep-cartao="'+e(j.jobKey)+'"'+(abre===null||abre===j.jobKey?' open':'')+'><summary><h4>'+e(title)+'</h4><span class="ep-selo '+sel.c+'" title="'+status+'">'+e(sel.t)+'</span></summary>';
   if(j.avId)html+='<button class="con-btn" data-ep-source="'+e(j.avId)+'">Ver repetições desta avaliação</button>';
@@ -506,7 +509,7 @@ function acompanhamentoNoPeriodo(st,s,events){
 }
 /* Duas leituras no mesmo dia (72 e 96 HAT, por exemplo) tinham o mesmo
    rótulo: a data. O momento declarado vem junto quando existe. */
-function momentoDe(st,avId,d){var av=arr(st.avaliacoes).filter(function(a){return a&&a.id===avId;})[0],m='';try{m=av&&typeof w._momentoRotulo==='function'?w._momentoRotulo(av):'';}catch(x){m='';}return date(d)+(m&&!/^\d{2}\/\d{2}\/\d{4}$/.test(m)?' · '+m:'');}
+function momentoDe(st,avId,d){var av=arr(st.avaliacoes).filter(function(a){return a&&a.id===avId;})[0],m='';try{m=av&&typeof w.avRotuloMomento==='function'?w.avRotuloMomento(st,av):(av&&typeof w._momentoRotulo==='function'?w._momentoRotulo(av):'');}catch(x){m='';}return date(d)+(m&&/\d+\s*(?:DAA|DAT|HAT)/.test(m)?' · '+m:'');}
 function timeline(st,s){
  var events=s.aplicacoes.map(function(a){var c=a.clima||{};return {data:a.data,tipo:'Aplicação',det:[c.temp==null?'':num(c.temp)+' °C',c.ur==null?'':'UR '+num(c.ur)+'%',c.vento==null?'':'Vento '+num(c.vento),c.fonte||''].filter(Boolean).join(' · ')||'Sem clima registrado'};});
  arr(st.avaliacoes).forEach(function(a){var m=momentoDe(st,a.id,a.data).slice(10).replace(/^ · /,'');events.push({data:a.data,tipo:'Avaliação'+(m?' · '+m:''),det:arr(a.variaveis).join(' · ')});});
@@ -588,7 +591,7 @@ function destaques(st,s,reps){
  if(ultima){
   var atual=rows.filter(function(r){return r.avaliacao===ultima.avaliacao;});
   var vals=atual.map(function(r){return r.media;}).filter(function(v){return Number.isFinite(v);});
-  var d=daa(baseDAA(st,s),ultima.data), quando=date(ultima.data)+(d===null?'':' · '+d+' DAA');
+  var d=daa(baseDAA(st,s),ultima.data), quando=date(ultima.data)+(ultima.rotuloMomento?' · '+ultima.rotuloMomento:d===null?'':' · '+d+' DAA');
   if(vals.length){
    var media=vals.reduce(function(a,b){return a+b;},0)/vals.length;
    h+=destaque(num(media,1)+'<small> '+e(unit(ultima))+'</small>','Média de '+ultima.variavel,quando+' · média dos tratamentos');
@@ -680,6 +683,11 @@ function render(s,parts){
  var lab=s.ambiente==='laboratorio', opc=function(l,v){return v==null||v===''?'':fact(l,v);};
  var facts=lab?fact('Dia do tratamento',st.avalInicio?date(st.avalInicio)+(st.avalHora0?' · '+st.avalHora0:''):'')+fact('Delineamento',s.desenho)+fact('Método de aplicação',s.metodo)+opc('Unidade experimental',typeof w.arenaResumoTexto==='function'?w.arenaResumoTexto(st):'')+opc(st.tipoEstudo==='Fungo in vitro'?'Volume de meio':'Volume do pote',st.labVolumeMl?st.labVolumeMl+' mL':'')+opc('Cultivar',st.variedade||st.cultivar||p.cultivar)+opc('Protocolo de origem',st.protocoloOrigem&&st.protocoloOrigem.nome):fact('Início',inicioTexto(st,s))+fact('Delineamento',s.desenho)+fact('Método de aplicação',s.metodo)+fact('Cultivar',st.variedade||st.cultivar||p.cultivar)+fact('Aplicações previstas',st.numAplicacoes)+fact('Intervalo entre aplicações (dias)',st.intervaloDias)+fact('Parcela',medida(p.tamanhoParcela))+fact('Volume de calda',p.volumeCalda||p.volumeCaldaLHa&&p.volumeCaldaLHa+' L/ha'||(typeof w.volumeCaldaDoEstudo==='function'?w.volumeCaldaDoEstudo(st):''))+fact('Protocolo de origem',st.protocoloOrigem&&st.protocoloOrigem.nome);
  h+=section('protocolo','Protocolo e tratamentos',(st.descricao?'<p class="ep-description">'+e(st.descricao)+'</p>':'')+'<dl class="ep-facts">'+facts+'</dl>'+table(['Tratamento','Produto','Dose','Método','Referência'],s.tratamentos.map(function(t){var o=arr(st.tratamentos).filter(function(x){return x&&x.id===t.id;})[0];var ref=o&&typeof w.papelControleRotulo==='function'?w.papelControleRotulo(o):'';return [e(t.id),e(t.produto),e(t.dose||(t.testemunha?'—':'Não informada')),e(t.metodo),ref?e(ref):t.testemunha?'Testemunha':'—'];})));
+ /* Desvios e emendas no dossiê: só havia a linha "Desvio de protocolo" no
+    histórico, sem texto, data do fato nem impacto (testadores 26/12, E6). */
+ if(arr(st.desvios).length||arr(st.emendas).length)h+=section('desvios','Desvios e emendas do protocolo',
+  (arr(st.desvios).length?'<h4>Desvios</h4>'+table(['Data do fato','O que saiu do protocolo','Impacto','Registrado'],protectedReport(arr(st.desvios).map(function(d){return [e(d.data?date(d.data):'Não informada'),e(d.descricao||''),e(d.impacto||'Não avaliado'),e((d.nome||d.por||'')+(d.registradoEm?' · '+date(String(d.registradoEm).slice(0,10)):''))];}),st,s)):'')+
+  (arr(st.emendas).length?'<h4>Emendas</h4>'+table(['Emenda','Versão','Motivo','Quando'],protectedReport(arr(st.emendas).map(function(m){return [e('Emenda '+(m.n||'')),e('v'+(m.versaoDe||'')+' → v'+(m.versaoPara||'')),e(m.motivo||''),e((m.nome||m.por||'')+(m.em?' · '+date(String(m.em).slice(0,10)):''))];}),st,s)):''));
  h+=section('brutos','Dados por repetição','<div id="ep-raw-body">'+rawTable(st,s)+'</div>');
  h+=section('fotos','Fotos','<p>As fotos das parcelas ficam na galeria deste aparelho.</p><button type="button" class="con-btn" data-ep-action="photos">Abrir galeria local e montar slides</button>');
  h+=section('conducao','Linha do tempo e execução',timeline(st,s));
@@ -687,7 +695,7 @@ function render(s,parts){
  h+=section('contexto','Identificação e vínculos',parts.integracoes);
  h+=section('custos','Consumo e custos',parts.custos);
  var audits=arr(st.audit||st.auditLog).slice().sort(function(a,b){return Number(b.ts||0)-Number(a.ts||0);});
- h+=section('historico','Histórico do estudo',(s.finalizado?'<p>Finalizado em '+e(s.finalizadoEm)+' · '+e(s.finalizadoPor||'Responsável não informado')+'</p>':'')+(audits.length?table(['Quando','Responsável','Ação'],audits.map(function(a){var dt=new Date(a.iso||a.ts);return [e(Number.isFinite(dt.getTime())?dt.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Sem data'),e(a.user||a.nome||'Não identificado'),e((typeof w._trilhaAcaoRotulo==='function'?w._trilhaAcaoRotulo(a.action||a.acao):(a.action||a.acao))||'Registro')];})):empty('Nenhum evento de auditoria disponível neste estudo.')));
+ h+=section('historico','Histórico do estudo',(s.finalizado?'<p>Finalizado em '+e(s.finalizadoEm)+' · '+e(s.finalizadoPor||'Responsável não informado')+'</p>':'')+(audits.length?table(['Quando','Responsável','Ação','Detalhes'],audits.map(function(a){var dt=new Date(a.iso||a.ts),dx=a.details||a.detalhes||'',mo=a.meta&&a.meta.motivo||a.motivo||'';return [e(Number.isFinite(dt.getTime())?dt.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Sem data'),e(a.user||a.nome||'Não identificado'),e((typeof w._trilhaAcaoRotulo==='function'?w._trilhaAcaoRotulo(a.action||a.acao):(a.action||a.acao))||'Registro'),e(protectedReport(String(typeof dx==='string'?dx:'')+(mo&&String(dx).indexOf(mo)<0?' · Motivo: '+mo:''),st,s))];})):empty('Nenhum evento de auditoria disponível neste estudo.')));
  /* O HTML ainda não está na página quando render() devolve: quem monta a
     vista espera o próximo instante, e desiste calado se o dossiê já mudou. */
  if(larga)w.setTimeout(montarCampo,0);

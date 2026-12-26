@@ -35,7 +35,7 @@ function jobRotulo(st,j){const k=txt(j&&j.jobKey),i=k.indexOf('|'),av=i>=0?k.sli
  if(j&&j.modo==='tempo'||av==='__tempo__')return 'Mortalidade no tempo · '+v;
  const id=(j&&j.avId)||av,dt=txt(j&&j.date)||((/^auto_(\d{4}-\d{2}-\d{2})/.exec(id)||[])[1]||'');const xs=avOrdem(st);const a=xs.find(x=>(x.id||'')===id)||(dt?xs.find(x=>txt(x.data)===dt):null);
  return (a?avRotulo(st,a.id||''):(dt?brData(dt):'Avaliação'))+' · '+v;}
-const NOMES={study:'Estudo',context:'Contexto',quadra:'Quadra',local:'Local',solo:'Solo',analises:'Análises',resultados:'Resultados',audit:'Histórico',auditLog:'Histórico técnico',antes:'Antes',depois:'Depois',tratamentos:'Tratamentos',avaliacoes:'Avaliações',aplicacoes:'Aplicações',eventos:'Eventos',achados:'Achados',codigo:'Código',protocolo:'Protocolo',finalizacao:'Finalização',notas:'Notas',variaveis:'Variáveis',tipos:'Tipos',varcfg:'Configuração das variáveis',condicoes:'Condições',consumos:'Consumos',geometria:'Geometria',vinculos:'Vínculos',custos:'Custos',estudo:'Estudo',jobs:'Análises',results:'Resultados',pendencias:'Pendências',indisponiveis:'Sem comparação',randomizacao:'Randomização',ordem:'Ordem',dose:'Dose',produto:'Produto',data:'Data',hora:'Hora',nome:'Nome',user:'Usuário',acao:'Ação',detalhes:'Detalhes',id:'Identificador',bruto:'Dados brutos',carimbo:'Leitura automática',clima:'Clima',tamanhoParcela:'Tamanho da parcela',versao:'Versão',geradoEm:'Gerado em',motor:'Motor',assinaturaAnalise:'Código de conferência da análise',cartografico:'Mapa de solos',classe:'Classe',fonte:'Fonte',escala:'Escala',temp:'Temperatura (°C)',umidade:'Umidade relativa (%)',vento:'Vento (km/h)',ventoDir:'Direção do vento',ceu:'Céu',aplicador:'Aplicador',equipamento:'Equipamento',bicos:'Bicos',pressao:'Pressão',momento:'Momento',valor:'Valor',unidade:'Unidade',action:'Ação',details:'Detalhes',autenticado:'Autenticado',timestamp:'Quando',memoriaCalculo:'Memória de cálculo',barra:'Barra',componentes:'Componentes',veiculo:'Veículo',perFrasco:'Por frasco',taxaRealLHa:'Taxa real (L/ha)',desvioPct:'Desvio (%)',resultado:'Resultado',jobKey:'Análise',avId:'Avaliação',date:'Data',datas:'Datas',modo:'Modo',variavel:'Variável',estado:'Estado',motivo:'Motivo'};
+const NOMES={study:'Estudo',context:'Contexto',quadra:'Quadra',local:'Local',solo:'Solo',analises:'Análises',resultados:'Resultados',audit:'Histórico',auditLog:'Histórico técnico',antes:'Antes',depois:'Depois',tratamentos:'Tratamentos',avaliacoes:'Avaliações',aplicacoes:'Aplicações',eventos:'Eventos',achados:'Achados',codigo:'Código',protocolo:'Protocolo',finalizacao:'Finalização',notas:'Notas',variaveis:'Variáveis',tipos:'Tipos',varcfg:'Configuração das variáveis',condicoes:'Condições',consumos:'Consumos',geometria:'Geometria',vinculos:'Vínculos',custos:'Custos',estudo:'Estudo',jobs:'Análises',results:'Resultados',pendencias:'Pendências',indisponiveis:'Sem comparação',randomizacao:'Randomização',ordem:'Ordem',dose:'Dose',produto:'Produto',data:'Data',hora:'Hora',nome:'Nome',user:'Usuário',acao:'Ação',detalhes:'Detalhes',id:'Identificador',bruto:'Dados brutos',carimbo:'Leitura automática',clima:'Clima',tamanhoParcela:'Tamanho da parcela',versao:'Versão',geradoEm:'Gerado em',motor:'Motor',assinaturaAnalise:'Código de conferência da análise',cartografico:'Mapa de solos',classe:'Classe',fonte:'Fonte',escala:'Escala',papelControle:'Papel no ensaio',notasMeta:'Registro de cada valor lançado',metodoAplicacao:'Método de aplicação',desenho:'Delineamento',_ts:'Gravado em',ts:'Quando',criadoEm:'Criado em',atualizadoEm:'Atualizado em',rubricaEm:'Rubricado em',corrigidaEm:'Corrigida em',desfeitaEm:'Desfeita em',desde:'Desde',numRepeticoes:'Repetições',dataInicio:'Início',testemunha:'Testemunha',ingredienteAtivo:'Ingrediente ativo',concentracaoAtivo:'Concentração do ativo',parcelasPerdidas:'Parcelas perdidas',temp:'Temperatura (°C)',umidade:'Umidade relativa (%)',vento:'Vento (km/h)',ventoDir:'Direção do vento',ceu:'Céu',aplicador:'Aplicador',equipamento:'Equipamento',bicos:'Bicos',pressao:'Pressão',momento:'Momento',valor:'Valor',unidade:'Unidade',action:'Ação',details:'Detalhes',autenticado:'Autenticado',timestamp:'Quando',memoriaCalculo:'Memória de cálculo',barra:'Barra',componentes:'Componentes',veiculo:'Veículo',perFrasco:'Por frasco',taxaRealLHa:'Taxa real (L/ha)',desvioPct:'Desvio (%)',resultado:'Resultado',jobKey:'Análise',avId:'Avaliação',date:'Data',datas:'Datas',modo:'Modo',variavel:'Variável',estado:'Estado',motivo:'Motivo'};
 const MODOS={analise:'Análise',forense:'Triagem forense',tempo:'No tempo'},ESTADOS={pendente:'Pendente',calculado:'Calculado',erro:'Erro'};
 /* Ações da trilha gravadas com chave técnica: o registro fica, o relatório mostra o nome. */
 const ACOES={'aplicacao.memoriaCalculo':'Memória de cálculo'};
@@ -47,9 +47,18 @@ function campoRotulo(st,path){return txt(path).split('/').filter(Boolean).map(k=
  if(NOMES[k])return NOMES[k];
  const ap=A(st&&st.aplicacoes).findIndex(a=>a&&a.id===k);if(ap>=0)return 'APL '+(ap+1);
  if(A(st&&st.avaliacoes).some(a=>a&&a.id===k))return avRotulo(st,k);
- return k.replace(/_/g,' ');}).join(' › ');}
+ return chaveLegivel(k);}).join(' › ');}
 /* Códigos internos ("leitura-menor-que-a-anterior") viram frase; datas viram dd/mm/aaaa. */
+/* Anexo sem chave crua (testadores 26/12): "papelControle", "co2", "dbc" e
+   datas em milissegundos saíam como gravados. */
+const DESENHOS={dbc:'Blocos ao acaso (DBC)',dic:'Inteiramente casualizado (DIC)',dql:'Quadrado latino (DQL)',faixas:'Faixas',subdividida:'Parcelas subdivididas'};
+const PAPEIS={positivo:'Padrão (controle positivo)',negativo:'Testemunha (controle negativo)',testemunha:'Testemunha',tratamento:'Tratamento'};
+function chaveLegivel(k){k=String(k);if(!/^_?[a-z]{2,}[A-Z][a-z]/.test(k))return k.replace(/_/g,' ');const f=k.replace(/^_+/,'').replace(/_/g,' ').replace(/([a-zà-ú0-9])([A-Z])/g,'$1 $2').toLowerCase().trim();return f?f.charAt(0).toUpperCase()+f.slice(1):k;}
 function valorRotulo(campo,v,st){const t=txt(v);
+ if(/\/(?:_?ts|timestamp|[a-z]+Em|em)$/.test(campo)&&/^1\d{12}$/.test(t))return brDataHora(new Date(Number(t)).toISOString());
+ if(/\/(?:metodoAplicacao|metodo)$/.test(campo)&&METODO[t])return METODO[t];
+ if(/\/desenho$/.test(campo)&&DESENHOS[t])return DESENHOS[t];
+ if(/\/papelControle$/.test(campo)&&PAPEIS[t])return PAPEIS[t];
  if(/\/jobKey$/.test(campo)&&t.indexOf('|')>0)return jobRotulo(st,{jobKey:t});
  if(/\/avId$/.test(campo)){const xs=avOrdem(st);if(xs.some(a=>(a.id||'')===t))return avRotulo(st,t);const d=(/^auto_(\d{4}-\d{2}-\d{2})$/.exec(t)||[])[1];if(d){const a=xs.find(x=>txt(x.data)===d);return a?avRotulo(st,a.id||''):brData(d);}}
  if(/\/(ts|em|timestamp)$/.test(campo)&&/^1\d{12}$/.test(t))return brDataHora(new Date(Number(t)).toISOString());
@@ -67,6 +76,10 @@ function naoPrevista(st,av,v,tratId){const cfg=((av&&av.varcfg)||{})[v]||{};
  if(cfg.naoAvaliar===true||(tratId&&A(cfg.naTratamentos).indexOf(tratId)>=0))return true;
  if(!av||av.protocoloIgnorar||!st||!st.avaliacaoProtocolo||!av.data)return false;
  const r=A(st.avaliacaoProtocolo.variaveis).find(x=>x&&x.nome===v);return !!(r&&Array.isArray(r.datas)&&r.datas.length&&r.datas.indexOf(av.data)<0);}
+function gqLinhas(st){const G=typeof GqCore!=='undefined'?GqCore:(typeof root!=='undefined'&&root&&root.GqCore);
+ const ins=A(st&&st.gq&&st.gq.inspecoes).filter(i=>i&&i.realizada&&!i.cancelada);
+ return ins.map(i=>{const l=G&&G.linhasDeclaracao?(G.linhasDeclaracao({inspecoes:[i]})[0]||{}):{};
+  return [txt(l.tipoRotulo||i.tipo)+(l.fase||i.escopo?' · '+txt(l.fase||i.escopo):''),brData(i.realizada.data),i.relatoDE?brData(i.relatoDE):'—',i.relatoGerencia?brData(i.relatoGerencia):'—'];});}
 function data(c){
  const s=c.projection,st=c.study,reps=Math.max(1,parseInt(st.numRepeticoes,10)||1),values=[],readers=[],raw=[],plots=[];
  s.tratamentos.forEach(t=>{for(let r=1;r<=reps;r++){const p=A(st.randomizado&&st.randomizacao&&st.randomizacao.ordem).find(p=>p.tratId===t.id&&Number(p.rep)===r);plots.push({tratamento:t.id,repeticao:r,parcela:p&&(p.parcela||p.campo)||'',chave:t.id+'R'+r});}});
@@ -124,12 +137,15 @@ function estatLegivel(st,an){
   /* Dado desbalanceado (parcela perdida) guarda o Tukey em "ajustadas"; a via
      não paramétrica guarda o Dunn com medianas. Antes o relatório lia só
      tukey/snk/scott_knott e a avaliação sumia da tabela sem aviso. */
-  const linhas=[];comAnova.forEach(j=>{const cm=res[j.jobKey].comparacao_medias||{},tk=cm.tukey||cm.ajustadas||{},sk=cm.scott_knott||{},sn=cm.snk||{},dn=cm.dunn||{},pv=ehPrevia(j);
+  let usaAjustada=false;const linhas=[];comAnova.forEach(j=>{const cm=res[j.jobKey].comparacao_medias||{},tk=cm.tukey||cm.ajustadas||{},sk=cm.scott_knott||{},sn=cm.snk||{},dn=cm.dunn||{},pv=ehPrevia(j);
    const base=tk.medias_exibicao?tk:(sn.medias_exibicao?sn:(sk.medias_exibicao?sk:null));
    if(!base&&dn.medianas){const ids=A(dn.ordem).length?A(dn.ordem):Object.keys(dn.medianas);
     ids.forEach(t=>linhas.push([jobRotulo(st,j)+(pv?' (prévia)':''),t,brNum(dn.medianas[t],2)+' (mediana)',pv?'':(txt((dn.letras||{})[t])?txt((dn.letras||{})[t])+' (Dunn)':''),'','']));return;}
    const b2=base||{},ids=A(b2.ordem).length?A(b2.ordem):Object.keys(b2.medias_exibicao||{});
-   ids.forEach(t=>linhas.push([jobRotulo(st,j)+(pv?' (prévia)':''),t,brNum((b2.medias_exibicao||{})[t],2),pv?'':txt((tk.letras||{})[t]),pv?'':txt((sn.letras||{})[t]),pv?'':txt((sk.letras||{})[t])]));});
+   /* Média ajustada (parcela perdida) dita como tal: a mesma média saía 44,65
+      aqui e 46 em outra tabela, sem explicação (testadores 26/12, D4). */
+   const aj=base===tk&&!cm.tukey&&!!cm.ajustadas;if(aj)usaAjustada=true;
+   ids.forEach(t=>linhas.push([jobRotulo(st,j)+(pv?' (prévia)':''),t,brNum((b2.medias_exibicao||{})[t],2)+(aj?' (ajustada)':''),pv?'':txt((tk.letras||{})[t]),pv?'':txt((sn.letras||{})[t]),pv?'':txt((sk.letras||{})[t])]));});
   /* Tukey é o padrão; as colunas de SNK e Scott-Knott só entram quando algum
      resultado as tem (escolhidos no cadastro do estudo, ou estudo calculado
      antes da 4.7.2, que trazia o Scott-Knott sempre). */
@@ -140,7 +156,7 @@ function estatLegivel(st,an){
   const cols=[0,1,2,3].concat(comSN?[4]:[],comSK?[5]:[]);
   const comCov=comAnova.some(j=>{const a=res[j.jobKey].analise||{};return a.covariavel&&!a.transformacao;});
   const notaSub=comAnova.map(j=>((res[j.jobKey].comparacao_medias||{}).subdividida||{}).nota).find(Boolean);
-  if(linhas.length)out.push({title:'Médias e agrupamentos',text:(comCov?'Médias ajustadas pela covariável (ANCOVA), no valor médio dela. ':'Médias na escala original. ')+'Letras iguais na mesma avaliação não diferem (α = 0,05); o teste roda na escala da análise.'+(comHolm?' Avaliação com parcela perdida: letras por contrastes t das médias ajustadas, com correção de Holm.':'')+(notaSub?' Parcelas subdivididas: '+notaSub:''),headers:['Avaliação','Tratamento','Média',comHolm?'Tukey / Holm':'Tukey'].concat(comSN?['SNK']:[],comSK?['Scott-Knott']:[]),rows:linhas.map(l=>cols.map(i=>l[i]))});
+  if(linhas.length)out.push({title:'Médias e agrupamentos',text:(comCov?'Médias ajustadas pela covariável (ANCOVA), no valor médio dela. ':'Médias na escala original. ')+(usaAjustada?'Com parcela perdida, "ajustada" é a média de mínimos quadrados da ANOVA sem a parcela; a média das parcelas lidas está em "Resultados por tratamento e data". ':'')+'Letras iguais na mesma avaliação não diferem (α = 0,05); o teste roda na escala da análise.'+(comHolm?' Avaliação com parcela perdida: letras por contrastes t das médias ajustadas, com correção de Holm.':'')+(notaSub?' Parcelas subdivididas: '+notaSub:''),headers:['Avaliação','Tratamento','Média',comHolm?'Tukey / Holm':'Tukey'].concat(comSN?['SNK']:[],comSK?['Scott-Knott']:[]),rows:linhas.map(l=>cols.map(i=>l[i]))});
  }
  const probit=jobs.filter(j=>{const r=res[j.jobKey];return r&&r.ok&&r.analise&&A(r.analise.doses_letais).length;});
  if(probit.length){probit.forEach(j=>usados[j.jobKey]=1);
@@ -153,7 +169,11 @@ function estatLegivel(st,an){
   out.push({title:'Triagem forense',text:txt(res[forense[0].jobKey].aviso),headers:['Variável','Teste','Resultado','Leitura'],
    rows:[].concat(...forense.map(j=>{const r=res[j.jobKey],v=r.veredito||{};
     return [[txt(j.variavel),'Veredito',txt(v.nivel),txt(v.resumo)]].concat(A(r.achados).filter(a=>a.executado!==false).map(a=>[txt(j.variavel),txt(a.nome||a.chave),txt(a.estatistica),txt(a.leitura)]));}))});}
- const resto={};jobs.forEach(j=>{if(!usados[j.jobKey]&&res[j.jobKey])resto[j.jobKey]=res[j.jobKey];});
+ /* Variável toda igual não tem análise: uma linha diz por quê, em vez de ~45
+    linhas técnicas do motor (testadores 26/12, D7). */
+ const semVar=[];const resto={};jobs.forEach(j=>{const r=res[j.jobKey];if(usados[j.jobKey]||!r)return;
+  if(r.ok===false&&/Sem varia[çc][ãa]o residual/i.test(txt(r.erro))){semVar.push([jobRotulo(st,j),txt(r.erro)]);return;}resto[j.jobKey]=r;});
+ if(semVar.length)out.push({title:'Variáveis sem variação',text:'Todas as parcelas com o mesmo valor: não há variação para a ANOVA nem para as letras.',headers:['Análise','Motivo'],rows:semVar});
  const lista=x=>Array.isArray(x)?(x.length?x:'Nenhuma'):x;
  const meta={versao:an&&an.versao,geradoEm:an&&an.geradoEm,motor:an&&an.motor,assinaturaAnalise:an&&an.assinatura,pendencias:lista(an&&an.pendencias),indisponiveis:lista(an&&an.indisponiveis)};
  out.push({title:'Demais resultados estatísticos',text:'Registro completo do que não tem quadro próprio acima.',headers:['Campo','Registro'],rows:semVazios(legivel(st,Object.keys(resto).length?{...meta,results:resto}:meta))});
@@ -220,6 +240,13 @@ function sections(c,d){const s=c.projection,st=c.study;
    const _prev=A(a.variaveis).filter(v=>!naoPrevista(st,a,v));
    return [avRotulo(st,a.id||''),brData(a.data),(_prev.length?_prev:A(a.variaveis)).join(', '),p?(p.complete?'Completa':p.started?'Parcial':'Pendente'):'Não conferido',p?(p.total?p.filled+' de '+p.total:'Sem grade definida'):'Não conferido',a.obs||''];
  })},
+ /* Desvios, emendas e GQ no corpo do relatório: saíam só no anexo, com chave
+    crua (testadores 26/12, E7). */
+ ...(A(st.desvios).length?[{title:'Desvios do protocolo',text:'Registrados durante a execução. O protocolo continua valendo.',headers:['Data do fato','O que saiu do protocolo','Impacto','Ação','Registrado'],
+   rows:A(st.desvios).map(d=>[d.data?brData(d.data):'Não informada',txt(d.descricao),txt(d.impacto)||'Não avaliado',txt(d.acao)||'—',(d.registradoEm?brDataHora(d.registradoEm):'')+(d.nome||d.por?' · '+txt(d.nome||d.por):'')])}]:[]),
+ ...(A(st.emendas).length?[{title:'Emendas ao protocolo',text:'Mudanças no protocolo depois da aprovação.',headers:['Emenda','Versão','Motivo','Mudanças','Quando'],
+   rows:A(st.emendas).map(m=>['Emenda '+txt(m.n),'v'+txt(m.versaoDe)+' → v'+txt(m.versaoPara),txt(m.motivo),A(m.mudancas).map(x=>x&&typeof x==='object'?(txt(x.rotulo||x.campo)+(x.de!=null||x.para!=null?': '+txt(x.de)+' → '+txt(x.para):'')):txt(x)).join('; ')||'—',(m.em?brDataHora(m.em):'')+(m.nome||m.por?' · '+txt(m.nome||m.por):'')])}]:[]),
+ ...(gqLinhas(st).length?[{title:'Inspeções da Garantia da Qualidade',text:'Inspeções realizadas e datas de relato.',headers:['Inspeção','Data','Relatado ao Diretor de Estudo','Relatado à gerência'],rows:gqLinhas(st)}]:[]),
  {title:'Resultados por tratamento e data',text:'Médias descritivas dos valores disponíveis. Uma repetição é mantida. Controle por Abbott somente quando disponível no Agracta. Em medida (altura, produtividade, peso) não há controle: a coluna traz a diferença sobre a testemunha, (tratado − testemunha) ÷ testemunha, com sinal. Ausência não equivale a zero; ranking descritivo não comprova diferença estatística.',headers:['Avaliação e variável','Tratamento','n','Média','DP','Controle % / diferença sobre a testemunha'],rows:s.resultados.map(r=>[[avRotulo(st,r.avaliacao),r.eficacia==='previa'?'Prévia':(r.momento&&avRotulo(st,r.avaliacao).indexOf(' · '+txt(r.momento)+' ')>=0?'':r.momento),varRotulo(r.variavel,r.unidade)].filter(Boolean).join(' · '),r.tratamento,r.n,brNum(r.media),brNum(r.dp),r.controle==null?'':r.eficacia==='ganho'?(r.controle>0?'+':'')+brNum(r.controle,1)+'% sobre a testemunha':brNum(r.controle,1)+'%'])},
  ...A(c.bioensaio&&c.bioensaio.secoes).map(b=>({title:txt(b.title),text:txt(b.text),headers:A(b.headers),rows:A(b.rows)})),
  {title:'Estatística e investigação forense',text:'Resultados preservados na finalização ou disponíveis no momento da exportação. Alertas são sinais para revisão e não comprovam fraude. Não há cálculo novo nesta exportação.',headers:['Análise','Situação'],rows:A(c.analysis&&c.analysis.jobs).map(j=>{const r=(c.analysis.results||{})[j.jobKey];return [jobRotulo(st,j),!r?'Pendente':r.ok?'Calculado':r.erro||'Erro'];})},
