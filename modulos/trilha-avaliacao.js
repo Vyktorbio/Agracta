@@ -125,6 +125,7 @@ function _avBaseDe(av, nova, qid, sid){
            data:av.data, hora:av.hora||'', tipo:av.tipo, bbch:av.bbch, obs:av.obs,
            momento:av.momento?(av.momento.valor+' '+av.momento.unidade):'',
            notas:cl(av.notas||{}), bruto:cl(av.bruto||{}), variaveis:cl(av.variaveis||[]),
+           varcfg:cl(av.varcfg||{}), tipos:cl(av.tipos||{}),
            /* Leitura dupla: a base de cada avaliador. A trilha compara o que A
               digitou com o que A tinha, e o de B com o de B. Comparando com a
               média, a primeira leitura de B aparecia como "correção" de um
@@ -146,6 +147,41 @@ function _avDiffBruto(oldB, newB){
     Object.keys(cols).forEach(function(c){ if(JSON.stringify(o[c]==null?null:o[c])!==JSON.stringify(w[c]==null?null:w[c])) n++; });
   });
   return n;
+}
+/* Antes e depois das subamostras e do n/N, célula a célula (testes de
+   estatística 26/12, item 36): a linha só dizia "Subamostras: 2 alterações". */
+function _avDiffBrutoLista(oldB, newB){
+  oldB=oldB||{}; newB=newB||{}; var out=[], rows={};
+  Object.keys(oldB).forEach(function(r){rows[r]=1;}); Object.keys(newB).forEach(function(r){rows[r]=1;});
+  Object.keys(rows).sort().forEach(function(r){
+    var o=oldB[r]||{}, w=newB[r]||{}, cols={};
+    Object.keys(o).forEach(function(c){cols[c]=1;}); Object.keys(w).forEach(function(c){cols[c]=1;});
+    Object.keys(cols).forEach(function(c){
+      var a=o[c]||{}, b=w[c]||{}; if(typeof a!=='object'||typeof b!=='object') return;
+      var ks={}; Object.keys(a).forEach(function(k){ks[k]=1;}); Object.keys(b).forEach(function(k){ks[k]=1;});
+      Object.keys(ks).forEach(function(k){
+        if(Array.isArray(a[k])||Array.isArray(b[k])){ var la=a[k]||[], lb=b[k]||[];
+          for(var i=0;i<Math.max(la.length,lb.length);i++){ var x=la[i]==null?'':String(la[i]), y=lb[i]==null?'':String(lb[i]);
+            if(x!==y) out.push({parcela:r, variavel:c, campo:'subamostra '+(i+1), de:x, para:y}); } }
+        else { var x2=a[k]==null?'':String(a[k]), y2=b[k]==null?'':String(b[k]);
+          if(x2!==y2) out.push({parcela:r, variavel:c, campo:(/^s\d+$/.test(k)?('subamostra '+(parseInt(k.slice(1),10)+1)):k), de:x2, para:y2}); }
+      });
+    });
+  });
+  return out;
+}
+/* N padrão, escala e tipo da coluna: antes e depois (item 36). */
+function _avDiffColunas(base, av){
+  if(!base||!base.varcfg) return [];
+  var out=[], vs=av.variaveis||[], NOMES={N:'N',escalaMin:'escala mín.',escalaMax:'escala máx.',sub:'subamostras',unidade:'unidade',tipo:'tipo'};
+  vs.forEach(function(v){
+    var a=Object.assign({}, base.varcfg[v]||{}), b=Object.assign({}, (av.varcfg||{})[v]||{});
+    if(base.tipos&&base.tipos[v]!=null) a.tipo=a.tipo||base.tipos[v];
+    if(av.tipos&&av.tipos[v]!=null) b.tipo=b.tipo||av.tipos[v];
+    Object.keys(NOMES).forEach(function(k){ var x=a[k]==null?'':String(a[k]), y=b[k]==null?'':String(b[k]);
+      if(x!==y && !(base.variaveis&&base.variaveis.indexOf(v)<0)) out.push(v+' ('+NOMES[k]+'): '+_avValorBR(x)+' -> '+_avValorBR(y)); });
+  });
+  return out;
 }
 /* O que a trilha diz de uma avaliação, comparada com a base. Puro: não grava. */
 function _avTrilhaResumo(base, av){
@@ -189,7 +225,12 @@ function _avTrilhaResumo(base, av){
     var ex=mud.slice(0,3).map(function(m){ return (m.leitor?('['+m.leitor+'] '):'')+m.parcela+' · '+m.variavel+': '+_avValorBR(m.de)+(String(m.de||'')!==''?_nN(base&&base.bruto,m):'')+' -> '+_avValorBR(m.para)+(String(m.para||'')!==''?_nN(av.bruto,m):''); });
     changes.push('Notas: '+mud.length+' '+_nP(mud.length,'célula','células')+' — '+ex.join('; ')+(mud.length>3?'; …':''));
   }
-  if(brutoN && !mud.length) changes.push('Subamostras: '+brutoN+' '+_nP(brutoN,'alteração','alterações')+' sem mudar a média');
+  var _col=_avDiffColunas(base, av);
+  if(_col.length) changes.push('Coluna: '+_col.slice(0,4).join('; ')+(_col.length>4?'; …':''));
+  if(brutoN){ var _bl=_avDiffBrutoLista(base?base.bruto:{}, av.bruto);
+    if(base&&base.porLeitor&&av.avaliadores&&typeof avDupla==='function'&&avDupla(av)){ _bl=[]; ['A','B'].forEach(function(k){ _avDiffBrutoLista((base.porLeitor[k]||{}).bruto,(av.avaliadores[k]||{}).bruto).forEach(function(x){ x.leitor=k; _bl.push(x); }); }); }
+    var _ex=_bl.slice(0,3).map(function(x){ return (x.leitor?('['+x.leitor+'] '):'')+x.parcela+' · '+x.variavel+' · '+x.campo+': '+_avValorBR(x.de)+' -> '+_avValorBR(x.para); });
+    changes.push('Dado bruto: '+_bl.length+' '+_nP(_bl.length,'alteração','alterações')+(_ex.length?(' — '+_ex.join('; ')+(_bl.length>3?'; …':'')):'')+(mud.length?'':' (sem mudar a média)')); }
   /* Qual avaliação: com duas ou mais, a linha não dizia (testadores 26/12, E5). */
   var _qual='AV de '+(isoToBR(av.data)||av.data||'sem data')+(nm?' ('+nm+')':'');
   return { acao:'Edição de Avaliação', details:_qual+': '+(changes.length?changes.join(', '):'Nenhuma alteração de conteúdo'),

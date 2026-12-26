@@ -122,6 +122,13 @@ const stN={id:'SN',numRepeticoes:1,tratamentos:[{id:'T1'}],aplicacoes:[{id:'ap1'
 const nx=w.nextAcaoV2(stN);
 ok(nx&&nx.ev.type==='eval'&&nx.ev.id==='auto_2026-12-22'&&nx.diff<0,'aponta a de 22/12, atrasada ('+(nx&&nx.ev.id)+', '+(nx&&nx.diff)+' dias)');
 
+console.log('\n[36] trilha com antes e depois de N, escala e subamostras');
+{ const base={data:'2026-12-09',hora:'',momento:'',notas:{T1R1:{Sev:'4'}},bruto:{T1R1:{Sev:{sub:['3','5']}}},variaveis:['Sev'],varcfg:{Sev:{N:20,escalaMax:5}},tipos:{Sev:'escala'}};
+  const av={data:'2026-12-09',notas:{T1R1:{Sev:'4'}},bruto:{T1R1:{Sev:{sub:['3','6']}}},variaveis:['Sev'],varcfg:{Sev:{N:25,escalaMax:9}},tipos:{Sev:'escala'}};
+  const r=w._avTrilhaResumo(base,av);
+  ok(/Sev \(N\): 20 -> 25/.test(r.details)&&/escala máx\.\): 5 -> 9/.test(r.details),'coluna: N e escala com antes e depois');
+  ok(/subamostra 2: 5 -> 6/.test(r.details),'subamostra com antes e depois: '+r.details.slice(0,160)); }
+
 ok(!erros.length,'nenhum erro de execução no app ('+erros.length+')'+(erros.length?': '+erros[0]:''));
 console.log('\nLote 6.0.3 relatório: '+n+' verificações, '+falhas+' falhas.');
 process.exit(falhas?1:0);
