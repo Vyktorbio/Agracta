@@ -30,7 +30,7 @@ const { criarAgracta } = require('./agracta.cjs');
 const { criarEscrita } = require('./escrita.cjs');
 
 const RAIZ = path.join(__dirname, '..');
-const VERSAO = '1.2.16';
+const VERSAO = '1.2.17';
 const LOTE_MAX = 20;
 const PROTOCOLOS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
