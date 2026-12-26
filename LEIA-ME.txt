@@ -6,6 +6,7 @@ O QUE MUDOU
 - Leitura apagada na leitura dupla continua apagada nos outros aparelhos.
 - Correção, exclusão ou mudança feita depois de um registro de aparelho com relógio adiantado: fica. Antes voltava ao valor antigo. Vale para notas, avaliações, aplicações, estudos, quadras, locais, itens, equipamentos e notas de campo.
 - A hora de lançamento da nota não muda com a troca de parcela.
+- Painel Admin: criar acesso para quem estava só registrado pergunta antes de liberar um login que já existia. A tela de login explica o cadastro sem login.
 - Sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
 
 AGRACTA — NOTA QUE NÃO SE PERDE (612)     26/12/2026
