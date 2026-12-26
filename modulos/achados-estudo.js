@@ -155,7 +155,8 @@ function _forenseAchadosEstudo(study, qid){
   if(aps.length){
     var primeira=dia(aps[0]);
     avs.forEach(function(a){
-      if(dia(a)<primeira) out.push({codigo:'avaliacao-antes-da-aplicacao', severidade:'conferir',
+      /* Declarada como prévia, ser anterior à aplicação é o esperado. */
+      if(dia(a)<primeira && String(a.tipo||'')!=='Prévia') out.push({codigo:'avaliacao-antes-da-aplicacao', severidade:'conferir',
         texto:'A avaliação de '+br(dia(a))+' é anterior à primeira aplicação ('+br(primeira)+').'});
     });
   }
@@ -248,8 +249,9 @@ function _forenseDominio(av){
       else if(cfg.tipo==='escala' && cfg.escalaModo==='nota' && n>cfg.escalaMax) m='acima do máximo da escala ('+cfg.escalaMax+')';
       else if(cfg.tipo==='escala' && cfg.escalaModo==='nota' && n<(cfg.escalaMin||0)) m='abaixo do mínimo da escala ('+cfg.escalaMin+')';
       else if(cfg.tipo==='escala' && cfg.escalaModo!=='nota' && n>100) m='índice acima de 100%';
-      /* Com sub-amostras a nota da parcela é a MÉDIA: 11,5 de (12+11)/2 é a conta certa, não erro. */
-      else if(cfg.tipo==='contagem' && !((parseInt(cfg.sub,10)||1)>1) && Math.abs(n-Math.round(n))>1e-9) m='contagem fracionada';
+      /* Com sub-amostras a nota da parcela é a MÉDIA: 11,5 de (12+11)/2 é a conta certa, não erro.
+         Com leitura dupla também: a parcela guarda a média dos dois avaliadores. */
+      else if(cfg.tipo==='contagem' && !((parseInt(cfg.sub,10)||1)>1) && !av.duplaLeitura && Math.abs(n-Math.round(n))>1e-9) m='contagem fracionada';
       if(!m) return;
       var ch=v+'|'+m;
       fora[ch]=fora[ch]||{v:v, m:m, n:0};

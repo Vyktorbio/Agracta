@@ -64,6 +64,18 @@ assert.ok(pa.corpo.includes('102, 202'),'parcelas na ordem de campo');
 ['Temperatura (°C)','Umidade relativa (%)','Bicos','Pressão','Aplicador'].forEach(c=>assert.ok(pa.corpo.includes(c),c));
 assert.ok(pa.corpo.includes('APL 2'));
 
+/* Produto e dose inteiros na coluna Tratamento; linha alta não empurra a folha para outra página */
+assert.ok(!/fc-pq\{[^}]*(nowrap|ellipsis)/.test(FC.CSS),'a dose não sai cortada');
+{ const comp=(n,prod)=>Array.from({length:n},(_,i)=>({key:'k'+i,ordem:i+1,campo:String(101+i),bloco:1,tratId:'T4',produto:prod}));
+  const nv=n=>Array.from({length:n},(_,i)=>({nome:'V'+i}));
+  assert.equal(FC.coleta({estudo:{},variaveis:nv(5),linhas:comp(28,'DEMO-A')}).folhas,1,'texto curto: 28 por folha, como antes');
+  const longo='DEMO-REF + Adjuvante DEMO óleo mineral com mais um nome comprido · 300 mL/ha + 0,5 % v/v';
+  const c5=FC.coleta({estudo:{},variaveis:nv(5),linhas:comp(28,longo)});
+  assert.ok(c5.folhas>1&&(c5.corpo.match(/class="fc-pq"/g)||[]).length===28,'linhas altas: menos por folha, nenhuma parcela a menos');
+  const larg=x=>+x.corpo.match(/width:([\d.]+)mm">Tratamento/)[1];
+  assert.ok(larg(FC.coleta({estudo:{},variaveis:nv(1),linhas:comp(4,longo)}))>larg(c5),'com uma variável só, a sobra vai para o tratamento');
+}
+
 /* ---------- 3. croqui ---------- */
 let cq=FC.croqui({estudo:{codigo:'E'},svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400"></svg>'});
 assert.equal(cq.deitada,true,'croqui largo sai deitado');

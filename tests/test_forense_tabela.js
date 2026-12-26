@@ -55,7 +55,7 @@ ck(t.indexOf('SINAL FORTE')>=0 && t.indexOf('ATENÇÃO')>=0,'severidade sai como
 ck(t.indexOf('[INSUFICIENTE]')>=0,'cobertura incompleta é marcada');
 ck(/…/.test(t),'nome longo demais é truncado com reticências');
 ck(L.filter(function(l){return /^\[\d+\]/.test(l);}).length===5,'a leitura de cada achado vem numerada embaixo');
-ck(t.indexOf('explicação inocente')>=0,'a explicação inocente é preservada');
+ck(t.indexOf('pode ser legítimo')>=0,'a explicação legítima é preservada');
 ck(Math.max.apply(null,L.map(function(l){return l.length;}))<=90,'nenhuma linha passa de 90 colunas  (max '+Math.max.apply(null,L.map(function(l){return l.length;}))+')');
 var vazio=forenseTabelaTexto({ok:true,veredito:{},parametros:{},achados:[]});
 ck(vazio.indexOf('(nenhum achado)')>=0,'relatório sem achado não quebra');

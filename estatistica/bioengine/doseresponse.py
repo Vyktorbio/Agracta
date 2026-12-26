@@ -473,6 +473,13 @@ def analisar_dose_resposta(dose, y, n, controle_mort=None, log_dose=True,
     if cl50 and not faixa[0] <= cl50["dose"] <= faixa[1]:
         avisos.append("A CL50 (%.4g) cai fora das doses testadas (%.4g a %.4g): é extrapolação." %
                       (cl50["dose"], faixa[0], faixa[1]))
+    # CL90, CL95 e CL99 costumam passar da maior dose: o número sai da reta, não do ensaio
+    for l in letais:
+        l["extrapolada"] = not faixa[0] <= l["dose"] <= faixa[1]
+    fora = [l for l in letais if l["extrapolada"] and abs(l["p"] - 0.5) >= 1e-9]
+    if fora:
+        avisos.append("%s fora das doses testadas (%.4g a %.4g): extrapolação da curva, não resultado do ensaio."
+                      % (", ".join("CL%.4g" % (100 * l["p"]) for l in fora), faixa[0], faixa[1]))
     if cl50 and not cl50["ic_confiavel"]:
         avisos.append("g = %.2f na CL50 (≥ %.1f): a inclinação é pouco precisa, e o intervalo fica largo "
                       "demais para ser útil." % (cl50["g"], G_LIMITE))

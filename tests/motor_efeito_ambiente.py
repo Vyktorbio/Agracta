@@ -204,7 +204,7 @@ try:
     r4 = analisar(df.to_dict('list'), pap, {'modelo': 'misto', 'comparacao': 'controle', 'controle': 'C', 'maior_melhor': False})
 finally:
     mistos.smf.mixedlm = _mixedlm
-assert r4['ok'] and recomecos == [1], (r4, recomecos)
+assert r4['ok'] and recomecos, (r4, recomecos)  # pelo menos um recomeço (o ajuste agora tenta mais de um ponto de partida)
 i4 = r4['analise']['interacao_local']
 assert not i4['na_fronteira'] and not i4['reajustado_sem'] and abs(i4['lrt'] - lrt) < 1e-3 * max(1, lrt), i4
 assert abs(r4['analise']['componentes_variancia']['tratamento_local'] - o['s2_tl']) / o['s2_tl'] < 1e-3

@@ -170,8 +170,10 @@ eq(context._pctCtrl(0, 90, 'maior'), 90, 'testemunha sem mortalidade: corrigida 
 eq(context._pctCtrl(100, 100, 'maior'), null, 'testemunha em 100% não deriva (divisão por zero)');
 eq(context._pctCtrl(20, 20, 'maior'), 0, 'igual à testemunha = 0% de controle');
 /* era exatamente o caso que devolvia "—" antes */
-check(context._pctCtrl(10, 85) === null && context._pctCtrl(10, 85, 'maior') !== null,
-  'mortalidade só sai com sentido maior (no padrão continua "—")');
+check(context._pctCtrl(10, 85) === -750 && context._pctCtrl(10, 85, 'maior') > 0,
+  'mortalidade só sai certa com sentido maior');
+eq(context._pctCtrl(10, 25), -150, 'pior que a testemunha: -150%, não "—"');
+eq(context._pctCtrl(0.01, 25), null, 'testemunha quase zero: sem número absurdo');
 
 var avMort = {id:'a', variaveis:['Mort'], tipos:{Mort:'razao'}, varcfg:{Mort:{N:20, sentido:'maior'}}, notas:{}, bruto:{}};
 eq(context._avSentido(avMort,'Mort'), 'maior', 'sentido lido da config da variável');

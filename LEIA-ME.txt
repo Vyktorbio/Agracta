@@ -1,3 +1,32 @@
+AGRACTA — CADASTRO DE ESTUDO E IMPRESSÃO DE CAMPO (636 · agente 1.2.14)     26/12/2026
+
+O QUE MUDOU
+- Cadastro, etapa dos tratamentos: um só botão cheio, o Continuar. Item/adjuvante, Adicionar tratamento e Escada de doses ficam no contorno.
+- Cadastro: "Abrir .xls/.xlsx" em verde. Saía preto no tema claro.
+- Cadastro: botão do banco de itens da altura do campo ao lado. Tamanho da parcela: "comprimento" cabe inteiro.
+- Folha de coleta: produto, dose e código da parcela saem inteiros. Texto longo quebra de linha; com linhas altas vão menos parcelas por folha.
+- Etiqueta: código, produto e dose saem inteiros em todos os modelos. O tamanho da letra se ajusta ao texto.
+- Conteúdo da folha e da etiqueta, QR, cálculos, dados, randomização, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
+
+AGRACTA — TRIAGEM FORENSE E ESTATÍSTICA: ACUSAÇÕES INDEVIDAS E CÓPIAS (635 · motor auditoria-29)     26/12/2026
+
+O QUE MUDOU
+- Triagem forense: não acusa mais fitotoxicidade com a maioria em zero, mortalidade de 100%, estudo com várias datas nem gradiente do terreno.
+- Triagem forense: pega avaliação copiada de outra data e repetição copiada de outra, também em DIC.
+- Coluna em % sem "(%)" no nome (Controle, Necrose, Clorose, Vigor) é triada como nota a olho.
+- Triagem com poucos dados aparece como "poucos dados", não mais "sem anomalias". Cada sinal traz a explicação legítima possível, e o resumo diz o que a triagem não detecta.
+- Triagem rápida da planilha: notas inteiras repetidas e contagens baixas não geram atenção.
+- Prévia declarada e média de leitura dupla não aparecem mais como "conferir".
+- Sobrevivência no tempo: usa a testemunha do estudo, não o T1.
+- Resultado guardado é refeito quando muda a unidade da dose ou a data da aplicação.
+- Eficácia pior que -100% aparece com o número, não mais "—".
+- SNK do protocolo vale também na parcela subdividida.
+- CL90, CL95 e CL99 fora das doses testadas: aviso de extrapolação.
+- Análise conjunta: o teste tratamento x local não fica mais "indisponível".
+- Kappa da leitura dupla: pesa a distância entre as notas.
+- DIC com o nome certo (ANOVA-DIC) no resultado imediato; frase quando o teste F acusa diferença e as letras são iguais.
+- Estudo finalizado não muda.
+
 AGRACTA — ESTATÍSTICA: TUKEY EM INSETOS, MORTALIDADE E DIC (634 · motor auditoria-28)     26/12/2026
 
 O QUE MUDOU
