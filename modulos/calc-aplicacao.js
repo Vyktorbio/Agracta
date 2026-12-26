@@ -137,7 +137,11 @@ function doseTextoDe(study, raw){
      sem unidade é incômodo e é para ser: mostra que falta declarar. */
   /* O número sai como se lê no Brasil: "0.1" digitado ou importado vira
      "0,1" (o app já lê o ponto como decimal). */
-  s=s.replace(/(\d)\.(\d)/g,'$1,$2');
+  /* "1.000 mL/ha" é mil, como a calda lê (_calcNum): saía "1,000", que se lê 1.
+     Em porcentagem o ponto é sempre decimal. */
+  s=s.replace(/\d+(?:[.,]\d+)*(\s*%)?/g,function(n,pct){
+    return (!pct && /^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(n))?n:n.replace(/(\d)\.(\d)/g,'$1,$2');
+  });
   if(!u) return s;
   return s.split(/\s\+\s/).map(function(p){
     p=p.trim();
@@ -145,7 +149,7 @@ function doseTextoDe(study, raw){
     return p+' '+u;
   }).join(' + ');
 }
-function _doseVirgula(s){ return String(s==null?'':s).replace(/(\d)\.(\d)/g,'$1,$2'); }
+function _doseVirgula(s){ return doseTextoDe(null,s); }
 
 function _calcAllStudies(){
   var out=[]; try{ ensureLocais(); }catch(e){}

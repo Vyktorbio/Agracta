@@ -454,10 +454,14 @@ function showStudyWorkbookFormats(qid,sid){
    '<div class="gr-btns" style="margin-top:10px"><button class="gr-cancel" style="flex:1" onclick="document.getElementById(\'stxWorkbookModal\').style.display=\'none\'">Fechar</button></div></div>';
   m.style.display='flex';
 }
-function _xlsPut(ws,r,c,v){
+/* modo: 'medida' = nota ou coordenada, em que o ponto é sempre decimal (é assim
+   que o app grava: "1.571"); 'texto' = identificação, que não vira número
+   ("24.10", "007"). Sem modo, "1.000" digitado por alguém é ambíguo e sai como
+   está escrito, em vez de virar 1 ou 1000. */
+function _xlsPut(ws,r,c,v,modo){
   if(v==null||String(v).trim()==='')return;
-  var addr=XLSX.utils.encode_cell({r:r,c:c}), old=ws[addr]||{}, n=_protoNum(v), numeric=(typeof v==='number'||(n!=null&&String(v).trim().match(/^[+-]?\d+(?:[.,]\d+)?$/)));
-  ws[addr]=Object.assign({},old,{t:numeric?'n':'s',v:numeric?n:String(v)});
+  var addr=XLSX.utils.encode_cell({r:r,c:c}), old=ws[addr]||{}, t=String(v).trim(), numeric=typeof v==='number'||(modo!=='texto'&&/^[+-]?\d+(?:[.,]\d+)?$/.test(t)&&(modo==='medida'||!/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(t)));
+  ws[addr]=Object.assign({},old,{t:numeric?'n':'s',v:numeric?(typeof v==='number'?v:Number(t.replace(',','.'))):String(v)});
   delete ws[addr].f; delete ws[addr].w;
 }
 /* Apaga somente o conteúdo, preservando bordas, preenchimento e demais estilos
@@ -693,23 +697,23 @@ async function downloadStudyWorkbook(qid,sid){
     _xlsPut(ws,4,4,'Data de Plantio:');
     _xlsPut(ws,9,6,'Delineamento estatístico');
     _xlsPut(ws,15,0,'DESCRIÇÃO DOS TRATAMENTOS');
-    [[1,1,status],[2,1,s.objetivo||s.descricao],[3,1,p.proposta],[3,3,p.ret],[3,5,p.cultivar||studyVariedade(s,q)],[3,7,p.equipamento],
-      [4,1,s.codigo],[4,3,p.diretor],[4,5,isoToBR(p.plantio||studyPlantio(s,q))],[4,7,p.pressao],
+    [[1,1,status],[2,1,s.objetivo||s.descricao],[3,1,p.proposta,'texto'],[3,3,p.ret,'texto'],[3,5,p.cultivar||studyVariedade(s,q)],[3,7,p.equipamento],
+      [4,1,s.codigo,'texto'],[4,3,p.diretor],[4,5,isoToBR(p.plantio||studyPlantio(s,q))],[4,7,p.pressao],
       [5,1,p.municipio||lx.municipio],[5,3,protoTech],[5,5,isoToBR(p.emergencia)],[5,7,p.volumeCalda],
       [6,1,p.uf||lx.uf],[6,3,p.cultura||studyCultura(s,q)],[6,5,p.espacamento||q.espacamento],[6,7,p.ponta],
-      [7,1,p.latitude||(ctr&&ctr[0].toFixed(6))],[7,3,s.alvo||p.alvo],[7,5,p.tamanhoParcela||(parc&&(parc.comprimento+'x'+parc.largura+' m'))],[7,7,p.bicos],
-      [8,1,p.longitude||(ctr&&ctr[1].toFixed(6))],[8,3,isoToBR(s.dataInicio)],[8,5,p.populacao],[8,7,p.distanciaBico],
-      [9,1,p.altitude],[9,3,isoToBR(p.termino)],[9,5,p.quadra||quadraNome(qid)],[9,7,s.delineamento||p.delineamento||'DBC'],
+      [7,1,p.latitude||(ctr&&ctr[0].toFixed(6)),'medida'],[7,3,s.alvo||p.alvo],[7,5,p.tamanhoParcela||(parc&&(parc.comprimento+'x'+parc.largura+' m'))],[7,7,p.bicos],
+      [8,1,p.longitude||(ctr&&ctr[1].toFixed(6)),'medida'],[8,3,isoToBR(s.dataInicio)],[8,5,p.populacao],[8,7,p.distanciaBico],
+      [9,1,p.altitude],[9,3,isoToBR(p.termino)],[9,5,p.quadra||quadraNome(qid),'texto'],[9,7,s.delineamento||p.delineamento||'DBC'],
       [10,1,p.estacao||loc.nome],[10,3,s.tratamentos.length],[10,5,p.adjuvante],
       [11,1,p.endereco||lx.endereco],[11,3,s.numRepeticoes],[11,5,soloClasseRelatorio(qid,p)]
-    ].forEach(function(x){_xlsPut(ws,x[0],x[1],x[2]);});
+    ].forEach(function(x){_xlsPut(ws,x[0],x[1],x[2],x[3]);});
     var test=studyTestemunha(s);
     (s.tratamentos||[]).forEach(function(t,i){var r=17+i,nm=t.produto||'';if(t.id===test)nm+=(nm?' (testemunha)':'Testemunha');
       [[0,i+1],[1,nm],[2,t.ingredienteAtivo],[3,t.concentracao],[4,t.dose],[5,t.concentracaoAtivo],[6,s.numAplicacoes],[7,s.intervaloDias],[8,t.volume],[9,t.adjuvante]].forEach(function(x){_xlsPut(ws,r,x[0],x[1]);});
     });
     (s.aplicacoes||[]).slice().sort(function(a,b){return (a.data||'').localeCompare(b.data||'');}).slice(0,8).forEach(function(a,i){
       var c=12+i, ini=_aplClimaIni(a), fim=(a.fim&&a.fim.clima)||{};
-      [[2,i+1],[3,isoToBR(a.data)],[4,(a.inicio&&a.inicio.hora)||''],[5,(a.fim&&a.fim.hora)||''],[6,ini.temp],[7,fim.temp],[8,ini.umidade],[9,fim.umidade],[10,ini.vento],[11,fim.vento],[12,ini.nebulosidade],[13,a.bbch]].forEach(function(x){_xlsPut(ws,x[0],c,x[1]);});
+      [[2,i+1],[3,isoToBR(a.data)],[4,(a.inicio&&a.inicio.hora)||''],[5,(a.fim&&a.fim.hora)||''],[6,ini.temp],[7,fim.temp],[8,ini.umidade],[9,fim.umidade],[10,ini.vento],[11,fim.vento],[12,ini.nebulosidade],[13,a.bbch]].forEach(function(x){_xlsPut(ws,x[0],c,x[1],x[0]>=6&&x[0]<=12?'medida':'');});
     });
     /* O arquivo-base traz fórmulas prontas em 21 blocos. Limpa primeiro todas
        as linhas de dados; em seguida escreve apenas avaliações/tratamentos que
@@ -729,7 +733,7 @@ async function downloadStudyWorkbook(qid,sid){
       var mediaTest=test?media(test):null, _metX=_avMetodoEficacia(s,a,v);
       if(_metX.metodo==='nenhum') _xlsPut(ws,16,c0+6,'sem controle'); else if(_metX.metodo==='ht') _xlsPut(ws,16,c0+6,'E% (H-T)'); else if(_metX.metodo==='previa') _xlsPut(ws,16,c0+6,'prévia'); else if(_metX.metodo==='ganho') _xlsPut(ws,16,c0+6,'± % test.'); else if(_metX.metodo==='inibicao') _xlsPut(ws,16,c0+6,'Inib. %');
       (s.tratamentos||[]).forEach(function(t,ti){var r=17+ti;_xlsPut(ws,r,c0,ti+1);
-        for(var rp=1;rp<=Math.min(4,reps);rp++){var raw=_avNota(a,{key:_avRowKey(t.id,rp),tratId:t.id,rep:rp},v,s);_xlsPut(ws,r,c0+rp,raw);}
+        for(var rp=1;rp<=Math.min(4,reps);rp++){var raw=_avNota(a,{key:_avRowKey(t.id,rp),tratId:t.id,rep:rp},v,s);_xlsPut(ws,r,c0+rp,raw,'medida');}
         var med=media(t.id);if(med!=null)_xlsPut(ws,r,c0+5,Math.round(med*100)/100);
         if(test&&t.id!==test){var ef=_avEficacia(s,a,v,t.id,mediaTest,med,_metX);if(ef!=null)_xlsPut(ws,r,c0+6,Math.round(ef*10)/10);}
         if(letras[t.id])_xlsPut(ws,r,c0+7,letras[t.id]);

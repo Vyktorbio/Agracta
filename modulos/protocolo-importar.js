@@ -20,9 +20,12 @@ function _protoNorm(v){
 function _protoEmpty(v){ return v==null || String(v).trim()===''; }
 function _protoNum(v){
   if(typeof v==='number' && isFinite(v)) return v;
-  var s=String(v==null?'':v).trim().replace(/\s/g,'').replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.');
+  /* Milhar só quando não começa por zero: "1.500" é mil e quinhentos, "0.125" é decimal. */
+  var s=String(v==null?'':v).trim().replace(/\s/g,'').replace(/^(\D*[1-9]\d{0,2}(?:\.\d{3})+)(?=,|[^\d.]|$)/,function(n){ return n.replace(/\.(?=\d)/g,''); }).replace(',','.');
   var n=parseFloat(s.replace(/[^\d.+-]/g,'')); return isFinite(n)?n:null;
 }
+/* Nota colada como "1.234,5" é 1234,5; com o ponto ela virava 1,234 na conta. */
+function _protoNota(v){ return (typeof v==='string' && /^\s*[+-]?[1-9]\d{0,2}(?:\.\d{3})+,\d+\s*$/.test(v))?_protoNum(v):v; }
 function _protoIso(v){
   if(v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
   if(typeof v==='number' && v>20000 && v<90000){ var d0=new Date(Date.UTC(1899,11,30)+Math.round(v)*86400000); return d0.toISOString().slice(0,10); }
@@ -197,7 +200,7 @@ function parseStudyProtocolRows(rows,nomeArquivo){
       if(av.variaveis.indexOf(variable)<0)av.variaveis.push(variable);
       for(var tj=0;tj<trats.length;tj++) for(var rep=1;rep<=4;rep++){
         var rawv=(rows[erow+2+tj]||[])[c0+rep]; if(_protoEmpty(rawv))continue;
-        var key=trats[tj].id+'R'+rep; (av.notas[key]=av.notas[key]||{})[variable]=rawv;
+        var key=trats[tj].id+'R'+rep; (av.notas[key]=av.notas[key]||{})[variable]=_protoNota(rawv);
       }
     }
   }
