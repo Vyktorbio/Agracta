@@ -6,6 +6,14 @@ O QUE MUDOU
 - Mapa, barra de atalhos, ferramentas e menu: botões, linhas e títulos menores. A área de toque continua com 44 px ou mais.
 - Dados, contas, sorteio, modelos da Plantec e gráficos exportados: sem mudança.
 
+
+AGRACTA — NOTA QUE NÃO SE PERDE (612)     26/12/2026
+
+O QUE MUDOU
+- Recarregar a página ou trocar de app com a nota ainda no campo: a nota é gravada antes. Antes só o sair do campo gravava, e a última nota digitada sumia sem aviso.
+- Valor recusado (150 num %, texto, negativo): volta o valor que estava salvo, com aviso "Ficou o valor anterior (20)". Antes o campo ficava vazio e a nota boa salva se apagava.
+- Vale para a tabela, a ficha da parcela e o lançamento automático.
+- Randomização, modelos da Plantec, sincronização e gráficos exportados: sem mudança.
 AGRACTA — REGISTROS QUE NÃO FICAVAM GRAVADOS (611 · agente 1.2.11)     26/12/2026
 
 O QUE MUDOU
