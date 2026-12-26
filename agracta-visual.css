@@ -186,7 +186,14 @@ html body.ag-folha-aberta #edPanel{display:none!important}
    editor de aplicação o que passava do limite (Observações, Salvar) era
    desenhado FORA do fundo branco, por cima do mapa. Quem rola é a camada
    (#eeOvl, overflow auto); o painel só precisa crescer com o conteúdo. */
-@media(max-width:720px){html body #eePnl.se-panel{max-height:none!important}}
+@media(max-width:720px){html body :is(#eePnl,#sePnl).se-panel{max-height:none!important}}
+/* Barra de salvar: gruda no limite da área rolável SEM o recuo dela, e com 20 px
+   de recuo embaixo o formulário passava por baixo da barra. O respiro vira
+   margem do painel. */
+@media(min-width:721px){
+  html body .se-overlay{padding-bottom:0!important}
+  html body .se-overlay>.se-panel{margin-bottom:20px!important}
+}
 /* …mas o theme-2026 alinha a camada pelo PÉ (align-items:flex-end). Com o
    painel mais alto que a tela, o que passa por cima fica fora da rolagem: numa
    avaliação de 24 parcelas, data, tipo, BBCH, modo automático e "+ coluna"
@@ -194,8 +201,8 @@ html body.ag-folha-aberta #edPanel{display:none!important}
    pelo topo e empurra com margin-top:auto — folha curta continua no pé, folha
    alta começa no topo e rola até o Salvar. */
 @media(max-width:720px){
-  html body #eeOvl.se-overlay{align-items:flex-start!important}
-  html body #eeOvl.se-overlay>#eePnl.se-panel{margin-top:auto!important}
+  html body :is(#eeOvl,#seOvl).se-overlay{align-items:flex-start!important}
+  html body .se-overlay>:is(#eePnl,#sePnl).se-panel{margin-top:auto!important}
 }
 /* Cartão de estudo (Resultados): Excluir mora no ⋯, longe do Abrir. */
 html body .con-acoes .con-mais{flex:0 0 auto!important;position:relative!important}
@@ -427,7 +434,7 @@ html body #ec-tools button .ic{display:block!important;width:20px;height:20px}
 .ec-stats strong{display:block;font-size:23px;color:var(--tone)}
 .ec-stats .ic{color:var(--green)}
 .ec-empty{grid-column:1/-1;padding:52px 0;text-align:center;color:var(--secondary)}
-#ec-picker{width:min(400px,93vw);padding:20px;max-height:80dvh}
+#ec-picker{margin:auto;width:min(400px,93vw);padding:20px;max-height:80dvh}
 #ec-picker::backdrop{background:#031714ad}
 #ec-picker h2{margin:15px 0}
 #ec-picker p{padding:10px 0}
@@ -543,6 +550,8 @@ html body :is(#sePnl,#eePnl) .se-field>:is(input,textarea,select):focus-visible{
 #eePnl .av-table .av-cell{min-height:42px;font-size:16px!important}
 #eePnl .av-auto-prog-fill{background:#19ae70!important}
 html body #paModal{background:var(--gp-s1)!important;color:var(--gp-text)!important;border:1px solid var(--gp-line);border-radius:18px;padding:clamp(14px,3vw,26px);font-family:var(--fonte-app,system-ui);scroll-padding-bottom:85px}
+html body #paModal{padding-bottom:0}   /* a barra de ações gruda na borda, sem vão embaixo */
+#paModal #paReview:not(:empty){padding:4px 0 20px}
 #paModal :is(h2,h3,legend){color:var(--gp-text);margin:12px 0 8px}
 #paModal p{font-size:14px;line-height:1.5;margin:8px 0 17px}
 #paModal fieldset{border-color:var(--gp-line);background:var(--gp-s2);border-radius:12px;min-width:0}

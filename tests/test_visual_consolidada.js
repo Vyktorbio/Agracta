@@ -60,4 +60,18 @@ for(const f of ['styles.css','theme-2026.css','ui-campo.css','profundidade.css',
 }
 /* ------------------------------------------------ 5. ícone é traço, não letra */
 ok(!/['"> ][⌂⚑▦◎][<' ]/.test(ler('mapa-inicio.js').replace(/\/\*[\s\S]*?\*\//g,'')),'nenhum caractere no lugar de ícone nas ferramentas do mapa');
+/* ------------------------------- 6. texto claro fixo não volta às janelas do tema
+   Rodada de uso de 26/12: doses da folha de aplicação, seletor da memória de
+   cálculo e "Anotar chuva" saíam quase brancos sobre branco, porque o estilo
+   escrito no JS tinha a cor do tema escuro. Painéis de vidro escuro sobre o mapa
+   (croqui, medir) ficam de fora: lá o fundo é escuro nos dois temas. */
+for(const f of ['modulos/calc-aplicacao.js','modulos/itens.js','modulos/locais-tela.js','modulos/gestao-trabalho.js','modulos/menu-instalar.js']){
+  for(const m of ler(f).matchAll(/(\.[\w-][^{}'"]*)\{([^{}]*)\}/g)){
+    const c=m[2].match(/(?:^|;)color:(#[0-9a-f]{3,6})\b/i); if(!c) continue;
+    ok(lum(c[1].length===4||c[1].length===7?c[1]:'#000000')<.3||/background:#/.test(m[2]),f+': '+m[1].slice(0,60)+' tem texto claro fixo ('+c[1]+')');
+  }
+}
+ok(/html body :is\(#eePnl,#sePnl\)\.se-panel\{max-height:none!important\}/.test(vis),'no celular o fundo do cadastro cresce com o formulário, como na avaliação');
+ok(/html body \.se-overlay\{padding-bottom:0!important\}/.test(vis),'e a barra de salvar encosta na borda');
+
 console.log('Visual consolidado: contraste nos dois temas, rótulo que cabe na quadra, legenda, tela limpa e uma regra por peça ('+n+' verificações) OK.');

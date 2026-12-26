@@ -281,7 +281,7 @@ function _gtCss(){
    '.gt-pend.ruim{border-left-color:var(--ag-bad,#e06a5a)}'+
    '.gt-pessoa{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;border:1px solid var(--border,#26322b);margin-bottom:6px;cursor:pointer;background:var(--surface-2,#0c1210);font-size:13px}'+
    '.gt-pessoa small{color:var(--text-3,#7f9085);font-size:11px;display:block}'+
-   '.gt-hoje{border:1px solid var(--border,#26322b);border-radius:12px;padding:9px 11px;margin:8px 0;background:var(--surface-2,#0c1210)}'+
+   '.gt-hoje{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--surface);color:var(--text)}'+
    '.gt-hoje-t{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800}'+
    '.gt-hoje-l{font-size:12px;line-height:1.45;margin-top:5px}'+
    '.gt-cartao{font-size:11px;margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}'+

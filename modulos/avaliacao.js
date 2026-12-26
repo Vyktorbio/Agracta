@@ -377,20 +377,20 @@ function _avCss(){ if(document.getElementById('avCss'))return; var s=document.cr
   '.av-der.vazio{color:#7c8a80;font-weight:400}'+
   '.av-subbtn{min-width:62px;background:var(--surface,#0a110a);border:1px solid var(--border,#2a3a2a);color:var(--text,#eaf3ed);border-radius:7px;padding:5px 6px;font-size:13px;font-weight:700;cursor:pointer;line-height:1.15}'+
   '.av-subbtn small{display:block;font-size:9px;font-weight:600;color:#9a8;letter-spacing:.3px}'+
-  '.av-subbtn.cheia{border-color:rgba(55,214,132,.55)}.av-subbtn.cheia small{color:#9fe0b6}'+
+  '.av-subbtn.cheia{border-color:rgba(55,214,132,.55)}.av-subbtn.cheia small{color:var(--campo-icone)}'+
   '.av-sub-ovl{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:3400;display:none;align-items:center;justify-content:center;padding:16px}'+
   '.av-sub-box{background:var(--surface,#0e150e);border:1px solid var(--border,#2a3a2a);border-radius:14px;max-width:400px;width:100%;padding:15px;box-sizing:border-box;color:var(--text,#eaf3ed);box-shadow:0 12px 40px rgba(0,0,0,.5)}'+
   '.av-sub-title{font-size:15px;font-weight:800;color:var(--text)}'+
   '.av-sub-sub{font-size:11px;color:#9a8;margin:2px 0 10px}'+
   '.av-sub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:7px}'+
-  '.av-sub-f{display:flex;flex-direction:column;gap:2px}.av-sub-f label{font-size:9px;color:#7c8a80;font-weight:700;text-transform:uppercase;letter-spacing:.4px}'+
+  '.av-sub-f{display:flex;flex-direction:column;gap:2px}.av-sub-f label{font-size:9px;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:.4px}'+
   '.av-sub-inp{width:100%;box-sizing:border-box;background:var(--surface-2,#0a110a);border:1px solid var(--border,#2a3a2a);color:var(--text,#eaf3ed);border-radius:8px;padding:9px 4px;font-size:16px;text-align:center;font-weight:700}'+
   '.av-sub-inp:focus{border-color:var(--skin-selection);outline:none}'+
   '.av-sub-res{display:flex;justify-content:space-between;align-items:baseline;margin-top:11px;padding-top:9px;border-top:1px solid var(--border,#2a3a2a);font-size:12px;color:var(--text-2)}'+
   '.av-sub-res b{font-size:18px;color:var(--text,#eafaea)}'+ /* var(--text): a caixa segue o tema, texto fixo claro sumia no tema claro */
-  '.av-sub-warn{font-size:10px;color:#fbbf24;margin-top:5px}'+
+  '.av-sub-warn{font-size:10px;color:var(--ag-warn);margin-top:5px}'+
   '.av-sub-btns{display:flex;gap:8px;margin-top:12px}.av-sub-btns button{flex:1;border:none;border-radius:9px;padding:11px;font-weight:800;cursor:pointer}'+
-  '.av-sub-ok{background:var(--acao-bg);color:var(--acao-ink)}.av-sub-clr{flex:none!important;background:#222;color:#bbb;padding:11px 13px!important}'+
+  '.av-sub-ok{background:var(--acao-bg);color:var(--acao-ink)}.av-sub-clr{flex:none!important;background:var(--surface-3);color:var(--text-2);padding:11px 13px!important}'+
   '.av-auto-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}'+
   '.av-auto-toggle{background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer}'+
   '.av-auto-toggle.off{background:var(--surface);color:var(--text);border:1px solid var(--border)}'+
@@ -424,7 +424,7 @@ function _avCss(){ if(document.getElementById('avCss'))return; var s=document.cr
   '.avcol-type.on small{color:inherit;opacity:.75}'+
   '.avcol-btns{display:flex;gap:8px;margin-top:14px}'+
   '.avcol-ok{flex:1;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:9px;padding:11px;font-weight:700;font-size:14px;cursor:pointer}'+
-  '.avcol-cancel{background:#222;color:#bbb;border:none;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer}'+
+  '.avcol-cancel{background:var(--surface-3);color:var(--text-2);border:none;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer}'+
   /* NÃO DIMINUI: a leitura abaixo da avaliação anterior sai em vermelho, sem
      travar nada. A cor é a de erro do padrão (cores-padrao.css), legível nos
      dois temas. */

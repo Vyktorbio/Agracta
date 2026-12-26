@@ -905,13 +905,13 @@ function _itensCss(){
    '.it-lin{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;border:1px solid var(--border,#26322b);margin-bottom:6px;cursor:pointer;background:var(--surface-2,#0c1210)}'+
    '.it-lin:hover{border-color:#7ba7d0}'+
    '.it-nome{font-weight:800;font-size:13.5px}.it-sub{font-size:11px;color:var(--text-3,#7f9085);margin-top:2px}'+
-   '.it-tag{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#8fb6d8;background:rgba(120,170,215,.13);border:1px solid rgba(120,170,215,.3);border-radius:5px;padding:1px 6px;white-space:nowrap}'+
+   '.it-tag{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ag-info);background:rgba(120,170,215,.13);border:1px solid rgba(120,170,215,.3);border-radius:5px;padding:1px 6px;white-space:nowrap}'+
    '.it-f{margin-bottom:9px}.it-f label{display:block;font-size:10px;letter-spacing:.7px;text-transform:uppercase;color:var(--text-3,#7f9085);font-weight:800;margin-bottom:4px}'+
    '.it-f input,.it-f select,.it-f textarea{width:100%;box-sizing:border-box;background:var(--surface-2,#0c1210);border:1px solid var(--border,#26322b);border-radius:9px;color:var(--text,#e8efe9);padding:9px 10px;font-size:14px;outline:none;font-family:inherit}'+
    '.it-row{display:flex;gap:9px}.it-row>*{flex:1;min-width:0}'+
    '.it-btn{background:var(--acao-bg);color:var(--acao-ink);border:0;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px}'+
    '.it-btn.alt{background:var(--surface-2,#0c1210);color:var(--text-2,#9fb1a5);border:1px solid var(--border,#26322b)}'+
-   '.it-dup{background:rgba(251,191,36,.10);border:1px solid rgba(251,191,36,.32);color:#fbbf24;border-radius:9px;padding:8px 10px;font-size:11.5px;line-height:1.5;margin-bottom:9px}'+
+   '.it-dup{background:rgba(251,191,36,.10);border:1px solid rgba(251,191,36,.32);color:var(--ag-warn);border-radius:9px;padding:8px 10px;font-size:11.5px;line-height:1.5;margin-bottom:9px}'+
    '.it-dose{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 9px;border-radius:9px;border:1px solid var(--border,#26322b);margin-bottom:5px;font-size:12.5px}'+
    '.it-dose b{font-weight:800}.it-vazio{font-size:12px;color:var(--text-3,#7f9085);font-style:italic;padding:10px 0}'+
    /* Busca do Agrofit. A lista tem altura limitada e rola: doze resultados
