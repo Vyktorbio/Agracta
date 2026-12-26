@@ -5,7 +5,7 @@ const ARQ_ENGINE = ["__init__.py","detect.py","diagnostics.py","doseresponse.py"
                     "posthoc.py","anova.py","glmcount.py","contrastes.py","mistos.py","equivalencia.py",
                     "dosecontinua.py","poder.py","decide.py","tempo.py",
                     "validacao.py","forense.py","efeito.py","subdividida.py"];
-const APP_VERSION = "bioensaio-auditoria-27";
+const APP_VERSION = "bioensaio-auditoria-28";
 const ENGINE_VERSION = APP_VERSION;
 const SW_CACHE_VERSION = "bioensaio-v65-interface";
 const AUDIT_FORMAT = "BioEnsaio audit package v2";
@@ -1692,13 +1692,13 @@ function rotaGeral(papeis, tipo){
     };
   }
   if(tipo==="binomial" && fatores){
-    return {titulo:"GLM binomial", descricao:"Comparar proporções x de n por tratamento, com letras por contrastes.", chips:["x de n","logístico"]};
+    return {titulo:"ANOVA + Tukey", descricao:"Comparar a % por parcela (x de n) na escala arcsen√.", chips:["x de n","arcsen√"]};
   }
   if(tipo==="binario" && fatores){
     return {titulo:"GLM binomial agregado", descricao:"Agregar eventos individuais por tratamento e comparar proporções.", chips:["binário","agregação"]};
   }
   if(tipo==="contagem" && fatores){
-    return {titulo:"GLM de contagem", descricao:"Usar Poisson e trocar para binomial negativa se houver sobredispersão.", chips:["Poisson","sobredispersão"]};
+    return {titulo:"ANOVA + Tukey", descricao:"Comparar contagens na escala √(x + 0,5).", chips:["contagem","√(x + 0,5)"]};
   }
   const _pt=$('#opt-posteste')?.value, _ptNome=_pt==='scott_knott'?"Scott-Knott":(_pt==='snk'?"SNK":"Tukey");
   if(papeis.covariavel && ["continua","proporcao","contagem"].includes(tipo) && fatores){

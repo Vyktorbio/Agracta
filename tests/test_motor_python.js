@@ -11,6 +11,7 @@ const {loadPyodide}=require('../estatistica/pyodide/pyodide.js');
   await py.runPythonAsync(fs.readFileSync('tests/motor_blocos.py','utf8'));
   /* notas iguais só saíam com letras diferentes AQUI, no motor do navegador (26/12/2026) */
   await py.runPythonAsync(fs.readFileSync('tests/motor_notas_iguais.py','utf8'));
+  await py.runPythonAsync(fs.readFileSync('tests/motor_tukey_transformado.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_mistos.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_entradas.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_poder.py','utf8'));

@@ -80,13 +80,15 @@ local({
   }
   tem_cov <- nzchar(pget("covariavel"))
   if (tem_cov) df$covariavel <- num(dados[[pget("covariavel")]])
+  # x de n: a resposta analisada e a porcentagem da parcela
+  if (nzchar(pget("n_total"))) df$y <- 100 * df$y / num(dados[[pget("n_total")]])
   y_original <- df$y
   rotulo <- do.call(paste, c(lapply(nomes_f, function(f) df[[f]]), sep = paste0(" ", VEZES, " ")))
 
   # ------------------------------------------------------- transformacao
   cod <- pget("transformacao_codigo", "nenhuma")
   fin <- df$y[is.finite(df$y)]
-  escala_decl <- num(pget("escala_proporcao", NA))
+  escala_decl <- if (nzchar(pget("n_total"))) 100 else num(pget("escala_proporcao", NA))
   escala <- if (!is.na(escala_decl) && escala_decl %in% c(1, 100)) escala_decl else if (max(fin) > 1) 100 else 1
   df$y <- switch(cod,
     nenhuma = df$y,
@@ -94,6 +96,7 @@ local({
     logit = { p <- pmin(pmax(df$y / escala, 1e-4), 1 - 1e-4); log(p / (1 - p)) },
     sqrt = sqrt(df$y),
     sqrt38 = sqrt(df$y + 0.375),
+    sqrt05 = sqrt(df$y + 0.5),
     log1p = log1p(df$y),
     log = log(df$y),
     stop("Transformacao nao reconhecida: ", pget("transformacao")))
@@ -112,6 +115,21 @@ local({
   if (any(is.na(coef(fit)))) stop("Delineamento com efeitos confundidos; o app tambem recusaria.")
   gl_res <- fit$df.residual
   qm_res <- deviance(fit) / gl_res
+  # tratamento sem variacao (0 em todas as parcelas) nao informa o erro: o QM do
+  # residuo vem dos que variam; ele continua nas medias e nas letras
+  escala_V <- 1
+  fixos <- strsplit(pget("fora_do_erro"), "|", fixed = TRUE)[[1]]
+  if (length(fixos)) {
+    dv <- droplevels(dfc[!(as.character(dfc$F1) %in% fixos), , drop = FALSE])
+    if (pget("modo_erro") == "dentro") {
+      sq_v <- sum((dv$y - ave(dv$y, dv$F1))^2); gl_v <- nrow(dv) - nlevels(dv$F1)
+    } else {
+      fv <- lm(reformulate(termos, response = "y"), data = dv); sq_v <- deviance(fv); gl_v <- fv$df.residual
+    }
+    escala_V <- (sq_v / gl_v) / qm_res
+    gl_res <- gl_v; qm_res <- sq_v / gl_v
+    cat("Fora do calculo do erro (sem variacao):", paste(fixos, collapse = ", "), "\n")
+  }
 
   # ANOVA tipo II: cada termo depois de todos os outros que NAO o contem
   contem <- function(a, b) all(strsplit(a, ":")[[1]] %in% strsplit(b, ":")[[1]])
@@ -125,7 +143,7 @@ local({
     Fv <- (sq / gl) / qm_res
     anova_novo[[t]] <- c(gl = gl, sq = sq, qm = sq / gl, F = Fv, p = pf(Fv, gl, gl_res, lower.tail = FALSE))
   }
-  anova_novo[["Residual"]] <- c(gl = gl_res, sq = deviance(fit), qm = qm_res, F = NA, p = NA)
+  anova_novo[["Residual"]] <- c(gl = gl_res, sq = qm_res * gl_res, qm = qm_res, F = NA, p = NA)
 
   # ------------------------------------------- medias ajustadas do modelo
   celulas <- unique(dfc[, nomes_f, drop = FALSE])
@@ -137,7 +155,7 @@ local({
   }
   if (tem_cov) grade <- lapply(grade, function(g) { g$covariavel <- mean(dfc$covariavel, na.rm = TRUE); g })
   tt <- delete.response(terms(fit))
-  beta <- coef(fit); V <- vcov(fit)
+  beta <- coef(fit); V <- vcov(fit) * escala_V
   vetores <- list(); medias <- c(); eps <- c()
   for (i in seq_len(nrow(celulas))) {
     nome <- paste(vapply(nomes_f, function(f) as.character(celulas[[f]][i]), ""), collapse = paste0(" ", VEZES, " "))
@@ -176,7 +194,9 @@ local({
   }
   alfa <- num(pget("alfa", "0.05"))
   maior_melhor <- toupper(pget("maior_melhor", "TRUE")) != "FALSE"
-  ordem <- names(medias)[order(if (maior_melhor) -medias else medias, method = "radix")]
+  # empate no 16o digito (dois produtos zerados) sai na ordem do nome, como no motor
+  m_ord <- round(medias[nomes] / max(abs(medias), .Machine$double.xmin), 10)
+  ordem <- nomes[order(if (maior_melhor) -m_ord else m_ord, method = "radix")]
 
   # letras: insere-e-absorve (Piepho 2004), como no motor
   colunas <- list(ordem)
@@ -195,7 +215,7 @@ local({
     colunas <- novas[!duplicated(chaves)]
   }
   pos <- setNames(seq_along(ordem), ordem)
-  colunas <- colunas[order(vapply(colunas, function(c) min(pos[c]), numeric(1)))]
+  colunas <- colunas[order(vapply(colunas, function(c) paste(sprintf("%04d", sort(pos[c])), collapse = " "), ""), method = "radix")]
   letras <- setNames(rep("", length(ordem)), ordem)
   for (j in seq_along(colunas)) {
     L <- if (j <= 26) letters[j] else paste0("(", j, ")")

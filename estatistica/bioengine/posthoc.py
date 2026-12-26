@@ -47,6 +47,18 @@ def especificacao(modelo):
     raise AttributeError('O modelo não guarda a especificação da fórmula (design_info/model_spec).')
 
 
+def erro_do_modelo(a):
+    """(beta, covariância, GL do erro, QM do erro) da ANOVA `a`.
+
+    Quando há tratamento sem variação, o erro vem dos que variam (`a['_erro']`): a
+    covariância do modelo é QM × (X'X)^-1, então basta trocar o QM."""
+    modelo, e = a['_modelo'], a.get('_erro')
+    beta, cov = np.asarray(modelo.params), np.asarray(modelo.cov_params())
+    if not e:
+        return beta, cov, float(modelo.df_resid), float(modelo.mse_resid)
+    return beta, cov*(e['mse']/float(modelo.mse_resid)), float(e['gl']), float(e['mse'])
+
+
 def grade_media(df):
     """Pontos sobre os quais se tira a média marginal de cada tratamento.
 
@@ -122,8 +134,10 @@ def compact_letters(ordem, difere):
 
 def _ordenar_por_media(medias, maior_melhor=True):
     """Ordena do MELHOR para o pior — é essa ordem que define quem recebe 'a'."""
-    return [t for t, _ in sorted(medias.items(), key=lambda kv: kv[1],
-                                 reverse=bool(maior_melhor))]
+    # Médias iguais (dois produtos zerados) diferem no 16º dígito, e a ordem dependia
+    # dele. Empate sai na ordem do nome.
+    escala = max([abs(v) for v in medias.values() if np.isfinite(v)] or [0.0]) or 1.0
+    return sorted(sorted(medias), key=lambda t: round(medias[t]/escala, 10), reverse=bool(maior_melhor))
 
 
 def comparar_modelo(a, alfa=0.05, maior_melhor=True, com_vetores=False):
@@ -142,7 +156,7 @@ def comparar_modelo(a, alfa=0.05, maior_melhor=True, com_vetores=False):
     controles = [c for c in ('bloco', 'linha', 'coluna') if c in df]
     grade = grade_media(df)
     vetores, medias, erros = {}, {}, {}
-    beta, cov = np.asarray(modelo.params), np.asarray(modelo.cov_params())
+    beta, cov, gl, qme = erro_do_modelo(a)
     for _, cel in celulas.iterrows():
         nome = ' × '.join(str(cel[f]) for f in fatores)
         linhas = [{**cel.to_dict(), **g} for g in grade]
@@ -161,7 +175,7 @@ def comparar_modelo(a, alfa=0.05, maior_melhor=True, com_vetores=False):
     else:
         contagens = df.groupby(fatores).size()
         balanceado = len(contagens) == len(nomes) and contagens.nunique() == 1
-    gl, k = float(modelo.df_resid), len(nomes)
+    k = len(nomes)
     crit = float(stats.studentized_range.ppf(1-alfa, k, gl))
     detalhes, pvals = [], []
     for i, g1 in enumerate(nomes):
@@ -191,7 +205,7 @@ def comparar_modelo(a, alfa=0.05, maior_melhor=True, com_vetores=False):
            'alfa': alfa, 'medias': medias, 'erros_padrao': erros, 'ajustadas': True,
            'ajustadas_covariavel': cov,
            'balanceado': balanceado, 'letras': compact_letters(ordem,difere), 'ordem': ordem,
-           'comparacoes': detalhes, 'df_erro': gl, 'mse': float(modelo.mse_resid)}
+           'comparacoes': detalhes, 'df_erro': gl, 'mse': qme}
     if com_vetores:
         out['_vetores'] = vetores   # só para o SNK; não vai para a tela
     return out
@@ -217,10 +231,8 @@ def snk_modelo(a, alfa=0.05, maior_melhor=True):
     covariável é o erro exato daquele par (a adaptação de Kramer).
     """
     base = comparar_modelo(a, alfa, maior_melhor, com_vetores=True)
-    modelo = a['_modelo']
     vetores = base.pop('_vetores')
-    beta, cov = np.asarray(modelo.params), np.asarray(modelo.cov_params())
-    gl = float(modelo.df_resid)
+    beta, cov, gl, qme = erro_do_modelo(a)
     medias = base['medias']
     nomes = sorted(medias, key=lambda t: medias[t])   # crescente
     k = len(nomes)
@@ -261,7 +273,7 @@ def snk_modelo(a, alfa=0.05, maior_melhor=True):
             'erros_padrao': base.get('erros_padrao'), 'ajustadas': True,
             'ajustadas_covariavel': cov_, 'balanceado': base.get('balanceado'),
             'letras': compact_letters(ordem, difere), 'ordem': ordem,
-            'comparacoes': detalhes, 'df_erro': gl, 'mse': float(modelo.mse_resid)}
+            'comparacoes': detalhes, 'df_erro': gl, 'mse': qme}
 
 
 # --------------------------------------------------------------------------- #

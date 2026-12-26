@@ -147,9 +147,55 @@ def sem_residuo(ssr, y):
     return float(ssr) <= max(sq_total*1e-12, float(np.sum(y**2))*1e-20, 1e-42)
 
 
+def _erro_dos_que_variam(df, nomes_fatores, tem_bloco):
+    """Erro experimental sem os tratamentos que não variam.
+
+    Produto que zera a praga (0 em todas as parcelas) tem variância zero. Dentro
+    do erro ele encolhe o QM do resíduo e os outros tratamentos passam a "diferir"
+    sem diferir: simulado em 26/12/2026 (6 tratamentos, 3 zerados, os outros 3
+    iguais), o Tukey comum dava 9 a 11% de letras diferentes no lugar de 5%. O
+    tratamento continua na tabela e nas letras; só não informa quanto a parcela
+    varia.
+
+    Devolve None quando todos variam. Com um só tratamento variando (ou sem grau
+    de liberdade no DBC), o erro é a variação dentro dos tratamentos, que inclui a
+    dos blocos: é o lado conservador."""
+    f = nomes_fatores[0]
+    faixa = df.groupby(f)["y"].agg(lambda v: float(v.max() - v.min()) if len(v) > 1 else np.nan)
+    piso = 1e-9 * max(1.0, float(df["y"].abs().max()))
+    fixos = [str(t) for t, d in faixa.items() if d <= piso]
+    if not fixos:
+        return None
+    dv = df[~df[f].astype(str).isin(fixos)]
+    if dv[f].nunique() >= 2:
+        try:
+            m, _, _ = _ajustar(dv, nomes_fatores, tem_bloco)
+            return {"mse": float(m.mse_resid), "gl": float(m.df_resid), "fixos": fixos,
+                    "residuos": np.asarray(m.resid.values, float), "modo": "modelo"}
+        except ValueError:
+            pass
+    r = dv["y"] - dv.groupby(f)["y"].transform("mean")
+    gl = len(dv) - dv[f].nunique()
+    if gl < 1:
+        return None
+    return {"mse": float((r**2).sum())/gl, "gl": float(gl), "fixos": fixos,
+            "residuos": r.to_numpy(float), "modo": "dentro"}
+
+
+def _pressupostos(df, modelo, erro):
+    """Normalidade e homogeneidade de quem entra no erro."""
+    residuos = erro["residuos"] if erro else modelo.resid.values
+    fixos = set(erro["fixos"]) if erro else set()
+    grupos = [g["y"].values for k, g in df.groupby("_grp") if str(k) not in fixos]
+    norm, homog = diag.normalidade(residuos), diag.homogeneidade(grupos)
+    # Não testado não é reprovado: com 2 repetições não há como testar.
+    ok = norm.get("normal") is not False and homog.get("homogenea") is not False
+    return norm, homog, ok
+
+
 def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
           tipo_resposta="continua", escala_proporcao=None, linha=None, coluna=None,
-          covariavel=None, nome_covariavel=None):
+          covariavel=None, nome_covariavel=None, escala_fixa=None, isolar_sem_variacao=False):
     if (linha is None) != (coluna is None):
         return {'ok': False, 'erro': 'Quadrado latino precisa das duas identificações: linha e coluna.'}
     quadrado = linha is not None
@@ -220,15 +266,25 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
         return {'ok': False, 'erro': str(e)}
     if sem_residuo(modelo.ssr, df['y']):
         return {'ok': False, 'erro': 'Sem variação residual estimável. Apresente médias e dados individuais; não há base para teste F ou letras.'}
-    resid = modelo.resid.values
-    norm = diag.normalidade(resid)
+    # só na ANOVA de um fator em DIC ou DBC
+    isolar = bool(isolar_sem_variacao) and len(nomes_fatores) == 1 and not quadrado and not tem_cov
+
+    def _erro(d):
+        return _erro_dos_que_variam(d, nomes_fatores, tem_bloco) if isolar else None
 
     # grupos para homogeneidade (combinação dos fatores)
     df["_grp"] = df[nomes_fatores].astype(str).agg("|".join, axis=1)
+    if escala_fixa is not None:
+        # Contagem e x de n: a escala é escolhida pelo tipo do dado, não pela amostra.
+        transformacao, f_escala, inversa = escala_fixa
+        usada = transformacao
+        df = df.copy()
+        df["y"] = f_escala(df["y"].to_numpy(float))
+        modelo, aov, formula = _ajustar(df, nomes_fatores, tem_bloco)
+        transformar_auto = False
     grupos = [g["y"].values for _, g in df.groupby("_grp")]
-    homog = diag.homogeneidade(grupos)
-
-    pressupostos_ok = bool(norm.get("normal")) and bool(homog.get("homogenea"))
+    erro = _erro(df)
+    norm, homog, pressupostos_ok = _pressupostos(df, modelo, erro)
 
     if not pressupostos_ok and transformar_auto:
         # tenta VÁRIAS transformações e adota a que melhor atende os pressupostos
@@ -246,23 +302,30 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
                 if not np.all(np.isfinite(df2["y"].values)):
                     continue
                 modelo_t, aov_t, formula_t = _ajustar(df2, nomes_fatores, tem_bloco)
-                norm_t = diag.normalidade(modelo_t.resid.values)
-                grupos_t = [g["y"].values for _, g in df2.groupby("_grp")]
-                homog_t = diag.homogeneidade(grupos_t)
+                erro_t = _erro(df2)
+                norm_t, homog_t, ok_t = _pressupostos(df2, modelo_t, erro_t)
                 sc = _score(norm_t, homog_t)
                 if sc > base and (melhor is None or sc > melhor[0]):
                     melhor = (sc, nome_t, modelo_t, aov_t, formula_t,
-                              norm_t, homog_t, df2, inv)
+                              norm_t, homog_t, df2, inv, erro_t, ok_t)
             except Exception:
                 continue
         if melhor is not None:
-            (_, nome_t, modelo, aov, formula, norm, homog, df, inversa) = melhor
+            (_, nome_t, modelo, aov, formula, norm, homog, df, inversa, erro, pressupostos_ok) = melhor
             transformacao, usada = nome_t, nome_t
-            pressupostos_ok = bool(norm.get("normal")) and bool(homog.get("homogenea"))
 
     # extrai QME e g.l. do erro
     mse = float(modelo.mse_resid)
     df_erro = int(modelo.df_resid)
+    if erro:
+        mse, df_erro = erro["mse"], int(erro["gl"])
+        aov = aov.copy()
+        aov.loc["Residual", "sum_sq"], aov.loc["Residual", "df"] = mse*df_erro, float(df_erro)
+        for termo in aov.index:
+            if termo != "Residual":
+                Ft = float(aov.loc[termo, "sum_sq"] / aov.loc[termo, "df"] / mse)
+                aov.loc[termo, "F"] = Ft
+                aov.loc[termo, "PR(>F)"] = float(stats.f.sf(Ft, aov.loc[termo, "df"], df_erro))
 
     # tabela ANOVA -> dict
     # Ao lado do p, o TAMANHO: ômega² parcial (fração da variação que o termo
@@ -304,7 +367,7 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
     # CV% do ensaio: a precisão experimental que o agrônomo lê primeiro. Só na
     # escala original — na transformada o número não teria a unidade da variável.
     media_geral = float(df["y"].mean())
-    cv_percent = (100.0 * float(np.sqrt(modelo.mse_resid)) / media_geral
+    cv_percent = (100.0 * float(np.sqrt(mse)) / media_geral
                   if usada == "original" and media_geral > 0 else None)
 
     # significância de cada fator
@@ -315,14 +378,14 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
             p = aov.loc[chave, "PR(>F)"]
             fatores_signif[f"F{i+1}"] = {"p": float(p), "significativo": bool(p < alfa)}
 
-    # alternativa não-paramétrica (Kruskal) quando pressupostos seguem violados
+    # Até a 6.3 o DIC com pressuposto reprovado trocava o Tukey pelo Dunn. Com 2 a 4
+    # repetições o Dunn quase não separa (com 2, nunca), e 82% × 3,5% saíam com a mesma
+    # letra. O Victor escolheu Tukey também no DIC (26/12/2026): fica a ANOVA, com aviso.
     kruskal = None
-    if not pressupostos_ok and len(nomes_fatores) == 1 and not tem_bloco and not quadrado and not tem_cov:
-        try:
-            H, pk = stats.kruskal(*grupos)
-            kruskal = {"H": float(H), "p": float(pk), "significativo": bool(pk < alfa)}
-        except Exception:
-            pass
+    if erro:
+        n_f = len(erro["fixos"])
+        avisos_anova.append(", ".join(erro["fixos"]) + (": mesma nota em todas as parcelas. Fica fora do cálculo do erro e continua na comparação."
+                                                        if n_f == 1 else ": sem variação entre as parcelas. Ficam fora do cálculo do erro e continuam na comparação."))
 
     info_cov = _resumo_covariavel(df, nomes_fatores, tem_bloco, modelo, alfa, usada,
                                   media_geral, nome_covariavel) if tem_cov else None
@@ -351,6 +414,9 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
         "n_observacoes": n_modelo,
         "kruskal": kruskal,
         "_modelo": modelo,
+        "fora_do_erro": list(erro["fixos"]) if erro else [],
+        "modo_erro": erro["modo"] if erro else "modelo",
+        "_erro": {"mse": mse, "gl": float(df_erro)} if erro else None,
         "_df": df,
         "avisos": avisos_anova,
         "_nomes_fatores": nomes_fatores,

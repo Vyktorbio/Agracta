@@ -25,8 +25,8 @@ for total in ('abc',np.inf,None):
 rel=analisar({'y':eventos,'n':[30]*12,'t':t},{'resposta':'y','n_total':'n','fatores':['t']})
 assert rel['ok'] and rel['deteccao']['tipo_resposta']=='binomial'
 for i,nome in enumerate(['T1','T2','T3']):
-    esperado=sum(eventos[4*i:4*i+4])/120
-    assert abs(rel['analise']['proporcoes_estimadas'][nome]-esperado)<1e-8
+    esperado=100*sum(eventos[4*i:4*i+4])/120
+    assert abs(rel['comparacao_medias']['tukey']['medias_exibicao'][nome]-esperado)<1e-8
 assert analisar({'y':eventos,'n':[30]*12,'t':t},{'resposta':'y','n_total':'n','fatores':['t'],'tipo_resposta':'binario'})['ok'] is False
 assert detectar_resposta(eventos)['tipo']=='binario'
 assert detectar_resposta(['vivo','morto','vivo'])['tipo']=='binario'

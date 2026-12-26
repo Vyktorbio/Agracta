@@ -52,6 +52,12 @@ def homogeneidade(grupos):
         out.update({"teste": "Levene", "p": None, "homogenea": None,
                     "nota": "poucos grupos válidos"})
         return out
+    if max(g.size for g in gs) < 3:
+        # Com 2 valores os dois desvios em relação à mediana são sempre iguais: o
+        # Levene dava p = 0 em qualquer ensaio, inclusive nos perfeitos.
+        out.update({"p": None, "homogenea": None,
+                    "nota": "com 2 repetições a homogeneidade não é testável"})
+        return out
     try:
         W, p = stats.levene(*gs, center="median")
         out.update({"teste": "Levene (mediana)", "estatistica": float(W),
