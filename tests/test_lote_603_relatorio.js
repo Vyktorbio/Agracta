@@ -116,6 +116,12 @@ const bN=w._avBaseDe({id:'a2',data:'2026-12-18',notas:{T1R2:{Inc:''}},bruto:{},v
 const rN=w._avTrilhaResumo(bN,{id:'a2',data:'2026-12-18',notas:{T1R2:{Inc:'95'}},bruto:{T1R2:{Inc:{n:19,N:20}}},variaveis:['Inc']});
 ok(/T1R2 · Inc: \(vazio\) -> 95 \(19\/20\)/.test(rN.details),'mostra o 19/20 além do %: "'+rN.details+'"');
 
+console.log('\n[próxima ação] avaliação atrasada antes da futura');
+const stN={id:'SN',numRepeticoes:1,tratamentos:[{id:'T1'}],aplicacoes:[{id:'ap1',data:'2026-12-10'}],
+  avaliacoes:[{id:'auto_2026-12-22',data:'2026-12-22',auto:true,variaveis:[],notas:{}},{id:'auto_2026-12-30',data:'2026-12-30',auto:true,variaveis:[],notas:{}}]};
+const nx=w.nextAcaoV2(stN);
+ok(nx&&nx.ev.type==='eval'&&nx.ev.id==='auto_2026-12-22'&&nx.diff<0,'aponta a de 22/12, atrasada ('+(nx&&nx.ev.id)+', '+(nx&&nx.diff)+' dias)');
+
 ok(!erros.length,'nenhum erro de execução no app ('+erros.length+')'+(erros.length?': '+erros[0]:''));
 console.log('\nLote 6.0.3 relatório: '+n+' verificações, '+falhas+' falhas.');
 process.exit(falhas?1:0);
