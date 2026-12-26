@@ -1,3 +1,14 @@
+AGRACTA — VISUAL: DEFEITOS VISTOS NOS TESTES DE USO (631 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Barra lateral e barra do celular iguais em todas as telas: mesmas medidas e mesmo amarelo do mapa. O item escolhido saía com letra escura no verde.
+- "Nova versão pronta" aparece embaixo, sem cobrir Buscar nem o seletor de local.
+- Voltar (Android) com o Menu aberto fecha só o Menu. Clima, Equipamentos e Gestão do trabalho também fecham pelo voltar. Esc segue a mesma ordem.
+- "Clima no mapa" não fica por cima da ficha nem de outras telas.
+- Celular: Clima no Menu.
+- Resultados: "Abrir" e "Finalizar" com a altura normal.
+- Cálculos, dados, randomização, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
+
 AGRACTA — VISUAL CONSOLIDADO, PARTE 3: DOSSIÊ, ANÁLISES E RELATÓRIO (630 · agente 1.2.11)     26/12/2026
 
 O QUE MUDOU
