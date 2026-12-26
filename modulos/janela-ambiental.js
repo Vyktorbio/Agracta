@@ -66,6 +66,8 @@ function consultarPos(qid, sid, ap, horas, forcar, cb){
     if(seq!==_posSeq && _posEstado[chave]!=='buscando') return;
     if(!d || d.error){ _posEstado[chave]='erro'; cb({erro:(d&&d.error)||'Não foi possível ler a chuva depois da aplicação.'}); return; }
     _posEstado[chave]=null;
+    /* a rede demorou: grava no registro de agora, não na cópia de antes (603) */
+    ap=_carimboFind(qid,sid,ap.id,'apl')||ap;
     var p={
       data:ap.data, hora:(ap.hora||null), horas:d.horas,
       horaConhecida:!!d.hora_conhecida, completa:!!d.completa,
@@ -284,6 +286,7 @@ function consultarJanela(qid, sid, av, forcar, cb){
     /* Reconsultar não apaga: a leitura anterior vira histórico, como a memória de
        cálculo já faz. Uma janela refeita depois de a estação reprocessar é
        informação, não correção silenciosa. */
+    av=_carimboFind(qid,sid,av.id,'aval')||av; /* idem (603) */
     if(av.janela){ av.janelasAnteriores=(av.janelasAnteriores||[]); av.janelasAnteriores.push(av.janela); }
     av.janela=j;
     av._ts=_agoraTS();
