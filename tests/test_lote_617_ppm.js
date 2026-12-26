@@ -43,6 +43,19 @@ const m2=(mem.tratamentos||[]).find(x=>x.id==='T2')||{}, m3=(mem.tratamentos||[]
 ok(m2.liberado===true&&Number(m2.alvoPpm)===25,'25 ppm calculado como 25 ppm ('+(m2.erro||m2.alvoPpm)+')');
 ok(m3.liberado===false&&/não está em ppm/.test(m3.erro||''),'"25 L/ha" num estudo em ppm é recusado: '+(m3.erro||''));
 
+console.log('\n[A1] × do cadastro pergunta se algo mudou');
+let perg=0; w.confirm=()=>{perg++;return false;};
+w.eval(`data=data||{};data.Q9={estudos:[],cultura:'soja'};QLOCAL=QLOCAL||{};QLOCAL.Q9='l';LOCAIS=LOCAIS||{};LOCAIS.l=LOCAIS.l||{nome:'Agracta Vitrine'};QNOME=QNOME||{};QNOME.Q9='Q9';`);
+w.openNewStudy('Q9');
+ok(w.seFecharPerguntando()===true&&perg===0,'sem mudança: fecha sem perguntar');
+w.openNewStudy('Q9');
+const cod=w.document.getElementById('seCodigo')||w.document.querySelector('#sePnl input');
+cod.value='TESTE-A1-'+Date.now();
+ok(w.seFecharPerguntando()===false&&perg===1&&w.document.getElementById('seOvl').classList.contains('open'),'digitou algo: pergunta, e Cancelar mantém o cadastro aberto');
+w.confirm=()=>{perg++;return true;};
+ok(w.seFecharPerguntando()===true&&!w.document.getElementById('seOvl').classList.contains('open'),'OK: fecha');
+w.confirm=()=>true;
+
 ok(!erros.length,'nenhum erro de execução no app ('+erros.length+')'+(erros.length?': '+erros[0]:''));
 console.log('\nLote 6.1.7 ppm: '+n+' verificações, '+falhas+' falhas.');
 process.exit(falhas?1:0);

@@ -14,7 +14,7 @@ function renderStudyEditModal(){
   var s=workingStudy;
   var q=data[curV]||{};
 
-  var h='<div class="se-head"><h3>'+((data[curV].estudos||[]).find(function(x){return x.id===s.id})?'Editar protocolo e execução':'Novo estudo')+'</h3><button class="se-x" onclick="closeStudyEditV2()" aria-label="Fechar formulário do estudo" title="Fechar">×</button></div>';
+  var h='<div class="se-head"><h3>'+((data[curV].estudos||[]).find(function(x){return x.id===s.id})?'Editar protocolo e execução':'Novo estudo')+'</h3><button class="se-x" onclick="seFecharPerguntando()" aria-label="Fechar formulário do estudo" title="Fechar">×</button></div>';
   if(typeof contextoDeCampo==='function') h+=contextoDeCampo(curV,s);
 
 
