@@ -2738,7 +2738,12 @@ function _progressSvg(study,v,avs,test,ts){
   var h='<svg class="ag-chart" width="100%" viewBox="0 0 '+W+' '+Hh+'" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;margin-top:2px">';
   h+='<line x1="'+pad+'" y1="'+(Hh-pad)+'" x2="'+(W-pad)+'" y2="'+(Hh-pad)+'" stroke="#cdd6cf"/><line x1="'+pad+'" y1="'+pad+'" x2="'+pad+'" y2="'+(Hh-pad)+'" stroke="#cdd6cf"/>';
   h+='<text x="4" y="'+(pad+4)+'" font-size="9" fill="#8a948e">'+Math.round(mx)+'</text><text x="8" y="'+(Hh-pad)+'" font-size="9" fill="#8a948e">0</text>';
-  h+='<text x="'+pad+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e">'+days[0]+' DAA</text><text x="'+(W-pad)+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e" text-anchor="end">'+maxD+' DAA</text>';
+  /* As pontas do eixo têm o rótulo da lista (avRotuloMomento): a mesma leitura
+     era "14 DAA" no gráfico e "7 DAA (APL 2)" na lista (rodada de confirmação,
+     23/12). A posição continua em dias desde a 1ª aplicação, como a AACPD. */
+  var _rotEixo=function(a,dd){ try{ if(typeof avRotuloMomento==='function'){ var r=avRotuloMomento(study,a); if(r) return r; } }catch(e){} return dd+' DAA'; };
+  var _rIni=_rotEixo(avs[0],days[0]), _rFim=(maxD===days[days.length-1])?_rotEixo(avs[avs.length-1],maxD):(maxD+' DAA');
+  h+='<text x="'+pad+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e">'+esc(_rIni)+'</text><text x="'+(W-pad)+'" y="'+(Hh-6)+'" font-size="9" fill="#8a948e" text-anchor="end">'+esc(_rFim)+'</text>';
   var leg='';
   ts.forEach(function(t,ti){ var col=(t.id===test)?'#222':_chartPal(ti), pp=[]; avs.forEach(function(a,i){ var y=means[i][t.id]&&means[i][t.id][v]; if(y!=null)pp.push([X(days[i]),Y(y)]); });
     if(!pp.length)return; var d=pp.map(function(p,k){return (k?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' ');

@@ -1,3 +1,14 @@
+AGRACTA — ACHADOS DA RODADA DE CONFIRMAÇÃO (599 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Agente (MCP 1.2.11): nova_avaliacao recusa variável repetida sem olhar maiúscula, acento e espaços; parecida com uma que o estudo já tem, diz qual nome usar.
+- Emenda: campo em branco que o editor grava no tratamento não é mudança. Antes, abrir e salvar o editor marcava "Tratamento T1 alterado" em todos os tratamentos.
+- Emenda: quando muda um campo que o resumo não mostra, a linha diz qual campo e de quê para quê. Emenda antiga com "T1 → T1" aparece como "sem mudança de conteúdo", com os campos em branco; o registro gravado não muda.
+- Protocolo emendado: o selo confere a assinatura da aprovação com o retrato aprovado (v1), guardado na 1ª emenda. Antes dizia "Conteúdo alterado depois da assinatura" em todo estudo com emenda.
+- Aplicação: registrar a 1ª aplicação com data anterior a uma avaliação marcada Prévia avisa que ela deixa de ser prévia e deixa linha na trilha (app e agente). Na lista, essa avaliação mostra "não é prévia".
+- Rótulo da avaliação: um só para lista, painel, pendências e eixo do gráfico. A prévia diz "Prévia (21/12)", não "-1 DAA"; avaliação com hora mostra o DAA e a hora; o eixo termina em "7 DAA (APL 2)", como a lista.
+- Randomização e modelos da Plantec: sem mudança.
+
 AGRACTA — SEGUNDA RODADA DO ANTIGRAVITY (598 · agente 1.2.10)     23/12/2026
 
 O QUE MUDOU

@@ -286,17 +286,19 @@ function protocoloVivoHtml(qid,sid,study){
     var quem=_identidadeBPL(inf.nome,inf.por).nome;
     h+='<div class="pv-card pv-aprovado"><b>Aprovado · versão '+esc(String(inf.versao))+'</b>'+
        '<span>'+esc(_agFormatDateTime(inf.em))+(quem&&quem!=='Não identificado'?(' · '+esc(quem)):'')+'</span>'+
-       (study.protocoloVivo.assinatura?_seloAssinatura(study.protocoloVivo.assinatura,AssinaturaCore.conteudoProtocolo(study.protocoloVivo)):
+       (inf.versao>1&&(study.emendas||[]).length?'<span>Aprovação assinada na versão '+esc(String((study.emendas[0]&&study.emendas[0].versaoDe)||1))+'; as mudanças seguintes estão nas emendas.</span>':'')+
+       (study.protocoloVivo.assinatura?_seloAssinatura(study.protocoloVivo.assinatura,(PV.conteudoAprovado?PV.conteudoAprovado(study):AssinaturaCore.conteudoProtocolo(study.protocoloVivo))):
         (study.protocoloVivo.rubrica&&!(window.AssinaturaCore&&AssinaturaCore.ehEletronica(study.protocoloVivo.rubrica))?('<img src="'+esc(study.protocoloVivo.rubrica)+'" alt="Rubrica da aprovação" class="pv-rubrica">'):''))+'</div>';
   }
   var ems=study.emendas||[];
   if(ems.length){
+    var _depois=function(e){ var i=ems.indexOf(e); return (ems[i+1]&&ems[i+1].retratoAnterior)||(study.protocoloVivo&&study.protocoloVivo.retrato)||null; };
     h+='<div class="pv-lista"><div class="pv-sub">Emendas</div>'+ems.slice().reverse().map(function(e){
       var q=_identidadeBPL(e.nome,e.por).nome;
       return '<div class="pv-item"><div><b>Emenda '+esc(String(e.n))+'</b> · v'+esc(String(e.versaoDe))+' → v'+esc(String(e.versaoPara))+
         '<small>'+esc(_agFormatDateTime(e.em))+(q?(' · '+esc(q)):'')+'</small></div>'+
         '<div class="pv-motivo">Motivo: '+esc(e.motivo)+'</div>'+
-        '<ul>'+(e.mudancas||[]).map(function(d){ return '<li>'+esc(d.rotulo)+': <s>'+esc(d.de)+'</s> → '+esc(d.para)+'</li>'; }).join('')+'</ul></div>';
+        '<ul>'+((PV.mudancasLegiveis?PV.mudancasLegiveis(e,_depois(e)):e.mudancas)||[]).map(function(d){ return '<li>'+esc(d.rotulo)+': <s>'+esc(d.de)+'</s> → '+esc(d.para)+'</li>'; }).join('')+'</ul></div>';
     }).join('')+'</div>';
   }
   var dvs=study.desvios||[];

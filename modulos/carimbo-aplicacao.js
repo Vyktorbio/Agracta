@@ -252,7 +252,7 @@ function saveAplicacao(_pre){
   /* Avaliação com nota lançada ANTES da 1ª aplicação vira leitura prévia (sem
      % de controle nem letras). Isso mudava o resultado em silêncio: avisa
      antes e deixa uma linha na trilha. */
-  var _viraPrevia=[];
+  var _viraPrevia=[], _deixaPrevia=[];
   try{
     var _quando=function(d,h){ return String(d||'')+' '+String(h||'99:99'); };
     var _apQ=_quando(_novaData, (document.getElementById("aeHora")||{}).value||(ap.inicio&&ap.inicio.hora)||'');
@@ -272,10 +272,22 @@ function saveAplicacao(_pre){
         /* era depois da 1ª aplicação de antes (ou não havia nenhuma) e agora fica antes desta */
         if(avQ<_apQ && (!_primAnt || avQ>=_primAnt)) _viraPrevia.push(av);
       });
+      /* O caminho oposto: avaliação marcada "Prévia" de data DEPOIS desta, que
+         passa a ser a 1ª aplicação. Ela deixa de ser prévia e ganha % de
+         controle e letras (_avEhPrevia). Mudava em silêncio (TESTE-MCP-01,
+         rodada de confirmação de 23/12). */
+      (study.avaliacoes||[]).forEach(function(av){
+        if(!av||!av.data||String(av.tipo||'')!=='Prévia') return;
+        if(!(String(av.data)>String(_novaData))) return;
+        if(_primAnt && _quando(av.data,av.hora||'00:00')>=_primAnt) return; /* já não era prévia */
+        _deixaPrevia.push(av);
+      });
     }
     if(_viraPrevia.length && !_pre && !confirm(_viraPrevia.length+' '+_nP(_viraPrevia.length,'avaliação com notas fica','avaliações com notas ficam')+' antes desta aplicação e '+_nP(_viraPrevia.length,'passa','passam')+' a ser leitura prévia, sem % de controle nem letras:\n• '+
         _viraPrevia.map(function(av){ return (isoToBR(av.data)||av.data)+(av.hora?(' '+av.hora):''); }).join('\n• ')+'\n\nConfira a data e a hora. Gravar mesmo assim?')) return;
-  }catch(e){ _viraPrevia=[]; }
+    if(_deixaPrevia.length && !_pre && !confirm(_deixaPrevia.length+' '+_nP(_deixaPrevia.length,'avaliação marcada Prévia fica','avaliações marcadas Prévia ficam')+' depois desta aplicação e '+_nP(_deixaPrevia.length,'deixa','deixam')+' de ser prévia: '+_nP(_deixaPrevia.length,'passa','passam')+' a ter % de controle e letras:\n• '+
+        _deixaPrevia.map(function(av){ return (isoToBR(av.data)||av.data)+(av.hora?(' '+av.hora):''); }).join('\n• ')+'\n\nConfira a data da aplicação. Gravar mesmo assim?')) return;
+  }catch(e){ _viraPrevia=[]; _deixaPrevia=[]; }
   /* Aplicação nova de outro dia é registro tardio: a BPL pede o porquê
      (rodada de 21/12). Fica na linha da trilha, como o motivo da correção. */
   var _motTardio='';
@@ -353,6 +365,10 @@ function saveAplicacao(_pre){
     _viraPrevia.length+' '+_nP(_viraPrevia.length,'avaliação com notas ficou','avaliações com notas ficaram')+' antes da aplicação de '+(isoToBR(ap.data)||ap.data)+(ap.hora?(' às '+ap.hora):'')+
     ' e '+_nP(_viraPrevia.length,'passou','passaram')+' a ser leitura prévia (sem % de controle nem letras): '+
     _viraPrevia.map(function(av){ return (isoToBR(av.data)||av.data)+(av.hora?(' '+av.hora):''); }).join(', ')+'.', {aplicacao:ap.id});
+  if(_deixaPrevia.length) logStudyAuditInObject(study, 'Leitura prévia',
+    _deixaPrevia.length+' '+_nP(_deixaPrevia.length,'avaliação marcada Prévia ficou','avaliações marcadas Prévia ficaram')+' depois da aplicação de '+(isoToBR(ap.data)||ap.data)+(ap.hora?(' às '+ap.hora):'')+
+    ' e '+_nP(_deixaPrevia.length,'deixou','deixaram')+' de ser prévia (passa'+(_deixaPrevia.length===1?'':'m')+' a ter % de controle e letras): '+
+    _deixaPrevia.map(function(av){ return (isoToBR(av.data)||av.data)+(av.hora?(' '+av.hora):''); }).join(', ')+'.', {aplicacao:ap.id});
   save();
   _stxToast(_cor?'✓ Correção salva na trilha':'✓ Aplicação salva!');
   if(typeof updateTodayBadge==='function') updateTodayBadge();

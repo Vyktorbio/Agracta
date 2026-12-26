@@ -60,6 +60,20 @@
     var r={}; Object.keys(o).forEach(function(k){ if(k.charAt(0)!=='_') r[k]=semTecnico(o[k]); });
     return r;
   }
+  /* Campo vazio do tratamento é o mesmo que campo ausente. O editor do estudo
+     grava "" em todo campo do formulário que a pessoa não preencheu (e false na
+     caixa desmarcada); um estudo criado pelo agente não tem esses campos. Abrir
+     e salvar o editor virava "Tratamento T1 alterado" em todos, sem diferença
+     nenhuma (VAL-2026-01, rodada de confirmação de 23/12). */
+  function semVazio(o){
+    if(o===null||typeof o!=='object'||Array.isArray(o)) return o;
+    var r={}; Object.keys(o).forEach(function(k){ var x=o[k];
+      if(x&&typeof x==='object'&&!Array.isArray(x)) x=semVazio(x);
+      if(x===''||x===null||x===undefined||x===false) return;
+      if(typeof x==='object' && (Array.isArray(x)?!x.length:!Object.keys(x).length)) return;
+      r[k]=x; });
+    return r;
+  }
   function vazio(v){ return v==null || v==='' || (typeof v==='object' && !Array.isArray(v) && !Object.keys(v).length); }
 
   function retrato(s){
@@ -71,7 +85,7 @@
       if(c[0]==='volumeCalda'){ var pr=s.protocolo||{};
         v=[String(pr.volumeCalda==null?'':pr.volumeCalda).trim(), pr.volumeCaldaLHa>0?('confirmado '+pr.volumeCaldaLHa+' L/ha'):'']
           .filter(Boolean).join(' · '); }
-      else if(c[0]==='tratamentos') v=semTecnico(Array.isArray(v)?v:[]);
+      else if(c[0]==='tratamentos') v=semTecnico(Array.isArray(v)?v:[]).map(semVazio);
       else if(c[0]==='randomizado'||c[0]==='metodoPorTratamento') v=!!v;
       else if(vazio(v)) v='';
       else v=semTecnico(v);
@@ -92,6 +106,61 @@
     return String(v);
   }
 
+  /* Rótulos dos campos do tratamento que o resumo (produto, dose, testemunha)
+     não mostra. */
+  var CAMPO_TRAT={produto:'produto', dose:'dose', testemunha:'testemunha', papelControle:'papel', doseUnidade:'unidade da dose',
+    volumeCalda:'volume de calda', metodo:'método', componentes:'componentes', itemId:'item do banco', loteRef:'lote',
+    descricao:'descrição', obs:'observação', ia:'ingrediente ativo', concentracao:'concentração', formulacao:'formulação',
+    adjuvante:'adjuvante', cor:'cor', codigoCego:'código cego', nome:'nome', aplicacao:'método de aplicação'};
+  /* "Tratamento T1 alterado: T1 (Testemunha) → T1 (Testemunha)" não dizia o que
+     mudou (VAL-2026-01, rodada de confirmação de 23/12). Quando o resumo é o
+     mesmo, a linha diz quais campos mudaram e de quê para quê. */
+  function difTrat(id, ta, tb){
+    var de=txtTrat(ta), para=txtTrat(tb);
+    if(de!==para) return {campo:'tratamentos', rotulo:'Tratamento '+id+' alterado', de:de, para:para};
+    ta=ta||{}; tb=tb||{};
+    var ks={}; Object.keys(ta).concat(Object.keys(tb)).forEach(function(k){ if(stable(ta[k])!==stable(tb[k])) ks[k]=1; });
+    var nomes=Object.keys(ks).sort();
+    var curto=function(v){ var x=txt(v===undefined?null:v); return x.length>60?(x.slice(0,57)+'…'):x; };
+    return {campo:'tratamentos', rotulo:'Tratamento '+id+' alterado ('+nomes.map(function(k){ return CAMPO_TRAT[k]||k; }).join(', ')+')',
+      de:nomes.map(function(k){ return (CAMPO_TRAT[k]||k)+' '+curto(ta[k]); }).join('; '),
+      para:nomes.map(function(k){ return (CAMPO_TRAT[k]||k)+' '+curto(tb[k]); }).join('; '), campos:nomes};
+  }
+  /* Emenda gravada antes deste detalhe: refaz só a linha do tratamento cujo
+     resumo era igual dos dois lados, a partir dos retratos guardados (o de
+     antes na própria emenda; o de depois na emenda seguinte ou no protocolo).
+     O registro gravado não muda. */
+  function mudancasLegiveis(em, retratoDepois){
+    var lista=(em&&em.mudancas)||[];
+    if(!em || !em.retratoAnterior || !retratoDepois) return lista;
+    var ia={}, ib={};
+    ((em.retratoAnterior.tratamentos)||[]).forEach(function(t,i){ ia[(t&&t.id)||('#'+i)]=t; });
+    ((retratoDepois.tratamentos)||[]).forEach(function(t,i){ ib[(t&&t.id)||('#'+i)]=t; });
+    return lista.map(function(d){
+      var m=/^Tratamento (.+) alterado$/.exec(d&&d.rotulo||'');
+      if(!m || d.de!==d.para || !ia[m[1]] || !ib[m[1]]) return d;
+      var a0=semVazio(ia[m[1]]), b0=semVazio(ib[m[1]]);
+      if(stable(a0)===stable(b0)){
+        var ks=[]; Object.keys(ia[m[1]]).concat(Object.keys(ib[m[1]])).forEach(function(k){
+          if(ks.indexOf(k)<0 && stable(ia[m[1]][k])!==stable(ib[m[1]][k])) ks.push(k); });
+        return {campo:'tratamentos', rotulo:'Tratamento '+m[1]+' sem mudança de conteúdo', de:d.de,
+          para:d.para+' (o editor gravou em branco: '+ks.map(function(k){ return CAMPO_TRAT[k]||k; }).join(', ')+')', semConteudo:true};
+      }
+      return difTrat(m[1], a0, b0);
+    });
+  }
+  /* O que a assinatura da aprovação cobre: o retrato e a versão do dia em que
+     foi aprovado. Depois de uma emenda o protocolo guarda o retrato novo, e o
+     selo comparava a assinatura da v1 com a v2: "conteúdo alterado depois da
+     assinatura" em todo estudo emendado (VAL-2026-01). O retrato da aprovação
+     está guardado na 1ª emenda. */
+  function conteudoAprovado(s){
+    var p=s&&s.protocoloVivo; if(!p) return null;
+    var e=(s.emendas||[])[0];
+    if(e && e.retratoAnterior) return {retrato:e.retratoAnterior, versao:e.versaoDe||1};
+    return {retrato:p.retrato||null, versao:p.versao||1};
+  }
+
   /* Diferenças legíveis entre dois retratos. Tratamento é comparado por id:
      "T3 mudou" diz mais que "a lista mudou". */
   function diferencas(a, b){
@@ -105,7 +174,7 @@
       (b[k]||[]).forEach(function(t,i){ ib[(t&&t.id)||('#'+i)]=t; });
       Object.keys(ia).forEach(function(id){
         if(!ib[id]) out.push({campo:k, rotulo:'Tratamento removido', de:txtTrat(ia[id]), para:'—'});
-        else if(stable(ia[id])!==stable(ib[id])) out.push({campo:k, rotulo:'Tratamento '+id+' alterado', de:txtTrat(ia[id]), para:txtTrat(ib[id])});
+        else if(stable(ia[id])!==stable(ib[id])) out.push(difTrat(id, ia[id], ib[id]));
       });
       Object.keys(ib).forEach(function(id){
         if(!ia[id]) out.push({campo:k, rotulo:'Tratamento incluído', de:'—', para:txtTrat(ib[id])});
@@ -162,7 +231,8 @@
   }
 
   var API={VERSAO:VERSAO, CAMPOS:CAMPOS, ROTULO:ROTULO, retrato:retrato, diferencas:diferencas,
-    textoDiferenca:textoDiferenca, info:info, aprovar:aprovar, emendar:emendar, desvio:desvio, stable:stable};
+    textoDiferenca:textoDiferenca, info:info, aprovar:aprovar, emendar:emendar, desvio:desvio, stable:stable,
+    mudancasLegiveis:mudancasLegiveis, conteudoAprovado:conteudoAprovado};
   root.ProtocoloVivoCore=API;
   if(typeof module!=='undefined' && module.exports) module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
