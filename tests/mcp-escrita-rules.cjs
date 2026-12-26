@@ -18,7 +18,7 @@
 process.env.TZ = 'America/Sao_Paulo';
 const fs = require('node:fs');
 const { initializeTestEnvironment } = require('@firebase/rules-unit-testing');
-const { doc, setDoc, getDoc, updateDoc } = require('firebase/firestore');
+const { doc, setDoc, getDoc, updateDoc, getDocs, collection } = require('firebase/firestore');
 const { criarFirebase } = require('../mcp/firebase.cjs');
 const { criarAgracta } = require('../mcp/agracta.cjs');
 const { criarEscrita } = require('../mcp/escrita.cjs');
@@ -81,6 +81,9 @@ function encodeAgracta(v) {
       for (const col of ['estudos', 'quadras', 'locais', 'aplicacoes', 'avaliacoes']) {
         for (const id of Object.keys(flat[col])) await setDoc(doc(db, W + col + '/' + id), encodeAgracta(flat[col][id]));
       }
+      /* Finalização anterior no formato antigo, ainda dentro do estudo. */
+      await updateDoc(doc(db, W + 'estudos/' + Object.keys(flat.estudos)[0]), { 'data.finalizacoesAnteriores': encodeAgracta([
+        { reabertoEm: '2026-12-05T10:00:00.000Z', reabertoPor: 'pessoa@example.com', motivo: 'Reabertura de teste', finalizacao: { em: '2026-12-04T10:00:00.000Z' } }]) });
     });
 
     const fb = criarFirebase({ projectId: PROJ, apiKey: 'x', fetch: fetchMisto, ttlCacheMs: 0,
@@ -119,6 +122,9 @@ function encodeAgracta(v) {
     const gv = await esc.lancarNotas(ativo, Object.assign({ confirmar: true, conferencia: pv.conferencia }, pedido));
     ok(gv.gravado && gv.revisao === 2, 'com confirmar e a conferência, grava na revisão 2 (as regras aceitaram)');
     const raiz = await lerRaiz();
+    const arquivo = await semRegras(async (db) => (await getDocs(collection(db, W + 'estudos_arquivo'))).docs.map((d) => d.data()));
+    ok(arquivo.length === 1 && arquivo[0].estudoId === 'sA' && arquivo[0].tipo === 'finalizacaoAnterior',
+      'finalização anterior no formato antigo vai para estudos_arquivo na gravação do agente (as regras aceitam)');
     ok(raiz.rev === 2 && raiz.updatedBy === 'ativo@example.com' && raiz.syncProtocol === 3 && raiz.writeId !== 'x', 'raiz avançou como o app avança (rev, writeId, quem)');
     const va = await ag.verAvaliacao(ativo, { estudo: 'EMU-01', avaliacao: 'v1' });
     ok(va.parcelas.find((p) => p.chave === 'T2R2').notas[VAR] === 12.5, 'ver_avaliacao lê a nota gravada pelo agente');
