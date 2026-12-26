@@ -75,7 +75,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
   ok(!/Exige repetição/.test(h),'sem o texto longo do teste que não rodou');
   ok(!/Homogeneidade/.test(h),'teste sem sinal não entra');
   const parc=c._bioestatForenseCard(job,{ok:true,veredito:{flags:0,watches:0,cobertura_suficiente:false,resumo:'Apenas 2 de 5 testes… Não rodaram: Dígito final.'},achados:[{nome:'Dígito final',severidade:'na',executado:false}]});
-  ok(/sem anomalias · parcial/.test(parc),'sem sinal e com poucos dados: "sem anomalias · parcial"');
+  ok(/evidência insuficiente · parcial/.test(parc),'sem sinal e com poucos dados: "evidência insuficiente · parcial", não "sem anomalias" (E13)');
   ok(!/Não rodou por falta/.test(parc),'quando o resumo do motor já lista o que não rodou, não repete');
   const at=c._bioestatForenseCard(job,{ok:true,veredito:{flags:0,watches:2,cobertura_suficiente:true},achados:[{nome:'A',severidade:'watch',executado:true},{nome:'B',severidade:'watch',executado:true}]});
   ok(/2 pontos de atenção/.test(at) && /<b>Atenção:<\/b> A/.test(at),'pontos de atenção');

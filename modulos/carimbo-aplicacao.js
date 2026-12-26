@@ -330,6 +330,9 @@ function saveAplicacao(_pre){
   } else {
     _mud = _aplDiff(_base, ap);
     details = _aplDiffTexto(_mud); /* o motivo sai na linha própria da trilha (entry.motivo), uma vez só */
+    /* Qual aplicação: com duas ou mais, a linha não dizia (testadores 26/12, E5). */
+    try{ var _ix=(study.aplicacoes||[]).slice().sort(function(a,b){ return String(a.data||'').localeCompare(String(b.data||'')); }).indexOf(ap);
+      details = 'APL '+(_ix>=0?(_ix+1)+' ':'')+'de '+(isoToBR(ap.data)||ap.data||'sem data')+': '+details; }catch(e){}
   }
   _aplBase=null; _aplReopen=null;
   

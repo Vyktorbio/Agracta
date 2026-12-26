@@ -15,7 +15,9 @@ function iso(t){t=String(t||'').trim();var m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[
 function tipoPeloNome(n){n=String(n||'');
  if(/n\s*\/\s*N|mortos\s*\/|raz[aã]o/i.test(n))return 'razao';
  if(/%|porcent/i.test(n))return 'pct';
- if(/^n[ºo°.]|\bn[ºo°]\s|contagem|n[uú]mero de/i.test(n))return 'contagem';
+ /* "Nº", "N°", "No." e "N." são número de; "Nota de fitotoxicidade" não
+    (o "o" comum casava; testes do agente 26/12, item 29). */
+ if(/^n[º°]|^no?\.\s?|\bn[º°]\s|contagem|n[uú]mero de/i.test(n))return 'contagem';
  if(/\bnota\b|escala/i.test(n))return 'escala';
  return 'numero';}
 /* Escala diagramática da variável: as figuras aparecem na grade e na ficha da
@@ -88,7 +90,10 @@ function render(){
   h+=campo('Datas específicas (dd/mm/aaaa, separadas por vírgula; vazio = todas)',input('datas',(r.datas||[]).map(br).join(', ')));
   h+=campo('Cálculo de controle','<select data-pa="calculoControle">'+option('nenhum','Somente resultados e médias',c.calculoControle||'nenhum')+option('auto','Eficácia / redução frente à referência',c.calculoControle)+'</select>');
   h+=campo('Referência do cálculo','<select data-pa="referencia">'+option('','Selecione',c.referencia)+s.tratamentos.map(function(t){return option(t.id,t.id+' · '+t.produto,c.referencia);}).join('')+'</select>');
-  h+=campo('Sentido','<select data-pa="sentido">'+option('menor','Menor resultado é melhor',c.sentido||'menor')+option('maior','Maior resultado é melhor',c.sentido)+'</select>');
+  /* Sem sentido declarado, o nome decide, como no "+ coluna": Produtividade
+     nascia "Menor é melhor" (testadores 26/12, A10). */
+  var _sd=c.sentido||((w._AV_MAIOR_MELHOR&&w._AV_MAIOR_MELHOR.test(String(r.nome||'')))?'maior':'menor');
+  h+=campo('Sentido','<select data-pa="sentido">'+option('menor','Menor resultado é melhor',_sd)+option('maior','Maior resultado é melhor',_sd)+'</select>');
   h+='<details'+(r.tipo==='escala'?' open':'')+'><summary>Escala: limites e significado das notas</summary>';
   var _dnR=(typeof w._avEscalaDoNome==='function')?w._avEscalaDoNome(r.nome):null;
   h+=campo('Nota mínima',input('escalaMin',(c.escalaMin!=null&&c.escalaMin!=='')?c.escalaMin:(_dnR?_dnR.min:0),'number'))+campo('Nota máxima',input('escalaMax',(c.escalaMax!=null&&c.escalaMax!=='')?c.escalaMax:(_dnR?_dnR.max:4),'number'));
