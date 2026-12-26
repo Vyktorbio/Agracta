@@ -130,7 +130,7 @@ function renderNdviRank(){
   if(!ndviMeans){ el.innerHTML=''; return; }
   var arr=Object.keys(ndviMeans).map(function(id){return {id:id,v:ndviMeans[id]};}).sort(function(a,b){return b.v-a.v;});
   el.innerHTML='<div class="ndvi-rank-title">RANKING '+(ndviIndex||'')+' &middot; '+(ndviDate||'')+'</div>'+
-    arr.map(function(o){ return '<div class="ndvi-rank-row" onclick="if(typeof showD===\'function\')showD(\''+o.id+'\')"><span>'+esc(quadraNome(o.id))+'</span><b>'+o.v.toFixed(2)+'</b></div>'; }).join('');
+    arr.map(function(o){ return '<div class="ndvi-rank-row" onclick="if(typeof showD===\'function\')showD(\''+_jsArg(o.id)+'\')"><span>'+esc(quadraNome(o.id))+'</span><b>'+o.v.toFixed(2)+'</b></div>'; }).join('');
 }
 function ndviSetClip(v){ ndviClip=!!v; ndviLoadImage(); }
 /* Ao mover/zoom o mapa com um índice ativo, recarrega a camada para a nova área (debounce) */

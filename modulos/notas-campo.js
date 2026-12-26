@@ -506,7 +506,7 @@ function getNotePopupHtml(n){
   
   var h='<div class="note-popup" style="font-family:-apple-system,system-ui,sans-serif;color:var(--text, #ddd);padding:2px;">'+
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;border-bottom:1px solid var(--border, rgba(255,255,255,0.08));padding-bottom:6px;">'+
-            '<span style="font-size:10px;font-weight:700;color:'+catColor+';letter-spacing:1px;text-transform:uppercase;">'+catName+'</span>'+
+            '<span style="font-size:10px;font-weight:700;color:'+catColor+';letter-spacing:1px;text-transform:uppercase;">'+esc(catName)+'</span>'+
             '<span style="font-size:10px;color:var(--text-3, #888);">'+esc((isoToBR(n.criadoEm)||n.criadoEm||'')+(n.criadoHora?' '+n.criadoHora:''))+'</span>'+
           '</div>'+
           '<h3 style="margin:0 0 6px 0;font-size:14px;font-weight:700;color:var(--text, #fff);line-height:1.2;">'+esc(n.titulo)+'</h3>';
@@ -532,20 +532,20 @@ function getNotePopupHtml(n){
   
   var _foto=_fotoNota(n);
   if(_foto){
-    h+='<div class="note-popup-img-container" style="margin-bottom:4px;border-radius:6px;overflow:hidden;border:1px solid var(--border, rgba(255,255,255,0.1));max-height:140px;cursor:pointer;" onclick="openFullPhoto(\''+n.id+'\')">'+
+    h+='<div class="note-popup-img-container" style="margin-bottom:4px;border-radius:6px;overflow:hidden;border:1px solid var(--border, rgba(255,255,255,0.1));max-height:140px;cursor:pointer;" onclick="openFullPhoto(\''+_jsArg(n.id)+'\')">'+
          '<img src="'+esc(_foto)+'" style="width:100%;height:100%;object-fit:cover;" title="Clique para ampliar">'+
        '</div>'+
-       '<button type="button" onclick="baixarFotoNota(\''+n.id+'\')" style="display:block;margin:0 0 10px 0;background:none;border:0;padding:0;color:var(--accent, #8c8);font-size:11px;cursor:pointer;text-decoration:underline;" title="'+esc((n.fotoLocal&&n.fotoLocal.nome)||'')+'">Baixar foto</button>';
+       '<button type="button" onclick="baixarFotoNota(\''+_jsArg(n.id)+'\')" style="display:block;margin:0 0 10px 0;background:none;border:0;padding:0;color:var(--accent, #8c8);font-size:11px;cursor:pointer;text-decoration:underline;" title="'+esc((n.fotoLocal&&n.fotoLocal.nome)||'')+'">Baixar foto</button>';
   }else if(n.fotoLocal){
     h+='<p style="margin:0 0 10px 0;font-size:11px;color:var(--text-3, #8aa88a);">A foto está guardada em outro aparelho: <b>'+esc(n.fotoLocal.nome||'')+'</b></p>';
   }
   
   h+='<div style="display:flex;gap:6px;margin-top:8px;">'+
-         '<button onclick="toggleNoteResolved(\''+n.id+'\')" style="flex:1;background:var(--accent-soft, #1e3a1e);color:var(--accent, #8c8);border:1px solid var(--accent, #3a5a3a);padding:5px 8px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:bold;">'+ 
+         '<button onclick="toggleNoteResolved(\''+_jsArg(n.id)+'\')" style="flex:1;background:var(--accent-soft, #1e3a1e);color:var(--accent, #8c8);border:1px solid var(--accent, #3a5a3a);padding:5px 8px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:bold;">'+ 
            (n.resolvido?'Reabrir':'Marcar resolvida')+ 
          '</button>'+
-         '<button onclick="editarNota(\''+n.id+'\')" style="background:none;color:var(--text, #ddd);border:1px solid var(--border, #3a4a3a);padding:5px 8px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:bold;">Editar</button>'+
-         '<button onclick="deleteNote(\''+n.id+'\')" style="background:rgba(215,90,78,.15);color:var(--danger, #f88);border:1px solid var(--danger, #5a3a3a);padding:5px 8px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:bold;">'+
+         '<button onclick="editarNota(\''+_jsArg(n.id)+'\')" style="background:none;color:var(--text, #ddd);border:1px solid var(--border, #3a4a3a);padding:5px 8px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:bold;">Editar</button>'+
+         '<button onclick="deleteNote(\''+_jsArg(n.id)+'\')" style="background:rgba(215,90,78,.15);color:var(--danger, #f88);border:1px solid var(--danger, #5a3a3a);padding:5px 8px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:bold;">'+
            'Excluir'+
          '</button>'+
        '</div>'+

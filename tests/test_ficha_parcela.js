@@ -6,6 +6,7 @@ const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsd
 const source=require('./_fonte_app.cjs')();
 function fn(name){const start=source.indexOf('function '+name+'(');assert(start>=0,name);const end=source.indexOf('\nfunction ',start+1);return source.slice(start,end<0?source.length:end);}
 const dom=new JSDOM('<!doctype html><html><body><fieldset id="avFs"><div id="avGridWrap"></div></fieldset></body></html>',{url:'https://agracta.test',runScripts:'outside-only'}),w=dom.window,d=w.document;
+w._jsArg = function(v){ return String(v==null?'':v).replace(/[\\'"&<>\r\n\u2028\u2029]/g,function(c){ return '\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4); }); };
 w.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 w.eval('var _avGrid={variaveis:["Severidade","Plantas","Doentes"],notas:{T1R2:{Severidade:"20"}},tipos:{Plantas:"contagem"},meta:{},varcfg:{},bruto:{}};var _avAuto={on:false,pos:0};var _avCroquiOpen=true,_avCroquiKey=null;');
 w._avCfg=(g,v)=>v==='Doentes'?{tipo:'razao',sub:1,N:10}:{tipo:g.tipos[v]==='contagem'?'contagem':'pct',sub:1};

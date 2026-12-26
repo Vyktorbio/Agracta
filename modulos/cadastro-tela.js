@@ -115,7 +115,7 @@ function renderStudyEditModal(){
   h+='<div style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px">'+
      /* Os três já chegam preenchidos com o que está na quadra; "em branco"
         descrevia uma tela que a pessoa não via. */
-     ((_q0.cultura||_q0.cultivar||_q0.plantio)?('Vem da quadra ('+[_q0.cultura,_q0.cultivar,(_q0.plantio?isoToBR(_plantioISO(_q0.plantio)):'')].filter(Boolean).join(' · ')+'). Mude só se este estudo for diferente.'):'Vazio, a figura usa o que estiver na quadra.')+'</div>';
+     ((_q0.cultura||_q0.cultivar||_q0.plantio)?('Vem da quadra ('+[_q0.cultura,_q0.cultivar,(_q0.plantio?isoToBR(_plantioISO(_q0.plantio)):'')].filter(Boolean).map(esc).join(' · ')+'). Mude só se este estudo for diferente.'):'Vazio, a figura usa o que estiver na quadra.')+'</div>';
 
   /* §7-bis. Na bancada isto não existe: o momento do tratamento é o "Dia do
      tratamento" logo abaixo, e deixar os dois no mesmo formulário criava duas
@@ -435,13 +435,13 @@ function renderStudyEditModal(){
           var _cu=_seCompUnidadeNormalizar(c.unidade)||c.unidade||'L/ha';
           h+='<div class="tr-cp" style="flex-wrap:wrap"><span title="'+esc(c.nome||'')+'">'+esc(c.nome||'(sem nome)')+'</span>'+
              '<input type="text" inputmode="decimal" aria-label="Dose de '+esc(c.nome||'componente')+'" value="'+esc(c.valor!=null?String(c.valor).replace('.',','):'')+'" '+
-               'style="width:76px;flex:0 0 76px" onchange="seTratCompEditar('+i+',\''+esc(c.id)+'\',\'valor\',this.value)">'+
+               'style="width:76px;flex:0 0 76px" onchange="seTratCompEditar('+i+',\''+_jsArg(c.id)+'\',\'valor\',this.value)">'+
              '<select aria-label="Unidade de '+esc(c.nome||'componente')+'" style="width:auto;max-width:165px;flex:0 0 auto" '+
-               'onchange="seTratCompEditar('+i+',\''+esc(c.id)+'\',\'unidade\',this.value)">'+_seCompUnidadeOptions(_cu)+'</select>'+
-             '<button type="button" class="tr-x" onclick="seTratCompRemover('+i+',\''+esc(c.id)+'\')" title="Remover componente">×</button></div>';
+               'onchange="seTratCompEditar('+i+',\''+_jsArg(c.id)+'\',\'unidade\',this.value)">'+_seCompUnidadeOptions(_cu)+'</select>'+
+             '<button type="button" class="tr-x" onclick="seTratCompRemover('+i+',\''+_jsArg(c.id)+'\')" title="Remover componente">×</button></div>';
           if(c.itemId){
             var _clts=itemLotes(c.itemId).filter(function(l){return l&&(itemLoteSaldo(l)>0||(c.loteRef&&c.loteRef.loteId===l.id));});
-            if(_clts.length) h+='<select style="margin:0 0 4px" onchange="seTratCompLote('+i+',\''+esc(c.id)+'\',this.value)">'+
+            if(_clts.length) h+='<select style="margin:0 0 4px" onchange="seTratCompLote('+i+',\''+_jsArg(c.id)+'\',this.value)">'+
               '<option value="">— lote de '+esc(c.nome||'componente')+' (opcional) —</option>'+_clts.map(function(l){
                 return '<option value="'+esc(l.id)+'"'+((c.loteRef&&c.loteRef.loteId===l.id)?' selected':'')+'>'+esc(l.codigo)+
                   ' · saldo '+esc(String(itemLoteSaldo(l)).replace('.',','))+' '+esc(l.unidade||'')+'</option>';}).join('')+'</select>';

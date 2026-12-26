@@ -50,6 +50,7 @@ var ctx={
       return {set innerHTML(v){ pintado[id]=v; }, get innerHTML(){ return pintado[id]||''; }};
     return null;
   }},
+  _jsArg:function(v){ return String(v==null?'':v).replace(/[\\'"&<>\r\n\u2028\u2029]/g,function(c){ return '\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4); }); },
   esc:function(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){
         return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]; }); },
   studyTestemunha:function(st){ return (st.tratamentos||[]).filter(function(t){return t.testemunha;}).map(function(t){return t.id;})[0]||null; }

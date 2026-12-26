@@ -765,7 +765,7 @@
       var L = LOCAIS[id] || {}, n = 0;
       try{ n = (quadrasDoLocal(id) || []).length; }catch(err){}
       var ativo = (id === localAtivo);
-      return '<button class="ag-row ag-local' + (ativo ? ' on' : '') + '"'  + ' onclick="agIrParaLocal(' + JSON.stringify(id).replace(/"/g,'&quot;') + ')">' +
+      return '<button class="ag-row ag-local' + (ativo ? ' on' : '') + '"'  + ' onclick="agIrParaLocal(' + e_(JSON.stringify(id)) + ')">' +
              '<span class="ag-ic">' + svg(ativo ? I.pinCheio : I.pin) + '</span>' +
              '<span class="ag-lbl">' + e_(L.nome || id) +
                '<span class="ag-sub">' + n + ' quadra' + (n === 1 ? '' : 's') + '</span>' +

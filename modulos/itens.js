@@ -728,7 +728,7 @@ function _histListaHtml(r){
     if(e.dataInicio) p.push(esc(_histData(e.dataInicio)));
     else p.push('<span style="color:var(--gp-text-3,#9fb1a5)">sem data de início</span>');
     h+='<div style="margin:2px 0">'+
-       '<a href="javascript:void(0)" onclick="openStudyDetail(\''+esc(e.qid)+'\',\''+esc(e.sid)+'\')" style="color:var(--marca-tinta,#8fbf8f);font-weight:700">'+
+       '<a href="javascript:void(0)" onclick="openStudyDetail(\''+_jsArg(e.qid)+'\',\''+_jsArg(e.sid)+'\')" style="color:var(--marca-tinta,#8fbf8f);font-weight:700">'+
        esc(e.codigo||e.sid)+'</a>'+
        (e.finalizado?' <span style="color:var(--gp-text-3,#9fb1a5)">· finalizado</span>':'')+
        ' <span style="color:var(--gp-text-3,#9fb1a5)">'+p.join(' · ')+'</span></div>';
@@ -993,7 +993,7 @@ function _itensPinta(){
   }
   lista.forEach(function(it){
     var nd=(it.doses||[]).filter(function(d){return d.situacao==='ativa';}).length;
-    h+='<div class="it-lin" onclick="itemAbrir(\''+esc(it.id)+'\')">'+
+    h+='<div class="it-lin" onclick="itemAbrir(\''+_jsArg(it.id)+'\')">'+
        '<div><div class="it-nome">'+esc(it.nome||'(sem nome)')+(it.codigo?(' <span style="opacity:.6;font-weight:600">'+esc(it.codigo)+'</span>'):'')+'</div>'+
        '<div class="it-sub">'+esc([itemTipoRotulo(it.tipo), it.titular, it.formulacao].filter(Boolean).join(' · '))+
        (nd?(' · '+nd+' dose'+(nd===1?'':'s')):' · sem dose')+'</div></div>'+
@@ -1165,7 +1165,7 @@ function _itLeituraHtml(){
         '<div class="it-agf-selh"><b>Li isto</b></div>';
   r.componentes.forEach(function(c){
     h+='<div><span>'+esc(c.nome||'(sem nome)')+'</span><b>'+
-       (c.valor==null?'—':(String(c.valor).replace('.',',')+(c.unidade?(' '+c.unidade):' <span style="color:var(--ag-warn,#fbbf24)">?</span>')))+
+       (c.valor==null?'—':(String(c.valor).replace('.',',')+(c.unidade?(' '+esc(c.unidade)):' <span style="color:var(--ag-warn,#fbbf24)">?</span>')))+
        '</b></div>';
   });
   if(r.formulacao)
@@ -1388,9 +1388,9 @@ function _migracaoHtml(){
 
     if(pode){
       h+='<div class="it-row" style="margin-top:8px;align-items:center">'+
-         '<button class="it-btn" onclick="migracaoAcaoCriar(\''+esc(c.chave)+'\')">+ Cadastrar &quot;'+esc(c.nome)+'&quot; e ligar</button>';
+         '<button class="it-btn" onclick="migracaoAcaoCriar(\''+_jsArg(c.chave)+'\')">+ Cadastrar &quot;'+esc(c.nome)+'&quot; e ligar</button>';
       if(outros.length){
-        h+='<select class="it-busca" style="margin:0" onchange="migracaoAcaoLigar(\''+esc(c.chave)+'\',this)">'+
+        h+='<select class="it-busca" style="margin:0" onchange="migracaoAcaoLigar(\''+_jsArg(c.chave)+'\',this)">'+
            '<option value="">ou ligar a um item existente…</option>';
         outros.forEach(function(it){
           h+='<option value="'+esc(it.id)+'">'+esc(it.nome||'(sem nome)')+(it.codigo?(' · '+esc(it.codigo)):'')+'</option>';
@@ -1480,13 +1480,13 @@ function _itemLotesHtml(it){
          '<div class="it-row"><div class="it-f"><label>Estudo</label><input id="ltEvEstudo" placeholder="opcional"></div>'+
          '<div class="it-f"><label>Tratamento</label><input id="ltEvTrat" placeholder="opcional"></div></div>'+
          '<div class="it-f"><label>Observação / justificativa do ajuste</label><input id="ltEvObs" placeholder="obrigatória para ajuste"></div>'+
-         '<button class="it-btn" onclick="itemLoteEventoUI(\''+esc(it.id)+'\',\''+esc(l.id)+'\')">Registrar evento</button>';
+         '<button class="it-btn" onclick="itemLoteEventoUI(\''+_jsArg(it.id)+'\',\''+_jsArg(l.id)+'\')">Registrar evento</button>';
       return h;
     }
   }
   if(!lotes.length) h+='<div class="it-vazio">Nenhum lote recebido. Cadastre o material físico quando ele entrar.</div>';
   lotes.forEach(function(l){
-    h+='<div class="it-lin" onclick="itemLoteAbrir(\''+esc(l.id)+'\')"><div><div class="it-nome">'+esc(l.codigo)+'</div><div class="it-sub">'+
+    h+='<div class="it-lin" onclick="itemLoteAbrir(\''+_jsArg(l.id)+'\')"><div><div class="it-nome">'+esc(l.codigo)+'</div><div class="it-sub">'+
        esc([(isoToBR(l.recebidoEm)||l.recebidoEm),l.validade&&('validade '+(isoToBR(l.validade)||l.validade)),l.fornecedor,l.armazenamento].filter(Boolean).join(' · '))+
        '</div></div><span class="it-tag">'+esc(String(itemLoteSaldo(l)).replace('.',','))+' '+esc(l.unidade||'')+'</span></div>';
   });
@@ -1498,7 +1498,7 @@ function _itemLotesHtml(it){
      '<div class="it-row"><div class="it-f"><label>Fornecedor</label><input id="ltFornecedor"></div>'+
      '<div class="it-f"><label>Documento</label><input id="ltDocumento" placeholder="NF, termo de recebimento…"></div></div>'+
      '<div class="it-f"><label>Armazenamento</label><input id="ltArmazenamento" value="'+esc(it.armazenamento||'')+'" placeholder="local e condição"></div>'+
-     '<button class="it-btn" onclick="itemLoteNovoUI(\''+esc(it.id)+'\')">+ Receber lote</button>';
+     '<button class="it-btn" onclick="itemLoteNovoUI(\''+_jsArg(it.id)+'\')">+ Receber lote</button>';
   return h;
 }
 
@@ -1668,28 +1668,28 @@ function _itemFichaHtml(id){
        '. Um mesmo produto cadastrado duas vezes deixa de ser identidade — confira antes de continuar.</div>';
   }
 
-  h+='<div class="it-f"><label>Nome</label><input id="itNome" value="'+esc(it.nome||'')+'" placeholder="como o patrocinador chama" onchange="itemCampo(\''+esc(it.id)+'\',\'nome\',this.value)"></div>';
+  h+='<div class="it-f"><label>Nome</label><input id="itNome" value="'+esc(it.nome||'')+'" placeholder="como o patrocinador chama" onchange="itemCampo(\''+_jsArg(it.id)+'\',\'nome\',this.value)"></div>';
   h+='<div class="it-row">'+
-     '<div class="it-f"><label>Código experimental</label><input value="'+esc(it.codigo||'')+'" placeholder="ex.: XYZ-2026-01" onchange="itemCampo(\''+esc(it.id)+'\',\'codigo\',this.value)"></div>'+
-     '<div class="it-f"><label>Patrocinador / titular</label><input value="'+esc(it.titular||'')+'" onchange="itemCampo(\''+esc(it.id)+'\',\'titular\',this.value)"></div>'+
+     '<div class="it-f"><label>Código experimental</label><input value="'+esc(it.codigo||'')+'" placeholder="ex.: XYZ-2026-01" onchange="itemCampo(\''+_jsArg(it.id)+'\',\'codigo\',this.value)"></div>'+
+     '<div class="it-f"><label>Patrocinador / titular</label><input value="'+esc(it.titular||'')+'" onchange="itemCampo(\''+_jsArg(it.id)+'\',\'titular\',this.value)"></div>'+
      '</div>';
   h+='<div class="it-row">'+
-     '<div class="it-f"><label>Tipo</label><select onchange="itemCampo(\''+esc(it.id)+'\',\'tipo\',this.value)">'+
+     '<div class="it-f"><label>Tipo</label><select onchange="itemCampo(\''+_jsArg(it.id)+'\',\'tipo\',this.value)">'+
        ITEM_TIPOS.map(function(t){ return '<option value="'+t[0]+'"'+(t[0]===it.tipo?' selected':'')+'>'+esc(t[1])+'</option>'; }).join('')+'</select></div>'+
-     '<div class="it-f"><label>Situação</label><select onchange="itemCampo(\''+esc(it.id)+'\',\'situacao\',this.value)">'+
+     '<div class="it-f"><label>Situação</label><select onchange="itemCampo(\''+_jsArg(it.id)+'\',\'situacao\',this.value)">'+
        ITEM_SITUACOES.map(function(t){ return '<option value="'+t[0]+'"'+(t[0]===it.situacao?' selected':'')+'>'+esc(t[1])+'</option>'; }).join('')+'</select></div>'+
      '</div>';
   h+='<div class="it-row">'+
-     '<div class="it-f"><label>Formulação</label><input value="'+esc(it.formulacao||'')+'" placeholder="SC, WG, EC…" onchange="itemCampo(\''+esc(it.id)+'\',\'formulacao\',this.value)"></div>'+
-     '<div class="it-f"><label>Concentração</label><input value="'+esc(it.concentracao||'')+'" placeholder="ex.: 500 g/L" onchange="itemCampo(\''+esc(it.id)+'\',\'concentracao\',this.value)"></div>'+
+     '<div class="it-f"><label>Formulação</label><input value="'+esc(it.formulacao||'')+'" placeholder="SC, WG, EC…" onchange="itemCampo(\''+_jsArg(it.id)+'\',\'formulacao\',this.value)"></div>'+
+     '<div class="it-f"><label>Concentração</label><input value="'+esc(it.concentracao||'')+'" placeholder="ex.: 500 g/L" onchange="itemCampo(\''+_jsArg(it.id)+'\',\'concentracao\',this.value)"></div>'+
      '</div>';
   h+='<div class="it-row">'+
-     '<div class="it-f"><label>Ingrediente(s) ativo(s)</label><input value="'+esc(it.ativos||'')+'" onchange="itemCampo(\''+esc(it.id)+'\',\'ativos\',this.value)"></div>'+
-     '<div class="it-f"><label>Registro (se houver)</label><input value="'+esc(it.registro||'')+'" onchange="itemCampo(\''+esc(it.id)+'\',\'registro\',this.value)"></div>'+
+     '<div class="it-f"><label>Ingrediente(s) ativo(s)</label><input value="'+esc(it.ativos||'')+'" onchange="itemCampo(\''+_jsArg(it.id)+'\',\'ativos\',this.value)"></div>'+
+     '<div class="it-f"><label>Registro (se houver)</label><input value="'+esc(it.registro||'')+'" onchange="itemCampo(\''+_jsArg(it.id)+'\',\'registro\',this.value)"></div>'+
      '</div>';
   /* Código cego: em ensaio de patrocinador o executor não pode ver a identidade. */
   h+='<div class="it-f"><label>Código cego <span style="text-transform:none;letter-spacing:0;font-weight:600;opacity:.7">— se preenchido, é ele que aparece no lugar do nome</span></label>'+
-     '<input value="'+esc(it.codigoCego||'')+'" placeholder="ex.: T-04" onchange="itemCampo(\''+esc(it.id)+'\',\'codigoCego\',this.value)"></div>';
+     '<input value="'+esc(it.codigoCego||'')+'" placeholder="ex.: T-04" onchange="itemCampo(\''+_jsArg(it.id)+'\',\'codigoCego\',this.value)"></div>';
 
   /* Doses */
   h+='<div class="it-t" style="font-size:13px;margin:14px 0 6px">Doses</div>';
@@ -1698,7 +1698,7 @@ function _itemFichaHtml(id){
   ds.forEach(function(d){
     h+='<div class="it-dose"><div><b>'+esc(doseTexto(d))+'</b>'+
        '<div class="it-sub">'+esc(doseOrigemRotulo(d.origem))+(d.documento?(' · '+esc(d.documento)):'')+'</div></div>'+
-       '<button class="it-btn alt" style="padding:5px 9px;font-size:11px" onclick="itemDoseFora(\''+esc(it.id)+'\',\''+esc(d.id)+'\')">aposentar</button></div>';
+       '<button class="it-btn alt" style="padding:5px 9px;font-size:11px" onclick="itemDoseFora(\''+_jsArg(it.id)+'\',\''+_jsArg(d.id)+'\')">aposentar</button></div>';
   });
   h+='<div class="it-row" style="margin-top:8px">'+
      '<div class="it-f"><label>Cultura</label><input id="dsCultura" placeholder="qualquer, se em branco"></div>'+
@@ -1714,7 +1714,7 @@ function _itemFichaHtml(id){
        DOSE_ORIGENS.map(function(o){ return '<option value="'+o[0]+'">'+esc(o[1])+'</option>'; }).join('')+'</select></div>'+
      '<div class="it-f"><label>Documento</label><input id="dsDoc" placeholder="bula, ficha técnica, e-mail do patrocinador"></div>'+
      '</div>';
-  h+='<button class="it-btn" onclick="itemDoseNova(\''+esc(it.id)+'\')">+ Adicionar dose</button>';
+  h+='<button class="it-btn" onclick="itemDoseNova(\''+_jsArg(it.id)+'\')">+ Adicionar dose</button>';
 
   h+=_itemLotesHtml(it);
 
@@ -1733,7 +1733,7 @@ function _itemFichaHtml(id){
 
   h+='<div style="margin-top:14px;display:flex;gap:8px">'+
      '<button class="it-btn alt" onclick="itemVoltar()">Concluir</button>'+
-     '<button class="it-btn alt" style="color:var(--ag-err,#d79a8a)" onclick="itemApagar(\''+esc(it.id)+'\')">Excluir item</button></div>';
+     '<button class="it-btn alt" style="color:var(--ag-err,#d79a8a)" onclick="itemApagar(\''+_jsArg(it.id)+'\')">Excluir item</button></div>';
   return h+'</div>';
 }
 
