@@ -72,7 +72,7 @@ function data(c){
  /* Parcela perdida desde esta data: estado "perdida", sem valor. Uma nota
     antiga que ficou na célula não conta, como no mapa e na grade; o texto
     gravado segue em valor_original (2ª rodada do Antigravity, QA-16). */
- const perd=A(st.parcelasPerdidas).some(q=>q&&String(q.key)===p.chave&&!q.desfeitaEm&&(!q.desde||!av.data||String(q.desde)<=String(av.data)));
+ const perd=A(st.parcelasPerdidas).some(q=>q&&String(q.key)===p.chave&&!q.desfeitaEm&&(!q.desde||!av.data||String(q.desde)<=String(av.data))&&(!q.ate||!av.data||String(av.data)<String(q.ate)));
  function record(ns){const x=note(ns||{},p.tratamento,p.repeticao,v),n=number(x);return {...base,valor:perd?null:n,valor_original:txt(x),estado:perd?'perdida':txt(x).trim()===''?'ausente':n==null?'nao_numerico':'registrado'};}
  values.push(record(av.notas));Object.entries(av.avaliadores||{}).forEach(([k,a])=>readers.push({...record(a.notas),avaliador_id:k,avaliador_nome:a.nome||''}));
  }));

@@ -666,9 +666,20 @@ function avParcelaPerdida(key){
 function avParcelaRecuperar(key){
   var st=_avStudy(); if(!st) return;
   var p=AvaliacaoCore.perdida(st,{key:key},_avRefPerda()); if(!p) return;
-  if(!confirm('Desfazer a perda desta parcela ('+p.motivo+')? Ela volta às pendências. O registro fica na trilha.')) return;
-  p.desfeitaEm=new Date().toISOString();
-  try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+(p.parcela||key)+' voltou ao ensaio (perda de '+isoToBR(p.desde)+' desfeita).'); }catch(e){}
+  /* Outras avaliações desde a perda já a contam como perdida (e podem estar
+     assinadas). Desfazer de vez deixava essas avaliações incompletas com selo
+     ok (testes de estatística 26/12, item 34): a parcela volta a partir desta. */
+  var R=_avRefPerda().data, antes=(st.avaliacoes||[]).filter(function(a){ return a&&a.data&&a.id!==editingAvId&&(!p.desde||String(a.data)>=String(p.desde))&&String(a.data)<String(R); });
+  if(antes.length){
+    var _ls=antes.map(function(a){ return isoToBR(a.data)+((a.carimbo&&(a.carimbo.rubrica||a.carimbo.assinatura))?' (assinada)':''); }).join(', ');
+    if(!confirm('A parcela volta ao ensaio a partir de '+isoToBR(R)+'. Em '+_ls+' ela continua perdida. O registro fica na trilha.')) return;
+    p.ate=R;
+    try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+(p.parcela||key)+' voltou ao ensaio em '+isoToBR(R)+' (perdida de '+isoToBR(p.desde)+' a '+isoToBR(R)+'; continua perdida em '+_ls+').'); }catch(e){}
+  } else {
+    if(!confirm('Desfazer a perda desta parcela ('+p.motivo+')? Ela volta às pendências. O registro fica na trilha.')) return;
+    p.desfeitaEm=new Date().toISOString();
+    try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+(p.parcela||key)+' voltou ao ensaio (perda de '+isoToBR(p.desde)+' desfeita).'); }catch(e){}
+  }
   try{ save(); }catch(e){}
   renderAvGrid();
 }
