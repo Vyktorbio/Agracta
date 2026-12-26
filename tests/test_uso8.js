@@ -57,7 +57,7 @@ let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};
   const claro=cores.slice(cores.indexOf('html.light{'));
   ok(/--ag-ok:#15803d/.test(claro)&&/--ag-warn:#b45309/.test(claro),'verde e âmbar 700 no claro');
   ok(/html\.light \.panel-sbox \.panel-scode,html\.light \.panel-sbox \.panel-slbl\{filter:brightness\(\.55\)/.test(sty),'selo da fase escurece no claro');
-  ok(/\.con-shell \.ep-analysis-counts\[role="status"\]\{[^}]*color:#184d37/.test(epc),'contagem do dossiê vence o âmbar do role=status');
+  ok(/\.con-shell \.ep-analysis-counts\[role="status"\]\{[^}]*color:var\(--text\)/.test(epc),'contagem do dossiê vence o âmbar do role=status');
   const calcCss=app.slice(app.indexOf("'.calc-memh{"),app.indexOf("'.calc-memh{")+3000);
   ok(!/[^-]color:#9fb1a5/.test(calcCss)&&/color:var\(--text-2,#9fb1a5\)/.test(calcCss),'cinzas da calculadora seguem o tema');
 }

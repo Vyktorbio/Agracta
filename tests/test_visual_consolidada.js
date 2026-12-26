@@ -90,4 +90,14 @@ for(const f of ['styles.css','theme-2026.css','ui-campo.css','profundidade.css',
   ok(!m,f+' voltou a estilizar '+(m&&m[0])+': agenda e croqui têm um bloco só');
 }
 
+/* ------------------------------------------------ 8. parte 3: dossiê e relatório */
+const epj=ler('estudo-pagina.js'),epc=ler('estudo-pagina.css'),R=require('../vendor/relatorio-core.js');
+const paleta=ler('prancha.html').match(/PALETA_TRAT = \[([^\]]*)\]/)[1].match(/#[0-9a-f]{6}/g);
+for(const c of paleta.slice(0,6)) ok(epj.match(/var colors=\[([^\]]*)\]/)[1].includes(c),'dossiê usa a cor da figura exportada: '+c);
+ok(!/#[0-9a-f]{6}/i.test(epc.replace(/\/\*[\s\S]*?\*\//g,'').replace(/--ep-s\d:#[0-9a-f]{6}/g,'').replace(/\.ep-photo[^{]*\{[^}]*\}/g,'').replace(/::backdrop\{[^}]*\}/g,'')),'dossiê só com cor do tema');
+const tab=R.html([{title:'T',text:'',headers:['Avaliação e variável','Tratamento','Rep.','Valor'],rows:[['AV 1','T1',1,'1,5'],['AV 2','T1',1,'20'],['AV 1','T2',1,'—']]}]);
+ok((tab.match(/class="grupo"/g)||[]).length===2&&tab.indexOf('T2')<tab.indexOf('AV 2'),'relatório: a avaliação vira linha de grupo, com todas as suas linhas juntas');
+ok((tab.match(/<td/g)||[]).length===9&&/<td class="num">1,5</.test(tab)&&!/<th class="num">Rep/.test(tab),'nenhuma linha some, e só número de medida vai para a direita');
+ok(/beforeprint/.test(epj),'imprimir o dossiê abre as dobras');
+
 console.log('Visual consolidado: contraste nos dois temas, rótulo que cabe na quadra, legenda, tela limpa e uma regra por peça ('+n+' verificações) OK.');
