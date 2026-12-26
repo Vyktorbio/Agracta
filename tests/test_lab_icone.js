@@ -250,9 +250,10 @@ assert.match(CAIXA,/border-radius:50%/,'círculo');
 assert.match(CAIXA,/color:#fff/,'ícone branco');
 assert.match(CAIXA,/border:2px solid #fff/,'borda branca');
 assert.match(CAIXA,/box-shadow:/,'sombra para ler sobre o satélite');
-assert.match(src,/ic\(labTipoIcone\(quadraLabCorTipo\(id\)\),18\)/,'ícone de 18px dentro do círculo');
-assert.match(src,/iconAnchor:\[17,17\]/,'o centro do círculo é o ponto do laboratório');
+assert.match(src,/ic\(labTipoIcone\(quadraLabCorTipo\(id\)\),16\)/,'ícone de 16px dentro do círculo');
+assert.match(src,/iconAnchor:\[14,14\]/,'o centro do círculo é o ponto do laboratório');
 assert.match(BLOCO,/\.lab-pin\.on \.lab-pin-b\{border-color:#ffce00/,'em edição a borda fica amarela, como os pontos que se arrastam');
-assert.match(BLOCO,/\.lab-pin-t\{[^}]*border-radius:999px[^}]*background:rgba\(14,22,18,\.84\)/,'nome numa pílula escura');
+assert.doesNotMatch(BLOCO,/\.lab-pin-t\{[^}]*background/,'nome sem caixa');
+assert.match(fs.readFileSync(__dirname+'/../agracta-visual.css','utf8'),/\.q-label,\.lab-pin-t\{text-shadow:/,'com contorno escuro, como o nome da quadra');
 
 console.log('Ícone do laboratório: desenho do próprio app, círculo colorido, laboratório único e nenhum emoji sobrando OK.');

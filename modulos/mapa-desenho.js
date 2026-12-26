@@ -34,9 +34,9 @@ function renderQuadraLab(id){
   var m=LF.marker(ll,{
     draggable:!!editMode, zIndexOffset:900,
     icon:LF.divIcon({className:'lab-pin'+(isEd?' on':''),
-      html:'<div class="lab-pin-b" style="background:'+_c+'">'+ic(labTipoIcone(quadraLabCorTipo(id)),18)+'</div>'+
-           '<div class="lab-pin-t">'+esc(quadraNome(id))+(n?' <b style="background:'+_c+'">'+n+'</b>':'')+'</div>',
-      iconSize:[0,0], iconAnchor:[17,17]})
+      html:'<div class="lab-pin-b" style="background:'+_c+'">'+ic(labTipoIcone(quadraLabCorTipo(id)),16)+'</div>'+
+           '<div class="lab-pin-t"><span>'+esc(quadraNome(id))+'</span>'+(n?' <b style="background:'+_c+'">'+n+'</b>':'')+'</div>',
+      iconSize:[0,0], iconAnchor:[14,14]})
   }).addTo(_qLayer);
   m.on('click',function(){
     if(scoutingModeActive) return;
@@ -80,27 +80,63 @@ function _labRotulosDesempatar(){
   }catch(e){}
 }
 
-/* RÓTULO DO TAMANHO DA QUADRA. A placa tem fundo, e num local com dezenas de
-   quadras vistas de longe uma cobriria a outra. Cada rótulo mede a própria
-   quadra na tela e escolhe: placa inteira, só o nome, ou o nome solto sobre a
-   imagem. A largura do texto é estimada (letra x 8 px) para não medir o DOM de
-   todas a cada zoom. */
-var _qRotulos=[];
-function _qRotuloModo(larg,alt,l1,l2){
-  var n1=l1*8.2+20, n2=l2?l2*6.8+33:0;
-  if(larg>=Math.max(n1,n2) && alt>=(l2?46:30)) return '';
-  if(larg>=n1-4 && alt>=26) return 'q-curto';
-  return 'q-mini';
+/* RÓTULO DENTRO DA QUADRA. Só o nome, sem caixa. O espaço é medido na linha
+   do rótulo, de borda a borda do polígono, para nunca passar dela. Com folga
+   (mapa perto) entra a linha de estádio e DAP; sem espaço para o nome fica a
+   sigla ("V1") com ou sem o número de estudos, depois o nome cortado, depois só
+   o número. Atraso nunca some: sem espaço para o número fica o ponto vermelho. */
+var _qRotulos=[], _qRotCanvas=null;
+function _qTextoLarg(s,px,peso){
+  try{
+    if(!_qRotCanvas) _qRotCanvas=document.createElement('canvas').getContext('2d');
+    _qRotCanvas.font=peso+' '+px+'px '+(getComputedStyle(document.body).fontFamily||'sans-serif');
+    var w=_qRotCanvas.measureText(s).width; if(w>0) return w;
+  }catch(e){}
+  return String(s).length*px*0.58;
+}
+/* vão livre centrado em c, na altura de uma linha de texto (h px) */
+function _qVao(pts,c,h){
+  var esq=Infinity,dir=Infinity;
+  [-h/2,0,h/2].forEach(function(d){
+    var y=c.y+d, e=Infinity, r=Infinity;
+    for(var i=0,j=pts.length-1;i<pts.length;j=i++){
+      var a=pts[i], b=pts[j]; if((a.y>y)===(b.y>y)) continue;
+      var x=a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y);
+      if(x<=c.x) e=Math.min(e,c.x-x); else r=Math.min(r,x-c.x);
+    }
+    esq=Math.min(esq,isFinite(e)?e:0); dir=Math.min(dir,isFinite(r)?r:0);
+  });
+  return 2*Math.min(esq,dir);
+}
+/* w: larguras em px do nome, da sigla (0 = não tem), da 2ª linha e do número */
+function _qRotuloModo(vao,alt,w){
+  var livre=vao-10, n=w.num?w.num+5:0;
+  if(alt>=18){
+    if(w.l2 && alt>=84 && livre>=1.6*Math.max(w.nome+n,w.l2)) return 'q-perto';
+    if(w.nome+n<=livre) return 'q-nome';
+    if(w.sigla && w.sigla+n<=livre) return 'q-sigla';
+    if(w.sigla && w.sigla+(w.al?11:0)<=livre) return 'q-inicial';
+    if(livre>=34+n) return 'q-corta';
+  }
+  if(w.num && livre>=w.num && alt>=w.num) return 'q-num';
+  return w.al && vao>=12 && alt>=12 ? 'q-ponto' : 'q-nada';
 }
 function _qRotulosAjustar(){
-  if(!_map||!_map.latLngToLayerPoint) return;
+  if(!_map||!_map.latLngToContainerPoint) return;
   _qRotulos.forEach(function(r){
     var el=r.m&&r.m.getElement&&r.m.getElement(); if(!el||!el.classList) return;
-    var xs=[],ys=[];
-    r.pts.forEach(function(p){ var q=_map.latLngToLayerPoint(p); xs.push(q.x); ys.push(q.y); });
-    var modo=_qRotuloModo(Math.max.apply(null,xs)-Math.min.apply(null,xs),Math.max.apply(null,ys)-Math.min.apply(null,ys),r.l1,r.l2);
-    el.classList.toggle('q-curto',modo==='q-curto'); el.classList.toggle('q-mini',modo==='q-mini');
+    var p=r.pts.map(function(q){ return _map.latLngToContainerPoint(q); }), ys=p.map(function(q){ return q.y; });
+    var vao=_qVao(p,_map.latLngToContainerPoint(r.m.getLatLng()),16);
+    var modo=_qRotuloModo(vao,Math.max.apply(null,ys)-Math.min.apply(null,ys),r.w);
+    ['q-perto','q-nome','q-sigla','q-inicial','q-corta','q-num','q-ponto','q-nada'].forEach(function(k){ el.classList.toggle(k,k===modo); });
+    el.style.setProperty('--q-max',Math.max(0,Math.floor(vao-10))+'px');
   });
+}
+/* "V1 Drone" → "V1". Só quando o começo tem número e não se repete no local. */
+function _qSigla(nome,nomes){
+  var s=String(nome).trim().split(/\s+/)[0]||'';
+  if(!/\d/.test(s) || s===String(nome).trim()) return '';
+  return nomes.filter(function(n){ return (String(n).trim().split(/\s+/)[0]||'')===s; }).length===1 ? s : '';
 }
 function render(){
   initMap();
@@ -111,7 +147,7 @@ function render(){
   ensureQGEO(); ensureLocais();
   if(!QGEO) return;
   _editPoly=null; _qRotulos=[];
-  var ids=quadrasAtivas(), _estados={};
+  var ids=quadrasAtivas(), _estados={}, _nomes=ids.map(function(q){ return quadraNome(q); });
   for(var k=0;k<ids.length;k++){
     var id=ids[k], latlngs=QGEO[id], d=data[id]||{}, dap=cDAP(d.plantio), st=estadioQuadra(id), ac=gC(d.cultura);
     if(isQuadraLab(id)){ renderQuadraLab(id); continue; } /* lab: marcador, não polígono */
@@ -150,16 +186,18 @@ function render(){
 
     var nEst=estudosAtivos(id).length, inner='';
     var _ncult=getCulturas(d).length, _nome=quadraNome(id);
-    inner+='<div class="q-id">'+esc(_nome)+(_ncult>=2?'<span class="q-multi">+'+(_ncult-1)+'</span>':'')+'</div>';
+    var _sig=_qSigla(_nome,_nomes), _mais=_ncult>=2?'<span class="q-multi">+'+(_ncult-1)+'</span>':'', _num=(nEst>0||hasAlert)?String(nEst||'!'):'';
+    inner+='<div class="q-id"><span class="q-n">'+esc(_nome)+_mais+'</span>'+(_sig?'<span class="q-s">'+esc(_sig)+'</span>':'')+
+      (_num?'<span class="q-badge'+(hasAlert?' al':'')+'">'+_num+'</span>':'')+'</div>';
     /* Segunda linha: estádio (a cor dele no quadradinho) e dias após o plantio.
        Sem data de plantio não há o que dizer, e a linha não aparece. */
     var _l2=dap===null?'':(dap<0?'Plantio em '+Math.abs(dap)+' d':(/^\d/.test(st.s)?'BBCH ':'')+esc(st.s)+' · '+dapStr);
     if(_l2) inner+='<div class="q-l2"><span class="q-dot" style="background:'+st.c+'"></span>'+_l2+'</div>';
     if(ndviMeans && ndviMeans[id]!=null) inner+='<div class="q-ndvi">'+ndviMeans[id].toFixed(2)+'</div>';
-    if(nEst>0||hasAlert) inner+='<div class="q-badge'+(hasAlert?' al':'')+'">'+(nEst||'!')+'</div>';
     var icon=LF.divIcon({className:'q-label',html:'<div class="q-lblbox">'+inner+'</div>',iconSize:[0,0],iconAnchor:[0,0]});
     var _rot=LF.marker(polyCentroid(latlngs),{icon:icon,interactive:false,keyboard:false}).addTo(_qLayer);
-    _qRotulos.push({m:_rot, pts:latlngs, l1:String(_nome).length+(_ncult>=2?3:0), l2:_l2.length});
+    _qRotulos.push({m:_rot, pts:latlngs, w:{ nome:_qTextoLarg(_nome+(_mais?' +9':''),13,600), sigla:_sig?_qTextoLarg(_sig,13,600):0,
+      l2:_l2?_qTextoLarg(_l2,12,600)+13:0, num:_num?Math.max(16,_qTextoLarg(_num,11,700)+8):0, al:!!hasAlert }});
     if(_mask) for(var _e in MascaraCore.CORES) if(MascaraCore.CORES[_e]===_mask) _estados[_e]=(_estados[_e]||0)+1;
   }
   if(editMode) drawVertexHandles();
@@ -168,7 +206,8 @@ function render(){
   _qRotulosAjustar();
   if(typeof agMapaLegenda==='function') agMapaLegenda(_estados);
   setTimeout(_labRotulosDesempatar,0);
-  if(_map && !_map.__labRotulos){ _map.__labRotulos=true; _map.on('zoomend', function(){ _qRotulosAjustar(); setTimeout(_labRotulosDesempatar,0); }); }
+  if(_map && !_map.__labRotulos){ _map.__labRotulos=true; _map.on('zoomend', function(){ _qRotulosAjustar(); setTimeout(_labRotulosDesempatar,0); });
+    var _giro=0; _map.on('rotate', function(){ if(_giro) return; _giro=requestAnimationFrame(function(){ _giro=0; _qRotulosAjustar(); }); }); }
 }
 
 /* ============ LEGEND: removida da UI. Os nomes ficam porque ainda são chamados ao desenhar o mapa. ============ */
