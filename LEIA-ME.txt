@@ -1,4 +1,4 @@
-AGRACTA — JUNÇÃO ENTRE APARELHOS: NOTA NA PARCELA CERTA (613 · agente 1.2.13)     26/12/2026
+AGRACTA — JUNÇÃO ENTRE APARELHOS: NOTA NA PARCELA CERTA (616 · agente 1.2.13)     26/12/2026
 
 O QUE MUDOU
 - Tirar ou reordenar um tratamento renumera as parcelas. Na sincronização, a nota do tratamento que saiu voltava na parcela de quem assumiu o número. Agora cada nota segue o seu tratamento, com a sub-amostra e as leituras A e B.
@@ -9,6 +9,24 @@ O QUE MUDOU
 - Painel Admin: criar acesso para quem estava só registrado pergunta antes de liberar um login que já existia. A tela de login explica o cadastro sem login.
 - Sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
 
+AGRACTA — MAPA E MENUS MAIS COMPACTOS (615)     26/12/2026
+
+O QUE MUDOU
+- Rótulo da quadra: só o nome e o número de estudos, sem caixa. Nunca passa da borda do polígono. Com o mapa perto entram estádio e DAP; de longe fica a sigla ("V1").
+- Laboratório: marcador menor, nome sem caixa.
+- Mapa, barra de atalhos, ferramentas e menu: botões, linhas e títulos menores. A área de toque continua com 44 px ou mais.
+- Dados, contas, sorteio, modelos da Plantec e gráficos exportados: sem mudança.
+
+
+
+AGRACTA — CÓDIGO CEGO NO RELATÓRIO, NA PRANCHA E NAS FOTOS (613)     26/12/2026
+
+O QUE MUDOU
+- Relatório, "Preparo da calda": produto com código cego sai com o código ("DEMO-REF 1,8 mL"). Antes saía o nome do ativo da memória de cálculo ("Azoxistrobina 1,8 mL").
+- Prancha de gráficos: o nome do tratamento sai com o código cego, sem o ativo. Só o texto do nome mudou; o desenho é o mesmo.
+- Fotos e slides das parcelas: mesmo código cego.
+- O estudo gravado não muda: a troca é só na cópia exportada.
+- Randomização, modelos da Plantec, sincronização e gráficos exportados: sem mudança no desenho.
 AGRACTA — NOTA QUE NÃO SE PERDE (612)     26/12/2026
 
 O QUE MUDOU

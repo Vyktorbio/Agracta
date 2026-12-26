@@ -123,7 +123,7 @@
           tijolo('agRowMenos', IC.menos, 'Afastar', 'agZoom(-1)')+
           tijolo('agRowGirar', IC.bussola, 'Girar', 'agRotBar(true)')+
           tijolo('agRowMasc', IC.contraste, 'Opacidade da máscara', 'agMascBar(true)')+
-          tijolo('agRowHa', IC.quadrado, 'Quadrado de 1 ha', 'agAcao(\'toggleHaRef\')')+
+          tijolo('agRowHa', IC.quadrado, 'Quadrado de 1 ha', 'agAcao(\'toggleHaRef\')')+
           tijolo('agRowLimpa', IC.limpa, 'Tela limpa', 'agAcao(\'agTelaLimpa\')')+
           tijolo('agRowEditar', IC.lapis, 'Editar quadras', 'agAcao(\'toggleQuadraEdit\')')+
         '</div></div>'+
