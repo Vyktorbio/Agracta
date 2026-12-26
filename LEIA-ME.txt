@@ -1,4 +1,4 @@
-AGRACTA — MAIS RÁPIDO (601)     26/12/2026
+AGRACTA — MAIS RÁPIDO (602)     26/12/2026
 
 O QUE MUDOU
 - Página do estudo e grade de notas: a conta do Tukey é feita uma vez por desenho (tratamentos e GL do erro), não a cada análise. Os números são os mesmos, conferidos bit a bit.
