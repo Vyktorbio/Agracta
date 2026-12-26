@@ -5,7 +5,7 @@ O QUE MUDOU
 - Cadastro: o ×, o Cancelar, o toque fora e o Voltar perguntam antes de descartar o que foi digitado.
 - Mudar delineamento, método, teste de médias, covariável, fatores da subdividida, tamanho da parcela, volume de calda ou janela com notas lançadas pede motivo e vai à trilha. Com o protocolo aprovado, viram emenda.
 - Trilha: correção de mais de 80 notas entra inteira. Assinar avaliação deixa linha ("AV de dd/mm: … SHA-256"). Excluir aplicação, avaliação ou estudo pede motivo, que vai à trilha e vira evento do estudo.
-- Verificação de integridade confere as assinaturas da finalização, da aprovação do protocolo e da declaração da GQ.
+- Verificação de integridade confere as assinaturas da finalização, da aprovação do protocolo e da declaração da GQ, e compara as parcelas perdidas com a trilha.
 - Trilha formal: linha de correção apagada ou reescrita na trilha do estudo derruba o "Íntegra".
 - Parcela perdida desfeita numa avaliação posterior volta a partir dela; nas anteriores (inclusive assinadas) continua perdida.
 - Triagem imediata compara cada parcela com as outras repetições do mesmo tratamento. Menos falso alarme em insetos e com testemunha alta; 15 zeros e um 90 aparece.
