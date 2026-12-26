@@ -57,7 +57,7 @@ let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};
   const claro=cores.slice(cores.indexOf('html.light{'));
   ok(/--ag-ok:#15803d/.test(claro)&&/--ag-warn:#b45309/.test(claro),'verde e âmbar 700 no claro');
   ok(/html\.light \.panel-sbox \.panel-scode,html\.light \.panel-sbox \.panel-slbl\{filter:brightness\(\.55\)/.test(sty),'selo da fase escurece no claro');
-  ok(/\.con-shell \.ep-analysis-counts\[role="status"\]\{[^}]*color:#184d37/.test(epc),'contagem do dossiê vence o âmbar do role=status');
+  ok(/\.con-shell \.ep-analysis-counts\[role="status"\]\{[^}]*color:var\(--text\)/.test(epc),'contagem do dossiê vence o âmbar do role=status');
   const calcCss=app.slice(app.indexOf("'.calc-memh{"),app.indexOf("'.calc-memh{")+3000);
   ok(!/[^-]color:#9fb1a5/.test(calcCss)&&/color:var\(--text-2,#9fb1a5\)/.test(calcCss),'cinzas da calculadora seguem o tema');
 }
@@ -71,7 +71,7 @@ let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};
   ok(ctx.c('curto',70)==='curto','texto curto inteiro');
   ok(/esc\(_cortaPalavra\(r\.s\.descricao,70\)\)/.test(app),'busca usa o corte por palavra');
   ok(/\.calc-cfgr\{[^}]*overflow-wrap:anywhere/.test(app)&&!/\.calc-cfgr\{[^}]*text-overflow:ellipsis/.test(app),'resumo da calculadora quebra linha');
-  ok(/\.study-workflow-copy small\{white-space:normal;display:-webkit-box;-webkit-line-clamp:2/.test(sty),'subtítulo das etapas em 2 linhas');
+  ok(/:is\(\.study-workflow-copy,\.fp-tx\) :is\(b,small\)\{[^}]*overflow-wrap:anywhere/.test(require('fs').readFileSync('agracta-visual.css','utf8')),'situação das etapas aparece inteira, uma etapa por linha');
   ok(/\.se-wizard-step:not\(\.active\) b\{display:none\}/.test(sty),'assistente de edição: só a etapa atual com nome no celular');
   ok(/title="'\+n\+'\. '\+label\+'" aria-label="Etapa '\+n\+': '\+label\+'"/.test(app),'etapa sem nome visível tem title e aria-label');
 }
@@ -94,7 +94,7 @@ let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};
 /* 7. Rótulos: maiúscula, nomes inteiros, sem repetição. */
 {
   ok(/>‹ Anterior<\/button>/.test(app)&&/>Próximo ›<\/button>/.test(app)&&!/>‹ anterior</.test(app),'navegação da calculadora com maiúscula');
-  ok(/>Calculadora<\/button>/.test(app)&&!/>Calc<\/button>/.test(app),'"Calculadora", não "Calc"');
+  ok(/rotulo:'Calculadora'/.test(app)&&!/>Calc<\/button>/.test(app),'"Calculadora", não "Calc"');
   ok(/aria-label="Análise de resultados">Resultados<\/button>/.test(app),'"Resultados" com nome completo no aria-label');
   ok(/esc\(focus\.marca\|\|'Próxima ação'\)/.test(app)&&!/title:'Próxima ação: /.test(app),'cartão sem "Próxima ação:" repetido');
   ok(/title:'Aplicação '\+next\.ev\.idx\+' de '\+next\.ev\.total/.test(app),'"Aplicação 2 de 3"');

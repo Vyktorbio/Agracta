@@ -562,8 +562,8 @@
             DIAS.map(function(d, k){
               var on = j.dias.indexOf(k) >= 0;
               return '<button type="button" id="jn_d_'+i+'_'+k+'" onclick="_janelaDia('+i+','+k+')" '+
-                'style="flex:1;min-width:34px;padding:5px 0;border-radius:7px;cursor:pointer;font:700 10px system-ui;text-transform:uppercase;'+
-                (on?'background:var(--skin-selection);color:var(--skin-selection-ink);border:1px solid var(--skin-selection)':'background:#111b13;color:var(--gp-text-2,#6f8f76);border:1px solid var(--gp-line,#24332a)')+'">'+d+'</button>';
+                'style="flex:1;min-width:34px;min-height:40px;padding:0;border-radius:8px;cursor:pointer;font:600 14px system-ui;'+
+                (on?'background:var(--skin-selection);color:var(--skin-selection-ink);border:1px solid var(--skin-selection)':'background:var(--surface);color:var(--text);border:1px solid var(--linha-campo)')+'">'+d+'</button>';
             }).join('')+
           '</div>'+
           '<div style="display:flex;gap:6px;align-items:center">'+
@@ -591,7 +591,7 @@
     var on = p.janela.dias.indexOf(k) >= 0;
     if(b) b.style.cssText = b.style.cssText.replace(/background:[^;]+;color:[^;]+;border:[^;"]+/,
       on ? 'background:var(--skin-selection);color:var(--skin-selection-ink);border:1px solid var(--skin-selection)'
-         : 'background:#111b13;color:#6f8f76;border:1px solid #24332a');
+         : 'background:var(--surface);color:var(--text);border:1px solid var(--linha-campo)');
   };
   window._janelaSalvar = function(i){
     var p = (window._perfisCache||[])[i];

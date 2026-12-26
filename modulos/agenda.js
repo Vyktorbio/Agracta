@@ -160,22 +160,21 @@ function _agItemHtml(e,cls){
   else if(e.diff===-1)dateLabel='Ontem';
   else if(e.diff<0)dateLabel='há '+Math.abs(e.diff)+'d';
   else dateLabel='em '+e.diff+'d';
-  var color = e.diff<=0?'#ff5252':(e.diff<=3?'#ffb74d':'#64b5f6');
   /* id com aspas ("A'2") quebrava o onclick: escapa para JS e depois para o atributo */
   var _k=esc(_avCroquiEscJs(_agEvKey(e.event))), _sid=esc(_avCroquiEscJs(e.study.id)), _q=esc(_avCroquiEscJs(e.qid));
   var _btn = e.dispensado
     ? '<button class="ag-x ag-x-volta" title="Trazer o lembrete de volta" onclick="event.stopPropagation();agRestaurar(\''+_q+'\',\''+_sid+'\',\''+_k+'\')">&#8630;</button>'
     : '<button class="ag-x" title="Dispensar o lembrete (o evento segue pendente)" onclick="event.stopPropagation();agDispensar(\''+_q+'\',\''+_sid+'\',\''+_k+'\',\''+typeLabel+'\')">&times;</button>';
   var gh='<div class="ag-item '+cls+(e.dispensado?' ag-dispensado':'')+'" onclick="closeAgendaAndOpen(\''+_q+'\',\''+_sid+'\',\''+esc(_avCroquiEscJs(e.event.type==='eval'?e.event.id||'':''))+'\')">';
-  gh+='<div class="ag-item-top"><span class="ag-item-qid">'+esc(quadraNome(e.qid))+'</span><span class="ag-item-date" style="color:'+color+'">'+dateLabel+'</span>'+_btn+'</div>';
   /* Só a quadra não dizia de qual estudo era a "Avaliação 2" quando dois estudos
      dividem a quadra, e o nome vinha vazio em estudo criado só com código. */
   var _agNm=[e.study.codigo,e.study.nome].filter(function(x){return String(x||'').trim();}).join(' · ');
-  gh+='<div class="ag-item-name">'+esc(_agNm||'(estudo sem código)')+'</div>';
   var _fer=(window.AgendaCore&&AgendaCore.diaSemExpediente)?AgendaCore.diaSemExpediente((e.event.date instanceof Date)?fDIso(e.event.date):String(e.event.date||'').slice(0,10)):'';
-  gh+='<div class="ag-item-type">'+typeLabel+' · '+fD(e.event.date)+(_fer?' <span class="ag-feriado">· '+esc(_fer)+'</span>':'')+'</div>';
+  gh+='<div class="ag-item-tx"><div class="ag-item-type">'+typeLabel+' · '+fD(e.event.date)+(_fer?' <span class="ag-feriado">· '+esc(_fer)+'</span>':'')+'</div>'+
+      '<div class="ag-item-name">'+esc(_agNm||'(estudo sem código)')+'</div><div class="ag-item-qid">'+esc(quadraNome(e.qid))+'</div>';
   /* De quem é (modulos/gestao-trabalho.js). */
   if(typeof gestaoCartaoHtml==='function'){ try{ gh+=gestaoCartaoHtml(e.qid,e.study,e.event); }catch(err){} }
+  gh+='</div><span class="ag-item-date">'+dateLabel+'</span>'+_btn;
   gh+='</div>';
   return gh;
 }
@@ -187,9 +186,8 @@ function _agAcompHtml(it){
   var quando=it.feito?'<span class="ag-item-date ag-feito-sel">✓ feito</span>':
     '<span class="ag-item-date">'+(it.diff<0?('atrasada '+(-it.diff)+'d'):(it.diff===0?'hoje':(it.diff===1?'amanhã':('em '+it.diff+'d'))))+'</span>';
   return '<div class="ag-item ag-acomp'+cls+'" onclick="'+(it.feito?'closeAgendaAndOpen(\''+_q+'\',\'\',\'\')':'agAbrirAcomp(\''+_q+'\')')+'">'+
-    '<div class="ag-item-top"><span class="ag-item-qid">'+esc(quadraNome(it.qid))+'</span>'+quando+'</div>'+
-    '<div class="ag-item-name">'+esc([d.cultura,d.cultivar].filter(Boolean).join(' · ')||'Cultura da quadra')+'</div>'+
-    '<div class="ag-item-type">'+esc(_agCalRotulo(it))+(it.feito&&it.reg&&it.reg.user?' · '+esc(it.reg.user):'')+'</div></div>';
+    '<div class="ag-item-tx"><div class="ag-item-type">'+esc(_agCalRotulo(it))+(it.feito&&it.reg&&it.reg.user?' · '+esc(it.reg.user):'')+'</div>'+
+    '<div class="ag-item-name">'+esc([d.cultura,d.cultivar].filter(Boolean).join(' · ')||'Cultura da quadra')+'</div><div class="ag-item-qid">'+esc(quadraNome(it.qid))+'</div></div>'+quando+'</div>';
 }
 function agAbrirAcomp(qid){
   agO=false; var p=document.getElementById("agendaPanel"); if(p) p.classList.remove("open");
@@ -200,9 +198,8 @@ function _agFeitoHtml(it){
   if(it.tipo==='acomp') return _agAcompHtml(it);
   var _q=esc(_avCroquiEscJs(it.qid)), _sid=esc(_avCroquiEscJs(it.study.id));
   return '<div class="ag-item ag-feito" onclick="closeAgendaAndOpen(\''+_q+'\',\''+_sid+'\',\'\')">'+
-    '<div class="ag-item-top"><span class="ag-item-qid">'+esc(quadraNome(it.qid))+'</span><span class="ag-item-date ag-feito-sel">✓ feito</span></div>'+
-    '<div class="ag-item-name">'+esc(it.study.nome||it.study.codigo||'')+'</div>'+
-    '<div class="ag-item-type">'+esc(_agCalRotulo(it))+'</div></div>';
+    '<div class="ag-item-tx"><div class="ag-item-type">'+esc(_agCalRotulo(it))+'</div>'+
+    '<div class="ag-item-name">'+esc(it.study.nome||it.study.codigo||'')+'</div><div class="ag-item-qid">'+esc(quadraNome(it.qid))+'</div></div><span class="ag-item-date ag-feito-sel">✓ feito</span></div>';
 }
 function _agCalItemHtml(it){
   if(it.tipo==='acomp') return _agAcompHtml(it);

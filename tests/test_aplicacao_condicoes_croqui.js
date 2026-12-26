@@ -117,7 +117,7 @@ respostas = [null]; c.corrigirAplicacao('A1');
 ok($('eePnl').innerHTML === '' && !c._aplReopen, 'cancelar o motivo não abre nada');
 respostas = ['Vento anotado errado na prancheta'];
 c.corrigirAplicacao('A1');
-ok(/Aplicação — correção/.test($('eePnl').innerHTML) && /Vento anotado errado/.test($('eePnl').innerHTML), 'abre "Aplicação — correção" com o motivo à vista');
+ok(/Aplicação 1( de \d)? — correção/.test($('eePnl').innerHTML) && /Vento anotado errado/.test($('eePnl').innerHTML), 'abre "Aplicação — correção" com o motivo à vista');
 ok(/Salvar correção/.test($('eePnl').innerHTML), 'botão vira "Salvar correção"');
 $('aeCond_vento').value = '4,2'; c._aplCondManual($('aeCond_vento'));
 $('aeCond_aplicador').value = 'J. Pereira';
@@ -175,7 +175,7 @@ ok(!/em ordem T1/.test(dd.querySelector('.pc-esquema').textContent) && /ordem do
 /* ================================ CSS ================================== */
 console.log('\n8. Painel da folha no celular');
 const vis = fs.readFileSync('agracta-visual.css', 'utf8');
-ok(/@media\s*\(max-width:\s*720px\)\s*\{[^}]*#eePnl\.se-panel\s*\{\s*max-height:\s*none\s*!important/.test(vis), 'celular: o painel da folha não corta o conteúdo em 88dvh');
+ok(/@media\s*\(max-width:\s*720px\)\s*\{[^}]*#eePnl(?:,#sePnl\))?\.se-panel\s*\{\s*max-height:\s*none\s*!important/.test(vis), 'celular: o painel da folha não corta o conteúdo em 88dvh');
 const pcss = fs.readFileSync('croqui-parcelas.css', 'utf8');
 ok(/\.pc-bloco\b/.test(pcss) && /\.pc-bloco-rot\b/.test(pcss), 'estilos do esquema por bloco');
 

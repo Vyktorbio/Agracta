@@ -1,4 +1,4 @@
-AGRACTA — O QUE MUDA FICA, O QUE NÃO MUDA NÃO GRAVA (618 · agente 1.2.14)     26/12/2026
+AGRACTA — O QUE MUDA FICA, O QUE NÃO MUDA NÃO GRAVA (632 · agente 1.2.14)     26/12/2026
 
 O QUE MUDOU
 - Não voltam mais atrás na sincronização: tipo da coluna (% ou número), leitura dupla desligada, nome do avaliador, ficha ISMS, pino do laboratório e quadra que vira laboratório ou campo. Antes a tela dizia que salvou e o valor antigo voltava.
@@ -7,7 +7,7 @@ O QUE MUDOU
 - Painel Admin: a lista de contas mostra o cadastro ativo com que ninguém entrou desde 20/12/2026 ("Sem login vinculado").
 - Trilha de auditoria, sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
 
-AGRACTA — CONTAS E REGISTROS DA APLICAÇÃO (617 · agente 1.2.14)     26/12/2026
+AGRACTA — CONTAS E REGISTROS DA APLICAÇÃO (632 · agente 1.2.14)     26/12/2026
 
 O QUE MUDOU
 - Avaliações: variável não prevista na data ou no tratamento sai da conta. O relatório dizia "60 de 60" com 40 valores lançados; agora "40 de 40". Na lista de variáveis da data e em "Dados individuais" ela sai "Não prevista", não "Ausente". O agente conta igual.
@@ -16,6 +16,46 @@ O QUE MUDOU
 - Aplicação nova com ▶ Iniciar marcado: fechar sem Salvar pergunta antes de descartar o início.
 - Condições da aplicação: 80 °C, UR 150%, vento negativo ou "8-10" não gravam. Faixas: −10 a 55 °C, UR 0 a 100%, vento 0 a 150 km/h.
 - "Janela Ideal BPL" no cartão da aplicação usa o critério da página do clima: UR 50–90%, vento até 10 km/h, 15–30 °C, sem chuva. Antes aparecia com chuva e UR 96%. A medição manual vence o modelo, e o selo diz por que ficou fora.
+AGRACTA — VISUAL: DEFEITOS VISTOS NOS TESTES DE USO (631 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Barra lateral e barra do celular iguais em todas as telas: mesmas medidas e mesmo amarelo do mapa. O item escolhido saía com letra escura no verde.
+- "Nova versão pronta" aparece embaixo, sem cobrir Buscar nem o seletor de local.
+- Voltar (Android) com o Menu aberto fecha só o Menu. Clima, Equipamentos e Gestão do trabalho também fecham pelo voltar. Esc segue a mesma ordem.
+- "Clima no mapa" não fica por cima da ficha nem de outras telas.
+- Celular: Clima no Menu.
+- Resultados: "Abrir" e "Finalizar" com a altura normal.
+- Cálculos, dados, randomização, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
+
+AGRACTA — VISUAL CONSOLIDADO, PARTE 3: DOSSIÊ, ANÁLISES E RELATÓRIO (630 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Dossiê: a eficácia abre a tela, com o melhor grupo, o número e a lista dos tratamentos. A letra vem da análise; sem análise, a tela diz que não houve teste.
+- Dossiê: as seções ficam todas à vista, em lista. No computador, ao lado do texto.
+- Gráficos na tela: até quatro tratamentos por três datas cabem no celular sem rolar; a curva traz o nome e o valor na ponta. Cores iguais às das figuras exportadas.
+- Ranking: letra ao lado da média quando a análise da avaliação está pronta.
+- Resultados: uma dobra por variável e um quadro por avaliação, com média, DP, n e controle.
+- Análises: quadro de variável por data com o p de cada uma; o toque abre o resultado. Triagem forense em lista.
+- Relatório completo (prévia e PDF): tabelas agrupadas por avaliação, números à direita, código do estudo e número da página em cada folha. Word, Markdown e pacote para R sem mudança.
+- Avaliação: o nome da variável fica à vista ao rolar a grade; aviso de assinada e painel de papéis legíveis no tema claro.
+- Estudo e folhas abrem do alto, não no meio.
+- Estudo: avaliações futuras sem nota viram uma linha, sem um aviso para cada variável.
+- Cálculos, modelos estatísticos, randomização, trilha e gráficos exportados: sem mudança. Agente sem mudança.
+
+AGRACTA — VISUAL CONSOLIDADO, PARTE 2: ESTUDO, AVALIAÇÃO, APLICAÇÃO, AGENDA E CROQUI (620 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Leitura: doses da folha de aplicação, memória de cálculo, "Anotar chuva" e outros textos saíam quase brancos no tema claro. Agora usam a cor do tema.
+- Estudo: próxima ação com a data no topo; etapas em lista; ferramentas com ícone e nome; linha do tempo com aplicações e avaliações, previstas e feitas.
+- Estudo: equipe, garantia da qualidade, inspeções e trilha recolhidas, com o resumo em uma linha. Ações menos usadas ficam no botão de três pontos.
+- Avaliação: parcela atual grande, "Salvar e próximo" sempre à vista. Opções da coluna (escala, fórmula, excluir) no menu da coluna.
+- Aplicação: relógio de início, fim e duração; temperatura, umidade e vento com régua e o limite escrito.
+- Agenda: círculo é aplicação, quadrado é avaliação; verde é feito, vermelho é atrasado.
+- Croqui: por bloco, na ordem do sorteio, com a cor do andamento mesmo sem posição no mapa. Parcela escolhida em amarelo. PNG, SVG, KML e GeoJSON no botão "Baixar".
+- "Apagar parcelas livres" fica desligado quando não há nenhuma marcada.
+- Randomização, cálculos, limites do clima, modelos da Plantec, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
+- Mapa: "Buscar" menor, sem cobrir o botão da localização. Laboratório dentro de uma quadra: os nomes não se sobrepõem.
+
 AGRACTA — JUNÇÃO ENTRE APARELHOS: NOTA NA PARCELA CERTA (616 · agente 1.2.13)     26/12/2026
 
 O QUE MUDOU

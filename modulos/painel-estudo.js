@@ -131,19 +131,27 @@ function _studyWorkflowHtml(qid,sid,study){
   else if(w.protocolo.state!=='complete')focus={title:'Complete o protocolo',text:w.protocolo.detail,button:'Editar protocolo',onclick:"openStudyEditV2('"+q+"','"+s+"')"};
   else if(w.planejamento.state!=='complete'&&typeof studyEhBancada==='function'&&studyEhBancada(qid))focus={title:'Complete o planejamento',text:w.planejamento.detail+' para montar a bancada.',button:'Editar planejamento',onclick:"openStudyEditV2('"+q+"','"+s+"')"};
   else if(w.planejamento.state!=='complete')focus={title:'Confira o planejamento',text:'Valide repetições, randomização e posição das parcelas antes de instalar.',button:'Ver croqui',onclick:"openStudyParcelas('"+q+"','"+s+"')"};
-  else if(next&&next.ev.type==='apl')focus={title:'Aplicação '+next.ev.idx+' de '+next.ev.total,text:fD(next.ev.date)+(next.diff<0?' · atrasada '+Math.abs(next.diff)+'d':(next.diff===0?' · hoje':'')),button:'Registrar aplicação',onclick:'quickAddAplicacao()'};
-  else if(next&&next.ev.type==='eval')focus={title:(function(t){t=String(t||'avaliação');return t.charAt(0).toUpperCase()+t.slice(1);})(next.ev.tipo),text:fD(next.ev.date)+(next.diff<0?' · atrasada '+Math.abs(next.diff)+'d':(next.diff===0?' · hoje':'')),button:'Abrir avaliação',onclick:"openStudyEditAvaliacao('"+_avCroquiEscJs(next.ev.id)+"')"};
+  else if(next&&next.ev.type==='apl')focus={data:next.ev.date,title:'Aplicação '+next.ev.idx+' de '+next.ev.total,text:fpQuando(next.ev.date,next.diff),button:'Registrar aplicação',onclick:'quickAddAplicacao()'};
+  else if(next&&next.ev.type==='eval')focus={data:next.ev.date,title:'Avaliação '+next.ev.idx+(next.ev.tipo&&!/^avalia/i.test(next.ev.tipo)?', '+next.ev.tipo:''),text:fpQuando(next.ev.date,next.diff),button:'Abrir avaliação',onclick:"openStudyEditAvaliacao('"+_avCroquiEscJs(next.ev.id)+"')"};
   else if(w.avaliacoes.state!=='complete')focus={title:'Complete as avaliações',text:w.avaliacoes.detail,button:'Ver avaliações',onclick:"studyGoStage('study-stage-avaliacoes')"};
   else if(w.analise.state!=='complete')focus={title:'Confira a análise',text:w.analise.detail,button:'Ir para análise',onclick:"studyGoStage('study-stage-analise')"};
   /* O bloco do dossiê saiu da ficha; o último passo é conferir e finalizar
      (estudo completo, 21/12: o botão levava a um espaço vazio). */
   else focus={title:'Revise e finalize o estudo',text:w.dossie.detail,button:'Ir para a finalização',onclick:"studyGoStage('study-stage-finalizar')"};
-  var h='<div class="study-workflow" aria-label="Fluxo do estudo"><div class="study-workflow-rail">';
-  w.stages.forEach(function(x,i){h+='<button type="button" class="study-workflow-step '+x.state+'" title="'+esc(x.label+' — '+x.detail)+'" onclick="studyGoStage(\''+x.anchor+'\')"><span class="study-workflow-n">'+(i+1)+'</span><span class="study-workflow-copy"><b>'+esc(x.label)+'</b><small>'+esc(x.detail)+'</small></span></button>';});
+  /* Etapas em lista, uma por linha (6.2.0): ícone, nome, situação e, à direita, o
+     selo só quando ele acrescenta. "Completo" com selo "Não aprovado" é uma coisa só dita uma vez. */
+  var _icEt={protocolo:'doc',planejamento:'map',execucao:'droplet',avaliacoes:'sheet',analise:'barras',dossie:'pencil'};
+  var etapas='<nav class="study-workflow-rail" aria-label="Etapas do estudo"><div class="sd-section-title">Etapas</div>';
+  w.stages.forEach(function(x){
+    var det=x.detail, selo='';
+    if(x.state==='attention') selo='<span class="fp-selo aviso">Conferir</span>';
+    else if(x.state==='complete'){ if(/ · não aprovado$/.test(det)){ det=det.replace(/ · não aprovado$/,''); selo='<span class="fp-selo aviso">Não aprovado</span>'; } else selo='<span class="fp-selo ok">Pronto</span>'; }
+    etapas+='<button type="button" class="study-workflow-step '+x.state+'" title="'+esc(x.label+': '+x.detail)+'" onclick="studyGoStage(\''+x.anchor+'\')">'+ic(_icEt[x.id]||'doc',22)+'<span class="study-workflow-copy"><b>'+esc(x.label)+'</b><small>'+esc(det)+'</small></span>'+selo+ic('seta',20)+'</button>';
+  });
+  etapas+='</nav>';
   /* A ficha não repete a mesma aplicação/avaliação no cartão "Próxima atividade". */
   _studyWorkflowHtml.mostrouEvento=!!(next&&focus.onclick&&(focus.onclick==='quickAddAplicacao()'||/^openStudyEditAvaliacao\(/.test(focus.onclick)));
-  h+='</div><div class="study-focus'+(focus.marca&&!focus.fin?' retomar':'')+'"><div><span>'+esc(focus.marca||'Próxima ação')+'</span><b>'+esc(focus.title)+'</b><small>'+esc(focus.text||'')+'</small></div><button type="button" onclick="'+focus.onclick+'">'+esc(focus.button)+'</button></div></div>';
-  return h;
+  return '<div class="study-workflow" aria-label="Fluxo do estudo"><div class="study-focus'+(focus.marca&&!focus.fin?' retomar':'')+'"><div class="fp-foco">'+fpDataHtml(focus.data)+'<div><span>'+esc(focus.marca||'Próxima ação')+'</span><b>'+esc(focus.title)+'</b><small>'+esc(focus.text||'')+'</small></div></div><button type="button" onclick="'+focus.onclick+'">'+esc(focus.button)+'</button></div>'+etapas+'</div>';
 }
 /* A bancada (os potes do laboratório, rotações e a grade) mora em modulos/laboratorio.js. */
 

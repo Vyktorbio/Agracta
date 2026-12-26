@@ -58,6 +58,8 @@ function renderQuadraLab(id){
 function _labRotulosDesempatar(){
   try{
     var pins=[].slice.call(document.querySelectorAll('.leaflet-marker-pane .lab-pin'));
+    var quadras=[].slice.call(document.querySelectorAll('.leaflet-marker-pane .q-label'));
+    quadras.forEach(function(q){ q.classList.remove('q-coberta','q-acima'); });
     if(!pins.length) return;
     pins.forEach(function(p){ p.classList.remove('lab-pin-esq','lab-pin-oculto'); });
     var R=function(e){ var r=e.getBoundingClientRect(); return {l:r.left-2,t:r.top-2,r:r.right+2,b:r.bottom+2}; };
@@ -76,6 +78,15 @@ function _labRotulosDesempatar(){
       if(!r){ p.classList.add('lab-pin-esq'); r=livre(); }
       if(!r){ p.classList.remove('lab-pin-esq'); p.classList.add('lab-pin-oculto'); return; }
       feitos.push(r);
+    });
+    /* Laboratório dentro de uma quadra de campo: o nome da quadra saía por
+       baixo do pino. Sem estudo na quadra fica só o nome do laboratório; com
+       estudo, o nome da quadra sobe e os dois aparecem. */
+    quadras.forEach(function(q){
+      var c=q.querySelector('.q-lblbox'); if(!c) return;
+      var r=R(c); if(r.r-r.l<=4) return;
+      if(!bolas.concat(feitos).some(function(o){ return o && bate(r,o); })) return;
+      q.classList.add(q.querySelector('.q-badge')?'q-acima':'q-coberta');
     });
   }catch(e){}
 }

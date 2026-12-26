@@ -138,8 +138,8 @@ for(const arq of ['vendor/folhas-campo-core.js','vendor/geo-exportar-core.js','f
 }
 assert.ok(idx.indexOf('vendor/folhas-campo-core.js')<idx.indexOf('folhas-campo.js?')&&idx.indexOf('vendor/mapa-calor-core.js')<idx.indexOf('mapa-calor.js?'),'motor antes da tela');
 const ficha=fs.readFileSync(path.join(raiz,'modulos/ficha-estudo.js'),'utf8');
-assert.equal((ficha.match(/onclick="abrirFolhasCampo\(/g)||[]).length,2,'Folhas de campo no planejamento de campo e de bancada');
-assert.equal((ficha.match(/onclick="abrirMapaCalor\(/g)||[]).length,2,'Mapa de calor no planejamento de campo e de bancada');
+assert.equal((ficha.match(/rotulo:'Folhas de campo'[^\n]*onclick:"abrirFolhasCampo\(/g)||[]).length,1,'Folhas de campo nas ferramentas, em campo e em bancada');
+assert.equal((ficha.match(/rotulo:'Mapa de calor'[^\n]*onclick:"abrirMapaCalor\(/g)||[]).length,1,'Mapa de calor nas ferramentas, em campo e em bancada');
 assert.ok(fs.readFileSync(path.join(raiz,'ui-campo.js'),'utf8').includes("agAcao(\\'abrirExportarQuadras\\')"),'Exportar quadras na gaveta');
 assert.ok(fs.readFileSync(path.join(raiz,'croqui-parcelas.js'),'utf8').includes('data-pc-action="kml"'),'KML no croqui das parcelas');
 

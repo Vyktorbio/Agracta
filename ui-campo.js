@@ -666,6 +666,7 @@
   var I = {
     menu:'<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>',
     pin:'<path d="M12 21s7-6.6 7-12a7 7 0 1 0-14 0c0 5.4 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/>',
+    clima:'<path d="M12 2v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="M20 12h2"/><path d="m17.7 6.3 1.4-1.4"/><path d="M16 12a4 4 0 1 0-8 0"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>',
     pinCheio:'<path d="M12 21s7-6.6 7-12a7 7 0 1 0-14 0c0 5.4 7 12 7 12Z" fill="currentColor" stroke="none"/><circle cx="12" cy="9" r="2.4" fill="#fff" stroke="none"/>',
     bussola:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5.5-5.5 2 2-5.5Z"/>',
     quadrado:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16"/><path d="M12 4v16"/>',
@@ -944,6 +945,7 @@
         '<div class="ag-sec-t">Trabalho</div>'+
         linha(I.caixa, 'Minhas tarefas', 'O que está com você e o que está sem dono', 'agMenuAcao(\'abrirMinhasTarefas\')')+
         (gestaoPainel ? linha(I.info, 'Gestão do trabalho', 'Prazos, andamento, responsáveis e pendências', 'agMenuAcao(\'abrirGestao\')') : '')+
+        '<div class="ag-so-celular">'+linha(I.clima, 'Clima', 'Previsão, histórico e janela de aplicação', 'agMenuAcao(\'abrirClimaPagina\')')+'</div>'+
         /* Conhecimento saiu daqui: tem botão dedicado na barra, ao lado de Hoje
            e Agenda. Duas portas para a mesma tela é o que já confundiu uma vez. */
       '</div>'+
@@ -1143,7 +1145,9 @@
     document.addEventListener('keydown', function(e){
       if(e.key === 'Escape'){
         var d = $('agMenuDrawer');
-        if(d && d.classList.contains('on')) agMenu(false);
+        /* Uma janela aberta a partir do Menu fecha sozinha, sem levar o Menu. */
+        var topo = window.AgractaVoltar && window.AgractaVoltar.folhaDoTopo();
+        if(d && d.classList.contains('on') && (!topo || topo === 'agMenuDrawer')) agMenu(false);
       }
     });
   }

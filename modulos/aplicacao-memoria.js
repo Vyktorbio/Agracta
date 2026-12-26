@@ -104,10 +104,10 @@ function aplicacaoHerancaLabHtml(study, qid, ap){
 
   var falta=calcConfigLabFaltando(cfg);
   if(falta.length){
-    h+='<div class="calc-warn">⚠ Falta '+esc(falta.join(' e '))+
+    h+='<div class="calc-warn">Falta '+esc(falta.join(' e '))+
        ' no cadastro do estudo. Sem isso a aplicação é salva, mas sem memória de cálculo.</div>';
   }else if(ap && ap.memoriaCalculo){
-    h+='<div class="calc-ok">✓ Esta aplicação já tem memória de cálculo'+
+    h+='<div class="calc-ok">Esta aplicação já tem memória de cálculo'+
        ((ap.memoriaCalculo.origem==='conferida')?' conferida na calculadora':' derivada do estudo')+'.</div>';
   }else{
     h+='<div class="e-hint" style="margin:2px 0 0">Ao salvar, a memória de cálculo é gravada automaticamente a partir destes dados — quanto pipetar ou pesar em cada pote.</div>';
@@ -158,12 +158,12 @@ function aplicacaoHerancaHtml(study, qid, ap){
   /* Sem parcela ou sem volume não há como transformar dose/ha em mililitro de frasco.
      Dizer isso aqui é melhor que gravar depois uma memória de zeros. */
   if(!calcConfigCompleta(cfg)){
-    h+='<div class="calc-warn">⚠ Falta '+
+    h+='<div class="calc-warn">Falta '+
        esc([(cfg.parcelaComprimento>0&&cfg.parcelaLargura>0)?null:'o tamanho da parcela',
             (cfg.volumeCaldaLHa>0||cfg.volumesPorTratamento)?null:'o volume de calda'].filter(Boolean).join(' e '))+
        ' no protocolo do estudo. Sem isso a aplicação é salva, mas sem memória de cálculo.</div>';
   }else if(ap && ap.memoriaCalculo){
-    h+='<div class="calc-ok">✓ Esta aplicação já tem memória de cálculo'+
+    h+='<div class="calc-ok">Esta aplicação já tem memória de cálculo'+
        ((ap.memoriaCalculo.origem==='conferida')?' conferida na calculadora':' derivada do estudo')+'.</div>';
   }else{
     /* A configuração de voo (carga mínima, vazão, faixa) só existe na calculadora.
@@ -174,7 +174,7 @@ function aplicacaoHerancaHtml(study, qid, ap){
        relatório mostraria "carga mínima não confirmada" sem ninguém ter sido avisado. */
     var _cm=(cfg.drone||{}).minimumOperatingMl;
     if(_temDrone && (_cm==null||String(_cm).trim()===''))
-      h+='<div class="calc-warn">⚠ O drone deste estudo ainda não tem configuração de voo. Preencha em Calculadora › Drone (carga mínima, tanque, velocidade, faixa); sem isso os tratamentos de drone ficam sem preparo liberado.</div>';
+      h+='<div class="calc-warn">O drone deste estudo ainda não tem configuração de voo. Preencha em Calculadora › Drone (carga mínima, tanque, velocidade, faixa); sem isso os tratamentos de drone ficam sem preparo liberado.</div>';
     else
       h+='<div class="e-hint" style="margin:2px 0 0">'+(_temDrone
         ? 'A memória de cálculo é gravada ao salvar, com a configuração de voo deste estudo. Vazão e faixa do dia se conferem na calculadora.'
