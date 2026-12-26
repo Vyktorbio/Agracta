@@ -43,16 +43,30 @@ function _stationMacForQuadra(qid){
   if(!ll)ll=_climaCoordDoLocal(loc);
   return ll?climaMatch(ll):null;
 }
+/* O clima de agora só descreve o que aconteceu agora. Evento de hoje em outra
+   hora (aplicou às 7h, registrou às 17h) lê a série do dia, como o de dia passado
+   (Victor, 21/12: o clima é o do dia e da hora da aplicação). Até 30 min de
+   diferença vale a leitura de agora. */
+function _climaMin(hh){ var m=String(hh||'').match(/^(\d{1,2}):(\d{2})/); return m?(+m[1]*60+(+m[2])):NaN; }
+function _climaOutraHora(dateStr, horaStr){
+  if(!dateStr || dateStr!==todayISO()) return false;
+  return Math.abs(_climaMin(_agNowHHMM())-_climaMin(horaStr))>30;
+}
+function _climaFuturo(dateStr, horaStr){
+  var hoje=todayISO(); if(!dateStr || !hoje || dateStr<hoje) return false;
+  return dateStr>hoje || (_climaOutraHora(dateStr,horaStr) && _climaMin(horaStr)>_climaMin(_agNowHHMM()));
+}
 function _carimboClima(qid, dateStr, horaStr, cb){
   /* dateStr = data DO EVENTO (YYYY-MM-DD), horaStr = hora dele (HH:MM, opcional).
      Dia passado busca o histórico; COM hora, a leitura daquele instante na estação
      (fallback Open-Meteo hourly). Sem hora, o resumo do dia, como sempre foi.
-     Hoje = tempo real. */
+     Hoje = tempo real; hoje em outra hora = a série de hoje, naquela hora. */
   if(typeof dateStr==='function'){ cb=dateStr; dateStr=null; horaStr=null; }   /* compat: só callback */
   else if(typeof horaStr==='function'){ cb=horaStr; horaStr=null; }            /* compat: (qid,data,cb) */
   var ctr=quadraCenter(qid);
   var hoje=(typeof todayISO==='function')?todayISO():null;
-  var isPast = !!(dateStr && hoje && dateStr < hoje);
+  if(dateStr && _climaFuturo(dateStr,horaStr)){ cb(null); return; }   /* ainda não aconteceu: não há o que ler */
+  var isPast = !!(dateStr && hoje && dateStr < hoje) || _climaOutraHora(dateStr,horaStr);
   function _p(a){ return (a&&a.length)?a[0]:null; }
   function openMeteo(){
     if(!ctr){ cb(null); return; }
@@ -60,7 +74,10 @@ function _carimboClima(qid, dateStr, horaStr, cb){
       /* Com hora conhecida, pega a HORA no arquivo horário — a média diária
          misturaria a madrugada com a tarde e não descreve o momento da aplicação. */
       if(horaStr){
-        var ah='https://archive-api.open-meteo.com/v1/archive?latitude='+ctr[0].toFixed(4)+'&longitude='+ctr[1].toFixed(4)+
+        /* O arquivo atrasa alguns dias: o de hoje, e o dia ainda sem dado, vêm da
+           série horária do modelo de previsão. */
+        var horaria=function(base, reserva){
+        var ah=base+'?latitude='+ctr[0].toFixed(4)+'&longitude='+ctr[1].toFixed(4)+
           '&start_date='+dateStr+'&end_date='+dateStr+
           '&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,precipitation,wind_speed_10m,shortwave_radiation&temperature_unit=celsius&precipitation_unit=mm&wind_speed_unit=kmh&timezone=America%2FSao_Paulo';
         fetch(ah).then(function(r){return r.json();}).then(function(j){
@@ -72,16 +89,20 @@ function _carimboClima(qid, dateStr, horaStr, cb){
             if(d<dBest){ dBest=d; iBest=i; }
           }
           var g=function(a){ return (a&&a[iBest]!=null)?a[iBest]:null; };
+          if(g(hh.temperature_2m)==null && g(hh.relative_humidity_2m)==null && g(hh.wind_speed_10m)==null){ if(reserva) reserva(); else cb(null); return; }
           cb({fonte:'openmeteo-hora',data:dateStr,hora:(hh.time[iBest]||'').slice(11,16),histor:true,instante:true,
               temp:g(hh.temperature_2m),umidade:g(hh.relative_humidity_2m),orvalho:g(hh.dew_point_2m),
               vento:g(hh.wind_speed_10m),chuva:g(hh.precipitation),solar:g(hh.shortwave_radiation)});
         }).catch(function(){ cb(null); });
+        };
+        var previsao=function(){ horaria('https://api.open-meteo.com/v1/forecast'); };
+        if(dateStr===hoje) previsao(); else horaria('https://archive-api.open-meteo.com/v1/archive', previsao);
         return;
       }
       var au='https://archive-api.open-meteo.com/v1/archive?latitude='+ctr[0].toFixed(4)+'&longitude='+ctr[1].toFixed(4)+
         '&start_date='+dateStr+'&end_date='+dateStr+
         '&daily=temperature_2m_mean,temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,precipitation_sum,wind_speed_10m_max,shortwave_radiation_sum&temperature_unit=celsius&precipitation_unit=mm&wind_speed_unit=kmh&timezone=America%2FSao_Paulo';
-      fetch(au).then(function(r){return r.json();}).then(function(j){ var dd=j&&j.daily; if(!dd||!dd.time||!dd.time.length){cb(null);return;}
+      fetch(au).then(function(r){return r.json();}).then(function(j){ var dd=j&&j.daily; if(!dd||!dd.time||!dd.time.length||(_p(dd.temperature_2m_mean)==null&&_p(dd.relative_humidity_2m_mean)==null)){cb(null);return;}
         cb({fonte:'openmeteo-hist',data:dateStr,histor:true,temp:_p(dd.temperature_2m_mean),temp_min:_p(dd.temperature_2m_min),temp_max:_p(dd.temperature_2m_max),umidade:_p(dd.relative_humidity_2m_mean),vento:_p(dd.wind_speed_10m_max),chuva:_p(dd.precipitation_sum),solar:_p(dd.shortwave_radiation_sum)}); }).catch(function(){ cb(null); });
       return;
     }
@@ -121,11 +142,87 @@ function carimbar(qid,sid,recId,kind,recDate,recHora){
   /* recDate = data DO EVENTO (YYYY-MM-DD, do campo data da aplicação/avaliação).
      'data' do carimbo = quando foi REGISTRADO (rastreabilidade BPL/ISO27001 — imutável).
      'dataEvento' = o dia do ensaio que o usuário informou; é dele que vem o clima. */
-  rec.carimbo={ ts:now.getTime(), iso:now.toISOString(), fuso:AGRACTA_TIME_ZONE, data:_agFormatDateTime(now), dataEvento:(recDate||null), horaEvento:(recHora||null), centro:quadraCenter(qid), app:APP_VER, gps:null, clima:null, ndvi:null };
+  rec.carimbo={ ts:now.getTime(), iso:now.toISOString(), fuso:AGRACTA_TIME_ZONE, data:_agFormatDateTime(now), dataEvento:(recDate||null), horaEvento:(recHora||null), centro:quadraCenter(qid), app:APP_VER, gps:null, clima:null, climaPendente:true, ndvi:null };
   try{ save(); }catch(e){}
   _carimboLoc(function(loc){ if(loc) _carimboSet(qid,sid,recId,kind,'gps',loc); });
-  _carimboClima(qid,recDate,recHora,function(cl){ if(cl) _carimboSet(qid,sid,recId,kind,'clima',cl); });
+  _climaBuscaDoEvento(qid,sid,recId,kind);
   _carimboNdvi(qid,function(nd){ if(nd) _carimboSet(qid,sid,recId,kind,'ndvi',nd); });
+}
+/* CLIMA PENDENTE. Sem rede, ou com o servidor falhando, o registro fica sem clima
+   e marcado; a busca volta sozinha com a rede (campo-inteligente.js) ou ao salvar
+   de novo. A leitura do dia antigo sai de uso e fica no histórico. O que a pessoa
+   mediu e digitou não é tocado. */
+function _climaVence(o){
+  var c=o&&o.clima; if(!c||c.fonte==='manual') return;
+  if(!c.clima_falhou) (o.climasAnteriores=o.climasAnteriores||[]).push(c);
+  o.clima={clima_falhou:true, pendente:true};
+}
+function _climaResumo(cl){ return {fonte:cl.fonte, temp:cl.temp, umidade:cl.umidade, vento:cl.vento, vpd:cl.vpd, chuva:cl.chuva}; }
+function _climaMomentoPendente(o){ return !!(o&&o.clima&&o.clima.pendente); }
+function _climaTemPendencia(r){ return !!(r&&r.carimbo&&(r.carimbo.climaPendente||_climaMomentoPendente(r.inicio)||_climaMomentoPendente(r.fim))); }
+/* Busca o clima do evento e preenche só o que está pendente: o carimbo e o ▶ (o
+   início da aplicação é um só) e o ⏹, na hora dele. */
+function _climaBuscaDoEvento(qid,sid,recId,kind,fundo){
+  var rec=_carimboFind(qid,sid,recId,kind); if(!rec||!rec.carimbo) return;
+  function grava(r){
+    r._ts=_agoraTS(r._ts); try{ save(); }catch(e){}
+    if(fundo && typeof window!=='undefined' && window._avEditing) return; /* alguém editando: não repinta a ficha por baixo */
+    try{ if(curV===qid && curSid===sid && document.getElementById('sdOvl') && document.getElementById('sdOvl').classList.contains('open')) openStudyDetail(qid,sid); }catch(e){}
+  }
+  function igual(a,b){ return String(a||'')===String(b||''); }
+  var c=rec.carimbo, d=c.dataEvento||null, h=c.horaEvento||null;
+  if(c.climaPendente) _carimboClima(qid,d,h,function(cl){
+    if(!cl) return;
+    var r=_carimboFind(qid,sid,recId,kind), k=r&&r.carimbo; if(!k||!k.climaPendente) return;
+    if(!igual(k.dataEvento,d)||!igual(k.horaEvento,h)) return; /* a data mudou de novo: esta leitura não é a dela */
+    if(k.clima) (k.climasAnteriores=k.climasAnteriores||[]).push(k.clima);
+    k.clima=cl; delete k.climaPendente;
+    if(_climaMomentoPendente(r.inicio)) r.inicio.clima=_climaResumo(cl);
+    grava(r);
+  });
+  else if(_climaMomentoPendente(rec.inicio) && c.clima){ rec.inicio.clima=_climaResumo(c.clima); grava(rec); }
+  if(_climaMomentoPendente(rec.fim)){ var fd=rec.fim.data||d, fh=rec.fim.hora||null;
+    _carimboClima(qid,fd,fh,function(cl){
+      if(!cl) return;
+      var r=_carimboFind(qid,sid,recId,kind); if(!r||!_climaMomentoPendente(r.fim)||!igual(r.fim.data||d,fd)||!igual(r.fim.hora,fh)) return;
+      r.fim.clima=_climaResumo(cl); grava(r);
+    });
+  }
+}
+/* A rede voltou: tenta de novo o que ficou pendente, poucos por vez. Estudo
+   finalizado não recebe clima novo. */
+var _climaTentou={};
+function climaBuscarPendentes(){
+  var agora=Date.now(), n=0;
+  Object.keys(data||{}).forEach(function(qid){
+    ((data[qid]||{}).estudos||[]).forEach(function(s){
+      if(!s||!s.id||estudoFinalizado(s)) return;
+      [['apl',s.aplicacoes],['aval',s.avaliacoes]].forEach(function(g){ (g[1]||[]).forEach(function(r){
+        if(n>=8||!_climaTemPendencia(r)) return;
+        /* futuro, ou de hoje sem hora: o clima de agora não é o do evento */
+        var dv=r.carimbo.dataEvento, hv=r.carimbo.horaEvento; if(!dv||_climaFuturo(dv,hv)||(!hv&&dv===todayISO())) return;
+        var k=qid+'|'+s.id+'|'+r.id; if(_climaTentou[k]&&agora-_climaTentou[k]<20*60000) return;
+        _climaTentou[k]=agora; n++; _climaBuscaDoEvento(qid,s.id,r.id,g[0],true);
+      }); });
+    });
+  });
+  return n;
+}
+/* Corrigiu a hora de início: o ▶ marcado antes acompanha, como já acompanhava a
+   data, e o clima dele passa a ser o da hora certa. Até 10 min é a mesma marcação. */
+function _aplInicioAcompanha(ap, base){
+  var ini=ap.inicio; if(!ini||!ini.hora||!ap.hora||ap.hora===(base&&base.hora)) return;
+  var dif=_climaMin(ap.hora)-_climaMin(ini.hora); if(!(Math.abs(dif)>10)) return;
+  ini.hora=ap.hora; if(ini.ts) ini.ts+=dif*60000;
+  _climaVence(ini);
+}
+/* A chuva lida da estação é a das horas depois da data ANTIGA. Vai para o
+   histórico, como na reconsulta. A do pluviômetro foi anotada pela pessoa: fica. */
+function _aplPosVence(ap, base){
+  var p=ap.pos; if(!p||p.manual||p.fonte==='pluviometro'||!base) return;
+  if(String(base.data||'')===String(ap.data||'') && String(base.hora||'')===String(ap.hora||'')) return;
+  if(String(p.data||'')===String(ap.data||'') && String(p.hora||'')===String(ap.hora||'')) return;
+  (ap.posAnteriores=ap.posAnteriores||[]).push(p); delete ap.pos;
 }
 function _recarimbaEvento(qid,sid,recId,kind,recDate,recHora){
   /* A data/hora do evento mudou DEPOIS do primeiro carimbo. O registro original
@@ -135,10 +232,17 @@ function _recarimbaEvento(qid,sid,recId,kind,recDate,recHora){
      corrigir a data deixava carimbado o clima do dia errado, calado. */
   var rec=_carimboFind(qid,sid,recId,kind); if(!rec||!rec.carimbo) return;
   var c=rec.carimbo;
-  if(String(c.dataEvento||'')===String(recDate||'') && String(c.horaEvento||'')===String(recHora||'')) return;
+  if(String(c.dataEvento||'')===String(recDate||'') && String(c.horaEvento||'')===String(recHora||'')){
+    if(_climaTemPendencia(rec)) _climaBuscaDoEvento(qid,sid,recId,kind);   /* salvar de novo busca o que faltou */
+    return;
+  }
+  var legado=c.dataEvento===undefined;
   c.dataEvento=(recDate||null); c.horaEvento=(recHora||null); c.eventoRevisadoEm=Date.now();
+  /* carimbo antigo, sem a data do evento: não se sabe se ela mudou; a leitura fica até a nova chegar */
+  if(!legado && c.clima){ (c.climasAnteriores=c.climasAnteriores||[]).push(c.clima); c.clima=null; }
+  c.climaPendente=true;
   try{ save(); }catch(e){}
-  _carimboClima(qid,recDate,recHora,function(cl){ if(cl) _carimboSet(qid,sid,recId,kind,'clima',cl); });
+  _climaBuscaDoEvento(qid,sid,recId,kind);
 }
 /* Quando o evento aconteceu, em texto — é a data que vale no relatório.
    `data`/`ts` do carimbo é OUTRA coisa: a hora em que se registrou. Confundir as
@@ -154,7 +258,8 @@ function _carimboTSV(c,recDate,recHora){
   var p=[], _ev=_carimboQuando(c,recDate,recHora);
   if(_ev) p.push('Evento '+_ev);
   if(c.data) p.push('Registrado '+c.data);
-  if(c.clima){ var cl=c.clima; p.push('Clima('+(cl.fonte==='estacao'?'estação':'modelo')+') '+(cl.temp!=null?cl.temp+'C':'')+(cl.umidade!=null?' '+cl.umidade+'%UR':'')+(cl.vpd!=null?' VPD'+cl.vpd:'')+(cl.vento!=null?' vento'+cl.vento+'km/h':'')+(cl.chuva!=null?' chuva'+cl.chuva+'mm':'')); }
+  if(c.clima){ var cl=c.clima; p.push('Clima('+(String(cl.fonte||'').indexOf('estacao')===0?'estação':'modelo')+') '+(cl.temp!=null?cl.temp+'C':'')+(cl.umidade!=null?' '+cl.umidade+'%UR':'')+(cl.vpd!=null?' VPD'+cl.vpd:'')+(cl.vento!=null?' vento'+cl.vento+'km/h':'')+(cl.chuva!=null?' chuva'+cl.chuva+'mm':'')); }
+  else if(c.climaPendente) p.push('Clima pendente');
   if(c.ndvi&&c.ndvi.ndvi!=null) p.push('NDVI '+c.ndvi.ndvi+(c.ndvi.ndre!=null?' NDRE '+c.ndvi.ndre:'')+(c.ndvi.data?' ('+c.ndvi.data+')':''));
   /* as duas coordenadas, separadas — ver o comentário em carimboHtml */
   if(c.centro&&c.centro.length===2) p.push('Estudo '+c.centro[0]+','+c.centro[1]);
@@ -215,6 +320,7 @@ function carimboHtml(c,recDate,recHora,ap){
       _diaTxt=' · média do dia'+_dataTxt;
     }
     p.push(s+' ('+_src+')'+_diaTxt+bplBadge); }
+  else if(c.climaPendente) p.push(ic('thermo',12)+' Clima pendente');
   if(c.ndvi&&c.ndvi.ndvi!=null) p.push(ic('sat',12)+' NDVI '+(Math.round(c.ndvi.ndvi*100)/100)+(c.ndvi.ndre!=null?' · NDRE '+(Math.round(c.ndvi.ndre*100)/100):'')+(c.ndvi.data?' ('+esc(c.ndvi.data)+')':''));
   /* DUAS coordenadas, e elas respondem perguntas diferentes:
        centro  = onde o ENSAIO está — o centro da quadra desenhada no mapa;
@@ -323,10 +429,11 @@ function saveAplicacao(_pre){
   ap.data=_novaData;
   /* Corrigir a data corrige também o carimbo do ▶/⏹: início e fim são da mesma
      aplicação; deixá-los no dia antigo fazia o registro discordar de si mesmo. */
-  if(ap.data){ if(ap.inicio&&ap.inicio.data&&ap.inicio.data!==ap.data) ap.inicio.data=ap.data; if(ap.fim&&ap.fim.data&&ap.fim.data!==ap.data) ap.fim.data=ap.data; }
+  if(ap.data){ if(ap.inicio&&ap.inicio.data&&ap.inicio.data!==ap.data){ ap.inicio.data=ap.data; _climaVence(ap.inicio); } if(ap.fim&&ap.fim.data&&ap.fim.data!==ap.data){ ap.fim.data=ap.data; _climaVence(ap.fim); } }
   var _ah=document.getElementById("aeHora");
   if(_ah && _ah.value) ap.hora=_ah.value; else delete ap.hora;
   if(!ap.hora && ap.inicio && ap.inicio.hora) ap.hora=ap.inicio.hora;
+  _aplInicioAcompanha(ap,_base); _aplPosVence(ap,_base);
   var bbchEl=document.getElementById("aeBBCH");
   ap.bbch=bbchEl?bbchEl.value:"";
   ap.obs=document.getElementById("aeObs").value.trim();
@@ -373,6 +480,8 @@ function saveAplicacao(_pre){
      ou conferida na calculadora. Ela nunca impede o salvamento: o que não pôde ser
      baixado fica gravado como aviso na própria aplicação. */
   var _bx=null; try{ _bx=aplicacaoBaixarLotes(study, curV, ap); }catch(e){}
+  /* carimbo antigo, sem a data do evento: era a que estava gravada */
+  if(ap.carimbo && ap.carimbo.dataEvento===undefined && !isNew){ ap.carimbo.dataEvento=_base.data||null; ap.carimbo.horaEvento=_base.hora||null; }
   if(!ap.carimbo) carimbar(curV,curSid,ap.id,'apl',ap.data,ap.hora);
   else _recarimbaEvento(curV,curSid,ap.id,'apl',ap.data,ap.hora);
   ap._ts=_agoraTS(ap._ts); /* carimbo: no merge, a edição mais nova vence */

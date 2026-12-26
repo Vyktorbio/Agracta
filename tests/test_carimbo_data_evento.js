@@ -26,7 +26,8 @@ var ctx={console:console,String:String,Date:Date,Number:Number,Math:Math};
 vm.createContext(ctx); require("./_agora_ts.js")(vm, ctx);
 vm.runInContext(
   pega('isoToBR')+'\n'+pega('_carimboQuando')+'\n'+pega('_carimboTSV')+'\n'+
-  pega('_carimboFind')+'\n'+pega('_carimboSet')+'\n'+pega('_recarimbaEvento')+'\n'+
+  pega('_carimboFind')+'\n'+pega('_carimboSet')+'\n'+pega('_recarimbaEvento')+'\n'+pega('_climaTemPendencia')+'\n'+
+  pega('_climaMomentoPendente')+'\n'+pega('_climaResumo')+'\n'+pega('_climaBuscaDoEvento')+'\n'+
   /* dublês: o que o navegador daria */
   'var data={},curV=null,curSid=null,salvou=0,pedidos=[],climaResp=null;\n'+
   'function save(){salvou++;}\n'+
@@ -75,6 +76,7 @@ ck(ctx.pedidos.length===1 && ctx.pedidos[0].data==='2026-08-11' && ctx.pedidos[0
    'o clima é buscado de novo, pela data e hora do ensaio');
 ck(ap.carimbo.clima && ap.carimbo.clima.temp===24.4, 'e o clima do dia errado é substituído');
 ck(ap.carimbo.eventoRevisadoEm>0, 'fica registrado que o evento foi revisado');
+ck(ap.carimbo.climasAnteriores.length===1 && ap.carimbo.climasAnteriores[0].temp===31, 'a leitura antiga fica no histórico');
 
 console.log('_recarimbaEvento — sem mudança, não mexe em nada');
 cenario();

@@ -39,6 +39,8 @@ function fila(){
 }
 function cicloClima(){
   if(_rodando||(typeof navigator!=='undefined'&&navigator.onLine===false)) return;
+  /* clima do registro que ficou pendente (sem rede na hora de salvar) */
+  try{ if(typeof w.climaBuscarPendentes==='function') w.climaBuscarPendentes(); }catch(e){}
   if(typeof w.consultarPos!=='function'||typeof w.consultarJanela!=='function') return;
   var itens=fila(); if(!itens.length) return;
   _rodando=true; var mudou={};
