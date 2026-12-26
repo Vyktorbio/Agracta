@@ -580,8 +580,12 @@ if(!window.__avFichaEv){
 }
 if(typeof document!=='undefined' && !window.__avGravaEv){
   window.__avGravaEv=true;
-  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') _avGravaLocalJa(); });
-  window.addEventListener('pagehide',_avGravaLocalJa);
+  /* Recarregar ou trocar de app com a nota ainda no campo perdia essa nota: a
+     grade grava ao sair do campo, e o campo aberto não saía (testadores 26/12,
+     C3). Agora o campo em foco é lido e gravado antes. */
+  var _avSaida=function(){ try{ if(typeof _avGravaCampoAberto==='function') _avGravaCampoAberto(); }catch(e){} _avGravaLocalJa(); };
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') _avSaida(); });
+  window.addEventListener('pagehide',_avSaida);
 }
 
 /* A finalização do estudo (BPL), o protocolo vivo (aprovação, emendas e desvios), a assinatura
