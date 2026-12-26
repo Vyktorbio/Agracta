@@ -1,3 +1,13 @@
+AGRACTA — JUNÇÃO ENTRE APARELHOS: NOTA NA PARCELA CERTA (613 · agente 1.2.13)     26/12/2026
+
+O QUE MUDOU
+- Tirar ou reordenar um tratamento renumera as parcelas. Na sincronização, a nota do tratamento que saiu voltava na parcela de quem assumiu o número. Agora cada nota segue o seu tratamento, com a sub-amostra e as leituras A e B.
+- Leitura dupla: as leituras do mesmo avaliador em dois aparelhos se juntam parcela a parcela. Antes o mapa mais novo vencia inteiro, e a leitura feita sem sinal sumia ou a correção era desfeita.
+- Leitura apagada na leitura dupla continua apagada nos outros aparelhos.
+- Correção, exclusão ou mudança feita depois de um registro de aparelho com relógio adiantado: fica. Antes voltava ao valor antigo. Vale para notas, avaliações, aplicações, estudos, quadras, locais, itens, equipamentos e notas de campo.
+- A hora de lançamento da nota não muda com a troca de parcela.
+- Sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
+
 AGRACTA — NOTA QUE NÃO SE PERDE (612)     26/12/2026
 
 O QUE MUDOU
