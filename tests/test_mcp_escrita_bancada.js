@@ -240,6 +240,15 @@ async function estudo(vars, nt, extra) {
   check(!r.erro && (r.dados.desvios || []).some((d) => d.descricao === 'Chuva forte'), 'ver_estudo traz os desvios');
   r = await b.chamar('ver_avaliacao', { estudo: 'E1', avaliacao: '2026-12-179' });
   check(r.erro, 'data "2026-12-179" não acha 17/12');
+  console.log('[44] nota antiga guardada por tratamento');
+  b.mudarEstudo('E1', (st) => { const av = st.avaliacoes.find((x) => x.data.slice(0, 10) === D); av.notas.T3 = { [S]: 40 }; });
+  r = await b.l({ parcela: 'T3R1', variavel: S, valor: 44 });
+  check(r.previa.erro && /já tem valor \(40\)/.test(r.previa.texto), 'lancar_notas não grava por cima da nota antiga (40)');
+  console.log('[47, 48] criar_estudo');
+  r = await b.chamar('criar_estudo', { quadra: 'V2 Ensaios', codigo: 'POS-01', tratamentos: [{ produto: 'A', dose: '1 L/ha' }, { produto: 'Ref', papel: 'positivo', dose: '1 L/ha' }] });
+  check(!r.erro && (r.dados.avisos || []).some((x) => /contra T2/.test(x)), 'sem testemunha: aviso diz contra T2');
+  r = await b.chamar('criar_estudo', { quadra: 'V2 Ensaios', codigo: 'LAB-01', metodoAplicacao: 'lab', tratamentos: [{ produto: 'Testemunha', papel: 'testemunha' }, { produto: 'A', dose: '1 L/ha' }] });
+  check(r.erro && /laboratório/.test(r.texto), 'método lab em quadra de campo recusado');
   console.log('[32] rede caindo na gravação');
   b.falhar = (url) => { if (/:commit$/.test(url)) throw new Error('rede caiu'); return null; };
   r = await b.c({ parcela: 'T1R1', variavel: S, valor: 41 });

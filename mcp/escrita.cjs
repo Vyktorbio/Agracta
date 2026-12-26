@@ -360,7 +360,11 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
             if (app.AvaliacaoCore.naoAplicavel && app.AvaliacaoCore.naoAplicavel(av, row, v)) throw new ErroAgracta(v + ' não se aplica a ' + rotulo + '.', 'pedido');
             if (typeof app._avEhFormula === 'function' && app._avEhFormula(G, v)) throw new ErroAgracta(v + ' é coluna calculada; não se lança.', 'pedido');
             const cfg = app._avCfg(G, v);
-            const antes = valorTexto((G.notas[row.key] || {})[v]);
+            let antes = valorTexto((G.notas[row.key] || {})[v]);
+            /* Nota antiga guardada por tratamento (notas.T1): a tela mostra, então conta como valor. */
+            if (antes.trim() === '') {
+              try { const velho = app._avNota(G, row, v, s); if (velho != null && texto(velho) !== '') antes = valorTexto(velho); } catch (e) { /* sem nota */ }
+            }
             const brutoAntes = clone(((G.bruto || {})[row.key] || {})[v] || null);
             const temAntes = antes.trim() !== '' || (brutoAntes && ((brutoAntes.sub || []).some((x) => texto(x) !== '') || texto(brutoAntes.n) !== ''));
             if (modo === 'lancar' && temAntes) throw new ErroAgracta(rotulo + ' · ' + v + ' já tem valor (' + (antes || 'sub-amostras') + '). Para trocar, use corrigir_nota com motivo.', 'pedido');
@@ -884,6 +888,12 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     if (vars.length > 20) throw new ErroAgracta('No máximo 20 variáveis.', 'pedido');
 
     const base = interno.remontarQuadra(ac, q);
+    /* Regras do cadastro do app para bancada e campo (testadores, 26/12). */
+    const qd = base.st.data[base.qid] || {};
+    const ehLab = qd.tipo === 'lab';
+    if (ehLab && metodo && ['lab', 'granulado'].indexOf(metodo) < 0) throw new ErroAgracta('Quadra de laboratório: método lab (Potter) ou granulado.', 'pedido');
+    if (!ehLab && (metodo === 'lab' || metodo === 'granulado')) throw new ErroAgracta('Método ' + metodo + ' é de laboratório; esta quadra é de campo (tractor, co2, drone ou atomizer).', 'pedido');
+    if (ehLab && numAp > 1) throw new ErroAgracta('Quadra de laboratório: uma aplicação só, como no cadastro do app.', 'pedido');
     const c = { st: base.st, qid: base.qid, banco: {}, antes: app.AgractaFirebase.splitState(base.st) };
     COLECOES.forEach((col) => { c.banco[col] = {}; });
     const daQuadra = ac.estudos.filter((d) => d.quadraId === q.id);
@@ -898,6 +908,12 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       ['cultura', 'variedade', 'alvo'].forEach((k) => { if (texto(a[k])) s[k] = texto(a[k]); });
       if (texto(a.alvoCientifico)) s.alvoSci = texto(a.alvoCientifico);
       if (texto(a.plantio)) s.plantio = texto(a.plantio);
+      /* Como o app ao abrir estudo novo: fotografa cultura, variedade e plantio
+         da quadra (trocar a quadra depois não muda o estudo). */
+      if (!texto(s.cultura) && texto(qd.cultura)) s.cultura = texto(qd.cultura);
+      if (!texto(s.variedade) && texto(qd.cultivar)) s.variedade = texto(qd.cultivar);
+      if (!texto(s.plantio) && texto(qd.plantio)) s.plantio = texto(qd.plantio);
+      if (ehLab && !metodo) s.metodoAplicacao = 'lab';
       if (a.volumeCalda != null && texto(a.volumeCalda) !== '') {
         const vc = Number(String(a.volumeCalda).replace(',', '.'));
         if (!(vc > 0) || vc > 5000) throw new ErroAgracta('Volume de calda: número em L/ha, maior que zero.', 'pedido');
@@ -935,10 +951,16 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         return nt;
       });
       const testemunhas = s.tratamentos.filter((t) => t.papelControle === 'sem_intervencao');
-      if (!testemunhas.length) avisos.push('Nenhuma testemunha: o % de controle fica sem base.');
+      if (!testemunhas.length) {
+        const outra = s.tratamentos.find((t) => t.testemunha);
+        avisos.push(outra ? 'Nenhuma testemunha sem intervenção: o % de controle sai contra ' + outra.id + ' (' + (outra.papelControle === 'positivo' ? 'padrão' : 'sem alvo') + '), como no app.'
+          : 'Nenhuma testemunha: o % de controle fica sem base.');
+      }
       if (testemunhas.length > 1) avisos.push(testemunhas.length + ' testemunhas: o % de controle usa ' + testemunhas[0].id + '.');
       s.testemunha = app.studyTestemunha(s);
       if (texto(pa.inicio)) s.avalInicio = texto(pa.inicio);
+      if (texto(pa.inicio) && texto(s.dataInicio) && texto(pa.inicio) < texto(s.dataInicio)) avisos.push('A 1ª avaliação (' + app.isoToBR(pa.inicio) + ') vem antes da 1ª aplicação (' + app.isoToBR(s.dataInicio) + '); se for prévia, use o tipo Prévia.');
+      if (texto(s.plantio) && texto(s.dataInicio) && s.plantio > s.dataInicio) avisos.push('Plantio (' + app.isoToBR(s.plantio) + ') depois da 1ª aplicação.');
       s.avalIntervalo = intAv; s.avalNum = numAv;
       /* Regras de avaliação do protocolo (variáveis, tipo, escala, cálculo de
          controle), validadas pelo mesmo núcleo do app. */
