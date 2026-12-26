@@ -52,15 +52,15 @@ html .ep-progress{border-color:var(--border)}
 html .ep-progress progress{accent-color:var(--skin-royal)}
 html .ep-progress progress::-webkit-progress-value{background:var(--skin-royal)}
 html .ep-progress progress::-moz-progress-bar{background:var(--skin-royal)}
-html :is(.con-btn.ativo,.con-btn.primary,.btn-save,.av-photo-btn,.calc-copy,.btn-principal){background:var(--acao-bg)!important;background-image:none!important;border-color:var(--acao-bg)!important;color:var(--acao-ink)!important;box-shadow:var(--depth-raised)!important}
+html :is(.con-btn.ativo,.con-btn.primary,.btn-save,.calc-copy,.btn-principal){background:var(--acao-bg)!important;background-image:none!important;border-color:var(--acao-bg)!important;color:var(--acao-ink)!important;box-shadow:var(--depth-raised)!important}
 html :is(.con-btn.ativo,.con-btn.primary){background:var(--skin-selection)!important;background-image:none!important;border-color:var(--skin-selection)!important;color:var(--skin-selection-ink)!important;box-shadow:var(--depth-raised)!important}
-html :is(.btn-save,.av-photo-btn,.calc-copy,.btn-principal):hover{background:var(--acao-hover)!important;color:var(--acao-ink)!important}
+html :is(.btn-save,.calc-copy,.btn-principal):hover{background:var(--acao-hover)!important;color:var(--acao-ink)!important}
 html :is(.con-btn.ativo,.con-btn.primary):hover{background:var(--skin-selection-hover)!important;color:var(--skin-selection-ink)!important}
 html :is(.btn-cancel,.con-btn:not(.ativo):not(.primary):not(.perigo):not(.link),.calc-navb){background:var(--surface)!important;color:var(--text)!important;border-color:var(--border)!important}
 html .con-estudo>.con-btn.card{background:transparent!important}
 html .con-btn.link{color:var(--text)!important;text-decoration:underline;text-underline-offset:3px}
 html :is(.con-btn,.btn-cancel):hover{box-shadow:none}
-html :is(.ep-facts>div,.ep-analysis-card,.av-auto-box,.bio-fast-card,.bio-engine-status,.av-schema-inherited){background:var(--surface-2)!important;border-color:var(--border)!important;color:var(--text)!important}
+html :is(.ep-facts>div,.ep-analysis-card,.bio-fast-card,.bio-engine-status,.av-schema-inherited){background:var(--surface-2)!important;border-color:var(--border)!important;color:var(--text)!important}
 html :is(.con-overlay,.sd-overlay,.today-overlay){background:var(--bg)!important;background-image:none!important}
 html :is(input,select,textarea){accent-color:var(--skin-royal)}
 html :is(button,input,select,textarea,a):focus-visible{outline:2px solid var(--skin-royal)!important;outline-offset:3px}
@@ -113,5 +113,3 @@ html .loc-cancel{background:var(--gp-s2,#232325)!important;color:var(--gp-text,#
 
 /* Card do modo automático sobre fundo do tema: o título e as legendas seguem o
    tema (styles.css fixava texto claro, que sumia no fundo claro; rodada de 21/12). */
-html .av-auto-box .av-auto-main{color:var(--text)!important}
-html .av-auto-box :is(.av-auto-top,.av-auto-sub,.av-auto-progtxt){color:var(--text-2)!important}

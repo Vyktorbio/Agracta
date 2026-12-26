@@ -154,7 +154,7 @@ html body :is(.studies-add,.se-add-trat,.btn-save,.today-card-quick,.gr-ok,.e-sa
 /* --------------------------------------------------------------- detalhe */
 /* Raio por tamanho: controle 10, cartão 14, painel 18. Pílula só no que é
    pílula de verdade (chip de filtro, selo). */
-html body :is(.btn-save,.btn-cancel,.btn-principal,.con-btn,.calc-copy,.av-photo-btn,.calc-navb,.e-inp,.e-cancel,.gr-cancel,.se-actions button){border-radius:var(--raio-controle)!important}
+html body :is(.btn-save,.btn-cancel,.btn-principal,.con-btn,.calc-copy,.calc-navb,.e-inp,.e-cancel,.gr-cancel,.se-actions button){border-radius:var(--raio-controle)!important}
 html body :is(.se-field input,.se-field select,.se-field textarea){border-radius:var(--raio-controle)!important}
 html body :is(.today-card,.today-sum-item,.study-card,.study-card-v2,.ag-item,.search-item,.clima-card,.study-dossier,.pv-card){border-radius:var(--raio-cartao)!important}
 html body :is(.se-panel,.edit-panel,.panel,.agenda-panel,.main-menu,.ag-drawer){border-radius:var(--raio-painel)!important}
@@ -250,7 +250,7 @@ html body .con-acoes .con-mais[open]>.con-btn{position:absolute!important;right:
   }
 
   /* Painéis e formulários */
-  html body :is(.today-title,.con-head h1,.ag-title,.se-head h3){
+  html body :is(.today-title,.con-head h1,.ag-title){
     font:650 clamp(22px,5vw,29px)/1.18 var(--fonte-app)!important;
     color:var(--campo-titulo)!important;letter-spacing:-.025em!important;
   }
@@ -307,8 +307,6 @@ html body .con-acoes .con-mais[open]>.con-btn{position:absolute!important;right:
     border-radius:10px!important;font-variant-emoji:text;
   }
   #eePnl :is(#aplIniBtn,#aplFimBtn):disabled{opacity:.62}
-  #eePnl .av-auto-box{border-color:var(--gp-line-2)!important}
-  #eePnl .av-auto-input:focus{outline:2px solid var(--campo-icone)!important}
   #agendaPanel .ag-item.ag-dispensado{opacity:.75}
   #agendaPanel .ag-item.ag-dispensado::before{background:var(--gp-text-3)}
   #agendaPanel .ag-modo button{min-height:40px}
@@ -343,7 +341,7 @@ html body .con-acoes .con-mais[open]>.con-btn{position:absolute!important;right:
   }
   html body :is(.av-cell,.ag-item-date,.se-field input){font-variant-numeric:tabular-nums}
   @media(prefers-reduced-motion:no-preference){
-    #agendaPanel.open .ag-item,.se-panel .se-head{
+    #agendaPanel.open .ag-item{
       animation:campo-entrada .18s var(--curva);
     }
     @keyframes campo-entrada{from{opacity:.6;transform:translateY(4px)}}
@@ -477,9 +475,7 @@ html body #ec-tools button .ic{display:block!important;width:20px;height:20px}
 
 /* Formulários: mesma hierarquia no plano de estudo, nas regras de avaliação
    e nos dois registros. Nada altera as cores das séries ou do croqui. */
-html body :is(#sePnl,#eePnl) .se-head{margin-bottom:12px!important}
-html body :is(#sePnl,#eePnl) .se-head h3,#paModal h2{font-size:clamp(21px,3vw,26px)!important;letter-spacing:-.7px!important;line-height:1.15!important}
-:is(#sePnl,#eePnl) .se-x{flex:none;width:40px!important;height:40px!important;background:var(--gp-s2)!important;border-radius:50%!important}
+#paModal h2{font-size:clamp(21px,3vw,26px)!important;letter-spacing:-.7px!important;line-height:1.15!important}
 :is(#sePnl,#eePnl) .fc-context{padding-bottom:14px;border-bottom:1px solid var(--gp-line);margin-bottom:16px}
 #sePnl .se-wizard{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));border:0!important;border-radius:13px!important;padding:4px!important;gap:3px!important}
 #sePnl .se-wizard-step{min-height:44px;border-radius:10px!important}
@@ -495,15 +491,13 @@ html body :is(#sePnl,#eePnl) .se-field>:is(input,textarea,select):focus-visible{
 #eePnl #aeWeatherAlert,#eePnl .av-schema-inherited{border-radius:10px!important;line-height:1.45;font-size:13px!important}
 #eePnl .av-schema-inherited{background:var(--campo-suave)!important;color:var(--campo-icone)!important;padding:12px!important}
 #eePnl :is(#aplIniBtn,#aplFimBtn){min-height:46px!important;font-size:14px!important;border-radius:10px!important}
-#eePnl :is(.av-auto-box,.av-ficha){padding:14px!important;border-radius:14px!important;border:1px solid var(--gp-line)!important;background:var(--gp-s2)!important}
-#eePnl .av-auto-main{font-size:22px!important;line-height:1.25}
+#eePnl :is(.av-ficha){padding:14px!important;border-radius:14px!important;border:1px solid var(--gp-line)!important;background:var(--gp-s2)!important}
 #eePnl #avAutoInput{min-height:60px;font-size:30px!important;font-variant-numeric:tabular-nums!important}
-#eePnl :is(.av-auto-nav,.av-ficha-nav) button{min-height:46px;border-radius:10px!important}
-#eePnl :is(.av-auto-nav,.av-ficha-nav) button:last-child:enabled{background:var(--acao-bg)!important;color:#fff!important}
+#eePnl :is(.av-ficha-nav) button{min-height:46px;border-radius:10px!important}
+#eePnl :is(.av-ficha-nav) button:last-child:enabled{background:var(--acao-bg)!important;color:#fff!important}
 #eePnl .av-ficha .av-cell{font-size:21px!important;min-height:46px}
 #eePnl .av-scroll{scrollbar-width:thin;overscroll-behavior-x:contain}
 #eePnl .av-table .av-cell{min-height:42px;font-size:16px!important}
-#eePnl .av-auto-prog-fill{background:#19ae70!important}
 html body #paModal{background:var(--gp-s1)!important;color:var(--gp-text)!important;border:1px solid var(--gp-line);border-radius:18px;padding:clamp(14px,3vw,26px);font-family:var(--fonte-app,system-ui);scroll-padding-bottom:85px}
 html body #paModal{padding-bottom:0}   /* a barra de ações gruda na borda, sem vão embaixo */
 #paModal #paReview:not(:empty){padding:4px 0 20px}
@@ -581,11 +575,6 @@ html body input[type=file]::file-selector-button{border:1px solid var(--gp-line,
 html body .edit-panel>.edit-title,html body .edit-panel .edit-head .edit-title{font:600 17px/1.25 var(--fonte-app,var(--ag-font,system-ui))!important;color:var(--gp-text)!important;letter-spacing:0!important;text-transform:none!important}
 
 /* Lançamento automático: nome da variável em cima, campo de valor embaixo (no celular a coluna estreita quebrava o nome palavra por palavra) */
-.av-auto-card{grid-template-columns:1fr!important}
-.av-auto-main{font-size:20px!important;line-height:1.2!important;font-weight:800!important}
-.av-auto-card>.av-auto-input{width:100%!important}
-.av-auto-count{width:100%}
-.av-auto-count .av-auto-input{flex:1;width:auto!important;min-width:0}
 
 /* Cartão de resultado imediato: o título usava verde-escuro fixo e sumia no tema escuro */
 .bio-fast-top{color:var(--text)!important}
@@ -1008,3 +997,111 @@ body.map-full .leaflet-bottom.leaflet-right{bottom:0!important}
 }
 /* Alerta, seta e quadrado são texto, nunca figurinha colorida do aparelho. */
 html{font-variant-emoji:text}
+
+/* ============================================================================
+   FOLHAS DE AVALIAÇÃO E DE APLICAÇÃO (6.2.0, Consolidada)
+   ============================================================================ */
+.se-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--border);color:var(--text)}
+.se-head>div{min-width:0}
+.se-head h3{margin:0;color:var(--text);font-size:22px;font-weight:600;line-height:1.2;letter-spacing:-.3px}
+.se-sub{margin:3px 0 0;font-size:14px;line-height:1.4;color:var(--text-2);overflow-wrap:anywhere}
+.se-x{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-6px -8px 0 0;padding:0;border:0;border-radius:10px;background:none;color:var(--text);font-size:28px;line-height:1;cursor:pointer}
+.se-x:hover{background:var(--surface-2)}
+
+/* dados da leitura numa linha */
+.av-dados{margin:0 0 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.av-dados>summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 16px;box-sizing:border-box;list-style:none;cursor:pointer}
+.av-dados>summary::-webkit-details-marker{display:none}
+.av-dados>summary>span{flex:1;min-width:0}
+.av-dados>summary>span :is(b,small){display:block;line-height:1.4;font-variant-numeric:tabular-nums}
+.av-dados>summary>span b{font-size:16px;font-weight:600;color:var(--text)}
+.av-dados>summary>span small{font-size:14px;color:var(--text-2)}
+.av-dados>summary>b{flex:none;font-size:15px;font-weight:600;color:var(--campo-icone)}
+.av-dados[open]>summary>b{display:none}
+.av-dados-c{padding:4px 16px 12px;border-top:1px solid var(--border)}
+.av-previa-dica{margin:-4px 0 16px;padding:10px 14px;border-left:4px solid var(--ag-info);background:var(--ag-info-bg);color:var(--text);font-size:14px;line-height:1.45}
+.av-previa-dica.aviso{border-left-color:var(--ag-warn);background:var(--ag-warn-bg)}
+
+/* uma parcela por vez */
+.av-auto-bar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px}
+.av-auto-toggle{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0;border:0;background:none;color:var(--text);font:600 15px/1.2 inherit;cursor:pointer}
+.av-auto-toggle i{position:relative;width:44px;height:26px;border-radius:999px;background:var(--acao-bg)}
+.av-auto-toggle i::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+.av-auto-toggle.off i{background:var(--linha-campo)}
+.av-auto-toggle.off i::after{right:auto;left:3px}
+.av-auto-note{font-size:14px;line-height:1.4;color:var(--text-2)}
+.av-auto-box{display:grid;gap:12px;margin:0 0 20px;color:var(--text)}
+.av-auto-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.av-auto-top>div:first-child{min-width:0}
+.av-auto-parc{display:block;font-size:40px;font-weight:600;line-height:1;letter-spacing:-1px;overflow-wrap:anywhere}
+.av-auto-sub{margin-top:6px;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.av-auto-top small{font-size:14px;color:var(--text-2)}
+.av-mini{flex:none;display:grid;gap:3px}
+.av-mini>div{display:flex;gap:3px}
+.av-mini i{display:block;box-sizing:border-box;width:18px;height:14px;border:1.5px solid var(--linha-campo);background:var(--surface)}
+.av-mini i.done{border-color:var(--ag-ok);background:var(--ag-ok)}
+.av-mini i.partial{border-color:var(--ag-warn);background:var(--ag-warn-bg)}
+.av-mini i.perdida{border-color:var(--text-3);background:var(--surface-3)}
+.av-mini i.on{border-color:var(--text);background:var(--campo-sol)}
+.av-auto-vars{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:1px;overflow:hidden;border:1px solid var(--border);border-radius:10px;background:var(--border)}
+.av-auto-vars>div{min-width:0;padding:8px 12px;background:var(--surface);color:var(--text-2);font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.av-auto-vars b{display:block;font-size:17px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.av-auto-vars>.on,.av-auto-vars>.on b{background:var(--campo-sol);color:var(--campo-sol-tinta)}
+.av-auto-card{display:flex;align-items:center;gap:12px;min-height:88px;padding:10px 16px;box-sizing:border-box;border:2.5px solid var(--skin-selection);border-radius:14px;background:var(--surface)}
+.av-auto-card>div:first-child{flex:1;min-width:0}
+.av-auto-card.conta{flex-wrap:wrap}
+.av-auto-card.conta>div:first-child{flex:1 1 100%}
+.av-auto-main{font-size:18px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.av-auto-main small{font-size:14px;font-weight:400;color:var(--text-2)}
+.av-auto-input{flex:none;box-sizing:border-box;width:136px;min-height:64px;padding:0;border:0;background:none;color:var(--text);font:600 44px/1 inherit;text-align:right;font-variant-numeric:tabular-nums}
+.av-auto-input::placeholder{font-size:28px;font-weight:400;color:var(--text-3)}
+.av-auto-input:focus{outline:none}
+.av-auto-card:focus-within{box-shadow:0 0 0 3px var(--campo-suave)}
+.av-auto-count{display:flex;flex:1;align-items:center;gap:10px}
+.av-auto-count .av-auto-input{flex:1;width:auto;min-width:0;text-align:center}
+.av-auto-count button{flex:none;width:64px;height:60px;border:1px solid var(--linha-campo);border-radius:10px;background:var(--surface);color:var(--text);font:500 30px/1 inherit;cursor:pointer}
+.av-auto-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.av-auto-preset{min-height:60px;border:1px solid var(--linha-campo);border-radius:10px;background:var(--surface);color:var(--text);font:600 22px/1 inherit;font-variant-numeric:tabular-nums;cursor:pointer}
+.av-auto-preset.on{border-color:var(--skin-selection);background:var(--skin-selection);color:var(--skin-selection-ink)}
+.av-auto-preset:active{background:var(--campo-suave);color:var(--text)}
+.av-auto-acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.av-auto-acoes .fp-bt{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;font-size:15px}
+.av-auto-prog{height:6px;overflow:hidden;border-radius:3px;background:var(--surface-3)}
+.av-auto-prog-fill{height:100%;background:var(--ag-ok);transition:width .15s}
+.av-auto-progtxt{margin-top:-4px;font-size:14px;color:var(--text-2);text-align:center;font-variant-numeric:tabular-nums}
+/* No modo automático quem fica no polegar é "Salvar e próximo"; "Salvar
+   avaliação" espera no fim da folha. */
+.av-auto-nav{position:sticky;bottom:0;z-index:4;display:flex;gap:10px;margin:0 -18px;padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border);background:var(--surface)}
+.av-auto-nav button{display:grid;place-items:center;width:56px;min-height:56px;padding:0;border:1px solid var(--linha-campo);border-radius:10px;background:var(--surface);color:var(--text);font:600 18px/1.2 inherit;cursor:pointer}
+.av-auto-nav button:last-child{flex:1;border-color:var(--acao-bg);background:var(--acao-bg);color:#fff}
+html body .se-panel:has(.av-auto-nav) .se-actions{position:static!important}
+
+/* linhas de ação e seções recolhidas */
+#avForenseLive{margin:0 0 14px;font-size:14px;line-height:1.45}
+#avForenseLive:empty{display:none}
+#avGridWrap .av-diag{margin:0 0 14px;padding:0 16px;border-color:var(--border);border-radius:14px;background:var(--surface)}
+#avGridWrap .av-diag>summary{display:flex;align-items:center;min-height:52px;font-size:15px;font-weight:600}
+.av-linhas{margin:0 0 14px;overflow:hidden;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.av-linha,.av-dobra>summary{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px 8px 16px;box-sizing:border-box;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.av-linha+.av-linha{border-top:1px solid var(--border)}
+:is(.av-linha,.av-dobra>summary)>svg{flex:none;color:var(--text-2)}
+.av-dobra{margin:0 0 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.av-dobra>summary{list-style:none}
+.av-dobra>summary::-webkit-details-marker{display:none}
+.av-dobra[open]>summary>svg:last-child{transform:rotate(90deg)}
+.av-dobra-c{padding:4px 12px 12px;min-width:0}
+.av-dobra-c>.av-croqui{margin:0;border:0;background:none}
+
+/* grade de notas */
+.av-photo-btn,.av-perda-btn,.av-addcol{min-height:44px;padding:0 14px;border:1px solid var(--linha-campo);border-radius:10px;background:var(--surface);color:var(--text);font:600 14px/1.2 inherit;white-space:nowrap;cursor:pointer}
+.av-perda-btn{margin-left:6px;border-color:transparent;background:none;color:var(--text-2);font-weight:500}
+.av-col{display:flex;align-items:center;justify-content:center;gap:2px}
+.av-col .fp-mais>summary{width:40px;height:40px}
+.av-col .fp-mais[open]{display:block}
+/* dentro da grade que rola, o menu abre no lugar: solto, seria cortado */
+.av-col .fp-mais-l{position:static;min-width:176px;box-shadow:none}
+.av-col .fp-mais-l button{white-space:normal}
+@media(min-width:721px){
+  .av-auto-nav{margin:0 -20px;padding-inline:20px}
+  .av-auto-presets{grid-template-columns:repeat(9,minmax(0,1fr))}
+}

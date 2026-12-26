@@ -37,8 +37,6 @@
 .ep-photo-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:.7rem 1rem;gap:1rem;background:#183f2e;color:white;box-shadow:0 3px 12px #142e2525}
 .ep-photo-dialog-head strong{overflow-wrap:anywhere}.ep-photo-dialog iframe{border:0;width:100%;flex:1;min-height:0}
 
-.av-photo-btn{min-height:44px;padding:.65rem 1rem;border:1px solid #82b294;font:600 .9rem system-ui;cursor:pointer}.av-photo-btn:focus-visible{outline:3px solid #ed9a38;outline-offset:2px}
-
 /* Fila de destaques e a vista do campo no topo (tela larga). A fila rola na
    horizontal quando não cabe: quebrar cinco números em duas linhas faz a
    segunda parecer menos importante que a primeira, e ela não é. */

@@ -45,7 +45,7 @@ html.light,html.ag-depth-light{
 }
 .ag-drawer{background-image:var(--depth-sheen);box-shadow:inset 1px 0 0 var(--depth-highlight),-12px 0 24px -10px rgba(0,0,0,.22),-30px 0 60px -25px rgba(0,0,0,.28)!important}
 .calc-box{background-image:var(--depth-sheen)!important}
-.panel-header,.calc-top,.se-head{border-bottom-color:var(--depth-edge)!important}
+.panel-header,.calc-top{border-bottom-color:var(--depth-edge)!important}
 /* Nível 2: cartões de trabalho. As cores de estado continuam vindo do módulo. */
 .study-card,.study-card-v2,.today-card,.today-sum-item,.clima-card,.study-dossier,.study-finalized-card,.studies-summary-card,.con-estudo,.con-btn.card,.con-painel,
 .ep-chart,.ep-stats>div,.calc-card,.calc-barrares,.calc-mem,.calclab-out,

@@ -175,9 +175,6 @@ body{display:flex;flex-direction:column}
 .se-overlay{position:fixed;inset:0;display:none;align-items:flex-start;justify-content:center;z-index:1100;overflow-y:auto;padding:20px 10px}
 .se-overlay.open{display:flex}
 .se-panel{width:100%}
-.se-head{display:flex;justify-content:space-between;align-items:center}
-.se-head h3{margin:0;font-size:16px}
-.se-x{background:none;border:none;font-size:24px;cursor:pointer;padding:0 6px}
 .se-field label{display:block;margin-bottom:4px}
 .se-field input,.se-field select,.se-field textarea{width:100%;font-family:inherit;box-sizing:border-box}
 .se-field textarea{resize:vertical;line-height:1.4}
@@ -658,28 +655,14 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 .av-cell::placeholder{color:var(--gp-text-3)!important}
 .av-step{background:var(--gp-s2)!important;color:var(--gp-text)!important;border-color:var(--gp-line-2)!important}
 .av-step:active{background:var(--gp-s3)!important}
-.av-addcol{background:var(--gp-s2)!important;color:var(--gp-text)!important;border-color:var(--gp-line-2)!important}
-.av-delcol{color:#c0492e!important}
-.av-hint,.av-auto-note{color:var(--gp-text-3)!important}
-.av-auto-toggle{background:var(--gp-text)!important;color:var(--gp-s1)!important}
+.av-hint{color:var(--gp-text-3)!important}
 /* Campos do tratamento no cadastro (produto, dose, volume): o mesmo caso — #fff
    fixo do bloco claro com o texto do tema; no escuro, texto claro em campo
    branco. Seguem o tema como o seletor ao lado (.se-trat select). A borda fica:
    a justificativa de dose fora da bula avisa por ela. */
 .se-trat input{background:var(--gp-s1)!important;color:var(--gp-text)!important}
 .se-trat input::placeholder{color:var(--gp-text-3)!important}
-.av-auto-toggle.off{background:var(--gp-s2)!important;color:var(--gp-text)!important;border:1px solid var(--gp-line-2)!important}
 /* Card de foco (modo automático): fundo escuro neutro -> texto claro, alto contraste */
-.av-auto-box{border:1px solid #343943!important;box-shadow:var(--vm-shadow)!important}
-.av-auto-top{color:var(--text-2)!important}
-.av-auto-main{color:var(--text)!important}
-.av-auto-sub{color:var(--text-2)!important}
-.av-auto-input{background:#fff!important;color:#15171a!important;border:1px solid #6b7682!important}
-.av-auto-count button{background:#2c323a!important;color:#f3f5f7!important;border-color:#3f454d!important}
-.av-auto-nav button{background:#22262c!important;color:#d2d6db!important;border:1px solid #343943!important}
-.av-auto-prog{background:#e2e5e8!important}
-.av-auto-preset{background:#f0f1f3!important;color:#1b2a1b!important;border:1px solid #b9d6b9!important}
-.av-auto-preset.on{background:var(--skin-selection)!important;color:var(--skin-selection-ink)!important;border-color:var(--skin-selection)!important}
 
 /* ===== Banner "PRÓXIMO" (próxima aplicação): herdava cores do tema escuro -> ilegível no painel claro ===== */
 /* Mini-banner de próxima ação nos cards de estudo (texto pálido herdado do tema escuro) */
@@ -731,9 +714,8 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 /* ---- Overlays: véu escuro ---- */
 
 /* ---- Painéis: grafite elevado, raio contido ---- */
-.panel-qid,.edit-id,.today-title,.se-head h3,.gr-title,.res-title{color:var(--gp-text)!important}
+.panel-qid,.edit-id,.today-title,.gr-title,.res-title{color:var(--gp-text)!important}
 .info-v,.study-name{color:var(--gp-text)!important;font-variant-numeric:tabular-nums}
-.se-x{color:var(--gp-text-3)!important}
 
 /* ---- Telas cheias (HOJE / estudo): grafite sólido ---- */
 .today-title{font-size:26px!important}
@@ -840,7 +822,7 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
    ============================================================================ */
 
 /* ---- Tipografia de título (Archivo) ---- */
-.today-title,.panel-qid,.edit-id,.se-head h3,.gr-title{
+.today-title,.panel-qid,.edit-id,.gr-title{
   font-family:var(--gp-display)!important;font-weight:600!important;letter-spacing:-.01em!important;
 }
 
@@ -903,7 +885,6 @@ button:focus-visible,a:focus-visible{border-radius:6px}
 /* Botão de fechar dos painéis: fantasma consistente */
 .panel-x-tr{background:rgba(255,255,255,.05)!important;border:1px solid var(--gp-line)!important;color:var(--gp-text-3)!important}
 .panel-x-tr:hover{background:rgba(255,255,255,.10)!important;color:var(--gp-text)!important;border-color:var(--gp-line-2)!important}
-.se-x:hover{color:var(--gp-text)!important}
 /* Controles do Leaflet (escala e créditos) integrados ao grafite */
 .leaflet-control-scale-line{
   background:rgba(15,18,17,.72)!important;color:#a7b0aa!important;
@@ -1237,7 +1218,7 @@ html.light .btn-cancel,html.light .e-cancel,html.light .gr-cancel,html.light .nd
    randomização para que a pessoa enxergue a parcela certa antes de lançar. */
 .av-croqui{margin:3px 0 10px;border:1px solid var(--gp-line,#263029);background:var(--gp-s2,#151a17);overflow:hidden}.av-croqui-head{display:flex;align-items:center;gap:8px;padding:10px 11px;border-bottom:1px solid var(--gp-line,#263029)}.av-croqui-title{flex:1;font-size:11px;font-weight:600;letter-spacing:0;color:var(--gp-text-2,#c8d1cb);}.av-croqui-sub{font-size:11px;color:var(--gp-text-3,#8e9991)}.av-croqui-toggle{border:0;background:transparent;color:var(--gp-green,#34d178);font:600 11px inherit;cursor:pointer;padding:3px}
 .av-croqui-body{padding:10px 11px}.av-croqui-rep+.av-croqui-rep{margin-top:10px}.av-croqui-rep-label{margin:0 0 5px;font-size:11px;font-weight:600;letter-spacing:0;color:var(--gp-text-3,#8e9991);}.av-croqui-grid{display:grid;grid-template-columns:repeat(var(--croqui-cols),minmax(48px,1fr));gap:5px}.av-croqui-parcela{min-width:0;aspect-ratio:1.5;border:1px solid var(--gp-line-2,#3c4740);background:var(--gp-s3,#1b211d);color:var(--gp-text,#e9ede9);padding:4px 3px;cursor:pointer;font:inherit;text-align:center;transition:border-color .12s,transform .12s,background .12s}.av-croqui-parcela:hover{transform:translateY(-1px);border-color:var(--gp-green,#34d178)}.av-croqui-parcela .n{display:block;font-size:11px;font-weight:600;line-height:1.1}.av-croqui-parcela .p{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px;font-size:11px;color:var(--gp-text-3,#8e9991)}.av-croqui-parcela.empty{border-color:rgba(229,72,77,.48);background:rgba(229,72,77,.06)}.av-croqui-parcela.partial{border-color:rgba(217,161,59,.58);background:rgba(217,161,59,.08)}.av-croqui-parcela.done{border-color:rgba(52,209,120,.5);background:rgba(52,209,120,.09)}.av-croqui-parcela.selected{outline:2px solid var(--gp-blue,#6fa8dc);outline-offset:1px;background:rgba(111,168,220,.14)}.av-croqui-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:9px;font-size:11px;color:var(--gp-text-3,#8e9991)}.av-croqui-legend span{display:inline-flex;align-items:center;gap:4px}.av-croqui-legend i{width:8px;height:8px;border:1px solid var(--gp-line-2,#3c4740);border-radius:3px;background:var(--gp-s3,#1b211d)}.av-croqui-legend i.empty{border-color:rgba(229,72,77,.7);background:rgba(229,72,77,.16)}.av-croqui-legend i.partial{border-color:rgba(217,161,59,.8);background:rgba(217,161,59,.18)}.av-croqui-legend i.done{border-color:rgba(52,209,120,.7);background:rgba(52,209,120,.18)}.av-croqui-hint{margin-top:8px;font-size:11px;line-height:1.4;color:var(--gp-text-3,#8e9991)}
-@media(max-width:620px){#studiesPnl{padding:13px 12px calc(28px + env(safe-area-inset-bottom))}.studies-dashboard-head{top:-13px;padding:13px 0 12px}.studies-dashboard-sub{max-width:210px}.studies-dashboard-actions{align-items:flex-end;flex-direction:column}.studies-dashboard-new,.studies-dashboard-close{padding:8px 9px;font-size:11px}.studies-new-study{grid-template-columns:1fr 1fr}.studies-new-copy,.studies-new-study select,.studies-new-empty{grid-column:1/-1}.studies-new-continue,.studies-new-cancel{width:100%}.studies-dashboard-summary{grid-template-columns:1fr 1fr}.study-filter-search{order:2;flex-basis:100%;margin-left:0;min-width:0}.studies-dashboard-list{grid-template-columns:1fr}.av-croqui-grid{grid-template-columns:repeat(4,minmax(45px,1fr))}.av-croqui-sub{display:none}}
+@media(max-width:620px){#studiesPnl{padding:13px 12px calc(28px + env(safe-area-inset-bottom))}.studies-dashboard-head{top:-13px;padding:13px 0 12px}.studies-dashboard-sub{max-width:210px}.studies-dashboard-actions{align-items:flex-end;flex-direction:column}.studies-dashboard-new,.studies-dashboard-close{padding:8px 9px;font-size:11px}.studies-new-study{grid-template-columns:1fr 1fr}.studies-new-copy,.studies-new-study select,.studies-new-empty{grid-column:1/-1}.studies-new-continue,.studies-new-cancel{width:100%}.studies-dashboard-summary{grid-template-columns:1fr 1fr}.study-filter-search{order:2;flex-basis:100%;margin-left:0;min-width:0}.studies-dashboard-list{grid-template-columns:1fr}.av-croqui-grid{grid-template-columns:repeat(var(--croqui-cel,4),minmax(45px,1fr))}.av-croqui-sub{display:none}}
 
 /* ===== JORNADA DO ESTUDO ===================================================
    A tela deixa claro em que etapa o trabalho está e mantém uma única ação em
@@ -1317,8 +1298,6 @@ html:not(.light) .gr-hint b{color:var(--gp-text,#e9ede9)}
 .av-croqui-parcela.perdida{opacity:.55;text-decoration:line-through;border-style:dashed!important}
 .av-row-perdida td.av-tname{text-decoration:line-through;opacity:.6}
 .av-perdida{font-size:11px;font-style:italic;opacity:.75}
-.av-perda-btn{margin-left:6px;font-size:12px;padding:4px 8px;border-radius:8px;border:1px dashed var(--gp-line,#8a948c);background:transparent;color:inherit;cursor:pointer}
-.av-auto-box .av-perda-btn{margin:6px 0 0;display:inline-block}
 .apl-rec-lavou{color:var(--ag-warn,#d9a13b)!important;font-weight:600}
 /* O painel do "Ir até" ficava por cima do título das folhas (Editar estudo,
    avaliação): com uma folha aberta ele some; volta ao fechar. */

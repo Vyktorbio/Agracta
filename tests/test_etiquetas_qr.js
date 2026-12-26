@@ -127,7 +127,7 @@ for(const lic of ['vendor/jsqr.LICENSE','vendor/qrcode-generator.LICENSE']) asse
 const ficha=fs.readFileSync(path.join(raiz,'modulos/ficha-estudo.js'),'utf8');
 assert.equal((ficha.match(/rotulo:'Etiquetas QR'[^\n]*onclick:"abrirEtiquetasQR\(/g)||[]).length,1,'botão Etiquetas QR nas ferramentas, em campo e em bancada');
 const av=fs.readFileSync(path.join(raiz,'modulos/avaliacao.js'),'utf8');
-assert.ok(/onclick="avLerQR\(\)">Ler QR</.test(av),'botão Ler QR na grade');
+assert.ok(/onclick="avLerQR\(\)">[^\n]*<b>Ler QR</.test(av),'botão Ler QR na grade');
 
 /* ---------- 7. a tela (jsdom) ---------- */
 const {JSDOM}=require('jsdom');

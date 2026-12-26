@@ -15,7 +15,7 @@ var ASSETS = [
   './croqui-parcelas.js?v=17', './mapa-medir.js?v=7', './notas-local.js?v=8', './vendor/reproducao-core.js?v=3', './reproducao-coleta.js?v=2', './croqui-livre.js?v=5', './mapa-inicio.js?v=10', './mapa-tela.js?v=1', './cores-padrao.css?v=6', './agracta-visual.css?v=15', './croqui-parcelas.css?v=9',
   './profundidade.css?v=6',
   './aplicacoes-recolhiveis.js?v=2', './protocolo-vivo.css?v=1',
-  './estudo-figuras.js?v=5', './estudo-pagina.js?v=58', './estudo-pagina.css?v=19',
+  './estudo-figuras.js?v=5', './estudo-pagina.js?v=58', './estudo-pagina.css?v=20',
   /* Vista do campo em 3D: carregada sob demanda pelo estudo-pagina.js, nunca
      no index.html. Fica no pre-cache para abrir offline sem pesar o arranque.
      Sem aspas neste comentario: o portao le strings entre aspas como se fossem

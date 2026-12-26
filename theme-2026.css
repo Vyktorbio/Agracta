@@ -306,7 +306,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 /* Formulários e lançamentos: alvos táteis consistentes e menos "janela de
    sistema". Os rótulos continuam claros sem gritar em caixa alta. */
 .se-panel{max-width:650px!important;padding:20px!important}
-.se-head{margin-bottom:18px!important}.se-head h3{color:var(--gp-text)!important;font:600 21px/1.1 var(--ag-display)!important;letter-spacing:-.025em!important}.se-x{width:42px!important;height:42px!important;border-radius:14px!important}.se-x:hover{background:var(--gp-s3)!important}
 .se-field{margin-bottom:15px!important}.se-field label,.e-lbl{text-transform:none!important;letter-spacing:.01em!important;font-size:11px!important;font-weight:600!important;color:var(--gp-text-2)!important}.se-section-title{text-transform:none!important;letter-spacing:.01em!important;font-size:13px!important}
 .se-actions{position:sticky!important;bottom:0!important;z-index:5!important;margin:20px -20px 0!important;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px))!important;background:var(--gp-glass-strong)!important;border-top:1px solid var(--gp-line)!important;backdrop-filter:blur(18px)!important}
 .se-actions .btn-save,.se-actions .btn-cancel{min-height:46px!important}
@@ -321,7 +320,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
    indicador. */
 .se-panel:has(>.se-actions:last-child){padding-bottom:0!important}
 .se-trat{padding:13px!important;border-radius:14px!important;gap:8px!important}
-.av-auto-box{border-radius:18px!important}.av-auto-input{min-height:56px!important;border-radius:14px!important;font-size:22px!important}.av-auto-nav button,.av-auto-count button{min-height:42px!important;border-radius:14px!important}
 
 /* Modal antigo de randomização recebe a mesma superfície do restante. */
 #rzModal{background:rgba(9,20,13,.52)!important;backdrop-filter:blur(10px)!important}
