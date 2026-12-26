@@ -88,11 +88,11 @@ S("Apagar tratamento NÃO desloca o dado de campo");
       !!n && n.Mortos === antes[t.produto],
       "leu " + (n ? n.Mortos : 'nada'));
   });
-  certo("nenhuma chave órfã sobrou",
-    Object.keys(est.avaliacoes[0].notas).every(k => est.tratamentos.some(t=>t.id+'R1'===k)),
+  certo("nenhuma nota órfã sobrou (a parcela que saiu fica vazia, para a nuvem não devolver a nota)",
+    Object.keys(est.avaliacoes[0].notas).every(k => est.tratamentos.some(t=>t.id+'R1'===k) || Object.values(est.avaliacoes[0].notas[k]).every(x=>x==='')),
     Object.keys(est.avaliacoes[0].notas).join(','));
   certo("a nota do tratamento apagado foi descartada, não realocada",
-    Object.keys(est.avaliacoes[0].notas).length === 4);
+    Object.values(est.avaliacoes[0].notas).filter(n=>n.Mortos!=='').length === 4 && !JSON.stringify(est.avaliacoes[0].notas).includes('40'));
   certo("a testemunha continua apontando para o T1", est.testemunha === 'T1');
 
   /* a confirmação é a única barreira contra o toque errado no "×" */

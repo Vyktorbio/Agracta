@@ -238,7 +238,7 @@ function _avTrilhaPendente(baseExt, pend){
          trocado os objetos, e a linha ia para a cópia descartada (603). */
       var stV=((data[b.qid]||{}).estudos||[]).find(function(s){return s&&s.id===b.sid;})||study;
       var avV=(stV.avaliacoes||[]).find(function(a){return a&&a.id===b.avid;})||av;
-      logStudyAuditInObject(stV, r.acao, texto+r.details, extra); avV._ts=_agoraTS();
+      logStudyAuditInObject(stV, r.acao, texto+r.details, extra); avV._ts=_agoraTS(avV._ts);
       try{ save(); }catch(e){}
       if(typeof window==='undefined' || window._agractaLocalSaveOk!==false) _solta();
       try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){} };

@@ -91,7 +91,7 @@ function fundirLugaresDuplicados(silencioso){
          quadras voltavam para ele (revisão do zero, 20/12). */
       quadrasDoLocal(l.id).forEach(function(q){ QLOCAL[q]=alvo.id; if(typeof _touchQLocal==='function') _touchQLocal(q); movidas++; });
       delete LOCAIS[l.id]; apagados.push(l.nome);
-      if(typeof _delLocais==='object' && _delLocais && typeof _agoraTS==='function') _delLocais[l.id]=_agoraTS();
+      if(typeof _delLocais==='object' && _delLocais && typeof _agoraTS==='function') _delLocais[l.id]=_agoraTS((LOCAIS_TS||{})[l.id]);
       if(localAtivo===l.id) localAtivo=alvo.id;
     });
   });
@@ -157,9 +157,9 @@ function excluirLocal(id){
   if(temEstudo && !_papelPermite('excluir')) return;
   var _apagar=function(){
     safetyBackup('antes de excluir local '+nome);
-    qs.forEach(function(q){ delete QGEO[q]; if(data[q]) delete data[q]; delete QLOCAL[q]; if(QNOME) delete QNOME[q]; _delQuadras[q]=_agoraTS(); });
+    qs.forEach(function(q){ _delQuadras[q]=_lapideQuadraTS(q); delete QGEO[q]; if(data[q]) delete data[q]; delete QLOCAL[q]; if(QNOME) delete QNOME[q]; });
     delete LOCAIS[id];
-    _delLocais[id]=_agoraTS(); saveDelTombs();
+    _delLocais[id]=_agoraTS((LOCAIS_TS||{})[id]); saveDelTombs();
     var resto=Object.keys(LOCAIS);
     if(localAtivo===id) localAtivo=resto[0];
     _cloudAllowShrink=true; /* exclusão intencional (merge preserva adições de outros aparelhos) */

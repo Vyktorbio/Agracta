@@ -54,6 +54,21 @@ function _remapTratIds(study, mapa){
   };
   (study.avaliacoes||[]).forEach(function(a){
     if(!a) return;
+    /* TROCA DE PARCELA NA MESCLA (612). A mescla compara célula com célula pela
+       hora, e a nota que mudou de chave levava a hora antiga: a nuvem ainda tinha,
+       na mesma chave, a nota do tratamento que saiu, e ela voltava. Toda célula
+       que mudou de chave, ou ficou vazia com a troca, recebe a hora da troca
+       (`tm`); a hora do lançamento (`ts`) não muda. */
+    var leitores=(a.avaliadores&&typeof a.avaliadores==='object')?Object.keys(a.avaliadores).map(function(q){ return a.avaliadores[q]; }).filter(Boolean):[];
+    var troca={}, ult=Number(a._ts)||0;
+    [a.notas,a.bruto,a.notasMeta].concat(leitores.map(function(x){ return x.notas; }),leitores.map(function(x){ return x.bruto; })).forEach(function(o){
+      Object.keys(o||{}).forEach(function(k){
+        var m=/^(.*)R(\d+)$/.exec(k), n=m&&novo(m[1]); if(!m || n===m[1]) return;
+        [k,n===null?null:n+'R'+m[2]].forEach(function(p){ if(p) Object.keys(o[k]||{}).forEach(function(v){ (troca[p]=troca[p]||{})[v]=1; }); });
+      });
+    });
+    Object.keys(a.notasMeta||{}).forEach(function(k){ Object.keys(a.notasMeta[k]||{}).forEach(function(v){ ult=Math.max(ult,_celTs(a.notasMeta[k][v])); }); });
+    leitores.forEach(function(x){ ult=Math.max(ult,Number(x._ts)||0); });
     if(a.notas) a.notas=rechavear(a.notas);
     if(a.bruto) a.bruto=rechavear(a.bruto);
     /* Também por parcela: a meta das notas e as grades de cada avaliador da
@@ -67,6 +82,17 @@ function _remapTratIds(study, mapa){
         if(x.notas) x.notas=rechavear(x.notas);
         if(x.bruto) x.bruto=rechavear(x.bruto);
       });
+    }
+    if(Object.keys(troca).length){
+      var agora=_agoraTS(ult), alvos=leitores.concat(a.duplaLeitura&&leitores.length?[]:[a]);
+      if(!a.notasMeta) a.notasMeta={};
+      Object.keys(troca).forEach(function(p){ Object.keys(troca[p]).forEach(function(v){
+        var mt=a.notasMeta[p]||(a.notasMeta[p]={});
+        mt[v]=Object.assign({},mt[v],{tm:agora});
+        alvos.forEach(function(x){ if(!x.notas) x.notas={}; var l=x.notas[p]||(x.notas[p]={}); if(l[v]===undefined) l[v]=''; });
+      }); });
+      leitores.forEach(function(x){ x._ts=agora; });
+      a._ts=agora;
     }
   });
   /* Parcela perdida é marcada pela chave (T3R2): acompanha o tratamento, e a
@@ -82,7 +108,7 @@ function _remapTratIds(study, mapa){
     study.parcelasPerdidas.forEach(function(p){
       var m=p&&/^(.*)R(\d+)$/.exec(String(p.key||'')), k=m&&(novo(m[1])+'R'+m[2]);
       /* A chave nova vence a antiga de outro aparelho pela hora da troca. */
-      if(m && k!==p.key){ p.key=k; if(p.em) p._ts=_agoraTS(); }
+      if(m && k!==p.key){ p.key=k; if(p.em) p._ts=_agoraTS(p._ts); }
     });
   }
   if(study.testemunha){
@@ -497,7 +523,7 @@ function saveStudyV2(_pre){
     logStudyAuditInObject(s, 'Dose ressincronizada com a receita',
       'A dose escrita divergia da receita estruturada e foi refeita a partir dela — '+
       _dessinc.join(' · '), {origem:'derivada', tratamentos:_dessinc.length});
-  s._ts=_agoraTS(); /* carimbo: no merge, a edição mais nova vence */
+  s._ts=_agoraTS(s._ts); /* carimbo: no merge, a edição mais nova vence */
 
   /* Configuração do drone vinda do planejamento no mapa: só vira do estudo
      quando ele é salvo, e nunca viaja no próprio estudo. */

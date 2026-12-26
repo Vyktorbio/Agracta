@@ -33,7 +33,7 @@ ok(ctx._avGrid.meta.T1R1.Sev.user === 'Ana' && ctx._avGrid.meta.T1R1.Sev.ts > 0,
 const src = require('./_fonte_app.cjs')();
 function pega(nome) { const i = src.indexOf('function ' + nome + '('); let p = 0, j = i, a = false;
   for (; j < src.length; j++) { if (src[j] === '{') { p++; a = true; } else if (src[j] === '}' && --p === 0 && a) { j++; break; } } return src.slice(i, j); }
-vm.runInContext(pega('_mergeAval') + ';this._mergeAval=_mergeAval;', ctx);
+vm.runInContext(pega('_celTs') + pega('_celTsLeitor') + pega('_mergeAval') + ';this._mergeAval=_mergeAval;', ctx);
 const loc = { lat: -21.5, lng: -48, acc: 4, t: 1 };
 const local = { id: 'a', notas: { T1R1: { Sev: '10' } }, notasMeta: { T1R1: { Sev: { ts: 200, user: 'Ana', loc } } } };
 const nuvem = { id: 'a', notas: { T1R1: { Sev: '8' }, T2R1: { Sev: '5' } }, notasMeta: { T1R1: { Sev: { ts: 100 } }, T2R1: { Sev: { ts: 150, loc: { lat: 1, lng: 2, acc: 3, t: 2 } } } } };

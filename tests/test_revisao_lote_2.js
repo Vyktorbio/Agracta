@@ -67,7 +67,10 @@ const ler = f => fs.readFileSync(f, 'utf8');
 /* ---- Apagar tratamento rechaveia tudo que é por parcela ---- */
 {
   const codigo = fatia(ler('modulos/cadastro-salvar.js'), 'function _remapTratIds(', '/* Quantas notas de campo');
-  const c = { Object, Array, String }; vm.createContext(c); vm.runInContext(codigo, c);
+  const c = { Object, Array, String, Math, Number, parseInt, Date, isFinite }; vm.createContext(c); require('./_agora_ts.js')(vm, c);
+  vm.runInContext(fatia(ler('modulos/sync-mescla.js'), 'function _celTs(', '/* LEITURA DUPLA: hora em que') + codigo, c);
+  /* a parcela que saiu fica vazia, com a hora da troca: ausente, a nuvem devolvia a nota (612) */
+  const vazia = l => !l || Object.values(l).every(x => x === '');
   const st = {
     tratamentos: [{ id: 'T1' }, { id: 'T2' }, { id: 'T3' }],
     parcelasPerdidas: [{ key: 'T3R2', desde: '2026-11-05' }, { key: 'T2R1', desde: '2026-11-05' }],
@@ -79,9 +82,9 @@ const ler = f => fs.readFileSync(f, 'utf8');
   };
   c._remapTratIds(st, { T1: 'T1', T2: null, T3: 'T2' });
   const a = st.avaliacoes[0];
-  ok(a.notas.T2R1.S === 3 && !a.notas.T3R1, 'notas rechaveadas (como antes)');
-  ok(a.notasMeta.T2R1 && !a.notasMeta.T3R1, 'a meta das notas acompanha');
-  ok(a.avaliadores.A.notas.T2R1.S === 3 && !a.avaliadores.A.notas.T3R1, 'a grade do avaliador A acompanha, e a do apagado sai');
+  ok(a.notas.T2R1.S === 3 && vazia(a.notas.T3R1), 'notas rechaveadas (como antes)');
+  ok(a.notasMeta.T2R1.S.por === 'a' && !a.notasMeta.T3R1.S.por, 'a meta das notas acompanha');
+  ok(a.avaliadores.A.notas.T2R1.S === 3 && vazia(a.avaliadores.A.notas.T3R1), 'a grade do avaliador A acompanha, e a do apagado sai');
   ok(a.avaliadores.B.notas.T2R1.S === 4 && a.avaliadores.B.bruto.T2R1.S === 'x', 'a do avaliador B também');
   ok(st.parcelasPerdidas.length === 1 && st.parcelasPerdidas[0].key === 'T2R2', 'a parcela perdida acompanha o tratamento; a do apagado sai');
 }
