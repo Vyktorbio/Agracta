@@ -29,6 +29,7 @@ Object.assign(w,{
   _parseParcelaDim:()=>({comprimento:20,largura:11}),_calcParcelaDefault:()=>({comprimento:20,largura:11}),
   _calcSalvarParcela:()=>{},_calcMemSync:()=>{},_calcBarraSync:()=>{},quadraNome:()=> 'Área',
   studyMetodosVariam:s=>new Set(s.tratamentos.map(t=>t.metodo)).size>1,tratMetodo:(s,q,t)=>t.metodo,
+  _jsArg:v=>String(v==null?'':v).replace(/[\\'"&<>\r\n\u2028\u2029]/g,c=>'\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4)),
   esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]))
 });
 const nomes=['_numBR','_calcNum','_calcVal','_calcCapAtualL','_calcDoseUnit','doseUnidades','doseUnidadeDeclarada','doseSemUnidade','doseUnidadePendente','doseUnidadeDe','calcAbas','calcAbaAtual','calcAbaVizinha','calcAba','_calcPick','calcCfgResumo','_calcFinalizado','tratComponentes','tratTemReceita','_seCompUnidadeNormalizar','_seCompUnidadeOptions','calcVolumeDoEstudo','calcVolumeDoTratamento','calcVolumeAmbiguoHtml','_calcMudarProtocolo','calcConfirmarVolume','_calcRememberInputs','_calcRenderShell','_calcCompute','_calcConfigAtual','calcMemoria','_bioestatP','_bioestatRotuloDose','_bioestatDoseHtml','_bioestatDecisaoHtml','_bioestatResumoCard'];

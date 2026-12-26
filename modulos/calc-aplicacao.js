@@ -747,7 +747,7 @@ function _calcRenderShell(){
   if(abas.length>1){
     abasHtml='<div class="calc-abas">'+abas.map(function(a){
       return '<button class="calc-aba'+(a.id===aba?' on':'')+(a.todos?' todos':'')+'" onclick="calcAba(\''+
-             esc(a.id)+'\')">'+esc(a.rotulo)+(a.testemunha?' <i>test.</i>':'')+'</button>';
+             _jsArg(a.id)+'\')">'+esc(a.rotulo)+(a.testemunha?' <i>test.</i>':'')+'</button>';
     }).join('')+'</div>';
   }
 
@@ -945,7 +945,7 @@ function calcEstudoPpmHtml(study,qid){
   var h='<div class="calc-card"><div class="calc-prep bad"><span>Estudo em ppm: use a calculadora de laboratório</span>'+
         '<small>a dose deste estudo é concentração (mg/L), não dose por área — a calculadora de campo não calcula ppm</small></div>';
   if(lab && study && study.id && qid)
-    h+='<div class="calc-actions"><button class="calc-close" onclick="closeCalc();openCalcLab(\''+esc(qid)+'\',\''+esc(study.id)+'\')">Abrir a calculadora de laboratório</button></div>';
+    h+='<div class="calc-actions"><button class="calc-close" onclick="closeCalc();openCalcLab(\''+_jsArg(qid)+'\',\''+_jsArg(study.id)+'\')">Abrir a calculadora de laboratório</button></div>';
   else
     h+='<div class="calc-warn" style="margin:0">A calculadora de laboratório abre pelos estudos das quadras de laboratório.</div>';
   return h+'</div>';
@@ -1153,9 +1153,9 @@ function _calcCompute(){
       if(_ed){
         _doseCel='<span class="calc-edit"><input type="text" inputmode="decimal" class="calc-inpi" '+
           'aria-label="Dose de '+esc(c.nome)+'" value="'+esc(String(c.dose).replace('.',','))+'" '+
-          'onchange="calcCompEditar(\''+esc(t.id)+'\',\''+esc(c.id)+'\',\'valor\',this.value)">'+
+          'onchange="calcCompEditar(\''+_jsArg(t.id)+'\',\''+_jsArg(c.id)+'\',\'valor\',this.value)">'+
           '<select class="calc-seli" aria-label="Unidade de '+esc(c.nome)+'" '+
-          'onchange="calcCompEditar(\''+esc(t.id)+'\',\''+esc(c.id)+'\',\'unidade\',this.value)">'+
+          'onchange="calcCompEditar(\''+_jsArg(t.id)+'\',\''+_jsArg(c.id)+'\',\'unidade\',this.value)">'+
           _seCompUnidadeOptions(c.unidade)+'</select>'+
           /* A leitura dupla (1,5 L/ha ≡ 1 %) SÓ na conferência. No essencial ela
              confunde — "1,5" e "1" colidem, e foi isso que levantou a dúvida do

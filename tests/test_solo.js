@@ -62,6 +62,7 @@ var ctx={
   },
   document:{getElementById:function(){return null;},head:{appendChild:function(){}},
             createElement:function(){return {};}},
+  _jsArg:function(v){ return String(v==null?'':v).replace(/[\\'"&<>\r\n\u2028\u2029]/g,function(c){ return '\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4); }); },
   esc:function(v){return String(v==null?'':v);},
   save:function(){salvou++;},
   ensureQGEO:function(){},

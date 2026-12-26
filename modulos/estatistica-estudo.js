@@ -2258,7 +2258,7 @@ function _bioestatIntegratedHtml(qid,sid,study){
         : d.motivo;
       if(!d.ok) return '<div style="padding:8px 10px;border:1px dashed var(--gp-line,#d8dfd9);border-radius:8px;margin-top:5px;color:var(--gp-text-3,#8a948e);font-size:11px">'+
         '<b style="color:var(--gp-text-2,#6d7a72)">'+esc(d.variavel)+'</b> — '+esc(det)+'</div>';
-      return '<button onclick="openPranchaEstudo(\''+qid+'\',\''+sid+'\','+esc(JSON.stringify(d.variavel))+')" '+
+      return '<button onclick="openPranchaEstudo(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\','+esc(JSON.stringify(d.variavel))+')" '+
         'style="width:100%;text-align:left;padding:9px 11px;border:1px solid var(--gp-line,#bfd3c6);background:var(--gp-s2,#f4f9f6);color:var(--marca-tinta,#1f5136);border-radius:9px;font:700 12px system-ui;cursor:pointer;margin-top:5px">'+
         ''+esc(d.variavel)+'<div style="font-weight:400;font-size:10.5px;color:var(--gp-text-2,#6d8579);margin-top:2px">'+esc(det)+'</div></button>';
     }).join('');

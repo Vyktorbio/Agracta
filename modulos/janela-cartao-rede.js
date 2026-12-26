@@ -26,7 +26,7 @@ function janelaBlocoHtml(qid, sid, av){
     if(!ap || ap.data===av.data) return '';   /* sem intervalo, não há o que oferecer */
     if(estado==='buscando') return '<div class="jan-linha">Montando a janela ambiental…</div>';
     return '<div class="jan-linha">'+
-      '<button class="jan-btn" onclick="janelaBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(av.id)+'\')">'+
+      '<button class="jan-btn" onclick="janelaBuscar(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(av.id)+'\')">'+
       'Ambiente desde a aplicação de '+esc(isoToBR(ap.data)||ap.data)+'</button>'+
       (estado==='erro'?'<span class="jan-erro">falhou na última tentativa</span>':'')+'</div>';
   }
@@ -46,7 +46,7 @@ function janelaBlocoHtml(qid, sid, av){
   if(cob) h+='<div class="jan-cob">⚠ '+esc(cob)+'</div>';
   h+='<div class="jan-pe">'+esc((j.fonte==='ecowitt-historico'?'Estação ':'')+'· lido em '+
      (function(){ try{ return new Date(j.ts).toLocaleString('pt-BR'); }catch(e){ return j.iso; } })())+
-     '<button class="jan-btn mini" onclick="janelaBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(av.id)+'\',1)">reconsultar</button></div>';
+     '<button class="jan-btn mini" onclick="janelaBuscar(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(av.id)+'\',1)">reconsultar</button></div>';
   return h+'</div>';
 }
 
