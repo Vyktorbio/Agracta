@@ -1,3 +1,16 @@
+AGRACTA — VISUAL CONSOLIDADO, PARTE 2: ESTUDO, AVALIAÇÃO, APLICAÇÃO, AGENDA E CROQUI (620 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Leitura: doses da folha de aplicação, memória de cálculo, "Anotar chuva" e outros textos saíam quase brancos no tema claro. Agora usam a cor do tema.
+- Estudo: próxima ação com a data no topo; etapas em lista; ferramentas com ícone e nome; linha do tempo com aplicações e avaliações, previstas e feitas.
+- Estudo: equipe, garantia da qualidade, inspeções e trilha recolhidas, com o resumo em uma linha. Ações menos usadas ficam no botão de três pontos.
+- Avaliação: parcela atual grande, valores rápidos maiores, "Salvar e próximo" sempre à vista. Opções da coluna (escala, fórmula, excluir) no menu da coluna.
+- Aplicação: relógio de início, fim e duração; temperatura, umidade e vento com régua e o limite escrito.
+- Agenda: círculo é aplicação, quadrado é avaliação; verde é feito, vermelho é atrasado. Dias e botões maiores.
+- Croqui: por bloco, na ordem do sorteio, com a cor do andamento mesmo sem posição no mapa. Parcela escolhida em amarelo. PNG, SVG, KML e GeoJSON no botão "Baixar".
+- "Apagar parcelas livres" fica desligado quando não há nenhuma marcada.
+- Randomização, cálculos, limites do clima, modelos da Plantec, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
+
 AGRACTA — VISUAL CONSOLIDADO, PARTE 1: BASE, ENTRADA, MAPA E MENUS (610 · agente 1.2.11)     26/12/2026
 
 O QUE MUDOU

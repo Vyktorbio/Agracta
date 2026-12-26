@@ -271,8 +271,7 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 
 .se-wizard{padding:6px!important;gap:6px!important;background:var(--gp-s2)!important;border-color:var(--gp-line)!important;border-radius:18px!important}
 .se-wizard-step{border-radius:14px!important}
-.av-croqui,.study-dossier{border-radius:18px!important}
-.av-croqui-parcela{border-radius:10px!important}
+.study-dossier{border-radius:18px!important}
 
 /* A tela do estudo é a mesa de trabalho do ensaio. Mais respiro, hierarquia e
    estados explicados substituem a pilha de caixas e botões do casco antigo. */

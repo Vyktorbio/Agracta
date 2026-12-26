@@ -1,13 +1,13 @@
 /* Croqui das parcelas (6.2.0). As cores das parcelas são as de sempre: vermelho
    pendente, amarelo parcial, verde concluída. A escolhida é o amarelo da seleção,
    com borda escura, igual ao resto do app. */
-.pc-dialog,.pc-evaluation{--pc-f-empty:#fff0ee;--pc-l-empty:#dc2626;--pc-f-partial:#fff3d7;--pc-l-partial:#d97706;--pc-f-done:#e3f4e9;--pc-l-done:#16a34a;--pc-f-planned:#fff;--pc-l-planned:#87949f;--pc-f-perdida:#e5e7eb;--pc-l-perdida:#6b7280}
-html:not(.light) :is(.pc-dialog,.pc-evaluation){--pc-f-empty:#3a1f1f;--pc-l-empty:#e26565;--pc-f-partial:#3a2e15;--pc-l-partial:#e0a13a;--pc-f-done:#17321f;--pc-l-done:#3ec46d;--pc-f-planned:var(--surface-2);--pc-l-planned:#7c828c;--pc-f-perdida:#2a2b2f;--pc-l-perdida:#8a909b}
+:root{--pc-f-empty:#fff0ee;--pc-l-empty:#dc2626;--pc-f-partial:#fff3d7;--pc-l-partial:#d97706;--pc-f-done:#e3f4e9;--pc-l-done:#16a34a;--pc-f-planned:#fff;--pc-l-planned:#87949f;--pc-f-perdida:#e5e7eb;--pc-l-perdida:#6b7280}
+html:not(.light){--pc-f-empty:#3a1f1f;--pc-l-empty:#e26565;--pc-f-partial:#3a2e15;--pc-l-partial:#e0a13a;--pc-f-done:#17321f;--pc-l-done:#3ec46d;--pc-f-planned:var(--surface-2);--pc-l-planned:#7c828c;--pc-f-perdida:#2a2b2f;--pc-l-perdida:#8a909b}
 .pc-dialog{margin:auto;width:min(1080px,calc(100% - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:calc(100dvh - 24px - 2 * env(safe-area-inset-bottom,0px));padding:0;border:1px solid var(--border);border-radius:14px;background:var(--bg);color:var(--text);font:15px/1.45 var(--fonte-app,system-ui),sans-serif}
 .pc-dialog::backdrop{background:rgba(10,20,14,.55)}
 .pc-dialog *{box-sizing:border-box}
 .pc-head{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 8px 10px 20px;border-bottom:1px solid var(--border);background:var(--surface)}
-.pc-head>div{min-width:0}
+.pc-head>div,.pc-detail h3{flex:1;min-width:0}
 .pc-head p{margin:0;color:var(--text-2);font-size:14px}
 .pc-head h2{margin:0;font-size:20px;font-weight:600;line-height:1.3;letter-spacing:-.2px;overflow-wrap:anywhere}
 .pc-head span{color:var(--text-2);font-size:14px}
@@ -53,8 +53,8 @@ html:not(.light) .pc-arrow{stroke:#e0a13a}
 .pc-start-label{fill:var(--text);font:600 11px var(--fonte-app,system-ui),sans-serif;text-anchor:middle;pointer-events:none}
 .pc-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;color:var(--text);font-size:14px}
 .pc-legend span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-.pc-legend i{width:14px;height:14px;border:2px solid var(--pc-l-planned);border-radius:3px;background:var(--pc-f-planned)}
-.pc-legend i.selected{border-color:var(--text);background:var(--campo-sol)}
+.pc-legend i{flex:none;width:14px;height:14px;border:2px solid var(--pc-l-planned);border-radius:3px;background:var(--pc-f-planned)}
+:is(.pc-dialog,.pc-evaluation) .pc-legend i.selected{border-color:var(--text);background:var(--campo-sol)}
 .pc-hint{margin:8px 0;color:var(--text-2);font-size:14px;line-height:1.45}
 .pc-notice{margin:0 0 12px;padding:10px 14px;border-left:4px solid var(--ag-warn);background:var(--ag-warn-bg);color:var(--text)}
 .pc-esquema{display:grid;gap:6px}
@@ -73,7 +73,7 @@ html:not(.light) .pc-arrow{stroke:#e0a13a}
 :is(.pc-parc,.pc-legend i).done{border-color:var(--pc-l-done);background:var(--pc-f-done)}
 :is(.pc-parc,.pc-legend i).perdida{border-style:dashed;border-color:var(--pc-l-perdida);background:var(--pc-f-perdida)}
 .pc-parc.perdida b{text-decoration:line-through}
-.pc-parc.selected{border:3px solid var(--text);background:var(--campo-sol);color:var(--campo-sol-tinta)}
+.pc-dialog .pc-parc.selected{border:3px solid var(--text);background:var(--campo-sol);color:var(--campo-sol-tinta)}
 .pc-values{margin:12px 0;overflow:hidden;border:1px solid var(--border);border-radius:10px}
 .pc-values>div{display:flex;justify-content:space-between;gap:12px;padding:10px 14px}
 .pc-values>div+div{border-top:1px solid var(--border)}
@@ -83,7 +83,7 @@ html:not(.light) .pc-arrow{stroke:#e0a13a}
 .pc-state.partial{border-color:var(--ag-warn-line);background:var(--ag-warn-bg);color:var(--ag-warn)}
 .pc-state.empty{border-color:var(--ag-err-line);background:var(--ag-err-bg);color:var(--ag-err)}
 .pc-actions{display:grid;gap:8px;margin:16px 0}
-.pc-actions [data-pc-action="evaluate"]{border-color:var(--acao-bg);background:var(--acao-bg);color:#fff}
+.pc-dialog .pc-actions [data-pc-action="evaluate"]{border-color:var(--acao-bg);background:var(--acao-bg);color:#fff}
 .pc-history{margin-top:16px}
 .pc-history summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
 .pc-history article{padding:10px 0;border-top:1px solid var(--border)}
@@ -103,6 +103,36 @@ html:not(.light) .pc-arrow{stroke:#e0a13a}
   .pc-viewport{max-height:42dvh}
   .pc-viewport.pc-fit{height:42dvh}
   .pc-evaluation .pc-viewport{max-height:300px}
+}
+
+/* Croqui dentro da avaliação, e a bancada: mesmas cores e mesma parcela escolhida.
+   É a disposição do delineamento, sem escala. */
+.av-croqui{margin:4px 0 12px;overflow:hidden;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.av-croqui-head{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 6px 0 14px;border-bottom:1px solid var(--border)}
+.av-croqui-title{flex:1;color:var(--text);font-size:15px;font-weight:600}
+.av-croqui-sub{color:var(--text-2);font-size:14px}
+.av-croqui-toggle{min-height:44px;padding:0 10px;border:0;background:none;color:var(--campo-icone);font:600 14px/1 inherit;cursor:pointer}
+.av-croqui-body{padding:12px 14px}
+.av-croqui-rep+.av-croqui-rep{margin-top:12px}
+.av-croqui-rep-label{margin:0 0 5px;color:var(--text-2);font-size:13px;font-weight:600}
+.av-croqui-grid{display:grid;grid-template-columns:repeat(var(--croqui-cols),minmax(48px,1fr));gap:6px}
+.av-croqui-parcela{min-width:0;min-height:52px;padding:4px 2px;border:2px solid var(--pc-l-planned);border-radius:4px;background:var(--pc-f-planned);color:var(--text);font:inherit;text-align:center;cursor:pointer}
+.av-croqui-parcela :is(.n,.p){display:block;line-height:1.2}
+.av-croqui-parcela .n{font-size:16px;font-weight:600}
+.av-croqui-parcela .p{overflow:hidden;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.av-croqui-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;color:var(--text);font-size:14px}
+.av-croqui-legend span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.av-croqui-legend i{flex:none;width:14px;height:14px;border:2px solid var(--pc-l-planned);border-radius:3px;background:var(--pc-f-planned)}
+.av-croqui-parcela.empty,.av-croqui-legend i.empty{border-color:var(--pc-l-empty);background:var(--pc-f-empty)}
+.av-croqui-parcela.partial,.av-croqui-legend i.partial{border-color:var(--pc-l-partial);background:var(--pc-f-partial)}
+.av-croqui-parcela.done,.av-croqui-legend i.done{border-color:var(--pc-l-done);background:var(--pc-f-done)}
+.av-croqui-parcela.perdida{border-style:dashed;border-color:var(--pc-l-perdida);background:var(--pc-f-perdida);text-decoration:line-through}
+.av-croqui-parcela.selected{border:3px solid var(--text);background:var(--campo-sol);color:var(--campo-sol-tinta)}
+.av-croqui-parcela:focus-visible{outline:3px solid var(--skin-selection);outline-offset:2px}
+.av-croqui-hint{margin-top:8px;color:var(--text-2);font-size:14px;line-height:1.4}
+@media(max-width:620px){
+  .av-croqui-grid{grid-template-columns:repeat(var(--croqui-cel,4),minmax(45px,1fr))}
+  .av-croqui-sub{display:none}
 }
 
 /* Posicionar o croqui: painel escuro sobre o mapa, nos dois temas. */

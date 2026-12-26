@@ -74,4 +74,20 @@ for(const f of ['modulos/calc-aplicacao.js','modulos/itens.js','modulos/locais-t
 ok(/html body :is\(#eePnl,#sePnl\)\.se-panel\{max-height:none!important\}/.test(vis),'no celular o fundo do cadastro cresce com o formulário, como na avaliação');
 ok(/html body \.se-overlay\{padding-bottom:0!important\}/.test(vis),'e a barra de salvar encosta na borda');
 
+/* ------------------------------------------------ 7. parte 2: estudo, agenda e croqui */
+const croq=ler('croqui-parcelas.css');
+for(const s of ['empty','partial','done']){
+  const [cl,es]=['',''].map((_,i)=>{ const b=croq.match(i?/html:not\(\.light\)\{(--pc[^}]*)\}/:/:root\{(--pc[^}]*)\}/)[1]; return {f:b.match(new RegExp('--pc-f-'+s+':(#[0-9a-f]+)'))[1],l:b.match(new RegExp('--pc-l-'+s+':(#[0-9a-f]+)'))[1]}; });
+  ok(lum(cl.f)>.8&&lum(es.f)<.1,'croqui: fundo da parcela '+s+' é claro no dia e escuro na noite');
+  ok(new RegExp('\\.pc-cell\\.'+s+' polygon\\{fill:var\\(--pc-f-'+s+'\\);stroke:var\\(--pc-l-'+s+'\\)').test(croq)&&new RegExp('\\.av-croqui-parcela\\.'+s+'[^{]*\\{border-color:var\\(--pc-l-'+s).test(croq),'croqui no mapa, esquema e avaliação usam a mesma cor: '+s);
+}
+ok(/\.pc-cell\.selected polygon\{fill:var\(--campo-sol\)/.test(croq)&&/\.av-croqui-parcela\.selected\{[^}]*background:var\(--campo-sol\)/.test(croq)&&!/#2263ce/.test(croq),'parcela escolhida é o amarelo da seleção em todo lugar');
+ok(/apaga\.disabled = !feitas/.test(ler('croqui-livre.js'))&&!/livre-acao="limpar" style=/.test(ler('croqui-livre.js')),'"Apagar parcelas livres" só fica vermelho e ligado quando há o que apagar');
+ok(!/ag-item-date" style=/.test(ler('modulos/agenda.js')),'agenda: a cor do prazo vem do tema, não do código');
+ok(/\.agc-pt\.apl\{border-radius:50%\}/.test(vis)&&/\.agc-pt\.atrasado\{border-color:var\(--ag-err\);background/.test(vis),'agenda: círculo é aplicação, quadrado é avaliação, cheio é atrasado ou feito');
+for(const f of ['styles.css','theme-2026.css','ui-campo.css','profundidade.css','interface-neutra.css']){
+  const m=ler(f).replace(/\/\*[\s\S]*?\*\//g,'').match(/\.(?:ag-item|agc-|hj-|today-card|today-sum|ag-modo|av-croqui-(?:head|parcela|legend))[^{}]*\{/);
+  ok(!m,f+' voltou a estilizar '+(m&&m[0])+': agenda e croqui têm um bloco só');
+}
+
 console.log('Visual consolidado: contraste nos dois temas, rótulo que cabe na quadra, legenda, tela limpa e uma regra por peça ('+n+' verificações) OK.');

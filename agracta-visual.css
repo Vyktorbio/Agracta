@@ -489,10 +489,6 @@ html body #ec-tools button.btn-sm{min-width:42px!important;order:0!important}
   html body #ec-tools button:hover{background:#ffffff25!important}
 }
 
-/* O desenho mantém a escala de cores original das parcelas. */
-html:not(.light) #eePnl .pc-evaluation{background:var(--gp-s1);border-color:var(--gp-line)}
-html:not(.light) #eePnl .pc-evaluation :is(.av-croqui-title,.av-croqui-toggle,.pc-map-meta,.pc-legend,.pc-hint){color:var(--gp-text)}
-#eePnl .pc-evaluation .av-croqui-toggle{min-height:40px;padding:0 12px;border-radius:10px;background:var(--campo-suave);color:var(--campo-icone)}
 /* Seções recolhíveis: o triângulo do navegador (▶/▼) virava um enfeite de outro
    sistema no menu e nos filtros. Uma seta discreta, à direita, igual em todas. */
 html body :is(.con-filtro-caixa,.con-shell details:not(.con-mais))>summary{
@@ -1098,7 +1094,7 @@ html body .se-panel:has(.av-auto-nav) .se-actions{position:static!important}
 .hj-clima{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:6px;color:var(--text-2);font-size:14px}
 .ag-modo{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:12px 0 0;padding:4px;border:1px solid var(--border);border-radius:14px;background:var(--surface-3)}
 .ag-modo button{min-height:44px;padding:0 8px;border:0;border-radius:10px;background:none;color:var(--text-2);font:600 15px/1.2 inherit;cursor:pointer}
-.ag-modo button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(16,30,22,.18)}
+.ag-modo button.on{background:var(--surface);color:var(--text);box-shadow:0 0 0 1.5px var(--linha-campo)}
 .today-section-title{display:block;margin:24px 0 10px;color:var(--text);font-size:18px;font-weight:600;line-height:1.3;letter-spacing:-.2px}
 .ag-empty{padding:18px 16px;border:1px dashed var(--linha-campo);border-radius:14px;background:var(--surface);color:var(--text-2);font-size:14px;line-height:1.5;text-align:center}
 
