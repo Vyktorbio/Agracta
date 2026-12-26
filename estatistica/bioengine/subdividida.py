@@ -121,7 +121,7 @@ def satterthwaite(qm_a, gl_a, qm_b, gl_b, b):
 
 
 def comparar(medias, mse, gl, n, alfa, maior_melhor, posteste='tukey'):
-    """Tukey (ou Scott-Knott) de médias equilibradas com o erro indicado."""
+    """Tukey, SNK ou Scott-Knott de médias equilibradas com o erro indicado."""
     nomes = sorted(medias)
     k = len(nomes)
     ep = float(np.sqrt(mse / n))
@@ -130,6 +130,26 @@ def comparar(medias, mse, gl, n, alfa, maior_melhor, posteste='tukey'):
         sk = posthoc.scott_knott(medias, n, mse, gl, alfa, maior_melhor)
         sk.update(mse=float(mse), df_erro=float(gl), n=int(n), ep_media=ep)
         return sk
+    if posteste == 'snk':
+        # amplitude do par (quantas médias ele abrange) no lugar de k, parando
+        # dentro de amplitude já declarada igual: a mesma regra de posthoc.snk_modelo
+        cresc = sorted(nomes, key=lambda t: medias[t])
+        iguais, difere, detalhes = [], set(), []
+        for span in range(k, 1, -1):
+            for i in range(0, k - span + 1):
+                j = i + span - 1
+                d = medias[cresc[j]] - medias[cresc[i]]
+                p = float(stats.studentized_range.sf(abs(d) / ep, span, gl))
+                sig = p < alfa and not any(i2 <= i and j2 >= j for i2, j2 in iguais)
+                if sig:
+                    difere.add(frozenset((cresc[i], cresc[j])))
+                else:
+                    iguais.append((i, j))
+                detalhes.append({'g1': cresc[i], 'g2': cresc[j], 'diferenca': float(d), 'p': p,
+                                 'amplitude': span, 'significativo': bool(sig)})
+        return {'metodo': 'SNK (Student-Newman-Keuls)', 'alfa': alfa, 'medias': medias, 'ordem': ordem,
+                'letras': posthoc.compact_letters(ordem, difere), 'comparacoes': detalhes,
+                'mse': float(mse), 'df_erro': float(gl), 'n': int(n), 'ep_media': ep}
     crit = float(stats.studentized_range.ppf(1 - alfa, k, gl))
     difere, detalhes = set(), []
     for i, g1 in enumerate(nomes):
@@ -225,7 +245,7 @@ def analisar(resp, fatores_vals, bloco, alfa=0.05, maior_melhor=True, posteste='
             if interacao else
             'Interação não significativa: compare os efeitos principais. A parcela principal usa o '
             'erro a; a subparcela, o erro b.')
-    nome_pt = 'Scott-Knott' if posteste == 'scott_knott' else 'Tukey HSD'
+    nome_pt = {'scott_knott': 'Scott-Knott', 'snk': 'SNK (Student-Newman-Keuls)'}.get(posteste, 'Tukey HSD')
     plano = {
         'metodo': nome_pt + ' — parcelas subdivididas', 'alfa': alfa, 'balanceado': True,
         'ajustadas': False, 'medias': medias_comb, 'medias_exibicao': exib_comb,

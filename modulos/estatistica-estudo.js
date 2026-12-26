@@ -193,7 +193,7 @@ function statDBC(s, av, v){
              SSt:SSt,SSb:SSb,SSe:SSe,SStot:SStot, MSt:MSt,MSe:MSe,
              F:null, p:null, cv:null, q:null, hsd:null,
              tMean:_tM, letras:{}, order:_ord, sentido:_sent, sig:false,
-             semResiduo:_semResiduo };
+             semResiduo:_semResiduo, rotuloAnova:_dic?'ANOVA-DIC':'' };
   }
   var cv=grand!==0?Math.sqrt(MSe)/Math.abs(grand)*100:null;
   var q=_qtukey(t,dfe,0.05), hsd=q*Math.sqrt(MSe/r);
@@ -205,7 +205,7 @@ function statDBC(s, av, v){
   ts.forEach(function(tid){ for(var jj=0;jj<r;jj++){ var e=Y[tid][jj]-tM[tid]-bM[jj]+grand;
     if(!maiorRes||Math.abs(e)>Math.abs(maiorRes.residuo)) maiorRes={tratId:tid, rep:jj+1, valor:Y[tid][jj], mediaTrat:tM[tid], residuo:e}; } });
   if(maiorRes) maiorRes.pctErro=SSe>0?(maiorRes.residuo*maiorRes.residuo/SSe*100):null;
-  return { t:t,r:r,N:N, grand:grand, dft:dft,dfb:dfb,dfe:dfe, SSt:SSt,SSb:SSb,SSe:SSe,SStot:SStot, MSt:MSt,MSe:MSe, F:F,p:p,cv:cv, q:q,hsd:hsd, tMean:tM, letras:_tukeyLetters(order,tM,hsd), order:order, sentido:sentido, sig:(p<0.05), maiorResiduo:maiorRes };
+  return { t:t,r:r,N:N, grand:grand, dft:dft,dfb:dfb,dfe:dfe, SSt:SSt,SSb:SSb,SSe:SSe,SStot:SStot, MSt:MSt,MSe:MSe, F:F,p:p,cv:cv, q:q,hsd:hsd, tMean:tM, letras:_tukeyLetters(order,tM,hsd), order:order, sentido:sentido, rotuloAnova:_dic?'ANOVA-DIC':'', sig:(p<0.05), maiorResiduo:maiorRes };
 }
 /* POR QUE ESTA AVALIAÇÃO NÃO TEM ESTATÍSTICA.
    `statDBC` devolve `null` para tudo que não dá pra analisar: grade com buraco,
@@ -1084,7 +1084,7 @@ var MOTOR_VERSAO='agracta-30'; /* 30: razão n/N sem par completo vai como % (n�
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-38'; /* 38: Tukey no dado transformado em contagem e x de n (era GLM) e no DIC (era Dunn); tratamento sem variação fora do erro; homogeneidade não testada com 2 repetições. 37: notas todas iguais sem teste F; letras na mesma ordem em toda abertura; o p é o do teste que decidiu. 36: covariável planejada também na série de doses quando a variável vai para ANOVA; letras do Tukey-Kramer por insere-e-absorve. 35: série de doses — padrão positivo e referência sem alvo fora só da curva; na comparação de médias (ANOVA + Tukey) entram. 34: tempo de DAT/HAT conta da aplicação certa com várias aplicações. 33: parcela perdida compara por Tukey-Kramer (era t com Holm). 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-39'; /* 39: triagem forense 2.1 (uma parcela conta uma vez entre datas, cópia de data e de repetição); SNK na subdividida; testemunha do estudo na sobrevivência; CL extrapolada avisada. 38: Tukey no dado transformado em contagem e x de n (era GLM) e no DIC (era Dunn); tratamento sem variação fora do erro; homogeneidade não testada com 2 repetições. 37: notas todas iguais sem teste F; letras na mesma ordem em toda abertura; o p é o do teste que decidiu. 36: covariável planejada também na série de doses quando a variável vai para ANOVA; letras do Tukey-Kramer por insere-e-absorve. 35: série de doses — padrão positivo e referência sem alvo fora só da curva; na comparação de médias (ANOVA + Tukey) entram. 34: tempo de DAT/HAT conta da aplicação certa com várias aplicações. 33: parcela perdida compara por Tukey-Kramer (era t com Holm). 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
@@ -1264,6 +1264,9 @@ function _bioestatRepetir(qid,sid){
 }
 function _bioestatSignature(study){
   var slim={motor:MOTOR_CALCULO,config:study.estatisticaPlanejada,protocolo:study.protocolo,desenho:study.desenho,r:study.numRepeticoes,t:(study.tratamentos||[]).map(function(t){return [t.id,t.produto,t.dose,t.testemunha,t.papelControle,t.nivelA,t.nivelB];}),fs:study.fatoresSub,pp:study.parcelasPerdidas,
+    /* A unidade da dose sai escrita no resultado ("CE50 … L/ha") e a data da
+       aplicação decide o que é prévia: mudou uma delas, o guardado não vale. */
+    du:(typeof _doseUnidadeMotor==='function'?_doseUnidadeMotor(study):''),ap:(study.aplicacoes||[]).map(function(x){return [x&&x.id,x&&x.data,x&&x.hora,x&&x.horaInicio];}),
     a:(study.avaliacoes||[]).map(function(a){return [a.id,a.data,a.tipo,a.tipos,a.varcfg,a.momento,a.variaveis,a.notas,a.bruto];})};
   return String(_hashSeed(JSON.stringify(slim)));
 }
@@ -1489,7 +1492,7 @@ function _bioestatEnfileirar(qid,sid,study,key,sig,jobs,c,jobsT,jobsF){
          "ordem das repetições" num ensaio que não tem bloco e dizia "bloco
          descontado: sim" no laudo de um estudo de laboratório. */
       payload:{requestId:req,aoa:j.aoa,modo:'forense',titulo:tit,responsavel:resp,tipo:j.tipo,
-               doseUnit:doseUnit,forenseTipo:_ftipo(j),forenseEstavel:_bioestatForenseEstavel(j),local:loc,quadra:qn,
+               doseUnit:doseUnit,forenseTipo:_ftipo(j),forenseEstavel:(typeof _bioestatForenseEstavel==='function'&&_bioestatForenseEstavel(j)),local:loc,quadra:qn,
                delineamento:_bioestatDelineamentoPayload(study)}};
     _bioAutoQueue.push(item);_bioAutoPending[req]=item;
   });
@@ -1500,7 +1503,7 @@ function _bioestatEnfileirar(qid,sid,study,key,sig,jobs,c,jobsT,jobsF){
     var _mm=true; try{ _mm=(_avSentido(_avCfgDoEstudo(study,j.variavel), j.variavel)==='maior'); }catch(e){}
     var item={requestId:req,key:key,sig:sig,job:{jobKey:j.jobKey,variavel:j.variavel,unidade:j.unidade},
       payload:{requestId:req,aoa:j.aoa,modo:'tempo',titulo:tit,responsavel:resp,
-               tipo:j.variavel,doseUnit:doseUnit,local:loc,quadra:qn,maiorMelhor:_mm}};
+               tipo:j.variavel,doseUnit:doseUnit,local:loc,quadra:qn,maiorMelhor:_mm,controle:_bioestatTestemunhaBase(study)}};
     _bioAutoQueue.push(item);_bioAutoPending[req]=item;
   });
   _bioestatEnsureFrame(); _bioestatPump(); _bioestatStatusNaTela();
@@ -2015,6 +2018,8 @@ function _bioestatResumoCard(job,rel,qid,sid){
     pressHtml+
     (typeof _bioestatCovariavelHtml==='function'?_bioestatCovariavelHtml(a,nf,pf):'')+
     (_pvR?_statPreviaLeitura(p):(_avR?_statPreviaPergunta(_stR,_avR):''))+
+    (!_pvR&&typeof _bioestatSemPar==='function'?_bioestatSemPar(p,letras,cmp):'')+
+    (!_pvR&&cmp&&cmp.ajustadas&&a.transformacao&&!a.covariavel?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:3px">Médias observadas. As letras comparam as médias ajustadas pela parcela perdida, em '+esc(a.transformacao)+'.</div>':'')+
     (_foraTxt?'<div class="stat-fora-serie" style="font-size:10px;color:var(--ag-warn,#b07d18);margin-top:3px">⚠ '+esc(_foraTxt)+'</div>':'')+
     (_cvR?'<div class="stat-cv-alerta" style="font-size:10px;color:var(--ag-warn,#b07d18);margin-top:3px">⚠ '+esc(_cvR)+'</div>':'')+
     (rows?'<div class="av-scroll" style="margin-top:7px"><table class="av-table"><thead><tr><th>Trat.</th><th>'+labelMedia+'</th><th>'+labelErro+'</th>'+(_pvR?'':'<th>Grupo</th>')+(comRel?'<th>vs test.</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+relNota:'')+
@@ -2025,6 +2030,13 @@ function _bioestatResumoCard(job,rel,qid,sid){
     _bioestatDecisaoHtml(rel)+
     jsonBtn+
   '</div>';
+}
+/* F significativo e todas as letras iguais: os dois números estão certos, e sem
+   uma frase a tela parecia se contradizer. */
+function _bioestatSemPar(p,letras,cmp){
+  var l=Object.keys(letras||{}).map(function(k){return String(letras[k]||'');});
+  if(!(p!=null&&p<0.05)||l.length<2||!l[0]||l.some(function(x){return x!==l[0];})) return '';
+  return '<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:3px">O teste F indica diferença entre os tratamentos, mas '+esc(/scott/i.test(String(cmp&&cmp.metodo||''))?'o Scott-Knott':/snk/i.test(String(cmp&&cmp.metodo||''))?'o SNK':'o Tukey')+' não separa nenhum par.</div>';
 }
 /* O cartão da curva de sobrevivência. Fica ao lado dos de ANOVA, sem clique
    nenhum: é a análise que o bioensaio existe para produzir. */
@@ -2458,7 +2470,8 @@ function _pctCtrl(ref, val, sentido, tipo){
      sentido 'menor' (padrão — dano, severidade, incidência: a testemunha é a MAIOR)
        redução de Abbott: (test − tratado) / test × 100.
        Devolve null (→ "—") fora da faixa válida: testemunha ≤ 0 (divisão instável) ou
-       resultado < -100%, o que evita valores absurdos tipo -10000%.
+       resultado < -999% (testemunha quase zero). Entre -100 e -999 o número aparece:
+       testemunha 10 e tratado 25 é -150%, e "—" se lia como falta de dado.
 
      sentido 'maior' (mortalidade e afins: a testemunha é a MENOR)
        mortalidade corrigida de Abbott: (tratado − test) / (100 − test) × 100.
@@ -2486,12 +2499,12 @@ function _pctCtrl(ref, val, sentido, tipo){
     if(tipo==='numero'){ if(!(ref>0)) return null; var g=(val-ref)/ref*100; return isFinite(g)?g:null; }
     if(!(ref<100) || ref<0) return null;
     var mc=(val-ref)/(100-ref)*100;
-    if(!isFinite(mc) || mc < -100) return null;
+    if(!isFinite(mc) || mc < -999) return null;
     return mc;
   }
   if(!(ref>0)) return null;
   var e=(ref-val)/ref*100;
-  if(!isFinite(e) || e < -100) return null;
+  if(!isFinite(e) || e < -999) return null;
   return e;
 }
 /* ===== EFICÁCIA: A FÓRMULA QUE A LITERATURA MANDA, ESCOLHIDA NUM LUGAR SÓ =======
@@ -2647,7 +2660,7 @@ function _avEficacia(study, av, v, tratId, tm, mv, met){
     var test=((av.varcfg||{})[v]||{}).referencia||studyTestemunha(study), mp=_avMeans(study,met.previa);
     var Tb=mp[tratId]&&mp[tratId][v], Cb=mp[test]&&mp[test][v];
     var e=(window.BioensaioCore)?BioensaioCore.hendersonTilton(mv,Tb,tm,Cb):null;
-    if(e==null||!isFinite(e)||e<-100) return null;
+    if(e==null||!isFinite(e)||e<-999) return null;
     return e;
   }
   return _pctCtrl(tm,mv,_avSentido(av,v),_avTipo(av,v));
