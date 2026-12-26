@@ -7,7 +7,7 @@ O QUE MUDOU
 - Calculadora: estudo editado depois do rascunho vale mais que o rascunho. Coleta da barra de outro dia não entra na aplicação nova.
 - Dose digitada que vira receita: cada produto da mistura fica com a sua dose. Unidade sem equivalente por hectare (mL/100 L, ppm, g i.a./ha) e dose sem unidade não são convertidas, e a tela diz por quê.
 - Tratamento trocado no mesmo salvar recebe parcela. Parcela nova depois da aplicação usa o próximo número livre. Quando o desenho do croqui muda com o campo instalado, o app avisa antes de salvar e no croqui.
-- Importar planilha: a nota segue o número do tratamento; dose sem unidade é avisada, não vira g/ha; o delineamento da planilha é mantido; avaliação assinada não recebe nota; as notas importadas entram na trilha.
+- Importar planilha: a nota segue o número do tratamento; dose sem unidade é avisada, não vira g/ha; o delineamento da planilha é mantido; avaliação assinada não recebe nota; nota diferente da lançada entra como outra avaliação da mesma data, com aviso; as notas importadas entram na trilha.
 - Exportar planilha e ARM: 1,571 e "1.000 mL/ha" saem certos, a dose leva a unidade e o lote sai como foi escrito.
 - Importar backup por arquivo: a trilha de hoje continua e a restauração fica registrada.
 - Nome com apóstrofo ou aspas funciona nos botões de coluna, estudo, quadra, local, item e solo.

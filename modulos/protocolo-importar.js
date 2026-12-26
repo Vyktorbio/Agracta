@@ -327,7 +327,7 @@ function parseStudyProtocolRows(rows,nomeArquivo){
    que ficaram de fora: nota nova numa avaliação assinada derrubava a assinatura
    sem ninguém ter reaberto. */
 function _mergeProtocolAvaliacoes(existing,incoming,rel){
-  rel=rel||{}; rel.assinadas=[]; rel.entraram=[];
+  rel=rel||{}; rel.assinadas=[]; rel.entraram=[]; rel.separadas=[];
   var out=(existing||[]).map(function(a){return JSON.parse(JSON.stringify(a));});
   /* Na mesma data, entra na avaliação que não briga com a planilha. Com nota
      diferente na mesma parcela, vira outra avaliação (_avalBrigam). */
@@ -338,7 +338,7 @@ function _mergeProtocolAvaliacoes(existing,incoming,rel){
     if(alvo){
       notas=JSON.parse(JSON.stringify(alvo.notas||{})); vars=(alvo.variaveis||[]).slice();
       _fundeAval(alvo,a);
-    } else { alvo=a; out.push(a); }
+    } else { alvo=a; out.push(a); if(naData.length) rel.separadas.push(a.data); }
     var mud=_avDiffCells(notas,alvo.notas||{}).filter(function(m){return m.para!=='';});
     var novas=(alvo.variaveis||[]).filter(function(v){return vars.indexOf(v)<0;});
     if(mud.length||novas.length) rel.entraram.push({avid:alvo.id,data:alvo.data||'',variaveis:novas,mudancas:mud});
@@ -355,8 +355,11 @@ function _protoTrilhaNotas(s,rel,arquivo){
   });
 }
 function _protoAvisoAssinadas(rel){
-  var ds=(rel&&rel.assinadas)||[]; if(!ds.length) return [];
-  return [_nP(ds.length,'Avaliação assinada não recebeu','Avaliações assinadas não receberam')+' as notas da planilha: '+ds.map(function(d){return isoToBR(d)||d;}).join(', ')+'. Para importar, reabra a avaliação.'];
+  function dias(ds){ return ds.map(function(d){return isoToBR(d)||d;}).join(', '); }
+  var as=(rel&&rel.assinadas)||[], sp=(rel&&rel.separadas)||[], av=[];
+  if(as.length) av.push(_nP(as.length,'Avaliação assinada não recebeu','Avaliações assinadas não receberam')+' as notas da planilha: '+dias(as)+'. Para importar, reabra a avaliação.');
+  if(sp.length) av.push('Nota da planilha diferente da lançada: '+dias(sp)+'. Entrou como outra avaliação da mesma data.');
+  return av;
 }
 function _mergeProtocolClima(existing,clima){
   /* Mescla clima do protocolo nas aplicações do estudo sem clobberar dados já registrados em campo:

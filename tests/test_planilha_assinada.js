@@ -30,9 +30,16 @@ for(const vari of ['Vigor',S]){
   ok(t[0].mudancas.length===8&&t[0].total_mudancas===8&&t[0].mudancas.every(m=>m.variavel==='Vigor'&&m.de===''&&m.para===(m.parcela[1]==='1'?'9':'7')),'com cada nota que entrou');
   ok(!c.avisos.length,'sem nada a conferir, sem aviso');
 }
-{
-  const c=P.novo(), w=P.noCadastro(c,estudo(),plan(S)), t=trilha(w);
-  ok(t.length===1&&t[0].mudancas.length===6&&!t[0].mudancas.some(m=>m.parcela==='T1R1'||m.parcela==='T2R1')&&!/Variável nova/.test(t[0].details),'na mesma variável, só as parcelas vazias recebem e só elas vão à trilha');
+{ /* nota diferente na mesma parcela: outra avaliação, e nenhuma das duas se perde */
+  const c=P.novo(), w=P.noCadastro(c,estudo(),plan(S)), t=trilha(w), d=w.avaliacoes.filter(x=>x.data==='2026-11-08');
+  ok(d.length===2&&d[0].notas.T1R1[S]==='80'&&!d[0].notas.T1R2&&d[1].notas.T1R1[S]===9,'nota diferente da lançada entra como outra avaliação');
+  ok(t.length===1&&t[0].mudancas.length===8&&t[0].avid===d[1].id&&/diferente da lançada: 08\/11\/2026/.test(c.avisos.join()),'com aviso e trilha');
+  const c2=P.novo(), w2=P.noCadastro(c2,w,plan(S));
+  ok(w2.avaliacoes.filter(x=>x.data==='2026-11-08').length===2&&trilha(w2).length===1&&!c2.avisos.length,'importar o mesmo arquivo de novo não repete');
+}
+{ /* mesma nota na parcela já lançada: completa a avaliação que existe */
+  const c=P.novo(), s=estudo(); s.avaliacoes[0].notas={T1R1:{[S]:'9'},T2R1:{[S]:'7'}}; const w=P.noCadastro(c,s,plan(S)), t=trilha(w);
+  ok(w.avaliacoes.filter(x=>x.data==='2026-11-08').length===1&&t.length===1&&t[0].mudancas.length===6&&!t[0].mudancas.some(m=>m.parcela==='T1R1'||m.parcela==='T2R1')&&!/Variável nova/.test(t[0].details),'na mesma variável, só as parcelas vazias recebem e só elas vão à trilha');
 }
 {
   const c=P.novo(), s=P.J(estudo()); s.avaliacoes=[]; const w=P.noCadastro(c,s,plan(S));
