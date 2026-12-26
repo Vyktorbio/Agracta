@@ -1,7 +1,9 @@
 /* O que não mudou não é gravado de novo (26/12) — app real, relógio virtual e
  * nuvem falsa. Vistos uma vez no teste de uso de 26/12:
  *   - o app regravou 9 estudos logo depois de entrar um estudo novo na quadra;
- *   - passar pelo lançamento automático sem mudar nota gravou a avaliação. */
+ *   - passar pelo lançamento automático sem mudar nota gravou a avaliação.
+ * E o contrário: o que muda tem de ficar. Tipo da coluna, leitura dupla, nome do
+ * avaliador, ficha ISMS e pino do laboratório voltavam atrás na sincronização. */
 'use strict';
 const vm=require('vm');
 const {mundo,ROOT,MIN}=require('./_nuvem_simulada.cjs');
@@ -53,6 +55,21 @@ const CENAS={
   const t2=av()._ts;await m.corre(1000);roda(a,"_avGrid.notas.T2a['Severidade (%)']='12';_avTouchCell('T2a','Severidade (%)');");
   roda(a,"data.Q0.estudos[0].avaliacoes[1].notas=JSON.parse(JSON.stringify(_avGrid.notas));");abre();c._avPersistNow();
   ck(av()._ts>t2&&av().notas.T2a['Severidade (%)']==='12','reabrir no meio da edição: a mudança ainda carimba');},
+ async oQueMudaFica(){const x=await inicia(['ana','bia']),{m,aps:[a,b]}=x,c=a.c,V='Severidade (%)',els={};
+  c.document.getElementById=id=>els[id]||(els[id]={id,value:'',style:{},options:[],classList:{add(){},remove(){},toggle(){},contains(){return false;}},querySelectorAll:()=>[],querySelector:()=>null,appendChild(){},setAttribute(){},focus(){}});
+  for(const k of ['renderAvGrid','_avSyncInputs','_stxToast','openStudyEditAvaliacao','_avSoltarFoco'])c[k]=()=>{};c.confirm=()=>true;
+  c.curV='Q0';c.curSid='S0';c.editingAvId='av0_0';
+  const st=z=>z.c.cloudState().data.Q0.estudos[0],um=async()=>{c.setUnsavedChanges(true);c.cloudSave();await m.corre(5*MIN);b.c.cloudPull();await m.corre(MIN);};
+  c._avGrid=J({variaveis:st(a).avaliacoes[0].variaveis,tipos:st(a).avaliacoes[0].tipos,notas:{},meta:{},varcfg:{},bruto:{}});
+  c.avTipoCol(V);await um();
+  ck([a,b].every(z=>st(z).avaliacoes.every(v=>v.tipos[V]==='numero')),'tipo da coluna: fica nas cinco avaliações, nos dois aparelhos',[a,b].map(z=>st(z).avaliacoes.map(v=>v.tipos[V])).join(' | '));
+  c.avToggleDupla();c.avNomeAvaliador('B','Bia');await um();
+  ck([a,b].every(z=>st(z).avaliacoes[0].duplaLeitura===true&&st(z).avaliacoes[0].avaliadores.B.nome==='Bia'),'leitura dupla ligada, com o nome do avaliador');
+  c.avToggleDupla();await um();
+  ck([a,b].every(z=>st(z).avaliacoes[0].duplaLeitura===false),'leitura dupla desligada continua desligada');
+  for(const t of ['texto 1','texto 2']){roda(a,"_ISMS_FIELDS.forEach(function(f){document.getElementById('isms_'+f.k).value='"+t+"';});saveISMS();");await um();}
+  ck([a,b].every(z=>roda(z,'data.__isms.escopo')==='texto 2'),'ficha ISMS: a segunda edição fica',[a,b].map(z=>roda(z,'data.__isms.escopo')).join(' | '));
+  ck(/data\[id\]\._ts=_agoraTS\(data\[id\]\._ts\); _touchQGEO\(id\)/.test(require('fs').readFileSync('modulos/mapa-desenho.js','utf8')),'pino do laboratório arrastado leva a hora da quadra');},
 };
 (async()=>{for(const k of Object.keys(CENAS)){console.log(k);try{await CENAS[k]();}catch(e){f++;console.log('  FALHA '+k+' '+e.stack);}}
  console.log(p+' ok, '+f+' falha(s)');process.exit(f?1:0);})();

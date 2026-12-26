@@ -1833,7 +1833,7 @@ function avTipoCol(name){
   function troca(o){ if(!o||!o.tipos) return 0; var tem=(o.variaveis||[]).indexOf(name)>=0 || Object.prototype.hasOwnProperty.call(o.tipos,name); if(!tem) return 0; o.tipos[name]=novo; return 1; }
   if(!_avGrid.tipos) _avGrid.tipos={};
   _avGrid.tipos[name]=novo;
-  var n=1; ((st&&st.avaliacoes)||[]).forEach(function(a){ if(a && (a.variaveis||[]).indexOf(name)>=0){ if(!a.tipos) a.tipos={}; n+=troca(a); } });
+  var n=1; ((st&&st.avaliacoes)||[]).forEach(function(a){ if(a && (a.variaveis||[]).indexOf(name)>=0){ if(!a.tipos) a.tipos={}; if(troca(a)){ n++; a._ts=_agoraTS(a._ts); } } }); /* sem a hora da avaliação, a mescla devolvia o tipo antigo */
   if(st && st.avaliacaoProtocolo && Array.isArray(st.avaliacaoProtocolo.variaveis)){
     st.avaliacaoProtocolo.variaveis.forEach(function(r){ if(r && r.nome===name) r.tipo=novo; });
   }
