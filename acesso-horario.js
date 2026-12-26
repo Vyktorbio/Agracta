@@ -542,11 +542,11 @@
       var linha = linhas[i];
       if(!linha) return;
       if(p.semLogin && p.active !== false){
-        /* Cadastro ativo que nenhuma conta usou ainda (sem uid). */
+        /* Cadastro ativo sem uid: a primeira entrada grava o vínculo desde 20/12/2026. */
         var aviso = document.createElement('div');
         aviso.className = 'adm-sem-login';
         aviso.style.cssText = 'margin-top:6px;font-size:11px;line-height:1.4;color:var(--ag-warn,#e0b050)';
-        aviso.textContent = 'Sem login vinculado: ninguém entrou com este cadastro. Se a pessoa não usa o app, desative.';
+        aviso.textContent = 'Sem login vinculado: ninguém entrou com este cadastro desde 20/12/2026. Se a pessoa não usa o app, desative.';
         linha.appendChild(aviso);
       }
       var j = normalizar(p.janela);
