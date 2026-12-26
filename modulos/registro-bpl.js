@@ -99,6 +99,7 @@ function _studyFinalizationReview(qid,s){
     var _pvi=window.ProtocoloVivoCore?ProtocoloVivoCore.info(s):null;
     if(_pvi && !_pvi.aprovado) avisos.push('Protocolo não aprovado no app: o estudo fecha sem versão de protocolo');
     if(_pvi && _pvi.aprovado) notes.push('Protocolo versão '+_pvi.versao+(_pvi.emendas?(' · '+_pvi.emendas+' '+_nP(_pvi.emendas,'emenda','emendas')+''):''));
+    var _pvd=_pvDiverge(s); if(_pvd.length) avisos.push('Estudo diferente do protocolo aprovado: '+_pvd.slice(0,4).map(ProtocoloVivoCore.textoDiferenca).join(' · ')+(_pvd.length>4?' · e mais '+(_pvd.length-4):''));
     if((s.desvios||[]).length) notes.push((s.desvios||[]).length+' '+_nP((s.desvios||[]).length,'desvio de protocolo registrado','desvios de protocolo registrados'));
   }catch(e){}
   /* Achado da GQ em aberto não impede finalizar (a GQ trabalha depois do
@@ -273,6 +274,12 @@ function _pvAutor(){
           por:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'',
           nome:_nomeParaAssinatura()};
 }
+/* Estudo diferente do protocolo aprovado: dito no próprio selo. */
+function _pvDiverge(study){ try{ return window.ProtocoloVivoCore.divergencia(study)||[]; }catch(e){ return []; } }
+function _pvDivergeHtml(study){
+  var ds=_pvDiverge(study); if(!ds.length) return '';
+  return '<span class="pv-diverge" style="color:var(--ag-err,#d84b43)"><b>O estudo está diferente do aprovado.</b> '+esc(ds.slice(0,6).map(ProtocoloVivoCore.textoDiferenca).join(' · '))+(ds.length>6?esc(' · e mais '+(ds.length-6)):'')+'</span>';
+}
 function protocoloVivoHtml(qid,sid,study){
   var PV=window.ProtocoloVivoCore; if(!PV) return '';
   var inf=PV.info(study), fin=estudoFinalizado(study);
@@ -287,6 +294,7 @@ function protocoloVivoHtml(qid,sid,study){
     h+='<div class="pv-card pv-aprovado"><b>Aprovado · versão '+esc(String(inf.versao))+'</b>'+
        '<span>'+esc(_agFormatDateTime(inf.em))+(quem&&quem!=='Não identificado'?(' · '+esc(quem)):'')+'</span>'+
        (inf.versao>1&&(study.emendas||[]).length?'<span>Aprovação assinada na versão '+esc(String((study.emendas[0]&&study.emendas[0].versaoDe)||1))+'; as mudanças seguintes estão nas emendas.</span>':'')+
+       _pvDivergeHtml(study)+
        (study.protocoloVivo.assinatura?_seloAssinatura(study.protocoloVivo.assinatura,(PV.conteudoAprovado?PV.conteudoAprovado(study):AssinaturaCore.conteudoProtocolo(study.protocoloVivo))):
         (study.protocoloVivo.rubrica&&!(window.AssinaturaCore&&AssinaturaCore.ehEletronica(study.protocoloVivo.rubrica))?('<img src="'+esc(study.protocoloVivo.rubrica)+'" alt="Rubrica da aprovação" class="pv-rubrica">'):''))+'</div>';
   }

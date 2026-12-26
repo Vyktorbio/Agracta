@@ -178,7 +178,9 @@ function _impLerArquivo(file){
         var txt; try{ txt=new TextDecoder('utf-8',{fatal:true}).decode(u8); }catch(_e){ txt=new TextDecoder('windows-1252').decode(u8); }
         txt=txt.replace(/^\uFEFF/,'');
         var _l1=(txt.split('\n')[0]||''), _sep=(_l1.split(';').length>_l1.split(',').length)?';':',';
-        wb=XLSX.read(txt,{type:'string',FS:_sep});
+        /* raw: o SheetJS lê CSV como inglês (0,5 vira 5; 05/12 vira 12/05). Cru, cada
+           célula chega como texto, igual ao colar (revisão do código 26/12). */
+        wb=XLSX.read(txt,{type:'string',FS:_sep,raw:true});
       } else wb=XLSX.read(u8,{type:'array'});
       var ws=wb.Sheets[wb.SheetNames[0]];
       var aoa=XLSX.utils.sheet_to_json(ws,{header:1,blankrows:false,defval:''});

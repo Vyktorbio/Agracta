@@ -181,6 +181,40 @@
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+total+' '+total+'" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="'+total+'" height="'+total+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
   }
 
+  /* ---------------- texto que cabe inteiro ----------------
+     Código e dose cortados deixam o frasco sem identificação. A linha longa
+     quebra; o código longo diminui; se ainda faltar altura, o código cede
+     primeiro e a letra miúda depois, até 1,6 mm. Medidas em mm. */
+  function largura(t){ /* em "em", pela classe da letra (sans-serif comum) */
+    var a=0; t=s(t);
+    for(var i=0;i<t.length;i++){ var c=t.charAt(i);
+      a+=/[MWmw%@—]/.test(c)?0.88:/[A-ZÀ-Ý&]/.test(c)?0.71:/[ijltfr.,:;·|!()\/\- ]/.test(c)?0.34:0.57; }
+    return a;
+  }
+  function quebra(texto, cabe){
+    var n=1, usado=0;
+    s(texto).split(/ +/).forEach(function(p){
+      if(!p) return;
+      var t=largura(p);
+      if(usado&&usado+0.34+t>cabe){ n++; usado=0; }
+      if(t>cabe){ var m=Math.ceil(t/Math.max(0.9,cabe-0.6)); n+=m-1; t=0.6*cabe; }
+      usado+=(usado?0.34:0)+t;
+    });
+    return n;
+  }
+  /* Número e unidade na mesma linha. */
+  function junto(t){ return s(t).replace(/(\d) (?=(?:mL|L|g|kg|mg)\b|%)/g,'$1\u00a0'); }
+  function caber(e, larg, alt, grande, pequeno){
+    var l=pequeno, cod=Math.max(pequeno*1.25, Math.min(grande, larg/(Math.max(0.5,largura(e.codigo))*1.08))), meio=cod*0.7;
+    var altura=function(){
+      return 1.12*(quebra(e.codigo,larg/(cod*1.07))*cod+(e.linhas||[]).reduce(function(a,x){ return a+quebra(junto(x),larg/l); },0)*l);
+    };
+    while(altura()>alt&&cod>Math.max(meio,l*1.25)+0.1) cod-=0.1;
+    while(altura()>alt&&l>1.65) l-=0.05;
+    while(altura()>alt&&cod>l*1.25+0.1) cod-=0.1;
+    return {cod:cod, linha:l, altura:altura()};
+  }
+
   /* ---------------- HTML de impressão ----------------
      Devolve {css, corpo}: o app põe o corpo numa raiz de impressão e o css numa
      <style>. Tudo em mm, para sair na medida da folha de etiqueta. */
@@ -197,16 +231,17 @@
       '.etq{position:absolute;box-sizing:border-box;width:'+w+'mm;height:'+h+'mm;padding:'+pad.toFixed(2)+'mm;display:flex;gap:'+pad.toFixed(2)+'mm;align-items:center;color:#000;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}'+
       '.etq-qr{flex:0 0 '+qr.toFixed(2)+'mm;width:'+qr.toFixed(2)+'mm;height:'+qr.toFixed(2)+'mm}.etq-qr svg{width:100%;height:100%;display:block}'+
       '.etq-txt{flex:1 1 auto;min-width:0;line-height:1.12}'+
-      '.etq-cod{font-weight:800;font-size:'+grande.toFixed(2)+'mm;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
-      '.etq-l{font-size:'+pequeno.toFixed(2)+'mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+      '.etq-cod{font-weight:800;font-size:'+grande.toFixed(2)+'mm;letter-spacing:-.02em;overflow-wrap:anywhere}'+
+      '.etq-l{font-size:'+pequeno.toFixed(2)+'mm;overflow-wrap:anywhere}'+
       (opts.contorno?'.etq{outline:.2mm dashed #999;outline-offset:-.1mm}':'');
     var pags=folhas.map(function(f){
       return '<div class="etq-folha">'+f.map(function(p){
-        var e=p.etq;
+        var e=p.etq, k=caber(e, w-3*pad-qr, h-2*pad, grande, pequeno);
+        var tam=function(v,padrao){ return Math.abs(v-padrao)<0.01?'':' style="font-size:'+v.toFixed(2)+'mm"'; };
         return '<div class="etq" style="left:'+p.x.toFixed(2)+'mm;top:'+p.y.toFixed(2)+'mm">'+
           '<div class="etq-qr">'+svg(e.qr,gerador)+'</div>'+
-          '<div class="etq-txt"><div class="etq-cod">'+escHtml(e.codigo)+'</div>'+
-          e.linhas.map(function(l){ return '<div class="etq-l">'+escHtml(l)+'</div>'; }).join('')+'</div></div>';
+          '<div class="etq-txt"><div class="etq-cod"'+tam(k.cod,grande)+'>'+escHtml(e.codigo)+'</div>'+
+          e.linhas.map(function(l){ return '<div class="etq-l"'+tam(k.linha,pequeno)+'>'+escHtml(junto(l))+'</div>'; }).join('')+'</div></div>';
       }).join('')+'</div>';
     });
     return {css:css, corpo:pags.join(''), paginas:pags, folhas:folhas.length, etiquetas:(etqs||[]).length};
@@ -227,7 +262,7 @@
   var API={VERSION:VERSION, PREFIXO:PREFIXO, TIPOS:TIPOS, MODELOS:MODELOS,
            payload:payload, ler:ler, codigo:codigo, achar:achar,
            modelo:modelo, modeloPadrao:modeloPadrao, montar:montar, paginas:paginas,
-           matriz:matriz, svg:svg, html:html, csv:csv};
+           matriz:matriz, svg:svg, caber:caber, html:html, csv:csv};
   if(typeof module!=='undefined' && module.exports) module.exports=API;
   if(raiz) raiz.EtiquetasCore=API;
 })(typeof window!=='undefined'?window:(typeof globalThis!=='undefined'?globalThis:this));

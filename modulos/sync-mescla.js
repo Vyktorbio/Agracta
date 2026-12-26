@@ -48,6 +48,7 @@ function _registrarDonoDaPendencia(val){
   }catch(e){}
 }
 function cloudState(){
+  _tcCarimba();
   ensureQGEO(); ensureLocais(); ensureNotas(); ensureCfgTS();
   try{ ensureItens(); }catch(e){}
   return {
@@ -188,7 +189,7 @@ function cloudApply(st){
       if(typeof _delEquip!=='undefined') _delEquip={};
     }
     if(st.rev!=null) _cloudRev=st.rev;
-    if(st.data && typeof st.data==='object'){ data=st.data; try{ localStorage.setItem("iracema-v7", JSON.stringify(data)); }catch(e){} }
+    if(st.data && typeof st.data==='object'){ data=st.data; _tcRetrato(data); try{ localStorage.setItem("iracema-v7", JSON.stringify(data)); }catch(e){} }
     if(st.qgeo && typeof st.qgeo==='object'){ QGEO=st.qgeo; saveQGEO(); }
     if(st.qgeots && typeof st.qgeots==='object'){ QGEO_TS=st.qgeots; saveQGEOTS(); }
     if(Object.prototype.hasOwnProperty.call(st,'georef')){ _geo=st.georef; saveGeoref(_geo); }
@@ -769,7 +770,137 @@ function _estadoFechamentoPelaTrilha(audit){
   });
   return !ult?'':(ult.a==='Reabertura do Estudo'?'aberto':'fechado');
 }
+/* HORA POR CAMPO DO ESTUDO (26/12). O estudo tinha um carimbo só: quem registrava
+   um desvio ou corrigia uma nota com a cópia anterior aberta vencia por inteiro, e
+   a dose que o colega tinha corrigido voltava. `_tc` guarda a hora de cada grupo de
+   campos: {_:carimbo do estudo que ele descreve, b:hora dos campos que não estão em
+   `c`, c:{grupo:hora}}. Quando `_` não é o `_ts` atual, quem gravou não conhece `_tc`
+   (versão anterior, agente) e todos os campos valem `_ts`, como antes.
+   As listas com mescla própria (avaliações, aplicações, trilha, desvios…) ficam fora. */
+var _TC_FORA={id:1,_ts:1,_tc:1,avaliacoes:1,aplicacoes:1,audit:1,_deletedAplicacoes:1,_deletedAvaliacoes:1,condicaoInicial:1,integracoes:1,gq:1,equipe:1,atribuicoes:1,desvios:1,parcelasPerdidas:1,_perdidasFora:1,finalizacoesAnteriores:1,dispensados:1,dispensadosTs:1,bancada:1,carimbo:1};
+/* O desenho do ensaio e o protocolo aprovado só fazem sentido juntos: um grupo só. */
+var _TC_DESENHO={tratamentos:1,testemunha:1,numRepeticoes:1,desenho:1,delineamento:1,fatoresSub:1,faixas:1,randomizado:1,randomizacao:1,protocolo:1,protocoloVivo:1,emendas:1,doseModo:1,doseUnidade:1,_renum:1};
+var _TC_PAR={estatisticaFinal:'finalizacao',avalMomentos:'avalUnidade',avalHora0:'avalUnidade'};
+function _tcGrupo(k){ return _TC_DESENHO[k]?'desenho':(_TC_PAR[k]||k); }
+function _tcDe(s){
+  var ts=Number(s&&s._ts)||0, t=s&&s._tc;
+  if(!t||typeof t!=='object'||Number(t._)!==ts) return {b:ts,c:{}};
+  return {b:Number(t.b)||0,c:(t.c&&typeof t.c==='object')?t.c:{}};
+}
+function _tcHora(t,g){ return Number(t.c[g])||t.b; }
+/* Texto de comparação: vazio, ausente, {} e [] são o mesmo; a ordem das chaves não conta. */
+function _tcTexto(v){
+  if(v===undefined||v===null||v===''||v===false) return '';
+  if(Array.isArray(v)) return v.length?'['+v.map(_tcTexto).join(',')+']':'';
+  if(typeof v==='object'){
+    var ks=Object.keys(v).sort().map(function(k){ var t=_tcTexto(v[k]); return t===''?'':JSON.stringify(k)+':'+t; }).filter(Boolean);
+    return ks.length?'{'+ks.join(',')+'}':'';
+  }
+  return JSON.stringify(v);
+}
+function _tcLeve(s){ var o={},k; for(k in s) if(!_TC_FORA[k]) o[k]=s[k]; o.id=s.id; return o; }
+function _tcNormal(s){ var o=JSON.parse(JSON.stringify(_tcLeve(s))); try{ if(typeof normalizeStudy==='function') o=normalizeStudy(o); }catch(e){} return o; }
+/* Grupos em que `b` difere de `a` (os dois já normalizados). */
+function _tcMudou(a,b){
+  var g={},k,ks={}; for(k in a) ks[k]=1; for(k in b) ks[k]=1;
+  for(k in ks) if(!_TC_FORA[k] && _tcTexto(a[k])!==_tcTexto(b[k])) g[_tcGrupo(k)]=1;
+  return g;
+}
+/* Retrato de cada estudo como estava na última gravação ou chegada da nuvem. */
+var _TC_RET=null;
+function _tcCada(d,fn){ Object.keys(d||{}).forEach(function(q){ if(q==='__config') return; (((d[q]||{}).estudos)||[]).forEach(function(s){ if(s&&s.id) fn(s); }); }); }
+function _tcRetrato(d){ var r={}; _tcCada(d,function(s){ r[s.id]={ts:Number(s._ts)||0,tc:s._tc,j:JSON.stringify(_tcLeve(s))}; }); _TC_RET=r; }
+/* Antes de gravar ou enviar: estudo com carimbo novo ganha a hora só nos grupos que mudaram. */
+function _tcCarimba(){
+  try{
+    if(typeof data==='undefined'||!data) return;
+    if(!_TC_RET){ var ant=null; try{ ant=JSON.parse(localStorage.getItem('iracema-v7')||'null'); }catch(e){} _tcRetrato(ant||data); }
+    _tcCada(data,function(s){
+      var ts=Number(s._ts)||0, r=_TC_RET[s.id];
+      if(r && r.ts===ts) return;
+      if(r && ts>r.ts && !(s._tc && Number(s._tc._)===ts)){
+        var t=_tcDe({_ts:r.ts,_tc:r.tc}), c=Object.assign({},t.c);
+        Object.keys(_tcMudou(_tcNormal(JSON.parse(r.j)),_tcNormal(s))).forEach(function(g){ c[g]=ts; });
+        s._tc={_:ts,b:t.b,c:c};
+      }
+      _TC_RET[s.id]={ts:ts,tc:s._tc,j:JSON.stringify(_tcLeve(s))};
+    });
+  }catch(e){ console.error('[Agracta] hora por campo:',e); }
+}
+/* PROTOCOLO APROVADO (26/12). Quem aprovou ou emendou vence quem editou a versão
+   anterior sem saber: antes o rascunho mais novo trocava a dose aprovada, ou desfazia
+   a emenda, e o selo continuava "Aprovado". Vale para todos os campos que a aprovação
+   cobre (ProtocoloVivoCore.CAMPOS). A edição que não entrou está na trilha. */
+var _TC_PROTO={tipoEstudo:1,cultura:1,variedade:1,alvo:1,alvoSci:1,dataInicio:1,numAplicacoes:1,intervaloDias:1,metodoAplicacao:1,metodoPorTratamento:1,janela:1,avalInicio:1,avalIntervalo:1,avalNum:1,avalMomentos:1,avalHora0:1,avalUnidade:1,avaliacaoProtocolo:1};
+function _tcVersao(s){ var p=s&&s.protocoloVivo; return (p&&p.status==='aprovado')?(Number(p.versao)||1):0; }
+function _tcEmenda(s){ var e=((s&&s.emendas)||[]).slice(-1)[0]; return e?(e.em||'')+'|'+(e.motivo||''):''; }
+/* Campos do estudo na mescla: em cada grupo vence o lado mais novo; empate: nuvem. */
+function _tcMescla(m,ls,cs){
+  var L=_tcDe(ls), C=_tcDe(cs), ks={}, gs={}, k;
+  /* 1: o protocolo deste lado vence; -1: o da nuvem; 0: campo a campo. */
+  var vl=_tcVersao(ls), vc=_tcVersao(cs), proto=vl===vc?0:(vl>vc?1:-1);
+  if(vl&&vl===vc&&_tcEmenda(ls)!==_tcEmenda(cs)) proto=_tcHora(L,'desenho')>_tcHora(C,'desenho')?1:-1;
+  for(k in ls) ks[k]=1; for(k in cs) ks[k]=1;
+  for(k in ks){
+    if(_TC_FORA[k]) continue;
+    var g=_tcGrupo(k), a=_tcHora(L,g), b=_tcHora(C,g); gs[g]=Math.max(a,b);
+    if(proto && (_TC_DESENHO[k]||_TC_PROTO[k])){ var x=proto>0?ls:cs; if(k in x) m[k]=x[k]; else delete m[k]; continue; }
+    var v=a>b?ls:cs, p=a>b?cs:ls;
+    if((k in v) && (a!==b || v[k]!=null || !(k in p))) m[k]=v[k];
+    else if(a!==b && (a>b?L:C).c[g]) delete m[k];
+    else if(k in p) m[k]=p[k];
+  }
+  var base=Math.max(L.b,C.b), c={}, ts=Number(m._ts)||0;
+  [L.c,C.c].forEach(function(x){ for(var h in x) gs[h]=Math.max(gs[h]||0,Number(x[h])||0); });
+  Object.keys(gs).sort().forEach(function(h){ if(gs[h]>base) c[h]=gs[h]; });
+  if(base===ts) delete m._tc; else m._tc={_:ts,b:base,c:c};
+}
+/* TRATAMENTO REMOVIDO OU REORDENADO MUDA O NÚMERO DOS SEGUINTES. `_renum` guarda cada
+   troca, com a hora ({em, mapa:{antigo:novo ou null}}). O lado que ainda não a tem usa
+   os números antigos: recebe a mesma troca antes da comparação, e a nota que o colega
+   lançou com o número antigo fica na parcela certa. */
+function _renumFalta(a,b){
+  a=(a&&Array.isArray(a._renum))?a._renum:[]; b=(b&&Array.isArray(b._renum))?b._renum:[];
+  if(a.length<=b.length) return null;
+  for(var i=0;i<b.length;i++) if(!a[i]||!b[i]||a[i].em!==b[i].em) return null;
+  return a.slice(b.length);
+}
+function _renumAplica(s,lista){
+  lista.forEach(function(r){
+    _remapTratIds(s,r.mapa,r.em);
+    s.tratamentos=(s.tratamentos||[]).filter(function(t){ return !(t&&r.mapa[t.id]===null); });
+    s.tratamentos.forEach(function(t){ if(t&&r.mapa[t.id]) t.id=r.mapa[t.id]; });
+  });
+  return s;
+}
+/* A hora da troca (`tm`) protege contra aparelho com a versão anterior. Com os dois lados
+   já no mesmo número, quem decide é a hora do lançamento. */
+function _renumSemTm(s,em){
+  (s.avaliacoes||[]).forEach(function(a){ Object.keys((a&&a.notasMeta)||{}).forEach(function(p){ Object.keys(a.notasMeta[p]||{}).forEach(function(v){
+    var mt=a.notasMeta[p][v]; if(mt && Number(mt.tm)>=em){ delete mt.tm; if(!Object.keys(mt).length) delete a.notasMeta[p][v]; } }); }); });
+  return s;
+}
+function _renumDevolveTm(m,de,em){
+  (m.avaliacoes||[]).forEach(function(a){
+    var o=(de.avaliacoes||[]).find(function(x){ return x&&a&&x.id===a.id; }); if(!o||!o.notasMeta) return;
+    Object.keys(o.notasMeta).forEach(function(p){ Object.keys(o.notasMeta[p]||{}).forEach(function(v){
+      var tm=Number((o.notasMeta[p][v]||{}).tm)||0; if(tm<em) return;
+      if(!a.notasMeta) a.notasMeta={}; if(!a.notasMeta[p]) a.notasMeta[p]={};
+      a.notasMeta[p][v]=Object.assign({},a.notasMeta[p][v],{tm:tm});
+    }); });
+  });
+}
 function _mergeStudy(ls,cs){
+  var fl=_renumFalta(ls,cs), fc=fl?null:_renumFalta(cs,ls), f=fl||fc;
+  if(!f || typeof _remapTratIds!=='function') return _mergeStudyIgual(ls,cs);
+  var cl=function(x){ return JSON.parse(JSON.stringify(x)); }, em=Number(f[0].em)||0, a, b;
+  if(fl){ a=_renumSemTm(cl(ls),em); b=_renumAplica(cl(cs),f); }
+  else { a=_renumAplica(cl(ls),f); b=_renumSemTm(cl(cs),em); }
+  var m=_mergeStudyIgual(a,b);
+  _renumDevolveTm(m,fl?ls:cs,em);
+  return m;
+}
+function _mergeStudyIgual(ls,cs){
   /* escalares do estudo: a edição mais NOVA vence; empate/sem carimbo: nuvem (igual nos dois aparelhos) */
   var lt=ls._ts||0, ct=cs._ts||0;
   var m=_mescla2(ls,cs,lt,ct);
@@ -785,6 +916,7 @@ function _mergeStudy(ls,cs){
      dos lados — o aparelho que reabre apaga `finalizacao`. Com os dois lados
      ainda fechados, uma "Reabertura" que apareceu só na trilha (gravada por quem
      não tem o papel) não reabre nada aqui, nem sobe com a credencial deste aparelho. */
+  _tcMescla(m,ls,cs);
   if(_estadoFechamentoPelaTrilha(m.audit)==='aberto' && !(ls.finalizacao&&ls.finalizacao.em&&cs.finalizacao&&cs.finalizacao.em)){ delete m.finalizacao; delete m.estatisticaFinal; }
   if(ls.condicaoInicial||cs.condicaoInicial) m.condicaoInicial=_mergeCondInicial(ls.condicaoInicial,cs.condicaoInicial,ct>=lt);
   if(typeof ConhecimentoCore!=="undefined" && (ls.integracoes||cs.integracoes)) m.integracoes=ConhecimentoCore.merge(ls.integracoes,cs.integracoes);

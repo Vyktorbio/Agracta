@@ -328,14 +328,17 @@ function parseStudyProtocolRows(rows,nomeArquivo){
    sem ninguém ter reaberto. */
 function _mergeProtocolAvaliacoes(existing,incoming,rel){
   rel=rel||{}; rel.assinadas=[]; rel.entraram=[];
-  var out=(existing||[]).map(function(a){return JSON.parse(JSON.stringify(a));}), by={}; out.forEach(function(a){if(a.data)by[a.data]=a;});
+  var out=(existing||[]).map(function(a){return JSON.parse(JSON.stringify(a));});
+  /* Na mesma data, entra na avaliação que não briga com a planilha. Com nota
+     diferente na mesma parcela, vira outra avaliação (_avalBrigam). */
   (incoming||[]).forEach(function(a){
-    var alvo=a.data&&by[a.data], notas={}, vars=[];
+    var naData=a.data?out.filter(function(x){return x.data===a.data;}):[];
+    var alvo=naData.filter(function(x){return !_avalBrigam(x,a);})[0]||null, notas={}, vars=[];
+    if(!alvo&&naData.some(function(x){return x.carimbo&&(x.carimbo.rubrica||x.carimbo.assinatura);})){ if((a.variaveis||[]).length) rel.assinadas.push(a.data); return; }
     if(alvo){
-      if(alvo.carimbo&&(alvo.carimbo.rubrica||alvo.carimbo.assinatura)){ if((a.variaveis||[]).length) rel.assinadas.push(a.data); return; }
       notas=JSON.parse(JSON.stringify(alvo.notas||{})); vars=(alvo.variaveis||[]).slice();
       _fundeAval(alvo,a);
-    } else { alvo=a; out.push(a); if(a.data)by[a.data]=a; }
+    } else { alvo=a; out.push(a); }
     var mud=_avDiffCells(notas,alvo.notas||{}).filter(function(m){return m.para!=='';});
     var novas=(alvo.variaveis||[]).filter(function(v){return vars.indexOf(v)<0;});
     if(mud.length||novas.length) rel.entraram.push({avid:alvo.id,data:alvo.data||'',variaveis:novas,mudancas:mud});

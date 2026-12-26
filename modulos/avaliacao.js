@@ -477,9 +477,17 @@ function _avHerdarN(study, av, grid){
        n/N); numa porcentagem ou medida ele é ambíguo e volta com aviso;
      · inteiro esperado e veio decimal: recusa, não trunca.
    Devolve {n} ou {erro}. Quem chama mostra o erro e não grava. */
-function _avLerDigitado(val, inteiro){
+function _avLerDigitado(val, inteiro, aceitos){
   var s=String(val==null?'':val).trim().replace(/\s+/g,'');
   if(s==='') return {vazio:true};
+  /* O próprio app grava 3,456 como "3.456". Relido, isso caía na regra do ponto
+     de milhar e a nota sumia ao reabrir e salvar (revisão do código 26/12). O
+     valor já gravado, ou o que o app acabou de escrever no campo, vale como está. */
+  if(aceitos && /^\d+\.\d+$/.test(s) && String(Number(s))===s && aceitos.some(function(a){ return a!=null && String(a).trim()===s; })){
+    var nA=Number(s);
+    if(inteiro && nA!==Math.floor(nA)) return {erro:'Contagem é número inteiro: "'+s+'".'};
+    return {n:nA};
+  }
   if(/^\d{1,3}(\.\d{3})+$/.test(s)){
     if(!inteiro) return {erro:'"'+s+'" é ambíguo: use vírgula para decimal (ex.: 1,25).'};
     s=s.replace(/\./g,'');
@@ -497,7 +505,7 @@ function _avWriteBruto(key,v,campo,val,quieto){
   var _brutoAntes=JSON.stringify(cel||{});
   var _avAviso=quieto?function(){}:window._avAviso||function(){};
   var inteiro=(cfg.tipo==='razao' || (cfg.tipo==='contagem' && !(typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(v))));
-  var lido=_avLerDigitado(val,inteiro), num='';
+  var lido=_avLerDigitado(val,inteiro,[cel&&cel[campo]]), num='';
   /* Fora da faixa NÃO vira o limite: nota 12 numa escala 0–9 não é 9, é erro de
      digitação — gravar 9 inventaria o máximo. Recusa com aviso e não grava. */
   if(lido.erro){ _avAviso(lido.erro); }
@@ -578,7 +586,8 @@ function avValidateCell(inp){
   /* Recusa em vez de ajustar: "150" num % não é 100, "2,7" numa contagem não é
      2 — gravar o limite ou o truncado inventaria um dado com cara de lido. */
   var _inteiro=(tp!=='pct') && !(typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(v));
-  var lido=_avLerDigitado(val,_inteiro), num=lido.n;
+  var _gravado=((_avGrid.notas||{})[t]||{})[v];
+  var lido=_avLerDigitado(val,_inteiro,[_gravado, inp.getAttribute&&inp.getAttribute('data-antes'), inp.getAttribute&&inp.getAttribute('data-lido')]), num=lido.n;
   if(!lido.erro && tp==='pct' && num>100 && _tr!=='numero' && (typeof _avTetoPct!=='function' || _avTetoPct(v)))
     lido={erro:v+': '+num+'% passa de 100%. Confira.'};
   if(lido.erro){
@@ -595,6 +604,7 @@ function avValidateCell(inp){
   }
   try{ inp.removeAttribute('data-antes'); }catch(e){}
   inp.value=String(num);
+  try{ inp.setAttribute('data-lido',String(num)); }catch(e){}
   _avEspelhar(inp);
   _avPersistNow(); /* autosave da grade manual no blur */
 }
@@ -881,29 +891,30 @@ function _avSyncInputs(){
     if(!_avGrid.notas[t]) _avGrid.notas[t]={};
 
     var val = inp.value.trim();
+    var old=(_avGrid.notas[t][v]==null?'':String(_avGrid.notas[t][v]));
     if(val !== '') {
       var tp=(_avGrid.tipos&&_avGrid.tipos[v]==='contagem')?'contagem':'pct'; var _tr=(typeof _avTipo==='function')?_avTipo(_avGrid,v):tp;
       /* mesma leitura do avValidateCell: recusa, não ajusta */
       var _int=(tp!=='pct') && !(typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(v));
-      var lido=_avLerDigitado(val,_int);
+      var lido=_avLerDigitado(val,_int,[old, inp.getAttribute('data-lido')]);
       if(!lido.erro && tp==='pct' && lido.n>100 && _tr!=='numero' && (typeof _avTetoPct!=='function' || _avTetoPct(v))) lido={erro:'acima de 100%'};
       if(lido.erro) {
-        val = '';
-        inp.value = '';
+        /* Recusado: fica o que estava gravado, como no avValidateCell (C4). */
+        val = old;
+        inp.value = old;
         _recusados++;
       } else {
         val = String(lido.n);
         inp.value = val;
       }
     }
-    
-    var old=(_avGrid.notas[t][v]==null?'':String(_avGrid.notas[t][v]));
+
     if(old!==String(val)){
       _avGrid.notas[t][v]=val;
       _avTouchCell(t,v);
     }
   });
-  if(_recusados) _avAviso(_recusados+(_recusados>1?' valores não foram gravados':' valor não foi gravado')+' (inválido ou fora da faixa). Confira as células vazias.');
+  if(_recusados) _avAviso(_recusados+(_recusados>1?' valores recusados':' valor recusado')+' (inválido ou fora da faixa). Ficou o valor anterior.');
   /* Colunas calculadas: refeitas a partir do que acabou de ser lido. Todo
      caminho de gravação da grade passa por aqui (autosave e Salvar). */
   if(typeof _avFormulasRecalc==='function') _avFormulasRecalc();
@@ -1311,7 +1322,7 @@ function _avSetCell(key,v,val){
        silêncio — o que não é número válido não grava; o aviso vem no blur
        (avValidateCell), com o campo inteiro digitado */
     var _int=(tp!=='pct') && !(typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(v));
-    var lido=_avLerDigitado(val,_int);
+    var lido=_avLerDigitado(val,_int,[((_avGrid.notas||{})[key]||{})[v]]);
     if(lido.erro || lido.vazio || (tp==='pct' && lido.n>100 && _tr!=='numero' && (typeof _avTetoPct!=='function' || _avTetoPct(v)))) val='';
     else val=String(lido.n);
   }
@@ -1552,7 +1563,7 @@ function avAddCol(){
      % num de eficácia). Só que agora ela vem pronta em vez de exigir um toque. */
   var padrao=(cat.itens&&cat.itens[0])||null;
   window._avColTipo=(padrao&&AV_TIPOS[padrao.tipo])?padrao.tipo:'pct';
-  window._avColTipoEscolhido=false; window._avColSubTocado=false; window._avColSentidoTocado=false;
+  window._avColTipoEscolhido=false; window._avColSubTocado=false; window._avColSentidoTocado=false; window._avColEscTocada=false; window._avColTipoAntesDaSugestao=null;
   window._avColSentidoPadrao=(padrao&&padrao.sentido==='maior')?'maior':'menor';
   window._avColOpts={
     sub:Math.max(1,parseInt(padrao&&padrao.sub)||1),
@@ -1585,7 +1596,7 @@ function _avColOptsRender(){
   if(t==='razao') h+='<div><label class="avcol-lab">N avaliados (padrão)</label><input id="avColN" class="avcol-inp" type="number" inputmode="numeric" min="0" step="1" value="'+o.N+'"></div>';
   else h+='<div><label class="avcol-lab">Subamostras / parcela</label><input id="avColSub" class="avcol-inp" type="number" inputmode="numeric" min="1" step="1" value="'+o.sub+'" oninput="window._avColSubTocado=true"></div>';
   if(t==='escala') h+='<div><label class="avcol-lab">Nota mínima</label><input id="avColEscMin" class="avcol-inp" type="number" inputmode="numeric" min="0" step="1" value="'+(o.escalaMin||0)+'"></div>'+
-    '<div><label class="avcol-lab">Nota máxima da escala</label><input id="avColEsc" class="avcol-inp" type="number" inputmode="numeric" min="1" step="1" value="'+o.escalaMax+'"></div>';
+    '<div><label class="avcol-lab">Nota máxima da escala</label><input id="avColEsc" class="avcol-inp" type="number" inputmode="numeric" min="1" step="1" value="'+o.escalaMax+'" oninput="window._avColEscTocada=true"></div>';
   h+='</div>';
   h+='<label class="avcol-lab">No % de controle, o melhor resultado é</label>'+
      '<select id="avColSentido" class="avcol-inp" onchange="window._avColSentidoTocado=true;_avColLerOpts();_avColOptsRender();">'+
@@ -1669,6 +1680,10 @@ function _avColAjustaPadroes(){
   var i=document.getElementById('avColNome'), nome=i?i.value:'';
   if(window._avColTipo==='numero' && !window._avColSubTocado) o.sub=1;
   if(!window._avColSentidoTocado) o.sentido=_AV_MAIOR_MELHOR.test(nome)?'maior':(window._avColSentidoPadrao||'menor');
+  /* "Fitotoxicidade (0-5)": o nome traz a escala. Seguia % (aceitando 20) e,
+     escolhida Escala, a nota máxima vinha 4 (testadores 26/12, C7). */
+  var _dn=_avEscalaDoNome(nome);
+  if(_dn && window._avColTipo==='escala' && !window._avColEscTocada){ o.escalaMin=_dn.min; o.escalaMax=_dn.max; }
 }
 function _avColType(t, porClique){ if(document.getElementById('avColOpts')) _avColLerOpts();
   window._avColTipo=AV_TIPOS[t]?t:'pct';
@@ -1694,6 +1709,8 @@ function _avColSugereTipo(){
     window._avColOpts.sentido='menor'; _avColType('pct'); return;
   }
   var medida=(typeof _avEhMedidaLivre==='function') && _avEhMedidaLivre(nome);
+  if(!medida && _avEscalaDoNome(nome) && window._avColTipo!=='escala'){ window._avColTipoAntesDaSugestao=window._avColTipo||'pct'; _avColType('escala'); return; }
+  if(!medida && !_avEscalaDoNome(nome) && window._avColTipo==='escala' && window._avColTipoAntesDaSugestao){ _avColType(window._avColTipoAntesDaSugestao); window._avColTipoAntesDaSugestao=null; return; }
   if(medida && window._avColTipo!=='numero'){ window._avColTipoAntesDaSugestao=window._avColTipo||'pct'; _avColType('numero'); }
   else if(!medida && window._avColTipo==='numero' && window._avColTipoAntesDaSugestao){ _avColType(window._avColTipoAntesDaSugestao); window._avColTipoAntesDaSugestao=null; }
 }

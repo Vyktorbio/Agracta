@@ -132,6 +132,6 @@ console.log('\n8. Só subamostras mudaram (mesma média)');
 const b0 = { id: 'B', data: '2026-12-09', notas: { T1R1: { Sev: '4' } }, bruto: { T1R1: { Sev: { sub: ['3', '5'] } } } };
 const b1 = JSON.parse(JSON.stringify(b0)); b1.bruto.T1R1.Sev.sub = ['2', '6'];
 const r = c._avTrilhaResumo(c._avBaseDe(b0, false, 'Q', 'S'), b1);
-ok(r.mudou && /Subamostras: 1 alteração/.test(r.details), r.details);
+ok(r.mudou && /Dado bruto: 2 alterações — T1R1 · Sev · subamostra 1: 3 -> 2/.test(r.details), r.details);
 
 console.log('\nTrilha da avaliação com gravação automática: ' + n + ' verificações OK.');
