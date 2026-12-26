@@ -36,6 +36,14 @@ for(let v=0;v<400;v+=3){ const m=cx._qRotuloModo(v,200,larg), usa={'q-perto':115
 ok(cx._qVao([{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}],{x:40,y:50},16)===80,'o vão é medido até a borda mais próxima');
 ok(cx._qVao([{x:0,y:0},{x:100,y:100},{x:0,y:100}],{x:33,y:66},16)<60,'polígono inclinado conta a largura na altura do nome');
 ok(cx._qSigla('V1 Drone',['V1 Drone','V2 Ensaios'])==='V1'&&cx._qSigla('T1 Norte',['T1 Norte','T1 Sul'])===''&&cx._qSigla('Quadra 1',['Quadra 1'])==='','sigla só quando identifica a quadra');
+ok(/#ec-tools button\.btn-sm\{[^}]*width:38px!important;height:38px!important/.test(ler('agracta-visual.css'))&&/\.mapa-flut\{[^}]*top:calc\(58px/.test(ler('agracta-visual.css')),'Buscar termina (12+38 px) antes do botão da localização (58 px)');
+{ /* laboratório dentro da quadra: um nome só, ou os dois sem se cobrir */
+  const el=(l,t,r,b,filhos)=>{const s=new Set();return {classList:{add:c=>s.add(c),remove:(...c)=>c.forEach(x=>s.delete(x)),contains:c=>s.has(c)},querySelector:q=>(filhos||{})[q]||null,getBoundingClientRect:()=>({left:l,top:t,right:r,bottom:b})};};
+  const pino=el(0,0,0,0,{'.lab-pin-b':el(100,100,128,128),'.lab-pin-t':el(133,105,260,123)});
+  const sem=el(0,0,0,0,{'.q-lblbox':el(40,106,200,122)}), com=el(0,0,0,0,{'.q-lblbox':el(40,106,200,122),'.q-badge':{}}), longe=el(0,0,0,0,{'.q-lblbox':el(400,400,480,416)});
+  const c2={document:{querySelectorAll:q=>/q-label/.test(q)?[sem,com,longe]:[pino]},parseInt}; vm.createContext(c2); vm.runInContext(pega('_labRotulosDesempatar')+';_labRotulosDesempatar()',c2);
+  ok(sem.classList.contains('q-coberta')&&com.classList.contains('q-acima')&&!longe.classList.contains('q-coberta')&&!longe.classList.contains('q-acima'),'pino sobre o nome: sem estudo some o da quadra, com estudo ele sobe');
+}
 ok(!/\.q-lblbox\{[^}]*background/.test(ler('agracta-visual.css')),'o nome da quadra não tem caixa');
 ok(!/class="q-alert"/.test(mapa)&&/q-badge'\+\(hasAlert\?' al':''\)/.test(mapa),'pendência é o selo vermelho, não um círculo piscando em cima do nome');
 
@@ -69,4 +77,44 @@ for(const f of ['styles.css','theme-2026.css','ui-campo.css','profundidade.css',
 }
 /* ------------------------------------------------ 5. ícone é traço, não letra */
 ok(!/['"> ][⌂⚑▦◎][<' ]/.test(ler('mapa-inicio.js').replace(/\/\*[\s\S]*?\*\//g,'')),'nenhum caractere no lugar de ícone nas ferramentas do mapa');
+/* ------------------------------- 6. texto claro fixo não volta às janelas do tema
+   Rodada de uso de 26/12: doses da folha de aplicação, seletor da memória de
+   cálculo e "Anotar chuva" saíam quase brancos sobre branco, porque o estilo
+   escrito no JS tinha a cor do tema escuro. Painéis de vidro escuro sobre o mapa
+   (croqui, medir) ficam de fora: lá o fundo é escuro nos dois temas. */
+for(const f of ['modulos/calc-aplicacao.js','modulos/itens.js','modulos/locais-tela.js','modulos/gestao-trabalho.js','modulos/menu-instalar.js','modulos/avaliacao.js','modulos/login-acesso.js','campo-inteligente.js']){
+  for(const m of ler(f).matchAll(/(\.[\w-][^{}'"]*)\{([^{}]*)\}/g)){
+    const c=m[2].match(/(?:^|;)color:(#[0-9a-f]{3,6})\b/i); if(!c) continue;
+    ok(lum(c[1].length===4||c[1].length===7?c[1]:'#000000')<.3||/background:#/.test(m[2]),f+': '+m[1].slice(0,60)+' tem texto claro fixo ('+c[1]+')');
+  }
+}
+ok(/html body :is\(#eePnl,#sePnl\)\.se-panel\{max-height:none!important\}/.test(vis),'no celular o fundo do cadastro cresce com o formulário, como na avaliação');
+ok(/html body \.se-overlay\{padding-bottom:0!important\}/.test(vis),'e a barra de salvar encosta na borda');
+
+/* ------------------------------------------------ 7. parte 2: estudo, agenda e croqui */
+const croq=ler('croqui-parcelas.css');
+for(const s of ['empty','partial','done']){
+  const [cl,es]=['',''].map((_,i)=>{ const b=croq.match(i?/html:not\(\.light\)\{(--pc[^}]*)\}/:/:root\{(--pc[^}]*)\}/)[1]; return {f:b.match(new RegExp('--pc-f-'+s+':(#[0-9a-f]+)'))[1],l:b.match(new RegExp('--pc-l-'+s+':(#[0-9a-f]+)'))[1]}; });
+  ok(lum(cl.f)>.8&&lum(es.f)<.1,'croqui: fundo da parcela '+s+' é claro no dia e escuro na noite');
+  ok(new RegExp('\\.pc-cell\\.'+s+' polygon\\{fill:var\\(--pc-f-'+s+'\\);stroke:var\\(--pc-l-'+s+'\\)').test(croq)&&new RegExp('\\.av-croqui-parcela\\.'+s+'[^{]*\\{border-color:var\\(--pc-l-'+s).test(croq),'croqui no mapa, esquema e avaliação usam a mesma cor: '+s);
+}
+ok(/\.pc-cell\.selected polygon\{fill:var\(--campo-sol\)/.test(croq)&&/\.av-croqui-parcela\.selected\{[^}]*background:var\(--campo-sol\)/.test(croq)&&!/#2263ce/.test(croq),'parcela escolhida é o amarelo da seleção em todo lugar');
+ok(/apaga\.disabled = !feitas/.test(ler('croqui-livre.js'))&&!/livre-acao="limpar" style=/.test(ler('croqui-livre.js')),'"Apagar parcelas livres" só fica vermelho e ligado quando há o que apagar');
+ok(!/ag-item-date" style=/.test(ler('modulos/agenda.js')),'agenda: a cor do prazo vem do tema, não do código');
+ok(/\.agc-pt\.apl\{border-radius:50%\}/.test(vis)&&/\.agc-pt\.atrasado\{border-color:var\(--ag-err\);background/.test(vis),'agenda: círculo é aplicação, quadrado é avaliação, cheio é atrasado ou feito');
+for(const f of ['styles.css','theme-2026.css','ui-campo.css','profundidade.css','interface-neutra.css']){
+  const m=ler(f).replace(/\/\*[\s\S]*?\*\//g,'').match(/\.(?:ag-item|agc-|hj-|today-card|today-sum|ag-modo|av-croqui-(?:head|parcela|legend))[^{}]*\{/);
+  ok(!m,f+' voltou a estilizar '+(m&&m[0])+': agenda e croqui têm um bloco só');
+}
+
+/* ------------------------------------------------ 8. parte 3: dossiê e relatório */
+const epj=ler('estudo-pagina.js'),epc=ler('estudo-pagina.css'),R=require('../vendor/relatorio-core.js');
+const paleta=ler('prancha.html').match(/PALETA_TRAT = \[([^\]]*)\]/)[1].match(/#[0-9a-f]{6}/g);
+for(const c of paleta.slice(0,6)) ok(epj.match(/var colors=\[([^\]]*)\]/)[1].includes(c),'dossiê usa a cor da figura exportada: '+c);
+ok(!/#[0-9a-f]{6}/i.test(epc.replace(/\/\*[\s\S]*?\*\//g,'').replace(/--ep-s\d:#[0-9a-f]{6}/g,'').replace(/\.ep-photo[^{]*\{[^}]*\}/g,'').replace(/::backdrop\{[^}]*\}/g,'')),'dossiê só com cor do tema');
+const tab=R.html([{title:'T',text:'',headers:['Avaliação e variável','Tratamento','Rep.','Valor'],rows:[['AV 1','T1',1,'1,5'],['AV 2','T1',1,'20'],['AV 1','T2',1,'—']]}]);
+ok((tab.match(/class="grupo"/g)||[]).length===2&&tab.indexOf('T2')<tab.indexOf('AV 2'),'relatório: a avaliação vira linha de grupo, com todas as suas linhas juntas');
+ok((tab.match(/<td/g)||[]).length===9&&/<td class="num">1,5</.test(tab)&&!/<th class="num">Rep/.test(tab),'nenhuma linha some, e só número de medida vai para a direita');
+ok(/beforeprint/.test(epj),'imprimir o dossiê abre as dobras');
+
 console.log('Visual consolidado: contraste nos dois temas, rótulo que cabe na quadra, legenda, tela limpa e uma regra por peça ('+n+' verificações) OK.');

@@ -10,6 +10,13 @@ const rf=C.rFiles(context,d);assert(rf.find(f=>f.nome==='importar.R').text.inclu
 assert.equal(C.csv([{a:'um,"dois"\ntrês'}],['a']),'"a"\r\n"um,""dois""\ntrês"\r\n');
 assert(C.html(ss).includes('Pendente'));assert(C.markdown(context,ss).includes('Anexo completo'));
 assert(!C.html([{title:'<img>',headers:['h'],rows:[['<script>']],text:''}]).includes('<script>'));
+// Prévia e PDF mudam a forma da tabela, nunca o número: cada célula das seções aparece no HTML, na mesma linha, também com parcela perdida.
+{const st=JSON.parse(JSON.stringify(context.study));st.avaliacoes.push({id:'002',data:'2026-08-22',variaveis:['Severidade','Desfolha'],tipos:{Severidade:'pct',Desfolha:'pct'},notas:{T1R1:{Severidade:'21,5',Desfolha:8},T1R2:{Severidade:18,Desfolha:7},T2R1:{Severidade:2.25,Desfolha:0},T2R2:{Severidade:99,Desfolha:99}}});st.parcelasPerdidas=[{key:'T2R2',desde:'2026-08-20'}];
+const cx={...context,study:st},secs=C.sections(cx,C.data(cx)),txt=h=>h.replace(/<[^>]+>/g,'').trim(),jun=l=>l.map(r=>r.join('\u0001')).sort();
+assert(secs.some(s=>s.rows.some(r=>r.includes('Parcela perdida'))),'o exemplo tem parcela perdida');
+for(const s of secs){if(!s.rows.length)continue;const linhas=[];let g=null,agrupa=false;
+ for(const tr of C.html([s]).split('<tbody>')[1].match(/<tr[\s\S]*?<\/tr>/g)){const c=(tr.match(/<t[dh][^>]*>[\s\S]*?<\/t[dh]>/g)||[]).map(txt);if(c.length===1&&s.headers.length>3){g=c[0];agrupa=true;continue;}linhas.push(agrupa?[g,...c]:c);}
+ assert.deepEqual(jun(linhas),jun(s.rows.map(r=>r.map(v=>txt(C.esc(v))))),'prévia igual aos dados: '+s.title);}}
 const parts=D.parts(context,ss);assert(parts.find(f=>f.nome==='word/document.xml'));assert(parts.find(f=>f.nome==='word/styles.xml'));assert.equal(new Uint8Array(await Z.zip(parts).arrayBuffer())[0],80);assert.equal(JSON.stringify(context),before);
 for(const f of ['relatorio-local.js','vendor/relatorio-core.js','vendor/relatorio-docx.js'])assert(!/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon/.test(fs.readFileSync(f,'utf8')),f);
 assert.match(fs.readFileSync('relatorio-local.html','utf8'),/connect-src 'none'/);

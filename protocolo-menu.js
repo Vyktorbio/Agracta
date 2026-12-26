@@ -217,7 +217,7 @@
       var m = /openProtocoloAvaliacoes\(([^,]+),([^)]+)\)/.exec(b.getAttribute('onclick') || ''); if (!m) return;
       var qid, sid; try { qid = JSON.parse(m[1].replace(/&quot;/g, '"')); sid = JSON.parse(m[2].replace(/&quot;/g, '"')); } catch (e) { return; }
       var nb = d.createElement('button'); nb.type = 'button'; nb.className = b.className || 'btn-sm';
-      nb.setAttribute('data-protomenu', '1'); nb.textContent = 'Protocolo';
+      nb.setAttribute('data-protomenu', '1'); nb.innerHTML = (b.querySelector('svg') ? b.querySelector('svg').outerHTML : '') + '<span>Protocolo</span>';
       nb.addEventListener('click', function () { abrir(qid, sid); });
       b.parentNode.insertBefore(nb, b);
       /* Um botão só: "Variáveis, escalas e aplicabilidade" já está dentro do menu. */

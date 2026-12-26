@@ -361,7 +361,7 @@ function _avCss(){ if(document.getElementById('avCss'))return; var s=document.cr
      atravessava Dano final e AACPD). Aqui ele quebra linha dentro da própria
      coluna e nada escapa dela; o fundo é sólido para a rolagem lateral não
      aparecer através da coluna presa. */
-  '.av-table th:first-child,.av-table td:first-child{position:sticky;left:0;z-index:2;min-width:58px;max-width:70px;box-shadow:6px 0 10px rgba(0,0,0,.18);white-space:normal;overflow-wrap:anywhere;overflow:hidden}'+
+  '.av-table th:first-child,.av-table td:first-child{position:sticky;left:0;z-index:2;min-width:58px;max-width:70px;white-space:normal;overflow-wrap:anywhere;overflow:hidden}'+
   '.av-table :where(td:first-child){background:var(--surface,#101613)}'+
   '.av-table th:first-child{z-index:3}'+
   '.av-tname{font-weight:800;color:var(--accent,#37d684);background:var(--surface-2,#11210f);font-size:11px;line-height:1.05}'+
@@ -375,45 +375,27 @@ function _avCss(){ if(document.getElementById('avCss'))return; var s=document.cr
   '.av-step:active{background:rgba(127,170,127,.3)}'+
   '.av-cell{width:48px;box-sizing:border-box;background:var(--surface,#0a110a);border:1px solid var(--border,#2a3a2a);color:var(--text,#eaf3ed);border-radius:6px;padding:5px 3px;font-size:13px;text-align:center}'+
   '.av-cell-num{width:60px}'+
-  '.av-addcol{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}'+
-  '.av-delcol{background:none;border:none;color:#a77;cursor:pointer;font-size:13px;margin-left:5px;padding:0}.av-delcol:hover{color:#ff8a80}'+
-  '.av-hint{font-size:11px;color:#9a8;font-style:italic;margin:4px 0}.av-gridbtns{margin-top:6px}'+
+  '.av-hint{font-size:11px;color:var(--text-3);font-style:italic;margin:4px 0}.av-gridbtns{margin-top:6px}'+
   /* razão n/N, escala e sub-amostras */
   '.av-cell-sm{width:38px}.av-sep{color:#7c8a80;font-weight:800;padding:0 1px}'+
-  '.av-der{font-size:10px;color:#9fe0b6;font-weight:700;margin-top:2px;letter-spacing:.2px}'+
+  '.av-der{font-size:10px;color:var(--campo-icone);font-weight:700;margin-top:2px;letter-spacing:.2px}'+
   '.av-der.vazio{color:#7c8a80;font-weight:400}'+
   '.av-subbtn{min-width:62px;background:var(--surface,#0a110a);border:1px solid var(--border,#2a3a2a);color:var(--text,#eaf3ed);border-radius:7px;padding:5px 6px;font-size:13px;font-weight:700;cursor:pointer;line-height:1.15}'+
-  '.av-subbtn small{display:block;font-size:9px;font-weight:600;color:#9a8;letter-spacing:.3px}'+
-  '.av-subbtn.cheia{border-color:rgba(55,214,132,.55)}.av-subbtn.cheia small{color:#9fe0b6}'+
+  '.av-subbtn small{display:block;font-size:9px;font-weight:600;color:var(--text-3);letter-spacing:.3px}'+
+  '.av-subbtn.cheia{border-color:rgba(55,214,132,.55)}.av-subbtn.cheia small{color:var(--campo-icone)}'+
   '.av-sub-ovl{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:3400;display:none;align-items:center;justify-content:center;padding:16px}'+
   '.av-sub-box{background:var(--surface,#0e150e);border:1px solid var(--border,#2a3a2a);border-radius:14px;max-width:400px;width:100%;padding:15px;box-sizing:border-box;color:var(--text,#eaf3ed);box-shadow:0 12px 40px rgba(0,0,0,.5)}'+
   '.av-sub-title{font-size:15px;font-weight:800;color:var(--text)}'+
-  '.av-sub-sub{font-size:11px;color:#9a8;margin:2px 0 10px}'+
+  '.av-sub-sub{font-size:11px;color:var(--text-3);margin:2px 0 10px}'+
   '.av-sub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:7px}'+
-  '.av-sub-f{display:flex;flex-direction:column;gap:2px}.av-sub-f label{font-size:9px;color:#7c8a80;font-weight:700;text-transform:uppercase;letter-spacing:.4px}'+
+  '.av-sub-f{display:flex;flex-direction:column;gap:2px}.av-sub-f label{font-size:9px;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:.4px}'+
   '.av-sub-inp{width:100%;box-sizing:border-box;background:var(--surface-2,#0a110a);border:1px solid var(--border,#2a3a2a);color:var(--text,#eaf3ed);border-radius:8px;padding:9px 4px;font-size:16px;text-align:center;font-weight:700}'+
   '.av-sub-inp:focus{border-color:var(--skin-selection);outline:none}'+
   '.av-sub-res{display:flex;justify-content:space-between;align-items:baseline;margin-top:11px;padding-top:9px;border-top:1px solid var(--border,#2a3a2a);font-size:12px;color:var(--text-2)}'+
   '.av-sub-res b{font-size:18px;color:var(--text,#eafaea)}'+ /* var(--text): a caixa segue o tema, texto fixo claro sumia no tema claro */
-  '.av-sub-warn{font-size:10px;color:#fbbf24;margin-top:5px}'+
+  '.av-sub-warn{font-size:10px;color:var(--ag-warn);margin-top:5px}'+
   '.av-sub-btns{display:flex;gap:8px;margin-top:12px}.av-sub-btns button{flex:1;border:none;border-radius:9px;padding:11px;font-weight:800;cursor:pointer}'+
-  '.av-sub-ok{background:var(--acao-bg);color:var(--acao-ink)}.av-sub-clr{flex:none!important;background:#222;color:#bbb;padding:11px 13px!important}'+
-  '.av-auto-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}'+
-  '.av-auto-toggle{background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer}'+
-  '.av-auto-toggle.off{background:var(--surface);color:var(--text);border:1px solid var(--border)}'+
-  '.av-auto-note{font-size:11px;color:#9a8}'+
-  '.av-auto-box{background:rgba(31,90,42,.13);border:1px solid #2a4a2a;border-radius:10px;padding:10px;margin:4px 0 10px}'+
-  '.av-auto-top{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;font-size:12px;color:#9ac49a;font-weight:700}'+
-  '.av-auto-card{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}'+
-  '.av-auto-main{font-size:24px;font-weight:900;color:#eafaea;line-height:1.05}'+
-  '.av-auto-sub{font-size:12px;color:#9a8;margin-top:4px}'+
-  '.av-auto-input{width:112px;background:var(--surface);border:1px solid var(--skin-selection);color:var(--text);border-radius:10px;padding:10px;font-size:28px;font-weight:900;text-align:center}'+
-  '.av-auto-count{display:flex;gap:6px;align-items:center}.av-auto-count button{width:46px;height:48px;border-radius:10px;border:1px solid var(--acao-bg);background:var(--acao-bg);color:var(--acao-ink);font-size:26px;font-weight:900}'+
-  '.av-auto-nav{display:flex;gap:8px;margin-top:10px}.av-auto-nav button{flex:1;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:11px;font-weight:800;cursor:pointer;font-size:14px}'+
-  '.av-auto-prog{height:7px;background:var(--skin-edge);border-radius:6px;overflow:hidden;margin-bottom:3px}.av-auto-prog-fill{height:100%;background:var(--skin-royal);transition:width .15s}'+
-  '.av-auto-progtxt{font-size:10px;color:#9a8;text-align:right;margin-bottom:8px}'+
-  '.av-auto-presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}'+
-  '.av-auto-preset{flex:1 1 18%;min-width:56px;background:#22262c;color:#eafaea;border:1px solid rgba(55,214,132,.35);border-radius:10px;padding:13px 4px;font-size:19px;font-weight:800;cursor:pointer}.av-auto-preset.on{background:var(--skin-selection);border-color:var(--skin-selection);color:var(--skin-selection-ink)}.av-auto-preset:active{transform:scale(.96)}'+
+  '.av-sub-ok{background:var(--acao-bg);color:var(--acao-ink)}.av-sub-clr{flex:none!important;background:var(--surface-3);color:var(--text-2);padding:11px 13px!important}'+
   '.avcol-ovl{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3200;display:none;align-items:center;justify-content:center;padding:16px}'+
   '.avcol-box{background:var(--surface,#0e150e);border:1px solid var(--border,#2a3a2a);border-radius:14px;max-width:380px;width:100%;padding:16px;box-sizing:border-box;font:13px system-ui,sans-serif;color:var(--text,#eaf3ed);box-shadow:0 12px 40px rgba(0,0,0,.5)}'+
   '.avcol-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px}'+
@@ -431,14 +413,14 @@ function _avCss(){ if(document.getElementById('avCss'))return; var s=document.cr
   '.avcol-type.on small{color:inherit;opacity:.75}'+
   '.avcol-btns{display:flex;gap:8px;margin-top:14px}'+
   '.avcol-ok{flex:1;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:9px;padding:11px;font-weight:700;font-size:14px;cursor:pointer}'+
-  '.avcol-cancel{background:#222;color:#bbb;border:none;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer}'+
+  '.avcol-cancel{background:var(--surface-3);color:var(--text-2);border:none;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer}'+
   /* NÃO DIMINUI: a leitura abaixo da avaliação anterior sai em vermelho, sem
      travar nada. A cor é a de erro do padrão (cores-padrao.css), legível nos
      dois temas. */
   '.av-cell.av-queda,.av-auto-input.av-queda{color:var(--ag-err,#f87171);border-color:var(--ag-err,#f87171);font-weight:800;box-shadow:0 0 0 1px var(--ag-err,#f87171) inset}'+
   '.av-der.av-queda,.av-subbtn.av-queda{color:var(--ag-err,#f87171)}'+
   '.av-queda-msg{font-size:12px;font-weight:700;color:var(--ag-err,#f87171);margin-top:6px;line-height:1.35}.av-queda-msg:empty{display:none}'+
-  '.av-acum{opacity:.4;color:var(--text-2,#9ab39a)!important}.av-acum.on{opacity:1;color:var(--ag-warn,#f59e0b)!important}'+
+  ''+
   /* a caixa de triagem tem duas partes: a imediata (a cada tecla) e a do motor */
   '.av-tri-imed b,.av-tri-comp b{font-weight:800}.av-tri-comp{margin-top:7px;padding-top:7px;border-top:1px dashed rgba(101,77,23,.35)}.av-tri-comp:empty{display:none}'+
   '.av-tri-comp ul{margin:4px 0 0;padding-left:18px}.av-tri-comp li{margin:2px 0}.av-tri-comp small{display:block;opacity:.8;margin-top:3px}'+
@@ -697,7 +679,7 @@ function avCroquiHtml(st, rows, vars){
   h+='<div class="av-croqui-body">';
   order.forEach(function(rep){
     var set=byRep[rep], cols=Math.min(Math.max(set.length,1),6);
-    h+='<div class="av-croqui-rep"><div class="av-croqui-rep-label">Bloco / repetição '+esc(_repDisplay(rep))+'</div><div class="av-croqui-grid" style="--croqui-cols:'+cols+'">';
+    h+='<div class="av-croqui-rep"><div class="av-croqui-rep-label">Bloco / repetição '+esc(_repDisplay(rep))+'</div><div class="av-croqui-grid" style="--croqui-cols:'+cols+';--croqui-cel:'+Math.min(cols,5)+'">';
     set.forEach(function(row){
       var state=_avCroquiStatus(row,vars), label=row.campo||row.label||row.key;
       h+='<button type="button" class="av-croqui-parcela '+state+(_avCroquiKey===row.key?' selected':'')+'" onclick="avCroquiSelect(\''+_avCroquiEscJs(row.key)+'\')" title="'+esc((row.produto?row.produto+' · ':'')+label)+'">'+
@@ -827,20 +809,25 @@ function renderAvGrid(){
   var html='';
   if(st){
     if(st.randomizado)ensureStudyRandomizacao(st);
-    html+='<div class="av-auto-bar"><button type="button" class="av-auto-toggle '+(_avAuto.on?'':'off')+'" onclick="avAutoToggle()">'+(_avAuto.on?'Modo automático ligado':'Modo automático')+'</button><span class="av-auto-note">'+(st.randomizado?'Ordem randomizada salva':'Ordem de cadastro · sem randomização experimental')+'</span></div>';
+    html+='<div class="av-auto-bar"><button type="button" class="av-auto-toggle '+(_avAuto.on?'':'off')+'" role="switch" aria-checked="'+_avAuto.on+'" onclick="avAutoToggle()"><i aria-hidden="true"></i>Modo automático</button><span class="av-auto-note">'+(st.randomizado?'Ordem randomizada salva':'Ordem de cadastro · sem randomização experimental')+'</span></div>';
     if(_avAuto.on)html+=renderAvAutoBox();
   }
   vs.forEach(function(v){html+=_avLegendaHtml(_avGrid,v);});
   /* figuras da escala diagramática ao lado das leituras (modulos/escala-diagramatica.js) */
   if(typeof avDiagramaticaHtml==='function') html+=avDiagramaticaHtml(_avGrid,vs);
   html+='<div id="avForenseLive" class="av-forense-live" role="status" aria-live="polite"></div>';
+  var _acoes='';
   /* A tela de "fotos seguidas": tira a foto e a identificação já passa para a
      próxima parcela, sem voltar à grade (fotos-estudo.js, fotosEmSequencia). */
-  if(croquiRows.length>1) html+='<div class="av-foto-seq"><button type="button" class="av-photo-btn" data-av-photo-seq="1">Fotos em sequência</button><span>parcela por parcela, sem voltar à grade</span></div>';
+  if(croquiRows.length>1) _acoes+='<button type="button" class="av-linha" data-av-photo-seq="1">'+ic('foto',22)+'<span class="fp-tx"><b>Fotos em sequência</b><small>parcela por parcela</small></span>'+ic('seta',20)+'</button>';
   /* Ler a etiqueta QR da estaca ou do frasco abre a ficha da parcela (etiquetas-qr.js). */
-  if(croquiRows.length&&typeof avLerQR==='function') html+='<div class="av-foto-seq av-qr-bar"><button type="button" class="av-photo-btn" onclick="avLerQR()">Ler QR</button><span>aponte para a etiqueta da estaca ou do frasco</span></div>';
-  html+=avCroquiHtml(st,croquiRows,vs);
+  if(croquiRows.length&&typeof avLerQR==='function') _acoes+='<button type="button" class="av-linha" onclick="avLerQR()">'+ic('qr',22)+'<span class="fp-tx"><b>Ler QR</b><small>etiqueta da estaca ou do frasco</small></span>'+ic('seta',20)+'</button>';
+  if(_acoes) html+='<div class="av-linhas">'+_acoes+'</div>';
+  /* No modo automático a parcela da vez já está na caixa acima: croqui e grade
+     ficam recolhidos, a um toque. Fora dele, abertos como sempre. */
+  html+=_avDobra('croqui','Croqui de parcelas','map',avCroquiHtml(st,croquiRows,vs));
   html+=_avFichaHtml(croquiRows,vs);
+  var _antesGrade=html; html='';
   html+='<div class="av-scroll"><table class="av-table"><thead><tr><th>Parc.</th>';
   vs.forEach(function(v){
     var cfg=_avCfg(_avGrid,v), suf='';
@@ -854,14 +841,15 @@ function renderAvGrid(){
     /* ↗ = "não diminui": avisa quando a leitura fica menor que a da avaliação
        anterior na mesma parcela. Nasce ligado pelo nome (mortos, severidade…). */
     var _ac=(typeof _avAcumula==='function')?_avAcumula(v):false;
-    html+='<th>'+esc(v)+suf+
-      '<button type="button" class="av-delcol" title="Corrigir o nome desta coluna" onclick="avRenameCol(\''+_vjs+'\')">✎</button>'+
+    /* Ações da coluna num menu: eram quatro sinais soltos (lápis, seta, # e ×). */
+    html+='<th><div class="av-col"><span>'+esc(v)+suf+'</span><details class="fp-mais"><summary aria-label="Ações da coluna '+esc(v)+'" title="Ações da coluna">'+ic('pontos',18)+'</summary><div class="fp-mais-l">'+
+      '<button type="button" class="av-delcol" title="Corrigir o nome desta coluna" onclick="avRenameCol(\''+_vjs+'\')">Corrigir o nome</button>'+
       '<button type="button" class="av-delcol av-acum'+(_ac?' on':'')+'" aria-pressed="'+_ac+'" title="'+(_ac
         ?'Não diminui: avisa (sem impedir) quando a leitura fica menor que na avaliação anterior. Tocar para desligar.'
-        :'Pode diminuir: sem aviso de queda. Tocar para avisar quando a leitura ficar menor que na avaliação anterior.')+'" onclick="avAcumulaCol(\''+_vjs+'\')">↗</button>'+
-      (_fx?'<button type="button" class="av-delcol" title="Ver ou trocar a fórmula desta coluna" onclick="avFormulaEditar(\''+_vjs+'\')">ƒ</button>':
-      (cfg.tipo==='pct'||cfg.tipo==='contagem'||cfg.tipo==='numero')?'<button type="button" class="av-delcol" title="'+(cfg.tipo==='numero'?'Tipo: número — tocar para voltar a %':'Transformar em número (medida sem teto de 100, com decimais)')+'" onclick="avTipoCol(\''+_vjs+'\')">'+(cfg.tipo==='numero'?'№':'#')+'</button>':'')+
-      '<button type="button" class="av-delcol" title="Remover coluna" onclick="avDelCol(\''+_vjs+'\')">×</button></th>';
+        :'Pode diminuir: sem aviso de queda. Tocar para avisar quando a leitura ficar menor que na avaliação anterior.')+'" onclick="avAcumulaCol(\''+_vjs+'\')">Aviso de queda: '+(_ac?'ligado':'desligado')+'</button>'+
+      (_fx?'<button type="button" class="av-delcol" title="Ver ou trocar a fórmula desta coluna" onclick="avFormulaEditar(\''+_vjs+'\')">Fórmula</button>':
+      (cfg.tipo==='pct'||cfg.tipo==='contagem'||cfg.tipo==='numero')?'<button type="button" class="av-delcol" title="'+(cfg.tipo==='numero'?'Tipo: número — tocar para voltar a %':'Transformar em número (medida sem teto de 100, com decimais)')+'" onclick="avTipoCol(\''+_vjs+'\')">'+(cfg.tipo==='numero'?'Voltar a %':'Transformar em número')+'</button>':'')+
+      '<button type="button" class="av-delcol perigo" title="Remover coluna" onclick="avDelCol(\''+_vjs+'\')">Remover coluna</button></div></details></div></th>';
   });
   html+='<th><button type="button" class="av-addcol" onclick="avAddCol()">+ coluna</button></th></tr></thead><tbody>';
   rows.forEach(function(rw){
@@ -869,10 +857,11 @@ function renderAvGrid(){
     vs.forEach(function(v){ html+='<td>'+_avCellHtml(rw,v)+'</td>'; });
     var _pdr=(typeof _avPerdida==='function')?_avPerdida(rw):null, _kjs=esc(String(rw.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
     html+='<td style="white-space:nowrap"><button type="button" class="av-photo-btn" data-av-photo="'+esc(rw.key)+'">Foto</button><button type="button" class="av-foto-n" data-av-fotos="'+esc(rw.key)+'" hidden></button>'+
-      (_pdr?'<button type="button" class="av-perda-btn" title="Desfazer a perda" onclick="avParcelaRecuperar(\''+_kjs+'\')">↶ recuperar</button>'
+      (_pdr?'<button type="button" class="av-perda-btn" title="Desfazer a perda" onclick="avParcelaRecuperar(\''+_kjs+'\')">Recuperar</button>'
            :'<button type="button" class="av-perda-btn" title="Parcela perdida (trator, gado, alagamento…)" onclick="avParcelaPerdida(\''+_kjs+'\')">Perdida…</button>')+'</td></tr>';
   });
   html+='</tbody></table></div>';
+  html=_antesGrade+_avDobra('grade','Grade de notas','sheet',html);
   if(!vs.length) html+='<div class="av-gridbtns"><button type="button" class="av-addcol" onclick="avAddCol()">+ coluna (ex.: Puccinia)</button>'+
     (((_avStudy()||{}).tipoEstudo==='Moluscicida em arena')?'<button type="button" class="av-addcol" onclick="avConjuntoArena()">+ variáveis do ensaio de arena</button>':'')+'</div>';
   w.innerHTML=html;
@@ -1366,18 +1355,60 @@ function renderAvAutoBox(){
     var suf=(a.tipo==='razao'||(a.tipo==='escala'&&a.cfg.escalaModo!=='nota'))?'%':'';
     if(d!=='') der='<div class="av-auto-sub">'+rot+': <b style="color:var(--marca-tinta,#9fe0b6)">'+esc(d)+suf+'</b>'+(String(val).trim()===''&&_avStepFeito(a)?' · lançada na grade, sem amostras':'')+'</div>';
   }
+  /* Variáveis da parcela: o que já tem nota, a da vez e o que falta. Coluna
+     calculada não é passo: não entra. */
+  var vv=vars.filter(function(x){ return !(typeof _avEhFormula==='function'&&_avEhFormula(_avGrid,x)); });
+  var faixaV=vv.length>1?'<div class="av-auto-vars" style="--n:'+Math.min(vv.length,3)+'">'+vv.map(function(x){
+    var nv=(_avGrid.notas[a.row.key]||{})[x], cf=_avCfg(_avGrid,x);
+    return '<div'+(x===a.v?' class="on"':'')+'>'+esc(x)+'<b>'+(x===a.v?'agora':(nv==null||nv===''?'–':esc(nv)+(cf.tipo==='pct'&&(typeof _avTetoPct!=='function'||_avTetoPct(x))?' %':'')))+'</b></div>'; }).join('')+'</div>':'';
+  var unTx=_unA.charAt(0).toUpperCase()+_unA.slice(1), kjs=esc(String(a.row.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
   return '<div class="av-auto-box">'+
-    '<div class="av-auto-top"><span>'+esc(locLabel)+'</span><span>'+(_unA==='parcela'?'parc':_unA)+' '+(a.ri+1)+'/'+rows.length+' · var '+(function(){ /* coluna calculada não é passo: não entra na conta */ var vv=vars.filter(function(x){ return !(typeof _avEhFormula==='function'&&_avEhFormula(_avGrid,x)); }); return (vv.indexOf(a.v)+1)+'/'+vv.length; })()+'</span></div>'+
-    '<div class="av-auto-prog"><div class="av-auto-prog-fill" style="width:'+pctDone+'%"></div></div>'+
-    '<div class="av-auto-progtxt">'+filled+' de '+a.total+' preenchidas'+(filled>=a.total?' ✓':'')+'</div>'+
-    '<div class="av-auto-card"><div><div class="av-auto-main">'+passo+'</div><div class="av-auto-sub">'+esc((st&&st.codigo?st.codigo+' · ':'')+rowInfo+prod)+'</div>'+_avLegendaHtml(_avGrid,a.v)+der+'</div>'+input+'</div>'+
+    '<div class="av-auto-top"><div><span class="av-auto-parc">'+esc(a.row.campo||locLabel)+'</span><div class="av-auto-sub">'+esc(rowInfo+prod)+'</div><small>'+esc((a.row.campo&&a.row.parcela&&String(a.row.parcela)!==String(a.ri+1))?locLabel+', ':'')+(a.ri+1)+' de '+rows.length+' '+esc(_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:''),true))+'</small></div>'+_avMini(rows,vars,a.row.key)+'</div>'+
+    faixaV+
+    '<div class="av-auto-card'+(conta?' conta':'')+'"><div><div class="av-auto-main">'+passo+'</div>'+_avLegendaHtml(_avGrid,a.v)+der+'</div>'+input+'</div>'+
     /* leitura abaixo da anterior: dito aqui, embaixo do campo, por _avMarcarQuedas */
     '<div id="avAutoQueda" class="av-queda-msg" role="status" aria-live="polite"></div>'+
-    '<button type="button" class="av-photo-btn" data-av-photo-auto="1">Fotografar esta parcela</button>'+
-    '<button type="button" class="av-perda-btn" onclick="avParcelaPerdida(\''+esc(String(a.row.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')">'+(function(){ var u=_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:'')); return u.charAt(0).toUpperCase()+u.slice(1)+(u==='pote'?' perdido…':' perdida…'); })()+'</button>'+
-    '<div class="av-auto-presets">'+presetHtml+'</div>'+
-    '<div class="av-auto-nav"><button type="button" onclick="avAutoStep(-1)">‹ Anterior</button><button type="button" onclick="avAutoStep(1)">'+(_avAuto.pos>=a.total-1?'Concluir ✓':'Salvar e próximo ›')+'</button></div>'+
+    (presetHtml?'<div class="av-auto-note">Tocar num valor grava e avança</div><div class="av-auto-presets">'+presetHtml+'</div>':'')+
+    '<div class="av-auto-acoes"><button type="button" class="fp-bt" data-av-photo-auto="1">'+ic('foto',20)+'<span>Foto</span></button>'+
+    '<button type="button" class="fp-bt" onclick="avParcelaPerdida(\''+kjs+'\')">'+ic('proibido',20)+'<span>'+esc(unTx)+(_unA==='pote'?' perdido':' perdida')+'</span></button></div>'+
+    '<div class="av-auto-prog"><div class="av-auto-prog-fill" style="width:'+pctDone+'%"></div></div>'+
+    '<div class="av-auto-progtxt">'+filled+' de '+a.total+' preenchidas'+(filled>=a.total?' ✓':'')+'</div>'+
+    '<div class="av-auto-nav"><button type="button" onclick="avAutoStep(-1)" aria-label="Anterior" title="Anterior">'+ic('volta',24)+'</button><button type="button" onclick="avAutoStep(1)">'+(_avAuto.pos>=a.total-1?'Concluir':'Salvar e próximo')+'</button></div>'+
   '</div>';
+}
+/* Croqui em miniatura: onde está a parcela da vez e quanto falta. Só desenho. */
+function _avMini(rows,vars,key){
+  if(!rows.length||rows.length>80) return '';
+  var reps={}, ordem=[]; rows.forEach(function(r){ var k=String(r.rep); if(!reps[k]){ reps[k]=[]; ordem.push(k); } reps[k].push(r); });
+  var cols=Math.max.apply(null,ordem.map(function(k){ return reps[k].length; })); if(cols>12) return '';
+  return '<div class="av-mini" aria-hidden="true">'+ordem.map(function(k){ return '<div>'+reps[k].map(function(r){ var s=''; try{ s=_avCroquiStatus(r,vars); }catch(e){} return '<i class="'+(r.key===key?'on':s)+'"></i>'; }).join('')+'</div>'; }).join('')+'</div>';
+}
+var _avDobras={croqui:false,grade:true};
+function _avDobra(k,titulo,icone,html){
+  if(!html) return '';
+  if(!_avAuto.on) return html;
+  return '<details class="av-dobra"'+(_avDobras[k]?' open':'')+' ontoggle="_avDobras.'+k+'=this.open"><summary>'+ic(icone,22)+'<span class="fp-tx"><b>'+esc(titulo)+'</b></span>'+ic('seta',20)+'</summary><div class="av-dobra-c">'+html+'</div></details>';
+}
+/* Cabeçalho das folhas de avaliação e de aplicação: título, estudo e quadra. */
+function _folhaCab(titulo,study,qid,fechar){
+  var loc=[study&&study.codigo,(typeof quadraNome==='function')?quadraNome(qid):''].filter(Boolean).join(', ');
+  return '<div class="se-head"><div><h3>'+esc(titulo)+'</h3>'+(loc?'<p class="se-sub">'+esc(loc)+'</p>':'')+'</div><button class="se-x" onclick="closeEventEdit()" aria-label="'+esc(fechar)+'" title="Fechar">×</button></div>';
+}
+/* " 2": o mesmo número da lista da ficha e da agenda (segue a data). */
+function _avNumero(study,av){
+  try{ var ev=studyEventsV2(study).filter(function(e){ return e.type==='eval'&&e.id===av.id; })[0]; return ev?' '+ev.idx:''; }catch(e){ return ''; }
+}
+/* A linha que resume os dados da leitura; repinta a cada mudança de campo. */
+function _avDadosPinta(){
+  var el=document.getElementById('avDadosTx'); if(!el) return;
+  var v=function(id){ var x=document.getElementById(id); return x?String(x.value||'').trim():''; };
+  var data=v('vData'), hora=v('vHora'), mom=v('vMomVal'), un=v('vMomUn'), bb=v('vBBCH'), tipo=v('vTipo'), l1=isoToBR(data)||data||'Sem data', l2=[];
+  if(hora) l1+=', '+hora;
+  try{ if(mom) l2.push(mom+' '+(un==='HAT'?'HAT':'DAA')); else { var r=avRotuloMomento(_avStudy(),{data:data,hora:hora,tipo:tipo}); if(r&&r!==isoToBR(data)&&!/^Prévia/.test(r)) l2.push(r); } }catch(e){}
+  if(tipo) l2.push(tipo);
+  if(bb){ var sel=document.getElementById('vBBCH'); l2.push('BBCH '+bb+(sel&&sel.getAttribute('data-sugerido')===bb?' (sugerido)':'')); }
+  try{ l2.push(document.querySelector('.av-dados .av-dupla')?'leitura dupla':'uma leitura'); }catch(e){}
+  el.innerHTML='<b>'+esc(l1)+'</b><small>'+esc(l2.join(', '))+'</small>';
 }
 function avAutoToggle(){
   _avSyncInputs();
@@ -2031,9 +2062,8 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   var assinPor='';
   if(av.carimbo){ assinPor=_identidadeBPL(av.carimbo.rubricaNome,av.carimbo.rubricaPor).nome; }
 
-  var h='<div class="se-head"><h3>Avaliação'+(aid==="__new__"?' (nova)':'')+'</h3><button class="se-x" onclick="closeEventEdit()" aria-label="Fechar avaliação" title="Fechar">×</button></div>';
-  if(typeof contextoDeCampo==='function') h+=contextoDeCampo(curV,study);
-  if(signed){ h+='<div style="margin:0 0 10px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.45;'+(locked?'background:#102218;border:1px solid var(--ag-ok-line,#245a36);color:var(--marca-tinta,#9fe0b6)':'background:#2a210c;border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)')+'">'+(locked?ic('lock',12)+' ':ic('pencil',12)+' ')+'<b>Assinada</b>'+(assinEm?(' em '+esc(assinEm)):'')+(assinPor?(' por '+esc(assinPor)):'')+'.'+(locked?' Somente leitura — toque em “Reabrir para editar”.':' Reaberta — a alteração será registrada na trilha e exigirá nova assinatura.')+
+  var h=_folhaCab(aid==="__new__"?'Avaliação (nova)':('Avaliação'+_avNumero(study,av)),study,curV,'Fechar avaliação');
+  if(signed){ h+='<div style="margin:0 0 10px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.45;'+(locked?'background:var(--ag-ok-bg);border:1px solid var(--ag-ok-line,#245a36);color:var(--marca-tinta,#9fe0b6)':'background:var(--ag-warn-bg);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)')+'">'+(locked?ic('lock',12)+' ':ic('pencil',12)+' ')+'<b>Assinada</b>'+(assinEm?(' em '+esc(assinEm)):'')+(assinPor?(' por '+esc(assinPor)):'')+'.'+(locked?' Somente leitura — toque em “Reabrir para editar”.':' Reaberta — a alteração será registrada na trilha e exigirá nova assinatura.')+
     ((locked&&av.carimbo.assinatura&&window.AssinaturaCore)?_seloAssinatura(av.carimbo.assinatura,AssinaturaCore.conteudoAvaliacao(av)):'')+'</div>'; }
   if(reopened){ h+='<div style="margin:0 0 10px;padding:7px 10px;border-radius:9px;background:var(--gp-s2,#241a2a);border:1px solid var(--gp-line,#5a3a6b);color:var(--gp-text-3,#d8b6e6);font-size:11px">Motivo desta edição: <b>'+esc(_avReopen.motivo)+'</b></div>'; }
   if(inheritedFrom){h+='<div class="av-schema-inherited">✓ Campos herdados da avaliação de '+esc(isoToBR(inheritedFrom.data)||inheritedFrom.data||'data anterior')+'. A grade veio vazia para esta leitura.</div>';}
@@ -2043,6 +2073,10 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
       esc(_bioSem.variaveis.join(', '))+(_bioSem.metodo==='placa'?' — dois eixos em cruz por placa; a média sai sozinha.':(_bioN?(' — N = '+_bioN+' por arena, do protocolo.'):' — declare o nº de organismos por arena no estudo e o N vem pronto.'))+'</div>';
   }
   h+='<fieldset id="avFs"'+(locked?' disabled':'')+' style="border:0;padding:0;margin:0;min-width:0">';
+  /* Data, momento, leitura, tipo e estádio ocupavam a primeira tela inteira antes
+     da nota (visual 6.2.0). Preenchidos, viram uma linha com "Editar"; na
+     avaliação nova já vêm abertos. Os campos continuam na página. */
+  h+='<details class="av-dados"'+(aid==="__new__"?' open':'')+' onchange="_avDadosPinta()"><summary><span id="avDadosTx"></span><b>Editar</b></summary><div class="av-dados-c">';
   h+='<div class="se-field"><label>Data</label><input type="date" id="vData" value="'+esc(av.data)+'" onchange="_bbchSugAtualiza(\'vBBCH\',\'vData\',\'vBBCHSug\')"></div>';
   /* Momento explícito — OPCIONAL. Em branco, o app segue derivando o DAA da data,
      como sempre fez. Preenchido, é ele que identifica a avaliação: é o que permite
@@ -2078,9 +2112,10 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
     h+='<option value="'+esc(t)+'"'+(t===av.tipo?' selected':'')+'>'+esc(t)+'</option>';
   });
   h+='</select></div>';
+  var _avDicas='';
   try{
-    if(_avEhPrevia(study,av)) h+='<div class="av-previa-dica" style="font-size:11px;color:var(--gp-text-2,#5f6f66);margin:-4px 0 8px">Prévia: leitura antes da 1ª aplicação. É a base da comparação — sem % de controle nem letras de Tukey.</div>';
-    else if(_avDiaAplicacaoSemHora(study,av)) h+='<div class="av-previa-dica" style="font-size:11px;color:var(--ag-warn,#b07d18);margin:-4px 0 8px">Leitura no dia da 1ª aplicação. Se foi ANTES de pulverizar, escolha "Prévia" acima (ou preencha a hora): sem isso ela sai com % de controle e letras, como resultado.</div>';
+    if(_avEhPrevia(study,av)) _avDicas+='<div class="av-previa-dica">Prévia: leitura antes da 1ª aplicação. É a base da comparação — sem % de controle nem letras de Tukey.</div>';
+    else if(_avDiaAplicacaoSemHora(study,av)) _avDicas+='<div class="av-previa-dica aviso">Leitura no dia da 1ª aplicação. Se foi ANTES de pulverizar, escolha "Prévia" acima (ou preencha a hora): sem isso ela sai com % de controle e letras, como resultado.</div>';
   }catch(e){}
   if(bbchList){
     h+=bbchAvisoHtml(studyCultura(study,q));
@@ -2093,20 +2128,21 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
     });
     h+='</select><div id="vBBCHSug" class="bbch-sug"'+(_sgV?'':' style="display:none"')+'>'+(_sgV?esc(_sgV.texto):'')+'</div></div>';
   }
+  h+='</div></details>'+_avDicas;
   /* Ensaio em faixas: avisa AQUI, que é quando a informação serve — na hora de
      digitar. Dizer depois, na folha, é tarde: o campo já foi embora. */
   if(study.desenho==='faixas'){
     var _fx=null; try{ _fx=estudoTemReplicacao(study, av, (av.variaveis||[])[0]||''); }catch(e){}
     var _okFx=!!(_fx&&_fx.ok);
     h+='<div style="margin:0 0 10px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.5;'+
-       (_okFx?'background:#102218;border:1px solid var(--ag-ok-line,#245a36);color:var(--marca-tinta,#9fe0b6)':'background:#2a210c;border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)')+'">'+
+       (_okFx?'background:var(--ag-ok-bg);border:1px solid var(--ag-ok-line,#245a36);color:var(--marca-tinta,#9fe0b6)':'background:var(--ag-warn-bg);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)')+'">'+
        (_okFx?'✓ ':'⚠ ')+'<b>Ensaio em faixas.</b> Cada linha da grade é um <b>trecho</b> da faixa, não uma repetição solta. '+
        (_okFx
          ? ('Com '+_fx.blocos+' trechos preenchidos em todos os tratamentos, esta avaliação gera estatística (blocos por posição).')
          : ('Preencha os mesmos trechos em todas as faixas; até lá, a folha sai <b>sem p-valor</b>.'))+
        '</div>';
   }
-  h+='<div class="se-field"><label>Notas por tratamento</label><div id="avGridWrap"></div></div>';
+  h+='<div id="avGridWrap"></div>';
   h+='<div class="se-field"><label>Observações / Resultados</label><textarea id="vObs" rows="4" placeholder="Dados coletados, notas de campo...">'+esc(av.obs||"")+'</textarea></div>';
   h+='</fieldset>';
   if(locked && finalizado){ h+='<p style="margin:8px 0 0;font-size:12px;color:var(--text-2,#9fb1a5)">Estudo finalizado: as avaliações ficam só para leitura. Para corrigir, reabra o estudo.</p><div class="se-actions"><button class="btn-cancel" onclick="closeEventEdit()">Fechar</button></div>'; }
@@ -2114,7 +2150,10 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   else { h+='<div class="se-actions"><button class="btn-save" onclick="saveAvaliacao()">Salvar avaliação</button><button class="btn-cancel" onclick="closeEventEdit()">Cancelar</button></div>'; }
 
   document.getElementById("eePnl").innerHTML=h;
+  _avDadosPinta();
+  _avDobras={croqui:false,grade:!_avAuto.on||(window.innerWidth||0)>900};   /* no computador a grade fica à vista */
   renderAvGrid();
+  if(typeof fpTopo==="function") fpTopo(document.getElementById("eeOvl"),"");
   window._avEditing=true; document.getElementById("eeOvl").classList.add("open");
   /* Quem chegou aqui por uma pendência já disse QUAL parcela quer. `avCroquiSelect`
      é o mesmo caminho do toque no croqui: posiciona o modo automático, rola até a

@@ -19,7 +19,7 @@ ok(AG.diaSemExpediente('2026-12-27')==='domingo'&&!AG.diaSemExpediente('2026-12-
 /* Assistente: aviso de avaliação/aplicação em feriado */
 ok(/function _seFeriadosTexto\(/.test(app)&&/id="seAplFeriados"/.test(app)&&/id="seAvalFeriados"/.test(app),'assistente avisa feriado');
 ok(/Ajuste a data ou o intervalo, ou confirme que haverá equipe/.test(app),'texto do aviso');
-ok(/ag-feriado/.test(app)&&/agc-dia\.feriado/.test(css),'agenda e calendário marcam feriado');
+ok(/ag-feriado/.test(app)&&/agc-dia\.feriado/.test(vis),'agenda e calendário marcam feriado');
 
 /* Avaliação vazia reprogramada: nem data futura, nem hora, nem assinatura */
 const sav=fn(app,'saveAvaliacao');
@@ -43,7 +43,7 @@ ok(/function drawCantoGps\(/.test(app)&&/function drawDesfazerPonto\(/.test(app)
 ok(/do último canto/.test(fn(app,'drawCantoGps')),'recusa canto repetido');
 
 /* Folha alta da avaliação alcançável no celular; selo offline abaixo das folhas */
-ok(/#eeOvl\.se-overlay\{align-items:flex-start!important\}/.test(vis)&&/#eePnl\.se-panel\{margin-top:auto!important\}/.test(vis),'folha da avaliação rola até o topo');
+ok(/:is\(#eeOvl,#seOvl\)\.se-overlay\{align-items:flex-start!important\}/.test(vis)&&/:is\(#eePnl,#sePnl\)\.se-panel\{margin-top:auto!important\}/.test(vis),'folha da avaliação rola até o topo');
 ok(/#cloudBadge\.cb-offline\{z-index:950!important\}/.test(css),'selo offline não cobre o SALVAR');
 
 /* PARCELA PERDIDA */

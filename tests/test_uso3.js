@@ -35,7 +35,7 @@ ok(/_grande=mult\.filter\(function\(x\)\{ return x>10; \}\)/.test(app)&&/Múltip
 ok(/_geoOriginal\[id\]=JSON\.parse\(JSON\.stringify\(c\)\)/.test(app),'_geoGuardar guarda cópia');
 
 /* Tratamentos sem calda (ppm) */
-ok(/trat-sem-vol/.test(app)&&/\.trat-sem-vol \.trat-head,\.trat-sem-vol \.trat-row\{grid-template-columns:50px 1fr 90px\}/.test(css),'sem volume: coluna V. Calda some');
+ok(/trat-sem-vol/.test(app)&&/\.trat-sem-vol :is\(\.trat-head,\.trat-row\)\{grid-template-columns:44px minmax\(0,1fr\) minmax\(90px,auto\)\}/.test(require('fs').readFileSync('agracta-visual.css','utf8')),'sem volume: coluna V. Calda some');
 ok(/classList\.toggle\('se-ppm'/.test(app)&&/#seOvl\.se-ppm input\[data-f="volume"\]/.test(css),'editor em ppm esconde volume e veículo');
 ok(/"Testemunha":"—"/.test(app),'testemunha sem produto aparece como Testemunha');
 
