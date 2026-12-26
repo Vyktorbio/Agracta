@@ -12,34 +12,10 @@ body{display:flex;flex-direction:column}
 .top-bar-info{white-space:nowrap}
 @media (max-width:600px){
   .top-bar{flex-direction:column;align-items:stretch}
-  .top-bar>div:first-child{text-align:left}
 }
 .btn-sm{cursor:pointer}
 .map-container{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
 
-/* ===== Chip do clima, sobre o mapa =====
-   Fica acima dos controles do Leaflet (z-index 400..1000) mas abaixo dos
-   overlays do app, para não competir com painel aberto. */
-/* right:56px = 10 (margem) + 36 (botão do menu) + 10 (respiro). O menu é um
-   leaflet-control ancorado no mesmo canto; com right:10px o chip caía embaixo
-   dele. Uma linha só, sem o nome do lugar: ele já está na barra de cima. */
-.clima-chip{z-index:600;cursor:pointer;
-  font:600 11px/1.2 system-ui,-apple-system,sans-serif;text-align:left;transition:background .15s}
-.clima-chip:active{transform:scale(.97)}
-.clima-chip .cc-t{flex:none;font-weight:600;white-space:nowrap}
-.clima-chip .cc-v{font-size:11px}
-/* de onde veio o número: estação de verdade x previsão por satélite.
-   flex:none — sem isto o selo era espremido pelo texto e os dois se encavalavam
-   na largura de celular, que é justamente onde o app é usado. */
-.clima-chip .cc-src{flex:none;font-size:11px;font-weight:600;letter-spacing:.3px;white-space:nowrap}
-.clima-chip .cc-src.est{background:rgba(55,214,132,.20);color:#6fe6ac;border:1px solid rgba(55,214,132,.30)}
-.clima-chip .cc-src.sat{background:rgba(120,160,220,.20);color:#9cc0ee;border:1px solid rgba(120,160,220,.28)}
-html.light .clima-chip{background:rgba(255,255,255,.58);border-color:rgba(0,0,0,.10);color:#16201b;
-  box-shadow:0 2px 8px rgba(0,0,0,.12)}
-html.light .clima-chip:hover{background:rgba(255,255,255,.80)}
-html.light .clima-chip .cc-v{color:#54635a}
-html.light .clima-chip .cc-src.est{color:#1d7f4e;border-color:rgba(29,127,78,.30)}
-html.light .clima-chip .cc-src.sat{color:#2f6098;border-color:rgba(47,96,152,.28)}
 /* telas estreitas: o vento sai antes do resto — temperatura e fonte do dado
    são o que não pode faltar */
 
@@ -126,7 +102,7 @@ html.light .clima-chip .cc-src.sat{color:#2f6098;border-color:rgba(47,96,152,.28
 .agenda-panel{position:fixed;right:8px;z-index:60;max-width:94vw;max-height:75vh;overflow-y:auto;display:none}
 .agenda-panel.open{display:block}
 .ag-title{margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
-.ag-close{background:none;border:none;cursor:pointer;font-size:16px;padding:0}
+.ag-close{cursor:pointer;padding:0}
 .ag-group{margin-bottom:12px}
 .ag-group-title{font-weight:600;margin-bottom:6px;padding-bottom:3px;border-bottom:1px solid #1a2a1a}
 .ag-item{padding:8px 10px;margin-bottom:5px;cursor:pointer}
@@ -323,21 +299,12 @@ html.light .clima-chip .cc-src.sat{color:#2f6098;border-color:rgba(47,96,152,.28
 .leaflet-control-attribution{font-size:11px}
 .leaflet-bar a{border-bottom-color:#1e2e1e}
 .q-poly{cursor:pointer}
-.q-label{background:none;border:0;pointer-events:none;font-family:-apple-system,sans-serif;line-height:1.05}
-.q-lblbox{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;white-space:nowrap}
-.q-label .q-id{font-size:12px;color:#fff;opacity:.95}
-.q-label .q-st{font-size:11px;font-weight:600}
-.q-label .q-dap{font-size:11px}
-.q-dot{width:8px;height:8px;border-radius:50%;margin:1px auto 1px;box-shadow:0 0 4px rgba(255,255,255,.45)}
-.q-badge{position:absolute;top:-7px;right:-12px;min-width:15px;height:15px;border-radius:10px;font-size:11px;font-weight:600;color:#fff;display:flex;align-items:center;justify-content:center;padding:0 3px;box-sizing:border-box}
-.q-alert{position:absolute;top:50%;left:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2px solid #ff5252;animation:qpulse 1.6s infinite;pointer-events:none}
-@keyframes qpulse{0%,100%{transform:scale(.55);opacity:.95}50%{transform:scale(1.25);opacity:0}}
 /* Ferramenta de alinhamento (georreferência) */
 .gr-panel{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1200;padding:12px 14px;width:340px;max-width:94vw}
 .gr-title{margin-bottom:6px}
 .gr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .gr-head .gr-title{margin-bottom:0;flex:1}
-.gr-x{background:none;border:none;color:var(--text-3,#7c8a80);font-size:22px;line-height:.8;cursor:pointer;padding:0 2px;margin:-2px -4px 0 0;flex:none}
+.gr-x{background:none;border:none;color:var(--text-3,#7c8a80);font-size:22px;line-height:.8;cursor:pointer;padding:0 2px;flex:none}
 .gr-x:hover{color:var(--danger,#e0566b)}
 /* ✕ padrão no canto superior direito de qualquer painel/modal */
 .panel-x-tr{position:absolute;top:10px;right:10px;z-index:6;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;padding:0;transition:color .15s,border-color .15s,background .15s}
@@ -392,7 +359,6 @@ html.light .clima-chip .cc-src.sat{color:#2f6098;border-color:rgba(47,96,152,.28
 .ndvi-modal-top button{background:none;border:none;color:#888;font-size:16px;cursor:pointer}
 .ndvi-svg{display:block;border-radius:10px;border:1px solid #1a2a1a}
 .ndvi-ticks{display:flex;justify-content:space-between;font-size:11px;margin:1px 2px 4px}
-.q-ndvi{margin-top:2px;border:1px solid #2a3a2a;font-size:11px;font-weight:600;border-radius:6px;padding:1px 5px}
 .ndvi-rank{max-height:150px;overflow-y:auto;margin:4px 0}
 .ndvi-rank-title{font-size:11px;letter-spacing:1px;margin:4px 0 3px}
 .ndvi-rank-row{display:flex;justify-content:space-between;font-size:11px;padding:3px 6px;border-radius:5px;cursor:pointer}
@@ -490,8 +456,6 @@ html.light .clima-chip .cc-src.sat{color:#2f6098;border-color:rgba(47,96,152,.28
 /* ---- Botões "verdes" -> emerald coeso ---- */
 .gr-reset{background:#2a2418;color:#e0bd72;border:none}
 
-/* ---- Rótulos das quadras (mais nítidos) ---- */
-
 /* ---- NDVI: índices quebram linha (não estouram no mobile) ---- */
 .ndvi-ixrow{flex-wrap:wrap}
 .ndvi-ix{flex:1 1 44px;min-width:44px}
@@ -543,7 +507,7 @@ html.light .clima-chip .cc-src.sat{color:#2f6098;border-color:rgba(47,96,152,.28
 /* Painel detalhe + edit (fundo já vira branco pelos tokens) */
 .info-l,.prog-t,.prog-p,.fen-title,.studies-title,.sd-section-title,.sd-meta-lbl,.se-field label,.ag-group-title,.edit-subtitle,.e-hint{color:var(--text-3)}
 .studies-wrap{border-top-color:var(--border)}
-.e-inp::placeholder,.search-box input::placeholder,.auth-i::placeholder,.loc-box input::placeholder{color:#9aa49e}
+.e-inp::placeholder,.search-box input::placeholder,.loc-box input::placeholder{color:#9aa49e}
 /* era o fundo do tema claro valendo nos dois: cartão branco no tema escuro */
 .e-cult-row{background:var(--gp-s2,rgba(255,255,255,.03))}
 html.light .e-cult-row{background:#f6f8f7}
@@ -551,11 +515,10 @@ html.light .e-cult-row{background:#f6f8f7}
 /* NDVI / alinhamento */ .gr-hint,.gr-ctl,.gr-op{color:var(--text-2)} .gr-hint b{color:#16201b}
 .ndvi-ix{border-color:var(--border)} .ndvi-legend,.ndvi-ticks,.ndvi-rank-title{color:var(--text-3)}
 .ndvi-modal-box{background:var(--surface,#fff);border-color:var(--border);color:var(--text)} .ndvi-modal-top{color:var(--text)} .ndvi-svg{border-color:var(--border)}
-.q-ndvi{background:rgba(255,255,255,.86)!important;color:#16201b!important;border-color:var(--border)!important}
 .ndvi-pop .leaflet-popup-content-wrapper,.ndvi-pop .leaflet-popup-tip{background:#fff!important;color:var(--text)!important;border-color:var(--border)!important}
 .ndvi-pop-t{color:var(--text-2)} .ndvi-pop-row b{color:var(--accent-d)} .ndvi-pop a.leaflet-popup-close-button{color:var(--text-3)}
 
-/* Agenda / Legenda */ .ag-item-name{color:var(--text-2)} .ag-item-type,.ag-empty,.lg-title{color:var(--text-3)} .ag-close{color:var(--text-2)}
+/* Agenda / Legenda */ .ag-item-name{color:var(--text-2)} .ag-item-type,.ag-empty,.lg-title{color:var(--text-3)}
 
 /* Hoje + Detalhe de estudo (telas cheias) */
 .today-head,.sd-header{border-bottom-color:var(--border)}
@@ -574,8 +537,6 @@ html.light .e-cult-row{background:#f6f8f7}
 .search-box input,.search-close{border-color:var(--border)}
 .search-item{border-color:var(--border)} .search-item-tag{background:var(--surface-3,#eef1ef);color:var(--text,#28312c)} .search-item-meta,.search-empty{color:var(--text-3)}
 
-/* Login (CSS injetado por JS -> precisa de !important) */
-.auth-i::placeholder{color:#9aa49e}
 /* Tela cheia (só o mapa) */
 body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-control-container,body.map-full #cloudBadge{display:none!important}
 .full-exit{position:fixed;top:8px;right:8px;z-index:2000;display:none;background:rgba(255,255,255,.92);border:1px solid var(--border,#dce2de);color:#222b26;border-radius:10px;padding:4px 8px;font:600 11px -apple-system,system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(30,50,40,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -583,8 +544,7 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 
 /* Componentes injetados via JS (vêm depois no cascade -> !important) */
 .cloud-badge{border-color:var(--border)!important}
-.ha-ctl button{background:rgba(255,255,255,.95)!important;color:#28312c!important;border-color:var(--border)!important} .ha-tip{background:rgba(255,255,255,.9)!important;color:#28312c!important} .loc-ri{border-color:var(--border)!important;color:var(--text)!important} .loc-ri:hover{background:#eef3f0!important}
-.loc-chip{border-color:var(--border)!important} .loc-box h3{color:var(--accent-d)!important}
+.ha-ctl button{background:rgba(255,255,255,.95)!important;color:#28312c!important;border-color:var(--border)!important} .ha-tip{background:rgba(255,255,255,.9)!important;color:#28312c!important} .loc-ri{border-color:var(--border)!important;color:var(--text)!important} .loc-ri:hover{background:#eef3f0!important} .loc-box h3{color:var(--accent-d)!important}
 .rot-ctl button{border-color:var(--border)!important}
 
 /* ==================== bloco console de campo + remendos de contraste (ex-index.html) ==================== */
@@ -602,7 +562,6 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
   gap:8px!important;
   flex-wrap:nowrap!important;
 }
-.top-bar>div:first-child{display:flex;align-items:center;gap:10px;min-width:0}
 .top-bar h1{display:flex;align-items:center;gap:9px;color:#15171a!important;font-size:16px!important;font-weight:600!important;letter-spacing:.1px!important;line-height:1!important;white-space:nowrap}
 /* logo do cabeçalho removido a pedido (mais espaço, mais limpo) */
 .ic{display:inline-block;vertical-align:-3px;flex:none;margin-right:4px}
@@ -634,11 +593,6 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 .btn-today.has-urgent,.btn-today.has-today{color:#15171a!important}
 
 /* Local atual */
-.loc-chip{
-  max-width:min(48vw,360px)!important;
-}
-.loc-chip:hover{border-color:#c9ccd1!important}
-.loc-chip b{font-weight:600!important;max-width:min(30vw,220px)!important}
 .loc-pin{display:inline-flex;align-items:center;justify-content:center;height:18px;min-width:28px;border-radius:5px;background:#1f242a;color:#fff;font-size:11px;font-weight:600;letter-spacing:.45px}
 
 /* Mapa e controles */
@@ -729,7 +683,7 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
    uma tabela preta. Com os tokens do tema, as duas partes andam juntas. */
 .av-table th{background:var(--gp-s3)!important;color:var(--gp-text)!important;border-color:var(--gp-line)!important}
 .av-tname{background:var(--gp-s3)!important;color:var(--gp-text)!important}
-.av-cell{background:var(--gp-s1)!important;color:var(--gp-text)!important;border-color:var(--gp-line-2)!important}
+.av-cell{background:var(--gp-s1)!important;color:var(--gp-text)!important;border-color:var(--linha-campo)!important}
 .av-cell::placeholder{color:var(--gp-text-3)!important}
 .av-step{background:var(--gp-s2)!important;color:var(--gp-text)!important;border-color:var(--gp-line-2)!important}
 .av-step:active{background:var(--gp-s3)!important}
@@ -768,10 +722,7 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 
 @media (max-width:700px){
   .top-bar{align-items:center!important;flex-direction:row!important;gap:8px!important}
-  .top-bar>div:first-child{min-width:0;flex:0 1 auto}
   .top-bar-right{overflow-x:auto!important;padding-bottom:1px}
-  .loc-chip{max-width:50vw!important}
-  .loc-chip .sub,.loc-chip .car{display:none!important}
   .toolbar-extra{left:auto!important}
   .toolbar-extra button{min-width:0!important;height:auto!important;padding:0!important}
   .tool-ico{display:inline-flex!important;font-size:12px}
@@ -794,12 +745,6 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 .top-bar{
   border-bottom:1px solid var(--gp-line)!important;
 }
-.tb-brand::before{
-  font-weight:600;font-size:12px;letter-spacing:.24em;
-  color:var(--gp-text);
-  padding-left:10px;margin-right:8px;
-}
-@media (max-width:480px){ .tb-brand::before{letter-spacing:0} }
 .top-bar-info{font-variant-numeric:tabular-nums}
 .today-badge{font-variant-numeric:tabular-nums}
 .btn-today.has-urgent .today-badge{background:#e5484d!important;color:#fff!important}
@@ -914,12 +859,6 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
   box-shadow:var(--gp-shadow)!important;
 }
 
-/* ---- Login: hangar escuro ---- */
-.auth-box{
-  backdrop-filter:var(--gp-blur)!important;-webkit-backdrop-filter:var(--gp-blur)!important;
-}
-#authOfflineBtn{background:transparent!important;color:var(--gp-text-2)!important;border:1px solid var(--gp-line-2)!important;box-shadow:none!important}
-
 /* ---- Movimento contido ---- */
 @keyframes gpPop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes gpFade{from{opacity:0}to{opacity:1}}
@@ -946,17 +885,8 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
    Tipos: Archivo (títulos) · IBM Plex Mono (dados/códigos) · Inter (texto).
    ============================================================================ */
 
-/* ---- Marca: símbolo + logotipo ---- */
-.tb-brand::before{border-left:0;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M2 3.5Q2 2 3.5 2L10.6 2 9.8 8.8 2 9.8Z' fill='%2334d178'/%3E%3Cpath d='M12.6 2 18.5 2Q20 2 20 3.5L20 8.4 11.8 8.7Z' fill='none' stroke='%236b746f' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M2 11.8 9.6 10.9 10.4 20 3.5 20Q2 20 2 18.5Z' fill='none' stroke='%236b746f' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M11.9 10.7 20 10.4 20 18.5Q20 20 18.5 20L12.5 20Z' fill='none' stroke='%236b746f' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center/contain;
-}
-.tb-brand::after{
-  font:600 13px/1 var(--gp-display);
-  letter-spacing:.30em;color:var(--gp-text);
-}
-
 /* ---- Tipografia de título (Archivo) ---- */
-.today-title,.panel-qid,.edit-id,.auth-title,.se-head h3,.gr-title{
+.today-title,.panel-qid,.edit-id,.se-head h3,.gr-title{
   font-family:var(--gp-display)!important;font-weight:600!important;letter-spacing:-.01em!important;
 }
 
@@ -984,34 +914,12 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 
 /* ---- Chips da barra: etiqueta técnica ---- */
 .top-bar .btn-sm{font-family:var(--gp-mono)!important;font-weight:600!important}
-.loc-chip b{font-family:var(--gp-display)!important}
 
 /* ---- Raio mais preciso (menos bolha) ---- */
 .fen-item{border-radius:10px!important}
 
-/* ---- Login: papel milimetrado do campo + marca ---- */
-.auth-logo{
-  border-left:0!important;padding-left:0!important;
-  font-family:var(--gp-display)!important;
-}
-.auth-logo::before{
-  content:'';display:block;margin:0 auto 10px;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M2 3.5Q2 2 3.5 2L10.6 2 9.8 8.8 2 9.8Z' fill='%2334d178'/%3E%3Cpath d='M12.6 2 18.5 2Q20 2 20 3.5L20 8.4 11.8 8.7Z' fill='none' stroke='%236b746f' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M2 11.8 9.6 10.9 10.4 20 3.5 20Q2 20 2 18.5Z' fill='none' stroke='%236b746f' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M11.9 10.7 20 10.4 20 18.5Q20 20 18.5 20L12.5 20Z' fill='none' stroke='%236b746f' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center/contain;
-}
-.auth-i{font-family:var(--gp-mono)!important}
-.auth-l{font-family:var(--gp-mono)!important}
-
 /* ---- Toast em mono (voz do instrumento) ---- */
 #stxToast{font-family:var(--gp-mono)!important;font-size:12px!important;font-weight:600!important;letter-spacing:.02em!important}
-.auth-logo{display:block!important;text-align:center!important}
-/* Dentro do app a marca é só o símbolo — o nome "AGRACTA" fica no login.
-   (o chip de local é injetado ao lado pelo JS) */
-.tb-brand::before{
-  content:'';
-  padding:0;
-  background-position:center;
-}
-.tb-brand::after{content:none!important}
 /* Dropdown de locais no grafite */
 .loc-menu .loc-mi{color:var(--gp-text-2)!important}
 .loc-menu .loc-mi:hover{background:rgba(255,255,255,.06)!important;color:var(--gp-text)!important}
@@ -1086,7 +994,6 @@ html.light .prog-bar{background:rgba(15,25,19,.10)!important}
 html.light .rot-ctl button,html.light .tool-ico{box-shadow:0 4px 14px rgba(20,30,24,.16)!important}
 html.light ::selection{background:rgba(23,128,72,.22);color:#171717}
 html.light .today-badge{background:var(--gp-green-deep)!important;color:#fff!important}
-html.light .auth-err{background:rgba(181,69,58,.10)!important;border-color:rgba(181,69,58,.40)!important;color:#b5453a!important}
 html.light #stxToast{color:var(--gp-green-deep)!important;border-color:rgba(29,122,68,.35)!important}
 html.light .leaflet-control-scale-line{background:rgba(252,253,252,.80)!important;color:#4c5751!important;border-color:rgba(15,25,19,.35)!important}
 html.light .leaflet-control-attribution{background:rgba(252,253,252,.65)!important;color:#7d8781!important}
@@ -1115,20 +1022,15 @@ html.light .study-card-v2:hover,html.light .today-card:hover,html.light .search-
 /* Claro: topo quieto — chips fantasma que acordam no hover */
 html.light .top-bar .btn-sm{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 html.light .top-bar .btn-sm:hover{background:rgba(15,25,19,.06)!important;border-color:rgba(15,25,19,.10)!important}
-html.light .loc-chip{background:transparent!important;border-color:rgba(15,25,19,.12)!important;box-shadow:none!important}
 /* Claro: CTA verde plano, sombra tingida discreta, sem borda */
-html.light .studies-add,html.light .sd-add,html.light .se-add-trat,html.light .btn-save,html.light .today-card-quick,html.light .gr-ok,html.light .e-save,html.light .p-btn-edit,html.light .p-btn.p-btn-edit,html.light .auth-btn{
+html.light .studies-add,html.light .sd-add,html.light .se-add-trat,html.light .btn-save,html.light .today-card-quick,html.light .gr-ok,html.light .e-save,html.light .p-btn-edit,html.light .p-btn.p-btn-edit{
   border-color:transparent!important;
   box-shadow:none!important;
 }
 /* Claro: painéis com hairline mais leve */
-html.light .panel,html.light .edit-panel,html.light .se-panel,html.light .ndvi-panel,html.light .agenda-panel,html.light .main-menu,html.light .auth-box{border-color:rgba(15,25,19,.07)!important}
+html.light .panel,html.light .edit-panel,html.light .se-panel,html.light .ndvi-panel,html.light .agenda-panel,html.light .main-menu{border-color:rgba(15,25,19,.07)!important}
 /* Claro: secundários mais quietos */
 html.light .btn-cancel,html.light .e-cancel,html.light .gr-cancel,html.light .sd-back,html.light .ndvi-ix,html.light .sd-actions .btn-sm,html.light .search-close{background:#fff!important;border-color:rgba(15,25,19,.12)!important}
-/* Rótulos das quadras no mapa: mesma voz tipográfica do app (sem perder leitura no sol) */
-.q-label .q-id{font-family:var(--gp-display)!important;font-weight:600!important}
-.q-label .q-st,.q-label .q-dap,.q-label .q-ndvi,.q-badge{font-family:var(--gp-mono)!important}
-
 /* ============================================================================
    REFINO — títulos de seção como divisor editorial (tracinho + rótulo + régua)
    Corrige o "space-between" que largava o tracinho longe do rótulo.
@@ -1139,8 +1041,7 @@ html.light .btn-cancel,html.light .e-cancel,html.light .gr-cancel,html.light .sd
 .sd-section-title::before,.se-section-title::before{
   margin-right:0!important;vertical-align:baseline!important;flex:0 0 auto;
 }
-.sd-section-title::after,.se-section-title::after{
-  content:'';flex:1 1 auto;height:1px;
+.sd-section-title::after,.se-section-title::after{flex:1 1 auto;height:1px;
   background:var(--gp-line);
   margin-left:2px;
 }
@@ -1523,7 +1424,7 @@ html.light .panel-sbox .panel-scode,html.light .panel-sbox .panel-slbl{filter:br
 .acomp-li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--gp-line,rgba(255,255,255,.09));font-size:12.5px;color:var(--text,#ededed)}
 .acomp-li small{display:block;font-size:11px;color:var(--text-3,#8e8e94)}
 .acomp-x{flex:none;width:36px;height:36px;border-radius:9px;border:1px solid var(--border,#36363a);background:none;color:var(--text-3,#8e8e94);cursor:pointer}
-.panel-sobs{margin-top:3px;font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text-2,#a1a1a6)}
+.panel-sobs{margin-top:3px;font-size:9.5px;font-weight:700;color:var(--text-2,#a1a1a6)}
 .fen-obs{color:var(--ag-ok,#22c55e);font-weight:700}
 .bbch-sug{font-size:11.5px;line-height:1.4;color:var(--ag-ok,#22c55e);margin-top:4px}
 .hj-acomp.atrasada .hj-ok{color:var(--ag-err,#f87171)}

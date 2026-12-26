@@ -27,7 +27,7 @@
 
 /* ---- gaveta ---- */
 .ag-drawer-bg{
-  position:fixed;inset:0;z-index:2400;background:rgba(8,14,11,.44);
+  position:fixed;inset:0;z-index:2400;
   backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
   opacity:0;pointer-events:none
 }
@@ -59,50 +59,6 @@
    A gaveta encosta na borda direita; o conteúdo dela não pode ficar embaixo da
    ilha. Em pé (e fora do iPhone) env() vale 0 e nada muda. */
 .ag-drawer{padding-right:env(safe-area-inset-right,0px);box-sizing:border-box}
-
-.ag-dw-head{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:calc(16px + env(safe-area-inset-top)) 18px 12px;
-  border-bottom:1px solid var(--gp-line,rgba(232,244,235,.10))
-}
-.ag-dw-head h2{
-  margin:0;font:600 22px/1.2 var(--ag-font,system-ui);
-  color:var(--gp-text,#f2f7f3)
-}
-.ag-dw-x{
-  background:none;border:none;cursor:pointer;padding:6px;border-radius:10px;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px
-}
-.ag-dw-x:hover{background:var(--gp-s3,#203026);color:var(--gp-text,#f2f7f3)}
-
-.ag-dw-body{flex:1;overflow-y:auto;padding:14px 14px calc(22px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
-
-.ag-sec{margin-bottom:20px}
-.ag-sec-t{
-  font:600 .875rem/1.4 var(--ag-font,system-ui);letter-spacing:0;margin:0 12px 6px
-}
-
-/* linhas de ferramenta */
-.ag-row{
-  width:100%;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;
-  background:transparent;border:1px solid transparent;font:550 1rem/1.35 var(--ag-font,system-ui);
-  transition:background .14s,border-color .14s,color .14s
-}
-.ag-row .ag-ic{flex:0 0 auto;width:20px;height:20px;color:var(--gp-text-3,#7f9085);display:flex}
-.ag-row .ag-lbl{flex:1;min-width:0}
-.ag-row .ag-sub{display:block;margin-top:4px;font:400 .875rem/1.4 var(--ag-font,system-ui);color:var(--gp-text-2,#7f9085)}
-.ag-menu-details{border-top:1px solid var(--gp-line);padding-top:8px;margin-bottom:8px}
-.ag-menu-details>summary{cursor:pointer;padding:12px;font:550 1rem/1.4 var(--ag-font,system-ui);color:var(--gp-text)}
-.ag-menu-details[open]>summary{margin-bottom:6px}
-.ag-row.on .ag-ic{color:var(--gp-green,#3bd27f)}
-.ag-row .ag-chk{
-  flex:0 0 auto;width:34px;height:20px;border-radius:999px;position:relative;
-  background:var(--gp-s3,#203026);transition:background .18s
-}
-.ag-row .ag-chk::after{
-  content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
-  background:var(--gp-text-3,#7f9085);transition:transform .18s,background .18s
-}
-.ag-row.on .ag-chk::after{transform:translateX(14px)}
 
 /* controles finos dentro da gaveta */
 .ag-ctl{display:flex;align-items:center;gap:11px;padding:9px 13px;font:600 12px var(--ag-font,system-ui);color:var(--gp-text-2,#bdc9c0)}
@@ -199,12 +155,9 @@ body.ndvibar-on #scoutingBanner{bottom:calc(200px + env(safe-area-inset-bottom,0
 }
 
 /* ---- tema claro ---- */
-html.light .ag-drawer,html.light .ag-ndvibar{background:rgba(255,255,252,.97)}
+html.light .ag-ndvibar{background:rgba(255,255,252,.97)}
 html.light .nb-seg button.on{background:var(--gp-green,#238452);color:#fff}
 html.light .btn-tools .ag-dot{box-shadow:0 0 0 2px #fff}
-
-/* ---- a tela de login merece o mesmo cuidado ---- */
-.auth-logo{color:var(--gp-green,#238452)!important}
 
 /* modo tela cheia do mapa esconde a casca inteira */
 body.map-full .ag-ndvibar,body.map-full .ag-drawer,body.map-full .ag-drawer-bg{display:none!important}
@@ -231,7 +184,7 @@ body.map-full .ag-ndvibar,body.map-full .ag-drawer,body.map-full .ag-drawer-bg{d
 .calc-box .calc-prep>small{font-size:.875rem!important;line-height:1.5!important;color:var(--gp-text-2)!important}
 .calc-box .calc-prep.bad{border-left-color:var(--gp-red)!important}
 .calc-box .calc-copy,.calc-box .calc-close,.calc-box .calc-navb,.calc-box .calc-x{min-height:44px!important;font-size:.875rem!important;border:1px solid var(--gp-line-2)!important;background:var(--gp-s2)!important;color:var(--gp-text)!important;border-radius:10px!important}
-.calc-box .calc-x{min-width:44px;font-size:1.5rem!important}
+.calc-box .calc-x{min-width:44px}
 .calc-box .calc-mixr{border-color:var(--gp-line)!important}
 .calc-box .calc-kv b{color:var(--gp-text)!important;font-variant-numeric:tabular-nums}
 .calc-box .calc-kv span,.calc-box .calc-eq{color:var(--gp-text-2)!important}
@@ -249,7 +202,7 @@ body.map-full .ag-ndvibar,body.map-full .ag-drawer,body.map-full .ag-drawer-bg{d
 .calc-drone-status.conferido{border-left-color:var(--gp-green)}
 .calc-drone-status p{margin:8px 0 0}
 @media(max-width:480px){.calc-box{padding:14px!important;border-radius:14px!important}.calc-box .calc-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.calc-box .calc-actions{flex-wrap:wrap}.calc-box .calc-actions>button{flex:1 1 130px}.calc-drone .calc-f{min-width:0}.calc-drone .calc-inp{width:100%}}
-@media(prefers-reduced-motion:reduce){.ag-drawer,.ag-drawer-bg,.ag-row{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.ag-drawer,.ag-drawer-bg{transition:none!important}}
 
 /* ==========================================================================
    MAPA LIMPO — nada de chrome flutuante sobre a imagem
@@ -270,63 +223,7 @@ body.map-full .ag-ndvibar,body.map-full .ag-drawer,body.map-full .ag-drawer-bg{d
      mostrador do clima mora dentro desta moldura e não soma outra vez. */
   padding:calc(8px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) 0 calc(12px + env(safe-area-inset-left,0px))!important;min-height:0!important;
   pointer-events:none!important;
-}
-.tb-brand{
-  background:none!important;border:none!important;
-  height:auto!important;max-width:none!important;padding:0!important;
-}
-#localChip{display:none!important}          /* o local mudou-se para a gaveta */
-.top-bar-info{display:none!important}
-
-/* ---- mostrador do clima ----
-   Sem placa. Uma caixa em cima do mapa é mais uma janela disputando espaço com
-   a lavoura, e era exatamente isso que queríamos tirar. Ficam só os números,
-   legíveis sobre imagem clara ou escura por halo — a mesma solução que os
-   rótulos das quadras já usam — em vez de fundo. Menor, mais junto, mais
-   contrastado: lê-se de relance e some do caminho. */
-html body .clima-chip{
-  pointer-events:auto!important;
-  position:absolute!important;
-  /* 5px abaixo da moldura (.top-bar), que já desceu a área segura de cima.
-     Somar env() de novo aqui empurrava o clima para 137px num aparelho com
-     62px de área segura: o dobro. */
-  top:5px!important;left:11px!important;right:auto!important;
-  display:inline-flex!important;align-items:baseline!important;gap:5px!important;
-  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
-  background:none!important;box-shadow:none!important;
-  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-  max-width:none!important;width:auto!important;min-width:0!important;
-  min-height:0!important;height:auto!important;overflow:visible!important;
-  font-family:var(--ag-font,system-ui,sans-serif)!important;
-  font-variant-numeric:tabular-nums!important;
-  color:#fff!important;opacity:1!important;
-  text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.75)!important;
-  white-space:nowrap!important;letter-spacing:0!important;
-}
-html body .clima-chip svg{display:none!important}
-html body .clima-chip .cc-t{
-  font:600 14px/1 var(--ag-font,system-ui,sans-serif)!important;
-  /* o atalho `font:` acima zera o font-variant-numeric herdado do chip; sem
-     esta linha o numero volta a mudar de largura a cada atualizacao */
-  font-variant-numeric:tabular-nums!important;
-  color:#fff!important;letter-spacing:-.015em!important;
-}
-html body .clima-chip .cc-v{
-  display:inline!important;
-  max-width:none!important;overflow:visible!important;text-overflow:clip!important;
-  font:600 11px/1 var(--ag-font,system-ui,sans-serif)!important;
-  font-variant-numeric:tabular-nums!important;
-  color:#fff!important;opacity:.85!important;letter-spacing:0!important;white-space:nowrap!important;
-}
-html body .clima-chip .cc-v .cc-w{display:inline!important}
-html body .clima-chip .cc-src{display:none!important}
-html body .clima-chip:hover{opacity:.75!important;background:none!important}
-
-/* No tema claro vale o mesmo: o fundo é sempre imagem de satélite, então o que
-   garante leitura é o halo, não a cor do tema. */
-html.light body .clima-chip,
-html.light body .clima-chip .cc-t,
-html.light body .clima-chip .cc-v{color:#fff!important}
+}.top-bar-info{display:none!important}
 
 /* ---- faixa temporária de rotação: aparece, gira, some ---- */
 .ag-rotbar{
@@ -361,14 +258,6 @@ html.light body .clima-chip .cc-v{color:#fff!important}
   .ag-rotbar{left:50%;right:auto;transform:translateX(-50%);width:min(620px,calc(100vw - 24px))}
 }
 
-/* botões de passo dentro da gaveta (zoom, 1 ha) */
-.ag-steps{display:flex;gap:6px;padding:2px 2px 6px}
-.ag-steps button{
-  flex:1;cursor:pointer;border-radius:14px;padding:11px 6px;
-  background:var(--gp-s1,#111c16);border:1px solid var(--gp-line,rgba(232,244,235,.10));
-  color:var(--gp-text-2,#bdc9c0);font:600 12px var(--ag-font,system-ui)
-}
-.ag-steps button:hover{background:var(--gp-s2,#17231b);color:var(--gp-text,#f2f7f3)}
 .btn-menu{order:5!important}
 .btn-menu.on{color:var(--gp-green,#3bd27f)!important;border-color:var(--gp-green,#3bd27f)!important}
 
@@ -381,9 +270,6 @@ html.light body .clima-chip .cc-v{color:#fff!important}
 .leaflet-top.leaflet-right{display:none!important}
 .leaflet-control-scale{display:none!important}
 body.mapctl-open .leaflet-top.leaflet-left{display:none!important}
-
-/* a marca some do mapa: ela já está na tela de login e no cabeçalho impresso */
-.tb-brand{gap:0!important}
 
 /* ==========================================================================
    Busca de alvo biológico na nova coluna de avaliação
@@ -423,35 +309,12 @@ html:not(.light) .alvo-item{border-top-color:rgba(232,244,235,.07)}
 html:not(.light) .alvo-n{color:#e8f1ea}
 html:not(.light) .alvo-n i{color:#93a89b}
 
-
 /* ==========================================================================
    O menu de locais nasce com z-index 1600 e a gaveta tem 2500: com o seletor
    morando dentro da gaveta, o menu abria ATRÁS dela e o toque parecia não
    fazer nada. Aqui ele sobe para cima de tudo.
    ========================================================================== */
 .loc-menu{z-index:2600!important}
-.ag-drawer #localChip{
-  display:flex!important;width:100%!important;max-width:100%!important;
-  justify-content:space-between!important;margin:0 0 6px!important;
-  min-height:46px!important;padding:0 13px!important;border-radius:14px!important;
-}
-
-/* ==========================================================================
-   Locais: lista aberta na gaveta
-   O seletor era um chip que abria um menu flutuante POR CIMA da gaveta. Além
-   de estranho, ele sumia: remontar a gaveta apagava o chip, que tinha sido
-   mudado de lugar para dentro dela. Lista construída na hora não some.
-   ========================================================================== */
-.ag-row.ag-local .ag-ic{color:var(--gp-text-3,#7f9085)}
-.ag-row.ag-local.on .ag-ic{color:var(--gp-green,#3bd27f)}
-.ag-local-acoes{display:flex;gap:6px;margin-top:8px}
-.ag-local-acoes button{
-  flex:1;cursor:pointer;border-radius:14px;padding:10px 6px;
-  background:transparent;border:1px dashed var(--gp-line-2,rgba(232,244,235,.20));
-  color:var(--gp-text-3,#7f9085);font:600 11.5px var(--ag-font,system-ui)
-}
-.ag-local-acoes button:hover{color:var(--gp-text,#f2f7f3);border-color:var(--gp-green,#3bd27f)}
-.ag-local-dica{margin:0 4px;font:500 11px/1.4 var(--ag-font,system-ui);color:var(--gp-text-3,#7f9085)}
 
 /* aviso da troca automática — sempre com volta */
 .ag-aviso{
@@ -464,7 +327,6 @@ html:not(.light) .alvo-n i{color:#93a89b}
   box-shadow:0 8px 24px rgba(0,0,0,.12);
   font:550 12.5px/1.35 var(--ag-font,system-ui);color:var(--gp-text-2,#bdc9c0)
 }
-.ag-aviso.on{display:flex}
 .ag-aviso span{flex:1;min-width:0}
 .ag-aviso b{color:var(--gp-text,#f2f7f3);font-weight:600}
 .ag-aviso button{
@@ -656,18 +518,8 @@ html:not(.light) .top-bar{
 }
 /* Rolar até o fim de uma tela cheia não arrasta o app nem o mapa de trás
    (o "elástico" do iPhone). O formulário do estudo (.se-overlay) já fazia isso. */
-.sd-overlay,.today-overlay,.con-overlay,.c3-overlay,.ag-dw-body{overscroll-behavior:contain}
+.sd-overlay,.today-overlay,.con-overlay,.c3-overlay{overscroll-behavior:contain}
 
-/* O selo do clima tem 14 px de altura e é um botão (abre o painel): o dedo
-   errava. A área de toque cresce para fora, sem mudar o desenho. Uso 6. */
-html body .clima-chip::before{content:'';position:absolute;left:-10px;right:-10px;top:-12px;bottom:-12px}
-/* Menu: o mesmo ✕ redondo das folhas (Hoje, Agenda, nota, quadra). O círculo
-   visível tem 32 px; o botão continua com 44 px de toque. */
-.ag-dw-x{position:relative;color:var(--gp-text-3,#9aa49e)}
-.ag-dw-x::after{content:'';position:absolute;width:32px;height:32px;border-radius:50%;border:1px solid var(--gp-line,#26302a);background:rgba(255,255,255,.05);pointer-events:none}
-.ag-dw-x svg{position:relative;z-index:1;width:16px;height:16px}
-.ag-dw-x:hover{background:none}
-html.light .ag-dw-x::after{background:rgba(15,25,19,.04);border-color:rgba(15,25,19,.12)}
 /* Fechar das caixas (calculadora, amostras da nematologia, calc lab…): o mesmo
    ✕ redondo das folhas; o botão segue com 44 px de toque. */
 .calc-box .calc-x{position:relative;background:none!important;border:none!important;color:var(--gp-text-3,#9aa49e)!important;font-size:1.15rem!important;display:inline-flex;align-items:center;justify-content:center}

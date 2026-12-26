@@ -1,3 +1,18 @@
+AGRACTA — VISUAL CONSOLIDADO, PARTE 1: BASE, ENTRADA, MAPA E MENUS (610 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Base: uma paleta só, clara e escura, para todas as telas. Verde na ação, amarelo só na seleção. Texto com contraste de 4,5:1 ou mais nas duas.
+- Entrada: foto da lavoura no topo (ao lado, no computador); campos e botões maiores.
+- Mapa: nome da quadra em placa escura, com estádio e DAP. Quadra pequena na tela mostra só o nome. Pendência é o selo vermelho com o número de estudos.
+- Mapa: contorno mais grosso e preenchimento padrão de 30% (era 50%). Quem já ajustou a opacidade no aparelho fica com o que escolheu.
+- Mapa: legenda das cores, só com os estados presentes; o toque nela abre a opacidade.
+- Mapa: local e quadras à vista também no celular; botões "Minha localização" e "Tela limpa".
+- Tela limpa (nova): só mapa, quadras e nomes, para a figura do relatório. Um toque no mapa volta.
+- Ferramentas do mapa: Campo primeiro; ações em botões, camadas com chave.
+- Menu: local ativo marcado; localidade recolhida com a conta de locais e quadras; Trabalho, Dados, Sistema.
+- CSS: as regras antigas dessas peças saíram de cinco folhas.
+- Randomização, cálculos, modelos da Plantec, trilha e gráficos exportados: sem mudança. Agente sem mudança.
+
 AGRACTA — ACHADOS DA RODADA DE CONFIRMAÇÃO NA 5.9.9 (600 · agente 1.2.11)     26/12/2026
 
 O QUE MUDOU
