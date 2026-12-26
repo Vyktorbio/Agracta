@@ -1,4 +1,4 @@
-AGRACTA — O QUE MUDA FICA, O QUE NÃO MUDA NÃO GRAVA (618 · agente 1.2.13)     26/12/2026
+AGRACTA — O QUE MUDA FICA, O QUE NÃO MUDA NÃO GRAVA (618 · agente 1.2.14)     26/12/2026
 
 O QUE MUDOU
 - Não voltam mais atrás na sincronização: tipo da coluna (% ou número), leitura dupla desligada, nome do avaliador, ficha ISMS, pino do laboratório e quadra que vira laboratório ou campo. Antes a tela dizia que salvou e o valor antigo voltava.
