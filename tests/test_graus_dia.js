@@ -174,6 +174,7 @@ var ctx={
 };
 ctx.window=ctx; ctx.globalThis=ctx;
 vm.createContext(ctx); require('./_agora_ts.js')(vm, ctx);
+ctx._carimboFind=function(){ return null; }; /* registro procurado de novo depois da rede: aqui é o mesmo */
 Object.keys(src).forEach(function(a){ vm.runInContext(src[a], ctx, {filename:a}); });
 /* "Hoje" fixo: 08/12/2026 em São Paulo → a seção vai até 07/12. */
 vm.runInContext('_gdHoje=function(){ return "2026-12-08"; };', ctx);

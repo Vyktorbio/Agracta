@@ -2424,7 +2424,7 @@
     }
   };
   window.cloudApplyPending=function(){
-    if(window._cloudPending&&!window._qEditing&&!window._avEditing){
+    if(window._cloudPending&&!window._qEditing&&!window._avEditing&&!(typeof _campoAberto==='function'&&_campoAberto())){
       var p=window._cloudPending;window._cloudPending=null;cloudApply(p);
     }
   };
