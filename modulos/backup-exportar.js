@@ -445,6 +445,22 @@ function integridadeScan(){
            de BPL existe para impedir. O que da para dizer com honestidade e a
            data em que ela existiu, e essa data basta para decidir de qual
            backup vale a pena voltar. */
+        /* PARCELA PERDIDA x TRILHA (testadores 26/12, E11): cada perda tem a sua
+           linha "parcela_perdida", com a data e o motivo; e cada linha tem a perda
+           no estudo. Perda sem linha, ou linha sem perda, foi mexida por fora. */
+        try{
+          var _pl=(s.audit||[]).filter(function(e){ return e&&e.action==='parcela_perdida'; }).map(function(e){ return String(e.details||''); }), _usada={};
+          (Array.isArray(s.parcelasPerdidas)?s.parcelasPerdidas:[]).forEach(function(pp){
+            if(!pp) return;
+            var d='perdida desde '+(isoToBR(pp.desde)||pp.desde||''), m=String(pp.motivo||'');
+            var k=-1; _pl.some(function(x,i){ if(!_usada[i]&&x.indexOf(d)>=0&&(!m||x.indexOf(m)>=0)){ k=i; return true; } return false; });
+            if(k>=0) _usada[k]=1;
+            else out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): a parcela '+(pp.parcela||pp.key)+' está perdida desde '+(isoToBR(pp.desde)||pp.desde||'?')+', mas a trilha não tem a linha dessa perda.'});
+          });
+          /* A perda de tratamento apagado sai do estudo de propósito (_perdidasFora). */
+          var _sobra=Math.max(0,_pl.filter(function(_,i){ return !_usada[i]; }).length-(Array.isArray(s._perdidasFora)?s._perdidasFora.length:0));
+          if(_sobra) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): a trilha registra '+_sobra+' '+(_sobra>1?'perdas de parcela que não estão':'perda de parcela que não está')+' no estudo.'});
+        }catch(e){}
         var _finTs=0,_reabTs=0,_finIso='';
         (s.audit||[]).forEach(function(e){
           if(!e) return;

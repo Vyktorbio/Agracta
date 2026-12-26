@@ -46,6 +46,17 @@ w.assinarAvaliacao('Q1','S1','a1');
 ok(pq===''&&ab===1,'com aplicação registrada: não pergunta');
 w.confirm=()=>true;
 
+console.log('\n[E11] integridade compara parcelas perdidas com a trilha');
+w.eval(`data.Q1.estudos[0].parcelasPerdidas=[{key:'T1R2',parcela:'102',desde:'2026-12-05',motivo:'trator'}];
+  data.Q1.estudos[0].audit=[{action:'parcela_perdida',details:'Parcela 102 (T1 rep 2) perdida desde 05/12/2026: trator'}];`);
+w.ensureLocais=()=>{};
+const msg=()=>w.integridadeScan().map(x=>x.msg).join(' | ');
+ok(!/perda/.test(msg()),'perda com a sua linha: nada a apontar');
+w.eval("data.Q1.estudos[0].audit=[];");
+ok(/a trilha não tem a linha dessa perda/.test(msg()),'perda sem linha: aponta');
+w.eval("data.Q1.estudos[0].parcelasPerdidas=[]; data.Q1.estudos[0].audit=[{action:'parcela_perdida',details:'Parcela 102 (T1 rep 2) perdida desde 05/12/2026: trator'}];");
+ok(/perda de parcela que não está no estudo/.test(msg()),'linha sem perda: aponta');
+
 ok(!erros.length,'nenhum erro de execução no app ('+erros.length+')'+(erros.length?': '+erros[0]:''));
 console.log('\nLote seção 3: '+n+' verificações, '+falhas+' falhas.');
 process.exit(falhas?1:0);
