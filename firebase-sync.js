@@ -2695,7 +2695,9 @@
            Reativa sem perguntar só quem já tem cadastro aqui (técnico que saiu e
            volta). Para um e-mail novo, o administrador confirma sabendo disso. */
         return FB.db.doc(ROOT).collection('members').doc(email).get().then(function(m){
-          if(m && m.exists) return finishAccount(false);
+          /* Cadastro "sem criar login" nunca teve login nosso: também pergunta. */
+          var cad = (m && m.exists && m.data && m.data()) || null;
+          if(cad && (cad.uid || cad.semLogin !== true)) return finishAccount(false);
           var ok = typeof window.confirm === 'function' && window.confirm(
             'Já existe um login com ' + email + ', que não foi criado por este painel.\n\n' +
             'Quem criou esse login entra no Agracta com a senha que escolheu. ' +
