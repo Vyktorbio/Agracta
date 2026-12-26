@@ -20,7 +20,7 @@ function _impFindVal(aoa, labels){
     for(var c=0;c<row.length;c++){ var cell=_impNorm(row[c]); if(!cell) continue;
       for(var li=0;li<labels.length;li++){ var lab=labels[li];
         if(cell===lab || cell.indexOf(lab)===0){
-          for(var k=c+1;k<Math.min(row.length,c+6);k++){ var v=row[k]; if(v!=null && String(v).trim()!=='') return String(v).trim(); }
+          for(var k=c+1;k<Math.min(row.length,c+6);k++){ var v=row[k]; if(v!=null && String(v).trim()!=='') return (typeof _protoEhRotulo==='function'&&_protoEhRotulo(v))?'':String(v).trim(); }
           return '';
         }
       }
@@ -58,12 +58,12 @@ function _impTratamentos(aoa){
     }
   }
   if(hr<0) return {rows:[], header:false};
-  var numCol=(cols.num!=null?cols.num:0), out=[];
+  var numCol=(cols.num!=null?cols.num:0), out=[], ultN=0;
   /* Planilha comum (uso 7): a coluna "Tratamentos" traz T1, T2… e o produto vem
      noutra, "Nome comercial"/"Produto". Antes só o modelo da casa era lido (nº
      puro na 1ª coluna) e o estudo nascia com 0 tratamentos. */
   var idNaColTrat=false;
-  var doseUn=(cols.dose!=null)?((String((aoa[hr]||[])[cols.dose]||'').match(/\(([^)]+)\)/)||[])[1]||'').trim():'';
+  var doseUn=(cols.dose!=null)?_protoDoseUnidade((aoa[hr]||[])[cols.dose]):'';
   if(cols.num==null && cols.produto!=null){
     for(var r1=hr+1;r1<aoa.length;r1++){ var v1=String((aoa[r1]||[])[cols.produto]||'').trim(); if(!v1) continue;
       /* "1, 2, 3" na coluna Tratamentos com o produto noutra coluna também é id. */
@@ -72,13 +72,14 @@ function _impTratamentos(aoa){
   for(var r2=hr+1;r2<aoa.length;r2++){ var row2=aoa[r2]||[];
     var ns=String(row2[numCol]==null?'':row2[numCol]).trim();
     var mNum=ns.match(/^t?\s*(\d+)$/i);
-    if(!mNum){ if(out.length) break; else continue; }
-    ns=mNum[1];
-    function g(c){ var v=c!=null?String(row2[c]==null?'':row2[c]).trim():''; return /^[-–—]$/.test(v)?'':v; }
+    if(!mNum){ if(out.length && !_protoLinhaPulada(aoa,r2,numCol,ultN)) break; else continue; }
+    ns=mNum[1]; ultN=parseInt(ns);
+    var traco=false;
+    function g(c){ var v=c!=null?_protoCelula(row2[c]):''; if(/^[-–—]$/.test(v)){ traco=true; return ''; } return v; }
     var prod=idNaColTrat?g(cols.nome):(g(cols.produto)||g(cols.nome)), dose=g(cols.dose), vol=g(cols.volume);
     /* "Dose (L/ha)" no cabeçalho e só "0,5" na célula: a unidade vai junto. */
-    if(doseUn && /^\d+(?:[.,]\d+)?$/.test(dose)) dose=dose+' '+doseUn;
-    out.push({ id:'T'+ns, produto:prod, dose:dose, volume:vol,
+    dose=_protoDose(dose,doseUn);
+    out.push({ id:'T'+ns, _n:ultN, _linha:r2-hr-1, _vazio:!prod&&!dose&&!traco, produto:prod, dose:dose, volume:vol,
       ia:g(cols.ia), conc:g(cols.conc), concIa:g(cols.concIa), adj:g(cols.adj),
       _numApl:g(cols.numApl), _intervalo:g(cols.intervalo) });
   }
@@ -123,11 +124,18 @@ function _importParse(aoa){
     longitude:_impFindVal(aoa,['longitude'])
   };
   var tr=_impTratamentos(aoa);
-  var trats=tr.rows.filter(function(t){ return t.produto || t.dose; });
+  var nt=parseInt(f.numTratamentos)||0, erow=_protoLinhaAval(aoa);
+  var num=_protoNumerar(tr.rows.map(function(t){ return {n:t._n, linha:t._linha, t:t,
+      vazio:t._vazio && !(nt&&t._n<=nt) && !_protoTemNota(aoa,erow,t._n,t._linha)}; }),
+    function(){ return {produto:'',dose:'',volume:'',ia:'',conc:'',concIa:'',adj:'',_numApl:'',_intervalo:''}; });
+  var trats=num.lista.map(function(x){ return x.t; });
   if(!trats.length && tr.rows.length) trats=tr.rows; /* template em branco: mantém os numerados */
-  var warnings=[];
+  var warnings=num.avisos.slice();
+  try{ var _g=parseStudyProtocolRows(aoa).avisoGrade; if(_g) warnings.push(_g); }catch(e){}
+  var semUn=trats.filter(function(t){ return doseSemUnidade(t.dose) && !/^0+([.,]0+)?$/.test(t.dose); }).map(function(t){ return t.id; });
+  if(semUn.length) warnings.push('Dose sem unidade na planilha: '+semUn.join(', ')+'. O estudo é criado sem ela. Declare a unidade no cadastro.');
+  if(f.delineamento && !_protoDesenho(f.delineamento)) warnings.push('Delineamento não reconhecido: "'+f.delineamento+'". A análise segue como Blocos ao acaso (DBC).');
   if(!tr.header) warnings.push('Não achei a tabela "DESCRIÇÃO DOS TRATAMENTOS" (preciso de uma linha com "Tratamentos" e "Dose").');
-  var nt=parseInt(f.numTratamentos)||0;
   if(nt && trats.length && nt!==trats.length) warnings.push('Planilha diz '+nt+' tratamentos, mas li '+trats.length+'.');
   if(!f.codigo) warnings.push('Não achei o "Número de Estudo".');
   return { fields:f, tratamentos:trats, warnings:warnings };
@@ -244,18 +252,20 @@ function _impCriar(){
     var _mA=String(f.alvo).match(/^(.+?)\s*\(\s*([A-Z][a-z]+(?:\s+[a-z][a-z.-]+){1,2})\s*\)\s*$/);
     if(_mA){ s.alvo=_mA[1].trim(); if(!s.alvoSci) s.alvoSci=_mA[2]; } else s.alvo=f.alvo;
   }
-  s.tratamentos=tr.map(function(t,i){ return { id:'T'+(i+1), produto:t.produto||'', dose:t.dose||'', volume:t.volume||f.volume||'',
+  s.tratamentos=tr.map(function(t){ return { id:t.id, produto:t.produto||'', dose:t.dose||'', volume:t.volume||f.volume||'',
     ingredienteAtivo:t.ia||'', concentracao:t.conc||'', concentracaoAtivo:t.concIa||'', adjuvante:t.adj||'',
     obs:'', testemunha:/test/i.test(t.produto||'') }; });
+  _protoDosePpm(s);
   var na=tr.map(function(t){return parseInt(t._numApl);}).filter(function(x){return x>0;}); if(na.length) s.numAplicacoes=Math.max.apply(null,na);
   var iv=tr.map(function(t){return parseInt(t._intervalo);}).filter(function(x){return x>0;}); if(iv.length) s.intervaloDias=iv[0];
   /* GRADE DE AVALIAÇÕES (a/b/c/d) + PROGRAMAÇÃO + CLIMA: reaproveita o conteúdo colado/arquivo
      com o parser canônico, pra o estudo novo já nascer com a planilha inteira (não só cabeçalho+tratamentos). */
+  var rel={}, avDes=[];
   try{
     if(_impRawAoa){
       var rich=parseStudyProtocolRows(_impRawAoa, (f.codigo?('protocolo '+f.codigo):'planilha modelo'));
       if(rich){
-        if(rich.avaliacoes&&rich.avaliacoes.length) s.avaliacoes=_mergeProtocolAvaliacoes(s.avaliacoes||[],rich.avaliacoes);
+        if(rich.avaliacoes&&rich.avaliacoes.length) s.avaliacoes=_mergeProtocolAvaliacoes(s.avaliacoes||[],rich.avaliacoes,rel);
         if(rich.clima&&rich.clima.length) s.aplicacoes=_mergeProtocolClima(s.aplicacoes||[],rich.clima);
         if(rich.numAplicacoes && !(s.numAplicacoes>0)) s.numAplicacoes=rich.numAplicacoes;
         if(rich.intervaloDias!=null && !(s.intervaloDias>0)) s.intervaloDias=rich.intervaloDias;
@@ -271,8 +281,9 @@ function _impCriar(){
     longitude:f.longitude||'', populacao:f.populacao||'', distanciaBico:f.distancia||'', altitude:f.altitude||'',
     termino:_pi(f.dataTermino), quadra:f.quadra||'', delineamento:f.delineamento||'', estacao:f.estacao||'',
     adjuvante:f.adjuvante||'', endereco:f.endereco||'', classeSolo:f.classeSolo||'' };
+  avDes=_protoAplicarDesenho(s,f.delineamento,isQuadraLab(qid));
   try{ s.protocoloOrigem={ arquivo:'modelo-protocolo', importadoEm:new Date().toISOString(), campos:JSON.parse(JSON.stringify(f)) }; }catch(e){}
-  try{ if(typeof logStudyAuditInObject==='function') logStudyAuditInObject(s, 'Protocolo importado da planilha', (s.codigo||'(sem código)')+' · '+s.tratamentos.length+' '+_nP(s.tratamentos.length,'tratamento','tratamentos')+'', {origem:'planilha-modelo'}); }catch(e){}
+  try{ if(typeof logStudyAuditInObject==='function') logStudyAuditInObject(s, 'Protocolo importado da planilha', (s.codigo||'(sem código)')+' · '+s.tratamentos.length+' '+_nP(s.tratamentos.length,'tratamento','tratamentos')+'', {origem:'planilha-modelo'}); _protoTrilhaNotas(s,rel,''); }catch(e){}
   s._ts=_agoraTS(s._ts);
   data[qid].estudos.push(s);
   /* cultura na quadra, se vazia */
@@ -281,5 +292,5 @@ function _impCriar(){
   try{ render&&render(); renderLeg&&renderLeg(); updateAgendaBadge&&updateAgendaBadge(); }catch(e){}
   closeImport();
   if(typeof openStudyDetail==='function') openStudyDetail(qid, s.id);
-  setTimeout(function(){ var _m='Estudo "'+(s.codigo||s.id)+'" criado com '+s.tratamentos.length+' '+_nP(s.tratamentos.length,'tratamento','tratamentos')+'. Ajuste o que faltar (geometria da quadra, datas de avaliação) por aqui.'; if(typeof _avisoApp==='function') _avisoApp('Protocolo importado',_m); else alert(_m); }, 120);
+  setTimeout(function(){ var _m='Estudo "'+(s.codigo||s.id)+'" criado com '+s.tratamentos.length+' '+_nP(s.tratamentos.length,'tratamento','tratamentos')+'. Ajuste o que faltar (geometria da quadra, datas de avaliação) por aqui.'+(avDes.length?('\n\n• '+avDes.join('\n• ')):''); if(typeof _avisoApp==='function') _avisoApp('Protocolo importado',_m); else alert(_m); }, 120);
 }

@@ -81,6 +81,7 @@ function delineamentoPendencia(s){
   s=normalizeStudy(s);
   var ts=(s.tratamentos||[]).filter(function(t){ return t&&t.id; });
   if(s.desenho==='dql'){
+    if(s.randomizacao&&s.randomizacao.semCroqui) return 'Falta a ordem das parcelas do quadrado latino. Cole em Randomização a ordem instalada no campo.';
     if(ts.length<3) return 'O quadrado latino precisa de ao menos 3 tratamentos.';
     if(ts.length>12) return 'Quadrado latino com mais de 12 tratamentos fica grande demais para o campo ('+ts.length+'×'+ts.length+' parcelas).';
     return '';
@@ -274,6 +275,17 @@ function _rzFaltaParcela(s, reps){
   (s.tratamentos||[]).forEach(function(t){ for(var r=1;r<=reps;r++) if(t&&!tem[t.id+'R'+r]) falta=true; });
   return falta;
 }
+/* ESTUDO QUE CHEGOU PRONTO (planilha com nota): a ordem do campo existe, mas não
+   veio. As parcelas ficam na ordem do cadastro, com a marca de que falta a
+   verdadeira. Um sorteio daqui entraria na análise do quadrado latino com
+   colunas inventadas. */
+function _rzSemCroqui(s){
+  s=normalizeStudy(s);
+  var ordem=[], reps=Math.max(1,parseInt(s.numRepeticoes)||1), n=0;
+  for(var r=1;r<=reps;r++) (s.tratamentos||[]).forEach(function(t,i){
+    ordem.push({parcela:++n,tratId:t.id,tratNum:i+1,rep:r,repLabel:_repLetter(r),campo:_campoCode(i+1,r)}); });
+  return {key:_studyProtocolKey(s),ordem:ordem,geradaEm:todayISO(),modelo:'importada',semCroqui:true};
+}
 /* conferir: só ao salvar o cadastro. Abrir um estudo não refaz sorteio gravado. */
 function ensureStudyRandomizacao(s, conferir){
   s=normalizeStudy(s);
@@ -310,7 +322,7 @@ function parseRandomizacaoText(s,text){
   var r=_parseRandomizacaoTextBase(s,text);
   s=normalizeStudy(s);
   if(!r.ok || (s.desenho!=='dql' && s.desenho!=='subdividida')) return r;
-  var pend=delineamentoPendencia(s); if(pend) return {ok:false,msg:pend};
+  var pend=delineamentoPendencia(Object.assign({},s,{randomizacao:null})); if(pend) return {ok:false,msg:pend};
   /* Quadrado latino: em cada linha (repetição), a posição é a coluna. */
   if(s.desenho==='dql'){
     var pos={};
