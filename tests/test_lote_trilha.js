@@ -100,6 +100,17 @@ ok(AC.perdida(stP,{key:'T1R2'},{data:'2026-12-10'})&&!AC.perdida(stP,{key:'T1R2'
 ok(/10\/12\/2026 \(assinada\)/.test(_cf)&&/a partir de 20\/12\/2026/.test(_cf),'a pergunta diz onde continua perdida: '+_cf.slice(0,90));
 w.confirm=()=>true;
 
+console.log('\n[35] triagem imediata: compara dentro do tratamento');
+w.eval(`data.Q1.estudos[0].tratamentos=[{id:'T1',produto:'Testemunha',testemunha:true},{id:'T2',produto:'A'},{id:'T3',produto:'B'},{id:'T4',produto:'C'}]; data.Q1.estudos[0].numRepeticoes=4; data.Q1.estudos[0].parcelasPerdidas=[];`);
+w._avStudy=()=>w.eval('data.Q1.estudos[0]'); w._avMarcarQuedas=()=>[];
+const boxT=w.document.createElement('div'); boxT.id='avForenseLive'; w.document.body.appendChild(boxT);
+const grade=(f)=>{const n={};['T1','T2','T3','T4'].forEach((t,i)=>{for(let r=1;r<=4;r++)n[t+'R'+r]={Fito:String(f(i,r))};});w.eval('_avGrid='+JSON.stringify({variaveis:['Fito'],tipos:{Fito:'pct'},varcfg:{},bruto:{},notas:n}));w.avTriagemImediata();return boxT.textContent;};
+const t1=grade((i,r)=>(i===2&&r===3)?90:0);
+ok(/destoa/.test(t1),'15 zeros e um 90: aponta a parcela ('+t1.slice(0,90)+')');
+const t2=grade((i,r)=>i===0?[78,82,85,80][r-1]:[3,5,2,4][r-1]);
+ok(!/destoa/.test(t2),'testemunha alta e tratados baixos: sem alerta ('+t2.slice(0,60)+')');
+boxT.remove();
+
 ok(!erros.length,'nenhum erro de execução no app ('+erros.length+')'+(erros.length?': '+erros[0]:''));
 console.log('\nLote trilha: '+n+' verificações, '+falhas+' falhas.');
 process.exit(falhas?1:0);
