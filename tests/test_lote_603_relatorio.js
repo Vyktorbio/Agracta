@@ -95,6 +95,22 @@ console.log('\n[GQ] arquivo para imprimir');
 const hg=w.gqDeclaracaoHtml({codigo:'X',gq:{inspecoes:[]}});
 ok(/RASCUNHO/.test(hg)&&!/Assinatura<\/div>/.test(hg)&&!/foi inspecionado/.test(hg),'sem inspeção: rascunho, sem linhas de assinatura');
 
+console.log('\n[C7] "Fitotoxicidade (0-5)" vira escala 0–5');
+const cbox=w.document.createElement('div');cbox.id='avColModal';cbox.innerHTML='<input id="avColNome"><div id="avColOpts"></div>';w.document.body.appendChild(cbox);
+w.eval("window._avColTipo='pct';window._avColOpts={sub:1,N:20,escalaMax:4,sentido:'menor'};window._avColTipoEscolhido=false;window._avColEscTocada=false;window._avColTipoAntesDaSugestao=null;");
+w.document.getElementById('avColNome').value='Fitotoxicidade (0-5)';w._avColSugereTipo();
+ok(w.eval('window._avColTipo')==='escala'&&w.eval('window._avColOpts.escalaMax')===5&&w.eval('window._avColOpts.escalaMin')===0,'tipo escala, de 0 a 5 ('+w.eval('window._avColTipo')+', máx '+w.eval('window._avColOpts.escalaMax')+')');
+w.document.getElementById('avColNome').value='Fitotoxicidade';w._avColSugereTipo();
+ok(w.eval('window._avColTipo')==='pct','apagando a faixa do nome, volta ao tipo anterior');
+cbox.remove();
+
+console.log('\n[A10, A9] sentido e método no protocolo');
+ok(w._AV_MAIOR_MELHOR.test('Produtividade (kg/ha)'),'Produtividade é "maior é melhor" pelo nome');
+const _pa2=fs.readFileSync(path.join(__dirname,'..','protocolo-avaliacoes.js'),'utf8');
+ok(/_AV_MAIOR_MELHOR\.test\(String\(r\.nome/.test(_pa2),'o protocolo usa o nome quando o sentido não foi declarado');
+const _pm=w.AgProtocoloMenu&&w.AgProtocoloMenu.diagnostico?w.AgProtocoloMenu:null;
+ok(!!w.APLIC_METODOS&&w.APLIC_METODOS.co2&&w.APLIC_METODOS.co2!=='co2','"co2" tem nome para a tela ('+(w.APLIC_METODOS&&w.APLIC_METODOS.co2)+')');
+
 ok(!erros.length,'nenhum erro de execução no app ('+erros.length+')'+(erros.length?': '+erros[0]:''));
 console.log('\nLote 6.0.3 relatório: '+n+' verificações, '+falhas+' falhas.');
 process.exit(falhas?1:0);

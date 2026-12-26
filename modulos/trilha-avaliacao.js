@@ -257,7 +257,10 @@ function _avTrilhaPendente(baseExt, pend){
          registra a correção como edição interrompida, com "motivo não
          informado", como na queda do app. */
       if(!baseExt){ try{ var _o=_avPendLer(); if(!_o[b.avid]){ _avBaseGuardar(b); _o=_avPendLer(); } if(_o[b.avid]){ _o[b.avid].vivo=Date.now(); _o[b.avid].reab=reab||null; _avPendGravar(_o); } }catch(e){} }
+      /* Diz qual nota, como o Salvar já dizia (testadores 26/12, C12). */
+      var _exM=(r.mudancas||[]).filter(function(m){ return m&&String(m.de==null?'':m.de)!==''; }).slice(0,4).map(function(m){ return m.parcela+' · '+m.variavel+': '+_avValorBR(m.de)+' → '+_avValorBR(m.para); });
       _formulario({titulo:'Correção de nota', sub:'Correção de '+_motPend+' '+_nP(_motPend,'nota já lançada','notas já lançadas')+' nesta avaliação. Motivo obrigatório (BPL).',
+        texto:_exM.length?_exM.join('\n')+(_motPend>_exM.length?'\n…':''):undefined,
         ok:'Registrar motivo', semCancelar:true, campos:[{id:'m', rotulo:'Motivo da correção', tipo:'textarea', obrigatorio:true}],
         aoCancelar:function(){ extra.motivo='motivo não informado'; _grava(); }},
         function(v){ extra.motivo=v.m; _grava(); return ''; });
