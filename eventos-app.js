@@ -40,6 +40,7 @@
   var CHAVE_OFF = 'agracta-eventos-off';
   var CHAVE_DISP = 'agracta-dispositivo';
 
+  function txt(v) { return v == null ? '' : String(v).trim(); }
   function ls() { try { return root.localStorage || null; } catch (e) { return null; } }
   function aviso(msg, e) { try { console.warn('[eventos] ' + msg, e || ''); } catch (x) {} }
 
@@ -213,6 +214,14 @@
           de: { versao: v ? +v[1] : null }, para: { versao: v ? +v[2] : null },
           detalhe: { emenda: extra.emenda || null, texto: String(details || '') } } }];
       }
+    }
+    /* Exclusão com motivo vira evento formal (testes de estatística 26/12, item
+       30): a linha da trilha do estudo some junto com o estudo excluído. */
+    if ((action === 'Remoção de Estudo' || action === 'Remoção de Avaliação' || action === 'Remoção de Aplicação') && extra.motivo) {
+      var tipoE = action === 'Remoção de Estudo' ? 'estudo' : (action === 'Remoção de Avaliação' ? 'avaliacao' : 'aplicacao');
+      return [{ tipo: 'registro.excluido', dados: {
+        entidade: tipoE === 'estudo' ? ent : { tipo: tipoE, id: kEst + '|' + txt(extra.alvo) },
+        motivo: extra.motivo, detalhe: { texto: String(details || '') } } }];
     }
     /* Edição de avaliação assinada: só existe motivo quando houve reabertura. */
     var reab = root._avReopen;

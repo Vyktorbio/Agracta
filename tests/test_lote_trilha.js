@@ -10,7 +10,7 @@ const erros=[];const vc=new jsdom.VirtualConsole();vc.on('jsdomError',e=>erros.p
 const dom=new jsdom.JSDOM(html,{runScripts:'outside-only',virtualConsole:vc,url:'https://agracta.test/'});
 const w=dom.window,store={};
 Object.defineProperty(w,'localStorage',{value:{getItem:k=>store[k]==null?null:store[k],setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];},clear(){}},configurable:true});
-w.alert=()=>{};w.confirm=()=>true;w.navigator.geolocation={watchPosition(){},getCurrentPosition(){}};
+w.alert=()=>{};w.confirm=()=>true;w.prompt=()=>null;w.navigator.geolocation={watchPosition(){},getCurrentPosition(){}};
 const re=/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi;let m;
 while((m=re.exec(html))){const rel=m[1].split('?')[0];if(/^https?:/.test(rel))continue;const abs=path.join(__dirname,'..',rel);if(!fs.existsSync(abs))continue;
   try{w.eval(fs.readFileSync(abs,'utf8'));}catch(e){console.error(rel,e.message);process.exit(1);} if(/leaflet\.js$/.test(rel))w.LF=w.L;}
@@ -42,6 +42,39 @@ try{ w.saveStudyV2(); }catch(e){ erros.push('saveStudyV2(3): '+e.message); }
 ok(pedidos.length===0,'abrir e salvar sem mudar nada não pede motivo ('+(pedidos[0]&&pedidos[0].texto||'')+')');
 
 w.syncStudyInputs=_sync;
+
+console.log('\n[25] correção de mais de 80 notas fica toda na trilha');
+const mud=[];for(let i=0;i<96;i++)mud.push({parcela:'T1R'+i,variavel:'Sev',de:'10',para:'11'});for(let i=0;i<30;i++)mud.push({parcela:'T2R'+i,variavel:'Sev',de:'',para:'5'});
+const mt=w._avMudancasTrilha(mud);
+ok(mt.filter(x=>x.de!=='').length===96,'as 96 correções ficam ('+mt.filter(x=>x.de!=='').length+')');
+
+console.log('\n[26] assinar avaliação deixa linha na trilha');
+w.eval(`data.Q1.estudos[0].avaliacoes=[{id:'a2',data:'2026-12-11',variaveis:['Sev'],notas:{T1R1:{Sev:'40'},T1R2:{Sev:'41'},T2R1:{Sev:'10'},T2R2:{Sev:'12'}}}];`);
+const _or=w.openRubrica; w.openRubrica=function(cb){ cb(true); };
+const _pa=w._avPendentesAssinatura; w._avPendentesAssinatura=function(){ return []; };
+w.assinarAvaliacao('Q1','S1','a2');
+const ult=w.eval('data.Q1.estudos[0].audit').slice(-1)[0]||{};
+ok(ult.action==='Assinatura de avaliação'&&/AV de 11\/12\/2026/.test(ult.details)&&/SHA-256/.test(ult.details),'linha "Assinatura de avaliação": '+(ult.details||'').slice(0,80));
+w.openRubrica=_or; w._avPendentesAssinatura=_pa;
+
+console.log('\n[29] verificação de integridade vê a assinatura da finalização quebrada');
+w.eval(`(function(){ var st=data.Q1.estudos[0]; st.finalizacao={em:'2026-12-20T10:00:00Z',assinatura:AssinaturaCore.assinar('estudo.finalizacao',AssinaturaCore.conteudoFinalizacao(st),{por:'a@b',nome:'Ana',significado:'x'})};
+  st.numRepeticoes=3; })();`);
+const sc=w.integridadeScan().map(x=>x.msg).join(' | ');
+ok(/assinatura da finalização não confere/.test(sc),'aponta a finalização quebrada');
+w.eval("data.Q1.estudos[0].finalizacao=null; data.Q1.estudos[0].numRepeticoes=2;");
+
+console.log('\n[30] excluir pede motivo, que vai à trilha e vira evento');
+let pedido=null; w.requireDeletePassword=function(label,cb,opts){ pedido=opts; cb('aplicação em duplicidade'); };
+w.eval(`data.Q1.estudos[0].aplicacoes=[{id:'ap9',data:'2026-12-05'}]; curV='Q1'; curSid='S1';`);
+w._papelPermite=function(){return true;}; w.safetyBackup=function(){}; w.openStudyDetail=function(){};
+w.removeAplicacao('ap9');
+const ra=w.eval('data.Q1.estudos[0].audit').slice(-1)[0]||{};
+ok(pedido&&pedido.motivo&&ra.action==='Remoção de Aplicação'&&ra.motivo==='aplicação em duplicidade'&&/Motivo/.test(ra.details),'aplicação: pede motivo e grava "'+ra.details+'"');
+pedido=null; w.eval(`data.Q1.estudos[0].avaliacoes.push({id:'a3',data:'2026-12-12',variaveis:[],notas:{}});`);
+w.removeAvaliacaoV2('a3');
+const rv=w.eval('data.Q1.estudos[0].audit').slice(-1)[0]||{};
+ok(pedido&&pedido.motivo&&rv.action==='Remoção de Avaliação'&&rv.motivo==='aplicação em duplicidade','avaliação não assinada também pede motivo');
 
 ok(!erros.length,'nenhum erro de execução no app ('+erros.length+')'+(erros.length?': '+erros[0]:''));
 console.log('\nLote trilha: '+n+' verificações, '+falhas+' falhas.');

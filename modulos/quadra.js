@@ -354,13 +354,15 @@ function deleteStudy(qid,sid,skipConfirm){
      passar por Reabrir deixaria a trilha sem o motivo da baixa. */
   if(_bloqueadoPorFinalizacao(qid,sid)) return;
   if(!_papelPermite('excluir')) return;
-  requireDeletePassword('Excluir este estudo e seus resultados.', function(){
+  requireDeletePassword('Excluir este estudo e seus resultados. O motivo fica registrado como evento do estudo.', function(motivo){
+    motivo=String(motivo||'').trim(); if(!motivo) return;
     safetyBackup('antes de excluir estudo');
     var q=data[qid];if(!q||!q.estudos)return;
+    try{ var _sE=q.estudos.find(function(s){return s.id===sid;}); if(_sE) logStudyAuditInObject(_sE,'Remoção de Estudo','Estudo '+(_sE.codigo||sid)+' excluído. Motivo: "'+motivo+'"',{motivo:motivo}); }catch(e){}
     _markDeleted(q,'_deletedStudies',sid);
     q.estudos=q.estudos.filter(function(s){return s.id!==sid});
     save();
     render();updateAgendaBadge();
     showD(qid);
-  });
+  }, {title:'Excluir estudo', ok:'Excluir', motivo:{rotulo:'Motivo da exclusão'}});
 }

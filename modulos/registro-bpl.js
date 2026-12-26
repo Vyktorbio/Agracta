@@ -676,7 +676,7 @@ function saveAvaliacao(){
   /* editar avaliação ASSINADA invalida a assinatura → exige NOVA (exigência BPL) */
   if(_reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
   /* avid: de qual avaliação é a edição — é o que deixa ver o histórico de UMA nota (vendor/historico-nota-core.js). */
-  var _avidT=av.id, _logAv=function(mot, _st){ logStudyAuditInObject(_st||study, action, details, { avid:_avidT, mudancas:(_mud&&_mud.length?_mud.slice(0,80):null), total_mudancas:(_mud?_mud.length:_res.total), motivo:mot }); };
+  var _avidT=av.id, _logAv=function(mot, _st){ logStudyAuditInObject(_st||study, action, details, { avid:_avidT, mudancas:(typeof _avMudancasTrilha==='function'?_avMudancasTrilha(_mud):(_mud&&_mud.length?_mud.slice(0,80):null)), total_mudancas:(_mud?_mud.length:_res.total), motivo:mot }); };
   if(!_motPend) _logAv(_motivo);
   /* À espera do motivo, a base continua no aparelho: recarregar com o campo
      aberto deixava a correção gravada sem linha nenhuma na trilha (603). Sai
@@ -764,6 +764,8 @@ function assinarAvaliacao(_rqid,_rsid,_raid){
           var _ass=_assinaturaNova('avaliacao',AssinaturaCore.conteudoAvaliacao(_a),'Conferido e assinado');
           _a.carimbo.assinatura=_ass; _a.carimbo.rubrica=AssinaturaCore.rubricaDe(_ass); _a.carimbo.rubricaEm=_ass.em;
           _a.carimbo.rubricaPor=_ass.por; _a.carimbo.rubricaNome=_ass.nome; _a.carimbo.rubricaSignificado=_ass.significado;
+          /* Assinar deixa linha na trilha (testes de estatística 26/12, item 26). */
+          try{ logStudyAuditInObject(_st,'Assinatura de avaliação','AV de '+(isoToBR(_a.data)||_a.data||'sem data')+': '+(_ass.significado||'assinada')+' por '+(_ass.nome||_ass.por||'Não identificado')+'. SHA-256 '+_ass.hash+'.',{avid:_a.id}); _st._ts=_agoraTS(); }catch(e){}
           _a._ts=_agoraTS(); save(); if(typeof setUnsavedChanges==='function')setUnsavedChanges(true); if(typeof cloudSave==='function')cloudSave();
           if(typeof openStudyDetail==='function')openStudyDetail(_rqid,_rsid); }
       }catch(e){} }, 'Avaliação '+(isoToBR(_rdata)||_rdata||''));

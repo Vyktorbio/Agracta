@@ -495,6 +495,20 @@ function integridadeScan(){
           if(a && _nRepI>0) Object.keys(a.notas||{}).forEach(function(k){ var m=/R(\d+)$/.exec(k); if(m && parseInt(m[1],10)>_nRepI){ var l=a.notas[k]||{}; for(var v in l){ if(l[v]!=null&&String(l[v]).trim()!==''){ _foraRep++; break; } } } });
         });
         if(_assQ) out.push({sev:'alta',msg:'Estudo “'+cod+'” ('+loc+'): '+_assQ+' '+_nP(_assQ,'avaliação assinada mudou','avaliações assinadas mudaram')+' depois da assinatura — a assinatura não confere.'});
+        /* Finalização, aprovação do protocolo e declaração da GQ também têm
+           assinatura: "Tudo certo" saía com a da finalização quebrada (testes de
+           estatística 26/12, item 29). */
+        try{ if(window.AssinaturaCore){
+          var _quebra=function(ass,cont){ try{ return !!(ass&&cont&&!AssinaturaCore.conferir(ass,cont).ok); }catch(e){ return false; } };
+          if(s.finalizacao&&s.finalizacao.assinatura&&_quebra(s.finalizacao.assinatura,AssinaturaCore.conteudoFinalizacao(s)))
+            out.push({sev:'alta',msg:'Estudo “'+cod+'” ('+loc+'): a assinatura da finalização não confere com o estudo.'});
+          var _PVi=window.ProtocoloVivoCore;
+          if(s.protocoloVivo&&s.protocoloVivo.assinatura&&_PVi&&_PVi.conteudoAprovado&&_quebra(s.protocoloVivo.assinatura,_PVi.conteudoAprovado(s)))
+            out.push({sev:'alta',msg:'Estudo “'+cod+'” ('+loc+'): a assinatura da aprovação do protocolo não confere.'});
+          var _Gi=window.GqCore, _gq=s.gq;
+          if(_Gi&&_gq&&_gq.declaracao&&_gq.declaracao.assinatura&&_quebra(_gq.declaracao.assinatura,_Gi.conteudoDeclaracao(s,_gq)))
+            out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): as inspeções da GQ mudaram depois da declaração assinada.'});
+        } }catch(e){}
         if(_foraRep) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): '+_foraRep+' '+_nP(_foraRep,'parcela lançada','parcelas lançadas')+' em repetição acima das '+_nRepI+' do estudo — fora de todas as contas.'});
         var orf={};
         (s.avaliacoes||[]).forEach(function(a){
