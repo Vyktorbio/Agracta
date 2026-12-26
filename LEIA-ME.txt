@@ -11,7 +11,7 @@ O QUE MUDOU
 - "Apagar parcelas livres" fica desligado quando não há nenhuma marcada.
 - Randomização, cálculos, limites do clima, modelos da Plantec, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
 
-AGRACTA — MAPA E MENUS MAIS COMPACTOS (612 · agente 1.2.11)     26/12/2026
+AGRACTA — MAPA E MENUS MAIS COMPACTOS (615)     26/12/2026
 
 O QUE MUDOU
 - Rótulo da quadra: só o nome e o número de estudos, sem caixa. Nunca passa da borda do polígono. Com o mapa perto entram estádio e DAP; de longe fica a sigla ("V1").
@@ -19,6 +19,23 @@ O QUE MUDOU
 - Mapa, barra de atalhos, ferramentas e menu: botões, linhas e títulos menores. A área de toque continua com 44 px ou mais.
 - Dados, contas, sorteio, modelos da Plantec e gráficos exportados: sem mudança.
 
+
+
+AGRACTA — CÓDIGO CEGO NO RELATÓRIO, NA PRANCHA E NAS FOTOS (613)     26/12/2026
+
+O QUE MUDOU
+- Relatório, "Preparo da calda": produto com código cego sai com o código ("DEMO-REF 1,8 mL"). Antes saía o nome do ativo da memória de cálculo ("Azoxistrobina 1,8 mL").
+- Prancha de gráficos: o nome do tratamento sai com o código cego, sem o ativo. Só o texto do nome mudou; o desenho é o mesmo.
+- Fotos e slides das parcelas: mesmo código cego.
+- O estudo gravado não muda: a troca é só na cópia exportada.
+- Randomização, modelos da Plantec, sincronização e gráficos exportados: sem mudança no desenho.
+AGRACTA — NOTA QUE NÃO SE PERDE (612)     26/12/2026
+
+O QUE MUDOU
+- Recarregar a página ou trocar de app com a nota ainda no campo: a nota é gravada antes. Antes só o sair do campo gravava, e a última nota digitada sumia sem aviso.
+- Valor recusado (150 num %, texto, negativo): volta o valor que estava salvo, com aviso "Ficou o valor anterior (20)". Antes o campo ficava vazio e a nota boa salva se apagava.
+- Vale para a tabela, a ficha da parcela e o lançamento automático.
+- Randomização, modelos da Plantec, sincronização e gráficos exportados: sem mudança.
 AGRACTA — REGISTROS QUE NÃO FICAVAM GRAVADOS (611 · agente 1.2.11)     26/12/2026
 
 O QUE MUDOU
