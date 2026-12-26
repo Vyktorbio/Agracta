@@ -7,6 +7,7 @@ O QUE MUDOU
 - Aplicações e avaliações: marcador de abrir alinhado à linha.
 - Celular: em Agenda e Resultados, o fundo da tela continua atrás da barra de baixo, sem a faixa do mapa.
 - Mapa: nome do laboratório que passaria da borda vai para a esquerda do pino.
+- Estudos no celular: o texto da barra de baixo volta para dentro do botão. Menu: Clima no mesmo grupo das outras linhas.
 - Memória de cálculo: o método do tratamento fica numa linha só.
 - Cálculos, dados, randomização, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
 

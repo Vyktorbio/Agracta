@@ -367,7 +367,7 @@ html body #ec-tools button .ic{display:block!important;width:18px;height:18px;ma
   #ec-side{width:100%}
   #estudosCampo .ec-navigation{position:fixed;inset:auto 8px calc(8px + env(safe-area-inset-bottom));height:54px;flex-direction:row;z-index:1;gap:0;padding:4px;border:1px solid #ffffff30;border-radius:16px;box-shadow:0 3px 12px #001e1638}
   #estudosCampo nav :is(strong,.ec-scene,[data-nav="4"]){display:none}
-  #estudosCampo nav button{flex:1;flex-direction:column;justify-content:center;height:auto;min-height:44px;padding:0;gap:4px;font:600 clamp(10px,2.85vw,12px)/1.15 var(--fonte-app,system-ui);border-radius:12px}
+  #estudosCampo .ec-navigation button{flex:1;flex-direction:column;justify-content:center;height:auto;min-height:44px;padding:0;gap:3px;font:600 clamp(10px,2.85vw,12px)/1.15 var(--fonte-app,system-ui);border-radius:12px}
   .ec-head{padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
   #estudosCampo input{font-size:16px}
 }
@@ -756,8 +756,6 @@ body.map-full .leaflet-bottom.leaflet-right{bottom:0!important}
 .ag-menu-details .ag-row{border-width:1px 0 0;border-radius:0!important}
 .ag-row+.ag-menu-details{margin-top:8px}
 .ag-menu-details:last-child{margin-bottom:0}
-/* Clima tem botão na barra do computador; na do celular não cabe. */
-@media(min-width:941px){.ag-so-celular{display:none}}
 /* A leitura rápida do clima é do mapa: não fica por cima de outra tela. */
 body:has(:is(#estudosCampo,.sd-overlay.open,.se-overlay.open,.today-overlay.open,.search-overlay.open,.con-overlay:not([hidden]),.ag-drawer.on)) #climaPanel{visibility:hidden}
 @media(min-width:941px){

@@ -143,5 +143,7 @@ ok(/\.pc-arrow\{[^}]*stroke-width:1\.6;stroke-opacity:\.6/.test(croq),'as setas 
   ok(roda(260,150).contains('lab-pin-esq'),'nome cortado na borda vai para a esquerda');
   const nao=roda(200,300); ok(!nao.contains('lab-pin-esq')&&!nao.contains('lab-pin-oculto'),'sem lugar inteiro de nenhum lado, continua à direita e à vista');
 }
+ok(vis.lastIndexOf('#estudosCampo .ec-navigation button{flex:1;flex-direction:column')>vis.indexOf('.ec-navigation button{position:relative')&&!/#estudosCampo nav button\{/.test(vis),'celular: a barra dentro de Estudos põe o texto dentro do botão (mesma força da regra do computador)');
+ok(!/ag-so-celular/.test(vis+ler('ui-campo.js')),'Menu: Clima fica no mesmo grupo das outras linhas');
 
 console.log('Visual consolidado: contraste nos dois temas, rótulo que cabe na quadra, legenda, tela limpa e uma regra por peça ('+n+' verificações) OK.');
