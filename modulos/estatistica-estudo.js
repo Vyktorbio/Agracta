@@ -38,9 +38,15 @@ function _betai(a,b,x){ if(x<=0)return 0; if(x>=1)return 1; var bt=Math.exp(_lga
 function _fpval(F,d1,d2){ if(!(F>0)||!isFinite(F))return 1; return _betai(d2/2,d1/2,d2/(d2+d1*F)); }
 function _erfc(x){ var z=Math.abs(x),t=1/(1+0.5*z); var r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277))))))))); return x>=0?r:2-r; }
 function _ncdf(x){ return 1-0.5*_erfc(x/Math.SQRT2); }
-function _prange(w,k){ if(w<=0)return 0; var lo=-8,hi=8,n=240,h=(hi-lo)/n,sum=0,SQ=Math.sqrt(2*Math.PI); for(var i=0;i<=n;i++){ var u=lo+i*h,f=Math.exp(-u*u/2)/SQ*Math.pow(_ncdf(u)-_ncdf(u-w),k-1),wg=(i===0||i===n)?1:(i%2?4:2); sum+=wg*f; } return Math.min(1,Math.max(0,k*sum*h/3)); }
+/* A integral do Tukey é a conta mais pesada da tela do estudo: abrir a página
+   refazia a mesma busca do valor crítico para cada variável × avaliação e
+   travava o celular por mais de 10 s (medido em 26/12/2026). Os números não
+   mudam: a grade fixa em u é calculada uma vez (_prange) e o valor crítico de
+   um par (tratamentos, GL do erro) fica guardado (_qtukey). test_abertura_leve_2.js
+   compara bit a bit com a conta original. */
+function _prange(w,k){ if(w<=0)return 0; var lo=-8,hi=8,n=240,h=(hi-lo)/n,sum=0,g=_prange._g; if(!g){ var SQ=Math.sqrt(2*Math.PI); g=_prange._g={d:[],p:[]}; for(var j=0;j<=n;j++){ var v=lo+j*h; g.d.push(Math.exp(-v*v/2)/SQ); g.p.push(_ncdf(v)); } } for(var i=0;i<=n;i++){ var u=lo+i*h,f=g.d[i]*Math.pow(g.p[i]-_ncdf(u-w),k-1),wg=(i===0||i===n)?1:(i%2?4:2); sum+=wg*f; } return Math.min(1,Math.max(0,k*sum*h/3)); }
 function _ptukey(q,k,nu){ if(nu>2000) return _prange(q,k); var c=(nu/2)*Math.log(nu/2)-_lgamma(nu/2), lo=1e-4, hi=Math.max(3,1+10/Math.sqrt(Math.max(1,nu))), n=160, h=(hi-lo)/n, sum=0; for(var i=0;i<=n;i++){ var s=lo+i*h, dens=Math.exp(Math.log(2)+c+(nu-1)*Math.log(s)-nu*s*s/2), f=_prange(q*s,k)*dens, wg=(i===0||i===n)?1:(i%2?4:2); sum+=wg*f; } return Math.min(1,Math.max(0,sum*h/3)); }
-function _qtukey(k,nu,alpha){ alpha=alpha||0.05; var target=1-alpha,lo=0.1,hi=30; for(var it=0;it<60;it++){ var mid=(lo+hi)/2; if(_ptukey(mid,k,nu)<target) lo=mid; else hi=mid; } return (lo+hi)/2; }
+function _qtukey(k,nu,alpha){ alpha=alpha||0.05; var memo=_qtukey._m||(_qtukey._m={}),ch=k+'|'+nu+'|'+alpha; if(memo[ch]!==undefined) return memo[ch]; var target=1-alpha,lo=0.1,hi=30; for(var it=0;it<60;it++){ var mid=(lo+hi)/2; if(_ptukey(mid,k,nu)<target) lo=mid; else hi=mid; } return (memo[ch]=(lo+hi)/2); }
 function _tukeyLetters(order, tMean, hsd){ var n=order.length, m=order.map(function(id){return tMean[id];}); var ivs=[], lastB=-1; for(var a=0;a<n;a++){ var b=a; while(b+1<n && Math.abs(m[a]-m[b+1])<=hsd+1e-9) b++; if(b>lastB){ ivs.push([a,b]); lastB=b; } } var lt=order.map(function(){return '';}); ivs.forEach(function(iv,ki){ var ch=String.fromCharCode(97+ki); for(var x=iv[0];x<=iv[1];x++) lt[x]+=ch; }); var out={}; order.forEach(function(id,i){ out[id]=lt[i]; }); return out; }
 /* ANOVA em blocos casualizados (DBC, blocos=repetições) + Tukey 5% p/ UMA avaliação+variável. null se desbalanceado/insuficiente. */
 /* ===== O ESTUDO TEM REPLICAÇÃO DE VERDADE? =================================
