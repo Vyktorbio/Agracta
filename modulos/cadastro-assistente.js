@@ -15,6 +15,8 @@
  */
 /* ============ EDIT MODAL PRINCIPAL DO ESTUDO ============ */
 var workingStudy=null;
+/* O estudo como estava quando o cadastro abriu (_seJuntarColega, cadastro-salvar.js). */
+var _seBase=null;
 /* Apenas um compositor de mistura fica aberto por vez. Ele e estado de tela, nao
    dado do protocolo: cancelar ou fechar o cadastro nunca deixa componente vazio
    salvo no estudo. */
@@ -119,8 +121,11 @@ function openStudyEditV2(qid,sid){
   var q=data[qid];
   var existing=(q.estudos||[]).find(function(s){return s.id===sid});
   if(existing){
+    var _cru=JSON.stringify(existing);
     workingStudy=JSON.parse(JSON.stringify(normalizeStudy(existing)));
+    _seBase={id:sid,cru:_cru,cru2:JSON.stringify(existing),s:JSON.parse(JSON.stringify(workingStudy))};
   }else{
+    _seBase=null;
     workingStudy=newStudy();
     var _qNew=data[qid]||{};
     workingStudy.cultura=_qNew.cultura||'';
@@ -145,6 +150,7 @@ function seFecharPerguntando(){
 function openNewStudy(qid){
   curV=qid;
   _seCompNovoIdx=null; _seCompItemNovoIdx=null;
+  _seBase=null;
   workingStudy=newStudy();
   /* Blocos ao acaso pede sorteio: o estudo criado à mão nascia na ordem do
      cadastro, e quem não reparasse no interruptor instalava o campo assim.

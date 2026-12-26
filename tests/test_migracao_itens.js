@@ -62,6 +62,7 @@ var ctx={
   quadraNome:function(q){ return q; },
   estudoFinalizado:function(s){ return !!s.finalizado; },
   logStudyAuditInObject:function(st,acao,txt,extra){ auditados.push({estudo:st.id, acao:acao, txt:txt, extra:extra}); },
+  _jsArg:function(v){ return String(v==null?'':v).replace(/[\\'"&<>\r\n\u2028\u2029]/g,function(c){ return '\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4); }); },
   esc:function(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 };
 ctx.window=ctx; ctx.globalThis=ctx;

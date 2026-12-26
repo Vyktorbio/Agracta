@@ -212,7 +212,8 @@
 
   /* ---- O plano ---------------------------------------------------------------
      Entra: memória, tratamentos (com os vínculos de lote), os lotes com saldo, a
-     data da aplicação e o que já foi baixado antes.
+     data da aplicação e o que já foi baixado antes (`jaRegistrados`, as chaves;
+     `jaConsumos`, as baixas inteiras).
      Sai: o que baixar, o que se recusou a baixar e por quê, e o que já estava
      baixado. Nada aqui escreve — quem grava é o app. */
   function planejar(cfg){
@@ -224,6 +225,28 @@
     if(!mem) return plano;
     var porId={};
     trats.forEach(function(t){ if(t&&t.id) porId[t.id]=t; });
+
+    /* BAIXA EM DOBRO (revisão 26/12). A chave leva o id do componente e o lote.
+       Transformar a dose digitada em receita, ou trocar o lote do tratamento
+       depois de aplicado, muda a chave: a baixa feita deixava de ser reconhecida
+       e o produto saía do estoque outra vez. Uma baixa desta aplicação que não
+       corresponde a nenhum consumo de agora (`soltas`), do mesmo tratamento e do
+       mesmo produto, é essa baixa com a chave antiga: não se baixa de novo.
+       Mesma receita com o mesmo produto em dois lotes não cai aqui: cada baixa
+       tem a sua chave. Produto novo na receita também não: não há baixa dele. */
+    var chavesAgora={};
+    consumosDaMemoria(mem).forEach(function(c){
+      var v=_vinculoDe(porId[c.tratamentoId]||null, c);
+      if(v) chavesAgora[chaveBaixa(c.tratamentoId, v.componenteId, v.loteRef.loteId)]=1;
+    });
+    var soltas=(cfg.jaConsumos||[]).filter(function(x){ return x && !chavesAgora[x.chave]; });
+    function baixaAntiga(c, v){
+      if(jaFeitas.indexOf(chaveBaixa(c.tratamentoId, v.componenteId, v.loteRef.loteId))>=0) return null;
+      return soltas.filter(function(x){
+        return String(x.tratamentoId||'')===String(c.tratamentoId||'') &&
+          ((x.itemId && x.itemId===v.loteRef.itemId) || (norm(x.nome) && (norm(x.nome)===norm(c.nome) || norm(x.nome)===norm(v.componenteNome))));
+      })[0]||null;
+    }
 
     /* O saldo anda dentro do próprio plano: dois tratamentos do mesmo lote na
        mesma aplicação precisam ser conferidos contra o que sobra depois do
@@ -245,7 +268,7 @@
       if(!l0) return;
       /* O que já foi baixado antes já saiu do saldo: contá-lo de novo aqui faria
          uma reconferência recusar o que ela existe para completar. */
-      if(jaFeitas.indexOf(chaveBaixa(c.tratamentoId, v0.componenteId, v0.loteRef.loteId))>=0) return;
+      if(jaFeitas.indexOf(chaveBaixa(c.tratamentoId, v0.componenteId, v0.loteRef.loteId))>=0 || baixaAntiga(c, v0)) return;
       var q0=converter(c.quantidade, c.unidade, l0.unidade);
       if(q0.erro) return;
       pedidoPorLote[v0.loteRef.loteId]=arred((pedidoPorLote[v0.loteRef.loteId]||0)+q0.valor);
@@ -265,6 +288,16 @@
                 quantidadeOriginal:c.quantidade, unidadeOriginal:c.unidade};
 
       if(jaFeitas.indexOf(base.chave)>=0){ plano.jaRegistradas.push(base); return; }
+      var antiga=baixaAntiga(c, v);
+      if(antiga){
+        var mesma=converter(c.quantidade, c.unidade, antiga.unidade);
+        /* Mesmo lote e mesma quantidade: só a chave mudou, não há o que avisar. */
+        if(antiga.loteId===loteId && !mesma.erro && Math.abs(mesma.valor-antiga.quantidade)<=Math.max(0.01*Math.abs(mesma.valor),0.000001)){
+          plano.jaRegistradas.push(base); return; }
+        base.motivo='já baixado nesta aplicação: '+String(antiga.quantidade).replace('.',',')+' '+(antiga.unidade||'')+' do lote '+(antiga.codigo||antiga.loteId)+
+          '. A receita de agora pede '+String(c.quantidade).replace('.',',')+' '+(c.unidade||'')+' do lote '+(base.codigo||loteId)+'. Não foi baixado de novo.';
+        base.causa='repetida'; plano.recusas.push(base); return;
+      }
 
       if(!lote){ base.motivo='O lote vinculado a este tratamento não existe mais no banco de itens.';
                  base.causa='lote'; plano.recusas.push(base); return; }

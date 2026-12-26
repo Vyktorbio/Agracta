@@ -143,6 +143,7 @@ function codigoTransformacao(nome){
   if(/arcsen/.test(s)) return 'asin';
   if(/logit/.test(s)) return 'logit';
   if(/3\/8/.test(s)) return 'sqrt38';
+  if(/0,5/.test(s)) return 'sqrt05';
   if(/log\(x\+1\)/.test(s)) return 'log1p';
   if(/log\(x\)/.test(s)) return 'log';
   if(/√|sqrt|raiz/i.test(s)) return 'sqrt';
@@ -158,6 +159,9 @@ function parametros(pacote, comparacao){
     ['linha', p.linha || ''],
     ['coluna', p.coluna || ''],
     ['covariavel', p.covariavel || ''],
+    ['n_total', p.n_total || ''],
+    ['fora_do_erro', (a.fora_do_erro || []).join('|')],
+    ['modo_erro', a.modo_erro || 'modelo'],
     ['fator_parcela', p.fator_parcela || ''],
     ['alfa', o.alfa != null ? o.alfa : 0.05],
     ['maior_melhor', o.maior_melhor === false ? 'FALSE' : 'TRUE'],
@@ -267,7 +271,7 @@ function leiaMe(ctx, tem){
     'com ou sem blocos, quadrado latino e covariável, Tukey ou Tukey-Kramer',
     '(parcela perdida), inclusive com transformação. Para Scott-Knott e SNK ele confere a',
     'ANOVA e as médias, e as letras ficam com o reproduzir.py. Rotas como',
-    'GLM, dose-resposta, parcela subdividida e modelos mistos são conferidas',
+    'dose-resposta, parcela subdividida e modelos mistos são conferidas',
     'pelo reproduzir.py.',
     ''
   ].filter(function(l){ return l !== null; }).join('\n');

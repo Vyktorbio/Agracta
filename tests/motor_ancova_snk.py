@@ -230,7 +230,7 @@ assert e['ok'] is False and 'quadrado latino' in e['erro'], e
 cont = analisar({'t': T[:16], 'y': [int(abs(v)) for v in rng.normal(8, 3, 16)], 'x': xx},
                 {'resposta': 'y', 'fatores': ['t'], 'covariavel': 'x'}, {'tipo_resposta': 'contagem'})
 assert cont['ok'] and cont['analise']['tipo_analise'].startswith('ANCOVA'), cont
-assert any('GLM de contagem não leva covariável' in w for w in cont['avisos'])
+assert any('Contagem com covariável' in w for w in cont['avisos'])
 
 # sem covariável nada muda: mesma ANOVA, mesmo Tukey
 r0 = analisar(db, {'resposta': 'sev', 'fatores': ['trat'], 'bloco': 'bloco'}, {'tipo_resposta': 'continua'})

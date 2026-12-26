@@ -86,7 +86,7 @@ vm.runInContext([
   pega('studyMetodo'), pega('_calcBarraMetodo'),
   'var _calcBarra=null, _calcBarraAberta=false;',
   pega('_parseBicos'), pega('_calcBarraEquip'), pega('_calcBarraProto'),
-  pega('_calcBarraPadrao'), pega('_calcBarraChave'), pega('_calcBarraEstado'),
+  pega('_calcBarraPadrao'), pega('_calcBarraChave'), pega('_calcBarraHoje'), pega('_calcBarraLeiturasDoDia'), pega('_calcBarraEstado'),
   pega('_calcBarraSalvar'), pega('_calcBarraReset'), pega('_calcBarraLinhas'),
   pega('calcBarraTaxa'), pega('calcBarraOperacao'), pega('calcBarraParcela'),
   pega('_calcBarraTol'), pega('_calcBarraCv'),

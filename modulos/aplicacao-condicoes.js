@@ -70,7 +70,8 @@ function _aplRenderClimaBox(){
     if(cl.umidade!=null) p.push('UR '+Math.round(cl.umidade)+' %');
     if(cl.vento!=null) p.push('vento '+String(cl.vento).replace('.',',')+' km/h');
     if(cl.fonte==='manual') p.push('medição manual');
-    if(cl.clima_falhou) p.push(rot==='Início'?'sem rede, condições iniciais nos campos abaixo':'sem clima, só horário');
+    if(cl.pendente) p.push('clima pendente');
+    else if(cl.clima_falhou) p.push(rot==='Início'?'sem rede, condições iniciais nos campos abaixo':'sem clima, só horário');
     return p.length?'<div><b>'+rot+'</b> '+esc(p.join(' · '))+'</div>':''; }
   var dur=_aplDur(ap), ini=ap&&ap.inicio, fim=ap&&ap.fim, corre='';
   if(ini&&ini.ts&&!fim){ var _m=Math.round((Date.now()-ini.ts)/60000); if(_m>=0&&_m<720) corre=_m>=60?(Math.floor(_m/60)+'h'+(_m%60?' '+(_m%60)+'min':'')):_m+'min'; }
@@ -139,8 +140,9 @@ function _aplMarcarSeguir(qual, ap, dia, now, passado, _difere, hora){
     if(ap!==draftAp) ap=_carimboFind(_q0,_s0,ap.id,'apl')||ap;
     ap._ts=_agoraTS(ap._ts);
     ap[qual]={ ts:ts, data:dia, hora:hora, clima: cl?{fonte:cl.fonte, temp:cl.temp, umidade:cl.umidade, vento:cl.vento, vpd:cl.vpd, chuva:cl.chuva}:{clima_falhou:true} };
-    if(qual==='inicio'){ var _eh=document.getElementById('aeHora'); if(_eh && !_eh.value) _eh.value=hora; }
-    if(qual==='inicio' && cl){ try{ _aplCondPreencherClima(cl); }catch(e){} }
+    /* A hora respondida na pergunta vale também para o campo: é um início só. */
+    if(qual==='inicio'){ var _eh=document.getElementById('aeHora'); if(_eh && (!_eh.value || _difere || passado)) _eh.value=hora; }
+    if(qual==='inicio' && cl){ window._aplClimaPedido=dia+'|'+hora; try{ _aplCondLimpaAuto(); _aplCondPreencherClima(cl); }catch(e){} }
     if(btn){ btn.disabled=false; if(btn._txt)btn.innerHTML=btn._txt; }
     _aplRenderClimaBox();
     /* salva já (o horário/clima é dado de campo no momento — não pode depender de lembrar de Salvar) */
@@ -166,7 +168,7 @@ function _aplMarcarSeguir(qual, ap, dia, now, passado, _difere, hora){
         });
     }
   }
-  try{ _carimboClima(curV, dia, (passado?hora:null), function(cl){ done(cl); }); }catch(e){ done(null); }
+  try{ _carimboClima(curV, dia, ((passado||_difere)?hora:null), function(cl){ done(cl); }); }catch(e){ done(null); }
 }
 /* ===== CONDIÇÕES E EXECUÇÃO DA APLICAÇÃO + CORREÇÃO COM MOTIVO ===============
    Achados de uso (09/12/2026), registrando uma aplicação no campo:
@@ -265,8 +267,21 @@ function _aplCondHtml(study, ap){
 /* RÉGUA: onde o valor está em relação ao limite de pulverização. Os limites são os
    mesmos da página do clima e do quadro "Agora" (agClimaLimites); a régua só
    mostra, não bloqueia nem grava nada. Fora da escala, a marca para na ponta. */
+/* A janela do protocolo do estudo vence o limite geral: com UR 55 a 95% no
+   protocolo, a régua mostrava 50 a 90% (revisão do código 26/12). */
+function _aplLimitesEstudo(study){
+  var L=Object.assign({ventoMax:10,urMin:50,urMax:90,tempMin:15,tempMax:30,chuvaMax:0.2},(typeof window!=='undefined'&&window.agClimaLimites)||{});
+  var j=(study&&study.janela)||{}, proto=false;
+  ['tempMin','tempMax','urMin','urMax','ventoMax'].forEach(function(k){
+    var n=parseFloat(String(j[k]==null?'':j[k]).replace(',','.')); if(isFinite(n)){ L[k]=n; proto=true; } });
+  L.protocolo=proto; return L;
+}
+function _aplEstudoAberto(){
+  try{ if(typeof _janelaCtx!=='undefined'&&_janelaCtx&&_janelaCtx.study) return _janelaCtx.study; }catch(e){}
+  try{ return ((data[curV]||{}).estudos||[]).find(function(s){ return s.id===curSid; })||null; }catch(e){ return null; }
+}
 function _aplLimites(k){
-  var L=(typeof window!=='undefined'&&window.agClimaLimites)||{ventoMax:10,urMin:50,urMax:90,tempMin:15,tempMax:30};
+  var L=_aplLimitesEstudo(_aplEstudoAberto());
   return {temp:{e:[5,40],l:[L.tempMin,L.tempMax],tx:L.tempMin+' a '+L.tempMax+' °C'},
           umidade:{e:[20,100],l:[L.urMin,L.urMax],tx:L.urMin+' a '+L.urMax+' %'},
           vento:{e:[0,20],l:[0,L.ventoMax],tx:'até '+L.ventoMax+' km/h'}}[k];
@@ -304,6 +319,15 @@ function _aplCondPreencherClima(cl){
     el.value=(x[2]==null)?x[1]:String(Math.round(x[1]*Math.pow(10,x[2]))/Math.pow(10,x[2])).replace('.',',');
     el.setAttribute('data-fonte',f);
     var t=document.getElementById('aeCondF_'+x[0]); if(t) t.textContent=_aplCondRotFonte(x[0],f);
+  });
+  try{ _aplReguas(); }catch(e){}
+}
+/* Troca de data ou hora: o clima que veio da estação ou do modelo sai; o que a
+   pessoa digitou fica. */
+function _aplCondLimpaAuto(){
+  ['temp','umidade','vento','ventoDir'].forEach(function(k){
+    var el=document.getElementById('aeCond_'+k); if(!el) return;
+    var f=el.getAttribute('data-fonte'); if(f&&f!=='manual'){ el.value=''; el.removeAttribute('data-fonte'); var t=document.getElementById('aeCondF_'+k); if(t) t.textContent=''; }
   });
   try{ _aplReguas(); }catch(e){}
 }
@@ -376,7 +400,11 @@ function _aplDiff(base, ap){
 }
 function _aplDiffTexto(m){
   if(!m.length) return 'Nenhuma alteração de conteúdo';
-  return m.map(function(c){ return c.obs?'Obs alteradas':(c.campo+': '+_aplValorBR(c.de)+' -> '+_aplValorBR(c.para)); }).join('; ');
+  /* A mesma mudança vinha duas vezes ("Temperatura (°C): 25 -> 26" do campo e
+     da condição); sai uma vez (testadores 26/12, E14). */
+  var vis={};
+  return m.map(function(c){ return c.obs?'Obs alteradas':(c.campo+': '+_aplValorBR(c.de)+' -> '+_aplValorBR(c.para)); })
+    .filter(function(t){ if(vis[t]) return false; vis[t]=1; return true; }).join('; ');
 }
 /* Corrigir uma aplicação registrada: pede o motivo antes de abrir. */
 function corrigirAplicacao(id){
@@ -398,7 +426,7 @@ function _aplTrilhaPendente(){
   if(!m.length) return false;
   var cor=!!(r&&r.id===ap.id);
   logStudyAuditInObject(study, cor?'Correção de Aplicação':'Edição de Aplicação',
-    'Fechada sem tocar em Salvar: '+_aplDiffTexto(m),
+    'APL de '+((typeof isoToBR==='function'&&isoToBR(ap.data))||ap.data||'sem data')+', fechada sem tocar em Salvar: '+_aplDiffTexto(m),
     cor?{motivo:r.motivo, mudancas:m, total_mudancas:m.length}:{mudancas:m, total_mudancas:m.length});
   ap._ts=_agoraTS(ap._ts); save();
   return true;
@@ -463,7 +491,7 @@ function openStudyEditAplicacao(aid){
   /* A janela do protocolo entra ANTES do clima chegar: BBCH e intervalo já dão
      para conferir sem rede, e quem está sem sinal no campo precisa ver isso. */
   try{ _janelaRepinta(study, ap, null); }catch(e){}
-  window._aplClimaAgora=null;
+  window._aplClimaAgora=null; window._aplClimaPedido=null;
   _carimboClima(curV, function(cl){
     /* Clima chegou: refaz a conferência agora com temperatura, UR e vento. */
     try{ _janelaRepinta(study, ap, cl); }catch(e){}
@@ -471,8 +499,6 @@ function openStudyEditAplicacao(aid){
        fora. Preencher com o clima do campo gravava um dado falso como medição. */
     var _labAp=false; try{ _labAp=isQuadraLab(curV); }catch(e){}
     if(_labAp){ var _elW=document.getElementById('aeWeatherAlert'); if(_elW) _elW.innerHTML=''; return; }
-    /* O clima "de agora" só descreve a aplicação se ela é de hoje. */
-    try{ var _hj=(typeof todayISO==='function')?todayISO():''; if(cl && (!ap.data || ap.data===_hj) && !(ap.inicio&&ap.inicio.clima&&!ap.inicio.clima.clima_falhou)) _aplCondPreencherClima(cl); }catch(e){}
     var el = document.getElementById('aeWeatherAlert');
     if(!el) return;
     if(!cl){
@@ -512,32 +538,45 @@ function openStudyEditAplicacao(aid){
 function _aplDataMudou(){
   var el=document.getElementById('aeData'), nota=document.getElementById('aeWeatherNota'); if(!el) return;
   var d=el.value, hoje=(typeof todayISO==='function')?todayISO():'', ap=_aplAtual();
-  if(nota) nota.textContent=(d&&d!==hoje)?(' A aplicação é de '+isoToBR(d)+': o clima dela entra ao tocar em Iniciar.'):'';
+  var hr=((document.getElementById('aeHora')||{}).value||'').slice(0,5)||null;
   var lab=false; try{ lab=isQuadraLab(curV); }catch(e){}
-  if(!lab && d===hoje && window._aplClimaAgora && !(ap&&ap.inicio&&ap.inicio.clima&&!ap.inicio.clima.clima_falhou)){
-    try{ _aplCondPreencherClima(window._aplClimaAgora); }catch(e){}
+  /* O clima é o do dia e da hora da APLICAÇÃO (Victor, 21/12: "tem que buscar o
+     clima do dia, da hora da aplicação"). O de agora só serve se ela é de agora:
+     outro dia, ou hoje em outra hora, busca a leitura daquele instante. */
+  var outra=!!(d&&hoje&&(d<hoje||_climaOutraHora(d,hr))), quando=(d===hoje?'hoje':isoToBR(d))+(hr?(' às '+hr):'');
+  var tok=outra?(d+'|'+(hr||'')):'agora', antes=window._aplClimaPedido||null;
+  var ci=ap&&ap.inicio&&ap.inicio.clima; if(ci&&ci.clima_falhou) ci=null;
+  if(nota) nota.textContent=(d&&d!==hoje)?(' A aplicação é de '+isoToBR(d)+': o clima dela entra ao tocar em Iniciar.'):'';
+  /* A conferência da janela não usa o clima de agora numa aplicação de outra hora. */
+  try{ if(_janelaCtx) _janelaCtx.clima=outra?null:(window._aplClimaAgora||null); }catch(e){}
+  /* Aberta para corrigir sem mexer na data nem na hora: o que está gravado fica,
+     só o vazio é buscado. Mudou: o automático sai e entra o da data e hora certas. */
+  var mesma=!antes&&!!(_aplBase&&_aplBase.condicoes&&String(_aplBase.data||'')===d&&String(_aplBase.hora||'').slice(0,5)===(hr||''));
+  if(!lab && d && (antes?(antes!==tok&&antes!==d+'|'+hr):!mesma)) _aplCondLimpaAuto();
+  if(!lab && d===hoje && !outra){
+    if(ci&&ap.inicio.data===d) try{ _aplCondPreencherClima(ci); }catch(e){}
+    else if(window._aplClimaAgora) try{ _aplCondPreencherClima(window._aplClimaAgora); }catch(e){}
   }
-  /* Aplicação de outro dia: o clima é o DAQUELE dia e hora (estação, ou o
-     modelo como reserva), não o de agora (Victor, 21/12: "tem que buscar o
-     clima do dia, da hora da aplicação"). O que veio da estação ou do modelo
-     antes é trocado; o que a pessoa digitou fica. */
-  if(!lab && d && hoje && d<hoje && typeof _carimboClima==='function'){
-    var hr=((document.getElementById('aeHora')||{}).value||'').slice(0,5)||null, tok=d+'|'+(hr||'');
+  if(!lab && outra && typeof _carimboClima==='function'){
+    var falta=['temp','umidade','vento'].some(function(k){ var x=document.getElementById('aeCond_'+k); return !x||!String(x.value||'').trim(); });
     window._aplClimaPedido=tok;
-    ['temp','umidade','vento','ventoDir'].forEach(function(k){
-      var el=document.getElementById('aeCond_'+k); if(!el) return;
-      var f=el.getAttribute('data-fonte'); if(f&&f!=='manual'){ el.value=''; el.removeAttribute('data-fonte'); var t=document.getElementById('aeCondF_'+k); if(t) t.textContent=''; }
-    });
-    if(nota) nota.textContent=' A aplicação é de '+isoToBR(d)+(hr?(' às '+hr):'')+': buscando o clima dela…';
+    if(ci&&ap.inicio.data===d&&ap.inicio.hora===hr){   /* já lido no ▶ Iniciar */
+      try{ _aplCondPreencherClima(ci); }catch(e){}
+      if(nota) nota.textContent=' A aplicação é de '+quando+'.';
+    }else if(!falta){
+      if(nota) nota.textContent=' A aplicação é de '+quando+'.';
+    }else{
+      if(nota) nota.textContent=' A aplicação é de '+quando+': buscando o clima dela…';
     try{ _carimboClima(curV, d, hr, function(cl){
       if(window._aplClimaPedido!==tok) return;   /* a data ou a hora mudou de novo */
       var n2=document.getElementById('aeWeatherNota');
-      if(!cl){ if(n2) n2.textContent=' A aplicação é de '+isoToBR(d)+': sem clima desse dia; preencha as condições.'; return; }
+      if(!cl){ if(n2) n2.textContent=' A aplicação é de '+quando+': '+(d===hoje?'sem clima dessa hora':'sem clima desse dia')+'; preencha as condições.'; return; }
       try{ _aplCondPreencherClima(cl); }catch(e){}
       var _hc=cl.hora?String(cl.hora).slice(-5):'';
-      if(n2) n2.textContent=' Condições preenchidas com o clima de '+isoToBR(d)+(_hc&&cl.instante!==false&&hr?(' às '+_hc):' (média do dia)')+'.';
+      if(n2) n2.textContent=' Condições preenchidas com o clima de '+(d===hoje?'hoje':isoToBR(d))+(_hc&&cl.instante!==false&&hr?(' às '+_hc):' (média do dia)')+'.';
     }); }catch(e){}
-  }
+    }
+  }else if(!lab) window._aplClimaPedido='agora';
   /* A data decide se o clima de agora vale e qual é o intervalo: reconfere. */
   try{ _janelaAoMudar(); }catch(e){}
 }

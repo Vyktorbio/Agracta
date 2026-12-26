@@ -765,7 +765,7 @@
       var L = LOCAIS[id] || {}, n = 0;
       try{ n = (quadrasDoLocal(id) || []).length; }catch(err){}
       var ativo = (id === localAtivo);
-      return '<button class="ag-row ag-local' + (ativo ? ' on' : '') + '"'  + ' onclick="agIrParaLocal(' + JSON.stringify(id).replace(/"/g,'&quot;') + ')">' +
+      return '<button class="ag-row ag-local' + (ativo ? ' on' : '') + '"'  + ' onclick="agIrParaLocal(' + e_(JSON.stringify(id)) + ')">' +
              '<span class="ag-ic">' + svg(ativo ? I.pinCheio : I.pin) + '</span>' +
              '<span class="ag-lbl">' + e_(L.nome || id) +
                '<span class="ag-sub">' + n + ' quadra' + (n === 1 ? '' : 's') + '</span>' +
@@ -945,7 +945,8 @@
         '<div class="ag-sec-t">Trabalho</div>'+
         linha(I.caixa, 'Minhas tarefas', 'O que está com você e o que está sem dono', 'agMenuAcao(\'abrirMinhasTarefas\')')+
         (gestaoPainel ? linha(I.info, 'Gestão do trabalho', 'Prazos, andamento, responsáveis e pendências', 'agMenuAcao(\'abrirGestao\')') : '')+
-        '<div class="ag-so-celular">'+linha(I.clima, 'Clima', 'Previsão, histórico e janela de aplicação', 'agMenuAcao(\'abrirClimaPagina\')')+'</div>'+
+        /* Clima tem botão na barra do computador; na do celular não cabe. */
+        (window.matchMedia&&matchMedia('(min-width:941px)').matches ? '' : linha(I.clima, 'Clima', 'Previsão, histórico e janela de aplicação', 'agMenuAcao(\'abrirClimaPagina\')'))+
         /* Conhecimento saiu daqui: tem botão dedicado na barra, ao lado de Hoje
            e Agenda. Duas portas para a mesma tela é o que já confundiu uma vez. */
       '</div>'+

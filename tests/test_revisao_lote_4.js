@@ -50,7 +50,7 @@ const ler = f => fs.readFileSync(f, 'utf8');
 
 /* ---- Dose "1.500" no compositor da mistura ---- */
 {
-  const codigo = fatia(ler('modulos/tratamento-mistura.js'), 'function _seCompNumero(', 'function _seCompNumeroDaDose(');
+  const codigo = fatia(ler('modulos/tratamento-mistura.js'), 'function _seCompNumero(', '/* O texto do tratamento (');
   const c = { Number, isFinite, String }; vm.createContext(c); vm.runInContext(codigo, c);
   ok(c._seCompNumero('1.500', 'g/ha') === 1500, '"1.500" g/ha é mil e quinhentos');
   ok(c._seCompNumero('1.500', '% v/v') === 1.5, 'em % o ponto continua decimal');
@@ -60,7 +60,7 @@ const ler = f => fs.readFileSync(f, 'utf8');
 /* ---- Apagar tratamento também rechaveia as faixas ---- */
 {
   const codigo = fatia(ler('modulos/cadastro-salvar.js'), 'function _remapTratIds(', '/* Quantas notas de campo');
-  const c = { Object, Array, String }; vm.createContext(c); vm.runInContext(codigo, c);
+  const c = { Object, Array, String, _agoraTS: a => (Number(a) || 0) + 1 }; vm.createContext(c); vm.runInContext(codigo, c);
   const st = { tratamentos: [{ id: 'T1' }, { id: 'T2' }, { id: 'T3' }], avaliacoes: [],
     faixas: [{ tratId: 'T1', qid: 'A' }, { tratId: 'T2', qid: 'B' }, { tratId: 'T3', qid: 'C' }] };
   c._remapTratIds(st, { T1: 'T1', T2: null, T3: 'T2' });
@@ -74,7 +74,7 @@ const ler = f => fs.readFileSync(f, 'utf8');
   vm.createContext(c); vm.runInContext(codigo, c);
   const id = c.novoQuadraId('Laboratório');
   ok(id !== 'Laboratorio' && id.indexOf('Laboratorio~') === 0, 'nome de lab já usado ganha id novo');
-  ok(c.novoQuadraId('Quadra 9') === 'Quadra_9', 'nome livre continua com o id simples');
+  ok(/^Quadra_9~[a-z0-9]+$/.test(c.novoQuadraId('Quadra 9')), 'nome livre também ganha sufixo: outro aparelho sem sinal pode criar a mesma quadra');
 }
 
 /* ---- Tirar a foto da nota pega na sincronização ---- */

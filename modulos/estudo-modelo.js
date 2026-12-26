@@ -167,6 +167,23 @@ function _fundeAval(keep, extra){
   if(extra.realizada)keep.realizada=true;
   if(extra.auto===false)keep.auto=false;
 }
+/* Duas avaliações só são a MESMA quando nada nelas briga: nenhuma assinada (a
+   assinatura cobre o conteúdo; fundir muda o conteúdo e ela deixa de conferir)
+   e nenhuma célula preenchida nas duas com valor diferente. Senão são leituras
+   distintas no mesmo dia, e fundir apagava a segunda nota em silêncio (revisão
+   do código 26/12; testes de estatística, item 37). */
+function _avalBrigam(a,b){
+  function assinada(x){ return !!(x&&x.carimbo&&(x.carimbo.rubrica||x.carimbo.assinatura)); }
+  if(assinada(a)||assinada(b)) return true;
+  function cheio(v){ return v!=null&&String(v).trim()!==''; }
+  var na=a.notas||{}, nb=b.notas||{};
+  for(var k in nb){ var ra=na[k]||{}, rb=nb[k]||{};
+    for(var v in rb){ if(cheio(rb[v])&&cheio(ra[v])&&String(rb[v]).trim()!==String(ra[v]).trim()) return true; } }
+  var ba=a.bruto||{}, bb=b.bruto||{};
+  for(var k2 in bb){ var xa=ba[k2]||{}, xb=bb[k2]||{};
+    for(var v2 in xb){ if(xa[v2]!=null&&xb[v2]!=null&&JSON.stringify(xa[v2])!==JSON.stringify(xb[v2])) return true; } }
+  return false;
+}
 /* Remove avaliações DUPLICADAS por data (vêm de aparelhos diferentes com ids diferentes; o merge mantinha
    as duas, inflando a contagem — ex.: 36 em vez de 6). Junta os dados; não perde nenhuma nota. */
 function _dedupeAvaliacoes(s){
@@ -185,6 +202,7 @@ function _dedupeAvaliacoes(s){
        segunda em silêncio. Sem momento e sem hora, funde por data como sempre. */
     if(!_mk && a && a.hora) _mk='|h:'+String(a.hora).slice(0,5);
     var key=(a&&a.data)?('d:'+a.data+_mk):('id:'+((a&&a.id)||Math.random())); /* sem data => não funde */
+    if(byKey[key] && _avalBrigam(byKey[key], a)) key+='|id:'+((a&&a.id)||Math.random());
     if(!byKey[key]){ byKey[key]=a; order.push(key); }
     else { dup=true; _fundeAval(byKey[key], a); }
   });

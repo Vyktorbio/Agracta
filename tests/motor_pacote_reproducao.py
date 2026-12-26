@@ -187,7 +187,22 @@ montar_e_rodar("ancova", pac)
 # 7. Proporção x de n (GLM binomial): fora do R, o Python reproduz
 pac, rel = pacote_de({"produto": ["Testemunha"] * 3 + ["Fung_A"] * 3 + ["Fung_B"] * 3, "n": [25] * 9,
                       "afetados": [3, 4, 2, 20, 22, 19, 12, 14, 11]},
-                     {"resposta": "afetados", "n_total": "n", "fatores": ["produto"]}, {}, "glm")
-montar_e_rodar("glm", pac, espera_r=False)
+                     {"resposta": "afetados", "n_total": "n", "fatores": ["produto"]}, {}, "x_de_n")
+montar_e_rodar("x_de_n", pac)
+
+# contagem em DBC com produto que zera a praga: o erro vem dos que variam, e o R refaz
+tz = [t for t in ("T1", "T2", "T3", "T4") for _ in range(4)]
+pac, rel = pacote_de({"t": tz, "b": ["1", "2", "3", "4"] * 4,
+                      "insetos": [52, 47, 61, 55, 0, 0, 0, 0, 12, 15, 9, 11, 30, 26, 33, 28]},
+                     {"resposta": "insetos", "fatores": ["t"], "bloco": "b"},
+                     {"tipo_resposta": "contagem", "maior_melhor": False}, "zerado")
+assert rel["analise"]["fora_do_erro"] == ["T2"]
+montar_e_rodar("zerado", pac)
+# só a testemunha varia: erro de dentro do tratamento
+pac, rel = pacote_de({"t": tz[:12], "b": ["1", "2", "3", "4"] * 3, "insetos": [52, 47, 61, 55] + [0] * 8},
+                     {"resposta": "insetos", "fatores": ["t"], "bloco": "b"},
+                     {"tipo_resposta": "contagem", "maior_melhor": False}, "um_varia")
+assert rel["analise"]["modo_erro"] == "dentro"
+montar_e_rodar("um_varia", pac)
 
 print("ok: pacote de reprodução refeito fora do app" + ("" if TEM_R else " (sem Rscript: só o Python conferido)"))

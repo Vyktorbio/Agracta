@@ -23,12 +23,12 @@ var itens={adj:{id:'adj',nome:'Silwet',tipo:'adjuvante'},prod:{id:'prod',nome:'P
 var ctx={console:console,String:String,Number:Number,Array:Array,Object:Object,isFinite:isFinite,
   DoseCore:DC,BioCalculoCampo:BC,workingStudy:{doseUnidade:'mL/ha'},
   _calcNum:function(v){var s=String(v||'').replace(/\s/g,'').replace(/\.(?=\d{3}(?:\D|$))/g,'');return parseFloat(s.replace(',','.'))||0;},
-  itemPorId:function(id){return itens[id]||null;},
+  itemPorId:function(id){return itens[id]||null;},itensLista:function(){return Object.keys(itens).map(function(k){return itens[k];});},
   esc:function(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;');}};
 ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);
 vm.runInContext([arr[0],pega('_seCompUnidadeNormalizar'),pega('_seCompUnidadeOptions'),
   pega('_seCompUnidadePadrao'),pega('_itemDoseUnidadeOptions'),pega('_seCompNumero'),
-  pega('_seCompNumeroDaDose'),pega('_seCompUnidadeDaDose')].join('\n'),ctx);
+  pega('_seReceitaDoTexto')].join('\n'),ctx);
 
 console.log('\n--- Unidade visível e semanticamente correta ---');
 var op=ctx._seCompUnidadeOptions('% v/v');
@@ -48,9 +48,10 @@ console.log('\n--- Decimal pequeno não vira dose mil vezes maior ---');
 eq(ctx._seCompNumero('0,033'),0.033,'vírgula brasileira é aceita');
 eq(ctx._seCompNumero('0.033'),0.033,'ponto decimal também é aceito');
 eq(ctx._seCompNumero('abc'),null,'texto inválido é recusado');
-eq(ctx._seCompNumeroDaDose('0.033 % v/v'),0.033,'porcentagem antiga com ponto não vira 33%');
-eq(ctx._seCompNumeroDaDose('1.500 g/ha'),1500,'milhar brasileiro da dose por área continua preservado');
-eq(ctx._seCompUnidadeDaDose('0,033 % v/v','L/ha'),'% v/v','dose antiga em porcentagem migra como v/v');
+var rec=function(d){return ctx._seReceitaDoTexto({produto:'P',dose:d},{doseUnidade:'L/ha'}).comps[0];};
+eq(rec('0.033 % v/v').valor,0.033,'porcentagem antiga com ponto não vira 33%');
+eq(rec('1.500 g/ha').valor,1500,'milhar brasileiro da dose por área continua preservado');
+eq(rec('0,033 % v/v').unidade,'% v/v','dose antiga em porcentagem migra como v/v');
 
 console.log('\n--- A opção está na calculadora principal, não só no CO₂ ---');
 ck(/Itens, doses e adjuvante \(% v\/v\)/.test(src),'a calculadora principal tem atalho para editar a receita');

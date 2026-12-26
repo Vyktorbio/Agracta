@@ -190,6 +190,16 @@
     });
     return out;
   }
+  /* O estudo de agora contra o que foi aprovado (ou emendado por último). O selo só
+     conferia a assinatura do retrato guardado e dizia "Aprovado" com a dose do estudo
+     diferente. Campo vazio no retrato não conta: retrato antigo não tinha todos. */
+  function divergencia(s){
+    var p=s&&s.protocoloVivo; if(!p||p.status!=='aprovado'||!p.retrato) return [];
+    var a=clone(p.retrato), b=retrato(s);
+    if(Array.isArray(a.tratamentos)) a.tratamentos=semTecnico(a.tratamentos).map(semVazio);
+    CAMPOS.forEach(function(c){ var k=c[0]; if(a[k]===undefined||vazio(a[k])||a[k]===false) a[k]=b[k]; });
+    return diferencas(a,b);
+  }
   function textoDiferenca(d){ return d.rotulo+': '+d.de+' → '+d.para; }
 
   function info(s){
@@ -237,7 +247,7 @@
 
   var API={VERSAO:VERSAO, CAMPOS:CAMPOS, ROTULO:ROTULO, retrato:retrato, diferencas:diferencas,
     textoDiferenca:textoDiferenca, info:info, aprovar:aprovar, emendar:emendar, desvio:desvio, stable:stable,
-    mudancasLegiveis:mudancasLegiveis, conteudoAprovado:conteudoAprovado};
+    mudancasLegiveis:mudancasLegiveis, conteudoAprovado:conteudoAprovado, divergencia:divergencia};
   root.ProtocoloVivoCore=API;
   if(typeof module!=='undefined' && module.exports) module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

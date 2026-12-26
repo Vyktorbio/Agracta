@@ -312,6 +312,10 @@
     study = obj(study);
     var cod = txt(study.codigo) || txt(study.id) || 'sem código';
     var linhas = linhasDeclaracao(gq);
+    /* Sem inspeção realizada o texto não afirma inspeção (testadores 26/12, E8). */
+    if (!linhas.length) return 'DECLARAÇÃO DA GARANTIA DA QUALIDADE — RASCUNHO\n\nEstudo: ' + cod +
+      (txt(study.descricao) ? ' — ' + txt(study.descricao) : '') + '\n\n' +
+      'Nenhuma inspeção da Unidade de Garantia da Qualidade foi realizada neste estudo até agora. Esta declaração não pode ser emitida.\n';
     var t = 'DECLARAÇÃO DA GARANTIA DA QUALIDADE\n\nEstudo: ' + cod +
       (txt(study.descricao) ? ' — ' + txt(study.descricao) : '') + '\n\n' +
       'Este estudo foi inspecionado pela Unidade de Garantia da Qualidade de acordo com os Princípios das Boas Práticas de Laboratório. ' +

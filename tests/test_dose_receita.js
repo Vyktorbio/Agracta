@@ -57,6 +57,7 @@ ctx.window=ctx; ctx.globalThis=ctx;
 vm.createContext(ctx);
 vm.runInContext([
   pega('tratComponentes'), pega('tratTemReceita'), pega('_tratSincronizaTexto'),
+  'var _pre=null; function _seJuntarColega(s){ return s; }',
   'function ressincronizar(s){\n'+pegaBloco()+'\n return _dessinc; }'
 ].join('\n'), ctx);
 

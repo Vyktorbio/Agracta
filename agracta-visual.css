@@ -250,7 +250,12 @@ html body .con-acoes .con-mais[open]>.con-btn{position:absolute!important;right:
 
   /* Linha de tempo: as datas já registradas continuam sendo a referência. */
   @media(max-width:720px){
-    html body #todayOvl{bottom:calc(78px + env(safe-area-inset-bottom))!important}
+    html body #todayOvl{bottom:calc(64px + env(safe-area-inset-bottom))!important}
+    /* A barra de baixo flutua: o fundo da tela aberta continua atrás dela, em
+       vez de uma faixa do mapa. */
+    body:has(:is(.today-overlay.open,.con-overlay:not([hidden]))) .top-bar::before{
+      content:"";position:fixed;left:0;right:0;bottom:0;height:calc(65px + env(safe-area-inset-bottom));
+      background:var(--bg);pointer-events:none}
   }
 
   /* Ficha: um único bloco com medidas alinhadas, sem alterar as figuras. */
@@ -362,7 +367,7 @@ html body #ec-tools button .ic{display:block!important;width:18px;height:18px;ma
   #ec-side{width:100%}
   #estudosCampo .ec-navigation{position:fixed;inset:auto 8px calc(8px + env(safe-area-inset-bottom));height:54px;flex-direction:row;z-index:1;gap:0;padding:4px;border:1px solid #ffffff30;border-radius:16px;box-shadow:0 3px 12px #001e1638}
   #estudosCampo nav :is(strong,.ec-scene,[data-nav="4"]){display:none}
-  #estudosCampo nav button{flex:1;flex-direction:column;justify-content:center;height:auto;min-height:44px;padding:0;gap:4px;font:600 clamp(10px,2.85vw,12px)/1.15 var(--fonte-app,system-ui);border-radius:12px}
+  #estudosCampo .ec-navigation button{flex:1;flex-direction:column;justify-content:center;height:auto;min-height:44px;padding:0;gap:3px;font:600 clamp(10px,2.85vw,12px)/1.15 var(--fonte-app,system-ui);border-radius:12px}
   .ec-head{padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
   #estudosCampo input{font-size:16px}
 }
@@ -751,8 +756,6 @@ body.map-full .leaflet-bottom.leaflet-right{bottom:0!important}
 .ag-menu-details .ag-row{border-width:1px 0 0;border-radius:0!important}
 .ag-row+.ag-menu-details{margin-top:8px}
 .ag-menu-details:last-child{margin-bottom:0}
-/* Clima tem botão na barra do computador; na do celular não cabe. */
-@media(min-width:941px){.ag-so-celular{display:none}}
 /* A leitura rápida do clima é do mapa: não fica por cima de outra tela. */
 body:has(:is(#estudosCampo,.sd-overlay.open,.se-overlay.open,.today-overlay.open,.search-overlay.open,.con-overlay:not([hidden]),.ag-drawer.on)) #climaPanel{visibility:hidden}
 @media(min-width:941px){
@@ -770,7 +773,7 @@ body:has(:is(#estudosCampo,.sd-overlay.open,.se-overlay.open,.today-overlay.open
    ferramentas e conteúdo. Computador: conteúdo à esquerda, próxima ação e
    etapas à direita.
    ============================================================================ */
-#sdPnl{width:min(1180px,100%);margin:0 auto;padding:0 24px 64px;box-sizing:border-box;color:var(--text)}
+#sdPnl{width:min(1040px,100%);margin:0 auto;padding:0 24px 64px;box-sizing:border-box;color:var(--text)}
 #sdPnl .sd-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;margin:0 -24px 16px;padding:8px 24px;background:var(--surface);border-bottom:1px solid var(--border)}
 #sdPnl .sd-back{display:inline-flex;align-items:center;gap:6px;min-width:0;min-height:38px;margin:0 auto 0 -8px;padding:0 10px 0 6px;border:0;border-radius:10px;background:none;color:var(--text);font:600 15px/1.2 inherit;cursor:pointer}
 #sdPnl .sd-back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -853,7 +856,7 @@ body:has(:is(#estudosCampo,.sd-overlay.open,.se-overlay.open,.today-overlay.open
 
 /* ferramentas */
 .fp-ferr-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.fp-ferr .fp-bt{display:flex;align-items:center;gap:9px;min-height:38px;padding:4px 12px;text-align:left}
+.fp-ferr .fp-bt{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 10px;text-align:left}
 .fp-ferr .fp-bt svg{flex:none;color:var(--text-2)}
 .fp-ferr .fp-bt span{min-width:0;overflow-wrap:anywhere}
 .fp-ferr .fp-bt.active{border-color:var(--acao-bg);background:var(--campo-suave)}
@@ -888,6 +891,9 @@ body:has(:is(#estudosCampo,.sd-overlay.open,.se-overlay.open,.today-overlay.open
 .evento-item+.evento-item{border-top:1px solid var(--border)}
 .evento-item>summary{list-style:none;cursor:pointer}
 .evento-item>summary::-webkit-details-marker{display:none}
+.eventos-list .evento-item>summary{position:relative;padding-left:20px}
+.eventos-list .evento-item>summary::before{content:"";float:none;position:absolute;left:1px;top:18px;width:7px;height:7px;margin:0;box-sizing:border-box;border:solid var(--text-2);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.eventos-list .evento-item[open]>summary::before{content:"";top:16px;transform:rotate(45deg)}
 .evento-head{display:flex;align-items:center;gap:10px;min-height:44px}
 .evento-tipo{flex:none;min-width:38px;font-size:15px;font-weight:600;color:var(--text)}
 .evento-data{flex:1;min-width:0;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}
@@ -909,7 +915,7 @@ body:has(:is(#estudosCampo,.sd-overlay.open,.se-overlay.open,.today-overlay.open
 .study-stage-anchor{scroll-margin-top:76px}
 
 @media(max-width:900px){
-  #sdPnl{padding:0 14px calc(94px + env(safe-area-inset-bottom,0px))}
+  #sdPnl{padding:0 16px calc(94px + env(safe-area-inset-bottom,0px))}
   #sdPnl .sd-header{margin:0 -16px 16px;padding:8px 16px}
   #sdPnl .fp-grade{display:flex;flex-direction:column;align-items:stretch}
   #sdPnl :is(.fp-lado,.study-workflow){display:contents}
@@ -1209,3 +1215,21 @@ html body .se-panel:has(.av-auto-nav) .se-actions{position:static!important}
 /* Botões de 38 px na tela, com 44 px de toque. */
 :is(.fp-bt,.sd-add,.fp-abrir,.fp-mais-l button,.se-x,.av-auto-toggle,.av-photo-btn,.av-perda-btn,.av-addcol,.today-card-quick,.ag-acao,.agc-seta,.agc-hoje,.ag-x,.sd-back,.study-plan-actions button,.ag-modo button,.fp-mais>summary,.av-croqui-toggle,.pc-acoes>button,.pc-actions button,.pc-head>button){position:relative}
 :is(.fp-bt,.sd-add,.fp-abrir,.fp-mais-l button,.se-x,.av-auto-toggle,.av-photo-btn,.av-perda-btn,.av-addcol,.today-card-quick,.ag-acao,.agc-seta,.agc-hoje,.ag-x,.sd-back,.study-plan-actions button,.ag-modo button,.fp-mais>summary,.av-croqui-toggle,.pc-acoes>button,.pc-actions button,.pc-head>button)::before{content:"";position:absolute;inset:-3px}
+
+/* Conferência da janela do protocolo na aplicação: a cor segue o tema. */
+.jan-conf{margin:0 0 12px;padding:10px 14px;border:1px solid var(--ag-ok-line);border-radius:10px;background:var(--ag-ok-bg);color:var(--text);font-size:14px;line-height:1.45}
+.jan-conf.aviso{border-color:var(--ag-warn-line);background:var(--ag-warn-bg)}
+.jan-conf.info{border-color:var(--ag-info-line);background:var(--ag-info-bg)}
+.jan-conf b{display:block;font-size:15px;font-weight:600}
+.jan-conf p{margin:2px 0 0;color:var(--text-2)}
+.jan-conf ul{margin:6px 0 0;padding-left:18px}
+.jan-conf label{display:block;margin:10px 0 4px;font-weight:600}
+.jan-conf textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--linha-campo);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:16px}
+html body .calc-met{display:inline-block;white-space:nowrap;font-size:12px;line-height:1.3}
+
+/* Cadastro: um botão cheio por etapa (Continuar, Salvar). Acrescentar item,
+   tratamento e escada de doses ficam só no contorno. */
+#sePnl{--gp-green-deep:var(--acao-bg)}
+html body #sePnl .se-add-trat{margin-bottom:8px;background:var(--surface)!important;color:var(--campo-icone)!important;border-color:var(--linha-campo)!important}
+html body #sePnl .se-add-trat:hover{background:var(--surface-3)!important}
+html body #sePnl .se-banco{flex:0 0 44px;height:44px!important;display:grid;place-items:center;padding:0!important}

@@ -113,6 +113,12 @@ check(m.membro_ativo('b@lab.com','t',AGORA+90,ler_ativo),'depois de 1 min, reati
 ler_ligado=lambda em,tk:{'fields':{'active':{'booleanValue':True},'uid':{'stringValue':'u-dono'}}}
 check(m.membro_ativo('v@lab.com','t',AGORA,ler_ligado,uid='u-dono'),'cadastro ligado: a própria conta passa')
 check(not m.membro_ativo('v@lab.com','t',AGORA,ler_ligado,uid='u-estranho'),'cadastro ligado: outra conta com o mesmo e-mail não passa')
+ler_sem=lambda em,tk:{'fields':{'active':{'booleanValue':True},'semLogin':{'booleanValue':True}}}
+check(not m.membro_ativo('s@lab.com','t',AGORA,ler_sem,uid='u-senha'),'cadastro sem login: conta com e-mail não verificado não passa')
+check(m.membro_ativo('s@lab.com','t',AGORA,ler_sem,uid='u-senha',verificado=True),'cadastro sem login: e-mail verificado passa, sem herdar o não guardado')
+ler_sem_ligado=lambda em,tk:{'fields':{'active':{'booleanValue':True},'semLogin':{'booleanValue':True},'uid':{'stringValue':'u-google'}}}
+check(m.membro_ativo('s2@lab.com','t',AGORA,ler_sem_ligado,uid='u-google'),'cadastro sem login já ligado: a conta dele passa')
+check(m.membro_ativo('antigo@lab.com','t',AGORA,ler_ativo,uid='u-antigo'),'cadastro antigo, sem uid e sem a marca: passa como antes')
 
 print('\nModo: transição, exigido, livre')
 os.environ.pop('EXIGIR_LOGIN',None)

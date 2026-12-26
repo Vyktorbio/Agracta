@@ -134,7 +134,9 @@
   /* Kappa de Cohen, ponderado. Para escala ORDINAL.
      `pesos`: 'linear' (padrao), 'quadratico' ou 'nenhum'.
      Errar de 0 para 1 nao e o mesmo que errar de 0 para 5 — o kappa simples trata
-     os dois como o mesmo erro, e por isso o padrao aqui e o ponderado. */
+     os dois como o mesmo erro, e por isso o padrao aqui e o ponderado.
+     O peso e a distancia entre as NOTAS, nao entre as posicoes dos niveis que
+     apareceram: com notas 0, 1 e 5, errar de 1 para 5 pesa 4 vezes errar de 0 para 1. */
   function kappa(ps, pesos){
     if(!ps || ps.length<3) return null;
     var niveis=[];
@@ -154,7 +156,7 @@
 
     function peso(a,b){
       if(pesos==='nenhum') return (a===b)?0:1;
-      var d=Math.abs(a-b)/(k-1);
+      var d=Math.abs(niveis[a]-niveis[b])/(niveis[k-1]-niveis[0]);
       return (pesos==='quadratico')?(d*d):d;
     }
     var somaO=0, somaE=0;

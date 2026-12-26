@@ -30,7 +30,7 @@ ok(/<option value="ppm" selected>/.test(opts),'a receita mostra ppm escolhido');
 ok(!/L\/ha/.test(opts)&&/mg\/L/.test(opts),'no modo ppm a lista é de concentração (ppm, mg/L…), sem L/ha');
 ok(w._seCompUnidadeNormalizar('mg/L')==='mg/L'&&w._seCompUnidadeNormalizar('ppm')==='ppm','ppm e mg/L são unidades reconhecidas na receita');
 ok(w._seCompUnidadePadrao('IA')==='ppm','componente novo nasce em ppm');
-ok(w._seCompUnidadeDaDose('25 ppm','L/ha')==='ppm'&&w._seCompUnidadeDaDose('10 mg/L','L/ha')==='mg/L','dose escrita em ppm ou mg/L é lida na unidade certa');
+{ const rr=w._seReceitaDoTexto({produto:'IA',dose:'25 ppm'},w.eval('workingStudy')); ok(rr&&rr.erro&&/ppm/.test(rr.erro),'texto em ppm não vira receita por área: '+(rr&&rr.erro)); }
 w.eval("workingStudy.doseModo='campo'");
 const of=w._seCompUnidadeOptions('ppm');
 ok(/<option value="ppm" selected>/.test(of)&&/L\/ha/.test(of),'estudo de campo com unidade ppm gravada: a lista mantém ppm');

@@ -240,13 +240,16 @@ function nextEventV2(study){
 /* A próxima AÇÃO do estudo: aplicação atrasada vem antes de qualquer data
    futura. nextEventV2 pula o que venceu há mais de um dia, e o estudo com as
    três aplicações vencidas e não registradas mandava "Abrir avaliação" de uma
-   data que só chega daqui a dias. Avaliação vencida não entra aqui: uma data
-   pulada não trava o resto do estudo, a aplicação sim. */
+   data que só chega daqui a dias. Avaliação vencida e não feita também entra,
+   como na agenda. */
 function nextAcaoV2(study){
   try{
     var evs=studyEventsV2(study), now=today0();
     for(var i=0;i<evs.length;i++){
-      var e=evs[i]; if(e.type!=='apl'||e.realizada) continue;
+      /* Mesma ordem da agenda: avaliação atrasada também vem antes da data
+         futura. A página mandava para a Avaliação 2 de 30/12 com a 1 atrasada
+         4 dias na agenda (testes do agente, 26/12). */
+      var e=evs[i]; if((e.type!=='apl'&&e.type!=='eval')||e.realizada) continue;
       var d=daysBetween(now,e.date); if(d<-1) return {ev:e,diff:d};
       break;
     }

@@ -5,7 +5,7 @@ const ARQ_ENGINE = ["__init__.py","detect.py","diagnostics.py","doseresponse.py"
                     "posthoc.py","anova.py","glmcount.py","contrastes.py","mistos.py","equivalencia.py",
                     "dosecontinua.py","poder.py","decide.py","tempo.py",
                     "validacao.py","forense.py","efeito.py","subdividida.py"];
-const APP_VERSION = "bioensaio-auditoria-26";
+const APP_VERSION = "bioensaio-auditoria-29";
 const ENGINE_VERSION = APP_VERSION;
 const SW_CACHE_VERSION = "bioensaio-v65-interface";
 const AUDIT_FORMAT = "BioEnsaio audit package v2";
@@ -1692,13 +1692,13 @@ function rotaGeral(papeis, tipo){
     };
   }
   if(tipo==="binomial" && fatores){
-    return {titulo:"GLM binomial", descricao:"Comparar proporções x de n por tratamento, com letras por contrastes.", chips:["x de n","logístico"]};
+    return {titulo:"ANOVA + Tukey", descricao:"Comparar a % por parcela (x de n) na escala arcsen√.", chips:["x de n","arcsen√"]};
   }
   if(tipo==="binario" && fatores){
     return {titulo:"GLM binomial agregado", descricao:"Agregar eventos individuais por tratamento e comparar proporções.", chips:["binário","agregação"]};
   }
   if(tipo==="contagem" && fatores){
-    return {titulo:"GLM de contagem", descricao:"Usar Poisson e trocar para binomial negativa se houver sobredispersão.", chips:["Poisson","sobredispersão"]};
+    return {titulo:"ANOVA + Tukey", descricao:"Comparar contagens na escala √(x + 0,5).", chips:["contagem","√(x + 0,5)"]};
   }
   const _pt=$('#opt-posteste')?.value, _ptNome=_pt==='scott_knott'?"Scott-Knott":(_pt==='snk'?"SNK":"Tukey");
   if(papeis.covariavel && ["continua","proporcao","contagem"].includes(tipo) && fatores){
@@ -1982,7 +1982,7 @@ function avaliarPipelineForense(){
   const nLin=COLUNAS[0]?.valores.length || 0;
   const rota={
     titulo:"Triagem forense de dados",
-    descricao:"Rastrear padrões atípicos (subdispersão de Poisson, homogeneidade de variância, dígito final, arredondamento, duplicatas, extremos, gradiente de campo, ordem das repetições, acoplamento) que merecem verificação humana. Cada teste tem p-valor calibrado por reamostragem e severidade corrigida por Benjamini-Hochberg.",
+    descricao:"Rastrear padrões atípicos (subdispersão de Poisson, homogeneidade de variância, dígito final, arredondamento, tratamentos, repetições e avaliações copiados, extremos, blocos parecidos, ordem das repetições, acoplamento) que merecem verificação humana. Cada teste tem p-valor calibrado por reamostragem e severidade corrigida por Benjamini-Hochberg.",
     chips:["triagem","não é prova","verificar fonte","p calibrado"]
   };
   pushCheck(checks,"ok","Dados carregados",`${nLin} ${pl(nLin,'linha','linhas')} e ${COLUNAS.length} ${pl(COLUNAS.length,'coluna','colunas')}.`);
@@ -2008,9 +2008,9 @@ function avaliarPipelineForense(){
     }
   }
   if(papeis.repeticao){
-    pushCheck(checks,"ok","Gradiente de campo habilitado","Repetição/bloco marcada: o motor desconta o efeito de bloco e roda os testes de gradiente de campo e de ordem das repetições.");
+    pushCheck(checks,"ok","Gradiente de campo habilitado","Repetição/bloco marcada: o motor desconta o efeito de bloco e roda os testes de blocos parecidos, ordem das repetições e cópia entre repetições e datas.");
   } else {
-    pushCheck(checks,"aviso","Sem repetição/bloco","Sem ela, um gradiente de campo pode imitar anomalia — homogeneidade e extremos ficam limitados a ATENÇÃO — e dois testes não rodam.");
+    pushCheck(checks,"aviso","Sem repetição/bloco","Sem ela, um gradiente de campo pode imitar anomalia — homogeneidade e extremos ficam limitados a ATENÇÃO — e quatro testes não rodam.");
   }
   if(papeis.estrato && papeis.estrato.length){
     pushCheck(checks,"ok","Triagem em estratos",`${papeis.estrato.join(" + ")} define(m) os estratos: cada um mantém sua escala e os testes somam volume entre eles.`);
@@ -2925,6 +2925,12 @@ async function analisarForense(){
     tipo: tipoSel==="pct" ? "cont" : tipoSel,
     modo: $("#opt-forense-modo").value,        // "conservador" | "sensivel"
   };
+  /* só no pedido do Agracta: a coluna que diz qual parcela é qual (no DIC a
+     repetição não é bloco, mas identifica a parcela) e a variável que não muda
+     entre as datas (estande) */
+  const doAgracta = window.__agractaForense || {};
+  if(doAgracta.parcela && COLUNAS.some(c=>c.nome===doAgracta.parcela)) papeis.parcela = doAgracta.parcela;
+  if(doAgracta.estavel) opcoes.estavel = true;
   /* estimativa visual (%): o motor não pontua dígito/arredondamento — preferir nós de 5 e
      10 é o viés normal de quem estima a olho — e confere os limites 0–100 */
   if(tipoSel==="pct") opcoes.escala="pct";
@@ -2962,10 +2968,10 @@ function renderRelatorio(rel){
     `<div>${chip(det.tipo_resposta,"chip-ok")} ${det.desenho.tem_dose?chip("dose-resposta","chip-info"):""} `+
     `${det.desenho.n_fatores?chip(det.desenho.n_fatores+" "+pl(det.desenho.n_fatores,"fator","fatores"),"chip-info"):""} `+
     `${det.desenho.tem_bloco?chip("com bloco","chip-info"):""}</div>`+
-    `<p class="dica">${det.detalhe_resposta||""}</p>`));
+    `<p class="dica">${esc(det.detalhe_resposta||"")}</p>`));
 
-  if(rel.decisao) out.appendChild(htmlBloco(`<div class="decisao"><b>Decisão do app:</b> ${rel.decisao}</div>`));
-  (rel.avisos||[]).forEach(a=> out.appendChild(htmlBloco(`<div class="aviso"><b>Aviso:</b> ${a}</div>`)));
+  if(rel.decisao) out.appendChild(htmlBloco(`<div class="decisao"><b>Decisão do app:</b> ${esc(rel.decisao)}</div>`));
+  (rel.avisos||[]).forEach(a=> out.appendChild(htmlBloco(`<div class="aviso"><b>Aviso:</b> ${esc(a)}</div>`)));
 
   if(rel.descritiva) out.appendChild(secao("Estatística descritiva", tabelaDescritiva(rel.descritiva)));
 
@@ -2982,7 +2988,7 @@ function renderRelatorio(rel){
   $("#card-resultados").scrollIntoView({behavior:"smooth"});
 }
 
-function secao(titulo, htmlInterno){ const b=el("div","bloco"); b.innerHTML=`<h3>${titulo}</h3>`+htmlInterno; return b; }
+function secao(titulo, htmlInterno){ const b=el("div","bloco"); b.innerHTML=`<h3>${esc(titulo)}</h3>`+htmlInterno; return b; }
 function htmlBloco(html){ const b=el("div","bloco"); b.innerHTML=html; return b; }
 function chip(t,c="chip-info"){ return `<span class="chip ${c}">${t}</span>`; }
 function renderErroRelatorio(rel){
@@ -3015,7 +3021,7 @@ function tabelaNormalidade(n){
 function renderDose(out, a){
   const curvas = a.curvas ? a.curvas : [a];
   const uni = (document.getElementById('opt-unidade')?.value || "").trim();
-  const sufUni = uni ? " " + uni : "";
+  const sufUni = uni ? " " + esc(uni) : "";
   curvas.forEach(c=>{
     const titulo = c.grupo && c.grupo!=="(único)" ? `Dose-resposta — ${c.grupo}` : "Dose-resposta";
     let h = `<div class="kv">`+
@@ -3066,11 +3072,11 @@ function respostaNaturalDose(c){
 }
 
 function renderComparacaoCurvas(out, comp, uni){
-  const sufUni = uni ? " "+uni : "";
+  const sufUni = uni ? " "+esc(uni) : "";
   let h = "";
   const par = comp.paralelismo || {};
   if(par.erro){
-    h += `<div class="aviso">Não foi possível testar paralelismo: ${par.erro}</div>`;
+    h += `<div class="aviso">Não foi possível testar paralelismo: ${esc(par.erro)}</div>`;
   } else {
     h += `<div style="margin-bottom:8px">`+
       (par.paralelo ? chip("curvas paralelas (p="+fmt(par.p,3)+")","chip-ok")
@@ -3082,11 +3088,11 @@ function renderComparacaoCurvas(out, comp, uni){
     }
     h += `</div>`;
   }
-  h += `<p class="dica">Referência (RR=1): <b>${comp.referencia||"—"}</b> — menor CL50 (mais sensível/potente). `+
+  h += `<p class="dica">Referência (RR=1): <b>${esc(comp.referencia||"—")}</b> — menor CL50 (mais sensível/potente). `+
        `RR &gt; 1 = menos sensível (mais resistente / menos potente).</p>`;
   const tem90 = (comp.razoes||[]).some(r=>r.rr90!=null);
-  h += `<div class="tab-rolavel"><table><thead><tr><th>Produto/Pop.</th><th>CL50${uni?" ("+uni+")":""}</th>`+
-       `<th>Razão (RR50)</th><th>IC95%</th>`+(tem90?`<th>CL90${uni?" ("+uni+")":""}</th><th>RR90</th><th>IC95%</th>`:'')+`</tr></thead><tbody>`;
+  h += `<div class="tab-rolavel"><table><thead><tr><th>Produto/Pop.</th><th>CL50${uni?" ("+esc(uni)+")":""}</th>`+
+       `<th>Razão (RR50)</th><th>IC95%</th>`+(tem90?`<th>CL90${uni?" ("+esc(uni)+")":""}</th><th>RR90</th><th>IC95%</th>`:'')+`</tr></thead><tbody>`;
   (comp.razoes||[]).forEach(r=>{
     const sig = r.significativo && !r.referencia ? " significativo" : "";
     const sig90 = r.significativo90 && !r.referencia ? " significativo" : "";
@@ -3147,7 +3153,7 @@ function renderAnova(out, rel){
      ("tratamento"), que é o que o leitor marcou e o que vai para o relatório. */
   const _fat = ((typeof ULTIMA_EXECUCAO !== "undefined" && ULTIMA_EXECUCAO && ULTIMA_EXECUCAO.papeis) || {}).fatores || [];
   const _nomesF = nomesFatoresExibicao(a);
-  const _fonte = f => String(f).replace(/\bF(\d+)\b/g, (m, k) => _nomesF[m] ? esc(_nomesF[m]) : _fat[k-1] ? esc(_fat[k-1]) : m);
+  const _fonte = f => esc(f).replace(/\bF(\d+)\b/g, (m, k) => _nomesF[m] ? esc(_nomesF[m]) : _fat[k-1] ? esc(_fat[k-1]) : m);
   a.tabela_anova.forEach(l=>{
     h+=`<tr><td>${_fonte(l.fonte)}</td><td>${fmt(l.gl,0)}</td><td>${fmt(l.sq,2)}</td><td>${fmt(l.qm,2)}</td><td>${fmt(l.F,2)}</td><td>${fmtP(l.p)} ${l.p!=null&&l.p<0.05?"significativo":""}</td>${comOmega?`<td>${l.omega2_parcial!=null?fmt(l.omega2_parcial,3):"—"}</td>`:''}</tr>`;
   });
@@ -3317,7 +3323,7 @@ function renderComparacoes(out, cm, descritiva){
     let h=`<div class="tab-rolavel"><table><thead><tr><th>Tratamento</th><th>${rotuloValor}</th>${r.medianas?"":"<th>± EP</th>"}${comLetras?'<th>Grupo</th>':''}${comT?colT.cab:''}</tr></thead><tbody>`;
     ordem.forEach(t=> h+=`<tr><td>${esc(t)}</td><td>${fmt(valores[t],3)}</td>${r.medianas?"":`<td>${ep[t]!=null?"± "+fmt(ep[t],2):"—"}</td>`}${comLetras?`<td><span class="letra">${esc(r.letras[t]||"")}</span></td>`:''}${comT?colT.cel(t):''}</tr>`);
     h+=`</tbody></table></div><p class="dica">${r.contra_controle?'Comparações somente contra '+esc(r.controle)+'.':comLetras?`Compartilhar uma letra indica que não se detectou diferença (α=${r.alfa}); não comprova equivalência.`:'Estimativas sem agrupamento por letras.'}${r.medianas?"":" Barras = média ± erro-padrão."}`+
-      (r.escala_teste && r.escala_teste !== "original" ? ` Comparações calculadas na escala ${esc(r.escala_teste)}; valores exibidos na escala original.` : "")+
+      (r.escala_teste && r.escala_teste !== "original" ? ` Comparações calculadas na escala ${esc(r.escala_teste)}; ${r.ajustadas?'médias observadas, sem o ajuste pela parcela perdida':'valores exibidos na escala original'}.` : "")+
       `</p>`+(colT?colT.dica:'');
     if(r.margem!=null&&r.comparacoes?.length){
       h+=tabelaEquivalencia(r);
@@ -3762,7 +3768,7 @@ function forenseTabelaTexto(rel){
     achados.forEach((a, i) => {
       _forQuebrar("[" + (i + 1) + "] ", a.leitura).forEach(l => linhas.push(l));
       if(a.explicacao_inocente)
-        _forQuebrar("    explicação inocente possível: ", a.explicacao_inocente).forEach(l => linhas.push(l));
+        _forQuebrar("    pode ser legítimo: ", a.explicacao_inocente).forEach(l => linhas.push(l));
     });
     linhas.push("");
   }
@@ -3908,7 +3914,7 @@ function renderRelatorioTempo(rel){
   out.appendChild(secao(rel.tipo_analise,
     `<div>${chip(rel.n_tratamentos+" tratamentos","chip-info")} ${chip(rel.tempos.length+" tempos","chip-info")} `+
     `${chip("controle: "+rel.controle,"chip-info")} ${chip("correção: "+rel.correcao,"chip-ok")}</div>`));
-  (rel.avisos||[]).forEach(a=> out.appendChild(htmlBloco(`<div class="aviso"><b>Aviso:</b> ${a}</div>`)));
+  (rel.avisos||[]).forEach(a=> out.appendChild(htmlBloco(`<div class="aviso"><b>Aviso:</b> ${esc(a)}</div>`)));
 
   // QA/QC
   const qa=rel.qa_qc||{};
@@ -4000,7 +4006,7 @@ function tabelaLetrasTempo(linhas, tratamentos){
 function blocoRanking(titulo, lista, suf){
   if(!lista || !lista.length) return "";
   let h=`<div class="rank-card"><b>${titulo}</b><ol>`;
-  lista.slice(0,8).forEach(r=> h+=`<li>${r.item||r.tratamento} — <b>${fmt(r.valor,1)}${suf}</b></li>`);
+  lista.slice(0,8).forEach(r=> h+=`<li>${esc(r.item||r.tratamento)} — <b>${fmt(r.valor,1)}${suf}</b></li>`);
   h+=`</ol></div>`;
   return h;
 }
@@ -4478,6 +4484,7 @@ function __agractaHandoff(payload){
            Com ela no papel de bloco o motor rodava "efeito de bloco" e "ordem
            das repetições" e descontava um bloco que não existe. */
         if(papeis && modo === 'forense' && payload.delineamento === 'dic') delete papeis.repeticao;
+        window.__agractaForense = modo === 'forense' ? {parcela:'bloco', estavel:!!payload.forenseEstavel} : null;
         /* Quadrado latino e parcela subdividida: os papéis vêm das colunas que
            o Agracta manda (Coluna; FatorA/FatorB). */
         if(papeis && modo === 'analise' && (payload.delineamento === 'dql' || payload.delineamento === 'subdividida'))
@@ -4508,6 +4515,8 @@ function __agractaHandoff(payload){
         _setSel('opt-posteste-tempo', payload.posteste==='scott_knott'?'scott_knott':'tukey');
         if(typeof atualizarCamposComparacao==='function') atualizarCamposComparacao();
         $('#opt-testemunha').value=payload.controle||'';
+        /* Sobrevivência no tempo: a testemunha do estudo, não o 1º tratamento. */
+        if(modo==='tempo'){ if(typeof popularControleNeg==='function') popularControleNeg(); _setSel('opt-controle-neg', payload.controle); }
         /* A natureza registrada tem precedência sobre adivinhar pela aparência
            dos números: uma contagem pequena não vira medida contínua. */
         var tipoEl=document.getElementById('opt-tipo');

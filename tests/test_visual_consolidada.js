@@ -126,4 +126,30 @@ ok(/\.av-auto-box\{display:grid;grid-template-columns:minmax\(0,1fr\)/.test(vis)
 const avi=ler('pwa-update.js');
 ok(/panel\.style\.top=pedido\?[^;]*:'auto'/.test(avi)&&/panel\.style\.bottom=pedido\?'auto':/.test(avi),'aviso de versão que aparece sozinho não cobre Buscar nem o local');
 
+/* ------------------------------------------------ 10. ajustes vistos na conferência em tela */
+ok(!/#sdPnl\{/.test(ler('theme-2026.css')),'as medidas da ficha do estudo moram num lugar só');
+const fol=vis.match(/#sdPnl\{padding:0 (\d+)px/)[1], cab=vis.match(/@media[^{]*\{[^@]*#sdPnl \.sd-header\{margin:0 -(\d+)px/);
+ok(cab&&fol===cab[1],'celular: o cabeçalho da ficha não passa da folga lateral (sem rolagem de lado)');
+const jp=ler('modulos/janela-protocolo.js');
+ok(!/#[0-9a-f]{6}['"]/i.test(jp.slice(jp.indexOf('function janelaConfereHtml'),jp.indexOf('var _janelaCtx')))&&/\.jan-conf\.aviso\{[^}]*var\(--ag-warn-bg\)/.test(vis),'quadro "Fora da janela do protocolo" usa as cores do tema');
+ok(/body:has\(:is\(\.today-overlay\.open,\.con-overlay:not\(\[hidden\]\)\)\) \.top-bar::before\{/.test(vis),'celular: sem faixa do mapa atrás da barra de baixo');
+ok(/\.pc-arrow\{[^}]*stroke-width:1\.6;stroke-opacity:\.6/.test(croq),'as setas do percurso não escondem o nome da parcela');
+{ /* nome do laboratório cortado na borda do mapa: vira para a esquerda */
+  const el=(l,r,filhos,ext)=>{const s=new Set();return Object.assign({classList:{add:c=>s.add(c),remove:(...c)=>c.forEach(x=>s.delete(x)),contains:c=>s.has(c)},querySelector:q=>(filhos||{})[q]||null,getBoundingClientRect:()=>({left:l,top:105,right:r,bottom:123,width:r-l})},ext);};
+  const roda=(x,larg)=>{ let p; const t={querySelector:()=>null,getBoundingClientRect:()=>p.classList.contains('lab-pin-esq')?{left:x-larg-6,right:x-6,top:105,bottom:123}:{left:x+33,right:x+33+larg,top:105,bottom:123}};
+    p=el(x,x,{'.lab-pin-b':el(x,x+28),'.lab-pin-t':t},{closest:()=>el(0,390)});
+    const c=vm.createContext({document:{querySelectorAll:q=>/q-label/.test(q)?[]:[p]},parseInt}); vm.runInContext(pega('_labRotulosDesempatar')+';_labRotulosDesempatar()',c); return p.classList; };
+  ok(!roda(100,150).contains('lab-pin-esq'),'nome que cabe fica à direita');
+  ok(roda(260,150).contains('lab-pin-esq'),'nome cortado na borda vai para a esquerda');
+  const nao=roda(200,300); ok(!nao.contains('lab-pin-esq')&&!nao.contains('lab-pin-oculto'),'sem lugar inteiro de nenhum lado, continua à direita e à vista');
+}
+ok(vis.lastIndexOf('#estudosCampo .ec-navigation button{flex:1;flex-direction:column')>vis.indexOf('.ec-navigation button{position:relative')&&!/#estudosCampo nav button\{/.test(vis),'celular: a barra dentro de Estudos põe o texto dentro do botão (mesma força da regra do computador)');
+ok(!/ag-so-celular/.test(vis+ler('ui-campo.js')),'Menu: Clima fica no mesmo grupo das outras linhas');
+{ /* cadastro: um botão cheio por etapa */
+  const cad=ler('modulos/cadastro-tela.js');
+  ok(/html body #sePnl \.se-add-trat\{[^}]*background:var\(--surface\)!important;color:var\(--campo-icone\)!important/.test(vis),'cadastro: acrescentar item, tratamento e escada ficam no contorno');
+  ok(/#sePnl\{--gp-green-deep:var\(--acao-bg\)\}/.test(vis),'cadastro: "Abrir .xls/.xlsx" usa o verde de ação, não o preto');
+  ok(/#sePnl \.se-banco\{[^}]*height:44px!important/.test(vis)&&/class="btn-sm se-banco"/.test(cad),'cadastro: o botão do banco de itens tem 44 px de toque');
+}
+
 console.log('Visual consolidado: contraste nos dois temas, rótulo que cabe na quadra, legenda, tela limpa e uma regra por peça ('+n+' verificações) OK.');

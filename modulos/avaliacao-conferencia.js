@@ -464,8 +464,8 @@ function avForenseCompletaAgendar(atraso){
 function _avFcResumo(v,j,rel){
  var ve=rel.veredito||{},flags=ve.flags||0,watches=ve.watches||0;
  var achados=(rel.achados||[]).filter(function(a){return a.severidade&&a.severidade!=='clear'&&a.severidade!=='ok'&&a.severidade!=='na';});
- var rot=flags?(flags+' '+_nP(flags,'sinal forte','sinais fortes')+''):(watches?(watches+' '+_nP(watches,'ponto','pontos')+' de atenção'):'sem anomalias');
- if(ve.cobertura_suficiente===false)rot+=' · triagem parcial (poucos dados ainda)';
+ var rot=flags?(flags+' '+_nP(flags,'sinal forte','sinais fortes')+''):(watches?(watches+' '+_nP(watches,'ponto','pontos')+' de atenção'):(ve.cobertura_suficiente===false?'poucos dados para triar':'sem anomalias'));
+ if(ve.cobertura_suficiente===false&&(flags||watches))rot+=' · triagem parcial (poucos dados ainda)';
  var lis=achados.slice(0,4).map(function(a){return esc(a.nome)+(a.leitura?' — '+esc(a.leitura):'');}).join('; ');
  return '<b>'+esc(v)+'</b>'+(j.datas>1?' ('+j.datas+' avaliações)':'')+': '+(flags?'<span class="av-tri-q">'+esc(rot)+'</span>':esc(rot))+(lis?' — '+lis:'');
 }

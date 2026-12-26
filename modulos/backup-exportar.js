@@ -800,6 +800,9 @@ function importData(ev){
         if(!dd[k]||typeof dd[k]!=='object'||Array.isArray(dd[k]))throw new Error('Registro inválido no backup: '+k);
       });
       if(!_papelPermiteMudanca(dd)){ ev.target.value=''; return; }
+      Object.keys(dd).forEach(function(k){ if(k!=='__config'&&dd[k].estudos&&!Array.isArray(dd[k].estudos)) dd[k].estudos=[]; });
+      /* A trilha só cresce: o que ela tem hoje continua, e a restauração entra nela. */
+      _trilhaNaRestauracao(dd,'Backup importado do arquivo'+(f.name?' '+f.name:'')+'.');
       window._cloudApplying=true;
       data={};
       Object.keys(dd).forEach(function(k){

@@ -9,6 +9,9 @@ const {loadPyodide}=require('../estatistica/pyodide/pyodide.js');
     py.FS.writeFile('/home/pyodide/bioengine/'+name,fs.readFileSync('estatistica/bioengine/'+name,'utf8'));
   }
   await py.runPythonAsync(fs.readFileSync('tests/motor_blocos.py','utf8'));
+  /* notas iguais só saíam com letras diferentes AQUI, no motor do navegador (26/12/2026) */
+  await py.runPythonAsync(fs.readFileSync('tests/motor_notas_iguais.py','utf8'));
+  await py.runPythonAsync(fs.readFileSync('tests/motor_tukey_transformado.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_mistos.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_entradas.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_poder.py','utf8'));
@@ -16,6 +19,8 @@ const {loadPyodide}=require('../estatistica/pyodide/pyodide.js');
   await py.runPythonAsync(fs.readFileSync('tests/motor_dosecontinua.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_rotas_novas.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_forense.py','utf8'));
+  await py.runPythonAsync(fs.readFileSync('tests/motor_forense_copias.py','utf8'));
+  await py.runPythonAsync(fs.readFileSync('tests/motor_ajustes_medios.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_doseresposta.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_micelial.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_efeito_ambiente.py','utf8'));

@@ -34,6 +34,7 @@ const W = dom.window, doc = W.document;
 c.document = doc; c.getComputedStyle = W.getComputedStyle.bind(W);
 c.window.innerWidth = 412; c.window.innerHeight = 860;
 c.DoseCore = require('../vendor/dose-core.js');
+c.BioCalculoCampo = require('../vendor/biocalc-campo-core.js');
 for (const f of ['_stxToast', 'cloudSave']) c[f] = () => {};
 
 /* ---- 1. folha aberta -------------------------------------------------------- */
@@ -74,7 +75,7 @@ const itensAntes = c.itensLista().length;
 ok(itensAntes === 0, 'banco de itens vazio');
 c.data = { Q: { nome: 'Quadra Q', estudos: [] } }; c.curV = 'Q';
 c.workingStudy = c.normalizeStudy({ id: 'S', codigo: 'EST-M', numRepeticoes: 4, numAplicacoes: 1, desenho: 'dbc', metodoAplicacao: 'co2',
-  tratamentos: [{ id: 'T1', produto: '', dose: '', testemunha: true }, { id: 'T2', produto: 'Fungicida A', dose: '0,5' }], aplicacoes: [], avaliacoes: [] });
+  tratamentos: [{ id: 'T1', produto: '', dose: '', testemunha: true }, { id: 'T2', produto: 'Fungicida A', dose: '0,5 L/ha' }], aplicacoes: [], avaliacoes: [] });
 c.studyEditStep = 3; c.renderStudyEditModal();
 let alertou = null; c.alert = (m) => { alertou = m; };
 c.seTratCompNovo(1);
