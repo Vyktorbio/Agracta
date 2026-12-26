@@ -35,6 +35,17 @@ try{ w.saveAplicacao(); }catch(e){ erros.push('saveAplicacao: '+e.message); }
 ok(/Costal 1: Pendente \(calibração vencida\)/.test(perg)&&w.eval('data.Q1.estudos[0].audit.length')===audAntes,'pergunta e, com Não, não grava: '+perg.slice(0,80));
 w.confirm=()=>true;
 
+console.log('\n[F17] assinar sem aplicação registrada pergunta');
+w.eval(`data.Q1.estudos[0].aplicacoes=[]; data.Q1.estudos[0].avaliacoes=[{id:'a1',data:'2026-12-10',tipo:'Eficácia',variaveis:['Sev'],notas:{T1R1:{Sev:'4'},T1R2:{Sev:'5'}}}];`);
+w._avPendentesAssinatura=()=>[]; let ab=0; w.openRubrica=()=>{ab++;};
+let pq=''; w.confirm=t=>{pq=t;return false;};
+w.assinarAvaliacao('Q1','S1','a1');
+ok(/não tem aplicação registrada/.test(pq)&&ab===0,'pergunta antes de assinar e, com Não, não abre a assinatura');
+w.eval("data.Q1.estudos[0].aplicacoes=[{id:'ap1',data:'2026-12-01'}];"); pq='';
+w.assinarAvaliacao('Q1','S1','a1');
+ok(pq===''&&ab===1,'com aplicação registrada: não pergunta');
+w.confirm=()=>true;
+
 ok(!erros.length,'nenhum erro de execução no app ('+erros.length+')'+(erros.length?': '+erros[0]:''));
 console.log('\nLote seção 3: '+n+' verificações, '+falhas+' falhas.');
 process.exit(falhas?1:0);

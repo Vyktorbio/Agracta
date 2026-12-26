@@ -746,6 +746,16 @@ function assinarAvaliacao(_rqid,_rsid,_raid){
     if(_a0.carimbo && (_a0.carimbo.rubrica || _a0.carimbo.assinatura)) return;
     var _pend0=_avPendentesAssinatura(_rqid,_rsid,_a0);
     if(_pend0.length){ _avAvisoBloqueio(_rqid,_rsid,_pend0); return; }
+    /* Sem aplicação registrada, a leitura sai como resultado (% de controle) e
+       muda quando a aplicação entrar. Assinar assim pedia nada (testadores
+       26/12, F17). Prévia e bancada não registram aplicação no campo. */
+    try{
+      var _stA=((data[_rqid]||{}).estudos||[]).find(function(s){return s.id===_rsid;})||{}, _labA=false;
+      try{ _labA=isQuadraLab(_rqid); }catch(e){}
+      var _prevA=(_a0.tipo==='Prévia')||(typeof _avEhPrevia==='function'&&_avEhPrevia(_stA,_a0));
+      if(!_labA && !_prevA && !(_stA.aplicacoes||[]).length &&
+         !confirm('Este estudo não tem aplicação registrada. A avaliação de '+(isoToBR(_a0.data)||_a0.data||'')+' sai com % de controle e muda quando a aplicação for registrada.\n\nAssinar assim mesmo?')) return;
+    }catch(e){}
     var _rdata=_a0.data;
     function revisao(a){ return EventosCore.estavel(AssinaturaCore.conteudoAvaliacao(a)); }
     var conferida=revisao(_a0);
