@@ -32,43 +32,17 @@ button{touch-action:manipulation}
   -webkit-backdrop-filter:none!important;
 }
 
-.tb-brand,.top-bar-right{
+.top-bar-right{
   display:flex!important;
   align-items:center!important;
   color:var(--gp-text)!important;
   background:var(--gp-glass-strong)!important;
   border:1px solid var(--gp-line)!important;
-  border-radius:18px!important;
   backdrop-filter:var(--gp-blur)!important;
   -webkit-backdrop-filter:var(--gp-blur)!important;
   pointer-events:auto!important;
 }
-
-.tb-brand{min-width:0!important}
 .top-bar-right{margin-left:auto!important;flex-wrap:nowrap!important}
-
-.loc-chip{
-  height:36px!important;
-  max-width:min(39vw,360px)!important;
-  margin:0!important;
-  padding:0 10px!important;
-  gap:7px!important;
-  color:var(--gp-text-2)!important;
-  background:transparent!important;
-  border:0!important;
-  border-radius:10px!important;
-  box-shadow:none!important;
-  transition:background .16s ease!important;
-}
-.loc-chip:hover{background:var(--gp-s3)!important}
-.loc-chip b{
-  max-width:min(28vw,250px)!important;
-  color:var(--gp-text)!important;
-  font:600 13px/1.1 var(--ag-font)!important;
-  letter-spacing:-.01em!important;
-}
-.loc-chip .sub{color:var(--gp-text-3)!important;font:600 11px/1 var(--ag-font)!important}
-.loc-chip .car{color:var(--gp-text-3)!important;font-size:11px!important}
 
 .top-bar-info{
   height:32px!important;
@@ -138,7 +112,6 @@ button{touch-action:manipulation}
    trava visual também protege contra um marcador residual de versões antigas. */
 .gps-dot{display:none!important}
 body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!important}
-.clima-chip .cc-src{padding:3px 6px!important;border-radius:999px!important;font:600 11px/1 var(--ag-font)!important}
 
 .toolbar-extra{gap:0!important}
 .tool-ico{
@@ -158,7 +131,7 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 .toolbar-extra.open .tool-note::after{content:"Nota"!important}
 
 .bio-fast-card{padding:10px 11px;border:1px solid #cfe0d4;border-radius:10px;margin-top:7px}
-.bio-fast-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;color:#26352c}
+.bio-fast-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .bio-fast-top>span{flex:0 0 auto;padding:3px 7px;border-radius:999px;background:#e4f3e9;color:#326044;font:600 11px/1 var(--ag-font)}
 .bio-fast-meta{margin-top:4px;color:#607068;font:600 11px/1.45 var(--ag-font)}
 .bio-fast-card>small{display:block;margin-top:6px;color:#79877e;font:500 11px/1.45 var(--ag-font)}
@@ -177,12 +150,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   font:600 11px/1.2 var(--ag-font)!important;
   letter-spacing:0!important;
 }
-
-/* Rótulos do mapa: informação continua completa, com prioridade para a quadra. */
-.q-label{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.68)!important}
-.q-label .q-id{font:600 13px/1 var(--ag-display)!important;letter-spacing:.01em!important}
-.q-label .q-st{font:600 11px/1.15 var(--ag-font)!important}
-.q-label .q-dap{font:600 11px/1.15 var(--ag-font)!important;color:rgba(255,255,255,.72)!important}
 
 /* -------------------------------------------------------------------------- */
 /* MENUS E PAINÉIS                                                            */
@@ -385,33 +352,12 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 /* -------------------------------------------------------------------------- */
 /* LOGIN                                                                      */
 /* -------------------------------------------------------------------------- */
-.auth-gate{
-  padding:24px!important;
-}
-.auth-box{
-  width:100%!important;
-  max-width:430px!important;
-  color:var(--gp-text)!important;
-  border:1px solid var(--gp-line)!important;
-}
-.auth-logo{font:600 17px/1 var(--ag-display)!important}
-.auth-logo::before{width:44px!important;height:44px!important;margin-bottom:16px!important}
-.auth-title{color:var(--gp-text)!important;font:600 32px/1 var(--ag-display)!important}
-.auth-sub{color:var(--gp-text-3)!important;font-size:14px!important}
-.auth-l{color:var(--gp-text-2)!important;font:600 11px/1 var(--ag-font)!important}
-.auth-i{color:var(--gp-text)!important;background:var(--gp-s1)!important;border:1px solid var(--gp-line-2)!important;font-size:15px!important}
-.auth-btn{border:0!important;font:600 15px/1 var(--ag-font)!important}
-.auth-btn:hover{transform:translateY(-1px)}
-.auth-foot{color:var(--gp-text-3)!important;font-size:12px!important}
 
 /* -------------------------------------------------------------------------- */
 /* MOBILE: localização em cima e navegação principal embaixo                  */
 /* -------------------------------------------------------------------------- */
 @media(max-width:720px){
   .top-bar{align-items:flex-start!important;flex-direction:row!important}
-  .tb-brand::before{margin-left:3px!important}
-  .loc-chip b{font-size:12.5px!important}
-  .loc-chip .sub{font-size:11px!important}
   .top-bar .btn-sm::before{
     width:20px;height:20px;flex:none;
     background:currentColor;
@@ -472,8 +418,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   .study-finalized-card{grid-template-columns:1fr!important}.study-finalized-card>span{grid-column:1!important}
   .studies-dashboard-empty-start{grid-template-columns:1fr!important;text-align:center!important;padding:36px 20px!important}.studies-dashboard-empty-start .empty-mark{grid-row:auto!important;margin:0 auto 5px!important}.studies-dashboard-empty-start button{justify-self:center!important}
   .se-panel{padding:18px!important}.se-panel:has(>.se-actions:last-child){padding-bottom:0!important}.se-actions{bottom:0!important;margin:20px -18px 0!important;padding-left:18px!important;padding-right:18px!important}
-  .auth-gate{padding:14px!important;align-items:center!important}
-  .auth-title{font-size:29px!important}
 }
 
 @media(max-width:430px){
@@ -544,20 +488,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   padding:0 4px!important;
   font-size:11px!important;
 }
-
-/* Local + temperatura formam uma única ilha. O painel detalhado do clima
-   continua a um toque; umidade, vento e origem ficam dentro dele. */
-.tb-brand::before{order:0!important;flex:0 0 auto!important}
-#localChip{order:1!important;flex:1 1 auto!important;min-width:0!important}
-.clima-chip{
-  inset:auto!important;
-  order:2!important;
-  flex:0 0 auto!important;
-  justify-content:center!important;
-  border-left:1px solid var(--gp-line)!important;
-}
-.clima-chip:hover{color:var(--gp-green)!important}
-.clima-chip .cc-t{font-size:14px!important}
 
 /* Ferramentas fechadas = um único botão. Abertas = grade curta e nomeada,
    evitando uma fileira de ícones espalhada por cima das parcelas. */
@@ -644,8 +574,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 
 @media(max-width:720px){
   .top-bar{padding:8px!important}
-  .loc-chip{max-width:calc(100vw - 140px)!important;padding:0 7px!important}
-  .loc-chip b{max-width:calc(100vw - 205px)!important}
 
   .top-bar-right{
     right:0!important;
@@ -680,11 +608,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
     left:8px!important;
     max-height:calc(100dvh - 146px - env(safe-area-inset-bottom,0px))!important;
   }
-}
-
-@media(max-width:430px){
-  .loc-chip .sub{display:none!important}
-  .loc-chip b{max-width:calc(100vw - 164px)!important}
 }
 
 /* Protocolo vivo (§6) — aprovação, emendas e desvios. Mesma gramática do

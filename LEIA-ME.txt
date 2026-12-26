@@ -1,4 +1,4 @@
-AGRACTA — CONTAS E REGISTROS DA APLICAÇÃO (XXX · agente 1.2.12)     26/12/2026
+AGRACTA — CONTAS E REGISTROS DA APLICAÇÃO (614 · agente 1.2.13)     26/12/2026
 
 O QUE MUDOU
 - Avaliações: variável não prevista na data ou no tratamento sai da conta. O relatório dizia "60 de 60" com 40 valores lançados; agora "40 de 40". Na lista de variáveis da data e em "Dados individuais" ela sai "Não prevista", não "Ausente". O agente conta igual.
@@ -8,6 +8,33 @@ O QUE MUDOU
 - Condições da aplicação: 80 °C, UR 150%, vento negativo ou "8-10" não gravam. Faixas: −10 a 55 °C, UR 0 a 100%, vento 0 a 150 km/h.
 - "Janela Ideal BPL" no cartão da aplicação usa o critério da página do clima: UR 50–90%, vento até 10 km/h, 15–30 °C, sem chuva. Antes aparecia com chuva e UR 96%. A medição manual vence o modelo, e o selo diz por que ficou fora.
 - Randomização, modelos da Plantec, sincronização e gráficos exportados: sem mudança.
+AGRACTA — REGISTROS QUE NÃO FICAVAM GRAVADOS (611 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Motivo da correção de nota: a linha e o motivo ficam na trilha, pelo Salvar e pelo Cancelar. Antes, se a nota subisse à nuvem com o campo do motivo aberto, a linha ia para uma cópia descartada: a nota ficava, a linha não.
+- Recarregar com o campo do motivo aberto: a abertura seguinte registra a correção com "motivo não informado". Antes não registrava nada.
+- Parcela recuperada continua recuperada, e a segunda parcela perdida não some na sincronização. Marcadas em dois aparelhos sem internet, ficam as duas.
+- Desvios e reaberturas registrados em dois aparelhos: ficam todos.
+- Ligar, desligar ou mudar a ordem das parcelas, vincular produto ao banco de itens, dispensar lembrete e arranjo da bancada: não voltam atrás na sincronização.
+- Chuva depois da aplicação, janela do clima e clima do Iniciar/Terminar: gravados mesmo quando a resposta da rede demora.
+- Com um campo do app aberto, o que chega da nuvem espera e entra quando ele fecha, como já era com a avaliação aberta.
+- Entrada: com o servidor de login lento, a tela mostra "Conferindo o acesso…" em vez de ficar em branco. Em aparelho autorizado, depois de 4 s dá para abrir com os dados dele. Antes, aos 10 s, quem já tinha entrado via a tela de login.
+- Sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
+
+AGRACTA — VISUAL CONSOLIDADO, PARTE 1: BASE, ENTRADA, MAPA E MENUS (610 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Base: uma paleta só, clara e escura, para todas as telas. Verde na ação, amarelo só na seleção. Texto com contraste de 4,5:1 ou mais nas duas.
+- Entrada: foto da lavoura no topo (ao lado, no computador); campos e botões maiores.
+- Mapa: nome da quadra em placa escura, com estádio e DAP. Quadra pequena na tela mostra só o nome. Pendência é o selo vermelho com o número de estudos.
+- Mapa: contorno mais grosso e preenchimento padrão de 30% (era 50%). Quem já ajustou a opacidade no aparelho fica com o que escolheu.
+- Mapa: legenda das cores, só com os estados presentes; o toque nela abre a opacidade.
+- Mapa: local e quadras à vista também no celular; botões "Minha localização" e "Tela limpa".
+- Tela limpa (nova): só mapa, quadras e nomes, para a figura do relatório. Um toque no mapa volta.
+- Ferramentas do mapa: Campo primeiro; ações em botões, camadas com chave.
+- Menu: local ativo marcado; localidade recolhida com a conta de locais e quadras; Trabalho, Dados, Sistema.
+- CSS: as regras antigas dessas peças saíram de cinco folhas.
+- Randomização, cálculos, modelos da Plantec, trilha e gráficos exportados: sem mudança. Agente sem mudança.
 
 AGRACTA — MAIS RÁPIDO (602)     26/12/2026
 

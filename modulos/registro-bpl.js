@@ -346,14 +346,27 @@ function aprovarProtocolo(qid,sid){
    primeiro (uso 2, #34). Aqui o erro aparece no próprio formulário, que fica
    aberto com tudo o que já foi escrito.
    campos: [{id, rotulo, tipo:'text'|'textarea'|'date'|'select', valor, opcoes:[[v,rot]], dica, obrigatorio}]
-   onOk(vals) devolve '' (fecha) ou o texto do problema (mantém aberto). */
+   onOk(vals) devolve '' (fecha) ou o texto do problema (mantém aberto).
+   COM O CAMPO ABERTO, A NUVEM ESPERA (603). Quem abre o campo guarda o estudo
+   que vai alterar. A sincronização trocava os dados do app nesse meio tempo, e o
+   OK gravava na cópia descartada: a linha da trilha e o motivo sumiam. Agora o
+   que chega fica guardado (cloudApply) e entra pela mescla quando o campo fecha,
+   como já era com a avaliação aberta. */
 function _formulario(o, onOk){
+  var _vez=(window._agFormVez=(window._agFormVez||0)+1);
+  function _solta(){
+    if(window._agFormVez!==_vez) return; /* outro campo abriu por cima deste */
+    window._agFormAberto=null;
+    /* depois do que o OK deixou para a volta seguinte (salvar, assinar) */
+    setTimeout(function(){ try{ if(typeof cloudApplyPending==='function') cloudApplyPending(); }catch(e){} },0);
+  }
   try{ _calcCss(); }catch(e){}
   var ov=document.getElementById('agFormOvl');
   if(!ov){ ov=document.createElement('div'); ov.id='agFormOvl'; ov.className='calc-ovl'; document.body.appendChild(ov); }
+  window._agFormAberto=ov; /* só segura enquanto estiver na tela (_campoAberto) */
   /* aoCancelar: fechar sem OK (×, Cancelar, fora da caixa) — quem trocou um
      prompt() por este formulário desfaz o que já tinha mudado. */
-  window._agFormCancel=function(){ ov.style.display='none'; var f=o.aoCancelar; o.aoCancelar=null; if(typeof f==='function') try{ f(); }catch(e){} };
+  window._agFormCancel=function(){ ov.style.display='none'; var f=o.aoCancelar; o.aoCancelar=null; if(typeof f==='function') try{ f(); }catch(e){} _solta(); };
   ov.onclick=function(e){ if(e.target===ov) window._agFormCancel(); };
   var h='<div class="calc-box" style="max-width:460px"><div class="calc-top"><div class="calc-title">'+esc(o.titulo||'')+'</div>'+
     '<button class="calc-x" onclick="_agFormCancel()" aria-label="Fechar">×</button></div>';
@@ -377,7 +390,7 @@ function _formulario(o, onOk){
     (o.campos||[]).forEach(function(c){ var el=document.getElementById('agF_'+c.id); vals[c.id]=el?String(el.value||'').trim():''; if(c.obrigatorio&&!vals[c.id]&&!falta) falta='Preencha: '+c.rotulo+'.'; });
     var err=falta||onOk(vals)||'';
     if(err){ document.getElementById('agFormErr').textContent=err; return; }
-    o.aoCancelar=null; ov.style.display='none';
+    o.aoCancelar=null; ov.style.display='none'; _solta();
   };
   setTimeout(function(){ var f=ov.querySelector('textarea,input,select'); if(f&&f.focus) f.focus(); },50);
 }
@@ -663,9 +676,13 @@ function saveAvaliacao(){
   /* editar avaliação ASSINADA invalida a assinatura → exige NOVA (exigência BPL) */
   if(_reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
   /* avid: de qual avaliação é a edição — é o que deixa ver o histórico de UMA nota (vendor/historico-nota-core.js). */
-  var _logAv=function(mot){ logStudyAuditInObject(study, action, details, { avid:av.id, mudancas:(_mud&&_mud.length?_mud.slice(0,80):null), total_mudancas:(_mud?_mud.length:_res.total), motivo:mot }); };
+  var _avidT=av.id, _logAv=function(mot, _st){ logStudyAuditInObject(_st||study, action, details, { avid:_avidT, mudancas:(_mud&&_mud.length?_mud.slice(0,80):null), total_mudancas:(_mud?_mud.length:_res.total), motivo:mot }); };
   if(!_motPend) _logAv(_motivo);
-  if(_avBase) _avBaseSoltar(_avBase.avid);
+  /* À espera do motivo, a base continua no aparelho: recarregar com o campo
+     aberto deixava a correção gravada sem linha nenhuma na trilha (603). Sai
+     em _fim; se a página cair antes, a próxima abertura registra a falta. */
+  if(_motPend){ try{ if(!_avPendLer()[av.id]) _avBaseGuardar(_base); }catch(e){} }
+  else if(_avBase) _avBaseSoltar(_avBase.avid);
   _avBase=null; /* registrado: fechar o editor agora não registra de novo */
   save();
   /* rede de segurança no aparelho: registra a avaliação no diário (IndexedDB). Best-effort, nunca quebra o salvar. */
@@ -694,7 +711,11 @@ function saveAvaliacao(){
     if(_temLeitura && typeof openRubrica==='function' && !(av.carimbo&&av.carimbo.rubrica) && !_avPendentesAssinatura(_qv,_qs,av).length) assinarAvaliacao(_qv,_qs,av.id);
   }catch(e){} };
   if(!_motPend){ _rubrica(); return; }
-  var _fim=function(mot){ _logAv(mot); study._ts=_agoraTS(); save(); try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){} };
+  /* O estudo é procurado de novo na hora do OK: fechar o editor aplica o que a
+     nuvem mandou e troca os objetos, e `study` já seria a cópia antiga. */
+  var _fim=function(mot){ var _st=_estudoDe(_qv,_qs)||study; _logAv(mot,_st); _st._ts=_agoraTS(); save();
+    if(window._agractaLocalSaveOk!==false) _avBaseSoltar(_avidT);
+    try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){} };
   _formulario({titulo:'Correção de nota', sub:'Correção de '+_motPend.qtd+' '+_nP(_motPend.qtd,'nota já lançada','notas já lançadas')+'. Motivo obrigatório (BPL).',
     texto:_motPend.ex, ok:'Registrar motivo', semCancelar:true,
     campos:[{id:'m', rotulo:'Motivo da correção', tipo:'textarea', obrigatorio:true}],
