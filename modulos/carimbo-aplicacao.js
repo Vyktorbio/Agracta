@@ -26,7 +26,7 @@ function _carimboSet(qid,sid,recId,kind,field,val){
   if(!r.carimbo) r.carimbo={};
   r.carimbo[field]=val;
   /* sem carimbo de hora, a mescla via empate e os aparelhos brigavam (ver _mescla2) */
-  r._ts=_agoraTS(); try{ save(); }catch(e){}
+  r._ts=_agoraTS(r._ts); try{ save(); }catch(e){}
   try{ if(curV===qid && curSid===sid && document.getElementById('sdOvl') && document.getElementById('sdOvl').classList.contains('open')) openStudyDetail(qid,sid); }catch(e){}
 }
 function _carimboLoc(cb){
@@ -161,7 +161,25 @@ function _carimboTSV(c,recDate,recHora){
   if(c.gps) p.push('Avaliador '+c.gps.lat+','+c.gps.lng+(c.gps.acc?(' ±'+Math.round(c.gps.acc)+'m'):''));
   return p.length?('  carimbo\t'+p.join('\t')):'';
 }
-function carimboHtml(c,recDate,recHora){
+/* Mesmo critério do clima da página e do ▶ Iniciar (UR 50–90, vento ≤ 10,
+   15–30 °C, sem chuva). Só temp < 30, UR > 50 e vento < 10 punha "Janela Ideal
+   BPL" com chuva e UR 96% (testadores 26/12, B4). Medição manual vence o
+   modelo; a chuva fica a do carimbo. */
+function _carimboJanela(cl,ap){
+  var co=ap&&ap.condicoes, h={temp:cl.temp,ur:cl.umidade,vento:cl.vento,chuva:cl.chuva}, manual=false;
+  if(co){ [['temp','temp'],['umidade','ur'],['vento','vento']].forEach(function(k){
+    var v=co[k[0]]; if(v!=null&&v!==''&&(!co.fonte||!co.fonte[k[0]]||co.fonte[k[0]]==='manual')){ var n=parseFloat(String(v).replace(',','.')); if(isFinite(n)){ h[k[1]]=n; manual=true; } } }); }
+  if(h.temp==null||h.ur==null||h.vento==null) return null;
+  var r=(typeof window!=='undefined'&&typeof window.agClimaAvaliarHora==='function')?window.agClimaAvaliarHora(h):null;
+  if(!r){ var L={ventoMax:10,urMin:50,urMax:90,tempMin:15,tempMax:30,chuvaMax:0.2}, f=[];
+    if(h.vento>L.ventoMax) f.push('vento '+h.vento+' km/h');
+    if(h.ur<L.urMin||h.ur>L.urMax) f.push('UR '+h.ur+' %');
+    if(h.temp<L.tempMin||h.temp>L.tempMax) f.push('temp '+h.temp+' °C');
+    if(h.chuva!=null&&h.chuva>L.chuvaMax) f.push('chuva '+h.chuva+' mm');
+    r={ok:!f.length,falhas:f}; }
+  r.manual=manual; return r;
+}
+function carimboHtml(c,recDate,recHora,ap){
   if(!c) return '';
   var p=[];
   /* Primeiro o DIA DO ENSAIO — é o que o relatório e o auditor procuram. A hora
@@ -175,11 +193,10 @@ function carimboHtml(c,recDate,recHora){
     if(cl.vento!=null)s+=' · '+ic('wind',12)+(Math.round(cl.vento*10)/10)+'km/h';
     if(cl.chuva!=null)s+=' · '+ic('rain',12)+(Math.round(cl.chuva*10)/10)+'mm';
     
-    var tempOk = (cl.temp != null && cl.temp < 30);
-    var rhOk = (cl.umidade != null && cl.umidade > 50);
-    var windOk = (cl.vento != null && cl.vento < 10);
-    var bplBadge = (cl.temp != null && cl.umidade != null && cl.vento != null)
-      ? (tempOk && rhOk && windOk ? ' <span class="bpl-ok" style="font-weight:700">Janela Ideal BPL</span>' : ' <span class="bpl-bad" style="font-weight:700">Fora da Janela</span>')
+    var _jn=_carimboJanela(cl,ap);
+    var bplBadge = _jn
+      ? (_jn.ok ? ' <span class="bpl-ok" style="font-weight:700">Janela Ideal BPL'+(_jn.manual?' (medição manual)':'')+'</span>'
+               : ' <span class="bpl-bad" style="font-weight:700">Fora da Janela: '+esc(_jn.falhas.join(' · '))+(_jn.manual?' (medição manual)':'')+'</span>')
       : '';
       
     var _src=(cl.fonte&&cl.fonte.indexOf('estacao')===0)?'estação':'modelo';
@@ -234,6 +251,7 @@ function saveAplicacao(_pre){
   var isNew=(editingAplId==="__new__");
   var ap=isNew?draftAp:study.aplicacoes.find(function(a){return a.id===editingAplId});
   if(!ap)return;
+  try{ var _cp=(typeof _aplCondProblemas==='function')?_aplCondProblemas():[]; if(_cp.length){ alert('Condições da aplicação não gravadas:\n\n• '+_cp.join('\n• ')+'\n\nCorrija e salve de novo.'); return; } }catch(e){}
   var _base=(_aplBase && _aplBase.id===ap.id)?_aplBase:JSON.parse(JSON.stringify(ap));
   var _cor=!!(!isNew && _aplReopen && _aplReopen.id===ap.id), _motivo=_cor?_aplReopen.motivo:'';
   /* Equipamento Pendente, fora de uso ou em manutenção: o aviso ficava só na
@@ -366,7 +384,7 @@ function saveAplicacao(_pre){
   try{ aplicacaoBaixarLotes(study, curV, ap); }catch(e){}
   if(!ap.carimbo) carimbar(curV,curSid,ap.id,'apl',ap.data,ap.hora);
   else _recarimbaEvento(curV,curSid,ap.id,'apl',ap.data,ap.hora);
-  ap._ts=_agoraTS(); /* carimbo: no merge, a edição mais nova vence */
+  ap._ts=_agoraTS(ap._ts); /* carimbo: no merge, a edição mais nova vence */
   if(_cor) logStudyAuditInObject(study, action, details, {motivo:_motivo, mudancas:_mud, total_mudancas:(_mud||[]).length});
   else if(_mud) logStudyAuditInObject(study, action, details, {mudancas:_mud, total_mudancas:_mud.length});
   else logStudyAuditInObject(study, action, details, _motTardio?{motivo:'Registro tardio: '+_motTardio}:undefined);

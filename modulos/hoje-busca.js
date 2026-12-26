@@ -285,10 +285,10 @@ function renderTodayCard(e){
   h+='<div class="today-card-evt">'+esc(typeName)+'</div>';
   if(e.ev.progresso){var pr=e.ev.progresso;h+='<div class="today-card-evt">'+(pr.total?pr.filled+' de '+pr.total+' valores completos':'Definir as variáveis da avaliação')+'</div>';}
   if(guia) h+='<div class="today-card-guia">'+esc(guia.texto)+'</div>';
-  avisos.slice(0,2).forEach(function(a){ h+='<div class="today-card-aviso">⚠ '+esc(a.texto)+'</div>'; });
+  avisos.slice(0,2).forEach(function(a){ h+='<div class="today-card-aviso">'+esc(a.texto)+'</div>'; });
   /* De quem é (modulos/gestao-trabalho.js). */
   if(typeof gestaoCartaoHtml==='function'){ try{ h+=gestaoCartaoHtml(e.qid,e.study,e.ev); }catch(err){} }
-  if(avisos.length>2) h+='<div class="today-card-aviso">⚠ e mais '+(avisos.length-2)+' aviso'+(avisos.length-2>1?'s':'')+' de estoque no estudo.</div>';
+  if(avisos.length>2) h+='<div class="today-card-aviso">e mais '+(avisos.length-2)+' aviso'+(avisos.length-2>1?'s':'')+' de estoque no estudo.</div>';
   h+='</div>';
   h+='<div class="today-card-actions">';
   if(e.ev.type==='apl'){

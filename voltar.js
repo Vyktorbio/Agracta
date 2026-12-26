@@ -25,6 +25,7 @@
     ['prOvl',visivel,chama('closePrancha')],
     ['bioOvl',visivel,chama('closeBioestat')],
     ['conhecimentoOvl',visivel,function(){el('conhecimentoOvl').hidden=true;}],
+    ['climaPaginaOvl',visivel,chama('fecharClimaPagina')],
     ['noteOvl',visivel,function(){
       if(notaDigitada()&&typeof w.confirm==='function'&&!w.confirm('Descartar a nota de campo que está sendo escrita?'))return false;
       chama('closeNoteModal')();}],
@@ -51,7 +52,8 @@
      para que cada uma faça a limpeza de sempre. Antes não estavam na lista e o
      voltar saía do app com elas abertas (a Agenda também). */
   var DINAMICAS=['deletePwdModal','rubricaOvl','agFormOvl','avSubModal','photoFullOvl','bkpModal','chModal','avalRecModal',
-    'armModal','integModal','ismsOvl','itensOvl','locModal','qtipoOvl','stxModal','stxWorkbookModal','ndviModal','calcOvl','croquiPanel','medirPanel'];
+    'armModal','integModal','ismsOvl','itensOvl','locModal','qtipoOvl','stxModal','stxWorkbookModal','ndviModal','calcOvl','croquiPanel','medirPanel',
+    'equipOvl','gestaoOvl'];
   function botaoFechar(e){
     var bs=e.querySelectorAll('button,[role=button]');
     for(var i=0;i<bs.length;i++){var b=bs[i],t=(b.getAttribute('aria-label')||'')+'|'+(b.textContent||'').trim();
@@ -64,6 +66,8 @@
     if(e.parentNode)e.parentNode.removeChild(e);
   }
   var EXTRAS=[
+    /* Faltava: com o Menu aberto, voltar saía do app ou fechava a tela de trás. */
+    ['agMenuDrawer',aberta,function(){w.agMenu(false);}],
     ['estudosCampo',aberta,chama('fecharEstudosCampo')],
     ['agendaPanel',aberta,chama('toggleAgenda')],
     ['notasMapaPanel',visivel,function(){if(w.AgNotasLocal&&typeof w.AgNotasLocal.fechar==='function')w.AgNotasLocal.fechar();}],

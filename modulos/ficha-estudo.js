@@ -38,32 +38,46 @@ function openStudyDetail(qid,sid,origem){
     h+='<div class="study-finalized-banner"><span aria-hidden="true">'+ic('lock',16)+'</span><div><b>Estudo finalizado</b><small>'+esc(_finEm)+(_finQuem?(' · '+esc(_finQuem)):'')+
        '</small><span>Somente leitura — a estatística está congelada. Para editar, use <b>Reabrir estudo</b> lá embaixo.</span></div></div>';
   }
+  var _ehLab=isQuadraLab(qid);
   h+='<div class="sd-header">';
   /* quadraNome, não o qid: o id interno carrega o sufixo anti-colisão (~a3f2) que
      novoQuadraId() cria, e ele aparecia cru no topo da tela do estudo. */
-  h+='<button class="sd-back" onclick="backToQuadra()">‹ '+(_origemEstudos?'Estudos':esc(quadraNome(qid)))+'</button>';
-  h+='<div class="sd-codigo">'+esc(study.codigo||"(sem código)")+'</div>';
+  h+='<button class="sd-back" onclick="backToQuadra()">'+ic('volta',20)+'<span>'+(_origemEstudos?'Estudos':esc(quadraNome(qid)))+'</span></button>';
   h+='<div class="sd-actions">';
-  h+='<button class="btn-sm" data-ag-conhecimento-qid="'+esc(qid)+'" data-ag-conhecimento-sid="'+esc(sid)+'" title="Análise de resultados (dossiê do estudo)" aria-label="Análise de resultados">Resultados</button>';
-  h+='<button class="btn-sm" onclick="showStudyWorkbookFormats(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')" title="Escolher entre o modelo Agracta e o protocolo Sinergista">'+ic('sheet',15)+' Planilha</button>';
-  h+='<button class="btn-sm" onclick="studyExport(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')" title="Copiar dados do ensaio + NDVI do período">'+ic('copy',15)+' Copiar</button>';
-  /* Grânulos não têm calda: a quantidade por pote já está na ficha. */
-  if(isQuadraLab(qid) && studyMetodo(study,qid)==='granulado'){}
-  else h+=isQuadraLab(qid)
-    ? '<button class="btn-sm" onclick="openCalcLab(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')" title="Calculadora de laboratório: a receita de cada tratamento deste estudo, mais o ajuste de i.a.">Calc lab</button>'
-    : '<button class="btn-sm" onclick="openCalcAplicacao(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')" title="Calculadora de aplicação (calda/dose) com os tratamentos deste estudo">Calculadora</button>';
-  h+='<button class="btn-sm" onclick="navStartQuadra(\''+_jsArg(qid)+'\')" title="Navegar (GPS) até a quadra deste estudo">'+ic('pin',15)+' Ir até</button>';
-  /* Finalizado: some tudo que escreve. Ler, copiar e baixar continuam valendo. */
-  if(!_fin){
-    h+='<button class="btn-sm'+(study.randomizado?' active':'')+'" onclick="toggleStudyRandomizado(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')" title="Configurar a randomização do estudo">'+(study.randomizado?'Randomizado':'Randomizar')+'</button>';
-    if(study.randomizado) h+='<button class="btn-sm" onclick="openRandomizacaoModal(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')" title="Colar ou editar a ordem de parcelas randomizadas">Ordem</button>';
-    h+='<button class="btn-sm" onclick="openStudyEditV2(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Editar</button>';
-  }
-  h+='</div>';
-  h+='</div>';
+  h+='<button class="fp-bt" data-ag-conhecimento-qid="'+esc(qid)+'" data-ag-conhecimento-sid="'+esc(sid)+'" title="Análise de resultados (dossiê do estudo)" aria-label="Análise de resultados">Resultados</button>';
+  if(!_fin) h+='<button class="fp-bt" onclick="openStudyEditV2(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Editar</button>';
+  h+='</div></div>';
+  /* Título: o que é o estudo e onde está, em duas linhas. */
+  var _sub1=[study.tipoEstudo,_ehLab?'':studyCrop,study.alvo||study.alvoSci].filter(Boolean).join(', ');
+  var _sub2=[quadraNome(qid),rotuloDelineamento(study.delineamento||study.desenho),study.tratamentos.length+' tratamento'+(study.tratamentos.length===1?'':'s')+' × '+study.numRepeticoes+' '+_nP(study.numRepeticoes,'repetição','repetições')].filter(Boolean).join(', ');
+  h+='<div class="fp-tit"><h1 class="sd-codigo">'+esc(study.codigo||"(sem código)")+'</h1>'+(_sub1?'<p>'+esc(_sub1)+'</p>':'')+'<small>'+esc(_sub2)+'</small></div>';
 
-  if(typeof contextoDeCampo==='function') h+=contextoDeCampo(qid,study,true);
-  if(!_fin)h+='<button class="btn-sm" onclick="openProtocoloAvaliacoes('+esc(JSON.stringify(qid))+','+esc(JSON.stringify(sid))+')">Protocolo: avaliações e controles</button>';
+  /* Ferramentas do estudo: tudo que estava em volta do título e no planejamento,
+     num lugar só. Finalizado: some o que escreve; ler, copiar e baixar ficam. */
+  var _bancada=studyEhBancada(qid), _ferr=[];
+  _ferr.push(_bancada?null:{rotulo:'Croqui',icone:'map',onclick:"openStudyParcelas('"+_jsArg(qid)+"','"+_jsArg(sid)+"')",titulo:'Ver o croqui das parcelas'});
+  /* Grânulos não têm calda: a quantidade por pote já está na ficha. */
+  if(!(_ehLab && studyMetodo(study,qid)==='granulado'))
+    _ferr.push(_ehLab?{rotulo:'Calc lab',icone:'calc',onclick:"openCalcLab('"+_jsArg(qid)+"','"+_jsArg(sid)+"')",titulo:'Calculadora de laboratório: a receita de cada tratamento deste estudo, mais o ajuste de i.a.'}
+                     :{rotulo:'Calculadora',icone:'calc',onclick:"openCalcAplicacao('"+_jsArg(qid)+"','"+_jsArg(sid)+"')",titulo:'Calculadora de aplicação (calda/dose) com os tratamentos deste estudo'});
+  _ferr.push({rotulo:'Etiquetas QR',icone:'qr',onclick:"abrirEtiquetasQR('"+_jsArg(qid)+"','"+_jsArg(sid)+"')"},
+             {rotulo:'Folhas de campo',icone:'doc',onclick:"abrirFolhasCampo('"+_jsArg(qid)+"','"+_jsArg(sid)+"')"},
+             {rotulo:'Planilha',icone:'sheet',onclick:"showStudyWorkbookFormats('"+_jsArg(qid)+"','"+_jsArg(sid)+"')",titulo:'Escolher entre o modelo Agracta e o protocolo Sinergista'},
+             {rotulo:'Ir até',icone:'pin',onclick:"navStartQuadra('"+_jsArg(qid)+"')",titulo:'Navegar (GPS) até a quadra deste estudo'},
+             {rotulo:'Mapa de calor',icone:'calor',onclick:"abrirMapaCalor('"+_jsArg(qid)+"','"+_jsArg(sid)+"')"},
+             /* A ordem e o lugar de cada nota, para a auditoria (reproducao-coleta.js). */
+             _bancada?null:{rotulo:'Reprodução da coleta',icone:'tocar',onclick:"abrirReproducaoColeta('"+_jsArg(qid)+"','"+_jsArg(sid)+"')"},
+             {rotulo:'Copiar',icone:'copy',onclick:"studyExport('"+_jsArg(qid)+"','"+_jsArg(sid)+"')",titulo:'Copiar dados do ensaio + NDVI do período'});
+  if(!_fin){
+    _ferr.push({rotulo:study.randomizado?'Randomizado':'Randomizar',icone:'sorteio',ligado:!!study.randomizado,onclick:"toggleStudyRandomizado('"+_jsArg(qid)+"','"+_jsArg(sid)+"')",titulo:'Configurar a randomização do estudo'});
+    if(study.randomizado) _ferr.push({rotulo:'Ordem',icone:'ordem',onclick:"openRandomizacaoModal('"+_jsArg(qid)+"','"+_jsArg(sid)+"')",titulo:'Colar ou editar a ordem de parcelas randomizadas'});
+  }
+  var _ferrHtml=fpFerramentas(_ferr);
+  /* protocolo-menu.js troca este botão pelo menu "Protocolo". */
+  if(!_fin) _ferrHtml=_ferrHtml.replace('<div class="fp-ferr-g">',function(x){ return x+'<button class="fp-bt" onclick="openProtocoloAvaliacoes('+esc(JSON.stringify(qid))+','+esc(JSON.stringify(sid))+')">'+ic('doc',20)+'<span>Protocolo: avaliações e controles</span></button>'; });
+
+  h+='<div class="fp-grade"><div class="fp-lado">'+_studyWorkflowHtml(qid,sid,study)+_ferrHtml+'</div>'+fpLinhaTempoHtml(study)+'<div class="fp-corpo">';
+  h+='<div id="study-stage-protocolo" class="study-stage-anchor" aria-hidden="true"></div>';
   /* Meta info */
   h+='<div class="sd-meta">';
   /* Laboratório não tem planta plantada: mostra o ensaio no lugar da cultura. */
@@ -99,10 +113,8 @@ function openStudyDetail(qid,sid,origem){
     if(_pc.length) h+='<div class="sd-meta-item"><span class="sd-meta-lbl">Preparo de calda</span><span>'+esc(_pc.join(' · '))+'</span></div>';
   }
   h+='</div>';
-  h+=_studyWorkflowHtml(qid,sid,study);
 
   /* Descrição */
-  h+='<div id="study-stage-protocolo" class="study-stage-anchor" aria-hidden="true"></div>';
   if(study.descricao){
     h+='<div class="sd-section"><div class="sd-section-title">Descrição</div><div class="sd-descricao">'+esc(study.descricao)+'</div></div>';
   }
@@ -161,10 +173,6 @@ function openStudyDetail(qid,sid,origem){
        '<div><span>Delineamento</span><b>'+esc(rotuloDelineamento(study.delineamento||study.desenho))+'</b></div><div><span>'+(_ueNome(study,qid,true)==='placas'?'Placas':'Potes')+'</span><b>'+esc(String(_bb.potes.length))+'</b></div><div><span>Na bancada</span><b>'+esc(_bancadaRotuloRotacao(_bb))+'</b></div></div><div class="study-plan-actions">'+
        '<button type="button" onclick="openBancada(\''+_jsArg(_bq)+'\',\''+_jsArg(_bs)+'\')">Ver bancada</button>'+
        (!_fin?'<button type="button" class="secondary" onclick="bancadaNovaRotacao(\''+_jsArg(_bq)+'\',\''+_jsArg(_bs)+'\')">Nova rotação</button>':'')+
-       '<button type="button" class="secondary" onclick="abrirEtiquetasQR(\''+_jsArg(_bq)+'\',\''+_jsArg(_bs)+'\')">Etiquetas QR</button>'+
-       /* Folhas de papel e mapa de calor (folhas-campo.js, mapa-calor.js). */
-       '<button type="button" class="secondary" onclick="abrirFolhasCampo(\''+_jsArg(_bq)+'\',\''+_jsArg(_bs)+'\')">Folhas de campo</button>'+
-       '<button type="button" class="secondary" onclick="abrirMapaCalor(\''+_jsArg(_bq)+'\',\''+_jsArg(_bs)+'\')">Mapa de calor</button>'+
        (!_fin?'<button type="button" class="secondary" onclick="openStudyEditV2(\''+_jsArg(_bq)+'\',\''+_jsArg(_bs)+'\')">Editar planejamento</button>':'')+'</div></div>';
   }else{
     h+='<div id="study-stage-planejamento" class="study-stage-anchor" aria-hidden="true"></div>'+
@@ -174,11 +182,6 @@ function openStudyDetail(qid,sid,origem){
        /* O croqui de papel diz a ORDEM; o croqui no mapa diz o LUGAR. Os dois
           botoes ficam lado a lado porque a pergunta e a mesma, em dois passos. */
        (!_fin?'<button type="button" class="secondary" onclick="posicionarCroquiDoEstudo(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">'+((study.croqui&&study.croqui.lat!=null)?'Ajustar no mapa':'Posicionar no mapa')+'</button>':'')+
-       '<button type="button" class="secondary" onclick="abrirEtiquetasQR(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Etiquetas QR</button>'+
-       '<button type="button" class="secondary" onclick="abrirFolhasCampo(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Folhas de campo</button>'+
-       '<button type="button" class="secondary" onclick="abrirMapaCalor(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Mapa de calor</button>'+
-       /* A ordem e o lugar de cada nota, para a auditoria (reproducao-coleta.js). */
-       '<button type="button" class="secondary" onclick="abrirReproducaoColeta(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Reprodução da coleta</button>'+
        (!_fin?'<button type="button" class="secondary" onclick="openStudyEditV2(\''+_avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\')">Editar planejamento</button>':'')+'</div></div>';
   }
   /* O que o DESENHO do ensaio tem a dizer sobre si mesmo. Fica junto do
@@ -195,9 +198,10 @@ function openStudyDetail(qid,sid,origem){
   try{
     var _avEst=estudoAvisosEstoque(study, qid);
     if(_avEst.length) h+='<div class="lote-bloco"><div class="jan-t">Estoque para o que falta</div>'+
-      '<div class="jan-cob">⚠ '+_avEst.map(function(a){ return esc(a.texto); }).join('<br>⚠ ')+'</div></div>';
+      '<div class="jan-cob">'+_avEst.map(function(a){ return esc(a.texto); }).join('<br>')+'</div></div>';
   }catch(e){}
-  if(study.aplicacoes.length===0){
+  var _prevHtml=_fin?'':fpAplicacoesPrevistas(study);
+  if(study.aplicacoes.length===0 && !_prevHtml){
     h+='<div class="sd-empty">Nenhuma aplicação registrada ainda.</div>';
   }else{
     h+='<div class="eventos-list">';
@@ -205,23 +209,23 @@ function openStudyDetail(qid,sid,origem){
     study.aplicacoes.forEach(function(a,i){
       h+='<div class="evento-item">';
       h+='<div class="evento-head"><span class="evento-tipo apl">APL '+(i+1)+'</span><span class="evento-data">'+esc(isoToBR(a.data))+'</span>';
-      if(!_fin) h+='<button class="evento-del" onclick="corrigirAplicacao(\''+_jsArg(a.id)+'\')" title="Corrigir aplicação (pede motivo)" aria-label="Corrigir aplicação APL '+(i+1)+'" style="margin-left:auto">✎</button>';
-      /* Estudo finalizado é somente leitura: sem × de excluir (validação 23/12, OBS-K). */
-      if(!_fin) h+='<button class="evento-del" onclick="removeAplicacao(\''+_jsArg(a.id)+'\')" title="Excluir aplicação" aria-label="Excluir aplicação APL '+(i+1)+'" style="margin-left:4px">×</button>';
+      /* Estudo finalizado é somente leitura: sem menu de corrigir nem excluir (validação 23/12, OBS-K). */
+      if(!_fin) h+=fpMenu([{rotulo:'Corrigir aplicação',aria:'Corrigir aplicação APL '+(i+1)+' (pede motivo)',onclick:"corrigirAplicacao('"+_jsArg(a.id)+"')"},
+                           {rotulo:'Excluir aplicação',aria:'Excluir aplicação APL '+(i+1),onclick:"removeAplicacao('"+_jsArg(a.id)+"')",perigo:true}],'Ações da APL '+(i+1));
       h+='</div>';
       if(a.bbch){
         h+='<div class="evento-bbch">'+esc(bbchRotulo(studyCrop,a.bbch))+'</div>';
       }
       try{ var _cTx=_aplCondTexto(a.condicoes); if(_cTx) h+='<div class="evento-obs">'+(a.hora?('Início '+esc(a.hora)+' · '):'')+esc(_cTx)+'</div>'; }catch(e){}
       if(a.obs)h+='<div class="evento-obs">'+esc(a.obs)+'</div>';
-      h+=carimboHtml(a.carimbo,a.data,a.hora);
+      h+=carimboHtml(a.carimbo,a.data,a.hora,a);
       /* O que saiu do lote e o que caiu do céu depois: as duas coisas que uma
          aplicação registrada não sabia dizer sobre si mesma. */
       try{ h+=consumoBlocoHtml(a, study); }catch(e){}
       /* Lote vinculado depois da aplicação: a baixa daquela data nunca saiu e
          nada avisava (DEMO-COMPLETO-01, APL 1: só 16 de 103,5 mL baixados). */
       var _pend=null; try{ if(!_fin){ var _pl=consumoPlanoDaAplicacao(study,a); if(_pl&&(_pl.baixas||[]).length) _pend=_pl.baixas; } }catch(e){}
-      if(_pend) h+='<div class="lote-bloco"><div class="jan-cob">⚠ Baixa pendente: '+esc(_pend.map(function(b){ return (b.tratamentoId?b.tratamentoId+' · ':'')+(b.nome||'')+' '+String(b.quantidade).replace('.',',')+' '+(b.unidade||''); }).join('; '))+'</div></div>';
+      if(_pend) h+='<div class="lote-bloco"><div class="jan-cob">Baixa pendente: '+esc(_pend.map(function(b){ return (b.tratamentoId?b.tratamentoId+' · ':'')+(b.nome||'')+' '+String(b.quantidade).replace('.',',')+' '+(b.unidade||''); }).join('; '))+'</div></div>';
       try{ if(((a.consumoAvisos||[]).length || _pend) && !_fin)
              h+='<div class="jan-linha"><button class="jan-btn mini" style="margin-left:0" onclick="consumoConferir(\''+
                 _avCroquiEscJs(qid)+'\',\''+_avCroquiEscJs(sid)+'\',\''+_avCroquiEscJs(a.id)+'\')">conferir baixa em lote</button></div>';
@@ -229,7 +233,7 @@ function openStudyDetail(qid,sid,origem){
       try{ h+=posBlocoHtml(qid, sid, a); }catch(e){}
       h+='</div>';
     });
-    h+='</div>';
+    h+=_prevHtml+'</div>';
   }
   h+='</div>';
 
@@ -284,15 +288,15 @@ function openStudyDetail(qid,sid,origem){
         else if(String(a.tipo||'')==='Prévia') _pvRot='<span class="av-previa-tag av-previa-q" title="Marcada como Prévia, mas é de data depois da 1ª aplicação: entra como leitura após aplicação, com % de controle e letras. Confira a data da avaliação ou da aplicação." style="margin-left:6px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;border:1px dashed currentColor;color:var(--ag-warn,#b07d18)">⚠ não é prévia</span>'; }catch(e){}
       /* feriado/domingo só importa no que ainda vai ser feito */
       var _ferAv=''; try{ if(!AvaliacaoCore.avaliacao(study,a).complete && window.AgendaCore && AgendaCore.diaSemExpediente){ var _fx=AgendaCore.diaSemExpediente(String(a.data||'').slice(0,10)); if(_fx) _ferAv=' <span class="ag-feriado" style="font-size:11px">· '+esc(_fx)+'</span>'; } }catch(e){}
-      h+='<div class="evento-head"><span class="evento-tipo eval">AV '+(i+1)+'</span><span class="evento-data">'+esc(isoToBR(a.data))+_mrot+_ferAv+'</span>'+_pvRot+((a.carimbo&&a.carimbo.rubrica)?'<span title="Avaliação assinada" style="margin-left:6px;font-size:12px">'+ic('pencil',12)+'</span>':'');
+      h+='<div class="evento-head"><span class="evento-tipo eval">AV '+(i+1)+'</span><span class="evento-data">'+esc(isoToBR(a.data))+_mrot+_ferAv+'</span>'+((a.carimbo&&a.carimbo.rubrica)?'<span title="Avaliação assinada" style="margin-left:6px;font-size:12px">'+ic('pencil',12)+'</span>':'');
       /* Estudo finalizado: o mesmo botão abre a avaliação só para leitura. */
-      h+='<button class="evento-del" style="color:var(--marca-tinta,#9ac49a)" onclick="openStudyEditAvaliacao(\''+_jsArg(a.id)+'\')" title="'+(_fin?'Ver avaliação':'Editar avaliação')+'" aria-label="'+(_fin?'Ver':'Editar')+' avaliação AV '+(i+1)+'">'+(_fin?ic('lock',12):'✎')+'</button>';
-      if(!_fin) h+='<button class="evento-del" onclick="removeAvaliacaoV2(\''+_jsArg(a.id)+'\')" title="Excluir avaliação" aria-label="Excluir avaliação AV '+(i+1)+'">×</button>';
+      h+='<button type="button" class="fp-abrir" onclick="event.preventDefault();event.stopPropagation();openStudyEditAvaliacao(\''+_jsArg(a.id)+'\')" aria-label="'+(_fin?'Ver':'Abrir')+' avaliação AV '+(i+1)+'">'+(_fin?'Ver':'Abrir')+'</button>';
+      if(!_fin) h+=fpMenu([{rotulo:'Excluir avaliação',aria:'Excluir avaliação AV '+(i+1),onclick:"event.preventDefault();event.stopPropagation();removeAvaliacaoV2('"+_jsArg(a.id)+"')",perigo:true}],'Ações da AV '+(i+1));
       h+='</div>';
       /* Fechar a janela da assinatura deixava a avaliação "Concluída" sem que a
          lista dissesse que falta assinar. Agora diz, e assina dali mesmo. */
       var _semAss=!(a.carimbo&&a.carimbo.rubrica) && !estudoFinalizado(study);
-      var _prog=AvaliacaoCore.avaliacao(study,a);h+='<small>'+(_prog.complete?('Concluída'+(_semAss?' · <span class="av-sem-ass" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();assinarAvaliacao(\''+_jsArg(curV)+'\',\''+_jsArg(study.id)+'\',\''+_jsArg(a.id)+'\')" title="Esta avaliação não foi assinada">sem assinatura — assinar</span>':'')):(_prog.started?'Parcial · '+_prog.pending+(_prog.pending===1?' campo pendente':' campos pendentes'):'Pendente'))+'</small></summary>';
+      var _prog=AvaliacaoCore.avaliacao(study,a);h+='<small>'+(_prog.complete?('Concluída'+(_semAss?' · <span class="av-sem-ass" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();assinarAvaliacao(\''+_jsArg(curV)+'\',\''+_jsArg(study.id)+'\',\''+_jsArg(a.id)+'\')" title="Esta avaliação não foi assinada">sem assinatura — assinar</span>':'')):(_prog.started?'Parcial · '+_prog.pending+(_prog.pending===1?' campo pendente':' campos pendentes'):'Pendente'))+_pvRot+'</small></summary>';
       /* Quais são os pendentes e por quê. Só na parcial: na avaliação vazia a
          lista seria a grade inteira. Até 40 linhas; o resto vira contagem. */
       if(_prog.started&&!_prog.complete&&typeof AvaliacaoCore.pendentes==='function'){
@@ -341,9 +345,9 @@ function openStudyDetail(qid,sid,origem){
   }
   try{ h+=protocoloVivoHtml(qid,sid,study); }catch(e){}
   /* Equipe: responsável e quem faz cada evento (modulos/gestao-trabalho.js). */
-  if(typeof gestaoEstudoHtml==='function'){ try{ h+=gestaoEstudoHtml(qid,sid,study); }catch(e){ console.error('[equipe]',e); } }
-  try{ h+=gqSecaoHtml(qid,sid,study); }catch(e){ console.error('[garantia da qualidade]',e); }
-  h+='<div id="study-audit">'+studyAuditHtml(study)+'</div>';
+  if(typeof gestaoEstudoHtml==='function'){ try{ h+=fpDobra(sid+'|equipe','Equipe','equipe',_fpResumoEquipe(study),gestaoEstudoHtml(qid,sid,study)); }catch(e){ console.error('[equipe]',e); } }
+  try{ h+=fpDobra(sid+'|gq','Garantia da qualidade','selo',_fpResumoGq(study),gqSecaoHtml(qid,sid,study)); }catch(e){ console.error('[garantia da qualidade]',e); }
+  h+=fpDobra(sid+'|trilha','Trilha de auditoria','relogio',_fpResumoTrilha(study),'<div id="study-audit">'+studyAuditHtml(study)+'</div>');
 
   /* Finalizar / reabrir — o fecho BPL do estudo */
   h+='<div id="study-stage-finalizar" class="study-stage-anchor" aria-hidden="true"></div>';
@@ -382,8 +386,10 @@ function openStudyDetail(qid,sid,origem){
 
   /* Botão excluir estudo */
   h+=_sdExcluirEstudoHtml(qid,sid);
+  h+='</div></div>';
 
   document.getElementById("sdPnl").innerHTML=h;
+  if(typeof fpTopo==="function") fpTopo(document.getElementById("sdOvl"),qid+"|"+sid);
   document.getElementById("sdOvl").classList.add("open");
 }
 

@@ -85,7 +85,7 @@ function saveItens(){
   try{ localStorage.setItem(ITENSTS_KEY, JSON.stringify(ITENS_TS||{})); }catch(e){ window._agractaLocalAtrasado=true; }
   try{ localStorage.setItem(DELITENS_KEY, JSON.stringify(_delItens||{})); }catch(e){ window._agractaLocalAtrasado=true; }
 }
-function _touchItem(id){ ensureItens(); ITENS_TS[id]=(typeof _agoraTS==='function'?_agoraTS():Date.now()); saveItens(); }
+function _touchItem(id){ ensureItens(); ITENS_TS[id]=(typeof _agoraTS==='function'?_agoraTS(ITENS_TS[id]):Date.now()); saveItens(); }
 
 /* Chave de comparação para achar duplicata. Sem isto o catálogo vira lista de
    sinônimos em dois meses e para de ser identidade — que é a única coisa que ele
@@ -168,7 +168,7 @@ function itemAtualizar(id, patch){
    depois ressuscita o item apagado. */
 function itemExcluir(id){
   if(!itemPorId(id)) return false;
-  _delItens[id]=(typeof _agoraTS==='function'?_agoraTS():Date.now());
+  _delItens[id]=(typeof _agoraTS==='function'?_agoraTS(ITENS_TS&&ITENS_TS[id]):Date.now());
   saveItens();
   try{ if(typeof save==='function') save(); }catch(e){}
   return true;
@@ -871,7 +871,7 @@ function migracaoLigar(chave, itemId){
         logStudyAuditInObject(estudosTocados[sid],'tratamento.item',
           'Produto digitado vinculado ao item "'+(it.nome||it.id)+'" do banco',
           {itemId:it.id, origem:'migracao'});
-      estudosTocados[sid]._ts=_agoraTS(); /* sem o carimbo o vínculo empatava com a nuvem e voltava (603) */
+      estudosTocados[sid]._ts=_agoraTS(estudosTocados[sid]._ts); /* sem o carimbo o vínculo empatava com a nuvem e voltava (603) */
     }catch(e){}
   });
   try{ save(); }catch(e){}
@@ -906,13 +906,13 @@ function _itensCss(){
    '.it-lin{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;border:1px solid var(--border,#26322b);margin-bottom:6px;cursor:pointer;background:var(--surface-2,#0c1210)}'+
    '.it-lin:hover{border-color:#7ba7d0}'+
    '.it-nome{font-weight:800;font-size:13.5px}.it-sub{font-size:11px;color:var(--text-3,#7f9085);margin-top:2px}'+
-   '.it-tag{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#8fb6d8;background:rgba(120,170,215,.13);border:1px solid rgba(120,170,215,.3);border-radius:5px;padding:1px 6px;white-space:nowrap}'+
+   '.it-tag{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ag-info);background:rgba(120,170,215,.13);border:1px solid rgba(120,170,215,.3);border-radius:5px;padding:1px 6px;white-space:nowrap}'+
    '.it-f{margin-bottom:9px}.it-f label{display:block;font-size:10px;letter-spacing:.7px;text-transform:uppercase;color:var(--text-3,#7f9085);font-weight:800;margin-bottom:4px}'+
    '.it-f input,.it-f select,.it-f textarea{width:100%;box-sizing:border-box;background:var(--surface-2,#0c1210);border:1px solid var(--border,#26322b);border-radius:9px;color:var(--text,#e8efe9);padding:9px 10px;font-size:14px;outline:none;font-family:inherit}'+
    '.it-row{display:flex;gap:9px}.it-row>*{flex:1;min-width:0}'+
    '.it-btn{background:var(--acao-bg);color:var(--acao-ink);border:0;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px}'+
    '.it-btn.alt{background:var(--surface-2,#0c1210);color:var(--text-2,#9fb1a5);border:1px solid var(--border,#26322b)}'+
-   '.it-dup{background:rgba(251,191,36,.10);border:1px solid rgba(251,191,36,.32);color:#fbbf24;border-radius:9px;padding:8px 10px;font-size:11.5px;line-height:1.5;margin-bottom:9px}'+
+   '.it-dup{background:rgba(251,191,36,.10);border:1px solid rgba(251,191,36,.32);color:var(--ag-warn);border-radius:9px;padding:8px 10px;font-size:11.5px;line-height:1.5;margin-bottom:9px}'+
    '.it-dose{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 9px;border-radius:9px;border:1px solid var(--border,#26322b);margin-bottom:5px;font-size:12.5px}'+
    '.it-dose b{font-weight:800}.it-vazio{font-size:12px;color:var(--text-3,#7f9085);font-style:italic;padding:10px 0}'+
    /* Busca do Agrofit. A lista tem altura limitada e rola: doze resultados
@@ -922,11 +922,11 @@ function _itensCss(){
    '.it-agf{display:block;width:100%;text-align:left;background:var(--surface-2,#0c1210);border:1px solid var(--border,#26322b);border-radius:10px;padding:8px 10px;margin-bottom:5px;cursor:pointer;font-family:inherit;color:inherit}'+
    '.it-agf:hover{border-color:#2f8f55}'+
    '.it-agf b{display:block;font-size:13px;font-weight:800}'+
-   '.it-agf span{display:block;font-size:10.5px;color:#7fbf98;margin-top:1px}'+
+   '.it-agf span{display:block;font-size:10.5px;color:var(--campo-icone);margin-top:1px}'+
    '.it-agf small{display:block;font-size:10px;color:var(--text-3,#7f9085);margin-top:2px;line-height:1.4}'+
    '.it-agf-sel{border:1px solid #2f6f48;background:rgba(47,111,72,.10);border-radius:11px;padding:9px 11px;margin-bottom:10px}'+
    '.it-agf-selh{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}'+
-   '.it-agf-selh b{font-size:10px;letter-spacing:.7px;text-transform:uppercase;color:#7fbf98}'+
+   '.it-agf-selh b{font-size:10px;letter-spacing:.7px;text-transform:uppercase;color:var(--campo-icone)}'+
    '.it-agf-selh button{background:transparent;border:0;color:var(--text-3,#7f9085);font-size:11px;cursor:pointer;text-decoration:underline;font-family:inherit}'+
    '.it-agf-sel>div{display:flex;justify-content:space-between;gap:10px;font-size:11px;padding:2px 0;border-top:1px solid rgba(47,111,72,.18)}'+
    '.it-agf-sel>div:first-of-type{border-top:0}'+

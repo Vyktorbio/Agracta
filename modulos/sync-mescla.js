@@ -290,10 +290,17 @@ function _mergeById(la,ca,mergeFn,deleted){
 /* HORA DA MESCLA. Quem decide qual edição vence é o carimbo _ts; com o relógio
    do celular, um aparelho adiantado 1 h vencia uma correção feita 30 min depois
    em outro. O acesso-horario.js já mede o desvio para a hora do servidor; aqui
-   ele passa a valer para todo carimbo de mescla e lápide. */
-function _agoraTS(){
+   ele passa a valer para todo carimbo de mescla e lápide.
+   DEPOIS DO ANTERIOR (26/12). O desvio só vale depois de medido: a nota de um
+   celular ainda não medido fica com hora futura, e a correção feita em seguida,
+   com hora certa, perdia para ela. Quem regrava passa o carimbo que está
+   substituindo (`ant`): o novo é sempre maior que ele. */
+function _agoraTS(ant){
+  var t=Date.now();
   try{ var r=(typeof window!=='undefined'&&typeof window.agAcessoRelogio==='function')?window.agAcessoRelogio():null;
-       var d=r&&Number(r.desvioMs); return Date.now()+(isFinite(d)?d:0); }catch(e){ return Date.now(); }
+       var d=r&&Number(r.desvioMs); if(isFinite(d)) t+=d; }catch(e){}
+  ant=Number(ant)||0;
+  return ant>=t?ant+1:t;
 }
 /* CARIMBO (GPS, clima, NDVI, rubrica): registro de fato, junta campo a campo —
    valor vence vazio; os dois com valor, o lado vencedor do registro. Antes o
@@ -361,7 +368,14 @@ function _mergeRZLib(a,b,del){
   return normalizeRZLib((b||[]).concat(a||[]).map(function(x){ return x&&typeof x==='object'?Object.assign({},x):x; }))
     .filter(function(x){ return !(del[x.id] && del[x.id]>=(x.updatedAt||0)); });
 }
-function _markDeleted(o,key,id){ if(!o||!id)return; if(!o[key]||typeof o[key]!=='object')o[key]={}; o[key][id]=_agoraTS(); }
+/* A lápide nasce mais nova que o item que ela apaga (26/12). */
+function _lapideQuadraTS(id){ return _agoraTS(Math.max(Number(((typeof data==='object'&&data&&data[id])||{})._ts)||0,Number((QGEO_TS||{})[id])||0,Number(_delQuadras[id])||0)); }
+function _markDeleted(o,key,id){
+  if(!o||!id)return; if(!o[key]||typeof o[key]!=='object')o[key]={};
+  var lista=o[{_deletedStudies:'estudos',_deletedAplicacoes:'aplicacoes',_deletedAvaliacoes:'avaliacoes'}[key]], ant=Number(o[key][id])||0;
+  (Array.isArray(lista)?lista:[]).forEach(function(x){ if(x&&x.id===id) ant=Math.max(ant,Number(x._ts)||0); });
+  o[key][id]=_agoraTS(ant);
+}
 /* Merge de UMA avaliação: une variáveis/tipos e notas por parcela/tratamento e variável.
    Células com metadado usam a edição mais recente; vazio antigo não apaga valor novo. */
 /* LÁPIDE DE COLUNA. `variaveis` se mescla por união: a coluna removida (ou o
@@ -378,7 +392,24 @@ function _varsMapa(lista){
 function _varsLista(mapa){ return Object.keys(mapa||{}).sort().map(function(v){ return {v:v,ts:mapa[v]}; }); }
 function _varsMarca(av,campo,nome,ts){
   if(!av||!nome) return;
-  var m=_varsMapa(av[campo]); m[nome]=Math.max(m[nome]||0,ts||_agoraTS()); av[campo]=_varsLista(m);
+  /* Readicionar vale depois da remoção, e remover depois da adição (26/12). */
+  var m=_varsMapa(av[campo]), outra=_varsMapa(av[campo==='_varsDel'?'_varsAdd':'_varsDel'])[nome];
+  m[nome]=Math.max(m[nome]||0,ts||_agoraTS(),(outra||0)+1); av[campo]=_varsLista(m);
+}
+/* Hora da célula para a mescla: a do lançamento (ts) ou a da troca de parcela
+   (`tm`, _remapTratIds em cadastro-salvar.js), a maior. O `ts` continua sendo só
+   a hora em que a nota foi lançada. */
+function _celTs(m){ return m?Math.max(parseInt(m.ts)||0, parseInt(m.tm)||0):0; }
+/* LEITURA DUPLA: hora em que o avaliador `q` mexeu na célula. `notasMeta` é uma
+   só para os dois; _avTouchCell guarda quem foi em `leit` ({A:hora,B:hora}). Sem
+   esse registro (versão anterior, agente), não dá para saber de quem é a hora:
+   vale no máximo a do mapa do avaliador, que é carimbado a cada gravação dele. */
+function _celTsLeitor(m,q,tq){
+  var t=_celTs(m); if(!t) return 0;
+  var l=(m.leit&&typeof m.leit==='object')?m.leit:null, mx=0, k;
+  if(l) for(k in l) mx=Math.max(mx,parseInt(l[k])||0);
+  if(l && mx>=t) return parseInt(l[q])||0;
+  return Math.max(parseInt(l&&l[q])||0, Math.min(t,tq||0));
 }
 function _mergeAval(la,ca){
   /* campos escalares (data/tipo/bbch/obs): a edição mais NOVA vence; empate/sem carimbo: nuvem, sem apagar valor */
@@ -394,8 +425,8 @@ function _mergeAval(la,ca){
   var cB=ca.bruto||{}, lB=la.bruto||{};
   for(tr in cN)trats[tr]=1; for(tr in lN)trats[tr]=1; for(tr in cM)trats[tr]=1; for(tr in lM)trats[tr]=1;
   for(tr in cB)trats[tr]=1; for(tr in lB)trats[tr]=1;
-  var notas={}, metas={}, brutos={};
-  function mts(meta,row,v){ var x=meta&&meta[row]&&meta[row][v]; return parseInt(x&&x.ts)||0; }
+  var notas={}, metas={}, brutos={}, mortas={};
+  function mts(meta,row,v){ return _celTs(meta&&meta[row]&&meta[row][v]); }
   Object.keys(trats).forEach(function(tr){
     var cr=cN[tr]||{}, lr=lN[tr]||{}, cols={}, row={}, metaRow={}, brutoRow={}, vv;
     for(vv in cr)cols[vv]=1; for(vv in lr)cols[vv]=1;
@@ -417,6 +448,8 @@ function _mergeAval(la,ca){
          aparelho só porque o outro mexeu no derivado. */
       var lb=(lB[tr]||{})[v], cb=(cB[tr]||{})[v];
       var b=(src==='c')?((cb!==undefined)?cb:lb):((lb!==undefined)?lb:cb);
+      /* Célula que mudou de parcela (`tm`): o bruto do outro lado é de outro tratamento. */
+      var mv=((src==='c'?cM:lM)[tr]||{})[v]; if(mv&&(parseInt(mv.tm)||0)>(parseInt(mv.ts)||0)&&ct!==lt) b=(src==='c')?cb:lb;
       if(b!==undefined) brutoRow[v]=b;
       var origem=src==='l'?lM:cM;
       if(src && origem[tr] && origem[tr][v]) metaRow[v]=origem[tr][v];
@@ -433,9 +466,9 @@ function _mergeAval(la,ca){
     Object.keys(vDel).forEach(function(v){
       var morte=Number(vDel[v])||0, viva=(Number(vAdd[v])||0)>morte;
       /* Célula gravada DEPOIS da remoção (aparelho que não soube dela) mantém a coluna. */
-      if(!viva) Object.keys(metas).forEach(function(tr){ if(!viva && metas[tr] && metas[tr][v] && (parseInt(metas[tr][v].ts)||0)>morte) viva=true; });
+      if(!viva) Object.keys(metas).forEach(function(tr){ if(!viva && metas[tr] && metas[tr][v] && _celTs(metas[tr][v])>morte) viva=true; });
       if(viva) return;
-      m.variaveis=m.variaveis.filter(function(x){ return x!==v; });
+      m.variaveis=m.variaveis.filter(function(x){ return x!==v; }); mortas[v]=1;
       delete m.tipos[v]; delete m.varcfg[v];
       [notas,metas,brutos].forEach(function(mm){ Object.keys(mm).forEach(function(tr){ if(mm[tr]) delete mm[tr][v]; }); });
     });
@@ -454,7 +487,11 @@ function _mergeAval(la,ca){
      mais novo daquele avaliador vence inteiro (empate: nuvem). Dado antigo, sem
      carimbo, segue a união de antes — e um lado carimbado só vence o outro sem
      carimbo quando é mais novo que a avaliação inteira daquele lado (o mapa sem
-     carimbo não pode ter sido gravado depois disso). */
+     carimbo não pode ter sido gravado depois disso).
+     CÉLULA A CÉLULA (26/12). O mapa inteiro do lado mais novo apagava o que o mesmo
+     avaliador lançou em outro aparelho (celular sem sinal, agente). Agora decide
+     a hora da célula (_celTsLeitor); empate ou sem hora, fica o lado de antes, e
+     a parcela que ele nunca teve vem do outro. */
   if(la.avaliadores||ca.avaliadores){
     var novo=(_lt>_ct)?la:ca, av2={};
     var lAv=la.avaliadores||{}, cAv=ca.avaliadores||{};
@@ -482,12 +519,37 @@ function _mergeAval(la,ca){
       var d={nome:'',notas:{}}, rv=(novo===la)?rc:rl, rn=(novo===la)?rl:rc;
       _une(d,rv,!!inteiro); _une(d,rn,!!inteiro);
       if(inteiro){
+        var outro=(inteiro===rl)?rc:rl, mI=(inteiro===rl)?lM:cM, mO=(inteiro===rl)?cM:lM;
+        var tI=_rTs(inteiro)||((inteiro===rl)?_lt:_ct), tO=_rTs(outro)||((inteiro===rl)?_ct:_lt);
         d.notas=JSON.parse(JSON.stringify(inteiro.notas||{}));
-        if(inteiro.bruto!==undefined) d.bruto=JSON.parse(JSON.stringify(inteiro.bruto||{}));
+        if(inteiro.bruto!==undefined||outro.bruto!==undefined) d.bruto=JSON.parse(JSON.stringify(inteiro.bruto||{}));
+        var _tem=function(o,p,v){ return !!(o&&o[p]&&Object.prototype.hasOwnProperty.call(o[p],v)); };
+        var _pes={}; [outro.notas,outro.bruto].forEach(function(o){ Object.keys(o||{}).forEach(function(p){ Object.keys(o[p]||{}).forEach(function(v){ (_pes[p]=_pes[p]||{})[v]=1; }); }); });
+        Object.keys(_pes).forEach(function(p){ Object.keys(_pes[p]).forEach(function(v){
+          var xI=(mI[p]||{})[v], xO=(mO[p]||{})[v], hI=_celTsLeitor(xI,q,tI), hO=_celTsLeitor(xO,q,tO);
+          var nI=_tem(inteiro.notas,p,v), nO=_tem(outro.notas,p,v), usa=false;
+          if(hO>hI) usa=nO||_tem(outro.bruto,p,v);
+          else if(!nI&&!_tem(inteiro.bruto,p,v)) usa=nO||_tem(outro.bruto,p,v);
+          if(!usa) return;
+          if(nO) (d.notas[p]=d.notas[p]||{})[v]=outro.notas[p][v]; else if(nI) delete d.notas[p][v];
+          if(_tem(outro.bruto,p,v)){ if(!d.bruto) d.bruto={}; (d.bruto[p]=d.bruto[p]||{})[v]=JSON.parse(JSON.stringify(outro.bruto[p][v])); }
+          else if(d.bruto&&_tem(d.bruto,p,v)) delete d.bruto[p][v];
+        }); });
       }
       if(tl||tc) d._ts=Math.max(tl,tc);
+      /* coluna removida sai também da leitura de cada um, senão a média a trazia de volta */
+      [d.notas,d.bruto].forEach(function(mm){ Object.keys(mm||{}).forEach(function(p){ Object.keys(mortas).forEach(function(v){ if(mm[p]) delete mm[p][v]; }); }); });
       av2[q]=d;
     });
+    /* A hora de cada avaliador se junta pela maior; a célula fica com o registro mais novo. */
+    [lM,cM].forEach(function(o){ Object.keys(o).forEach(function(p){ Object.keys(o[p]||{}).forEach(function(v){
+      if(mortas[v]) return;
+      var x=(lM[p]||{})[v], y=(cM[p]||{})[v], r=(!y||(x&&_celTs(x)>_celTs(y)))?x:y, l={}, k;
+      if(!r) return;
+      [x,y].forEach(function(z){ if(z&&z.leit) for(k in z.leit) l[k]=Math.max(l[k]||0,parseInt(z.leit[k])||0); });
+      r=Object.assign({},r); if(Object.keys(l).length) r.leit=l;
+      (metas[p]=metas[p]||{})[v]=r;
+    }); }); });
     m.avaliadores=av2;
     if(m.duplaLeitura&&typeof avConsolidar==='function'){ try{ avConsolidar(m); }catch(e){} }
   }

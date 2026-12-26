@@ -142,9 +142,9 @@ function css(){
   if(document.getElementById('campoIntCss')) return;
   var s=document.createElement('style'); s.id='campoIntCss';
   s.textContent='.av-cell.av-alerta,#avAutoInput.av-alerta{border-color:#e0a030!important;box-shadow:0 0 0 2px rgba(224,160,48,.35)}'+
-    '.av-alerta-msg{font-size:12px;color:#f0c060;margin:6px 0;line-height:1.35}'+
+    '.av-alerta-msg{font-size:12px;color:var(--ag-warn);margin:6px 0;line-height:1.35}'+
     '.ci-card{margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid var(--border,#26322b);background:var(--surface-2,#0c1210);font-size:12.5px;line-height:1.45}'+
-    '.ci-card .jan-t{margin-bottom:4px}.ci-card p{margin:4px 0}.ci-card .ci-alerta{color:#f0c060}'+
+    '.ci-card .jan-t{margin-bottom:4px}.ci-card p{margin:4px 0}.ci-card .ci-alerta{color:var(--ag-warn)}'+
     '.ci-card button{margin-top:6px;min-height:36px;border-radius:9px;border:1px solid var(--gp-line-2,#3c4740);background:var(--gp-s3,#1b211d);color:var(--gp-text,#e9ede9);font:700 12.5px system-ui,sans-serif;padding:0 12px;cursor:pointer}';
   document.head.appendChild(s);
 }
@@ -242,7 +242,7 @@ w.campoReancorar=function(qid,sid){
   s.avalDeslocamento=r.delta;
   try{ w.logStudyAuditInObject(s,'Agenda reancorada na aplicação real',
     '1ª aplicação real em '+r.real+' (prevista '+r.previsto+'): deslocamento de '+r.delta+' dia(s). Avaliações previstas movidas: '+movidas.join('; ')+'.'); }catch(e){}
-  s._ts=(typeof w._agoraTS==='function'?w._agoraTS():Date.now());
+  s._ts=(typeof w._agoraTS==='function'?w._agoraTS(s._ts):Date.now());
   try{ w.save(); }catch(e){}
   try{ if(typeof w.cloudSaveSoon==='function') w.cloudSaveSoon(); }catch(e){}
   toast('Agenda ajustada: '+movidas.length+(movidas.length===1?' avaliação movida.':' avaliações movidas.'));

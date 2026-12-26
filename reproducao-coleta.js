@@ -51,7 +51,7 @@ function contarSemLocal(av,quem){
   var n=0, metas=(av&&av.notasMeta)||{};
   Object.keys(metas).forEach(function(row){
     Object.keys(metas[row]||{}).forEach(function(v){
-      var me=metas[row][v]; if(!me||me.loc) return;
+      var me=metas[row][v]; if(!me||me.loc||!me.ts) return; /* sem ts: parcela esvaziada na troca de tratamento */
       if(quem!=null&&String(me.user||me.por||'')!==quem) return;
       n++;
     });

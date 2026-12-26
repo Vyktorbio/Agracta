@@ -1,7 +1,7 @@
 (function(w,d,n){
   'use strict';
   if(!n.serviceWorker) return;
-  var swUrl='sw.js?v=613', reg=null, waiting=null, reloadAfterActivate=false, hadController=!!n.serviceWorker.controller, panel=null;
+  var swUrl='sw.js?v=633', reg=null, waiting=null, reloadAfterActivate=false, hadController=!!n.serviceWorker.controller, panel=null;
   function closePanel(){ if(panel&&panel.parentNode) panel.parentNode.removeChild(panel); panel=null; }
   /* EM QUE CAMADA O AVISO FICA (rodada 20/12, A2/A20). Por cima de tudo, ele
      cobria o botão Fechar do Menu, do Clima e de outros painéis, e o clique
@@ -14,11 +14,15 @@
   function show(message, actions, pedido){
     if(!panel){
       panel=d.createElement('div'); panel.id='agracta-update-notice';
-      panel.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:2147483647;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:#142f52;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.28);font:600 14px/1.4 system-ui,-apple-system,sans-serif';
+      panel.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:12px;right:12px;max-width:560px;margin:0 auto;box-sizing:border-box;z-index:2147483647;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:#142f52;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.28);font:600 14px/1.4 system-ui,-apple-system,sans-serif';
       panel.setAttribute('role','status'); panel.setAttribute('aria-live','polite');
       (d.body||d.documentElement).appendChild(panel);
     }
     panel.style.zIndex=String(pedido?CAMADA_PEDIDO:CAMADA_SOZINHO);
+    /* Sozinho, o aviso ficava em cima de Buscar e do seletor de local. Embaixo,
+       acima da barra e da legenda, nada fica coberto. */
+    panel.style.top=pedido?'calc(8px + env(safe-area-inset-top,0px))':'auto';
+    panel.style.bottom=pedido?'auto':'calc(112px + env(safe-area-inset-bottom,0px))';
     while(panel.firstChild) panel.removeChild(panel.firstChild);
     var text=d.createElement('span'); text.textContent=message; text.style.cssText='flex:1 1 240px';
     panel.appendChild(text);

@@ -79,17 +79,20 @@ function celula(av,row,v,somenteLeitor){
   }
   return {iniciada:nota!==null,completa:nota!==null};
 }
+/* Variável que não se avalia nesta parcela (não prevista na data ou no
+   tratamento) não entra na conta: o relatório dizia "60 de 60" com 40 valores
+   lançados (testadores 26/12, D3). */
 function parcela(av,row,vars,somenteLeitor){
-  var total=lista(vars).length,filled=0,started=0;
-  lista(vars).forEach(function(v){var c=celula(av||{},row,v,somenteLeitor);if(c.completa)filled++;if(c.iniciada)started++;});
-  return {total:total,filled:filled,started:started,pending:total-filled,
-    state:total&&filled===total?'done':started?'partial':'empty'};
+  var total=0,filled=0,started=0,na=0;
+  lista(vars).forEach(function(v){var c=celula(av||{},row,v,somenteLeitor);if(c.na){na++;return;}total++;if(c.completa)filled++;if(c.iniciada)started++;});
+  return {total:total,filled:filled,started:started,pending:total-filled,na:na,
+    state:(total||na)&&filled===total?'done':started?'partial':'empty'};
 }
 function avaliacao(st,av){
-  var src=esquema(st,av),total=0,filled=0,started=0,counts={done:0,partial:0,empty:0,perdidas:0};
-  linhas(st).forEach(function(r){if(perdida(st,r,av)){counts.perdidas++;return;}var p=parcela(src,r,src.variaveis);total+=p.total;filled+=p.filled;started+=p.started;counts[p.state]++;});
-  var complete=total>0&&filled===total;
-  return {total:total,filled:filled,started:started,pending:total-filled,complete:complete,
+  var src=esquema(st,av),total=0,filled=0,started=0,na=0,counts={done:0,partial:0,empty:0,perdidas:0};
+  linhas(st).forEach(function(r){if(perdida(st,r,av)){counts.perdidas++;return;}var p=parcela(src,r,src.variaveis);total+=p.total;filled+=p.filled;started+=p.started;na+=p.na;counts[p.state]++;});
+  var complete=(total>0||na>0)&&filled===total;
+  return {total:total,filled:filled,started:started,pending:total-filled,complete:complete,naoPrevistas:na,
     pct:total?Math.floor(filled/total*100):0,state:complete?'done':started?'partial':'empty',parcelas:counts};
 }
 function estudo(st){

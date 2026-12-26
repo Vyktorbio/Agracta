@@ -159,7 +159,7 @@ function openBancada(qid,sid,ver){
 }
 function _bancadaGravou(qid,sid){
   /* hora própria do arranjo: sem ela, a mescla empatava e a rotação voltava (603) */
-  try{ var _sb=_bancadaEstudo(qid,sid); if(_sb&&_sb.bancada) _sb.bancada.ts=_agoraTS(); }catch(e){}
+  try{ var _sb=_bancadaEstudo(qid,sid); if(_sb&&_sb.bancada) _sb.bancada.ts=_agoraTS(_sb.bancada.ts); }catch(e){}
   try{ save(); }catch(e){}
   try{ if(typeof curV!=='undefined'&&curV===qid&&curSid===sid) openStudyDetail(qid,sid); }catch(e){}
 }
@@ -433,7 +433,7 @@ function condicaoInicialDefinir(qid,sid,padraoArena,_txtPronto){
   if(!ci.valores) ci.valores={}; if(!ci.meta) ci.meta={};
   st.condicaoInicial=ci;
   logStudyAuditInObject(st,'Condição inicial — variáveis',(antes||'—')+' → '+(ci.variaveis.join(', ')||'—'));
-  st._ts=_agoraTS(); save();
+  st._ts=_agoraTS(st._ts); save();
   openStudyDetail(qid,sid);
   setTimeout(function(){ var el=document.getElementById('study-condicao-inicial'); if(el&&el.scrollIntoView) el.scrollIntoView({block:'start'}); },60);
 }
@@ -450,7 +450,7 @@ function condicaoInicialSet(qid,sid,key,v,valor){
   /* Corrigir uma medida já lançada fica na trilha; o primeiro lançamento não
      polui a trilha com 48 linhas. */
   if(antes!=null && antes!=='') logStudyAuditInObject(st,'Condição inicial corrigida',key+' · '+v+': '+antes+' → '+(valor||'(vazio)'));
-  st._ts=_agoraTS(); save();
+  st._ts=_agoraTS(st._ts); save();
 }
 
 /* ===================== GRÁFICOS DA ARENA ==========================================

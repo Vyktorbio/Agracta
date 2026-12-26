@@ -81,12 +81,12 @@ function fatia(fonte, ini, fim) {
   ok(!/e\('B'\+n\)/.test(dossie) && /w\._repLetter\(n\)/.test(dossie), 'o dossiê chama o bloco pela letra, como o croqui');
 }
 
-/* ---- A37: "Quem pode o quê" legível no fundo escuro fixo ---- */
+/* ---- A37: "Quem pode o quê" legível nos dois temas: fundo e texto vêm juntos do tema ---- */
 {
   const fonte = fs.readFileSync('papeis-app.js', 'utf8');
   const bloco = fatia(fonte, 'function pintarPolitica(', 'function _salvarPolitica(');
-  ok(/background:#111b13/.test(bloco), 'o quadro continua com fundo escuro fixo');
-  ok(!/var\(--gp-text/.test(bloco), 'os textos do quadro não seguem a cor do tema (que é escura no tema claro)');
+  ok(/background:var\(--surface\)/.test(bloco), 'o fundo do quadro é o do tema');
+  ok(!/color:#/.test(bloco), 'e nenhum texto dele tem cor fixa, que sumiria em um dos temas');
 }
 
 /* ---- A1/A2/A20: aviso de atualização ---- */

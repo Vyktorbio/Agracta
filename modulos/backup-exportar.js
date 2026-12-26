@@ -243,7 +243,7 @@ function _trilhaNaRestauracao(novoData,rotulo){
       if(!falta.length&&!mudou) return;
       s.audit=(s.audit||[]).concat(falta).sort(function(a,b){ return (+(a&&a.ts)||0)-(+(b&&b.ts)||0); });
       if(mudou) logStudyAuditInObject(s,'Restauração de dados',rotulo||'Dados restaurados de cópia de segurança.');
-      if(typeof _agoraTS==='function') s._ts=_agoraTS();
+      if(typeof _agoraTS==='function') s._ts=_agoraTS(s._ts);
       n++;
     });
   });

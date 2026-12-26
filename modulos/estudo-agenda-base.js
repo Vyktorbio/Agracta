@@ -114,7 +114,7 @@ function agDispensar(qid, sid, key, rotulo){
   var d=_agDisp(s);
   if(!d.some(function(x){ return x && x.k===key; })){
     d.push({k:key, ts:Date.now(), quem:(typeof _currentUserName==='function'?_currentUserName():null)});
-    s.dispensadosTs=_agoraTS(); /* hora própria da lista (sync-mescla.js, 603) */
+    s.dispensadosTs=_agoraTS(s.dispensadosTs); /* hora própria da lista (sync-mescla.js, 603) */
     if(typeof logStudyAuditInObject==='function')
       logStudyAuditInObject(s,'agenda.dispensar','Lembrete dispensado ('+(rotulo||key)+'). O evento segue pendente.');
   }
@@ -123,7 +123,7 @@ function agDispensar(qid, sid, key, rotulo){
 function agRestaurar(qid, sid, key){
   var s=_agAcharEstudo(qid,sid); if(!s || !Array.isArray(s.dispensados)) return;
   s.dispensados=s.dispensados.filter(function(x){ return !(x && x.k===key); });
-  s.dispensadosTs=_agoraTS();
+  s.dispensadosTs=_agoraTS(s.dispensadosTs);
   if(typeof logStudyAuditInObject==='function')
     logStudyAuditInObject(s,'agenda.restaurar','Lembrete trazido de volta ('+key+').');
   _agSalvar();
@@ -142,7 +142,7 @@ function agLimparHoje(){
     }
   });
   Object.keys(tocados).forEach(function(kk){
-    tocados[kk].dispensadosTs=_agoraTS();
+    tocados[kk].dispensadosTs=_agoraTS(tocados[kk].dispensadosTs);
     if(typeof logStudyAuditInObject==='function')
       logStudyAuditInObject(tocados[kk],'agenda.dispensar','Lembretes dispensados em lote pelo painel HOJE. Os eventos seguem pendentes.');
   });
@@ -172,7 +172,7 @@ function agLimparTudo(){
     }
   });
   Object.keys(tocados).forEach(function(kk){
-    tocados[kk].dispensadosTs=_agoraTS();
+    tocados[kk].dispensadosTs=_agoraTS(tocados[kk].dispensadosTs);
     if(typeof logStudyAuditInObject==='function')
       logStudyAuditInObject(tocados[kk],'agenda.dispensar','Lembretes dispensados em lote pela agenda. Os eventos seguem pendentes.');
   });

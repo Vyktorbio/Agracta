@@ -215,7 +215,7 @@ function finalizarEstudo(qid,sid,_papelConferido){
         'Estudo finalizado e travado. '+st.finalizacao.nResultados+' '+_nP(st.finalizacao.nResultados,'resultado','resultados')+' de estatística congelados. Assinatura SHA-256 '+st.finalizacao.assinatura.hash+'.'+
         (justificativa?(' Finalizado com pendências. Justificativa: "'+justificativa+'"'):''),
         {rubrica:1});
-      st._ts=_agoraTS();
+      st._ts=_agoraTS(st._ts);
       save();
       alert('Estudo finalizado.\n\n'+st.finalizacao.nResultados+' '+_nP(st.finalizacao.nResultados,'resultado','resultados')+' de estatística congelados em '+
             _agFormatDateTime(st.finalizacao.em)+'.\n\nEle saiu da agenda e dos lembretes de hoje.');
@@ -249,7 +249,7 @@ function reabrirEstudo(qid,sid,_papelConferido){
     logStudyAuditInObject(st,'Reabertura do Estudo',
       'Reaberto para edição. Motivo: "'+motivo+'". A finalização de '+
       (fin.em?_agFormatDateTime(fin.em):'—')+' foi arquivada.');
-    st._ts=_agoraTS();
+    st._ts=_agoraTS(st._ts);
     save();
     _refazTelasDoEstudo();
     openStudyDetail(qid,sid);
@@ -335,7 +335,7 @@ function aprovarProtocolo(qid,sid){
       st.protocoloVivo.assinatura=_assinaturaNova('protocolo.aprovado',AssinaturaCore.conteudoProtocolo(st.protocoloVivo),'Protocolo aprovado como versão 1');
       st.protocoloVivo.rubrica=AssinaturaCore.rubricaDe(st.protocoloVivo.assinatura);
       logStudyAuditInObject(st,'Aprovação do protocolo','Protocolo aprovado como versão 1. Assinatura SHA-256 '+st.protocoloVivo.assinatura.hash+'.',{rubrica:1});
-      st._ts=_agoraTS(); save();
+      st._ts=_agoraTS(st._ts); save();
       _stxToast('✓ Protocolo aprovado · versão 1');
       openStudyDetail(qid,sid);
     }, 'Aprovar o protocolo de '+(s.codigo||s.id));
@@ -415,7 +415,7 @@ function _registrarDesvioGravar(qid,sid,desc,quando,imp){
   if(!Array.isArray(s.desvios)) s.desvios=[];
   s.desvios.push(dv);
   logStudyAuditInObject(s,'Desvio de protocolo',(quando?(isoToBR(quando)+' — '):'')+desc+' · Impacto: '+(dv.impacto||'não avaliado'));
-  s._ts=_agoraTS(); save();
+  s._ts=_agoraTS(s._ts); save();
   _stxToast('✓ Desvio registrado');
   openStudyDetail(qid,sid);
   return '';
@@ -630,7 +630,7 @@ function saveAvaliacao(){
   if(typeof avDupla==='function' && avDupla(av) && _quem){
     avAvaliadores(av)[_quem].notas=_avGrid.notas;
     avAvaliadores(av)[_quem].bruto=_avGrid.bruto||{};
-    avAvaliadores(av)[_quem]._ts=_agoraTS(); /* carimbo do avaliador (sync-mescla.js, _mergeAval) */
+    avAvaliadores(av)[_quem]._ts=_agoraTS(avAvaliadores(av)[_quem]._ts); /* carimbo do avaliador (sync-mescla.js, _mergeAval) */
     avConsolidar(av);
   }else{
     av.notas=_avGrid.notas;
@@ -650,7 +650,7 @@ function saveAvaliacao(){
   }
   if(!av.carimbo) carimbar(curV,curSid,av.id,'aval',av.data,av.hora);
   else _recarimbaEvento(curV,curSid,av.id,'aval',av.data,av.hora);
-  av._ts=_agoraTS(); /* carimbo: no merge, a edição mais nova vence */
+  av._ts=_agoraTS(av._ts); /* carimbo: no merge, a edição mais nova vence */
   /* Trilha BPL: de→por célula + motivo (quando reabertura de avaliação assinada) */
   var _mud = _res.mudancas;
   var _reab = (_avReopen && _avReopen.avid===av.id) ? _avReopen : null;
@@ -713,7 +713,7 @@ function saveAvaliacao(){
   if(!_motPend){ _rubrica(); return; }
   /* O estudo é procurado de novo na hora do OK: fechar o editor aplica o que a
      nuvem mandou e troca os objetos, e `study` já seria a cópia antiga. */
-  var _fim=function(mot){ var _st=_estudoDe(_qv,_qs)||study; _logAv(mot,_st); _st._ts=_agoraTS(); save();
+  var _fim=function(mot){ var _st=_estudoDe(_qv,_qs)||study; _logAv(mot,_st); _st._ts=_agoraTS(_st._ts); save();
     if(window._agractaLocalSaveOk!==false) _avBaseSoltar(_avidT);
     try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){} };
   _formulario({titulo:'Correção de nota', sub:'Correção de '+_motPend.qtd+' '+_nP(_motPend.qtd,'nota já lançada','notas já lançadas')+'. Motivo obrigatório (BPL).',
@@ -776,7 +776,7 @@ function assinarAvaliacao(_rqid,_rsid,_raid){
           _a.carimbo.rubricaPor=_ass.por; _a.carimbo.rubricaNome=_ass.nome; _a.carimbo.rubricaSignificado=_ass.significado;
           /* Assinar deixa linha na trilha (testes de estatística 26/12, item 26). */
           try{ logStudyAuditInObject(_st,'Assinatura de avaliação','AV de '+(isoToBR(_a.data)||_a.data||'sem data')+': '+(_ass.significado||'assinada')+' por '+(_ass.nome||_ass.por||'Não identificado')+'. SHA-256 '+_ass.hash+'.',{avid:_a.id}); _st._ts=_agoraTS(); }catch(e){}
-          _a._ts=_agoraTS(); save(); if(typeof setUnsavedChanges==='function')setUnsavedChanges(true); if(typeof cloudSave==='function')cloudSave();
+          _a._ts=_agoraTS(_a._ts); save(); if(typeof setUnsavedChanges==='function')setUnsavedChanges(true); if(typeof cloudSave==='function')cloudSave();
           if(typeof openStudyDetail==='function')openStudyDetail(_rqid,_rsid); }
       }catch(e){} }, 'Avaliação '+(isoToBR(_rdata)||_rdata||''));
     }
@@ -784,6 +784,14 @@ function assinarAvaliacao(_rqid,_rsid,_raid){
 }
 
 function closeEventEdit(){
+  /* Aplicação nova com ▶ Iniciar marcado ainda não está no estudo: fechar sem
+     Salvar descartava o início e o clima sem perguntar (testadores 26/12, B1). */
+  try{
+    if(editingAplId==='__new__' && draftAp && (draftAp.inicio||draftAp.fim)){
+      var _ini=draftAp.inicio||{}, _txt=(draftAp.fim?'Início e fim registrados':'Início registrado')+(_ini.hora?' às '+_ini.hora:'')+', aplicação ainda não salva.';
+      if(!confirm(_txt+'\n\nOK = descartar o registro · Cancelar = voltar e salvar')) return false;
+    }
+  }catch(e){}
   document.getElementById("eeOvl").classList.remove("open");
   try{ _avTrilhaPendente(); }catch(e){} /* fechou sem Salvar: o que a gravação automática pôs entra na trilha */
   /* Fechar o editor encerra a reabertura. Reaberta e fechada sem mudança, ela

@@ -9,7 +9,7 @@ assert.match(css,/\.ag-pnl-x,\.it-x,\.ag-close\{min-width:40px;min-height:40px/)
 assert.match(css,/\.gr-x,\.measure-x\{min-width:40px;min-height:40px/);
 ['avalRecModal','chModal','integModal','armModal','bkpModal'].forEach(m=>assert.ok(app.indexOf('<button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\\\''+m+'\\\')')>=0,m+' com × grande e nomeado'));
 assert.match(app,/\.solo-rf\{[^}]*min-height:34px/);
-assert.match(fs.readFileSync('agracta-visual.css','utf8'),/#climaChip::before\{content:"";position:absolute;inset:-6px 0\}/);   /* 36 px + 12 = 48 px de toque */
+assert.match(fs.readFileSync('agracta-visual.css','utf8'),/#climaChip::before\{content:"";position:absolute;inset:-4px 0 -10px\}/);   /* 30 px + 14 = 44 px de toque */
 assert.match(app,/\.croqui-x\{[^}]*min-width:40px/);
 
 /* 2. Esc: fecha Clima, Notas no mapa e o painel da quadra (só leitura), mas não por
@@ -60,7 +60,7 @@ assert.match(app,/\.croqui-title\{[^}]*color:#e8efe9/);
  assert.match(ij,/\[rotulo\(x\.s\.ambiente==='laboratorio'\?\(x\.s\.labTipo\|\|'Laboratório'\):x\.s\.cultura\),dataBR\(x\.av\.data\)\]\.filter\(Boolean\)/);
  /* 10. Ficha: um botão de protocolo e sem "Próxima atividade" repetindo a próxima ação. */
  assert.match(app,/if\(ne && !_fin && !_studyWorkflowHtml\.mostrouEvento\)/);
- assert.match(fs.readFileSync('protocolo-menu.js','utf8'),/nb\.textContent = 'Protocolo';[\s\S]{0,300}b\.style\.setProperty\('display', 'none', 'important'\)/);}
+ assert.match(fs.readFileSync('protocolo-menu.js','utf8'),/nb\.innerHTML = [^\n]*'<span>Protocolo<\/span>';[\s\S]{0,300}b\.style\.setProperty\('display', 'none', 'important'\)/);}
 
 /* 11. Mapa: um carregador AMD na página não impede o Leaflet de criar L (v451 não abria no iPhone). */
 {const ix=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
