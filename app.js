@@ -332,10 +332,13 @@ var MASCARA_OPAC_KEY='agracta-mascara-opac-v1';
    aqui parece forte chega lá lavado. Travar o máximo no palpite era dizer que
    o palpite é o teto, que é exatamente o contrário do motivo deste controle
    existir.
-   Com 2, o padrão cai no MEIO do curso: para a esquerda tira tinta, para a
-   direita põe, e o meio é de onde todo mundo parte. */
+   Com 2, a régua vai de nada (0%) até a quadra sólida (100%).
+   O PADRÃO É 30% (6.1.0; era 50%): a cor do estado continua clara no contorno,
+   mais grosso, e a lavoura por baixo volta a aparecer. Quem já regulou o
+   aparelho fica com o que escolheu. */
 var MASCARA_OPAC_MAX=2;
-var mascaraOpac=1;
+var MASCARA_OPAC_PADRAO=0.6;
+var mascaraOpac=MASCARA_OPAC_PADRAO;
 try{
   var _mo=parseFloat(localStorage.getItem(MASCARA_OPAC_KEY));
   if(isFinite(_mo)&&_mo>=0&&_mo<=MASCARA_OPAC_MAX) mascaraOpac=_mo;

@@ -139,7 +139,7 @@ function buildMascaraPanel(){
       '<b id="mascOpacVal" class="masc-val">'+_mascaraPct()+'%</b></label>'+
     _mascaraLegendaHtml()+
     '<div class="masc-zero">Em 0% fica só o contorno da quadra — o toque para abrir a ficha continua funcionando. Em 100% a quadra fica sólida.</div>'+
-    '<button class="ndvi-clear-btn" onclick="mascaraSetOpacPct(50);buildMascaraPanel()">'+ic('refresh',14)+' Voltar ao padrão (50%)</button>';
+    '<button class="ndvi-clear-btn" onclick="mascaraSetOpacPct(mascaraPctPadrao());buildMascaraPanel()">'+ic('refresh',14)+' Voltar ao padrão ('+mascaraPctPadrao()+'%)</button>';
   p.style.display='block';
 }
 /* As cores saem do motor (MascaraCore.CORES), não de uma cópia à mão: uma
@@ -192,9 +192,10 @@ function _mascaraPainelValor(){
    fator vezes 0,50 dá justamente o número que aparece dividido por cem:
 
      mostra    0%      50%           100%
-     fator     0       1 (padrão)    2
+     fator     0       1             2
      pendente  0,00    0,50          1,00   <- some/sólida
 
+   O padrão de fábrica é 30% (fator 0,6).
    Ou seja, o que se lê na régua É o preenchimento da quadra que tem trabalho.
    "Fora do estudo" continua sendo a fração dela (32% do que estiver ali), que
    é o que o fator existe para preservar.
@@ -202,6 +203,7 @@ function _mascaraPainelValor(){
    O que está GUARDADO no aparelho continua sendo o fator, de propósito: quem
    já tinha regulado não pode ter o ajuste relido como outro número. */
 function mascaraPct(){ return Math.round(mascaraOpac*100/MASCARA_OPAC_MAX); }
+function mascaraPctPadrao(){ return Math.round(MASCARA_OPAC_PADRAO*100/MASCARA_OPAC_MAX); }
 function mascaraSetOpacPct(p){
   var n=parseFloat(p);
   if(!isFinite(n)) return;
