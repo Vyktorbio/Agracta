@@ -21,6 +21,10 @@ from . import diagnostics as diag
 from .posthoc import compact_letters, _ajuste_p, especificacao
 
 
+SEM_VARIACAO = ('Sem variação residual estimável. Notas iguais em todas as parcelas: '
+                'apresente médias e dados individuais; não há base para teste ou letras.')
+
+
 def _linha(design_info, nivel, blocos=None):
     df = pd.DataFrame([{'F1': nivel, **({'bloco': b} if b is not None else {})} for b in (blocos or [None])])
     return np.asarray(patsy.build_design_matrices([design_info], df)[0], float).mean(axis=0)
@@ -74,6 +78,9 @@ def glm_contagem(resp, fator, alfa=0.05, bloco=None, maior_melhor=True):
     df = df.dropna()
     if not np.all(np.isfinite(df['y'])) or np.any(df['y'] < 0) or np.any(df['y'] != np.floor(df['y'])):
         raise ValueError('Uma contagem precisa conter inteiros finitos e não negativos.')
+    # Tudo zero (ou tudo igual): o ajuste devolvia uma mensagem interna em inglês.
+    if len(df) and df['y'].nunique() == 1:
+        raise ValueError(SEM_VARIACAO)
     df['F1'] = df['F1'].astype(str)
     if bloco is not None:
         df['bloco'] = df['bloco'].astype(str)
@@ -131,6 +138,8 @@ def glm_proporcao(y, n, fator, alfa=0.05, bloco=None, maior_melhor=True):
     blocos = sorted(df['bloco'].unique()) if bloco is not None else None
     if not np.all(np.isfinite(df[['y','n']])) or np.any(df['n']<=0) or np.any(df['y']<0) or np.any(df['y']>df['n']) or np.any(df[['y','n']] != np.floor(df[['y','n']])):
         raise ValueError('Confira eventos e total: inteiros finitos com 0 ≤ eventos ≤ total e total positivo.')
+    if len(df) and (df['y']*df['n'].iloc[0] == df['y'].iloc[0]*df['n']).all():
+        raise ValueError(SEM_VARIACAO)
     df["falha"] = df["n"] - df["y"]
     niveis = sorted(df["F1"].unique())
 
