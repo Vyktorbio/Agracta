@@ -193,7 +193,7 @@ function statDBC(s, av, v){
              SSt:SSt,SSb:SSb,SSe:SSe,SStot:SStot, MSt:MSt,MSe:MSe,
              F:null, p:null, cv:null, q:null, hsd:null,
              tMean:_tM, letras:{}, order:_ord, sentido:_sent, sig:false,
-             semResiduo:_semResiduo };
+             semResiduo:_semResiduo, rotuloAnova:_dic?'ANOVA-DIC':'' };
   }
   var cv=grand!==0?Math.sqrt(MSe)/Math.abs(grand)*100:null;
   var q=_qtukey(t,dfe,0.05), hsd=q*Math.sqrt(MSe/r);
@@ -205,7 +205,7 @@ function statDBC(s, av, v){
   ts.forEach(function(tid){ for(var jj=0;jj<r;jj++){ var e=Y[tid][jj]-tM[tid]-bM[jj]+grand;
     if(!maiorRes||Math.abs(e)>Math.abs(maiorRes.residuo)) maiorRes={tratId:tid, rep:jj+1, valor:Y[tid][jj], mediaTrat:tM[tid], residuo:e}; } });
   if(maiorRes) maiorRes.pctErro=SSe>0?(maiorRes.residuo*maiorRes.residuo/SSe*100):null;
-  return { t:t,r:r,N:N, grand:grand, dft:dft,dfb:dfb,dfe:dfe, SSt:SSt,SSb:SSb,SSe:SSe,SStot:SStot, MSt:MSt,MSe:MSe, F:F,p:p,cv:cv, q:q,hsd:hsd, tMean:tM, letras:_tukeyLetters(order,tM,hsd), order:order, sentido:sentido, sig:(p<0.05), maiorResiduo:maiorRes };
+  return { t:t,r:r,N:N, grand:grand, dft:dft,dfb:dfb,dfe:dfe, SSt:SSt,SSb:SSb,SSe:SSe,SStot:SStot, MSt:MSt,MSe:MSe, F:F,p:p,cv:cv, q:q,hsd:hsd, tMean:tM, letras:_tukeyLetters(order,tM,hsd), order:order, sentido:sentido, rotuloAnova:_dic?'ANOVA-DIC':'', sig:(p<0.05), maiorResiduo:maiorRes };
 }
 /* POR QUE ESTA AVALIAÇÃO NÃO TEM ESTATÍSTICA.
    `statDBC` devolve `null` para tudo que não dá pra analisar: grade com buraco,
@@ -365,7 +365,7 @@ function buildStudyRecord(qid,s){
         L.push('');
         var _pvT=false; try{ _pvT=_avEhPrevia(s,a); }catch(e){}
         if(be){
-          L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\t'+(be.metodo||'comparação')+(be.p!=null?'\tp='+(be.p<0.001?'<0,001':_r1t(be.p)):'')+(be.tipo?'\t'+be.tipo:'')+(be.transform?'\ttransf: '+be.transform:'')+'\t(motor BioEstat)'+(_pvT?'\t'+_statPreviaTxt(be.p):''));
+          L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\t'+(be.metodo||'comparação')+(be.p!=null?'\t'+(be.pTexto||_pTxt(_pNum(be.p))):'')+(be.tipo?'\t'+be.tipo:'')+(be.transform?'\ttransf: '+be.transform:'')+'\t(motor BioEstat)'+(_pvT?'\t'+_statPreviaTxt(be.p):''));
           L.push('Trat\tProduto\tMédia\tGrupo');
           (be.order||[]).forEach(function(tid){ var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{}; var mv=be.vals&&be.vals[tid]; L.push(tid+_papelMarca(s,tid)+'\t'+(t.produto||'')+'\t'+(mv!=null?_r1t(mv):'')+'\t'+(_pvT?'':(be.letras[tid]||''))); });
           return;
@@ -373,7 +373,7 @@ function buildStudyRecord(qid,s){
         var st=(typeof statDBC==='function')?statDBC(s,a,v):null;
         if(!st){ L.push(v+' — '+(isoToBR(a.data)||'')+'\t(insuficiente ou desbalanceado para ANOVA)'); return; }
         if(st.semResiduo){ L.push(v+' — '+(isoToBR(a.data)||'')+'\tsem variação residual: teste F não calculável'); }
-        else L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\tF='+_r1t(st.F)+'\tp='+(st.p<0.001?'<0,001':_r1t(st.p))+'\tCV='+_r1t(st.cv)+'%\t'+(_pvT?_statPreviaTxt(st.p):(st.sig?'significativo':'ns'))+'\t('+(st.rotuloAnova||'ANOVA-DBC')+' rápida — motor não rodou)');
+        else L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\tF='+_r1t(st.F)+'\t'+_pTxt(_pNum(st.p))+'\tCV='+_r1t(st.cv)+'%\t'+(_pvT?_statPreviaTxt(st.p):(st.sig?'significativo':'ns'))+'\t('+(st.rotuloAnova||'ANOVA-DBC')+' rápida — motor não rodou)');
         L.push('Trat\tProduto\tMédia\tLetra');
         (st.order||(s.tratamentos||[]).map(function(t){return t.id;})).forEach(function(tid){
           var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{};
@@ -1084,7 +1084,7 @@ var MOTOR_VERSAO='agracta-30'; /* 30: razão n/N sem par completo vai como % (n�
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-36'; /* 36: covariável planejada também na série de doses quando a variável vai para ANOVA; letras do Tukey-Kramer por insere-e-absorve. 35: série de doses — padrão positivo e referência sem alvo fora só da curva; na comparação de médias (ANOVA + Tukey) entram. 34: tempo de DAT/HAT conta da aplicação certa com várias aplicações. 33: parcela perdida compara por Tukey-Kramer (era t com Holm). 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-39'; /* 39: triagem forense 2.1 (uma parcela conta uma vez entre datas, cópia de data e de repetição); SNK na subdividida; testemunha do estudo na sobrevivência; CL extrapolada avisada. 38: Tukey no dado transformado em contagem e x de n (era GLM) e no DIC (era Dunn); tratamento sem variação fora do erro; homogeneidade não testada com 2 repetições. 37: notas todas iguais sem teste F; letras na mesma ordem em toda abertura; o p é o do teste que decidiu. 36: covariável planejada também na série de doses quando a variável vai para ANOVA; letras do Tukey-Kramer por insere-e-absorve. 35: série de doses — padrão positivo e referência sem alvo fora só da curva; na comparação de médias (ANOVA + Tukey) entram. 34: tempo de DAT/HAT conta da aplicação certa com várias aplicações. 33: parcela perdida compara por Tukey-Kramer (era t com Holm). 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
@@ -1264,6 +1264,9 @@ function _bioestatRepetir(qid,sid){
 }
 function _bioestatSignature(study){
   var slim={motor:MOTOR_CALCULO,config:study.estatisticaPlanejada,protocolo:study.protocolo,desenho:study.desenho,r:study.numRepeticoes,t:(study.tratamentos||[]).map(function(t){return [t.id,t.produto,t.dose,t.testemunha,t.papelControle,t.nivelA,t.nivelB];}),fs:study.fatoresSub,pp:study.parcelasPerdidas,
+    /* A unidade da dose sai escrita no resultado ("CE50 … L/ha") e a data da
+       aplicação decide o que é prévia: mudou uma delas, o guardado não vale. */
+    du:(typeof _doseUnidadeMotor==='function'?_doseUnidadeMotor(study):''),ap:(study.aplicacoes||[]).map(function(x){return [x&&x.id,x&&x.data,x&&x.hora,x&&x.horaInicio];}),
     a:(study.avaliacoes||[]).map(function(a){return [a.id,a.data,a.tipo,a.tipos,a.varcfg,a.momento,a.variaveis,a.notas,a.bruto];})};
   return String(_hashSeed(JSON.stringify(slim)));
 }
@@ -1431,8 +1434,20 @@ function _bioestatForenseTipo(j){
      estimativa visual: na rodada da 4.7.8 a ferrugem em % passava como
      contínua e o teste de dígito acusava a estimativa honesta. */
   var doenca=/ferrug|o[íi]dio|m[íi]ldio|antracnos|cercospor|septori|brusone|giberel|helminto|mofo|podrid|ramul[áa]ria|requeima|pinta preta|crestament|ascoquit|ferrugem|mela|carv[ãa]o|bacterios|virose|doen[çc]a/.test(nome);
-  if(tipo==='pct' && ((typeof _avEhPercentual==='function'?_avEhPercentual(nome):/sever|incid|%/.test(nome)) || (doenca && !(typeof _avEhMedidaLivre==='function'&&_avEhMedidaLivre(nome))))) return 'pct';
+  if(tipo==='pct' && ((typeof _avEhPercentual==='function'?_avEhPercentual(nome):/sever|incid|%/.test(nome)) || doenca)
+     && !(typeof _avEhMedidaLivre==='function'&&_avEhMedidaLivre(nome))) return 'pct';
+  /* A coluna declarada em % é nota a olho mesmo sem "%" no nome: "Controle",
+     "Necrose", "Clorose" e "Vigor" iam como medida, e quem arredonda parte das
+     notas para 5 saía INVESTIGAR em todos os estudos. Ficam fora a medida com
+     unidade (altura, kg/ha) e o organismo contado numa coluna de %. */
+  if(tipo==='pct' && !(typeof _avEhMedidaLivre==='function'&&_avEhMedidaLivre(nome))
+     && !/inset|lagart|percevej|pulg|ovos|ninf|adult|[áa]caro|mosca|trips|cigarr|besour|nemat|esporo|n[úu]mero/.test(nome)) return 'pct';
   return 'cont';
+}
+/* Contagem que não muda de uma data para outra (estande, vagens): notas iguais em
+   duas avaliações pedem conferência, mas não são sinal forte de cópia. */
+function _bioestatForenseEstavel(j){
+  return !!(j&&j.tipo==='contagem'&&_bioestatForenseTipo(j)==='cont')||/estande|\bstand\b/i.test(String((j&&j.variavel)||''));
 }
 /* A testemunha que vai ao motor para o "% contra a testemunha" ao lado das
    letras. Só a marcada de verdade: nunca o 1º tratamento por falta de marca
@@ -1477,7 +1492,7 @@ function _bioestatEnfileirar(qid,sid,study,key,sig,jobs,c,jobsT,jobsF){
          "ordem das repetições" num ensaio que não tem bloco e dizia "bloco
          descontado: sim" no laudo de um estudo de laboratório. */
       payload:{requestId:req,aoa:j.aoa,modo:'forense',titulo:tit,responsavel:resp,tipo:j.tipo,
-               doseUnit:doseUnit,forenseTipo:_ftipo(j),local:loc,quadra:qn,
+               doseUnit:doseUnit,forenseTipo:_ftipo(j),forenseEstavel:(typeof _bioestatForenseEstavel==='function'&&_bioestatForenseEstavel(j)),local:loc,quadra:qn,
                delineamento:_bioestatDelineamentoPayload(study)}};
     _bioAutoQueue.push(item);_bioAutoPending[req]=item;
   });
@@ -1488,7 +1503,7 @@ function _bioestatEnfileirar(qid,sid,study,key,sig,jobs,c,jobsT,jobsF){
     var _mm=true; try{ _mm=(_avSentido(_avCfgDoEstudo(study,j.variavel), j.variavel)==='maior'); }catch(e){}
     var item={requestId:req,key:key,sig:sig,job:{jobKey:j.jobKey,variavel:j.variavel,unidade:j.unidade},
       payload:{requestId:req,aoa:j.aoa,modo:'tempo',titulo:tit,responsavel:resp,
-               tipo:j.variavel,doseUnit:doseUnit,local:loc,quadra:qn,maiorMelhor:_mm}};
+               tipo:j.variavel,doseUnit:doseUnit,local:loc,quadra:qn,maiorMelhor:_mm,controle:_bioestatTestemunhaBase(study)}};
     _bioAutoQueue.push(item);_bioAutoPending[req]=item;
   });
   _bioestatEnsureFrame(); _bioestatPump(); _bioestatStatusNaTela();
@@ -1722,10 +1737,43 @@ function _bioestatPump(){
   catch(e){ console.error('[bioestat] envio ao motor',e); _bioestatMotorFalhou('surdo'); return; }
   _bioestatStatusNaTela();
 }
+/* O p do TESTE QUE DECIDIU as letras. Antes era sempre o F do primeiro termo da
+   ANOVA: o selo dizia "ns" com letras diferentes (Kruskal-Wallis p = 0,011),
+   "significativo" com tudo "a", e na parcela subdividida só lia a parcela
+   principal (26/12/2026). */
+function _bioestatTestes(rel){
+  var a=rel&&rel.analise||{}, cm=rel&&rel.comparacao_medias||{}, tab=a.tabela_anova||[];
+  function pDe(re){ for(var i=0;i<tab.length;i++) if(tab[i].p!=null&&re.test(String(tab[i].fonte||''))) return tab[i].p; return null; }
+  if(cm.subdividida) return [{nome:'parcela',p:pDe(/^f1$/i)},{nome:'subparcela',p:pDe(/^f2$/i)},{nome:'interação',p:pDe(/^f1:f2$/i)}].filter(function(t){ return t.p!=null; });
+  var porPostos=!!(cm.dunn&&!cm.tukey&&!cm.ajustadas||cm.controle&&/dunn/i.test(String(cm.controle.metodo||'')));
+  if(porPostos&&a.kruskal&&a.kruskal.p!=null) return [{nome:'Kruskal-Wallis',p:a.kruskal.p}];
+  var p=pDe(/f1|trat/i);
+  return p==null?[]:[{nome:'',p:p}];
+}
+/* Na subdividida, o menor dos três: há algum efeito? O texto diz qual. */
 function _bioestatP(rel){
-  var tab=rel&&rel.analise&&rel.analise.tabela_anova||[];
-  for(var i=0;i<tab.length;i++)if(tab[i].p!=null&&/f1|trat/i.test(String(tab[i].fonte||'')))return tab[i].p;
-  return null;
+  var t=_bioestatTestes(rel); return t.length?Math.min.apply(null,t.map(function(x){ return x.p; })):null;
+}
+function _bioestatPTexto(rel){
+  return _bioestatTestes(rel).map(function(t){ return (t.nome?t.nome+' ':'')+_pTxt(_pNum(t.p)); }).join(' · ');
+}
+/* p com 3 casas. Com uma casa, 0,0585 saía "0,1" e 0,03 saía "0" nas planilhas.
+   Colado no limite (0,0496), mais uma casa, para não ler "0,050 significativo". */
+function _pNum(p){
+  if(p==null||!isFinite(p)) return '—';
+  if(p<0.001) return '<0,001';
+  var s=Number(p).toFixed(3); if(s==='0.050'&&p!==0.05) s=Number(p).toFixed(4);
+  return s.replace('.',',');
+}
+/* Nome do termo da ANOVA para quem lê: "F1" é nome interno do motor. */
+function _bioestatFonte(f,nomes){
+  f=String(f==null?'':f); nomes=nomes||{};
+  if(f==='F1') return nomes.F1||'Tratamento';
+  if(f==='F1:F2'&&nomes.F1&&nomes.F2) return nomes.F1+' × '+nomes.F2;
+  if(/^F\d+$/.test(f)) return nomes[f]||f;
+  if(/^bloco$/i.test(f)) return 'Bloco';
+  if(/^residual$/i.test(f)) return 'Erro';
+  return f;
 }
 /* ===== O QUE O MOTOR CALCULAVA E A TELA JOGAVA FORA ========================
    Quase nunca era o motor que deixava de calcular: era este cartão, que lia
@@ -1856,6 +1904,20 @@ function _cvClassePG(cv){
   if(cv==null||!isFinite(cv)) return '';
   return cv<10?'baixo':(cv<=20?'médio':(cv<=30?'alto':'muito alto'));
 }
+/* Parcela subdividida sem interação: as letras estão nos efeitos principais, e a
+   tabela das combinações saía só com "—" (26/12/2026). */
+function _bioestatSubdivididaHtml(sub,a,nf,previa){
+  if(!sub||previa) return '';
+  var h='<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:4px">'+esc(sub.nota||'')+'</div>';
+  if(sub.interacao_significativa) return h;
+  var n=a&&a.fatores_nomes||{};
+  [['efeito_parcela',n.F1||'Parcela principal'],['efeito_subparcela',n.F2||'Subparcela']].forEach(function(x){
+    var e=sub[x[0]]; if(!e) return; var m=e.medias_exibicao||e.medias||{};
+    h+='<div class="av-scroll" style="margin-top:5px"><table class="av-table"><thead><tr><th>'+esc(x[1])+'</th><th>Média</th><th>Grupo</th></tr></thead><tbody>'+
+      (e.ordem||Object.keys(m)).map(function(t){ return '<tr><td class="av-tname">'+esc(t)+'</td><td>'+nf(m[t],Math.abs(m[t])<10?2:1)+'</td><td><b style="color:var(--marca-tinta,#1f6f43)">'+esc((e.letras||{})[t]||'—')+'</b></td></tr>'; }).join('')+'</tbody></table></div>';
+  });
+  return h;
+}
 function _bioestatResumoCard(job,rel,qid,sid){
   /* a triagem forense não tem UMA data: é a variável inteira (datasTexto) */
   var _quando=(job.date&&(isoToBR(job.date)||job.date))||job.datasTexto||'';
@@ -1937,15 +1999,17 @@ function _bioestatResumoCard(job,rel,qid,sid){
   var nr=a.normalidade||{}, hm=a.homogeneidade||{}, kr=a.kruskal||{};
   /* ω² parcial: a fração da variação que o termo explica, descontado o acaso */
   var comOmega=(a.tabela_anova||[]).some(function(r){ return r.omega2_parcial!=null; });
-  var anova=(a.tabela_anova||[]).map(function(r){ return '<tr><td class="av-tname">'+esc(r.fonte)+'</td><td>'+(r.gl!=null?r.gl:'—')+'</td><td>'+nf(r.sq,2)+'</td><td>'+nf(r.qm,3)+'</td><td>'+(r.F!=null?nf(r.F,1):'—')+'</td><td>'+pf(r.p)+'</td>'+(comOmega?'<td>'+(r.omega2_parcial!=null?nf(r.omega2_parcial,2):'—')+'</td>':'')+'</tr>'; }).join('');
-  var statTxt=p==null?'modelo calculado':(_pTxt(pf(p))+(p<.05?' · significativo':' · ns'));
+  var anova=(a.tabela_anova||[]).map(function(r){ return '<tr><td class="av-tname">'+esc(_bioestatFonte(r.fonte,a.fatores_nomes))+'</td><td>'+(r.gl!=null?r.gl:'—')+'</td><td>'+nf(r.sq,2)+'</td><td>'+nf(r.qm,3)+'</td><td>'+(r.F!=null?nf(r.F,1):'—')+'</td><td>'+pf(r.p)+'</td>'+(comOmega?'<td>'+(r.omega2_parcial!=null?nf(r.omega2_parcial,2):'—')+'</td>':'')+'</tr>'; }).join('');
+  var _tst=_bioestatTestes(rel);
+  var statTxt=p==null?'modelo calculado':_tst.length>1?_bioestatPTexto(rel):(_pTxt(_pNum(p))+(p<.05?' · significativo':' · ns'));
   var transf=a.transformacao? (typeof a.transformacao==='string'?a.transformacao:(a.transformacao.nome||a.transformacao.tipo||'aplicada')) : null;
   /* Pressuposto NÃO TESTADO não é pressuposto REPROVADO. Antes o ✗ aparecia
      sozinho nas rotas que nem chegam a testar normalidade (dose-resposta, GLM),
      e um ✗ vermelho na tela desqualifica um resultado que estava certo. */
   var press=[];
   if(nr.teste||nr.p!=null) press.push('normalidade '+ok(nr.normal)+' <span style="color:var(--gp-text-3,#9aa69e)">('+esc(nr.teste||'?')+' '+_pTxt(pf(nr.p))+')</span>');
-  if(hm.teste||hm.p!=null) press.push('homogeneidade '+ok(hm.homogenea)+' <span style="color:var(--gp-text-3,#9aa69e)">('+esc(hm.teste||'?')+' '+_pTxt(pf(hm.p))+')</span>');
+  if(hm.homogenea==null&&/2 repeti/.test(String(hm.nota||''))) press.push('homogeneidade não testável com 2 repetições');
+  else if(hm.teste||hm.p!=null) press.push('homogeneidade '+ok(hm.homogenea)+' <span style="color:var(--gp-text-3,#9aa69e)">('+esc(hm.teste||'?')+' '+_pTxt(pf(hm.p))+')</span>');
   var pressHtml=press.length?('<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:1px">Pressupostos: '+press.join(' · ')+(a.pressupostos_ok===false?' <span style="color:var(--ag-warn,#b07d18)">· revisar pressupostos</span>':'')+'</div>'):'';
   var jsonBtn=(qid&&sid&&job&&job.jobKey)?('<button type="button" onclick="_bioestatBaixarJson('+esc(JSON.stringify(qid))+','+esc(JSON.stringify(sid))+','+esc(JSON.stringify(job.jobKey))+')" style="margin-top:6px;padding:4px 8px;border:1px solid var(--gp-line,#cfdfd5);background:var(--gp-s1,#fff);color:var(--gp-text-2,#486053);border-radius:7px;font:600 10px system-ui;cursor:pointer">Baixar relatório completo (JSON)</button>'):'';
   return '<div style="padding:10px;border:1px solid var(--gp-line,#d9e5dc);background:var(--gp-s1,#fbfdfb);border-radius:9px;margin-top:7px">'+
@@ -1954,15 +2018,25 @@ function _bioestatResumoCard(job,rel,qid,sid){
     pressHtml+
     (typeof _bioestatCovariavelHtml==='function'?_bioestatCovariavelHtml(a,nf,pf):'')+
     (_pvR?_statPreviaLeitura(p):(_avR?_statPreviaPergunta(_stR,_avR):''))+
+    (!_pvR&&typeof _bioestatSemPar==='function'?_bioestatSemPar(p,letras,cmp):'')+
+    (!_pvR&&cmp&&cmp.ajustadas&&a.transformacao&&!a.covariavel?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:3px">Médias observadas. As letras comparam as médias ajustadas pela parcela perdida, em '+esc(a.transformacao)+'.</div>':'')+
     (_foraTxt?'<div class="stat-fora-serie" style="font-size:10px;color:var(--ag-warn,#b07d18);margin-top:3px">⚠ '+esc(_foraTxt)+'</div>':'')+
     (_cvR?'<div class="stat-cv-alerta" style="font-size:10px;color:var(--ag-warn,#b07d18);margin-top:3px">⚠ '+esc(_cvR)+'</div>':'')+
     (rows?'<div class="av-scroll" style="margin-top:7px"><table class="av-table"><thead><tr><th>Trat.</th><th>'+labelMedia+'</th><th>'+labelErro+'</th>'+(_pvR?'':'<th>Grupo</th>')+(comRel?'<th>vs test.</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+relNota:'')+
+    _bioestatSubdivididaHtml(cm.subdividida,a,nf,_pvR)+
     _bioestatDoseHtml(a,nf,pf)+
     (typeof _bioestatCurvaContinuaHtml==='function'?_bioestatCurvaContinuaHtml(a,nf):'')+
     (anova?'<details style="margin-top:6px"><summary style="font-size:10px;color:var(--gp-text-2,#486053);cursor:pointer;user-select:none">Tabela ANOVA'+(kr.H!=null?' · Kruskal-Wallis H='+nf(kr.H,1)+' ('+_pTxt(pf(kr.p))+')':'')+'</summary><div class="av-scroll" style="margin-top:5px"><table class="av-table"><thead><tr><th>Fonte</th><th>GL</th><th>SQ</th><th>QM</th><th>F</th><th>p</th>'+(comOmega?'<th title="ω² parcial (Olejnik &amp; Algina, 2003)">ω²p</th>':'')+'</tr></thead><tbody>'+anova+'</tbody></table></div>'+(comOmega?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:2px">ω²p: fração da variação que o termo explica, descontado o acaso (Olejnik &amp; Algina, 2003) — o tamanho do efeito, ao lado do p.</div>':'')+'</details>':'')+
     _bioestatDecisaoHtml(rel)+
     jsonBtn+
   '</div>';
+}
+/* F significativo e todas as letras iguais: os dois números estão certos, e sem
+   uma frase a tela parecia se contradizer. */
+function _bioestatSemPar(p,letras,cmp){
+  var l=Object.keys(letras||{}).map(function(k){return String(letras[k]||'');});
+  if(!(p!=null&&p<0.05)||l.length<2||!l[0]||l.some(function(x){return x!==l[0];})) return '';
+  return '<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:3px">O teste F indica diferença entre os tratamentos, mas '+esc(/scott/i.test(String(cmp&&cmp.metodo||''))?'o Scott-Knott':/snk/i.test(String(cmp&&cmp.metodo||''))?'o SNK':'o Tukey')+' não separa nenhum par.</div>';
 }
 /* O cartão da curva de sobrevivência. Fica ao lado dos de ANOVA, sem clique
    nenhum: é a análise que o bioensaio existe para produzir. */
@@ -2121,7 +2195,7 @@ function _bioestatForenseCard(job,rel){
   if(!rel||!rel.ok) return _bioestatResumoCard(job,rel);
   var v=rel.veredito||{}, flags=v.flags||0, watches=v.watches||0;
   /* SINAL e TESTE QUE NÃO RODOU são coisas diferentes (revisão da triagem).
-     O cartão listava os dois juntos ("Ausência de gradiente de campo — Exige
+     O cartão listava os dois juntos ("Blocos parecidos demais — Exige
      repetição… Não foi executado." ao lado de um sinal forte) e, bastando um
      teste inconclusivo, o selo dizia "Triagem parcial / inconclusiva" POR CIMA
      dos sinais fortes. Agora o selo conta os sinais e diz "parcial" depois; os
@@ -2131,11 +2205,13 @@ function _bioestatForenseCard(job,rel){
   var parcial=(v.cobertura_suficiente===false);
   /* Cores do tema (cores-padrao.css): o cartão era branco fixo e acendia no
      tema escuro. */
-  var _k=flags?'err':(watches?'warn':'ok');
+  /* Poucos testes rodaram e nenhum acusou: não é "sem anomalias" em verde. */
+  var poucos=parcial&&!flags&&!watches;
+  var _k=flags?'err':((watches||poucos)?'warn':'ok');
   var cor='var(--ag-'+_k+')', bd='var(--ag-'+_k+'-line)', bg='var(--ag-'+_k+'-bg)', chipbg='var(--ag-'+_k+'-bg)';
-  var rot=flags?(flags+' '+_nP(flags,'sinal forte','sinais fortes')):(watches?(watches+' '+_nP(watches,'ponto','pontos')+' de atenção'):'sem anomalias');
-  if(parcial) rot+=' · parcial';
-  var lis=sinais.map(function(a){ return '<li style="margin:2px 0"><b>'+esc(a.severidade==='flag'?'Sinal forte':'Atenção')+':</b> '+esc(a.nome)+(a.leitura?' — '+esc(a.leitura):(a.estatistica?' — '+esc(a.estatistica):''))+'</li>'; }).join('');
+  var rot=flags?(flags+' '+_nP(flags,'sinal forte','sinais fortes')):(watches?(watches+' '+_nP(watches,'ponto','pontos')+' de atenção'):(poucos?'poucos dados':'sem anomalias'));
+  if(parcial&&!poucos) rot+=' · parcial';
+  var lis=sinais.map(function(a){ return '<li style="margin:2px 0"><b>'+esc(a.severidade==='flag'?'Sinal forte':'Atenção')+':</b> '+esc(a.nome)+(a.leitura?' — '+esc(a.leitura):(a.estatistica?' — '+esc(a.estatistica):''))+(a.explicacao_inocente?' <i>Pode ser legítimo: '+esc(a.explicacao_inocente)+'</i>':'')+'</li>'; }).join('');
   /* O resumo do motor às vezes já lista o que não rodou; aí não repete. */
   if(/N[ãa]o rodaram|Fora do alcance/.test(String(v.resumo||''))) naoRodaram=[];
   var nr=naoRodaram.length?'<div style="font-size:10.5px;color:var(--gp-text-3,#8a948e);margin-top:5px">'+(parcial?'Triagem parcial, poucos dados ainda. ':'')+'Não '+(naoRodaram.length>1?'rodaram':'rodou')+' por falta de dados ou de desenho: '+esc(naoRodaram.join('; '))+'.</div>'
@@ -2394,7 +2470,8 @@ function _pctCtrl(ref, val, sentido, tipo){
      sentido 'menor' (padrão — dano, severidade, incidência: a testemunha é a MAIOR)
        redução de Abbott: (test − tratado) / test × 100.
        Devolve null (→ "—") fora da faixa válida: testemunha ≤ 0 (divisão instável) ou
-       resultado < -100%, o que evita valores absurdos tipo -10000%.
+       resultado < -999% (testemunha quase zero). Entre -100 e -999 o número aparece:
+       testemunha 10 e tratado 25 é -150%, e "—" se lia como falta de dado.
 
      sentido 'maior' (mortalidade e afins: a testemunha é a MENOR)
        mortalidade corrigida de Abbott: (tratado − test) / (100 − test) × 100.
@@ -2422,12 +2499,12 @@ function _pctCtrl(ref, val, sentido, tipo){
     if(tipo==='numero'){ if(!(ref>0)) return null; var g=(val-ref)/ref*100; return isFinite(g)?g:null; }
     if(!(ref<100) || ref<0) return null;
     var mc=(val-ref)/(100-ref)*100;
-    if(!isFinite(mc) || mc < -100) return null;
+    if(!isFinite(mc) || mc < -999) return null;
     return mc;
   }
   if(!(ref>0)) return null;
   var e=(ref-val)/ref*100;
-  if(!isFinite(e) || e < -100) return null;
+  if(!isFinite(e) || e < -999) return null;
   return e;
 }
 /* ===== EFICÁCIA: A FÓRMULA QUE A LITERATURA MANDA, ESCOLHIDA NUM LUGAR SÓ =======
@@ -2583,7 +2660,7 @@ function _avEficacia(study, av, v, tratId, tm, mv, met){
     var test=((av.varcfg||{})[v]||{}).referencia||studyTestemunha(study), mp=_avMeans(study,met.previa);
     var Tb=mp[tratId]&&mp[tratId][v], Cb=mp[test]&&mp[test][v];
     var e=(window.BioensaioCore)?BioensaioCore.hendersonTilton(mv,Tb,tm,Cb):null;
-    if(e==null||!isFinite(e)||e<-100) return null;
+    if(e==null||!isFinite(e)||e<-999) return null;
     return e;
   }
   return _pctCtrl(tm,mv,_avSentido(av,v),_avTipo(av,v));

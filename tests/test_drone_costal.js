@@ -108,6 +108,6 @@ ok(/if\(x && isQuadraLab\(curV\) && x\.value\)\{ workingStudy\.dataInicio=x\.val
 ok(/if\(isQuadraLab\(qid\)\) _rotApl1='Tratamento'/.test(app), 'ficha da bancada diz "Tratamento", não "1ª aplicação"');
 ok(/_bancadaP\?\(d\.datas\+' '\+_nP\(d\.datas,'leitura','leituras'\)\+\(d\.datas>1\?' · curva no tempo':''\)\)/.test(app), 'folha de gráficos da bancada sem "AACPD"');
 
-ok(/_pTxt\(pf\(p\)\)\+\(p<\.05/.test(app) && /'log-rank '\+_pTxt\(pf\(lr\.p\)\)/.test(app), 'selo do cartão diz "p<0,001", não "p=<0,001"');
+ok(/_pTxt\(_pNum\(p\)\)\+\(p<\.05/.test(app) && /'log-rank '\+_pTxt\(pf\(lr\.p\)\)/.test(app), 'selo do cartão diz "p<0,001", não "p=<0,001"');
 
 console.log('\n' + n + ' ok');

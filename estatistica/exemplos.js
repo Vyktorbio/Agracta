@@ -28,7 +28,7 @@ window.EXEMPLOS = {
       ["Fung_A", 25, 20], ["Fung_A", 25, 22], ["Fung_A", 25, 19],
       ["Fung_B", 25, 12], ["Fung_B", 25, 14], ["Fung_B", 25, 11],
     ],
-    obs: "Proporção x de n por produto → GLM binomial com letras de comparação.",
+    obs: "Proporção x de n por produto → ANOVA e Tukey na escala arcsen√.",
   },
   "Severidade (%) de doença em campo": {
     papeis: { resposta: "severidade", fatores: ["tratamento"] },
@@ -61,7 +61,7 @@ window.EXEMPLOS = {
       ["Aveia", 30], ["Aveia", 28], ["Aveia", 33], ["Aveia", 29], ["Aveia", 31],
       ["V8", 62], ["V8", 58], ["V8", 65], ["V8", 60], ["V8", 63],
     ],
-    obs: "Contagem (inteiros) → GLM Poisson / Binomial Negativa se sobredisperso.",
+    obs: "Contagem (inteiros) → ANOVA e Tukey em √(x + 0,5).",
   },
   "Germinação (vivo/morto por indivíduo)": {
     papeis: { resposta: "germinou", fatores: ["lote"] },

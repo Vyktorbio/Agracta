@@ -93,9 +93,9 @@ function buildStudyModelo(qid, s, opts){
       if(letra) put(r,c0+_nRp+3, letra);
     });
     if(!paraColar){ var rf=15+trats.length;
-      if(be){ lbl(rf,c0,(be.metodo||'comparação')+(be.p!=null?('  p='+(be.p<0.001?'<0,001':_r1t(be.p))+(be.p<0.05?'  *':'  ns')):'')+'  · motor BioEstat'); }
+      if(be){ lbl(rf,c0,(be.metodo||'comparação')+(be.p!=null?('  '+(be.pTexto||_pTxt(_pNum(be.p)))+(be.p<0.05?'  *':'  ns')):'')+'  · motor BioEstat'); }
       else if(st && st.semResiduo){ lbl(rf,c0,'Sem variação residual — teste F não calculável. '+st.semResiduo); }
-      else if(st){ lbl(rf,c0,'F='+_r1t(st.F)+'  p='+(st.p<0.001?'<0,001':_r1t(st.p))+'  CV='+_r1t(st.cv)+'%'+(st.sig?'  *':'  ns')+'  · '+(st.rotuloAnova||'ANOVA-DBC')+' rápida'); }
+      else if(st){ lbl(rf,c0,'F='+_r1t(st.F)+'  '+_pTxt(_pNum(st.p))+'  CV='+_r1t(st.cv)+'%'+(st.sig?'  *':'  ns')+'  · '+(st.rotuloAnova||'ANOVA-DBC')+' rápida'); }
     }
   }); });
   /* CÁLCULO DE APLICAÇÃO (motor BioCalculo) — calda/produto por tratamento. Só no download/cópia
@@ -496,7 +496,7 @@ function _bioestatResumo(qid,s,av,v){
   var letras=(cmp&&cmp.letras)||a.letras||{};
   var metodo=cmp&&cmp.metodo|| (a.tabela_anova?'ANOVA':'GLM');
   var p=(typeof _bioestatP==='function')?_bioestatP(rel):null;
-  return { order:order, vals:vals, letras:letras, p:p, metodo:metodo, tipo:(rel.deteccao&&rel.deteccao.tipo_resposta)||'', transform:a.transformacao||'' };
+  return { order:order, vals:vals, letras:letras, p:p, pTexto:(typeof _bioestatPTexto==='function'?_bioestatPTexto(rel):''), metodo:metodo, tipo:(rel.deteccao&&rel.deteccao.tipo_resposta)||'', transform:a.transformacao||'' };
 }
 /* Abas auditáveis do dossiê. A primeira planilha-modelo continua intacta; estas
    duas folhas acrescentam a saída estruturada do MESMO resultado que aparece no
@@ -631,8 +631,12 @@ function _bioestatForensicSheet(qid,s){
     vals.forEach(function(x){var k=String(Math.round(x*1000000)/1000000);freq[k]=(freq[k]||0)+1;sum+=x;if(Math.abs(x-Math.round(x))<1e-9)inteiros++;if(Math.abs(x/5-Math.round(x/5))<1e-9)mult5++;var d=Math.abs(Math.round(x))%10;digitos[d]=(digitos[d]||0)+1;});
     var distintos=Object.keys(freq).length,dup=n-distintos,media=sum/n,ss=0;vals.forEach(function(x){ss+=Math.pow(x-media,2);});var dp=n>1?Math.sqrt(ss/(n-1)):0;
     var ach=[];
-    if(n>=12&&dup/n>=.5)ach.push({nome:'Repetição exata elevada',severidade:'watch',executado:true,estatistica:Math.round(dup/n*1000)/10+'%',leitura:dup+' de '+n+' observações repetem um valor já usado.',explicacao_inocente:'Escalas discretas, baixa incidência e limites 0/100 podem produzir muitas repetições legítimas.'});
-    if(n>=12&&!visual&&mult5/n>=.7)ach.push({nome:'Concentração em múltiplos de 5',severidade:'watch',executado:true,estatistica:Math.round(mult5/n*1000)/10+'%',leitura:'Muitos valores terminam em 0 ou 5.',explicacao_inocente:'A escala de avaliação ou o treinamento do avaliador pode trabalhar naturalmente em passos de 5.'});
+    /* Nota inteira, em %, escala ou contagem repete valor em qualquer estudo honesto
+       (a triagem marcava ATENÇÃO em 68 a 100% deles). Só conta em medida com casas
+       decimais. Múltiplo de 5: de 10 para cima, senão zero e contagem baixa contam. */
+    var _med=vals.filter(function(x){return x>=10;}),_m5=_med.filter(function(x){return Math.abs(x/5-Math.round(x/5))<1e-9;}).length;
+    if(n>=12&&!visual&&inteiros/n<.5&&dup/n>=.5)ach.push({nome:'Repetição exata elevada',severidade:'watch',executado:true,estatistica:Math.round(dup/n*1000)/10+'%',leitura:dup+' de '+n+' observações repetem um valor já usado.',explicacao_inocente:'Escalas discretas, baixa incidência e limites 0/100 podem produzir muitas repetições legítimas.'});
+    if(_med.length>=12&&!visual&&_m5/_med.length>=.7)ach.push({nome:'Concentração em múltiplos de 5',severidade:'watch',executado:true,estatistica:Math.round(_m5/_med.length*1000)/10+'%',leitura:'Muitos valores de 10 para cima terminam em 0 ou 5.',explicacao_inocente:'A escala de avaliação ou o treinamento do avaliador pode trabalhar naturalmente em passos de 5.'});
     var v={nivel:ach.length?'ATENÇÃO':'SEM SINAL FORTE',classe:'preliminar',modo:'local-rapido',flags:0,watches:ach.length,testes_previstos:2,testes_executados:2,testes_inconclusivos:0,cobertura:1,cobertura_suficiente:true,resumo:n+' observações · '+distintos+' valores distintos · média '+(Math.round(media*100)/100)+' · DP '+(Math.round(dp*100)/100)};
     var p={modo:'local-rapido',tipo_dado:'numérico',controle:studyTestemunha(s)||'',n_grupos:Object.keys(rows.reduce(function(o,r){o[r[7]]=1;return o;},{})).length,tem_segundo_conjunto:false};
     var det={aviso:(erro?('Motor avançado indisponível: '+erro+'. '):'')+'Triagem rápida incluída; baixe a planilha de novo após o motor avançado concluir para os testes completos.'+(semVar?(' '+semVar+' '+(semVar>1?'datas com todos os valores iguais ficaram':'data com todos os valores iguais ficou')+' fora (ex.: prévia T0 em zero).'):''),n:n,distintos:distintos,duplicados:dup,duplicados_pct:dup/n*100,inteiros_pct:inteiros/n*100,multiplos_5_pct:mult5/n*100,min:Math.min.apply(null,vals),max:Math.max.apply(null,vals),media:media,dp:dp,digito_final:digitos};
