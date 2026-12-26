@@ -146,12 +146,21 @@ document.addEventListener('input',function(ev){var d=document.getElementById('pa
 
 /* Controles visíveis no desktop; não intercepta arrasto, seleção de texto ou inputs. */
 (function(){
- function instalar(){document.querySelectorAll('.av-scroll').forEach(function(box){
+/* Primeiro cria todos os botões, depois mede todas as tabelas e só então
+    mostra os que precisam. Medir e escrever tabela por tabela obrigava o
+    navegador a refazer o desenho da página inteira a cada uma (mais de 1 s num
+    celular ao abrir um estudo com 15 análises; 26/12/2026). */
+ function instalar(){var novas=[];document.querySelectorAll('.av-scroll').forEach(function(box){
   if(box.dataset.navInstalada)return;box.dataset.navInstalada='1';box.tabIndex=0;box.setAttribute('aria-label','Tabela de avaliações; use as setas para rolar');
-  var nav=document.createElement('div');nav.className='av-scroll-nav';
+  var nav=document.createElement('div');nav.className='av-scroll-nav';nav.hidden=true;
   [-1,1].forEach(function(dir){var b=document.createElement('button');b.type='button';b.textContent=dir<0?'← Colunas anteriores':'Próximas colunas →';b.onclick=function(){box.scrollBy({left:dir*Math.max(180,box.clientWidth*.7),behavior:'smooth'});};nav.appendChild(b);});
-  box.parentNode.insertBefore(nav,box);function estado(){nav.hidden=box.scrollWidth<=box.clientWidth+1;nav.children[0].disabled=box.scrollLeft<=0;nav.children[1].disabled=box.scrollLeft+box.clientWidth>=box.scrollWidth-1;}
-  box.addEventListener('scroll',estado,{passive:true});if(window.ResizeObserver){var ro=new ResizeObserver(function(){if(!box.isConnected){ro.disconnect();return;}estado();});ro.observe(box);}estado();
- });}
+  box.parentNode.insertBefore(nav,box);
+  function ler(){var l=box.scrollLeft,c=box.clientWidth,t=box.scrollWidth;return {cabe:t<=c+1,ini:l<=0,fim:l+c>=t-1};}
+  function mostrar(m){if(nav.hidden!==m.cabe)nav.hidden=m.cabe;var a=nav.children[0],b=nav.children[1];if(a.disabled!==m.ini)a.disabled=m.ini;if(b.disabled!==m.fim)b.disabled=m.fim;}
+  function estado(){mostrar(ler());}
+  box.addEventListener('scroll',estado,{passive:true});if(window.ResizeObserver){var ro=new ResizeObserver(function(){if(!box.isConnected){ro.disconnect();return;}estado();});ro.observe(box);}
+  novas.push({ler:ler,mostrar:mostrar});
+ });
+ var medidas=novas.map(function(n){return n.ler();});novas.forEach(function(n,i){n.mostrar(medidas[i]);});}
  var pendente=false;new MutationObserver(function(){if(pendente)return;pendente=true;(window.requestAnimationFrame||function(fn){return setTimeout(fn,16);})(function(){pendente=false;instalar();});}).observe(document.body,{childList:true,subtree:true});instalar();
 })();

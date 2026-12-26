@@ -8,7 +8,19 @@ O QUE MUDOU
 - Ligar, desligar ou mudar a ordem das parcelas, vincular produto ao banco de itens, dispensar lembrete e arranjo da bancada: não voltam atrás na sincronização.
 - Chuva depois da aplicação, janela do clima e clima do Iniciar/Terminar: gravados mesmo quando a resposta da rede demora.
 - Com um campo do app aberto, o que chega da nuvem espera e entra quando ele fecha, como já era com a avaliação aberta.
+- Entrada: com o servidor de login lento, a tela mostra "Conferindo o acesso…" em vez de ficar em branco. Em aparelho autorizado, depois de 4 s dá para abrir com os dados dele. Antes, aos 10 s, quem já tinha entrado via a tela de login.
 - Sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
+
+AGRACTA — MAIS RÁPIDO (602)     26/12/2026
+
+O QUE MUDOU
+- Página do estudo e grade de notas: a conta do Tukey é feita uma vez por desenho (tratamentos e GL do erro), não a cada análise. Os números são os mesmos, conferidos bit a bit.
+- Tabelas da avaliação: os botões "Colunas anteriores/Próximas colunas" são medidos de uma vez só.
+- Mapa: ao abrir, já nasce no local ativo, sem o voo que baixava as imagens de cada zoom do caminho. Trocar de local continua com o voo.
+- Atualização: a versão nova baixa só os arquivos que mudaram. O que já está no aparelho é reaproveitado se o conteúdo bate com a lista CONFERENCIA do sw.js.
+- Sinal fraco: a cópia guardada abre depois de 1,5 s sem resposta da rede (eram 3,5 s).
+- Quem publica: depois de mudar arquivos, rode python3 tools/versao_app.py --conferencia (o teste cobra).
+- Randomização, modelos da Plantec, sincronização e gráficos exportados: sem mudança.
 
 AGRACTA — SINCRONIZAÇÃO E CONSUMO DO BANCO (601 · agente 1.2.11)     26/12/2026
 

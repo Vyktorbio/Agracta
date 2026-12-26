@@ -43,7 +43,8 @@ with tempfile.TemporaryDirectory() as tmp:
         for arq, padrao in versao_app.LUGARES:
             if arq == nome:
                 texto = re.sub(padrao, lambda m: m.group(1) + 'N' + m.group(3), texto)
-        return texto
+        # A impressão digital dos arquivos que levam o número muda junto com ele.
+        return re.sub(r"^var CONFERENCIA = .*$", 'var CONFERENCIA', texto, flags=re.M)
     for nome in versao_app.ARQUIVOS:
         a = mascarar(nome, (RAIZ / nome).read_text())
         b = mascarar(nome, (d / nome).read_text())

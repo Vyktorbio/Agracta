@@ -561,6 +561,7 @@
     if(nomeWrap)box.insertBefore(nomeWrap,foot||null);
     box.insertBefore(b,foot||null);
   }
+  window._agBotaoOffline=addOfflineButton; /* também na espera do login (acesso-horario.js) */
   var originalBuildAuthGate=window.buildAuthGate;
   window.buildAuthGate=function(){
     if(typeof originalBuildAuthGate==='function')originalBuildAuthGate();
