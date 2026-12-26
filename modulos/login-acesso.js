@@ -16,27 +16,12 @@
 var _authUser=null, _appStarted=false;
 function authBusy(b){ var btn=document.getElementById('authBtn'); if(btn){ btn.disabled=!!b; btn.textContent=b?'Entrando…':'Entrar'; } }
 function authErr(msg){ var e=document.getElementById('authErr'); if(e){ e.textContent=msg||''; e.style.display=msg?'block':'none'; } }
-function _authCss(){ if(document.getElementById('authCss'))return; var s=document.createElement('style'); s.id='authCss';
-  s.textContent='.auth-gate{position:fixed;inset:0;z-index:3000;background:radial-gradient(120% 90% at 50% 0%,#fbfbfc,#eef0f2 58%,#e4e7ea);display:none;align-items:center;justify-content:center;padding:20px}.auth-gate.on{display:flex}'+
-  '.auth-box{width:100%;max-width:372px;background:#ffffff;border:1px solid #e2e5e8;border-radius:16px;box-shadow:0 24px 60px rgba(20,24,28,.12);padding:28px 24px;font-family:var(--font,system-ui)}'+
-  '.auth-logo{font-size:17px;letter-spacing:0;color:#1f242a;font-weight:600;text-align:center}'+
-  '.auth-title{font-size:22px;font-weight:850;color:#16201b;text-align:center;margin:5px 0 2px}'+
-  '.auth-sub{font-size:12px;color:#6c7770;text-align:center;margin-bottom:18px}'+
-  '.auth-l{display:block;font-size:10px;letter-spacing:.8px;color:#59665f;font-weight:800;margin:13px 0 5px;text-transform:uppercase}'+
-  '.auth-i{width:100%;box-sizing:border-box;background:#fff;border:1px solid #d8ded8;border-radius:10px;color:#18211d;padding:12px;font-size:15px;outline:none}'+
-  '.auth-i:focus{border-color:rgba(31,36,42,.55);box-shadow:0 0 0 3px rgba(31,36,42,.10)}'+
-  '.auth-btn{width:100%;margin-top:18px;border:none;border-radius:11px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;background:linear-gradient(180deg,#2c323a,#1d2229);color:#fff}'+
-  '.auth-btn:disabled{opacity:.6;cursor:default}'+
-  '.auth-err{display:none;margin-top:12px;background:rgba(255,107,107,.12);border:1px solid #7a2b22;color:#ffb3a8;font-size:12px;padding:9px 11px;border-radius:9px;text-align:center}'+
-  '.auth-foot{margin-top:16px;font-size:11px;color:var(--text-3,#6d7f73);text-align:center;line-height:1.5}';
-  document.head.appendChild(s); }
+/* O visual da entrada mora em agracta-visual.css (bloco "entrada"). */
 function buildAuthGate(){
-  _authCss();
   var g=document.getElementById('authGate');
   if(!g){ g=document.createElement('div'); g.id='authGate'; g.className='auth-gate'; document.body.appendChild(g); }
   g.innerHTML='<form class="auth-box" onsubmit="return false">'+
     '<div class="auth-logo">Agracta</div>'+
-    '<div class="auth-title">Entrar</div>'+
     '<div class="auth-sub">Estudos de campo, do protocolo ao relatório.</div>'+
     '<label class="auth-l" for="authEmail">E-mail</label><input id="authEmail" class="auth-i" type="email" autocomplete="username" inputmode="email" placeholder="voce@exemplo.com">'+
     '<label class="auth-l" for="authPass">Senha</label><input id="authPass" class="auth-i" type="password" autocomplete="current-password" placeholder="••••••••">'+

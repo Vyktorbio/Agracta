@@ -241,7 +241,12 @@ function _avTrilhaPendente(baseExt, pend){
     }
     /* A base só sai do aparelho se a gravação local deu certo: sem espaço, a
        nota fica, e a próxima abertura ainda registra a correção (QA-01). */
-    var _grava=function(){ logStudyAuditInObject(study, r.acao, texto+r.details, extra); av._ts=_agoraTS();
+    var _grava=function(){
+      /* Procura de novo: com o campo de motivo aberto, a sincronização pode ter
+         trocado os objetos, e a linha ia para a cópia descartada (603). */
+      var stV=((data[b.qid]||{}).estudos||[]).find(function(s){return s&&s.id===b.sid;})||study;
+      var avV=(stV.avaliacoes||[]).find(function(a){return a&&a.id===b.avid;})||av;
+      logStudyAuditInObject(stV, r.acao, texto+r.details, extra); avV._ts=_agoraTS();
       try{ save(); }catch(e){}
       if(typeof window==='undefined' || window._agractaLocalSaveOk!==false) _solta();
       try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){} };

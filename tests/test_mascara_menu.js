@@ -40,9 +40,9 @@ assert.ok(GAVETA.indexOf('agRowMasc')>GAVETA.indexOf('agRowGirar'),
 const BARRA=ui.slice(ui.indexOf('function montarMasc(){'), ui.indexOf('window.agRotBar = function'));
 assert.match(BARRA,/id="agMascRange"/,'a régua tem o controle deslizante');
 assert.match(BARRA,/min="0" max="100" step="5"/,
-  'de 0 a 100%, em passos de 5, e o número É a opacidade: 0 some, 50 é o padrão de fábrica, '+
+  'de 0 a 100%, em passos de 5, e o número É a opacidade: 0 some, 30 é o padrão de fábrica, '+
   '100 deixa a quadra sólida — "de 0 a 200%, mas podemos trocar pra mostrar 100% lá"');
-assert.match(BARRA,/agMascSet\(50\)/,'e o botão "Padrão" leva ao meio do curso, que é de onde todo mundo parte');
+assert.match(BARRA,/agMascSet\(window\.mascaraPctPadrao\?mascaraPctPadrao\(\):50\)/,'e o botão "Padrão" pergunta o número ao dono da escala, em vez de repetir um');
 assert.match(BARRA,/aria-label="Opacidade da máscara das quadras"/,'anunciada para leitor de tela');
 assert.match(BARRA,/oninput="agMascSet\(this\.value\)"/,'ajusta enquanto desliza');
 assert.match(BARRA,/agMascSet/,'a faixa manda no motor pela mesma porta');

@@ -5,7 +5,8 @@
  * eu quero no meu dispositivo. Igual já tem no NDVI".
  *
  * A máscara nascia com preenchimento fixo: 0,50 nos estados de trabalho e 0,16
- * fora do estudo. Bom padrão, e continua o padrão — mas quem confere o
+ * fora do estudo. Desde a 6.1.0 o padrão é 0,30 (o contorno ficou mais grosso e
+ * a lavoura aparece por baixo). Ainda assim, quem confere o
  * satélite embaixo dela, no sol, precisa de menos tinta, e quem procura o
  * vermelho de relance quer mais. Não há número que sirva aos dois.
  *
@@ -50,9 +51,10 @@ function fazerCtx(guardado){
   vm.runInContext('var _mascaraPainelValor=function(){};\n'+
     /* Desde a 5.2.9 a regulagem (que lê o aparelho) fica no app.js e o resto da
        máscara em modulos/mascara-mapa.js: junta-se o estado de um e o miolo do outro. */
-    src.slice(src.indexOf("var MASCARA_OPAC_KEY="), src.indexOf("}catch(e){}",src.indexOf("var mascaraOpac=1;"))+"}catch(e){}".length)+
+    src.slice(src.indexOf("var MASCARA_OPAC_KEY="), src.indexOf("}catch(e){}",src.indexOf("var mascaraOpac=MASCARA_OPAC_PADRAO;"))+"}catch(e){}".length)+
     '\nvar _mascaraPolys=[];\n'+fatia('function _mascaraFill(poly){')+
     '\n'+fatia('function mascaraPct(){')+
+    '\n'+fatia('function mascaraPctPadrao(){')+
     '\n'+fatia('function mascaraSetOpacPct(p){')+
     '\n'+fatia('function mascaraSetOpac(v){'),ctx);
   return ctx;
@@ -60,12 +62,16 @@ function fazerCtx(guardado){
 
 /* ------------------------------------------------------ 1. o fator em si --- */
 const c=fazerCtx();
-assert.equal(c.mascaraOpac,1,'sem nada guardado, nasce no padrão de fábrica: 100%');
+assert.equal(c.mascaraOpac,0.6,'sem nada guardado, nasce no padrão de fábrica');
+assert.equal(c.mascaraPct(),30,'que na régua se lê 30%');
+assert.equal(c.mascaraPctPadrao(),30,'e é o número a que os botões "Padrão" voltam');
 
 const pend={_mfBase:MascaraCore.CORES.pendente.preenchimento,_mfMask:true};
 const fora={_mfBase:MascaraCore.CORES.fora.preenchimento,_mfMask:true};
 
-assert.equal(c._mascaraFill(pend),0.5,'em 100% a máscara pinta exatamente o que o motor manda');
+assert.ok(Math.abs(c._mascaraFill(pend)-0.3)<1e-9,'no padrão, a quadra com trabalho é pintada a 0,30');
+c.mascaraSetOpac(1);
+assert.equal(c._mascaraFill(pend),0.5,'no fator 1 a máscara pinta exatamente o que o motor manda');
 assert.ok(Math.abs(c._mascaraFill(fora)-0.16)<1e-9,'inclusive o "fora do estudo", que é discreto de propósito');
 
 c.mascaraSetOpac(0.5);
@@ -78,7 +84,7 @@ assert.ok(c._mascaraFill(fora)<c._mascaraFill(pend),
 c.mascaraSetOpac(0);
 assert.equal(c._mascaraFill(pend),0,'em 0% não sobra preenchimento nenhum — fica o contorno');
 c.mascaraSetOpac(1);
-assert.equal(c._mascaraFill(pend),0.5,'e volta inteiro ao padrão');
+assert.equal(c._mascaraFill(pend),0.5,'e volta inteiro');
 
 /* PARA CIMA TAMBÉM, ATÉ O DOBRO.
    Relato de uso: "quero aumentar a opacidade, pra mim o 100% aí tá no 70%".
@@ -106,7 +112,7 @@ assert.ok(c._mascaraFill(fora)<1,'mas "fora do estudo" continua deixando o saté
     pct+'% na régua é exatamente '+fill.toFixed(2)+' de preenchimento — o número NÃO é porcentagem do padrão');
 });
 c.mascaraSetOpacPct(50);
-assert.equal(c.mascaraOpac,1,'o padrão de fábrica aparece como 50%, no meio do curso');
+assert.equal(c.mascaraOpac,1,'50% é o fator 1, no meio do curso');
 c.mascaraSetOpacPct(100);
 assert.equal(c.mascaraOpac,2,'e 100% é o topo, a máscara sólida');
 c.mascaraSetOpacPct(500); assert.equal(c.mascaraPct(),100,'acima de 100% gruda em 100%');
@@ -138,8 +144,9 @@ const c2=fazerCtx(0.35);
 assert.ok(Math.abs(c2.mascaraOpac-0.35)<1e-9,'e volta na próxima abertura do app');
 assert.ok(Math.abs(fazerCtx(1.6).mascaraOpac-1.6)<1e-9,
   'e um valor acima do padrão volta igual: quem subiu o controle não o encontra baixado no dia seguinte');
-assert.equal(fazerCtx(7).mascaraOpac,1,'valor guardado fora da faixa é ignorado, não vira tinta errada');
-assert.equal(fazerCtx('nada').mascaraOpac,1,'lixo no localStorage também cai no padrão');
+assert.equal(fazerCtx(1).mascaraOpac,1,'quem tinha regulado em 50% continua em 50%, mesmo com o padrão novo');
+assert.equal(fazerCtx(7).mascaraOpac,0.6,'valor guardado fora da faixa é ignorado, não vira tinta errada');
+assert.equal(fazerCtx('nada').mascaraOpac,0.6,'lixo no localStorage também cai no padrão');
 assert.ok(!/mascaraOpac/.test(fatia('function cloudState(')) &&
   !/mascaraOpac|agracta-mascara-opac/.test(fs.readFileSync('firebase-sync.js','utf8')),
   'e não viaja para a nuvem: nem o retrato do estado nem o sincronizador o conhecem — é ajuste de tela, não do ensaio');
@@ -168,7 +175,7 @@ assert.match(PAINEL,/min="0" max="100" step="5"/,'de 0 a 100%, em passos de 5');
 assert.match(PAINEL,/mascaraSetOpacPct\(this\.value\)/,
   'e fala em porcentagem, deixando a conversão para o fator num lugar só');
 assert.match(PAINEL,/aria-label="Opacidade da máscara das quadras"/,'o controle se anuncia para quem usa leitor de tela');
-assert.match(PAINEL,/mascaraSetOpacPct\(50\)/,'e há como voltar ao padrão sem adivinhar o número');
+assert.match(PAINEL,/mascaraSetOpacPct\(mascaraPctPadrao\(\)\)/,'e há como voltar ao padrão sem adivinhar o número');
 assert.match(PAINEL,/ndviPanel[\s\S]{0,80}display='none'/,
   'abrir este painel esconde o de índices: os dois moram no mesmo canto da tela');
 /* O toggleNdvi que vale é o do ui-campo.js (o antigo do app.js era sobrescrito e saiu). */
@@ -182,7 +189,7 @@ assert.match(fatia('function toggleClima(){'),/mascaraPanel/,'o clima também');
    com opacity a borda desbotava junto e em 0% a legenda sumia inteira, uma
    fileira de rótulos sem nada ao lado, parecendo defeito. */
 const SW=fatia('function _mascaraSwBg(cor,base){');
-const ctxSw=fazerCtx();
+const ctxSw=fazerCtx(1);
 vm.runInContext(SW,ctxSw);
 assert.match(ctxSw._mascaraSwBg('#e0584c',0.5),/^rgba\(224,88,76,0\.500\)$/,
   'a amostra usa o MESMO preenchimento que a quadra vai ter: no padrão, meio a meio');

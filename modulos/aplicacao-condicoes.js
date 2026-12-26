@@ -121,7 +121,12 @@ function _aplMarcarSeguir(qual, ap, dia, now, passado, _difere, hora){
   var ts=now.getTime();
   if(passado || _difere){ var _ep=_agLocalEpoch(dia,hora); if(isFinite(_ep))ts=_ep; }
   var btn=document.getElementById(qual==='inicio'?'aplIniBtn':'aplFimBtn'); if(btn){ btn.disabled=true; var _t=btn.textContent; btn.textContent='Clima…'; btn._txt=_t; }
+  /* O clima vem da rede. Se o editor fechar antes, a sincronização troca os
+     dados: grava no registro de agora, e não na cópia de antes (603). */
+  var _q0=curV, _s0=curSid;
   function done(cl){
+    if(ap!==draftAp) ap=_carimboFind(_q0,_s0,ap.id,'apl')||ap;
+    ap._ts=_agoraTS();
     ap[qual]={ ts:ts, data:dia, hora:hora, clima: cl?{fonte:cl.fonte, temp:cl.temp, umidade:cl.umidade, vento:cl.vento, vpd:cl.vpd, chuva:cl.chuva}:{clima_falhou:true} };
     if(qual==='inicio'){ var _eh=document.getElementById('aeHora'); if(_eh && !_eh.value) _eh.value=hora; }
     if(qual==='inicio' && cl){ try{ _aplCondPreencherClima(cl); }catch(e){} }
@@ -143,7 +148,7 @@ function _aplMarcarSeguir(qual, ap, dia, now, passado, _difere, hora){
           if(u!==null && (u<0||u>100)) return 'Umidade vai de 0 a 100%.';
           if(t===null && u===null && ve===null) return '';
           var ap2=_aplAtual(); if(!ap2||!ap2.fim) return '';
-          ap2.fim.clima={fonte:'manual', temp:t, umidade:u, vento:ve};
+          ap2.fim.clima={fonte:'manual', temp:t, umidade:u, vento:ve}; ap2._ts=_agoraTS();
           _aplRenderClimaBox();
           try{ if(typeof save==='function') save(); if(typeof setUnsavedChanges==='function')setUnsavedChanges(true); }catch(e){}
           return '';

@@ -561,6 +561,7 @@
     if(nomeWrap)box.insertBefore(nomeWrap,foot||null);
     box.insertBefore(b,foot||null);
   }
+  window._agBotaoOffline=addOfflineButton; /* também na espera do login (acesso-horario.js) */
   var originalBuildAuthGate=window.buildAuthGate;
   window.buildAuthGate=function(){
     if(typeof originalBuildAuthGate==='function')originalBuildAuthGate();
@@ -2424,7 +2425,7 @@
     }
   };
   window.cloudApplyPending=function(){
-    if(window._cloudPending&&!window._qEditing&&!window._avEditing){
+    if(window._cloudPending&&!window._qEditing&&!window._avEditing&&!(typeof _campoAberto==='function'&&_campoAberto())){
       var p=window._cloudPending;window._cloudPending=null;cloudApply(p);
     }
   };

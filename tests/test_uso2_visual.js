@@ -8,7 +8,7 @@ const app=require('./_fonte_app.cjs')();
 /* #1 #5 #16 contraste */
 ok(!/color:#eaf0ea;text-transform/.test(rd('mapa-inicio.js')),'"Abrir o app em": texto segue o tema');
 const neu=rd('interface-neutra.css');
-ok(/html \.ag-row\.on \.ag-chk::after\{background:var\(--skin-selection\)!important\}/.test(neu),'chave ligada com botão visível');
+ok(/\.ag-row\.on \.ag-chk\{border-color:var\(--acao-bg\);background:var\(--acao-bg\)\}\s*\.ag-row\.on \.ag-chk::after\{transform:translateX\(20px\);background:#fff\}/.test(rd('agracta-visual.css')),'chave ligada com botão visível');
 ok(/html \.loc-cancel\{background:var\(--gp-s2/.test(neu),'"Cancelar" legível');
 
 /* #4 uma folha por vez, Esc fecha */
@@ -45,7 +45,7 @@ ok(!/digitando o nome\)\. Não dá/.test(app)&&!/Bosqueiro\) sem mexer/.test(app
 ok(/if\(!temEstudo && !_nuvemConectada\(\)\)\{/.test(app),'local sem estudo exclui sem nuvem, digitando o nome');
 
 /* #18 localidade no menu */
-ok(/localidade · ' \+ grupos\[g\]\.length/.test(rd('ui-campo.js')),'menu agrupa por localidade');
+ok(/ag-localidade[\s\S]{0,420}' locais'\) \+ ' · ' \+ nq/.test(rd('ui-campo.js')),'menu agrupa por localidade, com a conta de locais e quadras');
 
 /* #19 #20 quadra e solo */
 ok(/"Citros","Estufas","Pousio"\]/.test(app)&&/FEN\.Citros=FEN\.CITROS/.test(app),'culturas sem caixa alta, antigas valem');

@@ -17,6 +17,7 @@
   function confirma(texto,fechar){return function(){if(typeof w.confirm!=='function'||w.confirm(texto))fechar();else return false;};}
   function notaDigitada(){if(typeof w.notaMudou==='function')return w.notaMudou();var t=el('noteTitle'),x=el('noteDescription');return !!((t&&t.value.trim())||(x&&x.value.trim())||w._tempPhotoBase64);}
   var FOLHAS=[
+    ['map',function(){return typeof w.agTelaLimpaLigada==='function'&&w.agTelaLimpaLigada();},function(){w.agTelaLimpa(false);}],
     ['mainMenu',existe,chama('closeMainMenu')],
     ['localMenu',existe,chama('closeLocalMenu')],
     ['avColModal',visivel,function(){el('avColModal').style.display='none';}],
