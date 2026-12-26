@@ -83,12 +83,13 @@ for(const [a,b] of [[reaberto,nuvem],[nuvem,reaberto]]){
 /* 6. Item 25: restauração vinda da nuvem guarda cópia antes. */
 ok(/if\(restored\)\{ try\{ safetyBackup\(/.test(pega(app,'cloudApply')),'restauração de outro aparelho: cópia local antes');
 
-/* 7. Item 28: par P2P revalidado a cada 2 minutos. */
+/* 7. Item 28: par P2P revalidado quando a presença lida vence (601; era a cada 2 min). */
+let adianta=0;class Relogio extends Date{static now(){return Date.now()+adianta;}}
 class Em{constructor(){this.l={};}on(k,f){(this.l[k]||=[]).push(f);}emit(k,v){for(const f of this.l[k]||[])f(v);}}
 const peers=[],intervals=[],events={};let valido=true;
 class Conn extends Em{constructor(p){super();this.peer=p;this.open=false;this.closed=0;this.frames=[];}close(){this.closed++;this.emit('close');}send(f){this.frames.push(f);}}
 class Peer extends Em{constructor(id){super();this.id=id;this.conns=[];peers.push(this);}connect(id){const c=new Conn(id);this.conns.push(c);return c;}destroy(){}}
-const pc={console,Promise,Date,Math,crypto:require('node:crypto').webcrypto,TextEncoder,Uint8Array,Peer,
+const pc={console,Promise,Date:Relogio,Math,crypto:require('node:crypto').webcrypto,TextEncoder,Uint8Array,Peer,
   document:{hidden:false,addEventListener(){}},
   setInterval:(fn,ms)=>{const t={fn,ms};intervals.push(t);return t;},clearInterval(){},
   setTimeout:()=>({}),clearTimeout(){},addEventListener:(k,f)=>events[k]=f,
@@ -104,10 +105,10 @@ const flush=async()=>{for(let k=0;k<3;k++){for(let i=0;i<12;i++)await Promise.re
   const prova=require('node:crypto').createHash('sha256').update(['agracta-p2p-prova-v2','tok-'+'x'.repeat(40),des.nonce,p.id,conn.peer].join('|')).digest('hex');
   conn.emit('data',{t:'MSG',d:JSON.stringify({type:'PROOF',nonce:des.nonce,proof:prova})});await flush();
   ok(pc.AgractaP2P.status().connectedPeers===1,'par autenticado pelo desafio');
-  const pres=intervals.find(t=>t.ms===120000);
-  pres.fn();await flush();
+  const pres=intervals.find(t=>t.ms===60000);
+  adianta+=61000;pres.fn();await flush();
   ok(conn.closed===0,'par ainda válido continua conectado');
-  valido=false;pres.fn();await flush();
+  valido=false;adianta+=61000;pres.fn();await flush();
   ok(conn.closed===1,'par que deixou de valer (desativado, fora do horário) é desconectado');
   console.log('revisão (lote 3): '+n+' verificações OK.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

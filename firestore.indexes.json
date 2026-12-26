@@ -1,4 +1,120 @@
 {
   "indexes": [],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "historico",
+      "fieldPath": "anterior",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "estudos",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "avaliacoes",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "avaliacoes",
+      "fieldPath": "notas",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "avaliacoes",
+      "fieldPath": "notasMeta",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "aplicacoes",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "quadras",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "quadras",
+      "fieldPath": "geo",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "estudos_arquivo",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "itens",
+      "fieldPath": "value",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "equipamentos",
+      "fieldPath": "value",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "tarefas",
+      "fieldPath": "value",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "locais",
+      "fieldPath": "value",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "randomizacoes",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "notas_campo",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "config",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "config",
+      "fieldPath": "deletedQuadras",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "config",
+      "fieldPath": "deletedLocais",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "config",
+      "fieldPath": "deletedNotas",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "config",
+      "fieldPath": "deletedItens",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "config",
+      "fieldPath": "deletedRandomizacoes",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "eventos",
+      "fieldPath": "json",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "media",
+      "fieldPath": "data",
+      "indexes": []
+    }
+  ]
 }

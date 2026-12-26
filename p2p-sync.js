@@ -7,11 +7,13 @@
   'use strict';
   if(window.AgractaP2P)return;
   var ROOM_PREFIX='agracta-vyktorbio-mesh-v1-slot-',MAX_SLOTS=8;
+  /* A presença vale 8 min (firebase-sync.js, _p2pPresenceData): renovar a cada 5. */
+  var PRESENCA_RENOVA_MS=5*60*1000,PRESENCA_CONFERE_MS=60*1000;
   var CHUNK_SIZE=16000,MAX_P2P_CHARS=500000,MAX_CHUNKS=Math.ceil(MAX_P2P_CHARS/CHUNK_SIZE)+1,LOCAL_SYNC_COALESCE_MS=60;
   var PEERJS_CDNS=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
   var ICE_SERVERS=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
   var p2p={deviceId:'dev_'+Math.random().toString(36).slice(2,10),slotIndex:1,peer:null,peerId:null,sessionToken:'',
-    connections:{},authenticated:{},authenticating:{},peerTokens:{},incomingBuffers:{},seenMessages:{},ready:false,connecting:false,
+    connections:{},authenticated:{},authenticating:{},peerTokens:{},conferirEm:{},incomingBuffers:{},seenMessages:{},ready:false,connecting:false,
     discoveryTimer:null,presenceTimer:null,monitorTimer:null,localTimer:null,generation:0,retryAfter:0,localSeq:0,sentCount:0,receivedCount:0};
   function engine(){return window.AgractaBundleEngine||null;}
   function tokenAleatorio(){
@@ -125,20 +127,31 @@
     }).then(function(token){
       delete p2p.authenticating[id];
       if(!token||!conn.open||geracao!==p2p.generation||p2p.connections[id]!==conn){try{conn.close();}catch(_){}return;}
-      p2p.authenticated[id]=true;p2p.peerTokens[id]=token;sendHello(conn);
+      p2p.authenticated[id]=true;p2p.peerTokens[id]=token;p2p.conferirEm[id]=Date.now()+PRESENCA_CONFERE_MS;sendHello(conn);
     }).catch(function(){recusar(conn);});
   }
   /* A conexão aberta não vale para sempre: membro desativado ou fora do horário
      deixa de renovar a presença (as regras recusam), e aqui ele cai em até
-     2 minutos depois que ela expira — sem continuar recebendo o banco. */
+     1 minuto depois que ela expira — sem continuar recebendo o banco.
+     CUSTO (601). Cada par era relido a cada 2 min: com 5 aparelhos parados,
+     1.350 leituras por hora; com 8, mais de 5.000. A presença diz até quando
+     vale (`expiresAt`), então o par só é relido depois disso. */
   function revalidarPares(){
-    var e=engine();if(!e)return;
+    var e=engine(),agora=Date.now();if(!e)return;
     Object.keys(p2p.authenticated).forEach(function(id){
       var conn=p2p.connections[id],token=p2p.peerTokens[id];
       if(!conn){delete p2p.authenticated[id];delete p2p.peerTokens[id];return;}
       if(!token){delete p2p.authenticated[id];try{conn.close();}catch(_){}return;}
+      if(agora<(p2p.conferirEm[id]||0))return;
+      /* Uma pergunta por vez; sem resposta, a próxima rodada pergunta de novo. */
+      p2p.conferirEm[id]=agora+PRESENCA_CONFERE_MS*2;
       e.verifyPeer(id,token).then(function(ok){
-        if(ok||p2p.connections[id]!==conn)return;
+        if(p2p.connections[id]!==conn)return;
+        if(ok){
+          var ate=typeof ok==='number'?ok:0;
+          p2p.conferirEm[id]=Math.max(Date.now()+PRESENCA_CONFERE_MS,Math.min(ate,Date.now()+10*60*1000));
+          return;
+        }
         delete p2p.authenticated[id];delete p2p.peerTokens[id];
         try{conn.close();}catch(_){}
       }).catch(function(){});
@@ -205,7 +218,7 @@
     var deadline=setTimeout(function(){if(!conn.open){remove();try{conn.close();}catch(_){}}},15000);
     function opened(){clearTimeout(deadline);if(p2p.connections[conn.peer]!==conn)return;if(p2p.ready)sendAuth(conn);}
     conn.on('open',opened);conn.on('data',function(data){onRawFrameReceived(conn,data);});
-    function remove(){clearTimeout(deadline);if(p2p.connections[conn.peer]!==conn)return;delete p2p.connections[conn.peer];delete p2p.authenticated[conn.peer];delete p2p.authenticating[conn.peer];delete p2p.peerTokens[conn.peer];}
+    function remove(){clearTimeout(deadline);if(p2p.connections[conn.peer]!==conn)return;delete p2p.connections[conn.peer];delete p2p.authenticated[conn.peer];delete p2p.authenticating[conn.peer];delete p2p.peerTokens[conn.peer];delete p2p.conferirEm[conn.peer];}
     conn.on('close',remove);conn.on('error',remove);if(conn.open)opened();
   }
   function connectToMeshPeers(){
@@ -225,7 +238,7 @@
     if(id&&token&&e&&e.removePeer)e.removePeer(id,token);
     Object.keys(p2p.connections).forEach(function(k){try{p2p.connections[k].close();}catch(_){}});
     if(peer)try{peer.destroy();}catch(_){}
-    p2p.peer=null;p2p.peerId=null;p2p.sessionToken='';p2p.connections={};p2p.authenticated={};p2p.authenticating={};p2p.peerTokens={};
+    p2p.peer=null;p2p.peerId=null;p2p.sessionToken='';p2p.connections={};p2p.authenticated={};p2p.authenticating={};p2p.peerTokens={};p2p.conferirEm={};
     p2p.ready=false;p2p.connecting=false;p2p.incomingBuffers={};p2p.seenMessages={};
   }
   function startMeshNode(slotIdx){
@@ -252,7 +265,15 @@
             Object.keys(p2p.incomingBuffers).forEach(function(k){if(now-p2p.incomingBuffers[k].ts>60000)delete p2p.incomingBuffers[k];});
             Object.keys(p2p.seenMessages).forEach(function(k){if(now-p2p.seenMessages[k]>300000)delete p2p.seenMessages[k];});
           },25000);
-          p2p.presenceTimer=setInterval(function(){if(p2p.ready){e.refreshPeer(openId,p2p.sessionToken).catch(function(){});revalidarPares();}},120000);
+          var renovadaEm=Date.now();
+          p2p.presenceTimer=setInterval(function(){
+            if(!p2p.ready)return;
+            if(Date.now()-renovadaEm>=PRESENCA_RENOVA_MS-1000){
+              var antes=renovadaEm;renovadaEm=Date.now();
+              e.refreshPeer(openId,p2p.sessionToken).catch(function(){renovadaEm=antes;});
+            }
+            revalidarPares();
+          },PRESENCA_CONFERE_MS);
           if(window._unsavedChanges)pushLocalBundle();
         }).catch(function(){if(p2p.peer!==peer)return;stopMeshNode();p2p.retryAfter=Date.now()+30000;});
       });

@@ -135,7 +135,7 @@ async function celularCheio(){
   const sub=src.slice(src.indexOf('  window.cloudSubscribe=function(){'),src.indexOf('  window.cloudStart='));
   let aviso=null,timers=[];
   const s={ROOT:'r',FB:{user:{},lastRev:5,pushing:false,db:{doc:()=>({onSnapshot:(o,f)=>{aviso=f;return ()=>{};}})}},
-    cloudBadge(){},cloudPull(){},clearTimeout(){},setTimeout:(f,ms)=>{timers.push(f);return 1;}};
+    cloudBadge(){},cloudPull(){},_telaOculta:()=>false,clearTimeout(){},setTimeout:(f,ms)=>{timers.push(f);return 1;}};
   s.window=s;vm.createContext(s);vm.runInContext(sub,s);s.cloudSubscribe();
   const snap=rev=>({exists:true,metadata:{hasPendingWrites:false},data:()=>({rev})});
   aviso(snap(7));
