@@ -46,21 +46,15 @@ html :is(.main-menu button,.loc-mi,.mm-user,.mm-user b){color:var(--gp-text)!imp
 html :is(.main-menu button,.loc-mi):hover{background:var(--gp-s2)!important}
 html .ag-drawer-bg{background:rgba(9,28,20,.36)!important}
 /* Cabeçalhos e controles principais. */
-html .ep-hero{background:var(--surface-2);border:1px solid var(--border);box-shadow:none!important;color:var(--text)}
-html .ep-hero :is(.ep-eyebrow,.ep-location,small){color:var(--text-2)}
-html .ep-progress{border-color:var(--border)}
-html .ep-progress progress{accent-color:var(--skin-royal)}
-html .ep-progress progress::-webkit-progress-value{background:var(--skin-royal)}
-html .ep-progress progress::-moz-progress-bar{background:var(--skin-royal)}
-html :is(.con-btn.ativo,.con-btn.primary,.btn-save,.av-photo-btn,.calc-copy,.btn-principal){background:var(--acao-bg)!important;background-image:none!important;border-color:var(--acao-bg)!important;color:var(--acao-ink)!important;box-shadow:var(--depth-raised)!important}
+html :is(.con-btn.ativo,.con-btn.primary,.btn-save,.calc-copy,.btn-principal){background:var(--acao-bg)!important;background-image:none!important;border-color:var(--acao-bg)!important;color:var(--acao-ink)!important;box-shadow:var(--depth-raised)!important}
 html :is(.con-btn.ativo,.con-btn.primary){background:var(--skin-selection)!important;background-image:none!important;border-color:var(--skin-selection)!important;color:var(--skin-selection-ink)!important;box-shadow:var(--depth-raised)!important}
-html :is(.btn-save,.av-photo-btn,.calc-copy,.btn-principal):hover{background:var(--acao-hover)!important;color:var(--acao-ink)!important}
+html :is(.btn-save,.calc-copy,.btn-principal):hover{background:var(--acao-hover)!important;color:var(--acao-ink)!important}
 html :is(.con-btn.ativo,.con-btn.primary):hover{background:var(--skin-selection-hover)!important;color:var(--skin-selection-ink)!important}
 html :is(.btn-cancel,.con-btn:not(.ativo):not(.primary):not(.perigo):not(.link),.calc-navb){background:var(--surface)!important;color:var(--text)!important;border-color:var(--border)!important}
 html .con-estudo>.con-btn.card{background:transparent!important}
 html .con-btn.link{color:var(--text)!important;text-decoration:underline;text-underline-offset:3px}
 html :is(.con-btn,.btn-cancel):hover{box-shadow:none}
-html :is(.ep-facts>div,.ep-analysis-card,.av-auto-box,.bio-fast-card,.bio-engine-status,.av-schema-inherited){background:var(--surface-2)!important;border-color:var(--border)!important;color:var(--text)!important}
+html :is(.bio-fast-card,.bio-engine-status,.av-schema-inherited){background:var(--surface-2)!important;border-color:var(--border)!important;color:var(--text)!important}
 html :is(.con-overlay,.sd-overlay,.today-overlay){background:var(--bg)!important;background-image:none!important}
 html :is(input,select,textarea){accent-color:var(--skin-royal)}
 html :is(button,input,select,textarea,a):focus-visible{outline:2px solid var(--skin-royal)!important;outline-offset:3px}
@@ -73,7 +67,6 @@ html:has(#camera) .danger{background:#fff;color:#a12e21;border-color:#d8bdbb}
 html:has(#camera) :is(form,.export,.photo,input,select){border-color:var(--border);background:#fff;box-shadow:var(--depth-card)}
 /* Estatística usa as mesmas ações e mantém cores dos achados. */
 html.ag-depth-stat :is(.btn-principal,.appnav-item.active,.tab.active,.analysis-mode.active){background:var(--acao-bg);color:#fff;border-color:var(--acao-bg)}
-@media print{html .ep-hero{background:#fff;color:#111;box-shadow:none}html .ep-hero :is(.ep-eyebrow,.ep-location,small){color:#333}}
 @media(forced-colors:active){html :is(button,.con-btn){forced-color-adjust:auto;box-shadow:none!important}}
 
 /* -------------------------------------------------------------------------- */
@@ -98,20 +91,15 @@ html .fen-item[style],html .fen-item.on,html .fen-item.atual{background:var(--sk
 /* Uso 8: no escuro o fundo é verde claro; a tinta de seleção do tema dá o contraste. */
 html .fen-item[style] .fen-code,html .fen-item[style] .fen-dap,html .fen-item.on .fen-code,html .fen-item.on .fen-dap,html .fen-item.atual .fen-code,html .fen-item.atual .fen-dap{color:var(--skin-selection-ink,#fff)!important}
 
-html :is(.btn-save,.btn-cancel,.con-btn,.studies-add,.sd-add,.p-btn-edit){border-radius:13px!important}
+html :is(.btn-save,.btn-cancel,.con-btn,.studies-add,.p-btn-edit){border-radius:13px!important}
 html :is(.panel-qid,.panel-qlbl,.info-l,.prog-t,.fen-title){letter-spacing:normal!important}
 /* Fallback para navegadores sem suporte à propriedade de desfoque. */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  :root{--skin-glass:#fff}html:not(.light):has(#authGate){--skin-glass:#19231f}
 }
 @media print{html body{background:#fff!important;color:#111!important}html :is(.panel,.main-menu,.ag-drawer){box-shadow:none!important;backdrop-filter:none!important}}
-html .ep-page :is(h2,h3,h4){font-weight:500;letter-spacing:0}
-html .ep-page :is(.ep-stats strong,.ep-progress>strong){font-weight:500;font-variant-numeric:tabular-nums}
-html .ep-eyebrow{letter-spacing:0;font-weight:500}
 /* Folhas de local: "Cancelar" legível nos dois temas (era #bbb sobre #222). */
 html .loc-cancel{background:var(--gp-s2,#232325)!important;color:var(--gp-text,#ededed)!important;border:1px solid var(--gp-line-2,#c8c8cc)!important}
 
 /* Card do modo automático sobre fundo do tema: o título e as legendas seguem o
    tema (styles.css fixava texto claro, que sumia no fundo claro; rodada de 21/12). */
-html .av-auto-box .av-auto-main{color:var(--text)!important}
-html .av-auto-box :is(.av-auto-top,.av-auto-sub,.av-auto-progtxt){color:var(--text-2)!important}

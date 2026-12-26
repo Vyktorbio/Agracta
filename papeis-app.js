@@ -155,7 +155,7 @@
   }
 
   /* ---- 3. Painel Admin ---------------------------------------------------- */
-  var CORES = 'background:#0c1210;color:#cfe0d4;border:1px solid #2a3a2a;border-radius:7px;padding:5px 6px;font-size:11px';
+  var CORES = 'background:var(--surface);color:var(--text);border:1px solid var(--linha-campo);border-radius:8px;padding:0 8px;min-height:40px;font-size:14px';
 
   function opcoes(sel) {
     var C = core();
@@ -176,7 +176,7 @@
       if (p.papel === 'admin' || !linhas[i]) return;
       var atual = C.normalizarPapel(p.papelEquipe);
       var div = document.createElement('div');
-      div.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:7px;font-size:11px;color:#9fb8a8';
+      div.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:7px;font-size:14px;color:var(--text-2)';
       div.innerHTML = '<span>Papel</span><select id="pp_' + i + '" onchange="AgractaPapeis._salvarPapel(' + i + ')" style="' + CORES + ';flex:1">' +
         opcoes(atual) + '</select>';
       linhas[i].appendChild(div);
@@ -211,25 +211,25 @@
     if (!box) {
       box = document.createElement('div');
       box.id = 'admPapeisPolitica';
-      box.style.cssText = 'margin-top:10px;border:1px solid #2a3a2a;border-radius:10px;padding:10px;background:#111b13;text-align:left';
+      box.style.cssText = 'margin-top:10px;border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--surface);text-align:left';
       lista.parentNode.insertBefore(box, lista.nextSibling);
     }
     var pol = politica();
     box.innerHTML =
-      '<div style="font-weight:700;color:#e6efe6;margin-bottom:3px">Quem pode o quê</div>' +
-      '<div style="font-size:10px;color:#a9c2b0;line-height:1.45;margin-bottom:8px">Papel mínimo de cada ação. ' +
+      '<div style="font-weight:600;font-size:16px;color:var(--text);margin-bottom:3px">Quem pode o quê</div>' +
+      '<div style="font-size:14px;color:var(--text-2);line-height:1.45;margin-bottom:8px">Papel mínimo de cada ação. ' +
         'Técnico &lt; supervisor &lt; diretor; o administrador pode tudo. ' +
         '<b>Banco</b>: o servidor recusa quem não pode. <b>Tela</b>: o app barra e o evento formal registra o papel. ' +
         'Vale na hora para todos os aparelhos.</div>' +
       C.ACOES.map(function (a) {
-        return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #1f2c22">' +
-          '<div style="flex:1;min-width:0;font-size:11px;color:#cfe0d4">' + esc(a.rotulo) + '</div>' +
-          '<span style="font-size:9px;font-weight:800;letter-spacing:.4px;padding:2px 5px;border-radius:5px;' +
-            (a.servidor ? 'background:#0f2a1a;color:var(--marca-tinta,#37d684);border:1px solid var(--ag-ok-line,#245a36)">BANCO' : 'background:#10202a;color:#7fc0e6;border:1px solid #274a5a">TELA') + '</span>' +
+        return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)">' +
+          '<div style="flex:1;min-width:0;font-size:14px;color:var(--text)">' + esc(a.rotulo) + '</div>' +
+          '<span style="font-size:13px;font-weight:600;padding:2px 7px;border-radius:6px;' +
+            (a.servidor ? 'background:var(--ag-ok-bg);color:var(--ag-ok);border:1px solid var(--ag-ok-line)">Banco' : 'background:var(--ag-info-bg);color:var(--ag-info);border:1px solid var(--ag-info-line)">Tela') + '</span>' +
           '<select id="ppol_' + a.id + '" style="' + CORES + ';width:112px">' + opcoes(pol.minimo[a.id]) + '</select>' +
         '</div>';
       }).join('') +
-      '<label style="display:flex;align-items:flex-start;gap:7px;margin-top:8px;font-size:11px;color:#cfe0d4;cursor:pointer">' +
+      '<label style="display:flex;align-items:flex-start;gap:7px;margin-top:8px;font-size:14px;color:var(--text);cursor:pointer">' +
         '<input type="checkbox" id="ppol_propria"' + (pol.corrigirPropria ? ' checked' : '') + ' style="width:auto;margin-top:2px">' +
         '<span>Técnico pode corrigir a avaliação que <b>ele mesmo</b> assinou (sempre com motivo)</span></label>' +
       '<button onclick="AgractaPapeis._salvarPolitica()" style="width:100%;background:var(--acao-bg);color:var(--acao-ink);border:none;border-radius:8px;padding:8px;font-weight:700;margin-top:8px;cursor:pointer">Salvar tabela</button>';

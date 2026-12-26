@@ -103,7 +103,7 @@ S('N3. Só falta variável: o botão abre a avaliação');
 
 S('N4. "Medição manual" só no que se mede');
 (function () {
-  ck(c._aplCondRotFonte('temp', 'manual') === ' · medição manual', 'temperatura digitada: medição manual');
+  ck(c._aplCondRotFonte('temp', 'manual') === 'medição manual', 'temperatura digitada: medição manual');
   ck(c._aplCondRotFonte('aplicador', 'manual') === '' && c._aplCondRotFonte('bicos', 'manual') === '' && c._aplCondRotFonte('pressao', 'manual') === '', 'aplicador, bicos e pressão: sem marca');
   ck(c._aplCondRotFonte('aplicador', 'anterior') === ' · da aplicação anterior', 'origem "da aplicação anterior" continua');
 })();
