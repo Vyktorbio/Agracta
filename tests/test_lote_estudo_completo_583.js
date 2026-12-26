@@ -41,7 +41,7 @@ const esc = rd('modulos/escala-diagramatica.js');
 ok(/if\(\/desfolh\/i\.test\(String\(v\|\|''\)\)\) return false;/.test(esc), 'desfolha (dossel da parcela) não mostra escala de folíolo');
 
 /* cache do motor renovado para buscar o app.js novo */
-ok(/app\.js\?v=bioensaio-auditoria-40/.test(rd('estatistica/index.html')), 'motor busca o app.js novo');
+ok(/app\.js\?v=bioensaio-auditoria-41/.test(rd('estatistica/index.html')), 'motor busca o app.js novo');
 ok(/MOTOR_CALCULO='agracta-3[1-9]'/.test(est), 'resultados guardados com a regra antiga são recalculados');
 
 console.log('Achados do estudo completo (583): ' + n + ' verificações OK.');

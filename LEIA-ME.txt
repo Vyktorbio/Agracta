@@ -1,3 +1,19 @@
+AGRACTA — REVISÃO DO CÓDIGO: APLICAÇÃO, ESTOQUE, CLIMA E PLANILHAS (636)     26/12/2026
+
+O QUE MUDOU
+- Baixa de estoque: receita ou lote trocado depois da aplicação não baixa de novo. A aplicação mostra o que já saiu e o que a receita de agora pede. Produto novo na receita continua baixando.
+- Clima da aplicação: vale o do dia e da hora da aplicação, não o da hora do registro. Data corrigida sem rede fica "Clima pendente" e a busca volta com a rede. O que foi digitado não é trocado.
+- Clima da estação e chuva após a aplicação: hora de São Paulo. Saía 3 h adiantada.
+- Calculadora: estudo editado depois do rascunho vale mais que o rascunho. Coleta da barra de outro dia não entra na aplicação nova.
+- Dose digitada que vira receita: cada produto da mistura fica com a sua dose. Unidade sem equivalente por hectare (mL/100 L, ppm, g i.a./ha) e dose sem unidade não são convertidas, e a tela diz por quê.
+- Tratamento trocado no mesmo salvar recebe parcela. Parcela nova depois da aplicação usa o próximo número livre. Quando o desenho do croqui muda com o campo instalado, o app avisa antes de salvar e no croqui.
+- Importar planilha: a nota segue o número do tratamento; dose sem unidade é avisada, não vira g/ha; o delineamento da planilha é mantido; avaliação assinada não recebe nota; as notas importadas entram na trilha.
+- Exportar planilha e ARM: 1,571 e "1.000 mL/ha" saem certos, a dose leva a unidade e o lote sai como foi escrito.
+- Importar backup por arquivo: a trilha de hoje continua e a restauração fica registrada.
+- Nome com apóstrofo ou aspas funciona nos botões de coluna, estudo, quadra, local, item e solo.
+- Registro da OQ: regra do banco que falha sai REPROVADO.
+- Registros já gravados, sorteio de estudo novo, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
+
 AGRACTA — O QUE MUDA FICA, O QUE NÃO MUDA NÃO GRAVA (632 · agente 1.2.14)     26/12/2026
 
 O QUE MUDOU
