@@ -372,7 +372,7 @@ function saveAplicacao(_pre){
   /* A baixa em lote vem DEPOIS da memória e vale para qualquer memória — derivada
      ou conferida na calculadora. Ela nunca impede o salvamento: o que não pôde ser
      baixado fica gravado como aviso na própria aplicação. */
-  try{ aplicacaoBaixarLotes(study, curV, ap); }catch(e){}
+  var _bx=null; try{ _bx=aplicacaoBaixarLotes(study, curV, ap); }catch(e){}
   if(!ap.carimbo) carimbar(curV,curSid,ap.id,'apl',ap.data,ap.hora);
   else _recarimbaEvento(curV,curSid,ap.id,'apl',ap.data,ap.hora);
   ap._ts=_agoraTS(ap._ts); /* carimbo: no merge, a edição mais nova vence */
@@ -388,7 +388,8 @@ function saveAplicacao(_pre){
     ' e '+_nP(_deixaPrevia.length,'deixou','deixaram')+' de ser prévia (passa'+(_deixaPrevia.length===1?'':'m')+' a ter % de controle e letras): '+
     _deixaPrevia.map(function(av){ return (isoToBR(av.data)||av.data)+(av.hora?(' '+av.hora):''); }).join(', ')+'.', {aplicacao:ap.id});
   save();
-  _stxToast(_cor?'✓ Correção salva na trilha':'✓ Aplicação salva!');
+  _stxToast((_cor?'✓ Correção salva na trilha':'✓ Aplicação salva!')+
+    (_bx&&(_bx.avisos||[]).some(function(x){ return x.causa==='repetida'; })?' Baixa em lote não repetida: veja o aviso na aplicação.':''));
   if(typeof updateTodayBadge==='function') updateTodayBadge();
   if(typeof updateAgendaBadge==='function') updateAgendaBadge();
   closeEventEdit();

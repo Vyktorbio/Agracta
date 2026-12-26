@@ -50,7 +50,7 @@ const ler = f => fs.readFileSync(f, 'utf8');
 
 /* ---- Dose "1.500" no compositor da mistura ---- */
 {
-  const codigo = fatia(ler('modulos/tratamento-mistura.js'), 'function _seCompNumero(', 'function _seCompNumeroDaDose(');
+  const codigo = fatia(ler('modulos/tratamento-mistura.js'), 'function _seCompNumero(', '/* O texto do tratamento (');
   const c = { Number, isFinite, String }; vm.createContext(c); vm.runInContext(codigo, c);
   ok(c._seCompNumero('1.500', 'g/ha') === 1500, '"1.500" g/ha é mil e quinhentos');
   ok(c._seCompNumero('1.500', '% v/v') === 1.5, 'em % o ponto continua decimal');

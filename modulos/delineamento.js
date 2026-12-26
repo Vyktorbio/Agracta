@@ -236,10 +236,15 @@ function buildRandomizacao(s){
    registra o ajuste. */
 function _rzAjustarAposExecucao(s, antiga, key, reps){
   var ts=s.tratamentos||[], ids=ts.map(function(t){ return t.id; });
-  var tem={}, maxP=0, ordem=[], fora=0;
+  var tem={}, maxP=parseInt(antiga.maiorParcela)||0, ordem=[], fora=0;
+  /* O número do código de campo (o 4 de "4A") é o da estaca, não o do
+     tratamento: depois que um tratamento sai, o T3 pode estar na 4A. */
+  var maxC=parseInt(antiga.maiorCampo)||0, numCampo={};
   antiga.ordem.forEach(function(p){
     if(!p) return;
-    var rep=parseInt(p.rep)||1;
+    var rep=parseInt(p.rep)||1, nc=parseInt(p.campo,10)||p.tratNum||0;
+    if(nc>maxC) maxC=nc;
+    if(numCampo[p.tratId]===undefined && nc) numCampo[p.tratId]=nc;
     if(ids.indexOf(p.tratId)<0 || rep>reps){ fora++; return; }
     ordem.push(p); tem[p.tratId+'R'+rep]=1;
     if((parseInt(p.parcela)||0)>maxP) maxP=parseInt(p.parcela)||0;
@@ -248,7 +253,7 @@ function _rzAjustarAposExecucao(s, antiga, key, reps){
   ts.forEach(function(t,i){
     for(var r=1;r<=reps;r++){
       if(tem[t.id+'R'+r]) continue;
-      var p={parcela:++maxP,tratId:t.id,tratNum:i+1,rep:r,repLabel:_repLetter(r),campo:_campoCode(i+1,r)};
+      var p={parcela:++maxP,tratId:t.id,tratNum:i+1,rep:r,repLabel:_repLetter(r),campo:_campoCode(numCampo[t.id]||(numCampo[t.id]=++maxC),r)};
       ordem.push(p); novas.push(t.id+_repDisplay(r));
     }
   });
@@ -260,17 +265,27 @@ function _rzAjustarAposExecucao(s, antiga, key, reps){
   }catch(e){}
   return rz;
 }
-function ensureStudyRandomizacao(s){
+/* A chave só guarda a lista de ids. Tirar o T2 e incluir outro no mesmo salvar
+   volta à lista T1…T4: a chave fica igual e o tratamento novo ficava sem
+   parcela. Aqui se confere parcela por parcela. */
+function _rzFaltaParcela(s, reps){
+  var tem={}, falta=false;
+  ((s.randomizacao&&s.randomizacao.ordem)||[]).forEach(function(p){ if(p) tem[p.tratId+'R'+(parseInt(p.rep)||1)]=1; });
+  (s.tratamentos||[]).forEach(function(t){ for(var r=1;r<=reps;r++) if(t&&!tem[t.id+'R'+r]) falta=true; });
+  return falta;
+}
+/* conferir: só ao salvar o cadastro. Abrir um estudo não refaz sorteio gravado. */
+function ensureStudyRandomizacao(s, conferir){
   s=normalizeStudy(s);
-  var key=_studyProtocolKey(s), reps=Math.max(1,parseInt(s.numRepeticoes)||1);
+  var key=_studyProtocolKey(s), reps=Math.max(1,parseInt(s.numRepeticoes)||1), falta=conferir===true && _rzFaltaParcela(s,reps);
   if(s.randomizacao && Array.isArray(s.randomizacao.ordem) && s.randomizacao.ordem.length &&
      typeof _rzExecucaoRegistrada==='function' && _rzExecucaoRegistrada(s)){
-    if(s.randomizacao.key!==key) s.randomizacao=_rzAjustarAposExecucao(s, s.randomizacao, key, reps);
+    if(s.randomizacao.key!==key || falta) s.randomizacao=_rzAjustarAposExecucao(s, s.randomizacao, key, reps);
     return s.randomizacao;
   }
   var novo=(s.desenho==='dql'||s.desenho==='subdividida');
   var hasModelo=!novo && !!RANDOMIZACAO_MODELOS[(s.tratamentos||[]).length] && reps<=4;
-  if(!s.randomizacao || s.randomizacao.key!==key || !Array.isArray(s.randomizacao.ordem) || (hasModelo && !s.randomizacao.manual && s.randomizacao.modelo!=='planilha')
+  if(!s.randomizacao || falta || s.randomizacao.key!==key || !Array.isArray(s.randomizacao.ordem) || (hasModelo && !s.randomizacao.manual && s.randomizacao.modelo!=='planilha')
      || (novo && !delineamentoPendencia(s) && _rzConfereDesenho(s,s.randomizacao.ordem))){
     s.randomizacao=buildRandomizacao(s);
   }
@@ -377,8 +392,11 @@ function _avRowsForStudy(st,randomOrder){
   if(randomOrder && st.randomizado){
     ensureStudyRandomizacao(st).ordem.forEach(function(p){
       var t=byId[p.tratId]||{id:p.tratId};
-      var tratNum=p.tratNum||ts.map(function(x){return x.id;}).indexOf(p.tratId)+1, rep=parseInt(p.rep)||1;
-      out.push({key:_avRowKey(p.tratId,rep),tratId:p.tratId,tratNum:tratNum,rep:rep,repLabel:p.repLabel||_repLetter(rep),repDisplay:_repDisplay(rep),campo:p.campo||_campoCode(tratNum,rep),parcela:p.parcela,label:p.campo||_campoCode(tratNum,rep),produto:t.produto||''});
+      var rep=parseInt(p.rep)||1, campo=p.campo||_campoCode(p.tratNum||ts.indexOf(t)+1,rep);
+      /* Número do tratamento de agora: o gravado na parcela envelhece quando um
+         tratamento sai, e a planilha do ARM juntava dois no mesmo número. */
+      var tratNum=ts.indexOf(t)+1||p.tratNum||0;
+      out.push({key:_avRowKey(p.tratId,rep),tratId:p.tratId,tratNum:tratNum,rep:rep,repLabel:p.repLabel||_repLetter(rep),repDisplay:_repDisplay(rep),campo:campo,parcela:p.parcela,label:campo,produto:t.produto||''});
     });
     return out;
   }

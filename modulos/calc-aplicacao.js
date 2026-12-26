@@ -309,11 +309,7 @@ function _labFonteSel(id,sel){
 function _labRenderShell(){
   var ov=document.getElementById('calcLabOvl'); if(!ov) return;
   ov._labDrafts=ov._labDrafts||{};
-  if(ov._labRenderKey){
-    var draft={};
-    ov.querySelectorAll('input,select').forEach(function(el){if(el.id&&el.id!=='labStudy')draft[el.id]=el.value;});
-    ov._labDrafts[ov._labRenderKey]=draft;
-  }
+  if(ov._labRenderKey) ov._labDrafts[ov._labRenderKey]=_calcRascunhoLer(ov.querySelectorAll('input,select'));
   var all=_labStudies(), d=_labDefs(), s=_labStudy();
   var selHtml='';
   if(all.length>1){
@@ -374,9 +370,7 @@ function _labRenderShell(){
     '<div id="labOut" class="calclab-out">—</div>'+
     '<div class="calc-actions"><button class="calc-copy" onclick="_labCopiar()">Copiar</button><button class="calc-close" onclick="closeCalcLab()">Fechar</button></div>'+
     '</div>';
-  Object.keys(ov._labDrafts[renderKey]||{}).forEach(function(id){
-    var el=document.getElementById(id);if(el)el.value=ov._labDrafts[renderKey][id];
-  });
+  _calcRascunhoRepor(ov.querySelectorAll('input,select'),ov._labDrafts[renderKey]);
   ov._labRenderKey=renderKey;
   _labCompute();
 }
@@ -657,13 +651,40 @@ function _calcCompGravar(st,t,c,tratId,de,para,antes,aprovado,dif,motivo){
 }
 
 var _calcInputDrafts=Object.create(null), _calcRenderKey=null;
+/* O RASCUNHO NÃO VENCE O PROTOCOLO. As duas calculadoras guardavam todos os
+   campos ao redesenhar, mesmo sem ninguém digitar, e os repunham por cima do
+   estudo já editado: parcela, repetições e fonte antigas, dizendo "vindas do
+   protocolo". Agora só fica guardado o que a pessoa mudou, junto com o valor
+   que o protocolo dava; se esse valor mudou, vale o protocolo. Campos que só
+   fazem sentido juntos (comprimento e largura, número e unidade) caem juntos. */
+var _CALC_PARES={calcWid:'calcLen',calcCapUn:'calcCap',labPpmFonte:'labPpmValor',labPpmPureza:'labPpmValor',labIaVolU:'labIaVol'};
+function _calcRascunhoLer(els){
+  var r={valores:{},protocolo:{}};
+  Array.prototype.forEach.call(els,function(el){
+    if(!el.id||!el.hasAttribute('data-protocolo')) return;
+    var p=el.getAttribute('data-protocolo'); r.protocolo[el.id]=p;
+    if(el.value!==p) r.valores[el.id]=el.value;
+  });
+  return r;
+}
+function _calcRascunhoRepor(els,rasc){
+  var mudou={};
+  Array.prototype.forEach.call(els,function(el){
+    if(!el.id||el.id==='labStudy') return;
+    el.setAttribute('data-protocolo',el.value);
+    if(rasc && rasc.protocolo[el.id]!==undefined && rasc.protocolo[el.id]!==el.value) mudou[_CALC_PARES[el.id]||el.id]=1;
+  });
+  if(rasc) Array.prototype.forEach.call(els,function(el){
+    if(rasc.valores[el.id]!==undefined && !mudou[_CALC_PARES[el.id]||el.id]) el.value=rasc.valores[el.id];
+  });
+}
+function _calcCamposGrade(){
+  return ['calcLen','calcWid','calcPlots','calcVol','calcDead','calcBottles','calcCap','calcCapUn']
+    .map(function(id){ var el=document.getElementById(id); return (el&&el.id===id)?el:null; }).filter(Boolean);
+}
 function _calcRememberInputs(){
   if(!_calcRenderKey) return;
-  var values={};
-  ['calcLen','calcWid','calcPlots','calcVol','calcDead','calcBottles','calcCap','calcCapUn'].forEach(function(id){
-    var el=document.getElementById(id); if(el) values[id]=el.value;
-  });
-  if(Object.keys(values).length) _calcInputDrafts[_calcRenderKey]=values;
+  _calcInputDrafts[_calcRenderKey]=_calcRascunhoLer(_calcCamposGrade());
 }
 function _calcRenderShell(){
   var ov=document.getElementById('calcOvl'); if(!ov) return;
@@ -772,8 +793,7 @@ function _calcRenderShell(){
     '<div id="calcMemBox" class="calc-mem"></div>'+
     '<div class="calc-actions"><button class="calc-copy" onclick="calcToggleDetalhe()">'+(_calcDetalhe?'Só o essencial':'Cálculo completo')+'</button><button class="calc-copy" onclick="_calcCopy()">Copiar cálculo</button><button class="calc-close" onclick="closeCalc()">Fechar</button></div>'+
   '</div>';
-  var draft=_calcInputDrafts[_calcRenderKey];
-  if(draft) Object.keys(draft).forEach(function(id){var el=document.getElementById(id);if(el) el.value=draft[id];});
+  _calcRascunhoRepor(_calcCamposGrade(),_calcInputDrafts[_calcRenderKey]);
   _calcCompute();
 }
 function _calcPick(v){ var p=String(v||'').split('|'); if(p.length===2){ _calcSel={qid:p[0],sid:p[1]}; if(typeof _calcBarraReset==='function') _calcBarraReset(); _calcRenderShell(); } }
