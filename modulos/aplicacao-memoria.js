@@ -656,7 +656,7 @@ function calcMemoriaTexto(mem){
     L.push('');
     L.push((b.equipamento==='co2'?'COSTAL CO₂ E CALIBRAÇÃO':'SIDER E CALIBRAÇÃO')+' — '+b.equipamentoRotulo+' · '+b.metodo);
     L.push(b.bicos+' '+_nP(b.bicos,'bico','bicos')+' · espaçamento '+f(b.espacamentoM,2)+' m · largura '+f(r.larguraM,2)+
-           ' m · '+f(b.velocidadeKmH,1)+' km/h · coleta de '+f(b.tempoColetaS,0)+' s'+
+           ' m · '+f(b.velocidadeKmH,1)+' km/h · coleta de '+f(b.tempoColetaS,0)+' s'+(b.coletaEm?(' em '+(isoToBR(b.coletaEm)||b.coletaEm)):'')+
            (b.ponta?(' · ponta '+b.ponta):'')+(b.pressao?(' · '+b.pressao):''));
     L.push('Taxa-alvo '+f(b.taxaAlvoLHa,0)+' L/ha · vazão requerida '+f(r.vazaoRequeridaLMin,3)+
            ' L/min · coleta esperada por bico '+f(r.coletaEsperadaPorBicoMl,1)+' mL');
