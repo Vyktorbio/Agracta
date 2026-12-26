@@ -1,3 +1,13 @@
+AGRACTA — CADASTRO DE ESTUDO E IMPRESSÃO DE CAMPO (636 · agente 1.2.14)     26/12/2026
+
+O QUE MUDOU
+- Cadastro, etapa dos tratamentos: um só botão cheio, o Continuar. Item/adjuvante, Adicionar tratamento e Escada de doses ficam no contorno.
+- Cadastro: "Abrir .xls/.xlsx" em verde. Saía preto no tema claro.
+- Cadastro: botão do banco de itens da altura do campo ao lado. Tamanho da parcela: "comprimento" cabe inteiro.
+- Folha de coleta: produto, dose e código da parcela saem inteiros. Texto longo quebra de linha; com linhas altas vão menos parcelas por folha.
+- Etiqueta: código, produto e dose saem inteiros em todos os modelos. O tamanho da letra se ajusta ao texto.
+- Conteúdo da folha e da etiqueta, QR, cálculos, dados, randomização, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
+
 AGRACTA — TRIAGEM FORENSE E ESTATÍSTICA: ACUSAÇÕES INDEVIDAS E CÓPIAS (635 · motor auditoria-29)     26/12/2026
 
 O QUE MUDOU

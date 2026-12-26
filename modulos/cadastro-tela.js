@@ -81,9 +81,9 @@ function renderStudyEditModal(){
      já veio de uma planilha não se perde. */
   h+='<div class="se-field"'+(_labD?' style="display:none"':'')+'><label>Tamanho da parcela</label>'+
      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
-     '<input type="text" inputmode="decimal" id="seParcelaComp" value="'+(_pDim?String(_pDim.comprimento).replace('.',','):'')+'" placeholder="comprimento" style="width:110px">'+
+     '<input type="text" inputmode="decimal" id="seParcelaComp" value="'+(_pDim?String(_pDim.comprimento).replace('.',','):'')+'" placeholder="comprimento" style="width:136px">'+
      '<span style="color:var(--gp-text-3,#8aa88a)">×</span>'+
-     '<input type="text" inputmode="decimal" id="seParcelaLarg" value="'+(_pDim?String(_pDim.largura).replace('.',','):'')+'" placeholder="largura" style="width:110px">'+
+     '<input type="text" inputmode="decimal" id="seParcelaLarg" value="'+(_pDim?String(_pDim.largura).replace('.',','):'')+'" placeholder="largura" style="width:136px">'+
      '<span style="color:var(--gp-text-3,#8aa88a)">m</span></div>'+
      '<div class="e-hint">O maior valor é o comprimento, no sentido do plantio.</div></div>';
   h+='</div><div class="se-step'+(studyEditStep===2?' is-active':'')+'" data-step="2">';
@@ -380,7 +380,7 @@ function renderStudyEditModal(){
            return '<option value="'+esc(x.id)+'"'+(_itSel&&_itSel.id===x.id?' selected':'')+'>'+esc(x.nome||x.id)+(x.codigo?(' · '+esc(x.codigo)):'')+'</option>';
          }).join('')+
          '</select>'+
-         '<button type="button" class="btn-sm" style="flex:0 0 auto" onclick="abrirItens()" title="Abrir o banco de itens">'+ic('archive',16)+'</button>'+
+         '<button type="button" class="btn-sm se-banco" onclick="abrirItens()" title="Abrir o banco de itens">'+ic('archive',16)+'</button>'+
          '</div>';
       h+='<input type="text" placeholder="Produto" data-f="produto" value="'+esc(t.produto)+'"'+((_itSel||_cps.length)?' readonly style="opacity:.7"':'')+'>';
       if(_itSel){
