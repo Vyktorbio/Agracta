@@ -8,6 +8,11 @@
  * Script clássico, carregado antes do app.js. Ao carregar, define funções e
  * liga um toque no documento, que fecha o menu de três pontos aberto.
  */
+/* Janela que abre, ou troca de estudo, começa do alto. Repintada, fica onde estava. */
+function fpTopo(ov,chave){
+  if(!ov) return; var nova=!ov.classList.contains('open')||ov.getAttribute('data-de')!==chave; ov.setAttribute('data-de',chave);
+  if(nova){ ov.scrollTop=0; if(ov.firstElementChild) ov.firstElementChild.scrollTop=0; }
+}
 function fpMenu(itens,rotulo){
   itens=(itens||[]).filter(Boolean); if(!itens.length) return '';
   return '<details class="fp-mais"><summary aria-label="'+esc(rotulo||'Mais ações')+'" title="'+esc(rotulo||'Mais ações')+'">'+ic('pontos',20)+'</summary><div class="fp-mais-l">'+

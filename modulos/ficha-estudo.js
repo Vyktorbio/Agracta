@@ -389,6 +389,7 @@ function openStudyDetail(qid,sid,origem){
   h+='</div></div>';
 
   document.getElementById("sdPnl").innerHTML=h;
+  if(typeof fpTopo==="function") fpTopo(document.getElementById("sdOvl"),qid+"|"+sid);
   document.getElementById("sdOvl").classList.add("open");
 }
 

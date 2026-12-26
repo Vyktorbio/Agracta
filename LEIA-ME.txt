@@ -8,6 +8,8 @@ O QUE MUDOU
 - Resultados: uma dobra por variável e um quadro por avaliação, com média, DP, n e controle.
 - Análises: quadro de variável por data com o p de cada uma; o toque abre o resultado. Triagem forense em lista.
 - Relatório completo (prévia e PDF): tabelas agrupadas por avaliação, números à direita, código do estudo e número da página em cada folha. Word, Markdown e pacote para R sem mudança.
+- Avaliação: o nome da variável fica à vista ao rolar a grade; aviso de assinada e painel de papéis legíveis no tema claro.
+- Estudo e folhas abrem do alto, não no meio.
 - Estudo: avaliações futuras sem nota viram uma linha, sem um aviso para cada variável.
 - Cálculos, modelos estatísticos, randomização, trilha e gráficos exportados: sem mudança. Agente sem mudança.
 
