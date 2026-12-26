@@ -389,7 +389,11 @@ function _aplDiff(base, ap){
 }
 function _aplDiffTexto(m){
   if(!m.length) return 'Nenhuma alteração de conteúdo';
-  return m.map(function(c){ return c.obs?'Obs alteradas':(c.campo+': '+_aplValorBR(c.de)+' -> '+_aplValorBR(c.para)); }).join('; ');
+  /* A mesma mudança vinha duas vezes ("Temperatura (°C): 25 -> 26" do campo e
+     da condição); sai uma vez (testadores 26/12, E14). */
+  var vis={};
+  return m.map(function(c){ return c.obs?'Obs alteradas':(c.campo+': '+_aplValorBR(c.de)+' -> '+_aplValorBR(c.para)); })
+    .filter(function(t){ if(vis[t]) return false; vis[t]=1; return true; }).join('; ');
 }
 /* Corrigir uma aplicação registrada: pede o motivo antes de abrir. */
 function corrigirAplicacao(id){
@@ -411,7 +415,7 @@ function _aplTrilhaPendente(){
   if(!m.length) return false;
   var cor=!!(r&&r.id===ap.id);
   logStudyAuditInObject(study, cor?'Correção de Aplicação':'Edição de Aplicação',
-    'Fechada sem tocar em Salvar: '+_aplDiffTexto(m),
+    'APL de '+((typeof isoToBR==='function'&&isoToBR(ap.data))||ap.data||'sem data')+', fechada sem tocar em Salvar: '+_aplDiffTexto(m),
     cor?{motivo:r.motivo, mudancas:m, total_mudancas:m.length}:{mudancas:m, total_mudancas:m.length});
   ap._ts=_agoraTS(ap._ts); save();
   return true;

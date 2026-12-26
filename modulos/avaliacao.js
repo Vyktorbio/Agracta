@@ -1563,7 +1563,7 @@ function avAddCol(){
      % num de eficácia). Só que agora ela vem pronta em vez de exigir um toque. */
   var padrao=(cat.itens&&cat.itens[0])||null;
   window._avColTipo=(padrao&&AV_TIPOS[padrao.tipo])?padrao.tipo:'pct';
-  window._avColTipoEscolhido=false; window._avColSubTocado=false; window._avColSentidoTocado=false;
+  window._avColTipoEscolhido=false; window._avColSubTocado=false; window._avColSentidoTocado=false; window._avColEscTocada=false; window._avColTipoAntesDaSugestao=null;
   window._avColSentidoPadrao=(padrao&&padrao.sentido==='maior')?'maior':'menor';
   window._avColOpts={
     sub:Math.max(1,parseInt(padrao&&padrao.sub)||1),
@@ -1596,7 +1596,7 @@ function _avColOptsRender(){
   if(t==='razao') h+='<div><label class="avcol-lab">N avaliados (padrão)</label><input id="avColN" class="avcol-inp" type="number" inputmode="numeric" min="0" step="1" value="'+o.N+'"></div>';
   else h+='<div><label class="avcol-lab">Subamostras / parcela</label><input id="avColSub" class="avcol-inp" type="number" inputmode="numeric" min="1" step="1" value="'+o.sub+'" oninput="window._avColSubTocado=true"></div>';
   if(t==='escala') h+='<div><label class="avcol-lab">Nota mínima</label><input id="avColEscMin" class="avcol-inp" type="number" inputmode="numeric" min="0" step="1" value="'+(o.escalaMin||0)+'"></div>'+
-    '<div><label class="avcol-lab">Nota máxima da escala</label><input id="avColEsc" class="avcol-inp" type="number" inputmode="numeric" min="1" step="1" value="'+o.escalaMax+'"></div>';
+    '<div><label class="avcol-lab">Nota máxima da escala</label><input id="avColEsc" class="avcol-inp" type="number" inputmode="numeric" min="1" step="1" value="'+o.escalaMax+'" oninput="window._avColEscTocada=true"></div>';
   h+='</div>';
   h+='<label class="avcol-lab">No % de controle, o melhor resultado é</label>'+
      '<select id="avColSentido" class="avcol-inp" onchange="window._avColSentidoTocado=true;_avColLerOpts();_avColOptsRender();">'+
@@ -1680,6 +1680,10 @@ function _avColAjustaPadroes(){
   var i=document.getElementById('avColNome'), nome=i?i.value:'';
   if(window._avColTipo==='numero' && !window._avColSubTocado) o.sub=1;
   if(!window._avColSentidoTocado) o.sentido=_AV_MAIOR_MELHOR.test(nome)?'maior':(window._avColSentidoPadrao||'menor');
+  /* "Fitotoxicidade (0-5)": o nome traz a escala. Seguia % (aceitando 20) e,
+     escolhida Escala, a nota máxima vinha 4 (testadores 26/12, C7). */
+  var _dn=_avEscalaDoNome(nome);
+  if(_dn && window._avColTipo==='escala' && !window._avColEscTocada){ o.escalaMin=_dn.min; o.escalaMax=_dn.max; }
 }
 function _avColType(t, porClique){ if(document.getElementById('avColOpts')) _avColLerOpts();
   window._avColTipo=AV_TIPOS[t]?t:'pct';
@@ -1705,6 +1709,8 @@ function _avColSugereTipo(){
     window._avColOpts.sentido='menor'; _avColType('pct'); return;
   }
   var medida=(typeof _avEhMedidaLivre==='function') && _avEhMedidaLivre(nome);
+  if(!medida && _avEscalaDoNome(nome) && window._avColTipo!=='escala'){ window._avColTipoAntesDaSugestao=window._avColTipo||'pct'; _avColType('escala'); return; }
+  if(!medida && !_avEscalaDoNome(nome) && window._avColTipo==='escala' && window._avColTipoAntesDaSugestao){ _avColType(window._avColTipoAntesDaSugestao); window._avColTipoAntesDaSugestao=null; return; }
   if(medida && window._avColTipo!=='numero'){ window._avColTipoAntesDaSugestao=window._avColTipo||'pct'; _avColType('numero'); }
   else if(!medida && window._avColTipo==='numero' && window._avColTipoAntesDaSugestao){ _avColType(window._avColTipoAntesDaSugestao); window._avColTipoAntesDaSugestao=null; }
 }

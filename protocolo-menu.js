@@ -57,6 +57,10 @@
     if (!lab && !txt((st.protocolo || {}).tamanhoParcela, '')) aviso.push({ txt: 'tamanho da parcela (o croqui de grade precisa)', etapa: 1 });
     if (!txt(st.dataInicio, '')) aviso.push({ txt: 'data da 1ª aplicação (DAA e agenda dependem dela)', etapa: 2 });
     if (!(parseInt(st.numRepeticoes, 10) > 0)) falta.push({ txt: 'repetições', etapa: 3 });
+    /* Sem variável a ficha diz "Falta variável de avaliação"; aqui dizia
+       "✓ Protocolo completo" (testadores 26/12, A8). */
+    var _vP = ((st.avaliacaoProtocolo || {}).variaveis || []).length || (st.avaliacoes || []).some(function (a) { return a && (a.variaveis || []).length; });
+    if (!_vP) falta.push({ txt: 'variável de avaliação', papel: true });
     testemunhaConflitos(st).forEach(function (c) { aviso.push({ txt: c, papel: true }); });
     var base = tr.filter(function (t) { return t && t.id === test; })[0];
     if (base && base.testemunha && (base.papelControle === 'positivo' || base.papelControle === 'sem_alvo'))
@@ -79,7 +83,8 @@
       desenho: st.desenho === 'faixas' ? 'Faixas (um tratamento por área)' : 'Blocos ao acaso (DBC)',
       reps: reps, parcelas: tr.length * reps, randomizado: !!st.randomizado,
       croqui: pos ? (pos.livre ? 'parcelas livres marcadas no mapa' : 'grade posicionada no mapa') : 'não posicionado',
-      metodo: txt(st.metodoAplicacao, 'não declarado') + (st.metodoPorTratamento ? ' (varia por tratamento)' : ''),
+      /* "co2" é a chave gravada; a tela diz o nome (testadores 26/12, A9). */
+      metodo: txt((w.APLIC_METODOS && w.APLIC_METODOS[st.metodoAplicacao]) || st.metodoAplicacao, 'não declarado') + (st.metodoPorTratamento ? ' (varia por tratamento)' : ''),
       inicio: br(st.dataInicio), nApl: parseInt(st.numAplicacoes, 10) || 0, intervalo: parseInt(st.intervaloDias, 10) || 0,
       janela: !!(st.janela && Object.keys(st.janela).length),
       variaveis: vars, avalNum: parseInt(st.avalNum, 10) || 0, avalIntervalo: parseInt(st.avalIntervalo, 10) || 0, avalInicio: br(st.avalInicio),
@@ -126,7 +131,7 @@
       '<button class="pm-x" data-pm="fechar" aria-label="Fechar">×</button></div><div class="pm-body">';
     if (dg.falta.length || dg.aviso.length) {
       h += '<div class="pm-falta"><b>' + (dg.falta.length ? 'Falta para o protocolo ficar completo' : 'Vale conferir') + '</b><ul>' +
-        dg.falta.map(function (f) { return '<li>' + esc(f.txt) + ' — <a data-pm-etapa="' + f.etapa + '">preencher</a></li>'; }).join('') +
+        dg.falta.map(function (f) { return '<li>' + esc(f.txt) + ' — <a ' + (f.papel ? 'data-pm="papeis"' : 'data-pm-etapa="' + f.etapa + '"') + '>preencher</a></li>'; }).join('') +
         dg.aviso.map(function (f) { return '<li>' + esc(f.txt) + ' — <a ' + (f.papel ? 'data-pm="papeis"' : 'data-pm-etapa="' + f.etapa + '"') + '>conferir</a></li>'; }).join('') + '</ul></div>';
     } else h += '<div class="pm-falta" style="border-color:var(--ag-ok-line,rgba(22,163,74,.3));background:var(--ag-ok-bg,rgba(22,163,74,.06))"><b>✓ Protocolo completo.</b></div>';
 

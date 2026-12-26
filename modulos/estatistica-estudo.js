@@ -1826,7 +1826,13 @@ function _bioestatCurvaContinuaHtml(a,nf){
    porque no talhão o que importa é a letra; aberto, porque numa auditoria o
    que importa é por que aquele teste e não outro. */
 function _bioestatDecisaoHtml(rel){
-  var d=String((rel&&rel.decisao)||'').trim(), av=((rel&&rel.avisos)||[]).filter(Boolean);
+  /* O app manda o tipo da variável ao motor; "definido manualmente" dizia que
+     alguém escolheu à mão (testadores 26/12, D8). Vira informação, não aviso. */
+  var d=String((rel&&rel.decisao)||'').trim(), av=((rel&&rel.avisos)||[]).filter(Boolean).map(function(x){
+    return String(x).replace(/^Tipo de resposta definido manualmente como '([^']+)' \(detecção automática sugeria '([^']+)'\)\.?$/,'Tipo de resposta pelo tipo da variável: $1 (a detecção automática sugeria $2).'); });
+  var _tipoInfo=av.filter(function(x){ return /^Tipo de resposta pelo tipo da variável/.test(x); });
+  av=av.filter(function(x){ return _tipoInfo.indexOf(x)<0; });
+  if(_tipoInfo.length) d=(d?d+' ':'')+_tipoInfo.join(' ');
   if(!d&&!av.length) return '';
   return '<details style="margin-top:6px"><summary style="font-size:10px;color:var(--gp-text-2,#486053);cursor:pointer;user-select:none">Como esta análise foi decidida'+(av.length?(' · '+av.length+' aviso'+(av.length>1?'s':'')):'')+'</summary>'+
     (d?'<div style="font-size:10px;color:var(--gp-text-2,#5f6f66);line-height:1.55;margin-top:4px">'+esc(d)+'</div>':'')+
@@ -1937,7 +1943,12 @@ function _bioestatResumoCard(job,rel,qid,sid){
   var nr=a.normalidade||{}, hm=a.homogeneidade||{}, kr=a.kruskal||{};
   /* ω² parcial: a fração da variação que o termo explica, descontado o acaso */
   var comOmega=(a.tabela_anova||[]).some(function(r){ return r.omega2_parcial!=null; });
-  var anova=(a.tabela_anova||[]).map(function(r){ return '<tr><td class="av-tname">'+esc(r.fonte)+'</td><td>'+(r.gl!=null?r.gl:'—')+'</td><td>'+nf(r.sq,2)+'</td><td>'+nf(r.qm,3)+'</td><td>'+(r.F!=null?nf(r.F,1):'—')+'</td><td>'+pf(r.p)+'</td>'+(comOmega?'<td>'+(r.omega2_parcial!=null?nf(r.omega2_parcial,2):'—')+'</td>':'')+'</tr>'; }).join('');
+  /* Mesmos nomes do relatório: "F1" e "bloco" eram os do motor (testadores 26/12, D8). */
+  var _stF=null; try{ _stF=(data[qid]&&(data[qid].estudos||[]).find(function(x){return x&&x.id===sid;}))||null; }catch(e){}
+  var _fsN=(_stF&&_stF.desenho==='subdividida')?(_stF.fatoresSub||{}):null, _nA=(_fsN&&_fsN.a)||'Parcela principal', _nB=(_fsN&&_fsN.b)||'Subparcela';
+  var _fonte=function(f){ return (_fsN?({F1:_nA,F2:_nB,'F1:F2':_nA+' × '+_nB,bloco:'Bloco','Erro a':'Erro a (bloco × '+_nA+')','Erro b':'Erro b'})[f]:null)
+    ||({F1:'Tratamento',bloco:'Bloco',linha:'Linha',coluna:'Coluna',Residual:'Resíduo'})[f]||f; };
+  var anova=(a.tabela_anova||[]).map(function(r){ return '<tr><td class="av-tname">'+esc(_fonte(r.fonte))+'</td><td>'+(r.gl!=null?r.gl:'—')+'</td><td>'+nf(r.sq,2)+'</td><td>'+nf(r.qm,3)+'</td><td>'+(r.F!=null?nf(r.F,1):'—')+'</td><td>'+pf(r.p)+'</td>'+(comOmega?'<td>'+(r.omega2_parcial!=null?nf(r.omega2_parcial,2):'—')+'</td>':'')+'</tr>'; }).join('');
   var statTxt=p==null?'modelo calculado':(_pTxt(pf(p))+(p<.05?' · significativo':' · ns'));
   var transf=a.transformacao? (typeof a.transformacao==='string'?a.transformacao:(a.transformacao.nome||a.transformacao.tipo||'aplicada')) : null;
   /* Pressuposto NÃO TESTADO não é pressuposto REPROVADO. Antes o ✗ aparecia
@@ -2134,7 +2145,9 @@ function _bioestatForenseCard(job,rel){
   var _k=flags?'err':(watches?'warn':'ok');
   var cor='var(--ag-'+_k+')', bd='var(--ag-'+_k+'-line)', bg='var(--ag-'+_k+'-bg)', chipbg='var(--ag-'+_k+'-bg)';
   var rot=flags?(flags+' '+_nP(flags,'sinal forte','sinais fortes')):(watches?(watches+' '+_nP(watches,'ponto','pontos')+' de atenção'):'sem anomalias');
-  if(parcial) rot+=' · parcial';
+  /* Sem sinal e sem cobertura não é "sem anomalias": o motor diz evidência
+     insuficiente (testadores 26/12, E13). */
+  if(parcial) rot=(flags||watches)?rot+' · parcial':'evidência insuficiente · parcial';
   var lis=sinais.map(function(a){ return '<li style="margin:2px 0"><b>'+esc(a.severidade==='flag'?'Sinal forte':'Atenção')+':</b> '+esc(a.nome)+(a.leitura?' — '+esc(a.leitura):(a.estatistica?' — '+esc(a.estatistica):''))+'</li>'; }).join('');
   /* O resumo do motor às vezes já lista o que não rodou; aí não repete. */
   if(/N[ãa]o rodaram|Fora do alcance/.test(String(v.resumo||''))) naoRodaram=[];

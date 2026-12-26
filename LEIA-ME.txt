@@ -1,4 +1,4 @@
-AGRACTA — NOTAS QUE NÃO SOMEM (633 · agente 1.2.14)     26/12/2026
+AGRACTA — NOTAS QUE NÃO SOMEM, RELATÓRIO E TRILHA (633 · agente 1.2.14)     26/12/2026
 
 O QUE MUDOU
 - Nota com 3 casas (3,456 ou 0,125) não some mais ao digitar, ao reabrir a avaliação nem ao salvar sem mexer. Vale também para a média da leitura dupla (3,175).
@@ -7,6 +7,15 @@ O QUE MUDOU
 - Planilha em CSV do Excel em português: 0,5 entra 0,5 e 05/12/2026 entra 5 de dezembro, como no .xls e no colar. Antes 0,5 virava 5, 80,5 virava 805 e o dia trocava com o mês.
 - Régua e selo da aplicação usam a janela do protocolo do estudo (ex.: UR 55 a 95%) quando ela existe; sem janela, o limite geral.
 - Texto: "A temperatura não foi registrada".
+- Relatório: anexo sem chave crua ("Papel no ensaio", "Costal CO₂", "Blocos ao acaso (DBC)", datas em dd/mm/aaaa). Seções novas: Desvios do protocolo, Emendas ao protocolo e Inspeções da GQ. Média ajustada por parcela perdida sai marcada "(ajustada)", com a explicação. Variável toda igual sai numa linha ("Variáveis sem variação"), sem as ~45 linhas do motor.
+- Dossiê: o momento é o mesmo da tela ("7 DAA (APL 2)"), também no cartão do topo. Seção de desvios e emendas. Histórico com detalhes e motivo. Variável toda igual sai "Sem variação", não "Erro de cálculo". Produtividade: "+22,4% sobre a testemunha" na coluna "Controle / ganho".
+- Declaração da GQ: sem inspeção realizada, sai como rascunho, sem linhas de assinatura e sem dizer que o estudo foi inspecionado. O botão diz "Baixar rascunho".
+- Trilha: diz qual avaliação ou aplicação mudou ("AV de 18/12/2026: …", "APL 1 de 04/12/2026: …"), a observação de → para, a variável criada ou tirada, e o n/N lido na razão ("95 (19/20)"). A mesma mudança da aplicação sai uma vez só. O pedido de motivo do Cancelar diz qual nota.
+- Ficha: "Próxima ação" pede para assinar as avaliações ou aprovar o protocolo antes de "Revise e finalize". Triagem sem sinal e com poucos dados diz "evidência insuficiente", não "sem anomalias". ANOVA com "Tratamento", "Bloco" e "Resíduo". "Tipo de resposta definido manualmente" deixou de ser aviso: o tipo vem da variável.
+- Protocolo: "✓ Protocolo completo" só com variável de avaliação. Método com nome ("Costal CO₂"). Produtividade nasce "Maior resultado é melhor". "Nota de fitotoxicidade (0-5)" é escala, não contagem; "Nº", "N°" e "No." continuam contagem.
+- "+ coluna": "Fitotoxicidade (0-5)" vira escala de 0 a 5.
+- Trilha: N, escala e tipo da coluna e as subamostras saem com antes e depois ("Sev (N): 20 -> 25", "subamostra 2: 5 -> 6").
+- "Próxima ação": avaliação atrasada e não concluída vem antes da próxima futura.
 - Trilha de auditoria, sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
 
 AGRACTA — O QUE MUDA FICA, O QUE NÃO MUDA NÃO GRAVA (632 · agente 1.2.14)     26/12/2026
