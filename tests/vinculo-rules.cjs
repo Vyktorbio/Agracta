@@ -41,6 +41,7 @@ async function passo(n,f){try{return await f();}catch(e){e.message='[passo '+n+'
       await setDoc(doc(db,W+'members/legado@example.com'),{active:true});
       await setDoc(doc(db,W+'members/semlogin@example.com'),{active:true,semLogin:true});
       await setDoc(doc(db,W+'members/semlogin2@example.com'),{active:true,semLogin:true});
+      await setDoc(doc(db,W+'members/semlogin3@example.com'),{active:true,semLogin:true});
       await setDoc(doc(db,W+'members/tec@example.com'),{active:true,papel:'tecnico'});
       await setDoc(doc(db,W+'members/outra@example.com'),{active:true,papel:'tecnico'});
       await setDoc(doc(db,W+'estudos/E1'),{id:'E1',data:{codigo:'A'}});
@@ -66,6 +67,25 @@ async function passo(n,f){try{return await f();}catch(e){e.message='[passo '+n+'
     /* Cadastro "sem login": senha criada por qualquer um não liga; Google (verificado) liga. */
     await passo(10,()=>assertFails(vinc(novoSenha,'semlogin@example.com','u-senha')));
     await passo(11,()=>assertSucceeds(vinc(novoGoogle,'semlogin2@example.com','u-google')));
+    /* Leitura e gravação seguem a condição do vínculo. */
+    const grava=(db,v)=>commit(db,t=>t.update(doc(db,E1),'data.codigo',v));
+    await passo(14,()=>assertFails(getDoc(doc(novoSenha,E1))));
+    await passo(15,()=>assertFails(getDoc(doc(novoSenha,'workspaces/agracta'))));
+    await passo(16,()=>assertFails(grava(novoSenha,'X')));
+    await passo(17,()=>assertSucceeds(getDoc(doc(novoSenha,W+'members/semlogin@example.com')))); /* o próprio cadastro: é como o app explica a recusa */
+    /* Quem entra hoje continua entrando. */
+    await passo(18,()=>assertSucceeds(getDoc(doc(cx('u-google3','semlogin3@example.com',true),E1)))); /* Google, primeira entrada, antes do vínculo */
+    await passo(19,()=>assertSucceeds(grava(cx('u-google3','semlogin3@example.com',true),'B')));
+    await passo(22,()=>assertSucceeds(grava(dono,'C')));       /* criado pelo painel: uid gravado */
+    await passo(23,()=>assertSucceeds(getDoc(doc(cx('u-dono','ligado@example.com',false),E1)))); /* senha do painel não tem e-mail verificado */
+    await passo(24,()=>assertSucceeds(grava(tec,'D')));        /* cadastro antigo, sem uid e sem marca */
+    await passo(25,()=>assertSucceeds(getDoc(doc(cx('admin2','machadovictorchaves@gmail.com',false),E1))));
+    /* Aparelho que ficou sem sinal: a mesma conta, já ligada, volta a gravar. */
+    await passo(26,()=>assertSucceeds(grava(novoGoogle,'E')));
+    /* O administrador cria o acesso de quem estava "sem login": a senha do painel passa. */
+    await passo(27,()=>assertSucceeds(updateDoc(doc(admin,W+'members/semlogin@example.com'),{semLogin:false,uid:'u-painel'})));
+    await passo(28,()=>assertSucceeds(getDoc(doc(cx('u-painel','semlogin@example.com',false),E1))));
+    await passo(29,()=>assertFails(getDoc(doc(novoSenha,E1))));
     /* O administrador refaz o acesso: solta ou troca o vínculo. */
     await passo(12,()=>assertSucceeds(updateDoc(doc(admin,W+'members/ligado@example.com'),{uid:'u-intruso'})));
     await passo(13,()=>assertSucceeds(getDoc(doc(intruso,E1))));

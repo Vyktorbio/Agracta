@@ -14,6 +14,19 @@ O QUE MUDOU
 - Registro da OQ: regra do banco que falha sai REPROVADO.
 - Registros já gravados, sorteio de estudo novo, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
 
+AGRACTA — VISUAL: AJUSTES FINOS (633 · agente 1.2.14)     26/12/2026
+
+O QUE MUDOU
+- Aplicação: o quadro "Fora da janela do protocolo" segue o tema. Saía escuro no tema claro, com letra pequena.
+- Ficha do estudo no celular: sem rolagem de lado e sem folga acima do cabeçalho.
+- Croqui: setas do percurso mais finas, sem esconder o nome da parcela.
+- Aplicações e avaliações: marcador de abrir alinhado à linha.
+- Celular: em Agenda e Resultados, o fundo da tela continua atrás da barra de baixo, sem a faixa do mapa.
+- Mapa: nome do laboratório que passaria da borda vai para a esquerda do pino.
+- Estudos no celular: o texto da barra de baixo volta para dentro do botão. Menu: Clima no mesmo grupo das outras linhas.
+- Memória de cálculo: o método do tratamento fica numa linha só.
+- Cálculos, dados, randomização, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
+
 AGRACTA — O QUE MUDA FICA, O QUE NÃO MUDA NÃO GRAVA (632 · agente 1.2.14)     26/12/2026
 
 O QUE MUDOU
