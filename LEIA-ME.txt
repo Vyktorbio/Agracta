@@ -1,3 +1,29 @@
+AGRACTA — ESTATÍSTICA: TUKEY EM INSETOS, MORTALIDADE E DIC (634 · motor auditoria-28)     26/12/2026
+
+O QUE MUDOU
+- Contagem (insetos) e mortalidade (x de n): Tukey sobre √(x + 0,5) e arcsen√. O produto que zera a praga fica com a própria letra; insetos sem efeito deixam de sair com letras diferentes.
+- DIC: Tukey sempre. Antes trocava para o teste de Dunn e, com 2 repetições, nunca mostrava diferença.
+- Tratamento com todas as notas iguais (zero ou 100%) sai do cálculo do erro e continua na comparação; a tela diz quais.
+- SNK e Scott-Knott do protocolo passam a valer em contagem e x de n.
+- Notas todas iguais: sem teste, com o motivo. Antes podiam sair com letras diferentes.
+- Selo de significância lê o teste que decidiu as letras; na subdividida, mostra os três efeitos.
+- As letras não mudam mais ao abrir de novo o mesmo estudo.
+- p com três casas nas planilhas e no registro.
+- Insetos: a coluna "vs test." sai do cartão, porque a % não vale na escala transformada. A eficácia continua nos outros quadros.
+- Script R do pacote de reprodução refaz as contas novas.
+- As letras podem mudar ao recalcular estudos em andamento. Estudo finalizado não muda.
+
+AGRACTA — VISUAL: DEFEITOS VISTOS NOS TESTES DE USO (631 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Barra lateral e barra do celular iguais em todas as telas: mesmas medidas e mesmo amarelo do mapa. O item escolhido saía com letra escura no verde.
+- "Nova versão pronta" aparece embaixo, sem cobrir Buscar nem o seletor de local.
+- Voltar (Android) com o Menu aberto fecha só o Menu. Clima, Equipamentos e Gestão do trabalho também fecham pelo voltar. Esc segue a mesma ordem.
+- "Clima no mapa" não fica por cima da ficha nem de outras telas.
+- Celular: Clima no Menu.
+- Resultados: "Abrir" e "Finalizar" com a altura normal.
+- Cálculos, dados, randomização, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
+
 AGRACTA — VISUAL CONSOLIDADO, PARTE 3: DOSSIÊ, ANÁLISES E RELATÓRIO (630 · agente 1.2.11)     26/12/2026
 
 O QUE MUDOU

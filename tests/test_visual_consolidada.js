@@ -117,4 +117,13 @@ ok((tab.match(/class="grupo"/g)||[]).length===2&&tab.indexOf('T2')<tab.indexOf('
 ok((tab.match(/<td/g)||[]).length===9&&/<td class="num">1,5</.test(tab)&&!/<th class="num">Rep/.test(tab),'nenhuma linha some, e só número de medida vai para a direita');
 ok(/beforeprint/.test(epj),'imprimir o dossiê abre as dobras');
 
+/* ------------------------------------------------ 9. defeitos vistos pelos testadores */
+const nav=vis.match(/\.ec-navigation\{position:sticky[^}]*\}/)[0],navB=vis.match(/\.ec-navigation button\{position:relative[^}]*\}/)[0];
+ok(/padding:22px 12px 0/.test(nav)&&/gap:3px/.test(nav)&&/height:40px/.test(navB)&&/padding:0 12px/.test(navB),'a barra de dentro das telas tem as medidas da barra do mapa');
+ok(/\.ec-navigation button\[aria-current\]\{background:var\(--campo-sol\);color:var\(--campo-sol-tinta\)\}/.test(vis)&&!/#096441|#ffd332/.test(vis),'item escolhido: o mesmo amarelo com letra escura em toda tela');
+ok(/\.con-acoes \.con-mais\{[^}]*padding:0!important/.test(vis),'"Abrir" e "Finalizar" não esticam por causa do ⋯');
+ok(/\.av-auto-box\{display:grid;grid-template-columns:minmax\(0,1fr\)/.test(vis),'modo automático não passa da largura do celular');
+const avi=ler('pwa-update.js');
+ok(/panel\.style\.top=pedido\?[^;]*:'auto'/.test(avi)&&/panel\.style\.bottom=pedido\?'auto':/.test(avi),'aviso de versão que aparece sozinho não cobre Buscar nem o local');
+
 console.log('Visual consolidado: contraste nos dois temas, rótulo que cabe na quadra, legenda, tela limpa e uma regra por peça ('+n+' verificações) OK.');
