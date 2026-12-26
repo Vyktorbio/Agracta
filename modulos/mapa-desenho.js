@@ -67,6 +67,8 @@ function _labRotulosDesempatar(){
     var bolas=pins.map(function(p){ var b=p.querySelector('.lab-pin-b'); return b?R(b):null; });
     var peso=function(p){ var n=p.querySelector('.lab-pin-t b'); return n?(parseInt(n.textContent,10)||0):0; };
     var ordem=pins.map(function(p,i){ return i; }).sort(function(i,j){ return peso(pins[j])-peso(pins[i]) || i-j; });
+    var mapa=pins[0].closest&&pins[0].closest('.leaflet-container'), M=mapa?mapa.getBoundingClientRect():null;
+    if(M) M=M.width?{l:M.left,r:M.right}:null;
     var feitos=[];
     ordem.forEach(function(i){
       var p=pins[i], t=p.querySelector('.lab-pin-t'); if(!t) return;
@@ -77,6 +79,12 @@ function _labRotulosDesempatar(){
       var r=livre();
       if(!r){ p.classList.add('lab-pin-esq'); r=livre(); }
       if(!r){ p.classList.remove('lab-pin-esq'); p.classList.add('lab-pin-oculto'); return; }
+      /* Nome cortado na borda direita do mapa: passa para a esquerda se ali
+         couber inteiro. */
+      if(M && r.r>M.r && bolas[i] && bolas[i].r<=M.r && !p.classList.contains('lab-pin-esq')){
+        p.classList.add('lab-pin-esq'); var e=livre();
+        if(e && e.l>=M.l) r=e; else p.classList.remove('lab-pin-esq');
+      }
       feitos.push(r);
     });
     /* Laboratório dentro de uma quadra de campo: o nome da quadra saía por
@@ -218,6 +226,7 @@ function render(){
   if(typeof agMapaLegenda==='function') agMapaLegenda(_estados);
   setTimeout(_labRotulosDesempatar,0);
   if(_map && !_map.__labRotulos){ _map.__labRotulos=true; _map.on('zoomend', function(){ _qRotulosAjustar(); setTimeout(_labRotulosDesempatar,0); });
+    _map.on('moveend', function(){ setTimeout(_labRotulosDesempatar,0); });
     var _giro=0; _map.on('rotate', function(){ if(_giro) return; _giro=requestAnimationFrame(function(){ _giro=0; _qRotulosAjustar(); }); }); }
 }
 

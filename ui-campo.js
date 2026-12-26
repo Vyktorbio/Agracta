@@ -945,7 +945,8 @@
         '<div class="ag-sec-t">Trabalho</div>'+
         linha(I.caixa, 'Minhas tarefas', 'O que está com você e o que está sem dono', 'agMenuAcao(\'abrirMinhasTarefas\')')+
         (gestaoPainel ? linha(I.info, 'Gestão do trabalho', 'Prazos, andamento, responsáveis e pendências', 'agMenuAcao(\'abrirGestao\')') : '')+
-        '<div class="ag-so-celular">'+linha(I.clima, 'Clima', 'Previsão, histórico e janela de aplicação', 'agMenuAcao(\'abrirClimaPagina\')')+'</div>'+
+        /* Clima tem botão na barra do computador; na do celular não cabe. */
+        (window.matchMedia&&matchMedia('(min-width:941px)').matches ? '' : linha(I.clima, 'Clima', 'Previsão, histórico e janela de aplicação', 'agMenuAcao(\'abrirClimaPagina\')'))+
         /* Conhecimento saiu daqui: tem botão dedicado na barra, ao lado de Hoje
            e Agenda. Duas portas para a mesma tela é o que já confundiu uma vez. */
       '</div>'+
