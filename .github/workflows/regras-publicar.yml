@@ -52,7 +52,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run test:regras
       - run: node tests/test_regras_banco.js
 
