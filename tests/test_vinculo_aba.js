@@ -41,6 +41,21 @@ const ler = f => fs.readFileSync(f, 'utf8');
   ok(/vinculo-rules\.cjs/.test(ler('package.json')), 'o teste do emulador entra no test:regras');
 }
 
+/* ---- Painel Admin: cadastro ativo sem login vinculado ---- */
+{
+  const h = ler('acesso-horario.js');
+  ok(/semLogin:!m\.uid/.test(h), 'a lista lê se o cadastro tem conta ligada');
+  const i = h.indexOf('  var _renderOrig = window._renderPerfisList;'), corpo = h.slice(i, h.indexOf('\n  };', i) + 5);
+  const linha = () => ({ f: [], appendChild(x) { this.f.push(x); } });
+  const box = { children: [linha(), linha(), linha(), linha()] };
+  const w = {}, cx = { window: w, DIAS: [], hhmm: String, normalizar: () => ({ on: false, dias: [] }), String,
+    document: { getElementById: () => box, createElement: () => ({ style: {} }) } };
+  vm.createContext(cx); vm.runInContext(corpo, cx);
+  w._renderPerfisList([{ papel: 'admin', active: true, semLogin: true }, { active: true, semLogin: true }, { active: true, semLogin: false }, { active: false, semLogin: true }], {});
+  const tem = box.children.map(l => l.f.some(x => /Sem login vinculado/.test(x.textContent || '')));
+  ok(JSON.stringify(tem) === '[false,true,false,false]', 'o aviso sai só no cadastro ativo sem login vinculado');
+}
+
 /* ---- Uma aba por vez ---- */
 {
   const src = ler('uma-aba.js');

@@ -183,6 +183,7 @@ function avToggleDupla(){
   _avSoltarFoco();
   try{ _avSyncInputs(); }catch(e){}
   av.duplaLeitura=!av.duplaLeitura;
+  av._ts=_agoraTS(av._ts); /* sem a hora, desligar voltava atrás na sincronização */
   if(av.duplaLeitura){
     avAvaliadores(av);
     /* A primeira leitura já feita vira a de A: ela existe e é de alguém. */
@@ -215,7 +216,8 @@ function avTrocarQuem(k){
 }
 function avNomeAvaliador(k, nome){
   var av=_avEditando(); if(!av) return;
-  avAvaliadores(av)[k].nome=String(nome||'').trim();
+  var _nm=String(nome||'').trim(); if(avAvaliadores(av)[k].nome===_nm) return;
+  avAvaliadores(av)[k].nome=_nm; av._ts=_agoraTS(av._ts);
   try{ save(); }catch(e){}
 }
 function _avEditando(){

@@ -61,6 +61,12 @@ function valorRotulo(campo,v,st){const t=txt(v);
  if(/^-?\d+(?:\.\d+)?(?:e[-+]?\d+)?$/i.test(t)&&/[.e]/i.test(t))return brNum(Number(t),4);return t;}
 function legivel(st,value){return flatten(value).map(r=>[campoRotulo(st,r.campo),valorRotulo(r.campo,r.valor,st)]);}
 function note(notes,t,r,v){const key=t+'R'+r;let x=(notes[key]||{})[v];if((x==null||x==='')&&r===1)x=(notes[t]||{})[v];return x==null?'':x;}
+/* Mesma regra da grade e da estatística: marca da avaliação ou datas do
+   protocolo de avaliação (avaliação gravada antes do protocolo não tem a marca). */
+function naoPrevista(st,av,v,tratId){const cfg=((av&&av.varcfg)||{})[v]||{};
+ if(cfg.naoAvaliar===true||(tratId&&A(cfg.naTratamentos).indexOf(tratId)>=0))return true;
+ if(!av||av.protocoloIgnorar||!st||!st.avaliacaoProtocolo||!av.data)return false;
+ const r=A(st.avaliacaoProtocolo.variaveis).find(x=>x&&x.nome===v);return !!(r&&Array.isArray(r.datas)&&r.datas.length&&r.datas.indexOf(av.data)<0);}
 function data(c){
  const s=c.projection,st=c.study,reps=Math.max(1,parseInt(st.numRepeticoes,10)||1),values=[],readers=[],raw=[],plots=[];
  s.tratamentos.forEach(t=>{for(let r=1;r<=reps;r++){const p=A(st.randomizado&&st.randomizacao&&st.randomizacao.ordem).find(p=>p.tratId===t.id&&Number(p.rep)===r);plots.push({tratamento:t.id,repeticao:r,parcela:p&&(p.parcela||p.campo)||'',chave:t.id+'R'+r});}});
@@ -73,7 +79,10 @@ function data(c){
     antiga que ficou na célula não conta, como no mapa e na grade; o texto
     gravado segue em valor_original (2ª rodada do Antigravity, QA-16). */
  const perd=A(st.parcelasPerdidas).some(q=>q&&String(q.key)===p.chave&&!q.desfeitaEm&&(!q.desde||!av.data||String(q.desde)<=String(av.data)));
- function record(ns){const x=note(ns||{},p.tratamento,p.repeticao,v),n=number(x);return {...base,valor:perd?null:n,valor_original:txt(x),estado:perd?'perdida':txt(x).trim()===''?'ausente':n==null?'nao_numerico':'registrado'};}
+ /* Variável não prevista nesta data ou neste tratamento não é nota que falta
+    (testadores 26/12, D3): sai "Não prevista", não "Ausente". */
+ const naoPrev=naoPrevista(st,av,v,p.tratamento);
+ function record(ns){const x=note(ns||{},p.tratamento,p.repeticao,v),n=number(x);return {...base,valor:perd?null:n,valor_original:txt(x),estado:perd?'perdida':txt(x).trim()===''?(naoPrev?'nao_prevista':'ausente'):n==null?'nao_numerico':'registrado'};}
  values.push(record(av.notas));Object.entries(av.avaliadores||{}).forEach(([k,a])=>readers.push({...record(a.notas),avaliador_id:k,avaliador_nome:a.nome||''}));
  }));
  Object.entries(av.bruto||{}).forEach(([key,vs])=>Object.entries(vs||{}).forEach(([v,cell])=>{
@@ -208,12 +217,13 @@ function sections(c,d){const s=c.projection,st=c.study;
  ...(preparoLinhas(st).length?[{title:'Preparo da calda',text:'Memória de cálculo registrada em cada aplicação: quantidades por frasco de preparo.',headers:['Aplicação','Tratamento','Método','Calda (L/ha)','Produto por frasco','Água (mL)','Calda total (mL)','Situação'],rows:preparoLinhas(st)}]:[]),
  {title:'Avaliações',text:'Preenchimento operacional no instante da exportação. Uma nota parcial não conclui a avaliação; finalizar o estudo preserva as lacunas registradas.',headers:['Avaliação','Data','Variáveis','Preenchimento','Valores completos','Observações'],rows:A(st.avaliacoes).map((a,i)=>{
    const id=a.id||'av-'+i,p=(A(s.avaliacoes).find(x=>x.id===id)||{}).progresso;
-   return [avRotulo(st,a.id||''),brData(a.data),A(a.variaveis).join(', '),p?(p.complete?'Completa':p.started?'Parcial':'Pendente'):'Não conferido',p?(p.total?p.filled+' de '+p.total:'Sem grade definida'):'Não conferido',a.obs||''];
+   const _prev=A(a.variaveis).filter(v=>!naoPrevista(st,a,v));
+   return [avRotulo(st,a.id||''),brData(a.data),(_prev.length?_prev:A(a.variaveis)).join(', '),p?(p.complete?'Completa':p.started?'Parcial':'Pendente'):'Não conferido',p?(p.total?p.filled+' de '+p.total:'Sem grade definida'):'Não conferido',a.obs||''];
  })},
  {title:'Resultados por tratamento e data',text:'Médias descritivas dos valores disponíveis. Uma repetição é mantida. Controle por Abbott somente quando disponível no Agracta. Em medida (altura, produtividade, peso) não há controle: a coluna traz a diferença sobre a testemunha, (tratado − testemunha) ÷ testemunha, com sinal. Ausência não equivale a zero; ranking descritivo não comprova diferença estatística.',headers:['Avaliação e variável','Tratamento','n','Média','DP','Controle % / diferença sobre a testemunha'],rows:s.resultados.map(r=>[[avRotulo(st,r.avaliacao),r.eficacia==='previa'?'Prévia':(r.momento&&avRotulo(st,r.avaliacao).indexOf(' · '+txt(r.momento)+' ')>=0?'':r.momento),varRotulo(r.variavel,r.unidade)].filter(Boolean).join(' · '),r.tratamento,r.n,brNum(r.media),brNum(r.dp),r.controle==null?'':r.eficacia==='ganho'?(r.controle>0?'+':'')+brNum(r.controle,1)+'% sobre a testemunha':brNum(r.controle,1)+'%'])},
  ...A(c.bioensaio&&c.bioensaio.secoes).map(b=>({title:txt(b.title),text:txt(b.text),headers:A(b.headers),rows:A(b.rows)})),
  {title:'Estatística e investigação forense',text:'Resultados preservados na finalização ou disponíveis no momento da exportação. Alertas são sinais para revisão e não comprovam fraude. Não há cálculo novo nesta exportação.',headers:['Análise','Situação'],rows:A(c.analysis&&c.analysis.jobs).map(j=>{const r=(c.analysis.results||{})[j.jobKey];return [jobRotulo(st,j),!r?'Pendente':r.ok?'Calculado':r.erro||'Erro'];})},
- {title:'Dados individuais das parcelas',text:'Valores registrados antes de transformações estatísticas. O pacote para R inclui também avaliadores e subamostras separados.',headers:['Avaliação e variável','Tratamento','Rep.','Parcela','Valor','Estado'],rows:d.observacoes.map(r=>[avRotulo(st,r.avaliacao_id)+' · '+r.variavel,r.tratamento,r.repeticao,r.parcela,r.estado==='perdida'?'—':r.valor==null?r.valor_original:brNum(r.valor,4),{registrado:'Registrado',ausente:'Ausente',nao_numerico:'Não numérico',perdida:'Parcela perdida'}[r.estado]||r.estado])}];
+ {title:'Dados individuais das parcelas',text:'Valores registrados antes de transformações estatísticas. O pacote para R inclui também avaliadores e subamostras separados.',headers:['Avaliação e variável','Tratamento','Rep.','Parcela','Valor','Estado'],rows:d.observacoes.map(r=>[avRotulo(st,r.avaliacao_id)+' · '+r.variavel,r.tratamento,r.repeticao,r.parcela,r.estado==='perdida'?'—':r.valor==null?r.valor_original:brNum(r.valor,4),{registrado:'Registrado',ausente:'Ausente',nao_numerico:'Não numérico',perdida:'Parcela perdida',nao_prevista:'Não prevista'}[r.estado]||r.estado])}];
  if(c.analysis){const i=sections.findIndex(x=>x.title==='Dados individuais das parcelas');sections.splice(i<0?sections.length:i,0,...estatLegivel(st,c.analysis));}
  for(const [title,value] of [['Protocolo registrado',st.protocolo],['Contexto, ambiente e custos',contextoEnxuto(c.context)],['Estatística do fechamento',st.estatisticaFinal],['Conferência dos registros',c.forensics],['Histórico e finalização',{audit:st.audit,auditLog:st.auditLog,finalizacao:st.finalizacao}]])sections.push({title,headers:['Campo','Registro'],rows:value?semVazios(legivel(st,value)):[],text:value?'':'Não registrado ou indisponível.'});
  sections.push({title:'Anexo completo dos registros do estudo',text:'Todos os campos exportáveis do estudo estão discriminados abaixo; o contexto vinculado está na sua seção. Identidades cegadas permanecem protegidas. Dados de outros estudos e credenciais não integram o relatório. O registro integral, sem cortes, vai no pacote para R.',headers:['Campo','Registro'],rows:semVazios(legivel(st,{study:semRepetidos(st)}))});
