@@ -111,6 +111,11 @@ ok(/_AV_MAIOR_MELHOR\.test\(String\(r\.nome/.test(_pa2),'o protocolo usa o nome 
 const _pm=w.AgProtocoloMenu&&w.AgProtocoloMenu.diagnostico?w.AgProtocoloMenu:null;
 ok(!!w.APLIC_METODOS&&w.APLIC_METODOS.co2&&w.APLIC_METODOS.co2!=='co2','"co2" tem nome para a tela ('+(w.APLIC_METODOS&&w.APLIC_METODOS.co2)+')');
 
+console.log('\n[C9] trilha da razão n/N');
+const bN=w._avBaseDe({id:'a2',data:'2026-12-18',notas:{T1R2:{Inc:''}},bruto:{},variaveis:['Inc']},false,'Q1','S6');
+const rN=w._avTrilhaResumo(bN,{id:'a2',data:'2026-12-18',notas:{T1R2:{Inc:'95'}},bruto:{T1R2:{Inc:{n:19,N:20}}},variaveis:['Inc']});
+ok(/T1R2 · Inc: \(vazio\) -> 95 \(19\/20\)/.test(rN.details),'mostra o 19/20 além do %: "'+rN.details+'"');
+
 ok(!erros.length,'nenhum erro de execução no app ('+erros.length+')'+(erros.length?': '+erros[0]:''));
 console.log('\nLote 6.0.3 relatório: '+n+' verificações, '+falhas+' falhas.');
 process.exit(falhas?1:0);

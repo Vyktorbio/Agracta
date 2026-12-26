@@ -184,7 +184,9 @@ function _avTrilhaResumo(base, av){
     if(_mais.length) changes.push('Variável nova: '+_mais.join(', '));
     if(_menos.length) changes.push('Variável tirada: '+_menos.join(', ')); }
   if(mud.length){
-    var ex=mud.slice(0,3).map(function(m){ return (m.leitor?('['+m.leitor+'] '):'')+m.parcela+' · '+m.variavel+': '+_avValorBR(m.de)+' -> '+_avValorBR(m.para); });
+    /* Razão n/N: a linha dizia só o % ("∅ → 95"), sem o 19/20 lido (testadores 26/12, C9). */
+    var _nN=function(src,m){ var c=src&&src[m.parcela]&&src[m.parcela][m.variavel]; return (c&&c.n!=null&&c.n!==''&&c.N!=null&&c.N!=='')?(' ('+c.n+'/'+c.N+')'):''; };
+    var ex=mud.slice(0,3).map(function(m){ return (m.leitor?('['+m.leitor+'] '):'')+m.parcela+' · '+m.variavel+': '+_avValorBR(m.de)+(String(m.de||'')!==''?_nN(base&&base.bruto,m):'')+' -> '+_avValorBR(m.para)+(String(m.para||'')!==''?_nN(av.bruto,m):''); });
     changes.push('Notas: '+mud.length+' '+_nP(mud.length,'célula','células')+' — '+ex.join('; ')+(mud.length>3?'; …':''));
   }
   if(brutoN && !mud.length) changes.push('Subamostras: '+brutoN+' '+_nP(brutoN,'alteração','alterações')+' sem mudar a média');
