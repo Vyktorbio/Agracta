@@ -194,13 +194,13 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 }
 .panel-body{padding:18px 22px 22px!important}
 .panel-qid{font:600 30px/1 var(--ag-display)!important;color:var(--gp-text)!important}
-.panel-qlbl,.edit-title,.studies-title,.se-section-title,.gr-title,.ag-title{
+.panel-qlbl,.edit-title,.studies-title,.se-section-title,.gr-title{
   color:var(--gp-text-3)!important;
   font-family:var(--ag-font)!important;
   font-weight:600!important;
   letter-spacing:.08em!important;
 }
-.info-l,.prog-t,.prog-p,.fen-title,.se-field label,.ag-group-title{
+.info-l,.prog-t,.prog-p,.fen-title,.se-field label{
   color:var(--gp-text-3)!important;
   font-family:var(--ag-font)!important;
   font-size:11px!important;
@@ -214,14 +214,14 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
    faixa + 8px de folga + o indicador). Em tela larga elas nem se cruzam. */
 @media(min-width:721px) and (max-width:1209px){.agenda-panel{max-height:calc(100dvh - 156px - env(safe-area-inset-bottom,0px))!important}}
 
-.study-card,.study-card-v2,.today-card,.today-sum-item,.se-trat,.ag-item,.search-item,.clima-card,.sd-descricao,.se-empty,.q-noest,.study-dossier{
+.study-card,.study-card-v2,.se-trat,.search-item,.clima-card,.sd-descricao,.se-empty,.q-noest,.study-dossier{
   color:var(--gp-text-2)!important;
   background:var(--gp-s2)!important;
   border:1px solid var(--gp-line)!important;
   border-radius:14px!important;
   box-shadow:none!important;
 }
-.study-card-v2:hover,.search-item:hover,.ag-item:hover,.today-card:hover{
+.study-card-v2:hover,.search-item:hover{
   background:var(--gp-s2)!important;
   border-color:var(--gp-line-2)!important;
   box-shadow:var(--ag-card-shadow)!important;
@@ -244,7 +244,7 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   box-shadow:var(--ag-focus)!important;
 }
 
-.studies-add,.se-add-trat,.btn-save,.today-card-quick,.gr-ok,.e-save,.p-btn-edit,.study-dossier-actions button,.study-parcelas-actions button{
+.studies-add,.se-add-trat,.btn-save,.gr-ok,.e-save,.p-btn-edit,.study-dossier-actions button,.study-parcelas-actions button{
   padding:0 15px!important;
   letter-spacing:0!important;
 }
@@ -268,14 +268,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
 .today-overlay,.sd-overlay{
   color:var(--gp-text-2)!important;
 }
-.today-head{
-  background:var(--gp-glass-strong)!important;
-  border-bottom:1px solid var(--gp-line)!important;
-  backdrop-filter:blur(20px)!important;
-  -webkit-backdrop-filter:blur(20px)!important;
-}
-.today-date{font-family:var(--ag-font)!important;color:var(--gp-text-3)!important}
-.today-sum-item{padding:17px 12px!important}
 
 .se-wizard{padding:6px!important;gap:6px!important;background:var(--gp-s2)!important;border-color:var(--gp-line)!important;border-radius:18px!important}
 .se-wizard-step{border-radius:14px!important}
@@ -381,8 +373,6 @@ body.nav-gps-active .gps-dot,body.gps-manual-visible .gps-dot{display:block!impo
   .study-summary-card b{font-size:26px!important}
   .study-filter-search{order:2!important;flex-basis:100%!important;margin-left:0!important}
   .studies-dashboard-list{grid-template-columns:1fr!important}
-
-  .today-head{padding-left:12px!important;padding-right:12px!important}
   .sd-main{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
   #sdPnl{padding:10px 12px calc(94px + env(safe-area-inset-bottom,0px))!important}.study-dossier{padding:14px!important}
   .study-dossier-actions{display:grid!important;grid-template-columns:1fr 1fr!important}.study-dossier-actions button{min-width:0!important;padding:0 9px!important}

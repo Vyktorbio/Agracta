@@ -101,20 +101,7 @@ body{display:flex;flex-direction:column}
 
 .agenda-panel{position:fixed;right:8px;z-index:60;max-width:94vw;max-height:75vh;overflow-y:auto;display:none}
 .agenda-panel.open{display:block}
-.ag-title{margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
 .ag-close{cursor:pointer;padding:0}
-.ag-group{margin-bottom:12px}
-.ag-group-title{font-weight:600;margin-bottom:6px;padding-bottom:3px;border-bottom:1px solid #1a2a1a}
-.ag-item{padding:8px 10px;margin-bottom:5px;cursor:pointer}
-.ag-item.overdue{border-color:#ff5252}
-.ag-item.today{border-color:#ff5252;background:rgba(255,82,82,0.08)}
-.ag-item.soon{border-color:#ffb300}
-.ag-item-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:2px}
-.ag-item-qid{font-weight:600}
-.ag-item-date{font-size:11px;font-weight:600}
-.ag-item-name{font-size:11px}
-.ag-item-type{font-size:11px;margin-top:2px}
-.ag-empty{font-size:11px;text-align:center;padding:10px;font-style:italic}
 
 /* ============ CSS NOVOS PAINÉIS ============ */
 /* Painel de detalhe do estudo (tela cheia) */
@@ -220,28 +207,6 @@ body{display:flex;flex-direction:column}
 .today-overlay{position:fixed;inset:0;display:none;z-index:1050;overflow-y:auto;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 .today-overlay.open{display:block}
 #todayPnl{max-width:640px;margin:0 auto;padding:14px 14px 80px 14px;color:var(--text-2)}
-.today-head{position:sticky;top:0;padding:8px 0 14px;margin-bottom:14px;z-index:2}
-.today-date{font-size:13px;margin-top:2px}.today-date::first-letter{text-transform:uppercase}
-.today-summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
-.today-sum-item{text-align:center}
-.today-sum-n{line-height:1}
-.today-sum-l{margin-top:4px}
-.today-sum-item.soon .today-sum-n{color:var(--ag-info)}
-.today-section-title{font-size:11px;margin:20px 0 8px;padding-top:10px;border-top:1px solid #1a2a1a}
-.today-list{display:flex;flex-direction:column;gap:8px}
-.today-card{overflow:hidden}
-.today-card-head{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:11px}
-.today-card-badge{padding:2px 8px;font-weight:600;font-size:11px}
-.today-card.urgent .today-card-lbl{font-weight:600}
-.today-card.today .today-card-lbl{font-weight:600}
-.today-card.soon .today-card-lbl{font-weight:600}
-.today-card-body{padding:10px;cursor:pointer}
-.today-card-body:hover{background:rgba(30,45,30,0.3)}
-.today-card-quadra{font-size:12px;margin-bottom:2px}
-.today-card-estudo{font-size:15px;word-break:break-all}
-.today-card-evt{font-size:13px;margin-top:4px}
-.today-card-actions{padding:8px 10px}
-.today-card-quick{width:100%;cursor:pointer;font-family:inherit}
 
 /* Busca */
 .search-overlay{position:fixed;inset:0;display:none;z-index:1060;padding-top:60px;overflow:hidden}
@@ -474,7 +439,7 @@ body{display:flex;flex-direction:column}
 /* Backdrops */
 
 /* Painel detalhe + edit (fundo já vira branco pelos tokens) */
-.info-l,.prog-t,.prog-p,.fen-title,.studies-title,.se-field label,.ag-group-title,.edit-subtitle,.e-hint{color:var(--text-3)}
+.info-l,.prog-t,.prog-p,.fen-title,.studies-title,.se-field label,.edit-subtitle,.e-hint{color:var(--text-3)}
 .studies-wrap{border-top-color:var(--border)}
 .e-inp::placeholder,.search-box input::placeholder,.loc-box input::placeholder{color:#9aa49e}
 /* era o fundo do tema claro valendo nos dois: cartão branco no tema escuro */
@@ -487,11 +452,9 @@ html.light .e-cult-row{background:#f6f8f7}
 .ndvi-pop .leaflet-popup-content-wrapper,.ndvi-pop .leaflet-popup-tip{background:#fff!important;color:var(--text)!important;border-color:var(--border)!important}
 .ndvi-pop-t{color:var(--text-2)} .ndvi-pop-row b{color:var(--accent-d)} .ndvi-pop a.leaflet-popup-close-button{color:var(--text-3)}
 
-/* Agenda / Legenda */ .ag-item-name{color:var(--text-2)} .ag-item-type,.ag-empty,.lg-title{color:var(--text-3)}
+/* Agenda / Legenda */ .lg-title{color:var(--text-3)}
 
 /* Hoje + Detalhe de estudo (telas cheias) */
-.today-head{border-bottom-color:var(--border)}
-.today-section-title{border-top-color:var(--border)}
 .sd-descricao{border-left-color:#bfe0cd}
 .jan-resumo{color:var(--text)} .jan-det{color:var(--text-2)} .jan-bloco{background:rgba(60,120,180,.06);border-color:rgba(60,120,180,.2)} .jan-cob{color:#8a6a1f}
 .lote-bloco{background:rgba(40,140,90,.06);border-color:rgba(40,140,90,.2)} .lote-venc{color:#8a6a1f}
@@ -596,7 +559,7 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 
 /* Superfícies e modais */
 
-.study-card,.study-card-v2,.today-card,.today-sum-item,.se-trat,.ag-item,.fen-item,.search-item{
+.study-card,.study-card-v2,.se-trat,.fen-item,.search-item{
   box-shadow:0 1px 0 rgba(255,255,255,.6)!important;
 }
 
@@ -714,33 +677,17 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 /* ---- Overlays: véu escuro ---- */
 
 /* ---- Painéis: grafite elevado, raio contido ---- */
-.panel-qid,.edit-id,.today-title,.gr-title,.res-title{color:var(--gp-text)!important}
+.panel-qid,.edit-id,.gr-title,.res-title{color:var(--gp-text)!important}
 .info-v,.study-name{color:var(--gp-text)!important;font-variant-numeric:tabular-nums}
 
 /* ---- Telas cheias (HOJE / estudo): grafite sólido ---- */
-.today-title{font-size:26px!important}
 
 /* ---- Cartões: superfície s2, hairline, raio 14 ---- */
-.study-card-v2-codigo,.today-card-estudo,.search-item-id{color:var(--gp-text)!important}
-.study-card-v2-desc,.study-card-v2-meta,.study-meta,.search-item-sub,.search-item-meta,.today-card-quadra,.today-card-evt{color:var(--gp-text-3)!important}
-.today-card-head{background:rgba(255,255,255,.03)!important;border-bottom:1px solid var(--gp-line)!important}
-.today-card-actions{background:transparent!important;border-top:1px solid var(--gp-line)!important}
+.study-card-v2-codigo,.search-item-id{color:var(--gp-text)!important}
+.study-card-v2-desc,.study-card-v2-meta,.study-meta,.search-item-sub,.search-item-meta{color:var(--gp-text-3)!important}
 .fen-code{color:var(--gp-text-2)!important} .fen-dap{color:var(--gp-text-3)!important}
 
 /* ---- Tiles HOJE: números de instrumento ---- */
-.today-sum-n{font-size:32px!important;color:var(--gp-text)!important}
-.today-sum-item.urgent{background:rgba(229,72,77,.10)!important}
-.today-sum-item.today{background:rgba(217,161,59,.10)!important;border-color:rgba(217,161,59,.38)!important}
-.today-sum-item.today .today-sum-n{color:var(--gp-amber)!important}
-.today-sum-item.soon{background:rgba(111,168,220,.08)!important;border-color:rgba(111,168,220,.30)!important}
-.today-card.urgent{border-color:rgba(229,72,77,.45)!important}
-.today-card.today{border-color:rgba(217,161,59,.45)!important}
-.today-card.soon{border-color:rgba(111,168,220,.35)!important}
-.today-card.urgent .today-card-lbl{color:var(--gp-red)!important}
-.today-card.today .today-card-lbl{color:var(--gp-amber)!important}
-.today-card.soon .today-card-lbl{color:var(--gp-blue)!important}
-.today-card-badge.apl{background:rgba(52,209,120,.14)!important;color:var(--gp-green)!important}
-.today-card-badge.eval{background:rgba(111,168,220,.14)!important;color:var(--gp-blue)!important}
 
 /* ---- Banner PRÓXIMO e mini-banners: tintas escuras ---- */
 .study-card-v2-next.urgent{background:rgba(229,72,77,.12)!important;color:var(--gp-red)!important}
@@ -756,13 +703,13 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 .bpl-vals strong.bpl-bad{color:var(--gp-red)!important}
 
 /* ---- Botões: retangulares, precisos ---- */
-.studies-add,.se-add-trat,.btn-save,.today-card-quick,.gr-ok,.e-save,.p-btn-edit{
+.studies-add,.se-add-trat,.btn-save,.gr-ok,.e-save,.p-btn-edit{
   font-weight:600!important;
   transition:background .13s ease,transform .1s ease;
 }
-.studies-add:hover,.se-add-trat:hover,.btn-save:hover,.today-card-quick:hover,.gr-ok:hover,.e-save:hover,.p-btn-edit:hover{filter:none!important}
-.studies-add:active,.btn-save:active,.today-card-quick:active,.e-save:active{transform:scale(.98)}
-.btn-save,.today-card-quick{font-size:13px!important}
+.studies-add:hover,.se-add-trat:hover,.btn-save:hover,.gr-ok:hover,.e-save:hover,.p-btn-edit:hover{filter:none!important}
+.studies-add:active,.btn-save:active,.e-save:active{transform:scale(.98)}
+.btn-save{font-size:13px!important}
 .btn-cancel:hover,.e-cancel:hover{background:var(--gp-s3)!important;color:var(--gp-text)!important;border-color:var(--gp-line-2)!important}
 .ndvi-ix.on{background:var(--gp-text)!important;color:#0d100e!important;border-color:var(--gp-text)!important}
 .btn-danger,.e-btn-del,.measure-actions button.danger{background:rgba(229,72,77,.12)!important;color:var(--gp-red)!important;border:1px solid rgba(229,72,77,.40)!important;border-radius:10px!important}
@@ -822,29 +769,28 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
    ============================================================================ */
 
 /* ---- Tipografia de título (Archivo) ---- */
-.today-title,.panel-qid,.edit-id,.gr-title{
+.panel-qid,.edit-id,.gr-title{
   font-family:var(--gp-display)!important;font-weight:600!important;letter-spacing:-.01em!important;
 }
 
 /* ---- Dados em mono: códigos, números, datas, coordenadas ---- */
-.study-card-v2-codigo,.today-card-estudo,.search-item-id{
+.study-card-v2-codigo,.search-item-id{
   font-family:var(--gp-mono)!important;font-weight:600!important;letter-spacing:-.02em!important;
 }
-.today-sum-n{font-family:var(--gp-mono)!important;font-weight:600!important}
-.top-bar-info,.today-date,.info-v,.study-card-v2-meta,.search-item-meta,.fen-code,.fen-dap,.clima-card .val,.clima-temp .t{
+.top-bar-info,.info-v,.study-card-v2-meta,.search-item-meta,.fen-code,.fen-dap,.clima-card .val,.clima-temp .t{
   font-family:var(--gp-mono)!important;font-weight:500!important;
 }
 .info-v{font-size:13px!important}
 .today-badge,#agendaBadge{font-family:var(--gp-mono)!important;font-weight:600!important}
 
 /* ---- Rótulos de seção: etiqueta de instrumento com o traço verde da marca ---- */
-.studies-title,.se-section-title,.ag-title{font-size:11px!important;
+.studies-title,.se-section-title{font-size:11px!important;
 }
 .studies-title::before,.se-section-title::before{
   content:'';display:inline-block;width:9px;height:2px;
   background:var(--gp-green);margin-right:8px;vertical-align:3px;
 }
-.info-l,.se-field label,.today-sum-l,.fen-title,.ag-group-title{
+.info-l,.se-field label,.fen-title{
   font-family:var(--gp-mono)!important;font-size:11px!important;
 }
 
@@ -920,11 +866,9 @@ html.light{
 }
 /* Pontos com branco/preto fixo no grafite */
 html.light .main-menu button:hover{background:rgba(15,25,19,.05)!important}
-html.light .today-card-head{background:rgba(15,25,19,.03)!important}
 html.light .panel-x-tr{background:rgba(15,25,19,.04)!important}
 html.light .panel-x-tr:hover{background:rgba(15,25,19,.08)!important}
 html.light .overlay,html.light .search-overlay,html.light .se-overlay,html.light .loc-modal,html.light .ndvi-modal{background:rgba(30,40,34,.30)!important}
-html.light .today-head{background:rgba(242,243,241,.82)!important}
 html.light .prog-bar{background:rgba(15,25,19,.10)!important}
 html.light .rot-ctl button,html.light .tool-ico{box-shadow:0 4px 14px rgba(20,30,24,.16)!important}
 html.light ::selection{background:rgba(23,128,72,.22);color:#171717}
@@ -945,11 +889,11 @@ html.theming,html.theming *,html.theming *::before,html.theming *::after{
   transition:background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .28s ease!important;
 }
 /* Claro: cartões sem borda dura — separação por sombra em camadas */
-html.light .study-card,html.light .study-card-v2,html.light .today-card,html.light .today-sum-item,html.light .se-trat,html.light .ag-item,html.light .search-item,html.light .clima-card,html.light .sd-descricao{
+html.light .study-card,html.light .study-card-v2,html.light .se-trat,html.light .search-item,html.light .clima-card,html.light .sd-descricao{
   border-color:rgba(15,25,19,.06)!important;
   box-shadow:0 1px 2px rgba(20,30,24,.05),0 2px 10px rgba(20,30,24,.05)!important;
 }
-html.light .study-card-v2:hover,html.light .today-card:hover,html.light .search-item:hover,html.light .ag-item:hover{
+html.light .study-card-v2:hover,html.light .search-item:hover{
   box-shadow:0 6px 18px rgba(20,30,24,.11),0 1px 3px rgba(20,30,24,.06)!important;
   border-color:rgba(15,25,19,.09)!important;
   background:#fff!important;
@@ -958,7 +902,7 @@ html.light .study-card-v2:hover,html.light .today-card:hover,html.light .search-
 html.light .top-bar .btn-sm{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 html.light .top-bar .btn-sm:hover{background:rgba(15,25,19,.06)!important;border-color:rgba(15,25,19,.10)!important}
 /* Claro: CTA verde plano, sombra tingida discreta, sem borda */
-html.light .studies-add,html.light .se-add-trat,html.light .btn-save,html.light .today-card-quick,html.light .gr-ok,html.light .e-save,html.light .p-btn-edit,html.light .p-btn.p-btn-edit{
+html.light .studies-add,html.light .se-add-trat,html.light .btn-save,html.light .gr-ok,html.light .e-save,html.light .p-btn-edit,html.light .p-btn.p-btn-edit{
   border-color:transparent!important;
   box-shadow:none!important;
 }
@@ -992,39 +936,10 @@ html.light .btn-cancel,html.light .e-cancel,html.light .gr-cancel,html.light .nd
    Dispensar silencia o aviso; o evento continua pendente no estudo. Por isso o
    item dispensado não some da lista quando visível: fica esmaecido e com a seta
    de voltar, para deixar claro que o compromisso ainda existe. */
-.ag-acoes{display:flex;gap:6px;margin:-4px 0 10px;flex-wrap:wrap}
-.ag-acao{
-  flex:1 1 auto;min-width:0;cursor:pointer;
-  font:600 11px/1 inherit;letter-spacing:0;
-  padding:7px 9px;border-radius:5px;
-  color:var(--text-2,#8a8);background:transparent;
-  border:1px solid var(--border,#1a2a1a);
-  transition:border-color .12s,color .12s,background .12s;
-}
-.ag-acao:hover{color:var(--vm-accent,#9fe0b6);border-color:var(--vm-accent,#2e4a37)}
-.ag-acao:focus-visible{outline:2px solid var(--vm-accent,#34d178);outline-offset:2px}
-.ag-acao-alt{flex:0 1 auto;opacity:.8}
 
 /* o × mora no cabeçalho do item, encostado à direita */
-.ag-item-top{gap:8px}
-.ag-item-date{margin-left:auto}
-.ag-x{
-  flex:none;cursor:pointer;line-height:1;
-  width:20px;height:20px;padding:0;margin:-2px -3px -2px 0;
-  display:flex;align-items:center;justify-content:center;
-  font-size:14px;border-radius:4px;
-  color:var(--text-3,#666);background:transparent;border:1px solid transparent;
-  transition:color .12s,background .12s,border-color .12s;
-}
-.ag-item:hover .ag-x{color:var(--text-2,#9a9)}
-.ag-x:hover{color:#ff8a7a;border-color:rgba(255,138,122,.4);background:rgba(255,138,122,.1)}
-.ag-x:focus-visible{outline:2px solid var(--vm-accent,#34d178);outline-offset:1px}
-.ag-x-volta{font-size:13px}
-.ag-x-volta:hover{color:#9fe0b6;border-color:rgba(159,224,182,.45);background:rgba(159,224,182,.1)}
 
 /* dispensado: continua legível, mas claramente fora do radar */
-.ag-item.ag-dispensado{opacity:.42;border-style:dashed}
-.ag-item.ag-dispensado:hover{opacity:.72}
 
 /* ===== QUADRA DE LABORATÓRIO ===================================== */
 /* Sem polígono no mapa: um marcador no lugar do prédio do laboratório.
@@ -1293,7 +1208,6 @@ html:not(.light) .gr-hint b{color:var(--gp-text,#e9ede9)}
 .se-feriados:empty{display:none}
 .se-feriados{font-size:11px;line-height:1.4;color:var(--ag-warn,#b07d18);margin:-2px 0 8px;font-weight:600}
 .ag-feriado{color:var(--ag-warn,#c98a10);font-weight:700}
-.agc-dia.feriado .agc-n{color:var(--ag-warn,#c98a10);text-decoration:underline dotted}
 /* Parcela perdida (uso em campo): cinza, riscada, fora das pendências */
 .av-croqui-parcela.perdida{opacity:.55;text-decoration:line-through;border-style:dashed!important}
 .av-row-perdida td.av-tname{text-decoration:line-through;opacity:.6}
@@ -1309,7 +1223,6 @@ html.light .se-trat-id{color:#1d7f4e}
    Histórico, Recuperação, Armazenamento, Integridade, Banco de itens) e o dedo
    errava. 40 px é o mínimo confortável; o desenho do × não muda. Uso 6. */
 .ag-pnl-x,.it-x,.ag-close{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;margin:-8px -8px -8px 0}
-.ag-x{min-width:32px;min-height:32px}
 /* Mesmo conserto de alvo de toque nos painéis do mapa: Clima, Índices,
    Medição (gr-x e measure-x tinham 18–21 px). Uso 6. */
 .gr-x,.measure-x{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;margin:-10px -10px -10px 0}
@@ -1350,7 +1263,6 @@ html.light .panel-sbox .panel-scode,html.light .panel-sbox .panel-slbl{filter:br
 .panel-sobs{margin-top:3px;font-size:9.5px;font-weight:700;color:var(--text-2,#a1a1a6)}
 .fen-obs{color:var(--ag-ok,#22c55e);font-weight:700}
 .bbch-sug{font-size:11.5px;line-height:1.4;color:var(--ag-ok,#22c55e);margin-top:4px}
-.hj-acomp.atrasada .hj-ok{color:var(--ag-err,#f87171)}
 html.light .acomp-st b{filter:brightness(.55) saturate(1.3)} /* cor da fase (amarelo na floração) legível no claro */
 /* Agenda: o fechar com o mesmo ✕ redondo das outras folhas (Hoje, nota, quadra),
    e o × de cada lembrete com área de toque de 44 px sem mudar o desenho. */
@@ -1358,5 +1270,3 @@ html.light .acomp-st b{filter:brightness(.55) saturate(1.3)} /* cor da fase (ama
   background:rgba(255,255,255,.05)!important;border:1px solid var(--gp-line)!important;color:var(--gp-text-3)!important;font-size:16px!important;line-height:1}
 .ag-close::before{content:'';position:absolute;inset:-7px;border-radius:50%}
 html.light .ag-close{background:rgba(15,25,19,.04)!important}
-.ag-x{position:relative}
-.ag-x::before{content:'';position:absolute;inset:-6px}
