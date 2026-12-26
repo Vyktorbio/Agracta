@@ -115,15 +115,16 @@ var ctx = { window:{} };
 vm.createContext(ctx);
 vm.runInContext(recorta('_calcDoseUnit') + recorta('doseUnidades') + recorta('_seCompUnidadeNormalizar') +
   'var TRAT_COMP_UNIDADES=[["L/ha"],["mL/ha"],["g/ha"],["kg/ha"],["mg/ha"],["% v/v"]];' +
-  recorta('_seCompUnidadeDaDose'), ctx);
+  recorta('_seReceitaDoTexto'), ctx);
+ctx.window.BioCalculoCampo = require('../vendor/biocalc-campo-core.js');
 eq(vm.runInContext('_calcDoseUnit("500 mg/ha")', ctx), 'mg/ha', '"500 mg/ha" NÃO vira g/ha');
 eq(vm.runInContext('_calcDoseUnit("500 mg")', ctx), 'mg/ha', '"500 mg" também não');
 eq(vm.runInContext('_calcDoseUnit("500 g/ha")', ctx), 'g/ha', '"500 g/ha" continua g/ha');
 eq(vm.runInContext('_calcDoseUnit("0,5 kg/ha")', ctx), 'kg/ha', '"0,5 kg/ha" continua kg/ha');
 eq(vm.runInContext('_calcDoseUnit("500 mL/ha")', ctx), 'mL/ha', '"500 mL/ha" continua mL/ha');
 ck(vm.runInContext('doseUnidades()', ctx).indexOf('mg/ha') >= 0, 'mg/ha é unidade declarável no estudo');
-eq(vm.runInContext('_seCompUnidadeDaDose("500 mg/ha")', ctx), 'mg/ha', 'compositor da mistura lê mg/ha');
-eq(vm.runInContext('_seCompUnidadeDaDose("500 g/ha")', ctx), 'g/ha', 'e g/ha continua g/ha');
+eq(vm.runInContext('_seReceitaDoTexto({produto:"P",dose:"500 mg/ha"}).comps[0].unidade', ctx), 'mg/ha', 'compositor da mistura lê mg/ha');
+eq(vm.runInContext('_seReceitaDoTexto({produto:"P",dose:"500 g/ha"}).comps[0].unidade', ctx), 'g/ha', 'e g/ha continua g/ha');
 
 console.log('\n' + (f ? f + ' FALHA(S) em ' + (p + f) + ' verificações.' : (p + ' verificações, nenhuma falha.')));
 process.exit(f ? 1 : 0);
