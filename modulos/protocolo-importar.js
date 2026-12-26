@@ -208,7 +208,7 @@ function parseStudyProtocolRows(rows,nomeArquivo){
 }
 function _mergeProtocolAvaliacoes(existing,incoming){
   var out=(existing||[]).map(function(a){return JSON.parse(JSON.stringify(a));}), by={}; out.forEach(function(a){if(a.data)by[a.data]=a;});
-  (incoming||[]).forEach(function(a){ if(a.data&&by[a.data])_fundeAval(by[a.data],a); else{out.push(a);if(a.data)by[a.data]=a;} });
+  (incoming||[]).forEach(function(a){ if(a.data&&by[a.data]&&!(typeof _avalBrigam==='function'&&_avalBrigam(by[a.data],a)))_fundeAval(by[a.data],a); else{out.push(a);if(a.data)by[a.data]=a;} });
   return out.sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
 }
 function _mergeProtocolClima(existing,clima){

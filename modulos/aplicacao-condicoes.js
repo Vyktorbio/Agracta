@@ -265,8 +265,21 @@ function _aplCondHtml(study, ap){
 /* RÉGUA: onde o valor está em relação ao limite de pulverização. Os limites são os
    mesmos da página do clima e do quadro "Agora" (agClimaLimites); a régua só
    mostra, não bloqueia nem grava nada. Fora da escala, a marca para na ponta. */
+/* A janela do protocolo do estudo vence o limite geral: com UR 55 a 95% no
+   protocolo, a régua mostrava 50 a 90% (revisão do código 26/12). */
+function _aplLimitesEstudo(study){
+  var L=Object.assign({ventoMax:10,urMin:50,urMax:90,tempMin:15,tempMax:30,chuvaMax:0.2},(typeof window!=='undefined'&&window.agClimaLimites)||{});
+  var j=(study&&study.janela)||{}, proto=false;
+  ['tempMin','tempMax','urMin','urMax','ventoMax'].forEach(function(k){
+    var n=parseFloat(String(j[k]==null?'':j[k]).replace(',','.')); if(isFinite(n)){ L[k]=n; proto=true; } });
+  L.protocolo=proto; return L;
+}
+function _aplEstudoAberto(){
+  try{ if(typeof _janelaCtx!=='undefined'&&_janelaCtx&&_janelaCtx.study) return _janelaCtx.study; }catch(e){}
+  try{ return ((data[curV]||{}).estudos||[]).find(function(s){ return s.id===curSid; })||null; }catch(e){ return null; }
+}
 function _aplLimites(k){
-  var L=(typeof window!=='undefined'&&window.agClimaLimites)||{ventoMax:10,urMin:50,urMax:90,tempMin:15,tempMax:30};
+  var L=_aplLimitesEstudo(_aplEstudoAberto());
   return {temp:{e:[5,40],l:[L.tempMin,L.tempMax],tx:L.tempMin+' a '+L.tempMax+' °C'},
           umidade:{e:[20,100],l:[L.urMin,L.urMax],tx:L.urMin+' a '+L.urMax+' %'},
           vento:{e:[0,20],l:[0,L.ventoMax],tx:'até '+L.ventoMax+' km/h'}}[k];

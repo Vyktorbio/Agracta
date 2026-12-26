@@ -1,3 +1,14 @@
+AGRACTA — NOTAS QUE NÃO SOMEM (633 · agente 1.2.14)     26/12/2026
+
+O QUE MUDOU
+- Nota com 3 casas (3,456 ou 0,125) não some mais ao digitar, ao reabrir a avaliação nem ao salvar sem mexer. Vale também para a média da leitura dupla (3,175).
+- Valor inválido digitado sobre uma nota salva: fica a nota anterior, com aviso. Antes a célula ficava vazia.
+- Duas avaliações na mesma data, sem hora: só se juntam quando nenhuma está assinada e nenhuma parcela tem nota diferente nas duas. Antes a segunda nota sumia e a assinatura deixava de conferir.
+- Planilha em CSV do Excel em português: 0,5 entra 0,5 e 05/12/2026 entra 5 de dezembro, como no .xls e no colar. Antes 0,5 virava 5, 80,5 virava 805 e o dia trocava com o mês.
+- Régua e selo da aplicação usam a janela do protocolo do estudo (ex.: UR 55 a 95%) quando ela existe; sem janela, o limite geral.
+- Texto: "A temperatura não foi registrada".
+- Trilha de auditoria, sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
+
 AGRACTA — O QUE MUDA FICA, O QUE NÃO MUDA NÃO GRAVA (632 · agente 1.2.14)     26/12/2026
 
 O QUE MUDOU
