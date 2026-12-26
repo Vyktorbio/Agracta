@@ -28,6 +28,13 @@ function texto(v) { return v == null ? '' : String(v).trim(); }
 function normal(v) { return texto(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' '); }
 function compacto(v) { return normal(v).replace(/[\s._-]+/g, ''); }
 function clone(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+/* Data e hora que existem no calendário e no relógio: só o formato deixava
+   passar 31/02, 2026-13-45 e 25:99 (testadores, 26/12). */
+function isoValida(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d + 'T12:00:00Z')) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d; }
+/* Número do JSON vira texto com vírgula decimal: o leitor do app lê "12.375"
+   como milhar (12375), certo para o que se digita, errado para 12.375 do JSON. */
+function numTexto(x) { return typeof x === 'number' ? String(x).replace('.', ',') : String(x); }
+function horaValida(h) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(h); }
 function estavel(v) {
   if (Array.isArray(v)) return '[' + v.map(estavel).join(',') + ']';
   if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + estavel(v[k])).join(',') + '}';
@@ -56,7 +63,11 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     if (c.n + n > TETO) {
       throw new ErroAgracta('O agente chegou ao teto de ' + TETO + ' gravações de hoje (células e registros). Volta amanhã, ou lance pelo app.', 'teto');
     }
-    return () => { c.n += n; };
+    /* Reserva já: duas confirmações juntas passavam as duas do teto. Devolve se
+       a gravação não acontecer. */
+    c.n += n;
+    let devolvido = false;
+    return () => { if (!devolvido) { devolvido = true; c.n = Math.max(0, c.n - n); } };
   }
 
   function exigirEscrita(sessao) {
@@ -184,8 +195,15 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
   /* O código da prévia cobre O QUE muda (o resumo que a pessoa ouviu) e A
      VERSÃO de cada documento lido. Carimbos de hora ficam fora: mudam a cada
      chamada sem mudar nada do que foi combinado. */
-  function conferencia(docs, resumo, email) {
-    return crypto.createHash('sha256').update(estavel([email, resumo, docs.map((d) => [d.colecao, d.id, d.atualizado])])).digest('base64url').slice(0, 16);
+  function conferencia(docs, resumo, email, pedido) {
+    return crypto.createHash('sha256').update(estavel([email, resumo, pedido || null, docs.map((d) => [d.colecao, d.id, d.atualizado])])).digest('base64url').slice(0, 16);
+  }
+  /* O pedido inteiro entra na conferência: campo que a prévia não mostrava
+     (descrição, plantio, obs...) podia ser trocado na confirmação. */
+  function pedidoDe(a) {
+    const p = Object.assign({}, a || {});
+    delete p.confirmar; delete p.conferencia;
+    return p;
   }
 
   /* Prévia ou gravação. `mudar(c, avisos)` muda o estudo na caixa e devolve
@@ -211,7 +229,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     if (ajustar) ajustar(depois);
     const docs = planoDe(c, depois);
     if (!docs.length) return Object.assign({ gravado: false, mudou: false }, saida.resumo, { aviso: 'Nada a mudar.' });
-    const cod = conferencia(docs, saida.resumo, sessao.email);
+    const cod = conferencia(docs, saida.resumo, sessao.email, pedidoDe(a));
     if (!a.confirmar || texto(a.conferencia) !== cod) {
       return Object.assign({ gravado: false, previa: true }, saida.resumo, {
         conferencia: cod,
@@ -220,9 +238,9 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
           : '') + 'Nada foi gravado. Repita para a pessoa o que vai mudar; com o OK dela, chame de novo com confirmar: true e esta conferência.'
       });
     }
-    const debitar = contar(sessao.email, Math.max(1, saida.celulas || 1));
-    const r = await fb.gravar(sessao, async () => ({ docs, porNome: nome, appVersion: VERSAO }));
-    debitar();
+    const devolver = contar(sessao.email, Math.max(1, saida.celulas || 1));
+    let r;
+    try { r = await fb.gravar(sessao, async () => ({ docs, porNome: nome, appVersion: VERSAO })); } catch (e) { devolver(); throw e; }
     return Object.assign({ gravado: true }, saida.resumo, { revisao: r.rev,
       aviso: 'Gravado no Agracta com a sua conta; aparece no app na próxima sincronização. A trilha do estudo registra origem "' + ORIGEM + '".' });
   }
@@ -339,10 +357,11 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
             if (cfg.tipo === 'razao') {
               if (it.n == null) throw new ErroAgracta(v + ' é razão n/N: mande n (e N, se não for o padrão).', 'pedido');
               /* N novo menor que o n antigo (15/20 para 5/10): o n sai antes. */
-              if (it.N != null) { app._avWriteBruto(row.key, v, 'n', '', false); app._avWriteBruto(row.key, v, 'N', String(it.N), false); }
-              app._avWriteBruto(row.key, v, 'n', String(it.n), false);
+              if (it.N != null) { app._avWriteBruto(row.key, v, 'n', '', false); app._avWriteBruto(row.key, v, 'N', numTexto(it.N), false); }
+              app._avWriteBruto(row.key, v, 'n', numTexto(it.n), false);
               const cel = ((G.bruto || {})[row.key] || {})[v] || {};
               if (texto(cel.N) === '') throw new ErroAgracta(v + ': falta o N (avaliados) de ' + rotulo + '.', 'pedido');
+              if (Number(String(cel.N).replace(',', '.')) === 0) throw new ErroAgracta(v + ': N (avaliados) não pode ser 0 em ' + rotulo + '.', 'pedido');
               /* O N padrão entra depois da comparação do app: confere aqui. */
               const nN = Number(String(cel.n).replace(',', '.')), NN = Number(String(cel.N).replace(',', '.'));
               if (texto(cel.n) !== '' && isFinite(nN) && isFinite(NN) && nN > NN) {
@@ -352,11 +371,14 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
               const subs = lista(it.subamostras).length ? lista(it.subamostras) : (it.valor != null && cfg.sub === 1 ? [it.valor] : null);
               if (!subs) throw new ErroAgracta(v + ' tem ' + cfg.sub + ' sub-amostras: mande subamostras (lista com ' + cfg.sub + ' valores).', 'pedido');
               if (subs.length > cfg.sub) throw new ErroAgracta(v + ' tem ' + cfg.sub + ' sub-amostras; vieram ' + subs.length + '.', 'pedido');
-              subs.forEach((x, i) => { app._avWriteBruto(row.key, v, 's' + i, x == null ? '' : String(x), false); });
+              if (modo === 'corrigir' && subs.some((x) => x == null || texto(x) === '')) {
+                throw new ErroAgracta(v + ': mande todas as sub-amostras com valor. O agente não apaga sub-amostra; apagar é no app.', 'pedido');
+              }
+              subs.forEach((x, i) => { app._avWriteBruto(row.key, v, 's' + i, x == null ? '' : numTexto(x), false); });
             } else {
               if (it.valor == null || texto(it.valor) === '') throw new ErroAgracta('Falta o valor de ' + rotulo + ' · ' + v + '.', 'pedido');
               const inteiro = cfg.tipo === 'contagem' && !app._avEhMedidaLivre(v);
-              const lido = app._avLerDigitado(String(it.valor), inteiro);
+              const lido = app._avLerDigitado(numTexto(it.valor), inteiro);
               if (lido.erro) throw new ErroAgracta(lido.erro, 'pedido');
               if (cfg.tipo === 'pct' && lido.n > 100 && app._avTetoPct(v)) throw new ErroAgracta(v + ': ' + lido.n + '% passa de 100%.', 'pedido');
               if (!G.notas[row.key]) G.notas[row.key] = {};
@@ -366,6 +388,11 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
             if (avisos.length > n0) throw new ErroAgracta(avisos.slice(n0).join(' '), 'pedido');
             const depois = valorTexto((G.notas[row.key] || {})[v]);
             const brutoDepois = ((G.bruto || {})[row.key] || {})[v] || null;
+            const temBruto = !!brutoDepois && Object.keys(brutoDepois).some((k) => k !== 'N' &&
+              (Array.isArray(brutoDepois[k]) ? brutoDepois[k].some((x) => x != null && texto(x) !== '') : brutoDepois[k] != null && texto(brutoDepois[k]) !== ''));
+            if (depois.trim() === '' && !temBruto) {
+              throw new ErroAgracta(rotulo + ' · ' + v + ' ficaria vazia. O agente não apaga nota; apagar é no app.', 'pedido');
+            }
             tocadas.push([row.key, v]);
             linhas.push({ parcela: rotulo, variavel: v, de: antes === '' ? null : antes, para: depois === '' ? null : depois,
               bruto: brutoDepois && (brutoDepois.sub || brutoDepois.n != null) ? clone(brutoDepois) : undefined, leitor: leitor || undefined });
@@ -433,8 +460,8 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     if (desc.length < 5) throw new ErroAgracta('Descreva o desvio ou a observação.', 'pedido');
     return executar(sessao, a, a.estudo, (c) => {
       const s = c.s;
-      const quando = a.data == null ? app.todayISO() : texto(a.data).slice(0, 10);
-      if (quando && !/^\d{4}-\d{2}-\d{2}$/.test(quando)) throw new ErroAgracta('Data no formato AAAA-MM-DD.', 'pedido');
+      const quando = a.data == null ? app.todayISO() : texto(a.data);
+      if (quando && !isoValida(quando)) throw new ErroAgracta('Data inválida: use AAAA-MM-DD, de um dia que existe.', 'pedido');
       if (quando && quando > app.todayISO()) throw new ErroAgracta('A data do desvio ainda não chegou.', 'pedido');
       const igual = (x) => texto(x).replace(/\s+/g, ' ').toLowerCase();
       if (lista(s.desvios).some((d) => igual(d.descricao) === igual(desc) && texto(d.data) === quando)) {
@@ -457,9 +484,10 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
   /* ---------- parcela perdida (como avParcelaPerdida no app) ---------- */
   async function declararParcelaPerdida(sessao, a) {
     a = a || {};
-    const motivo = texto(a.motivo), desde = texto(a.desde).slice(0, 10);
+    const motivo = texto(a.motivo), desde = texto(a.desde);
     if (motivo.length < 3) throw new ErroAgracta('Diga o motivo da perda (ex.: pisoteada pelo trator).', 'pedido');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) throw new ErroAgracta('Diga desde quando (AAAA-MM-DD), normalmente a data da avaliação em que ela foi perdida.', 'pedido');
+    if (!isoValida(desde)) throw new ErroAgracta('Diga desde quando (AAAA-MM-DD, de um dia que existe), normalmente a data da avaliação em que ela foi perdida.', 'pedido');
+    if (desde > app.todayISO()) throw new ErroAgracta('A data da perda ainda não chegou: perda registrada é algo que já aconteceu.', 'pedido');
     return executar(sessao, a, a.estudo, (c) => {
       const s = c.s;
       const rows = parcelasDe(s), rot = app._parcelaRotulos(s);
@@ -469,7 +497,14 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       const comLeitura = lista(s.avaliacoes).filter((av) => {
         if (!av || !av.data || av.data < desde) return false;
         const linhas = [av.notas || {}].concat(av.avaliadores ? ['A', 'B'].map((k) => (av.avaliadores[k] || {}).notas || {}) : []);
-        return linhas.some((m) => { const r = m[row.key] || {}; return Object.keys(r).some((k) => r[k] != null && texto(r[k]) !== ''); });
+        if (linhas.some((m) => { const r = m[row.key] || {}; return Object.keys(r).some((k) => r[k] != null && texto(r[k]) !== ''); })) return true;
+        /* Leitura parcial fica só no bruto (1 de 4 sub-amostras, n sem N), como
+           o app confere na avaliação aberta (_avRowTemLeitura). O N sozinho é o
+           padrão da coluna, não leitura. */
+        const brutos = [av.bruto || {}].concat(av.avaliadores ? ['A', 'B'].map((k) => (av.avaliadores[k] || {}).bruto || {}) : []);
+        return brutos.some((m) => { const r = m[row.key] || {};
+          return Object.keys(r).some((v) => { const cel = r[v] || {};
+            return Object.keys(cel).some((k) => k !== 'N' && (Array.isArray(cel[k]) ? cel[k].some((x) => x != null && texto(x) !== '') : cel[k] != null && texto(cel[k]) !== '')); }); });
       }).map((av) => app.isoToBR(av.data));
       if (comLeitura.length) {
         throw new ErroAgracta(rotulo + ' tem leituras em ' + comLeitura.join(', ') + ', a partir de ' + app.isoToBR(desde) +
@@ -537,11 +572,16 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
   async function registrarAplicacao(sessao, a) {
     a = a || {};
     const hoje = app.todayISO();
-    const dataAp = a.data == null ? hoje : texto(a.data).slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataAp)) throw new ErroAgracta('Data no formato AAAA-MM-DD.', 'pedido');
+    const dataAp = a.data == null ? hoje : texto(a.data);
+    if (!isoValida(dataAp)) throw new ErroAgracta('Data inválida: use AAAA-MM-DD, de um dia que existe.', 'pedido');
     if (dataAp > hoje) throw new ErroAgracta('A data da aplicação ainda não chegou: aplicação registrada é algo que já aconteceu.', 'pedido');
-    const hora = a.hora == null && dataAp === hoje ? horaSP() : texto(a.hora);
-    if (hora && !/^\d{2}:\d{2}$/.test(hora)) throw new ErroAgracta('Hora no formato HH:MM.', 'pedido');
+    /* Hora de agora refeita na confirmação mudava a conferência quando o minuto
+       virava: a hora vem dita, e a mensagem diz a de agora. */
+    if ((a.hora == null || texto(a.hora) === '') && dataAp === hoje) {
+      throw new ErroAgracta('Diga a hora da aplicação (HH:MM). Agora são ' + horaSP() + '.', 'pedido');
+    }
+    const hora = texto(a.hora);
+    if (hora && !horaValida(hora)) throw new ErroAgracta('Hora inválida: use HH:MM, de 00:00 a 23:59.', 'pedido');
     if (dataAp === hoje && hora) {
       const m = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
       if (m(hora) > m(horaSP()) + 5) throw new ErroAgracta('A hora da aplicação (' + hora + ') ainda não chegou: agora são ' + horaSP() + '.', 'pedido');
@@ -653,7 +693,8 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
   async function novaAvaliacao(sessao, a) {
     a = a || {};
     const dataAv = texto(a.data).slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataAv)) throw new ErroAgracta('Diga a data da avaliação (AAAA-MM-DD).', 'pedido');
+    if (!isoValida(dataAv) || texto(a.data).length > 10) throw new ErroAgracta('Diga a data da avaliação (AAAA-MM-DD, de um dia que existe).', 'pedido');
+    if (a.hora != null && texto(a.hora) !== '' && !horaValida(texto(a.hora))) throw new ErroAgracta('Hora inválida: use HH:MM, de 00:00 a 23:59.', 'pedido');
     return executar(sessao, a, a.estudo, (c) => {
       const s = c.s;
       if (dataAv > app.todayISO()) throw new ErroAgracta('A data ainda não chegou; avaliação futura é a agenda do protocolo.', 'pedido');
@@ -705,6 +746,17 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         av.tipos = {}; av.varcfg = {};
         pedidas.forEach((v) => {
           if (h.tipos && h.tipos[v]) av.tipos[v] = h.tipos[v];
+          else {
+            /* Variável nova: tipo pelo nome, como o editor do protocolo (sem
+               isso virava %, e "nota 0-5" aceitava 70). */
+            const t = tipoPeloNome(v);
+            av.tipos[v] = t;
+            if (t === 'escala') {
+              const dn = app._avEscalaDoNome(v);
+              if (!dn || !isFinite(Number(dn.max))) throw new ErroAgracta(v + ': escala sem faixa. Diga a faixa no nome, como "(nota 0-5)", ou crie a variável no app.', 'pedido');
+              av.varcfg[v] = { escalaMin: Number(dn.min) || 0, escalaMax: Number(dn.max), escalaModo: /\bnotas?\b|fitotox/i.test(v) ? 'nota' : 'indice' };
+            }
+          }
           if (h.varcfg && h.varcfg[v]) av.varcfg[v] = clone(h.varcfg[v]);
         });
       } else if (lista(h.variaveis).length) {
@@ -722,8 +774,8 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
              avaliações se juntam item a item no app. Renovar o carimbo fazia esta
              gravação vencer, na mescla, a edição de um aparelho sem sinal (dose,
              emenda), achado dos testadores (26/12). */
-      return { celulas: 1, resumo: { estudo: s.codigo || s.id, avaliacao: { data: dataAv, hora: av.hora || '', tipo: av.tipo, bbch: av.bbch, variaveis: av.variaveis,
-        herdadas: !pedidas.length } } };
+      return { celulas: 1, resumo: { estudo: s.codigo || s.id, avaliacao: { data: dataAv, hora: av.hora || '', tipo: av.tipo, bbch: av.bbch, obs: av.obs || undefined, variaveis: av.variaveis,
+        tipos: av.tipos, herdadas: !pedidas.length } } };
     });
   }
 
@@ -744,11 +796,11 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     n = String(n || '');
     if (/n\s*\/\s*N|mortos\s*\/|raz[aã]o/i.test(n)) return 'razao';
     if (/%|porcent/i.test(n)) return 'pct';
-    if (/^n[ºo°.]|\bn[ºo°]\s|contagem|n[uú]mero de/i.test(n)) return 'contagem';
+    /* "Nº", "N°", "No." ou "No " no começo; "Nota..." não é contagem. */
+    if (/^n(?:[º°]|o\.|o\s|\.)|\bn[º°]\s|contagem|n[uú]mero de/i.test(n)) return 'contagem';
     if (/\bnota\b|escala/i.test(n)) return 'escala';
     return 'numero';
   }
-  function isoValida(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d + 'T12:00:00Z')) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d; }
   function inteiro(v, def, min, max, nome) {
     if (v == null || v === '') return def;
     const n = Number(v);
@@ -798,7 +850,9 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     if (texto(pa.inicio) && !isoValida(texto(pa.inicio))) throw new ErroAgracta('avaliacoes.inicio deve ser AAAA-MM-DD.', 'pedido');
     const numAp = inteiro(a.numAplicacoes, 1, 1, 20, 'Número de aplicações');
     const intAp = inteiro(a.intervaloAplicacoes, numAp > 1 ? 14 : 0, 0, 120, 'Intervalo entre aplicações (dias)');
-    const numAv = inteiro(pa.numero, 0, 0, 30, 'Número de avaliações');
+    /* 12, como o cadastro do app: mais que isso vira um commit que as regras do
+       banco não aceitam (limite de consultas por gravação). */
+    const numAv = inteiro(pa.numero, 0, 0, 12, 'Número de avaliações');
     const intAv = inteiro(pa.intervaloDias, 7, 1, 120, 'Intervalo entre avaliações (dias)');
     const vars = lista(a.variaveis);
     if (vars.length > 20) throw new ErroAgracta('No máximo 20 variáveis.', 'pedido');
@@ -806,7 +860,8 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     const base = interno.remontarQuadra(ac, q);
     const c = { st: base.st, qid: base.qid, banco: {}, antes: app.AgractaFirebase.splitState(base.st) };
     COLECOES.forEach((col) => { c.banco[col] = {}; });
-    const ordem = ac.estudos.filter((d) => d.quadraId === q.id).length;
+    const daQuadra = ac.estudos.filter((d) => d.quadraId === q.id);
+    const ordem = Math.max(daQuadra.length, ...daQuadra.map((d) => (Number(d.order) || 0) + 1));
     let docEstudo = '';
     return aplicar(sessao, a, c, (cc, avisos) => {
       const s = app.newStudy();
@@ -890,7 +945,10 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         s.numRepeticoes + ' repetições, ' + s.delineamento + (s.randomizado ? ', sorteado' : '') + '. Protocolo em rascunho (não aprovado).', { origem: ORIGEM });
       s._ts = app._agoraTS(); /* estudo novo: o carimbo nasce aqui */
       cc.st.data[cc.qid].estudos.push(s);
-      docEstudo = Object.keys(app.AgractaFirebase.splitState(cc.st).estudos || {}).find((k) => k.indexOf(id) >= 0) || '';
+      /* O nome do documento é o id codificado: procurar o id em claro no nome
+         falhava, e o estudo novo entrava com ordem 0 (testadores, 26/12). */
+      const flatNovo = app.AgractaFirebase.splitState(cc.st).estudos || {};
+      docEstudo = Object.keys(flatNovo).find((k) => flatNovo[k] && flatNovo[k].id === id) || '';
       const rot = (() => { try { return app._parcelaRotulos(s); } catch (e) { return {}; } })();
       const croqui = s.randomizacao && lista(s.randomizacao.ordem).length
         ? [...new Set(s.randomizacao.ordem.map((o) => o.rep))].map((r) => 'Bloco ' + r + ': ' +
@@ -912,12 +970,27 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         aplicacoes: { inicio: s.dataInicio || '', numero: s.numAplicacoes, intervaloDias: s.intervaloDias },
         avaliacoesProgramadas: lista(s.avaliacoes).map((x) => texto(x.data).slice(0, 10)),
         variaveis: s.avaliacaoProtocolo ? s.avaliacaoProtocolo.variaveis.map((v) => v.nome + ' (' + v.tipo + (v.cfg.calculoControle === 'auto' ? ', controle vs ' + v.cfg.referencia : '') + ')') : [],
+        /* Tudo o que vai gravado, não só o resumo (testadores, 26/12). */
+        detalhes: {
+          descricao: s.descricao || undefined, variedade: s.variedade || undefined, plantio: s.plantio || undefined,
+          metodoAplicacao: (s.protocolo && s.protocolo.metodoAplicacao) || s.metodoAplicacao || undefined,
+          variaveis: s.avaliacaoProtocolo ? s.avaliacaoProtocolo.variaveis.map((v) => {
+            const c = v.cfg || {}, o = { nome: v.nome, tipo: v.tipo };
+            if (c.N != null) o.N = c.N;
+            if (c.sub != null) o.subamostras = c.sub;
+            if (v.tipo === 'escala') { o.escala = (c.escalaMin || 0) + ' a ' + c.escalaMax + ' (' + (c.escalaModo || 'indice') + ')'; o.legenda = c.escalaLegenda || ''; }
+            if (c.sentido) o.sentido = c.sentido;
+            if (lista(v.datas).length) o.datas = v.datas.slice();
+            return o;
+          }) : []
+        },
         croqui, protocolo: 'rascunho: aprovar e assinar ficam no app', avisos
       } };
     }, (depois) => {
       /* Ordem do estudo na quadra: depois dos que já existem. */
       const d = (depois.estudos || {})[docEstudo];
-      if (d) d.order = ordem;
+      if (!d) throw new ErroAgracta('Não achei o documento do estudo novo para pôr a ordem na quadra. Nada foi gravado.', 'banco');
+      d.order = ordem;
     });
   }
 
@@ -932,7 +1005,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     const c = await carregar(sessao, a.estudo);
     if (app.estudoFinalizado(c.s)) throw new ErroAgracta('O estudo ' + (c.s.codigo || c.s.id) + ' está finalizado.', 'travado');
     const aps = lista(c.s.aplicacoes).filter((x) => x && x.data)
-      .sort((p, q) => (texto(p.data) + ' ' + texto(p.hora || '99:99')).localeCompare(texto(q.data) + ' ' + texto(q.hora || '99:99')));
+      .sort((p, q) => (texto(p.data) + ' ' + texto(p.hora || (p.inicio && p.inicio.hora) || '99:99')).localeCompare(texto(q.data) + ' ' + texto(q.hora || (q.inicio && q.inicio.hora) || '99:99')));
     const k = texto(a.aplicacao);
     if (!k) throw new ErroAgracta('Diga qual aplicação: número (1, 2…), id ou data (AAAA-MM-DD). O estudo tem: ' +
       aps.map((x, i) => 'APL ' + (i + 1) + ' ' + texto(x.data).slice(0, 10)).join(', ') + '.', 'pedido');

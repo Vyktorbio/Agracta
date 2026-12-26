@@ -117,7 +117,9 @@ function criarOAuth(op) {
     if (q.response_type !== 'code') return volta('unsupported_response_type', 'Só response_type=code.');
     if (!q.code_challenge || q.code_challenge_method !== 'S256') return volta('invalid_request', 'PKCE S256 obrigatório.');
     const pedido = cofre.fechar('pedido', { c: idCurto(q.client_id), r: q.redirect_uri, cc: q.code_challenge, s: q.state || '' }, DURACAO.pedido, agora());
-    return { pedido, agente: c.n };
+    let destino = '';
+    try { destino = new URL(q.redirect_uri).host; } catch (e) { destino = ''; }
+    return { pedido, agente: c.n, destino };
   }
 
   /* POST /autorizar/concluir: a página manda o token de login e o refresh token. */

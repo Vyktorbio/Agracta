@@ -114,6 +114,96 @@ async function estudo(vars, nt, extra) {
   check(gravou(r) && av10.notas.T1R1[S] === '8' && av10.notasMeta.T1R1[S].ts > futuro && av10._ts > futuro, 'correção 80 → 8 com carimbo depois do relógio adiantado');
   await b.fechar();
 
+  console.log('[14] datas e horas que não existem');
+  b = await estudo();
+  for (const [ferr, args] of [['registrar_desvio', { descricao: 'teste', data: '2026-02-31' }], ['declarar_parcela_perdida', { parcela: 'T2R1', desde: '2026-13-45', motivo: 'pisoteada' }],
+    ['declarar_parcela_perdida', { parcela: 'T2R2', desde: '2099-01-01', motivo: 'pisoteada' }], ['nova_avaliacao', { data: '2026-02-31' }],
+    ['nova_avaliacao', { data: '2026-12-21', hora: '25:99' }], ['registrar_aplicacao', { data: '2026-12-11', hora: '25:99', motivo: 'registro tardio' }],
+    ['ver_avaliacao', null]]) {
+    if (!args) continue;
+    r = await b.gravar(ferr, Object.assign({ estudo: 'E1' }, args));
+    check(r.previa.erro, ferr + ' ' + JSON.stringify(args) + ' recusado');
+  }
+  console.log('[15] perda com leitura parcial no bruto');
+  b.mudarEstudo('E1', (s) => { const a = s.avaliacoes[0]; a.variaveis = [S, 'Pústulas']; a.tipos = { [S]: 'pct', 'Pústulas': 'numero' }; a.varcfg = { 'Pústulas': { sub: 4 } };
+    a.bruto = { T3R1: { 'Pústulas': { s0: '5' } } }; a._ts = Date.now(); });
+  r = await b.gravar('declarar_parcela_perdida', { estudo: 'E1', parcela: 'T3R1', desde: '2026-12-15', motivo: 'pisoteada' });
+  check(r.previa.erro && /tem leituras/.test(r.previa.texto), 'recusada: a parcela tem 1 de 4 sub-amostras');
+  console.log('[16, 29] tipo da variável nova pelo nome');
+  r = await b.gravar('nova_avaliacao', { estudo: 'E1', data: '2026-12-22', variaveis: ['Mortos (n/N)', 'Fitotoxicidade (nota 0-5)', 'Número de pústulas'] });
+  const tipos = r.previa.dados && r.previa.dados.avaliacao.tipos;
+  check(tipos && tipos['Mortos (n/N)'] === 'razao' && tipos['Fitotoxicidade (nota 0-5)'] === 'escala' && tipos['Número de pústulas'] === 'contagem', 'razão, escala e contagem');
+  r = await b.gravar('nova_avaliacao', { estudo: 'E1', data: '2026-12-23', variaveis: ['Nota de fitotoxicidade'] });
+  check(r.previa.erro && /escala sem faixa/.test(r.previa.texto), '"Nota de fitotoxicidade" é escala (não contagem) e pede a faixa');
+  await b.fechar();
+
+  console.log('[18, 19] decimal do JSON e nota vazia');
+  b = await estudo([{ nome: 'Lagartas', tipo: 'contagem' }, { nome: S }]);
+  r = await b.l({ parcela: 'T1R1', variavel: 'Lagartas', valor: 12.375 });
+  check(r.previa.erro, 'contagem 12.375 (número) recusada, não vira 12375');
+  r = await b.l({ parcela: 'T1R1', variavel: S, valor: 12.5 });
+  check(gravou(r) && b.av().notas.T1R1[S] === '12.5', '% 12.5 (número) grava 12,5');
+  r = await b.c({ parcela: 'T1R1', variavel: S, valor: '' });
+  check(r.previa.erro, 'corrigir para vazio é recusado');
+  await b.fechar();
+  b = await estudo([{ nome: 'Incidência', tipo: 'razao', N: 20 }]);
+  await b.l({ parcela: 'T1R1', variavel: 'Incidência', n: 5 });
+  r = await b.c({ parcela: 'T1R1', variavel: 'Incidência', n: '' });
+  check(r.previa.erro && /ficaria vazia/.test(r.previa.texto), 'corrigir n para vazio é recusado (o agente não apaga)');
+  await b.fechar();
+
+  console.log('[20, 21] número da APL e hora da aplicação');
+  b = await estudo();
+  await b.gravar('registrar_aplicacao', { estudo: 'E1', data: '2026-12-20', hora: '08:00', motivo: 'registro tardio' });
+  await b.gravar('registrar_aplicacao', { estudo: 'E1', data: '2026-12-15', hora: '08:00', motivo: 'registro tardio' });
+  const ve = await b.chamar('ver_estudo', { estudo: 'E1' });
+  check(ve.dados.aplicacoes.map((x) => x.n + ':' + x.data).join(',') === '1:2026-12-10,2:2026-12-15,3:2026-12-20', 'ver_estudo numera as APL pela data');
+  r = await b.gravar('registrar_aplicacao', { estudo: 'E1' });
+  check(r.previa.erro && /Diga a hora/.test(r.previa.texto), 'aplicação de hoje sem hora pede a hora');
+  console.log('[26] duas avaliações na mesma data');
+  await b.gravar('nova_avaliacao', { estudo: 'E1', data: '2026-12-21' });
+  await b.gravar('nova_avaliacao', { estudo: 'E1', data: '2026-12-21', hora: '15:00', mesmoDia: true });
+  r = await b.chamar('ver_avaliacao', { estudo: 'E1', avaliacao: '2026-12-21' });
+  check(r.erro && /Diga qual avaliação/.test(r.texto), 'ver_avaliacao pede o id');
+  console.log('[28] confirmação com campo trocado');
+  const pv = await b.chamar('nova_avaliacao', { estudo: 'E1', data: '2026-12-22', obs: 'a' });
+  r = await b.chamar('nova_avaliacao', { estudo: 'E1', data: '2026-12-22', obs: 'b', confirmar: true, conferencia: pv.dados.conferencia });
+  check(!r.erro && !r.dados.gravado && r.dados.previa, 'obs trocada na confirmação: prévia nova, nada gravado');
+  await b.fechar();
+
+  console.log('[23] tetos e lote');
+  b = await estudo();
+  const lote = Array.from({ length: 21 }, (_, i) => ({ jsonrpc: '2.0', id: i, method: 'tools/call', params: { name: 'listar_estudos', arguments: {} } }));
+  r = await b.rpc(lote);
+  check(r.corpo && r.corpo.error && /mais de 20/.test(r.corpo.error.message), 'lote com 21 pedidos recusado');
+  await b.fechar();
+  b = await criarBancada({ tetoLeituras: 5 });
+  let barrou = 0;
+  for (let i = 0; i < 4; i++) { const x = await b.chamar('agenda', { dias: 30 }); if (x.erro && /teto/.test(x.texto)) barrou++; }
+  const lidas1 = b.leituras();
+  await b.chamar('agenda', { dias: 30 });
+  check(barrou > 0 && b.leituras() === lidas1, 'depois do teto, a chamada seguinte não lê o banco');
+  await b.fechar();
+
+  console.log('[24] página de login mostra o destino');
+  b = await criarBancada();
+  const reg = await (await fetch(b.base + '/registrar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'Claude', redirect_uris: ['https://outro.exemplo.com/volta'] }) })).json();
+  const q = new URLSearchParams({ response_type: 'code', client_id: reg.client_id, redirect_uri: 'https://outro.exemplo.com/volta', code_challenge: 'x'.repeat(43), code_challenge_method: 'S256', state: 's' });
+  const html = await (await fetch(b.base + '/autorizar?' + q)).text();
+  check(/outro\.exemplo\.com/.test(html) && /Não é um endereço do Claude/.test(html), 'mostra outro.exemplo.com e avisa que não é do Claude');
+  await b.fechar();
+
+  console.log('[27, 30] estudo novo: ordem na quadra e limite de avaliações');
+  b = await estudo();
+  const g2 = await b.gravar('criar_estudo', { quadra: 'V2 Ensaios', codigo: 'E2', cultura: 'Soja', dataInicio: '2026-12-10', numAplicacoes: 1, repeticoes: 4,
+    tratamentos: [{ produto: 'Testemunha', papel: 'testemunha' }, { produto: 'P2', dose: '100' }], avaliacoes: { inicio: D, intervaloDias: 7, numero: 1 }, variaveis: [{ nome: S }] });
+  const ord = [...b.banco].filter(([k]) => /^estudos\//.test(k)).map(([, d]) => Number((d.fields.order || {}).integerValue || 0)).sort();
+  check(gravou(g2) && ord.join() === '0,1', 'o segundo estudo da quadra entra com ordem 1');
+  r = await b.gravar('criar_estudo', { quadra: 'V2 Ensaios', codigo: 'E3', cultura: 'Soja', dataInicio: '2026-12-10', numAplicacoes: 1, repeticoes: 4,
+    tratamentos: [{ produto: 'Testemunha', papel: 'testemunha' }, { produto: 'P2', dose: '100' }], avaliacoes: { inicio: D, intervaloDias: 7, numero: 13 }, variaveis: [{ nome: S }] });
+  check(r.previa.erro && /0 a 12/.test(r.previa.texto), 'mais de 12 avaliações recusado');
+  await b.fechar();
+
   console.log('\n' + n + ' ok, ' + f + ' falha(s)');
   process.exit(f ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

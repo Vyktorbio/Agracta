@@ -30,7 +30,8 @@ const { criarAgracta } = require('./agracta.cjs');
 const { criarEscrita } = require('./escrita.cjs');
 
 const RAIZ = path.join(__dirname, '..');
-const VERSAO = '1.2.14';
+const VERSAO = '1.2.15';
+const LOTE_MAX = 20;
 const PROTOCOLOS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 function configFirebase() {
@@ -221,9 +222,9 @@ const ESCRITA = [
   {
     name: 'registrar_aplicacao',
     title: 'Registrar aplicação',
-    description: 'Registra uma aplicação feita (data, hora, BBCH, clima e observação) como o app: memória de cálculo derivada do estudo e linha na trilha. Sem data, é hoje e agora. Aplicação de outro dia pede motivo. Clima: o que a pessoa disser vale como medição manual; o que faltar vem do modelo meteorológico na data e hora da aplicação. A baixa de estoque não sai aqui: use baixar_estoque depois. Avaliação marcada Prévia que fica depois da nova 1ª aplicação deixa de ser prévia (deixaDeSerPrevia na prévia): repita isso para a pessoa antes do OK. Prévia antes de gravar.',
+    description: 'Registra uma aplicação feita (data, hora, BBCH, clima e observação) como o app: memória de cálculo derivada do estudo e linha na trilha. Sem data, é hoje; hoje, a hora vem dita (HH:MM). Aplicação de outro dia pede motivo. Clima: o que a pessoa disser vale como medição manual; o que faltar vem do modelo meteorológico na data e hora da aplicação. A baixa de estoque não sai aqui: use baixar_estoque depois. Avaliação marcada Prévia que fica depois da nova 1ª aplicação deixa de ser prévia (deixaDeSerPrevia na prévia): repita isso para a pessoa antes do OK. Prévia antes de gravar.',
     inputSchema: { type: 'object', properties: Object.assign({
-      estudo: { type: 'string' }, data: { type: 'string', description: 'AAAA-MM-DD. Padrão: hoje.' }, hora: { type: 'string', description: 'HH:MM. Padrão: agora, se for hoje.' },
+      estudo: { type: 'string' }, data: { type: 'string', description: 'AAAA-MM-DD. Padrão: hoje.' }, hora: { type: 'string', description: 'HH:MM. Obrigatória quando a aplicação é de hoje.' },
       bbch: { type: 'string' }, obs: { type: 'string' },
       temperatura: { type: ['number', 'string'], description: '°C' }, umidade: { type: ['number', 'string'], description: '% UR' },
       vento: { type: ['number', 'string'], description: 'km/h' }, ventoDir: { type: 'string', enum: ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'] },
@@ -259,6 +260,10 @@ function paginaLogin(op) {
     'button{background:#2f6b2f;color:#fff;border:0;cursor:pointer}button.sec{background:#fff;color:#2f6b2f;border:1px solid #2f6b2f}' +
     '.erro{color:#a12;margin:10px 0}.nota{color:#556;font-size:14px}</style></head><body>' +
     '<h1>Conectar ' + e(op.agente || 'o agente') + ' ao Agracta</h1>' +
+    /* Para onde a permissão vai: qualquer um registra um agente com o nome
+       "Claude" e outro endereço (testadores, 26/12). */
+    '<p class="destino">A permissão vai para <b>' + e(op.destino || 'endereço desconhecido') + '</b>.' +
+    (/(^|\.)claude\.(ai|com)$/i.test(String(op.destino || '')) ? '' : ' <span class="erro">Não é um endereço do Claude: só continue se você reconhece esse endereço.</span>') + '</p>' +
     '<p>O agente vai poder ler estudos, avaliações, resultados, agenda e estoque, com a sua conta. Se a sua conta estiver liberada para escrita, ' +
     'ele também cria estudos em rascunho, lança e corrige notas e registra desvios, sempre mostrando antes e gravando só com a sua confirmação, com a trilha do estudo. ' +
     'Ele <b>não</b> assina, não aprova protocolo, não finaliza, não reabre e não apaga.</p>' +
@@ -426,7 +431,7 @@ function criarServidor(op) {
       if (r.erro) return enviar(res, 400, paginaErro(r.erro));
       if (r.redirecionar) { res.writeHead(302, { location: r.redirecionar, 'cache-control': 'no-store' }); return res.end(); }
       const nonce = crypto.randomBytes(16).toString('base64');
-      return enviar(res, 200, paginaLogin({ pedido: r.pedido, agente: r.agente, nonce, fb: cfg }), {
+      return enviar(res, 200, paginaLogin({ pedido: r.pedido, agente: r.agente, destino: r.destino, nonce, fb: cfg }), {
         'content-security-policy': "default-src 'self'; script-src 'self' 'nonce-" + nonce + "' https://apis.google.com https://www.gstatic.com; " +
           "connect-src https://*.googleapis.com; frame-src https://" + cfg.authDomain + " https://accounts.google.com; img-src 'self' data:; style-src 'unsafe-inline'; base-uri 'none'; object-src 'none'",
         'x-frame-options': 'DENY'
@@ -465,7 +470,13 @@ function criarServidor(op) {
         return enviar(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'JSON inválido' } }, CORS);
       }
       const lote = Array.isArray(msg);
-      const respostas = (await Promise.all((lote ? msg : [msg]).map((m) => rpc(sessao, m)))).filter(Boolean);
+      /* Lote do JSON-RPC: no máximo 20 pedidos, um de cada vez (1.500 juntos
+         passavam do teto e liam o banco em paralelo). */
+      if (lote && msg.length > LOTE_MAX) {
+        return enviar(res, 200, { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Lote com mais de ' + LOTE_MAX + ' pedidos.' } }, CORS);
+      }
+      const respostas = [];
+      for (const m of (lote ? msg : [msg])) { const r1 = await rpc(sessao, m); if (r1) respostas.push(r1); }
       if (!respostas.length) { res.writeHead(202, CORS); return res.end(); }
       return enviar(res, 200, lote ? respostas : respostas[0], CORS);
     }

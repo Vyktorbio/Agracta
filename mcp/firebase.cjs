@@ -165,13 +165,20 @@ function criarFirebase(op) {
     const dia = hojeSP(agora());
     let c = contas.get(email);
     if (!c || c.dia !== dia) { c = { dia, n: 0 }; contas.set(email, c); }
-    if (c.n + n > teto) {
-      throw new ErroAgracta('O agente chegou ao teto de ' + teto + ' leituras do banco hoje. ' +
-        'O teto existe para não gastar a cota de 50 mil leituras da equipe; volta amanhã.', 'teto');
-    }
+    /* A leitura já foi feita (e cobrada pelo Google): entra na conta mesmo que
+       passe do teto. Antes, a que passava não contava, e a seguinte lia de novo
+       sem parar (testadores, 26/12: teto 500, 4.143 lidas). */
     c.n += n;
+    if (c.n > teto) throw erroTeto();
   }
-  function antesDeLer(email) { gastar(email, 0); }
+  function erroTeto() {
+    return new ErroAgracta('O agente chegou ao teto de ' + teto + ' leituras do banco hoje. ' +
+      'O teto existe para não gastar a cota de 50 mil leituras da equipe; volta amanhã.', 'teto');
+  }
+  function antesDeLer(email) {
+    const c = contas.get(email);
+    if (c && c.dia === hojeSP(agora()) && c.n >= teto) throw erroTeto();
+  }
   function gastoHoje(email) {
     const c = contas.get(email);
     return c && c.dia === hojeSP(agora()) ? c.n : 0;

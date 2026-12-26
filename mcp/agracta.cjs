@@ -256,7 +256,11 @@ function criarAgracta({ fb, app }) {
         id: t.id, produto: texto(t.produto), dose: texto(app.doseTextoDe ? app.doseTextoDe(s, t.dose) : t.dose),
         ingredienteAtivo: texto(t.ingredienteAtivo), adjuvante: texto(t.adjuvante), papel: rotuloPapel(t)
       })),
-      aplicacoes: lista(s.aplicacoes).map((ap, i) => {
+      /* Número da APL pela data e hora, como baixar_estoque e a análise do app:
+         pela ordem de gravação, a APL 2 daqui era outra lá (testadores, 26/12). */
+      aplicacoes: lista(s.aplicacoes).filter(Boolean).slice()
+        .sort((p, q) => (texto(p.data || '9999') + ' ' + texto(p.hora || (p.inicio && p.inicio.hora) || '99:99')).localeCompare(texto(q.data || '9999') + ' ' + texto(q.hora || (q.inicio && q.inicio.hora) || '99:99')))
+        .map((ap, i) => {
         const c = ap.condicoes || {};
         return { n: i + 1, data: texto(ap.data).slice(0, 10), hora: texto(ap.hora || (ap.inicio && ap.inicio.hora)), bbch: texto(ap.bbch),
           temperatura: c.temp == null ? null : c.temp, umidade: c.umidade == null ? null : c.umidade, vento: c.vento == null ? null : c.vento,
@@ -288,7 +292,8 @@ function criarAgracta({ fb, app }) {
   async function verAvaliacao(sessao, a) {
     const { estudo: s } = await estudoCompleto(sessao, a && a.estudo);
     const avs = acharAvaliacao(s, a && a.avaliacao);
-    if (avs.length > 1 && !texto(a && a.avaliacao)) {
+    /* Duas avaliações na mesma data: devolvia a primeira calada (26/12). */
+    if (avs.length > 1) {
       throw new ErroAgracta('Diga qual avaliação (id ou data). O estudo tem: ' +
         avs.map((x) => texto(x.data).slice(0, 10) + ' (' + x.id + ')').join(', ') + '.', 'pedido');
     }
@@ -297,21 +302,38 @@ function criarAgracta({ fb, app }) {
     const rot = app._parcelaRotulos(s);
     const vars = variaveisPedidas(lista(av.variaveis), a && a.variavel);
     if (texto(a && a.variavel) && !vars.length) throw new ErroAgracta('A avaliação não tem a variável "' + a.variavel + '". Tem: ' + lista(av.variaveis).join(', ') + '.', 'pedido');
+    /* Leitura dupla: av.bruto guarda só o último avaliador. A e B saem cada um
+       com a nota e a leitura de campo dele; a nota da parcela é a média. */
+    let dupla = false; try { dupla = !!app.avDupla(av); } catch (e) { dupla = !!av.duplaLeitura; }
+    const leitores = dupla ? (() => { try { return app.avAvaliadores(av) || {}; } catch (e) { return {}; } })() : {};
     const parcelas = linhas.map((row) => {
       const perd = app.AvaliacaoCore.perdida(s, row, av);
-      const notas = {}, leituras = {}, naoAplica = [];
+      const notas = {}, leituras = {}, naoAplica = [], porLeitor = {};
       vars.forEach((v) => {
         notas[v] = notaDe(app._avNota(av, row, v, s));
         /* Escala e razão guardam o resultado derivado (índice %, n/N em %); a
            leitura de campo (as notas, o "3/20") vai ao lado, para não parecer
            que a nota 1 virou 20. */
-        let b = ''; try { b = texto(app._avBrutoTxt(av, row.key, v)); } catch (e) { b = ''; }
-        if (b) leituras[v] = b;
+        if (!dupla) {
+          let b = ''; try { b = texto(app._avBrutoTxt(av, row.key, v)); } catch (e) { b = ''; }
+          if (b) leituras[v] = b;
+        } else {
+          ['A', 'B'].forEach((k) => {
+            const L = leitores[k] || {};
+            const n1 = ((L.notas || {})[row.key] || {})[v];
+            let b = ''; try { b = texto(app._avBrutoTxt(Object.assign({}, av, { bruto: L.bruto || {}, notas: L.notas || {} }), row.key, v)); } catch (e) { b = ''; }
+            if ((n1 != null && texto(n1) !== '') || b) {
+              const pl = porLeitor[k] || (porLeitor[k] = {});
+              pl[v] = b ? { nota: notaDe(n1), leitura: b } : notaDe(n1);
+            }
+          });
+        }
         if (app.AvaliacaoCore.naoAplicavel(av, row, v)) naoAplica.push(v);
       });
       const out = { parcela: rot[row.key] || row.key, chave: row.key, tratamento: row.tratId, repeticao: row.rep,
         perdida: perd ? { motivo: texto(perd.motivo), desde: perd.desde || '' } : null, notas };
       if (Object.keys(leituras).length) out.leituras = leituras;
+      if (Object.keys(porLeitor).length) out.leitores = porLeitor;
       if (naoAplica.length) out.naoSeAplica = naoAplica;
       return out;
     });
@@ -326,7 +348,7 @@ function criarAgracta({ fb, app }) {
       estudo: texto(s.codigo) || s.id, avaliacao: av.id, data: texto(av.data).slice(0, 10), hora: texto(av.hora),
       tipo: texto(av.tipo), bbch: texto(av.bbch), variaveis: vars, unidades: unidadesDe(av, vars)
     }, situacaoDe(av, p), {
-      leituraDupla: !!av.duplaLeitura,
+      leituraDupla: dupla,
       pendentes: pend.slice(0, 100).map((x) => ({ parcela: rot[x.key] || x.key, variavel: x.variavel, motivo: texto(x.motivo) })),
       parcelas, aviso: AVISO
     });
