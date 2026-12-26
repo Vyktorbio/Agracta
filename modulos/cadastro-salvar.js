@@ -124,7 +124,13 @@ function _remapTratIds(study, mapa){
   }
   if(study.randomizacao && Array.isArray(study.randomizacao.ordem)){
     study.randomizacao.ordem=study.randomizacao.ordem.filter(function(p){
-      return !(p && p.tratId && novo(p.tratId)===null);
+      if(!(p && p.tratId && novo(p.tratId)===null)) return true;
+      /* O número da parcela que saiu continua na estaca: fica anotado, para a
+         parcela nova não o repetir (_rzAjustarAposExecucao). */
+      var rz=study.randomizacao;
+      rz.maiorCampo=Math.max(rz.maiorCampo||0, parseInt(p.campo,10)||p.tratNum||0);
+      rz.maiorParcela=Math.max(rz.maiorParcela||0, parseInt(p.parcela,10)||0);
+      return false;
     });
     study.randomizacao.ordem.forEach(function(p){ if(p && p.tratId) p.tratId=novo(p.tratId); });
   }
@@ -417,7 +423,7 @@ function saveStudyV2(_pre){
   });
 
   gerarAvaliacoesAuto(s);
-  if(s.randomizado) ensureStudyRandomizacao(s);
+  if(s.randomizado) ensureStudyRandomizacao(s,true);
   else s.randomizacao=null;
 
   var q=data[curV];
