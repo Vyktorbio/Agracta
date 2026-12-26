@@ -14,12 +14,12 @@
      no <html> fica para a regra de CSS que só deva valer no iPhone/iPad. -->
 <script>(function(){try{var n=navigator,ios=/iP(hone|od|ad)/.test(n.userAgent||'')||(n.platform==='MacIntel'&&n.maxTouchPoints>1);if(!ios)return;document.documentElement.classList.add('ios');var m=document.querySelector('meta[name="viewport"]');if(m&&!/maximum-scale/.test(m.content))m.content+=', maximum-scale=1';}catch(e){}})();</script>
 <title>Agracta</title>
-<script src="runtime-status.js?v=632"></script>
+<script src="runtime-status.js?v=633"></script>
 <script src="uma-aba.js?v=1"></script>
 <link rel="stylesheet" href="styles.css?v=65">
 <link rel="stylesheet" href="integracoes.css?v=11">
 <link rel="stylesheet" href="estudo-pagina.css?v=21">
-<link rel="stylesheet" href="croqui-parcelas.css?v=10">
+<link rel="stylesheet" href="croqui-parcelas.css?v=11">
 <link rel="stylesheet" href="fotos-estudo.css?v=6">
 <!-- Porta de entrada: nada do app é pintado antes da autenticação. A classe entra
      no <html> antes de qualquer folha de estilo do app, então não existe o
@@ -34,7 +34,7 @@ html.pre-auth body>*:not(#authGate):not(#acessoLock):not(#agracta-runtime-notice
 </style>
 <script>document.documentElement.classList.add('pre-auth');try{if(localStorage.getItem('agracta-theme')!=='dark'){document.documentElement.classList.add('light');}else{document.addEventListener('DOMContentLoaded',function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content='#151619';});}}catch(e){document.documentElement.classList.add('light');}</script>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="theme-2026.css?v=20">
+<link rel="stylesheet" href="theme-2026.css?v=21">
 <link rel="stylesheet" href="ui-campo.css?v=27">
 <link rel="stylesheet" href="satelites.css?v=4">
 <link rel="stylesheet" href="agroapi.css?v=3">
@@ -223,7 +223,7 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="modulos/ficha-pecas.js?v=2"></script>
 <script src="modulos/painel-estudo.js?v=10"></script>
 <script src="modulos/protocolo-importar.js?v=2"></script>
-<script src="modulos/janela-protocolo.js?v=1"></script>
+<script src="modulos/janela-protocolo.js?v=2"></script>
 <script src="modulos/achados-estudo.js?v=2"></script>
 <script src="modulos/prancha-estudo.js?v=8"></script>
 <script src="modulos/croqui-prancha.js?v=2"></script>
@@ -255,14 +255,14 @@ if(w.caches&&w.caches.keys)w.caches.keys().then(function(ks){return Promise.all(
 <script src="modulos/momento-acompanhamento.js?v=3"></script>
 <script src="modulos/estudo-agenda-base.js?v=4"></script>
 <script src="modulos/menu-instalar.js?v=3"></script>
-<script src="modulos/mapa-desenho.js?v=5"></script>
+<script src="modulos/mapa-desenho.js?v=6"></script>
 <script src="modulos/janela-cartao-rede.js?v=2"></script>
 <script src="app.js?v=376"></script>
 <script src="aplicacoes-recolhiveis.js?v=2"></script>
 <link rel="stylesheet" href="protocolo-vivo.css?v=1">
 <link rel="stylesheet" href="protocolo-avaliacoes.css?v=4">
 <link rel="stylesheet" href="cores-padrao.css?v=6">
-<link rel="stylesheet" href="agracta-visual.css?v=19">
+<link rel="stylesheet" href="agracta-visual.css?v=20">
 <script src="protocolo-avaliacoes.js?v=12"></script>
 <script src="protocolo-menu.js?v=9"></script>
 <script src="vendor/observacao-core.js?v=1"></script>
