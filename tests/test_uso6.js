@@ -9,7 +9,7 @@ assert.match(css,/\.ag-pnl-x,\.it-x,\.ag-close\{min-width:40px;min-height:40px/)
 assert.match(css,/\.gr-x,\.measure-x\{min-width:40px;min-height:40px/);
 ['avalRecModal','chModal','integModal','armModal','bkpModal'].forEach(m=>assert.ok(app.indexOf('<button class="ag-pnl-x" aria-label="Fechar" onclick="document.getElementById(\\\''+m+'\\\')')>=0,m+' com × grande e nomeado'));
 assert.match(app,/\.solo-rf\{[^}]*min-height:34px/);
-assert.match(fs.readFileSync('agracta-visual.css','utf8'),/#climaChip::before\{content:"";position:absolute;inset:-6px 0\}/);   /* 36 px + 12 = 48 px de toque */
+assert.match(fs.readFileSync('agracta-visual.css','utf8'),/#climaChip::before\{content:"";position:absolute;inset:-4px 0 -10px\}/);   /* 30 px + 14 = 44 px de toque */
 assert.match(app,/\.croqui-x\{[^}]*min-width:40px/);
 
 /* 2. Esc: fecha Clima, Notas no mapa e o painel da quadra (só leitura), mas não por

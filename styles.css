@@ -944,30 +944,30 @@ html.light .btn-cancel,html.light .e-cancel,html.light .gr-cancel,html.light .nd
 /* ===== QUADRA DE LABORATÓRIO ===================================== */
 /* Sem polígono no mapa: um marcador no lugar do prédio do laboratório.
    Círculo cheio na cor do laboratório, ícone branco, borda branca e sombra:
-   lê bem sobre o satélite e no tema claro. O nome vai numa pílula escura ao
-   lado, com o número de estudos em andamento num chip da mesma cor. */
+   lê bem sobre o satélite e no tema claro. O nome vai ao lado, com contorno
+   escuro e sem caixa, e o número de estudos em andamento num chip da mesma cor. */
 .lab-pin{background:none;border:none}
 .lab-pin-b{
-  width:34px;height:34px;box-sizing:border-box;border-radius:50%;
+  position:relative;width:28px;height:28px;box-sizing:border-box;border-radius:50%;
   display:flex;align-items:center;justify-content:center;line-height:1;
   color:#fff;background:#21a86b;border:2px solid #fff;
   box-shadow:0 2px 6px rgba(0,0,0,.45);
 }
 .lab-pin-b svg{display:block}
+.lab-pin-b::before{content:'';position:absolute;inset:-10px}
 /* Em edição a borda fica amarela — o mesmo amarelo dos pontos que se arrastam
    nas quadras de campo. */
 .lab-pin.on .lab-pin-b{border-color:#ffce00;box-shadow:0 0 0 3px rgba(255,206,0,.35),0 2px 6px rgba(0,0,0,.45)}
 .lab-pin-t{
-  position:absolute;left:40px;top:6px;white-space:nowrap;display:flex;align-items:center;gap:6px;
-  padding:3px 9px;border-radius:999px;background:rgba(14,22,18,.84);
-  font-size:11px;font-weight:600;color:#eef6f0;pointer-events:none;
-  box-shadow:0 1px 4px rgba(0,0,0,.35);
+  position:absolute;left:33px;top:5px;white-space:nowrap;display:flex;align-items:center;gap:5px;
+  font-size:12px;font-weight:600;line-height:18px;color:#fff;pointer-events:none;
 }
 /* rótulo à esquerda do pino quando à direita bate noutro laboratório; sem
    espaço dos dois lados, some neste zoom (o pino continua tocável) */
 .lab-pin.lab-pin-esq .lab-pin-t{left:auto;right:6px}
 .lab-pin.lab-pin-oculto .lab-pin-t{display:none}
-.lab-pin-t b{min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;color:#fff;font-size:10px;line-height:16px;text-align:center}
+.lab-pin-t span{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.lab-pin-t b{min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;color:#fff;font-size:11px;line-height:16px;text-align:center;text-shadow:none}
 
 /* Seletor campo/lab dentro do painel "Editar quadras" */
 .gr-tipo{display:flex;align-items:center;gap:6px;margin:8px 0 2px;flex-wrap:wrap}
