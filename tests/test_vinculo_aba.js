@@ -26,11 +26,34 @@ const ler = f => fs.readFileSync(f, 'utf8');
   ok(/uid: \(created && uidNovo\) \? uidNovo : FV\.delete\(\)/.test(fb), 'criar acesso liga o login novo ou solta o antigo');
   ok(/if\(!d\|\|!d\.exists\) dados\.semLogin=true;/.test(fb), '"só registrar" marca o cadastro como sem login');
   ok(/membro\.uid && meuUid && membro\.uid !== meuUid/.test(ler('acesso-horario.js')), 'a tela de login explica o cadastro ligado a outra conta');
+  ok(/if\(cad && \(cad\.uid \|\| cad\.semLogin !== true\)\) return finishAccount\(false\);/.test(fb), 'cadastro sem login: liberar um login que já existia pede confirmação');
+  {
+    const h = ler('acesso-horario.js'), i = h.indexOf('  window.agAcessoMotivo = function'), corpo = h.slice(i, h.indexOf('\n  };', i) + 5);
+    const w = { _authUser: { uid: 'u1', email_verified: false } }, cx = { window: w, ADMINS: {}, Object, String, normalizar: j => j, dentro: () => true };
+    vm.createContext(cx); vm.runInContext(corpo, cx);
+    ok(/feito sem login/.test(w.agAcessoMotivo('a@b.c', { active: true, semLogin: true })), 'a tela explica o cadastro sem login');
+    ok(!w.agAcessoMotivo('a@b.c', { active: true, semLogin: true, uid: 'u1' }) && !w.agAcessoMotivo('a@b.c', { active: true }), 'quem está ligado, ou é cadastro antigo, não vê o aviso');
+  }
   const regras = ler('firestore.rules');
   ok(/function vinculoOk\(\)/.test(regras) && /&& vinculoOk\(\)/.test(regras), 'regra: só a conta ligada passa');
   ok(/function nomesSoDaSessao\(\)/.test(regras), 'regra: nome de assinatura por pessoa');
   ok(/registro\.matches\('\.\*~\.\*'\) \|\| !trilhaObrigatoria/.test(regras), 'regra: histórico avulso fora das coleções com trilha');
   ok(/vinculo-rules\.cjs/.test(ler('package.json')), 'o teste do emulador entra no test:regras');
+}
+
+/* ---- Painel Admin: cadastro ativo sem login vinculado ---- */
+{
+  const h = ler('acesso-horario.js');
+  ok(/semLogin:!m\.uid/.test(h), 'a lista lê se o cadastro tem conta ligada');
+  const i = h.indexOf('  var _renderOrig = window._renderPerfisList;'), corpo = h.slice(i, h.indexOf('\n  };', i) + 5);
+  const linha = () => ({ f: [], appendChild(x) { this.f.push(x); } });
+  const box = { children: [linha(), linha(), linha(), linha()] };
+  const w = {}, cx = { window: w, DIAS: [], hhmm: String, normalizar: () => ({ on: false, dias: [] }), String,
+    document: { getElementById: () => box, createElement: () => ({ style: {} }) } };
+  vm.createContext(cx); vm.runInContext(corpo, cx);
+  w._renderPerfisList([{ papel: 'admin', active: true, semLogin: true }, { active: true, semLogin: true }, { active: true, semLogin: false }, { active: false, semLogin: true }], {});
+  const tem = box.children.map(l => l.f.some(x => /Sem login vinculado/.test(x.textContent || '')));
+  ok(JSON.stringify(tem) === '[false,true,false,false]', 'o aviso sai só no cadastro ativo sem login vinculado');
 }
 
 /* ---- Uma aba por vez ---- */

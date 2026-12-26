@@ -36,7 +36,8 @@ const [ant,,prox]=ficha.querySelectorAll('.av-ficha-nav button:not(.av-foto-n)')
 const naFicha=ficha.querySelector('[data-v="Severidade"]'),naTabela=d.querySelector('.av-table [data-v="Severidade"]');
 naFicha.value='35';naFicha.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(naTabela.value,'35');
 naFicha.value='';naFicha.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(naTabela.value,'');
-naFicha.value='150';w.avValidateCell(naFicha);assert.equal(naFicha.value,'');assert.equal(naTabela.value,'','o valor recusado some também da tabela');assert.equal(persistidos,0,'valor recusado não é gravado');
+/* Recusado volta o valor salvo (20), na ficha e na tabela: antes o campo ficava vazio e a nota boa se perdia (C4, 26/12). */
+naFicha.value='150';w.avValidateCell(naFicha);assert.equal(naFicha.value,'20');assert.equal(naTabela.value,'20','o valor recusado sai e volta o salvo também na tabela');assert.equal(persistidos,0,'valor recusado não é gravado');
 naFicha.value='45';w.avValidateCell(naFicha);assert.equal(naTabela.value,'45','valor válido espelha');assert.equal(persistidos,1);
 
 /* Enter: próximo campo; no último, próxima parcela. */
@@ -56,7 +57,8 @@ w._avStudy=()=>w.stGuiado;
 w.ensureStudyRandomizacao=()=>{throw Error('Não deve randomizar o estudo ao ligar o modo guiado');};
 w._avCss=()=>{};w.avCroquiHtml=()=>'';w._avSyncInputs=()=>{};
 w._avUsaBruto=c=>c.tipo==='razao'||c.tipo==='escala'||c.sub>1;
-['_ueNome','_avLegendaHtml','_avAutoRows','_avAutoSteps','_avAutoState','_avStepVal','_avStepFeito','renderAvAutoBox','renderAvGrid','avAutoToggle'].forEach(n=>w.eval(fn(n)));
+w._avDobras={};
+['ic','_avDobra','_avMini','_ueNome','_avLegendaHtml','_avAutoRows','_avAutoSteps','_avAutoState','_avStepVal','_avStepFeito','renderAvAutoBox','renderAvGrid','avAutoToggle'].forEach(n=>w.eval(fn(n)));
 w._avGrid.bruto={};w._avGrid.varcfg={Doentes:{naTratamentos:['T1']}};
 const ordemIndicada=()=>d.querySelector('.av-auto-note')?.textContent.trim();
 w._avAuto.on=false;w.renderAvGrid();assert.ok(d.querySelector('.av-auto-toggle'),'botão sem randomização');

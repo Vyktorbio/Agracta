@@ -29,7 +29,7 @@ function _gqDe(study){
 }
 function _gqGravar(qid,sid,s,acao,detalhes,msg){
   logStudyAuditInObject(s,acao,detalhes);
-  s._ts=_agoraTS(); save();
+  s._ts=_agoraTS(s._ts); save();
   if(msg) _stxToast(msg);
   openStudyDetail(qid,sid);
   return '';
@@ -185,7 +185,7 @@ function gqResponder(qid,sid,iid,aid){
       var s=_estudoDe(qid,sid), a=s?G.achar(_gqDe(s),iid,aid):null; if(!a) return 'Achado não encontrado.';
       var antes=a.resposta?(' (antes: '+a.resposta.texto+')'):'';
       try{ G.responder(a,v,_gqAutor()); }catch(e){ return e.message; }
-      var i=G.achar(s.gq,iid); if(i) i._ts=_agoraTS();
+      var i=G.achar(s.gq,iid); if(i) i._ts=_agoraTS(i._ts);
       return _gqGravar(qid,sid,s,'Garantia da qualidade','Resposta ao achado '+a.n+': '+v.texto+(v.acao?(' · ação: '+v.acao):'')+antes,'✓ Resposta registrada');
     });
 }
@@ -200,7 +200,7 @@ function gqEncerrar(qid,sid,iid,aid){
       var eu=_gqEu(), mesma=G.semIndependencia(s,eu)||(!!eu&&!!a.resposta&&_gqEmail(a.resposta.por)===eu);
       if(mesma && !confirm('Você conduz este estudo ou respondeu a este achado. A BPL pede que a GQ encerre de forma independente. Encerrar mesmo assim?')) return 'Encerramento cancelado.';
       try{ G.encerrar(a,v.comentario,_gqAutor()); }catch(e){ return e.message; }
-      var i=G.achar(s.gq,iid); if(i) i._ts=_agoraTS();
+      var i=G.achar(s.gq,iid); if(i) i._ts=_agoraTS(i._ts);
       return _gqGravar(qid,sid,s,'Garantia da qualidade','Achado '+a.n+' encerrado pela GQ'+_gqFrase(v.comentario)+(mesma?' Encerrado pela mesma pessoa que conduz o estudo ou respondeu ao achado.':''),'✓ Achado encerrado');
     });
 }
@@ -211,7 +211,7 @@ function gqReabrir(qid,sid,iid,aid){
     function(v){
       var s=_estudoDe(qid,sid), a=s?G.achar(_gqDe(s),iid,aid):null; if(!a) return 'Achado não encontrado.';
       try{ G.reabrir(a,v.motivo,_gqAutor()); }catch(e){ return e.message; }
-      var i=G.achar(s.gq,iid); if(i) i._ts=_agoraTS();
+      var i=G.achar(s.gq,iid); if(i) i._ts=_agoraTS(i._ts);
       return _gqGravar(qid,sid,s,'Garantia da qualidade','Achado '+a.n+' reaberto'+_gqFrase(v.motivo),'Achado reaberto');
     });
 }

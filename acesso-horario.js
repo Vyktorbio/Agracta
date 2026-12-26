@@ -479,6 +479,7 @@
        vinculoOk). Refazer o acesso no Painel Admin solta o vínculo. */
     var meuUid = (window._authUser && window._authUser.uid) || '';
     if(membro.uid && meuUid && membro.uid !== meuUid) return 'O cadastro de '+email+' está ligado a outra conta de login. No Painel Admin, use "Criar acesso do técnico" de novo para este e-mail.';
+    if(membro.semLogin === true && !membro.uid && window._authUser && window._authUser.email_verified === false) return 'O cadastro de '+email+' foi feito sem login. Entre com a conta Google deste e-mail ou peça "Criar acesso do técnico" no Painel Admin.';
     var j = normalizar(membro.janela);
     if(!dentro(j)){
       var a = agoraLocal();
@@ -504,7 +505,7 @@
       var arr = [];
       snap.forEach(function(d){
         var m = d.data()||{};
-        arr.push({email:(m.email||d.id), nome:m.nome||'', active:m.active!==false, janela:normalizar(m.janela), papelEquipe:m.papel||''});
+        arr.push({email:(m.email||d.id), nome:m.nome||'', active:m.active!==false, janela:normalizar(m.janela), papelEquipe:m.papel||'', semLogin:!m.uid});
       });
       Object.keys(ADMINS).forEach(function(a){
         var f = arr.find(function(x){ return String(x.email).toLowerCase()===a; });
@@ -540,6 +541,14 @@
       if(p.papel === 'admin') return;
       var linha = linhas[i];
       if(!linha) return;
+      if(p.semLogin && p.active !== false){
+        /* Cadastro ativo sem uid: a primeira entrada grava o vínculo desde 20/12/2026. */
+        var aviso = document.createElement('div');
+        aviso.className = 'adm-sem-login';
+        aviso.style.cssText = 'margin-top:6px;font-size:11px;line-height:1.4;color:var(--ag-warn,#e0b050)';
+        aviso.textContent = 'Sem login vinculado: ninguém entrou com este cadastro desde 20/12/2026. Se a pessoa não usa o app, desative.';
+        linha.appendChild(aviso);
+      }
       var j = normalizar(p.janela);
       var wrap = document.createElement('div');
       wrap.style.cssText = 'margin-top:7px;border-top:1px dashed #22312a;padding-top:7px';
@@ -553,8 +562,8 @@
             DIAS.map(function(d, k){
               var on = j.dias.indexOf(k) >= 0;
               return '<button type="button" id="jn_d_'+i+'_'+k+'" onclick="_janelaDia('+i+','+k+')" '+
-                'style="flex:1;min-width:34px;padding:5px 0;border-radius:7px;cursor:pointer;font:700 10px system-ui;text-transform:uppercase;'+
-                (on?'background:var(--skin-selection);color:var(--skin-selection-ink);border:1px solid var(--skin-selection)':'background:#111b13;color:var(--gp-text-2,#6f8f76);border:1px solid var(--gp-line,#24332a)')+'">'+d+'</button>';
+                'style="flex:1;min-width:34px;min-height:40px;padding:0;border-radius:8px;cursor:pointer;font:600 14px system-ui;'+
+                (on?'background:var(--skin-selection);color:var(--skin-selection-ink);border:1px solid var(--skin-selection)':'background:var(--surface);color:var(--text);border:1px solid var(--linha-campo)')+'">'+d+'</button>';
             }).join('')+
           '</div>'+
           '<div style="display:flex;gap:6px;align-items:center">'+
@@ -582,7 +591,7 @@
     var on = p.janela.dias.indexOf(k) >= 0;
     if(b) b.style.cssText = b.style.cssText.replace(/background:[^;]+;color:[^;]+;border:[^;"]+/,
       on ? 'background:var(--skin-selection);color:var(--skin-selection-ink);border:1px solid var(--skin-selection)'
-         : 'background:#111b13;color:#6f8f76;border:1px solid #24332a');
+         : 'background:var(--surface);color:var(--text);border:1px solid var(--linha-campo)');
   };
   window._janelaSalvar = function(i){
     var p = (window._perfisCache||[])[i];

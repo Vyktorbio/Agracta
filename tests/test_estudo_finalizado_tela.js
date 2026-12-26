@@ -34,8 +34,8 @@ c.data.Q1.estudos.push(aberto); grava();
 ok(/Próxima ação/.test(c._studyWorkflowHtml('Q1', 'S2', c.data.Q1.estudos[1])), 'estudo em andamento continua com "Próxima ação"');
 
 const ficha = fs.readFileSync('modulos/ficha-estudo.js', 'utf8');
-ok(/if\(!_fin\) h\+='<button class="evento-del" onclick="removeAplicacao\(/.test(ficha), 'aplicação: × de excluir só fora de estudo finalizado');
-ok(/if\(!_fin\) h\+='<button class="evento-del" onclick="removeAvaliacaoV2\(/.test(ficha), 'avaliação: × de excluir só fora de estudo finalizado');
+ok(/if\(!_fin\) h\+=fpMenu\([^;]*removeAplicacao\(/.test(ficha), 'aplicação: × de excluir só fora de estudo finalizado');
+ok(/if\(!_fin\) h\+=fpMenu\([^\n]*removeAvaliacaoV2\(/.test(ficha), 'avaliação: × de excluir só fora de estudo finalizado');
 console.log('\nEstudo finalizado na tela: ' + n + ' ok');
 
 /* Calculadora com protocolo aprovado: depois do OK da emenda (campo do app),

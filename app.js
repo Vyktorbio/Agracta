@@ -376,9 +376,10 @@ function deleteQuadraFromEdit(){
   if(_quadraTemEstudo(id) && !_papelPermite('excluir')) return;
   requireDeletePassword('Excluir a quadra "'+nome+'" e todos os dados dela.', function(){
     safetyBackup('antes de excluir quadra '+nome);
+    _delQuadras[id]=_lapideQuadraTS(id);
     delete QGEO[id]; if(data[id]) delete data[id];
     ensureLocais(); delete QLOCAL[id]; if(QNOME) delete QNOME[id];
-    _delQuadras[id]=_agoraTS(); saveDelTombs();
+    saveDelTombs();
     _cloudAllowShrink=true;
     saveQLocal(); saveQNome();
     saveQGEO(); save();
@@ -583,8 +584,12 @@ if(!window.__avFichaEv){
 }
 if(typeof document!=='undefined' && !window.__avGravaEv){
   window.__avGravaEv=true;
-  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') _avGravaLocalJa(); });
-  window.addEventListener('pagehide',_avGravaLocalJa);
+  /* Recarregar ou trocar de app com a nota ainda no campo perdia essa nota: a
+     grade grava ao sair do campo, e o campo aberto não saía (testadores 26/12,
+     C3). Agora o campo em foco é lido e gravado antes. */
+  var _avSaida=function(){ try{ if(typeof _avGravaCampoAberto==='function') _avGravaCampoAberto(); }catch(e){} _avGravaLocalJa(); };
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') _avSaida(); });
+  window.addEventListener('pagehide',_avSaida);
 }
 
 /* A finalização do estudo (BPL), o protocolo vivo (aprovação, emendas e desvios), a assinatura

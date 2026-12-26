@@ -20,7 +20,7 @@ function pega(n){
 const ctx={JSON,Object,Array,String,Number,Math,Date,isFinite,console};vm.createContext(ctx);
 vm.runInContext("var APL_REGISTROS=[];var AV_AVALIADORES=['A','B'];",ctx);
 ['_agoraTS','_mergeCarimbo','_mescla2','_vivoTomb','_mergeById','_mergeTombs','_mergeTrilha','_mergeAplicacao','_mergeMemorias','_mergeConsumos',
- '_varsMapa','_varsLista','_mergeAval','_mergeCondInicial','_estadoFechamentoPelaTrilha','_mergeLista','_ordenaPor','_mergePerdidas','_mergeRegistrosDoEstudo','_mergeStudy','_mergeNota','_aplChave',
+ '_varsMapa','_varsLista','_celTs','_celTsLeitor','_mergeAval','_mergeCondInicial','_estadoFechamentoPelaTrilha','_mergeLista','_ordenaPor','_mergePerdidas','_mergeRegistrosDoEstudo','_mergeStudy','_mergeNota','_aplChave',
  'avDupla','avAvaliadores','avConsolidar','_avNum','normalizeRZLib','_mergeRZLib'].forEach(n=>vm.runInContext(pega(n),ctx));
 let f=0,p=0;
 function ck(ok,n){ if(ok){p++;console.log('  ok    '+n);} else {f++;console.log('  FALHA '+n);} }

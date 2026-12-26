@@ -2106,7 +2106,16 @@ function _bioestatPendentes(qid,study){
 function _bioestatPendentesHtml(qid,study){
   var pend=_bioestatPendentes(qid,study);
   if(!pend.length) return '';
-  return pend.map(function(j){ return _bioestatPendenteCard(j,study,j.av); }).join('');
+  /* Avaliação futura ainda sem nota não é pendência: uma linha para todas, sem
+     um cartão laranja para cada variável de cada data. */
+  var hoje=(typeof todayISO==='function')?todayISO():'', datas=[];
+  var agora=pend.filter(function(j){
+    if(!hoje||!(String(j.date||'')>hoje)) return true;
+    var p=null; try{ p=statPendencia(study,j.av,j.variavel); }catch(e){ return true; }
+    if(!p||!p.celulas||p.total<p.celulas) return true;
+    var d=isoToBR(j.date)||j.date; if(datas.indexOf(d)<0) datas.push(d); return false; });
+  return agora.map(function(j){ return _bioestatPendenteCard(j,study,j.av); }).join('')+
+    (datas.length?'<p class="e-hint" style="margin:8px 0 0">Ainda sem notas: '+esc(datas.join(', '))+'.</p>':'');
 }
 function _bioestatForenseCard(job,rel){
   if(!rel||!rel.ok) return _bioestatResumoCard(job,rel);

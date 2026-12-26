@@ -3,8 +3,8 @@
 const CACHE = "bioensaio-v88-agracta";
 const PYO_CACHE = "agracta-pyodide-v1";
 const SHELL = [
-  "../interface-neutra.css?v=9",
-  "../profundidade.css?v=5",
+  "../interface-neutra.css?v=11",
+  "../profundidade.css?v=7",
   "../tipografia.css?v=4",
   /* MANTER igual ao estatistica/index.html: o pré-cache é por URL. Uma versão
      defasada aqui pré-carrega um arquivo que ninguém mais pede, e deixa sem

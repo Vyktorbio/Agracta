@@ -914,6 +914,16 @@
               });
             });
           });
+          /* LEITURA DUPLA (26/12): a leitura apagada não tem média, e a célula ficava
+             sem a hora na nuvem. Sem a hora, o outro aparelho não sabia que foi
+             apagada e o valor antigo ficava. */
+          if(av.avaliadores)Object.keys(metas).forEach(function(parcela){
+            Object.keys(metas[parcela]||{}).forEach(function(variavel){
+              if(!campoSeguro(parcela)||!campoSeguro(variavel)||(metasOk[parcela]||{})[variavel]||(notas[parcela]||{})[variavel]!==undefined)return;
+              if(!Object.keys(av.avaliadores).some(function(q){return (((av.avaliadores[q]||{}).notas||{})[parcela]||{})[variavel]!==undefined;}))return;
+              (metasOk[parcela]=metasOk[parcela]||{})[variavel]=metas[parcela][variavel];
+            });
+          });
           flat.avaliacoes[docId(avKey)]=clean({
             key:avKey,id:a.id,estudoId:s.id,order:vi,data:av,
             notas:notasOk,notasMeta:metasOk
@@ -1001,7 +1011,7 @@
       if(qid!=='__config'&&q&&(q.estudos||[]).length)delete st._deletedQuadras[qid];
     });
     Object.keys(st.data).forEach(function(qid){
-      if(qid!=='__config')st.data[qid].estudos=(st.data[qid].estudos||[]).sort(function(a,b){return a.order-b.order;}).map(function(x){return x.value;});
+      if(qid!=='__config')st.data[qid].estudos=(st.data[qid].estudos||[]).sort(_porOrdem).map(function(x){return x.value;});
     });
     var arquivo={};
     Object.keys(flat.estudos_arquivo||{}).forEach(function(k){
@@ -1027,9 +1037,9 @@
     });
     Object.keys(studies).forEach(function(id){
       var s=studies[id].value;
-      s.aplicacoes.sort(function(a,b){return a.order-b.order;});
+      s.aplicacoes.sort(_porOrdem);
       s.aplicacoes=s.aplicacoes.map(function(x){return x.value;});
-      s.avaliacoes.sort(function(a,b){return a.order-b.order;});
+      s.avaliacoes.sort(_porOrdem);
       s.avaliacoes=s.avaliacoes.map(function(x){return x.value;});
     });
     /* compat: células no formato antigo (1 doc por lançamento). Só preenchem o que o doc da
@@ -1234,6 +1244,41 @@
       throw syncConflict();
     }finally{if(sessao===FB.sessao)FB.pulling=false;}
   }
+  /* Mesmo número (estudo criado pelo agente): o id desempata, igual em todo aparelho. */
+  function _porOrdem(a,b){
+    var x=String((a.value||{}).id||''),y=String((b.value||{}).id||'');
+    return (a.order-b.order)||(x<y?-1:x>y?1:0);
+  }
+  /* ORDEM SEM REGRAVAR OS VIZINHOS (26/12). `order` era a posição na lista:
+     incluir ou tirar um estudo no começo da quadra renumerava, regravava e punha
+     no histórico todos os outros, sem nada ter mudado neles. Se os que já estão
+     na nuvem continuam na mesma sequência, cada um fica com o número que tem, e
+     só o novo recebe um que caiba no lugar dele. Fora disso, renumera como antes. */
+  function _ordemEstavel(next,prev){
+    var GRUPO={estudos:'quadraId',aplicacoes:'estudoId',avaliacoes:'estudoId',notas_campo:null,randomizacoes:null};
+    Object.keys(GRUPO).forEach(function(c){
+      var n=next[c]||{},p=(prev&&prev[c])||{},k=GRUPO[c],grupos={};
+      Object.keys(n).forEach(function(id){var g=k?String(n[id][k]):'';(grupos[g]=grupos[g]||[]).push(id);});
+      Object.keys(grupos).forEach(function(g){
+        var ids=grupos[g].sort(function(a,b){return n[a].order-n[b].order;}),nova=[],i,ult=null,ultId='';
+        for(i=0;i<ids.length;i++){
+          var a=p[ids[i]],o=(a&&(!k||String(a[k])===g)&&typeof a.order==='number'&&isFinite(a.order))?a.order:null;
+          if(o!==null){var idv=String(n[ids[i]].id||'');if(ult!==null&&!(o>ult||(o===ult&&idv>ultId)))return;ult=o;ultId=idv;}
+          nova.push(o);
+        }
+        if(ult===null)return; /* grupo novo: fica a posição */
+        for(i=0;i<ids.length;i++){
+          if(nova[i]!==null)continue;
+          var antes=i?nova[i-1]:null,dep=null,j;
+          for(j=i+1;j<ids.length&&dep===null;j++)dep=nova[j];
+          nova[i]=dep===null?Math.floor(antes)+1:(antes===null?Math.ceil(dep)-(j-i-1):(antes+dep)/2);
+          if((antes!==null&&!(nova[i]>antes))||(dep!==null&&!(nova[i]<dep)))return;
+        }
+        ids.forEach(function(id,x){n[id].order=nova[x];});
+      });
+    });
+    return next;
+  }
   function sameWritable(a,b){
     return COLLECTIONS_GRAVACAO.every(function(c){return stable(a[c]||{})===stable(b[c]||{});});
   }
@@ -1288,7 +1333,7 @@
       var r=await readRemote(attempt>0);
       conferirSessao(sessao);
       var merged=typeof cloudMerge==='function'?cloudMerge(st,r.state):st;
-      var next=splitState(merged),newRev=(Number(r.meta.rev)||0)+1;
+      var next=_ordemEstavel(splitState(merged),r.flat),newRev=(Number(r.meta.rev)||0)+1;
       /* DOCUMENTO GRANDE DEMAIS FICA DE FORA, O RESTO SOBE. O Firestore recusa
          documento acima de 1 MiB e recusa a transação INTEIRA: um estudo com
          trilha enorme impedia que qualquer outra coisa do aparelho subisse, e a
@@ -1631,7 +1676,7 @@
       var latest=stateForCommit()||FB.queuedState||st;FB.queuedState=null;
       var current=typeof cloudMerge==='function'?cloudMerge(latest,result.state):result.state;
       current.rev=Math.max(result.rev,latest.rev||0);
-      var proximo=splitState(current);
+      var proximo=_ordemEstavel(splitState(current),result.flat);
       var changed=!sameWritable(proximo,result.flat);
       /* FREIO DA REGRAVAÇÃO EM SEQUÊNCIA. Depois de gravar, se a mescla com o
          que está na memória ainda sai diferente do que acabou de subir, grava
@@ -2184,7 +2229,7 @@
       var incomingDiffers=!sameWritable(flatBefore,flatIncoming);
       var merged=typeof cloudMerge==='function'?cloudMerge(current,remote):remote;
       merged.rev=Math.max(rev,Number(current.rev)||0);
-      var flatMerged=splitState(merged),changed=!sameWritable(flatMerged,flatIncoming);
+      var flatMerged=_ordemEstavel(splitState(merged),flatIncoming),changed=!sameWritable(flatMerged,flatIncoming);
       if(!local){
         /* O pacote P2P não traz as fotos antigas (media): um mapa vazio também
            não pode apagar o que este aparelho já tinha lido da nuvem. */
@@ -2289,7 +2334,7 @@
       var semAlheio=!!FB.descartarAlheio;FB.descartarAlheio=null;
       var merged=(!semAlheio&&typeof cloudMerge==='function')?cloudMerge(current,r.state):r.state;
       merged.rev=r.meta.rev||0;
-      var changed=!sameWritable(splitState(merged),r.flat);
+      var changed=!sameWritable(_ordemEstavel(splitState(merged),r.flat),r.flat);
       if(changed&&!tinhaEdicao&&!FB.pushing&&_ecoRecusado(r.meta))changed=false;
       /* Recusou a pendência alheia: a nuvem entra INTEIRA. Sem o aviso, o
          cloudApply via o registro que só existe aqui (o da outra pessoa), mesclava
@@ -2685,7 +2730,9 @@
            Reativa sem perguntar só quem já tem cadastro aqui (técnico que saiu e
            volta). Para um e-mail novo, o administrador confirma sabendo disso. */
         return FB.db.doc(ROOT).collection('members').doc(email).get().then(function(m){
-          if(m && m.exists) return finishAccount(false);
+          /* Cadastro "sem criar login" nunca teve login nosso: também pergunta. */
+          var cad = (m && m.exists && m.data && m.data()) || null;
+          if(cad && (cad.uid || cad.semLogin !== true)) return finishAccount(false);
           var ok = typeof window.confirm === 'function' && window.confirm(
             'Já existe um login com ' + email + ', que não foi criado por este painel.\n\n' +
             'Quem criou esse login entra no Agracta com a senha que escolheu. ' +

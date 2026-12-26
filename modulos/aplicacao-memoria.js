@@ -34,6 +34,7 @@
    Existe uma função só porque havia duas leituras: a da tela lia o seletor de
    unidade e a da memória gravada não, e as duas discordavam por um fator de mil
    sem que nada na interface denunciasse. */
+
 function _calcCapAtualL(){
   var raw=_calcVal('calcCap');
   var n=raw===''?0:window.BioCalculoCampo.parseStrictNumber(raw,false);
@@ -103,10 +104,10 @@ function aplicacaoHerancaLabHtml(study, qid, ap){
 
   var falta=calcConfigLabFaltando(cfg);
   if(falta.length){
-    h+='<div class="calc-warn">⚠ Falta '+esc(falta.join(' e '))+
+    h+='<div class="calc-warn">Falta '+esc(falta.join(' e '))+
        ' no cadastro do estudo. Sem isso a aplicação é salva, mas sem memória de cálculo.</div>';
   }else if(ap && ap.memoriaCalculo){
-    h+='<div class="calc-ok">✓ Esta aplicação já tem memória de cálculo'+
+    h+='<div class="calc-ok">Esta aplicação já tem memória de cálculo'+
        ((ap.memoriaCalculo.origem==='conferida')?' conferida na calculadora':' derivada do estudo')+'.</div>';
   }else{
     h+='<div class="e-hint" style="margin:2px 0 0">Ao salvar, a memória de cálculo é gravada automaticamente a partir destes dados — quanto pipetar ou pesar em cada pote.</div>';
@@ -157,12 +158,12 @@ function aplicacaoHerancaHtml(study, qid, ap){
   /* Sem parcela ou sem volume não há como transformar dose/ha em mililitro de frasco.
      Dizer isso aqui é melhor que gravar depois uma memória de zeros. */
   if(!calcConfigCompleta(cfg)){
-    h+='<div class="calc-warn">⚠ Falta '+
+    h+='<div class="calc-warn">Falta '+
        esc([(cfg.parcelaComprimento>0&&cfg.parcelaLargura>0)?null:'o tamanho da parcela',
             (cfg.volumeCaldaLHa>0||cfg.volumesPorTratamento)?null:'o volume de calda'].filter(Boolean).join(' e '))+
        ' no protocolo do estudo. Sem isso a aplicação é salva, mas sem memória de cálculo.</div>';
   }else if(ap && ap.memoriaCalculo){
-    h+='<div class="calc-ok">✓ Esta aplicação já tem memória de cálculo'+
+    h+='<div class="calc-ok">Esta aplicação já tem memória de cálculo'+
        ((ap.memoriaCalculo.origem==='conferida')?' conferida na calculadora':' derivada do estudo')+'.</div>';
   }else{
     /* A configuração de voo (carga mínima, vazão, faixa) só existe na calculadora.
@@ -173,7 +174,7 @@ function aplicacaoHerancaHtml(study, qid, ap){
        relatório mostraria "carga mínima não confirmada" sem ninguém ter sido avisado. */
     var _cm=(cfg.drone||{}).minimumOperatingMl;
     if(_temDrone && (_cm==null||String(_cm).trim()===''))
-      h+='<div class="calc-warn">⚠ O drone deste estudo ainda não tem configuração de voo. Preencha em Calculadora › Drone (carga mínima, tanque, velocidade, faixa); sem isso os tratamentos de drone ficam sem preparo liberado.</div>';
+      h+='<div class="calc-warn">O drone deste estudo ainda não tem configuração de voo. Preencha em Calculadora › Drone (carga mínima, tanque, velocidade, faixa); sem isso os tratamentos de drone ficam sem preparo liberado.</div>';
     else
       h+='<div class="e-hint" style="margin:2px 0 0">'+(_temDrone
         ? 'A memória de cálculo é gravada ao salvar, com a configuração de voo deste estudo. Vazão e faixa do dia se conferem na calculadora.'
@@ -557,10 +558,17 @@ function calcMemoria(study, cfg){
        em "1,5 L + 0,2", num estudo declarado em g/ha, o "0,2" virava 0,2 L/ha —
        mil vezes, e líquido no lugar de sólido. A auditoria da declaração já diz
        o contrário: "é ela que passa a completar toda dose escrita sem unidade". */
+    /* Nome digitado igual ao de um produto do cadastro ("Azoxistrobina +
+       Ciproconazol SC Albaugh 02") é um produto só, como com o vínculo: o "+"
+       separava em duas partes com a dose inteira na primeira, e o tratamento
+       saía "Não liberado" (testadores 26/12, D2). */
+    var _nomeDeItem=false;
+    try{ if(t.produto&&String(t.produto).indexOf('+')>=0&&typeof itensLista==='function'&&typeof _itemChave==='function'){
+      var _kN=_itemChave(t.produto); _nomeDeItem=!!_kN&&itensLista().some(function(it){ return it&&it.nome&&_itemChave(it.nome)===_kN; }); } }catch(e){ _nomeDeItem=false; }
     var _fbUnidade=doseUnidadeDeclarada(study)||dunit;
     var mix=(Array.isArray(t.componentes)&&t.componentes.length&&BC.parseStructuredComponents)
       ? BC.parseStructuredComponents(t.componentes,_fbUnidade)
-      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!(t.itemId||(t.loteRef&&t.loteRef.itemId))});
+      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!(t.itemId||(t.loteRef&&t.loteRef.itemId)||_nomeDeItem)});
     (mix.problems||[]).forEach(function(p){ reg.avisos.push(p); });
 
     var r;
@@ -741,7 +749,7 @@ function calcGravarMemoria(){
      distingue esta da memória derivada automaticamente ao salvar a aplicação. */
   mem.origem='conferida';
   ap.memoriaCalculo=mem;
-  ap._ts=_agoraTS();
+  ap._ts=_agoraTS(ap._ts);
   /* §7.3 — o perfil se APRENDE aqui, de uma calibração que já foi julgada boa o
      bastante para ser gravada. Só a configuração; as leituras nunca. */
   try{ if(mem.barra) perfilEquipGravar(mem.barra); }catch(e){}
@@ -754,15 +762,22 @@ function calcGravarMemoria(){
         'Cálculo de calda gravado na aplicação '+((ap.data&&isoToBR(ap.data))||ap.data||aid),
         {aplicacao:aid, motor:mem.motor, motorVersao:mem.motorVersao});
   }catch(e){}
-  try{ if(typeof _stxToast==='function') _stxToast('✓ Cálculo gravado na aplicação'); }catch(e){}
+  try{ if(typeof _stxToast==='function') _stxToast('✓ Cálculo gravado na aplicação de '+((ap.data&&typeof isoToBR==='function'&&isoToBR(ap.data))||ap.data||aid)+(ap.hora?' '+ap.hora:'')); }catch(e){}
   _calcMemSync();
 }
 
 /* Estado do bloco de gravação, relido a cada render. */
+/* A escolha da aplicação fica: o bloco é refeito a cada tecla da calculadora,
+   e o seletor voltava para a primeira aplicação, e o cálculo ia para a
+   aplicação errada (testadores 26/12, B2). */
+var _calcMemAlvoSel=null;
 function _calcMemSync(){
   var box=document.getElementById('calcMemBox');
   if(!box) return;
+  var sel=document.getElementById('calcMemAlvo'); if(sel&&sel.value) _calcMemAlvoSel=sel.value;
   box.innerHTML=calcMemoriaBoxHtml();
+  var novo=document.getElementById('calcMemAlvo');
+  if(novo&&novo.options&&_calcMemAlvoSel&&Array.prototype.some.call(novo.options,function(o){ return o.value===_calcMemAlvoSel; })) novo.value=_calcMemAlvoSel;
 }
 
 function calcMemoriaBoxHtml(){
@@ -778,7 +793,7 @@ function calcMemoriaBoxHtml(){
     if(a.memoriaCalculo) rot+='  ✓';
     return '<option value="'+esc(a.id)+'">'+esc(rot)+'</option>';
   }).join('');
-  h+='<div class="calc-memrow"><select id="calcMemAlvo">'+opts+'</select>'+
+  h+='<div class="calc-memrow"><select id="calcMemAlvo" onchange="_calcMemAlvoSel=this.value">'+opts+'</select>'+
      '<button type="button" onclick="calcGravarMemoria()">Gravar nesta aplicação</button></div>';
   var jaTem=aps.filter(function(a){ return !!a.memoriaCalculo; }).length;
   h+='<div class="calc-memmsg">'+
@@ -1001,7 +1016,7 @@ function consumoConferir(qid, sid, apid){
   if(typeof _bloqueadoPorFinalizacao==='function' && _bloqueadoPorFinalizacao(qid,sid)) return;
   var r=aplicacaoBaixarLotes(study, qid, ap);
   if(r&&r.feitas.length){
-    ap._ts=_agoraTS();
+    ap._ts=_agoraTS(ap._ts);
     try{ save(); }catch(e){}
     if(typeof _stxToast==='function') _stxToast('✓ '+r.feitas.length+' '+_nP(r.feitas.length,'baixa registrada','baixas registradas')+'');
   }else if(typeof _stxToast==='function'){

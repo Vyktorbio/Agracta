@@ -295,7 +295,7 @@ function avFormConfirmar(){
   _avFormLer();
   var r=_avFormMontar();
   if(r.erro){ _avFormPrevia(); return; }
-  var st=_avStudy(), ts=_agoraTS(), editando=_avForm.editando;
+  var st=_avStudy(), ts=_agoraTS(st&&st._ts), editando=_avForm.editando;
   if(!_avGrid.varcfg) _avGrid.varcfg={};
   if(!_avGrid.tipos) _avGrid.tipos={};
   r.criar.forEach(function(c){
