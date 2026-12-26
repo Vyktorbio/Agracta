@@ -292,9 +292,10 @@ function deleteQuadra(){
   if(_quadraTemEstudo(id) && !_papelPermite('excluir')) return;
   requireDeletePassword('Excluir a quadra "'+nome+'" e todos os dados dela.', function(){
     safetyBackup('antes de excluir quadra '+nome);
+    _delQuadras[id]=_lapideQuadraTS(id);
     delete QGEO[id]; if(data[id]) delete data[id];
     ensureLocais(); delete QLOCAL[id]; if(QNOME) delete QNOME[id];
-    _delQuadras[id]=_agoraTS(); saveDelTombs(); /* tombstone */
+    saveDelTombs(); /* tombstone */
     _cloudAllowShrink=true; /* exclusão intencional (merge preserva o que outro aparelho adicionou) */
     saveQLocal(); saveQNome();
     saveQGEO(); save(); editId=null; render(); buildEditPanel(); updateAgendaBadge();

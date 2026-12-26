@@ -914,6 +914,16 @@
               });
             });
           });
+          /* LEITURA DUPLA (26/12): a leitura apagada não tem média, e a célula ficava
+             sem a hora na nuvem. Sem a hora, o outro aparelho não sabia que foi
+             apagada e o valor antigo ficava. */
+          if(av.avaliadores)Object.keys(metas).forEach(function(parcela){
+            Object.keys(metas[parcela]||{}).forEach(function(variavel){
+              if(!campoSeguro(parcela)||!campoSeguro(variavel)||(metasOk[parcela]||{})[variavel]||(notas[parcela]||{})[variavel]!==undefined)return;
+              if(!Object.keys(av.avaliadores).some(function(q){return (((av.avaliadores[q]||{}).notas||{})[parcela]||{})[variavel]!==undefined;}))return;
+              (metasOk[parcela]=metasOk[parcela]||{})[variavel]=metas[parcela][variavel];
+            });
+          });
           flat.avaliacoes[docId(avKey)]=clean({
             key:avKey,id:a.id,estudoId:s.id,order:vi,data:av,
             notas:notasOk,notasMeta:metasOk
@@ -2685,7 +2695,9 @@
            Reativa sem perguntar só quem já tem cadastro aqui (técnico que saiu e
            volta). Para um e-mail novo, o administrador confirma sabendo disso. */
         return FB.db.doc(ROOT).collection('members').doc(email).get().then(function(m){
-          if(m && m.exists) return finishAccount(false);
+          /* Cadastro "sem criar login" nunca teve login nosso: também pergunta. */
+          var cad = (m && m.exists && m.data && m.data()) || null;
+          if(cad && (cad.uid || cad.semLogin !== true)) return finishAccount(false);
           var ok = typeof window.confirm === 'function' && window.confirm(
             'Já existe um login com ' + email + ', que não foi criado por este painel.\n\n' +
             'Quem criou esse login entra no Agracta com a senha que escolheu. ' +
