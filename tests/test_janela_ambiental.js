@@ -63,6 +63,7 @@ var ctx={
 };
 ctx.window=ctx; ctx.globalThis=ctx;
 vm.createContext(ctx); require("./_agora_ts.js")(vm, ctx);
+ctx._carimboFind=function(){ return null; }; /* registro procurado de novo depois da rede: aqui é o mesmo */
 vm.runInContext([
   'var _janelaSeq=0, _janelaEstado={};',
   pega('janelaAplicacaoAnterior'), pega('janelaDaAvaliacao'), pega('_janelaChave'),

@@ -158,6 +158,8 @@ function openBancada(qid,sid,ver){
   ov.innerHTML=h; ov.style.display='flex';
 }
 function _bancadaGravou(qid,sid){
+  /* hora própria do arranjo: sem ela, a mescla empatava e a rotação voltava (603) */
+  try{ var _sb=_bancadaEstudo(qid,sid); if(_sb&&_sb.bancada) _sb.bancada.ts=_agoraTS(); }catch(e){}
   try{ save(); }catch(e){}
   try{ if(typeof curV!=='undefined'&&curV===qid&&curSid===sid) openStudyDetail(qid,sid); }catch(e){}
 }

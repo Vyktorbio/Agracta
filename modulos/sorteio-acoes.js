@@ -37,6 +37,7 @@ function toggleStudyRandomizado(qid,sid){
       study.randomizado=_liga;
       if(study.randomizado) ensureStudyRandomizacao(study);
       try{ logStudyAuditInObject(study,'Randomização', (_liga?'Randomização ativada':'Randomização desligada'), {motivo:motivo, mudancas:[{campo:'Randomizado',de:_liga?'não':'sim',para:_liga?'sim':'não'}], total_mudancas:1}); }catch(e){}
+      study._ts=_agoraTS(); /* sem o carimbo, a mescla empatava e a ordem voltava (603) */
       save();
       openStudyDetail(qid,sid);
       return ''; });
@@ -77,6 +78,7 @@ function _rzGravar(qid,sid,study,nova,acao,motivo){
   var para=_rzTextoAtual(study), mud=[{campo:'Ordem das parcelas',de:de,para:para}];
   if(!eraRand) mud.unshift({campo:'Randomizado',de:'não',para:'sim'});
   try{ logStudyAuditInObject(study,'Randomização',acao,{motivo:motivo,mudancas:mud,total_mudancas:mud.length}); }catch(e){}
+  study._ts=_agoraTS(); /* idem (603) */
   save(); closeRandomizacaoModal(); openStudyDetail(qid,sid);
 }
 var _rzCtx=null;

@@ -74,11 +74,15 @@ function _remapTratIds(study, mapa){
   if(Array.isArray(study.parcelasPerdidas)){
     study.parcelasPerdidas=study.parcelasPerdidas.filter(function(p){
       var m=p&&/^(.*)R(\d+)$/.exec(String(p.key||''));
-      return !(m && novo(m[1])===null);
+      if(!(m && novo(m[1])===null)) return true;
+      /* Saiu com o tratamento: a mescla, que junta as listas, não a traz de volta. */
+      if(p.em) study._perdidasFora=(Array.isArray(study._perdidasFora)?study._perdidasFora:[]).concat(p.em);
+      return false;
     });
     study.parcelasPerdidas.forEach(function(p){
-      var m=p&&/^(.*)R(\d+)$/.exec(String(p.key||''));
-      if(m) p.key=novo(m[1])+'R'+m[2];
+      var m=p&&/^(.*)R(\d+)$/.exec(String(p.key||'')), k=m&&(novo(m[1])+'R'+m[2]);
+      /* A chave nova vence a antiga de outro aparelho pela hora da troca. */
+      if(m && k!==p.key){ p.key=k; if(p.em) p._ts=_agoraTS(); }
     });
   }
   if(study.testemunha){

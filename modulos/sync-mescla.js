@@ -152,13 +152,16 @@ function cloudBadge(kind,txt){
    Estado estacionado é velho POR CONSTRUÇÃO. Ele volta pelo merge, sempre —
    que é união e portanto não descarta nem o lado de cá nem o de lá. */
 var _cloudPendingParked=false;
+/* Campo do app (_formulario) na tela. Escondido por outro caminho não segura nada. */
+function _campoAberto(){ var o=window._agFormAberto; return !!(o&&o.style&&o.style.display!=='none'); }
 function cloudApply(st){
   if(!st) return;
   /* Um retorno atrasado não pode desfazer uma restauração já feita aqui. */
   if(_restoreGeneration(st)<_restoreGeneration({data:data})) return;
   var _parked=_cloudPendingParked; _cloudPendingParked=false;
-  /* não atropela edição de quadra em andamento — guarda e aplica ao terminar */
-  if(window._qEditing || window._avEditing){ _cloudPending=st; _cloudPendingParked=true; return; }
+  /* não atropela edição de quadra, avaliação ou campo aberto (_formulario) —
+     guarda e aplica ao terminar */
+  if(window._qEditing || window._avEditing || _campoAberto()){ _cloudPending=st; _cloudPendingParked=true; return; }
   /* não aplica um estado MAIS ANTIGO sobre um mais novo (protege de push obsoleto/realtime) */
   if(st.rev!=null && _cloudRev!=null && st.rev < _cloudRev){ return; }
   /* Registro que só existe neste aparelho (estudo, avaliação, aplicação ou
@@ -728,7 +731,56 @@ function _mergeStudy(ls,cs){
     if(ls.atribuicoes||cs.atribuicoes) m.atribuicoes=GestaoCore.juntarAtribuicoes(ls.atribuicoes,cs.atribuicoes);
   }
   if(!(ls.tratamentos&&ls.tratamentos.length)&&(cs.tratamentos&&cs.tratamentos.length)) m.tratamentos=cs.tratamentos;
+  _mergeRegistrosDoEstudo(m,ls,cs,lt>ct);
   return m;
+}
+/* REGISTROS DO ESTUDO QUE SÃO LISTAS (603). A mescla campo a campo levava a
+   lista inteira de um lado só. No empate de carimbo vencia a da nuvem: marcar a
+   segunda parcela perdida, ou recuperar uma, voltava atrás na sincronização
+   seguinte, com a trilha dizendo o contrário. E dois aparelhos registrando um
+   desvio cada um ficavam só com o do lado mais novo. Aqui cada registro se junta
+   pela própria identidade, sem depender do carimbo do estudo. */
+function _mergeLista(ven,per,chave,junta){
+  if(!Array.isArray(ven)&&!Array.isArray(per)) return null;
+  var out=[], pos={};
+  (Array.isArray(ven)?ven:[]).forEach(function(x){ if(!x||typeof x!=='object') return; var k=chave(x); if(k in pos) return; pos[k]=out.length; out.push(x); });
+  (Array.isArray(per)?per:[]).forEach(function(x){ if(!x||typeof x!=='object') return; var k=chave(x);
+    if(k in pos){ if(junta) out[pos[k]]=junta(out[pos[k]],x); return; }
+    pos[k]=out.length; out.push(x); });
+  return out;
+}
+function _ordenaPor(lista,campo){
+  /* A mesma ordem nos dois aparelhos; registro antigo, sem a hora, não mexe. */
+  if(lista.some(function(x){ return !x[campo]; })) return lista;
+  return lista.map(function(x,i){ return {x:x,i:i}; }).sort(function(a,b){ var p=String(a.x[campo]),q=String(b.x[campo]); return p<q?-1:(p>q?1:a.i-b.i); }).map(function(o){ return o.x; });
+}
+function _mergePerdidas(ven,per,fora){
+  var lista=_mergeLista(ven,per,function(p){ return (p.em||('k:'+p.key))+'|'+(p.desde||'')+'|'+(p.motivo||''); },function(a,b){
+    var novo=(Number(b._ts)||0)>(Number(a._ts)||0)?b:a, outro=novo===a?b:a;
+    /* Recuperar é definitivo para aquele registro: perder de novo cria outro. */
+    if(outro.desfeitaEm&&!novo.desfeitaEm) novo=Object.assign({},novo,{desfeitaEm:outro.desfeitaEm});
+    return novo;
+  });
+  if(!lista) return null;
+  if(fora&&fora.length) lista=lista.filter(function(p){ return !(p.em&&fora.indexOf(p.em)>=0); });
+  return _ordenaPor(lista,'em');
+}
+function _mergeRegistrosDoEstudo(m,ls,cs,localVence){
+  var ven=localVence?ls:cs, per=localVence?cs:ls;
+  var fora=(Array.isArray(ls._perdidasFora)?ls._perdidasFora:[]).concat(Array.isArray(cs._perdidasFora)?cs._perdidasFora:[]);
+  fora=fora.filter(function(x,i){ return x&&fora.indexOf(x)===i; }).sort();
+  if(fora.length) m._perdidasFora=fora;
+  var pp=_mergePerdidas(ven.parcelasPerdidas,per.parcelasPerdidas,fora); if(pp) m.parcelasPerdidas=pp;
+  var dv=_mergeLista(ven.desvios,per.desvios,function(d){ return (d.id||'')+'|'+(d.registradoEm||'')+'|'+(d.descricao||''); });
+  if(dv) m.desvios=_ordenaPor(dv,'registradoEm');
+  var fa=_mergeLista(ven.finalizacoesAnteriores,per.finalizacoesAnteriores,function(x){ return x.reabertoEm||_aplChave(x); });
+  if(fa) m.finalizacoesAnteriores=_ordenaPor(fa,'reabertoEm');
+  /* Lembrete dispensado e arranjo da bancada têm hora própria: subir o carimbo
+     do estudo por causa deles faria um aparelho atrasado vencer o protocolo. */
+  var lt=Number(ls.dispensadosTs)||0, ct=Number(cs.dispensadosTs)||0;
+  if(lt!==ct){ m.dispensados=((lt>ct?ls:cs).dispensados)||[]; m.dispensadosTs=Math.max(lt,ct); }
+  var bl=Number(ls.bancada&&ls.bancada.ts)||0, bc=Number(cs.bancada&&cs.bancada.ts)||0;
+  if(bl!==bc) m.bancada=bl>bc?ls.bancada:cs.bancada;
 }
 /* Condição inicial: medida de campo digitada pote a pote, às vezes em dois
    aparelhos ao mesmo tempo. Junta CÉLULA a célula — vence a medida mais nova
