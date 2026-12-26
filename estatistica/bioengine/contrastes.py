@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import patsy
 from scipy import stats, optimize
-from .posthoc import _ajuste_p, especificacao, grade_media
+from .posthoc import _ajuste_p, especificacao, grade_media, erro_do_modelo
 from . import efeito
 
 
@@ -43,7 +43,7 @@ def restringir_controle(resultado, controle):
 def _vetores_modelo(a):
     """Vetor da média marginal de cada tratamento (média sobre os blocos) no modelo da ANOVA."""
     modelo, df, fatores = a['_modelo'], a['_df'], a['_nomes_fatores']
-    beta, cov = np.asarray(modelo.params), np.asarray(modelo.cov_params())
+    beta, cov, _, _ = erro_do_modelo(a)
     # Média sobre todos os níveis de cada controle local (bloco; linha e coluna
     # no quadrado latino), como em posthoc.comparar_modelo.
     grade = grade_media(df)
@@ -71,7 +71,7 @@ def efeito_testemunha_anova(a, cmp, testemunha):
     testemunha = str(testemunha)
     if testemunha not in vet:
         return _sem_testemunha(testemunha, 'A testemunha indicada não está entre os tratamentos analisados.')
-    k, gl, alfa = len(vet), float(a['_modelo'].df_resid), float(cmp['alfa'])
+    k, gl, alfa = len(vet), erro_do_modelo(a)[2], float(cmp['alfa'])
     crit = float(stats.studentized_range.ppf(1-alfa, k, gl)/np.sqrt(2))
     metodo = 'IC de Fieller no valor crítico de Tukey' if cmp.get('balanceado') else 'IC de Fieller no valor crítico de Tukey-Kramer'
     vc = vet[testemunha]; mc = float(vc@beta); vb = float(vc@cov@vc)
@@ -119,7 +119,7 @@ def dunnett_modelo(a, controle, alfa=.05):
     se = np.sqrt(np.diag(S))
     if np.any(se <= 0) or not np.all(np.isfinite(se)):
         raise ValueError('Sem erro estimável para os contrastes contra controle.')
-    gl = float(modelo.df_resid)
+    gl = erro_do_modelo(a)[2]
     corr = S / np.outer(se,se)
     corr = (corr+corr.T)/2
     np.fill_diagonal(corr,1.)
