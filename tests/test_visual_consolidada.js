@@ -145,5 +145,11 @@ ok(/\.pc-arrow\{[^}]*stroke-width:1\.6;stroke-opacity:\.6/.test(croq),'as setas 
 }
 ok(vis.lastIndexOf('#estudosCampo .ec-navigation button{flex:1;flex-direction:column')>vis.indexOf('.ec-navigation button{position:relative')&&!/#estudosCampo nav button\{/.test(vis),'celular: a barra dentro de Estudos põe o texto dentro do botão (mesma força da regra do computador)');
 ok(!/ag-so-celular/.test(vis+ler('ui-campo.js')),'Menu: Clima fica no mesmo grupo das outras linhas');
+{ /* cadastro: um botão cheio por etapa */
+  const cad=ler('modulos/cadastro-tela.js');
+  ok(/html body #sePnl \.se-add-trat\{[^}]*background:var\(--surface\)!important;color:var\(--campo-icone\)!important/.test(vis),'cadastro: acrescentar item, tratamento e escada ficam no contorno');
+  ok(/#sePnl\{--gp-green-deep:var\(--acao-bg\)\}/.test(vis),'cadastro: "Abrir .xls/.xlsx" usa o verde de ação, não o preto');
+  ok(/#sePnl \.se-banco\{[^}]*height:44px!important/.test(vis)&&/class="btn-sm se-banco"/.test(cad),'cadastro: o botão do banco de itens tem 44 px de toque');
+}
 
 console.log('Visual consolidado: contraste nos dois temas, rótulo que cabe na quadra, legenda, tela limpa e uma regra por peça ('+n+' verificações) OK.');
