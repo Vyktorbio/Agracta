@@ -37,6 +37,7 @@ let n=0; function ok(c,msg){ assert.ok(c,msg); n++; console.log('  ok    '+msg);
 const html=fs.readFileSync('index.html','utf8');
 const app=require('./_fonte_app.cjs')();
 const uiCss=fs.readFileSync('ui-campo.css','utf8');
+const visual=fs.readFileSync('agracta-visual.css','utf8');
 const tema=fs.readFileSync('theme-2026.css','utf8');
 const sw=fs.readFileSync('sw.js','utf8');
 
@@ -131,9 +132,10 @@ console.log('\n--- 4. Áreas seguras: em cima uma vez, deitado dos dois lados --
 const topo=regra(uiCss,'.top-bar');
 ok(/padding:calc\(8px \+ env\(safe-area-inset-top/.test(topo),'a moldura de cima desce a área segura de cima');
 ok(/env\(safe-area-inset-left/.test(topo)&&/env\(safe-area-inset-right/.test(topo),'e afasta das laterais (ilha do iPhone deitado)');
-const clima=regra(uiCss,'html body .clima-chip');
-const topClima=(clima.match(/(?:^|[;\s])top:([^;]+)/)||[])[1]||'';
-ok(topClima&&!/env\(/.test(topClima),'o clima, dentro da moldura, não soma a área segura outra vez (era 137px com 62px de área)');
+/* Desde a 6.1.0 o nome do local e o clima são uma coluna só (.tb-brand), solta
+   da moldura: a área segura entra nela uma vez, e o clima não a soma de novo. */
+const coluna=regra(visual,'.tb-brand'), clima=regra(visual,'#climaChip');
+ok(/position:absolute;top:calc\(12px \+ env\(safe-area-inset-top/.test(coluna)&&/left:calc\(12px \+ env\(safe-area-inset-left/.test(coluna)&&!/env\(/.test(clima)&&!/[;{]top:/.test(clima),'o clima, dentro da moldura, não soma a área segura outra vez (era 137px com 62px de área)');
 ok(/padding-right:env\(safe-area-inset-right/.test(regras(uiCss,'.ag-drawer')),'gaveta deitada: o conteúdo não fica sob a ilha');
 /* a faixa da tela larga (é a que vale no iPhone deitado, 874pt de largura) */
 const barra=regra(tema.slice(tema.indexOf('A faixa de navegação não disputa mais o topo')),'.top-bar-right');
@@ -310,7 +312,7 @@ ok(/html\{-webkit-text-size-adjust:100%;text-size-adjust:100%\}/.test(estilos),'
 const soIOS=uiCss.slice(uiCss.indexOf('@supports (-webkit-touch-callout:none){'));
 ok(soIOS.length>40&&/input\[type=date\],input\[type=time\][^{]*\{min-width:0;min-height:44px\}/.test(soIOS)&&/input::-webkit-date-and-time-value\{text-align:left\}/.test(soIOS),
   'data e hora (só no iOS): alinhadas como os outros campos, encolhem na grade e têm altura de toque');
-ok(/\.sd-overlay,\.today-overlay,\.con-overlay,\.c3-overlay,\.ag-dw-body\{overscroll-behavior:contain\}/.test(uiCss),'rolar até o fim de uma tela cheia não arrasta o app (elástico)');
+ok(/\.sd-overlay,\.today-overlay,\.con-overlay,\.c3-overlay\{overscroll-behavior:contain\}/.test(uiCss)&&/\.ag-dw-body\{[^}]*overscroll-behavior:contain/.test(visual),'rolar até o fim de uma tela cheia não arrasta o app (elástico)');
 ok(/button\{touch-action:manipulation\}/.test(tema),'(botões já sem zoom de duplo toque: contar com toques rápidos não amplia a tela)');
 
 console.log('\n'+n+' verificações, todas certas.');

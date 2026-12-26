@@ -48,8 +48,8 @@
       return '<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--gp-line,#2a3a2a);border-radius:10px;margin-top:6px;cursor:pointer;font-size:14px;color:var(--gp-text,#eaf0ea);text-transform:none;letter-spacing:0">' +
         '<input type="radio" name="abrirEm" value="' + esc(v) + '"' + (v === atual ? ' checked' : '') + ' style="width:auto"> ' + esc(nomeLocal(id)) + '</label>';
     }).join('');
-    m.innerHTML = '<div class="loc-box"><h3>⌂ Abrir o app em</h3>' +
-      '<div style="font-size:12px;color:var(--gp-text-3,#8aa88a);line-height:1.4">Onde o mapa abre toda vez. Com um lugar escolhido, o GPS não arrasta o mapa ao abrir — o botão ⌂ do mapa volta para cá.</div>' +
+    m.innerHTML = '<div class="loc-box"><h3>Abrir o app em</h3>' +
+      '<div style="font-size:12px;color:var(--gp-text-3,#8aa88a);line-height:1.4">Onde o mapa abre toda vez. Com um lugar escolhido, o GPS não arrasta o mapa ao abrir — “Voltar ao início”, nas ferramentas do mapa, traz de volta para cá.</div>' +
       ops +
       '<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--gp-line,#2a3a2a);border-radius:10px;margin-top:6px;cursor:pointer;font-size:14px;color:var(--gp-text,#eaf0ea);text-transform:none;letter-spacing:0">' +
       '<input type="radio" name="abrirEm" value="gps"' + (atual === 'gps' ? ' checked' : '') + ' style="width:auto"> Minha posição (GPS)</label>' +
@@ -85,7 +85,7 @@
         if (menu && !menu.querySelector('[data-abrir-em-item]')) {
           var sep = d.createElement('div'); sep.className = 'loc-sep';
           var it = d.createElement('div'); it.className = 'loc-mi'; it.setAttribute('data-abrir-em-item', '1');
-          it.innerHTML = '<span>⌂ Abrir o app em: <b>' + esc(rotulo()) + '</b></span>';
+          it.innerHTML = '<span>Abrir o app em: <b>' + esc(rotulo()) + '</b></span>';
           it.addEventListener('click', function (e) { e.stopPropagation(); escolher(); });
           menu.appendChild(sep); menu.appendChild(it);
         }
@@ -107,7 +107,7 @@
     var C = L.control({ position: 'topleft' });
     C.onAdd = function () {
       var div = L.DomUtil.create('div', 'ha-ctl');
-      div.innerHTML = '<button id="mapaInicioBtn" type="button" aria-label="Voltar para o local de início">⌂</button>';
+      div.innerHTML = '<button id="mapaInicioBtn" type="button" aria-label="Voltar para o local de início">' + icone('casa') + '</button>';
       L.DomEvent.disableClickPropagation(div);
       var b = div.firstChild, t = null, longo = false;
       b.addEventListener('click', function () { if (longo) { longo = false; return; } irParaInicio(); });
@@ -133,8 +133,18 @@
      ⌂) ficam escondidos: a tela de campo mostra só o mapa e a barra de baixo,
      e o botão "Mapa" abre a gaveta "Ferramentas do mapa". É lá que eles
      precisam estar — relato: "não achei". Duas seções no topo da gaveta. */
-  function linhaGaveta(id, icone, titulo, sub, comChave) {
-    return '<button class="ag-row" id="' + id + '" type="button"><span class="ag-ic" style="font-size:18px;line-height:1">' + icone + '</span>' +
+  var IG = {
+    casa: '<path d="m4 11 8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/>',
+    bandeira: '<path d="M5 21V4"/><path d="M5 5h12l-2.5 4L17 13H5"/>',
+    parcelas: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+    mira: '<path d="M2 12h3M19 12h3M12 2v3M12 19v3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/>',
+    nota: '<path d="M12 21s7-6.6 7-12a7 7 0 1 0-14 0c0 5.4 7 12 7 12Z"/><path d="M9.5 9h5M12 6.5v5"/>'
+  };
+  function icone(k) {
+    return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IG[k] + '</svg>';
+  }
+  function linhaGaveta(id, ico, titulo, sub, comChave) {
+    return '<button class="ag-row" id="' + id + '" type="button"><span class="ag-ic">' + icone(ico) + '</span>' +
       '<span class="ag-lbl">' + esc(titulo) + '<span class="ag-sub">' + esc(sub) + '</span></span>' + (comChave ? '<span class="ag-chk"></span>' : '') + '</button>';
   }
   function sincronizarGaveta() {
@@ -142,21 +152,25 @@
     chave(d.getElementById('agRowCroquiOn'), !!w._croquiOn);
     chave(d.getElementById('agRowOndeEstou'), typeof w.croquiEuLigado === 'function' && w.croquiEuLigado());
     chave(d.getElementById('agRowNotasMapa'), !!d.getElementById('notasMapaPanel'));
-    var i = d.getElementById('agRowInicio'); if (i) { var sb = i.querySelector('.ag-sub'); if (sb) sb.textContent = rotulo() + ' · toque para ir'; }
-    var a = d.getElementById('agRowAbrirEm'); if (a) { var sa = a.querySelector('.ag-sub'); if (sa) sa.textContent = 'Agora: ' + rotulo(); }
+    var i = d.getElementById('agRowInicio'); if (i) { var sb = i.querySelector('.ag-sub'); if (sb) sb.textContent = rotulo(); }
+    var a = d.getElementById('agRowAbrirEm'); if (a) { var sa = a.querySelector('.ag-sub'); if (sa) sa.textContent = rotulo(); }
   }
   function instalarGaveta() {
     var dw = d.getElementById('agDrawer'), corpo = dw && dw.querySelector('.ag-dw-body');
     if (!corpo || corpo.querySelector('[data-inicio-gaveta]')) { sincronizarGaveta(); return; }
-    var sec = d.createElement('div'); sec.setAttribute('data-inicio-gaveta', '1');
-    sec.innerHTML = '<div class="ag-sec"><div class="ag-sec-t">Início</div>' +
-      linhaGaveta('agRowInicio', '⌂', 'Voltar ao início', '') +
-      linhaGaveta('agRowAbrirEm', '⚑', 'Abrir o app em', '') + '</div>' +
-      '<div class="ag-sec"><div class="ag-sec-t">Ensaios no mapa</div>' +
-      linhaGaveta('agRowCroquiOn', '▦', 'Croqui dos ensaios', 'Mostrar ou esconder as parcelas no mapa', true) +
-      linhaGaveta('agRowOndeEstou', '◎', 'Onde estou', 'Em que parcela do croqui você está (GPS)', true) +
-      linhaGaveta('agRowNotasMapa', '•', 'Notas no mapa', 'Onde cada nota foi lançada · supervisão', true) + '</div>';
-    corpo.insertBefore(sec, corpo.firstChild);
+    /* "Ensaios no mapa" logo depois de Campo; "Início" por último. */
+    var sec = d.createElement('div'); sec.className = 'ag-sec'; sec.setAttribute('data-inicio-gaveta', '1');
+    sec.innerHTML = '<div class="ag-sec-t">Ensaios no mapa</div>' +
+      linhaGaveta('agRowCroquiOn', 'parcelas', 'Croqui dos ensaios', 'Parcelas', true) +
+      linhaGaveta('agRowOndeEstou', 'mira', 'Onde estou', 'Parcela pelo GPS', true) +
+      linhaGaveta('agRowNotasMapa', 'nota', 'Notas no mapa', 'Supervisão', true);
+    var campo = corpo.querySelector('[data-gav="campo"]');
+    corpo.insertBefore(sec, campo ? campo.nextSibling : corpo.firstChild);
+    var ini = d.createElement('div'); ini.className = 'ag-sec';
+    ini.innerHTML = '<div class="ag-sec-t">Início</div>' +
+      linhaGaveta('agRowInicio', 'casa', 'Voltar ao início', '') +
+      linhaGaveta('agRowAbrirEm', 'bandeira', 'Abrir o app em', '');
+    corpo.appendChild(ini);
     function fechar() { try { w.agToggleDrawer(false); } catch (e) {} }
     var acoes = {
       agRowInicio: function () { fechar(); irParaInicio(); },

@@ -674,8 +674,9 @@ assert.equal(lidas48,0,'a máscara não lê o aparelho ao carregar');
 assert.equal(mmactx._mascaraPrazoCache,null,'sem prazos guardados ao carregar');
 assert.deepEqual(Array.from(mmactx._mascaraPolys),[],'sem quadras pintadas ao carregar');
 mmactx.mascaraOpac=1; mmactx.MASCARA_OPAC_MAX=2;
-assert.equal(mmactx.mascaraPct(),50,'o padrão de fábrica fica no meio do controle');
-assert.ok(/\nvar mascaraOpac=1;\ntry\{\n  var _mo=parseFloat\(localStorage\.getItem\(MASCARA_OPAC_KEY\)\)/.test(app),'a leitura da regulagem da máscara continua no app.js');
+assert.equal(mmactx.mascaraPct(),50,'o fator 1 fica no meio do controle');
+mmactx.MASCARA_OPAC_PADRAO=0.6; assert.equal(mmactx.mascaraPctPadrao(),30,'o padrão de fábrica se lê 30%');
+assert.ok(/\nvar mascaraOpac=MASCARA_OPAC_PADRAO;\ntry\{\n  var _mo=parseFloat\(localStorage\.getItem\(MASCARA_OPAC_KEY\)\)/.test(app),'a leitura da regulagem da máscara continua no app.js');
 }
 { let lidas49=0;
 const lacctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
