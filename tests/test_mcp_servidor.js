@@ -292,6 +292,17 @@ async function ferramenta(srv, acesso, nome, args) {
   const desconhecido = await mcp(srv, A, { jsonrpc: '2.0', id: 3, method: 'resources/list' });
   check(desconhecido.corpo.error && desconhecido.corpo.error.code === -32601, 'método que não existe: erro -32601');
 
+  /* Nome herdado de objeto não acha nada (26/12: "constructor" devolvia a sessão). */
+  const herdados = [];
+  for (const n of ['constructor', 'valueOf', 'toString', 'hasOwnProperty', '__proto__', '__defineGetter__', 'isPrototypeOf']) {
+    const r = await mcp(srv, A, { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: n, arguments: {} } });
+    herdados.push({ n, erro: !!r.corpo.result.isError, texto: r.corpo.result.content[0].text });
+  }
+  check(herdados.every((h) => h.erro && h.texto === 'Ferramenta desconhecida: ' + h.n), 'nome herdado de objeto (constructor, __proto__...) é ferramenta desconhecida');
+  check(herdados.every((h) => !/rt-victor|uid-victor/.test(h.texto)), 'nenhuma resposta leva a sessão nem o refresh token');
+  const nomeObj = await mcp(srv, A, { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: { toString: 'x' }, arguments: [] } });
+  check(nomeObj.corpo.result.isError && /^Ferramenta desconhecida/.test(nomeObj.corpo.result.content[0].text), 'nome que não é texto é recusado');
+
   console.log('\n[4] ferramentas');
   const le = await ferramenta(srv, A, 'listar_estudos');
   check(le.dados.total === 2, 'listar_estudos traz os dois estudos');
@@ -367,6 +378,9 @@ async function ferramenta(srv, acesso, nome, args) {
     'escrita do Firestore só em firebase.cjs (gravar), chamada só pelas ferramentas de escrita');
   check(!/:beginTransaction|transaction:/.test(corpoGravar) && /currentDocument: raizAtualizada \? \{ updateTime: raizAtualizada \}/.test(corpoGravar),
     'gravar sem beginTransaction (403 em produção): commit com precondição no updateTime da raiz, como o SDK do app');
+  const srvSrc = ler('servidor.cjs');
+  check(/porNome = Object\.freeze\(Object\.assign\(Object\.create\(null\)/.test(srvSrc) && /hasOwnProperty\.call\(porNome/.test(srvSrc) && /semSegredo\(sessao/.test(srvSrc),
+    'busca de ferramenta só em nomes próprios, e trava que barra resposta com o refresh token');
   check(!/private_key|FIREBASE_CHAVE_SA|service_account\.json/.test(['firebase.cjs', 'agracta.cjs', 'oauth.cjs', 'servidor.cjs', 'escrita.cjs'].map(ler).join('\n')), 'o servidor não usa conta de serviço');
 
   console.log('\n[6] regras do banco e teto');
