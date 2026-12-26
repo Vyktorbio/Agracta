@@ -86,6 +86,25 @@ const CENAS={
   ck(viva(a,linha)&&viva(b,linha),'[603] parcela recuperada continua recuperada nos dois',[viva(a,linha),viva(b,linha)]);
   ck(!viva(a,linha2)&&!viva(b,linha2),'[603] e a outra continua perdida');
   await m.corre(MIN);const c0=N.c.commits;await m.corre(10*MIN);ck(N.c.commits===c0,'sem regravar depois');},
+ /* Sequência inteira do papel 5 (GQ), com a avaliação aberta: marca uma segunda
+    parcela, recupera a primeira e lança a nota nela. */
+ async recuperaELancaNaMesmaEdicao(){const {m,N,aps:[a,b]}=await dois();const c=a.c;
+  const L=c._avRowsForStudy(est(a),false),A=L[3].key,B=L[5].key;
+  const abre=()=>{const x=est(a).avaliacoes[0],cp=y=>JSON.parse(JSON.stringify(y||{}));c.editingAvId=x.id;c.draftAv=null;c._avEditing=true;c._avBase=c._avBaseDe(x,false,'Q0','S0');c._avBaseGuardar(c._avBase);
+   c._avGrid={variaveis:x.variaveis.slice(),notas:cp(x.notas),tipos:cp(x.tipos),meta:cp(x.notasMeta),varcfg:cp(x.varcfg),bruto:cp(x.bruto)};c.document.getElementById('vData').value=x.data;};
+  [A,B].forEach(k=>est(a).avaliacoes.forEach(x=>{delete x.notas[k];delete x.notasMeta[k];}));
+  abre();c.avParcelaPerdida(A);a.preenche({motivo:'gado',desde:'2026-12-10'});a.ok();c.saveAvaliacao();await m.corre(MIN);
+  abre();c.avParcelaPerdida(B);await m.corre(5000);a.preenche({motivo:'trator',desde:'2026-12-10'});a.ok();await m.corre(5000);
+  c.avParcelaRecuperar(A);await m.corre(5000);
+  c._avGrid.notas[A]={[V]:'9'};c._avGrid.meta[A]={[V]:{ts:c._agoraTS(),por:'ana@ex.test'}};c._avPersistNow();c.saveAvaliacao();await m.corre(3*MIN);
+  const perd=(ap,k)=>!!ap.c.AvaliacaoCore.perdida(est(ap),{key:k},{data:'2026-12-10'}),nt=ap=>((est(ap).avaliacoes[0].notas[A]||{})[V]);
+  ck(!perd(a,A)&&!perd(b,A),'[603] recuperada na mesma edição continua no ensaio, nos dois',[perd(a,A),perd(b,A)]);
+  ck(perd(a,B)&&perd(b,B),'[603] e a segunda perdida continua perdida, nos dois',[perd(a,B),perd(b,B)]);
+  ck(nt(a)==='9'&&nt(b)==='9','a nota lançada nela fica e entra na conta',nt(a)+'/'+nt(b));},
+ async assinaturaDepoisDaLinha(){const {m,aps:[a]}=await dois();
+  let naHora=null;a.c.assinarAvaliacao=()=>{naHora=!!correcao(est(a),'T1a',58);};a.c._avPendentesAssinatura=()=>[];est(a).avaliacoes[0].carimbo={};
+  corrige(a,'av0_0','T1a',58);a.c.saveAvaliacao();await m.corre(8000);ck(naHora===null,'com o motivo em aberto, a assinatura não abre');
+  a.preenche({m:'releitura'});a.ok();await m.corre(MIN);ck(naHora===true,'[603] a assinatura só abre com a correção já na trilha',naHora);},
  async parcelasEmDoisAparelhos(){const {m,aps:[a,b]}=await dois();a.rede(false);b.rede(false);
   [[a,3,'trator'],[b,6,'gado']].forEach(([ap,i,mot])=>{ap.c.editingAvId='av0_0';ap.c.document.getElementById('vData').value='2026-12-10';ap.c._avGrid={notas:{},bruto:{},variaveis:[],tipos:{}};
    ap.c.avParcelaPerdida(ap.c._avRowsForStudy(est(ap),false)[i].key);ap.preenche({motivo:mot,desde:'2026-12-10'});ap.ok();});
