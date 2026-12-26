@@ -13,6 +13,17 @@ O QUE MUDOU
 - CSS: as regras antigas dessas peças saíram de cinco folhas.
 - Randomização, cálculos, modelos da Plantec, trilha e gráficos exportados: sem mudança. Agente sem mudança.
 
+AGRACTA — MAIS RÁPIDO (602)     26/12/2026
+
+O QUE MUDOU
+- Página do estudo e grade de notas: a conta do Tukey é feita uma vez por desenho (tratamentos e GL do erro), não a cada análise. Os números são os mesmos, conferidos bit a bit.
+- Tabelas da avaliação: os botões "Colunas anteriores/Próximas colunas" são medidos de uma vez só.
+- Mapa: ao abrir, já nasce no local ativo, sem o voo que baixava as imagens de cada zoom do caminho. Trocar de local continua com o voo.
+- Atualização: a versão nova baixa só os arquivos que mudaram. O que já está no aparelho é reaproveitado se o conteúdo bate com a lista CONFERENCIA do sw.js.
+- Sinal fraco: a cópia guardada abre depois de 1,5 s sem resposta da rede (eram 3,5 s).
+- Quem publica: depois de mudar arquivos, rode python3 tools/versao_app.py --conferencia (o teste cobra).
+- Randomização, modelos da Plantec, sincronização e gráficos exportados: sem mudança.
+
 AGRACTA — SINCRONIZAÇÃO E CONSUMO DO BANCO (601 · agente 1.2.11)     26/12/2026
 
 O QUE MUDOU

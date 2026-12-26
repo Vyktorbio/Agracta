@@ -19,7 +19,7 @@ ok(AG.diaSemExpediente('2026-12-27')==='domingo'&&!AG.diaSemExpediente('2026-12-
 /* Assistente: aviso de avaliação/aplicação em feriado */
 ok(/function _seFeriadosTexto\(/.test(app)&&/id="seAplFeriados"/.test(app)&&/id="seAvalFeriados"/.test(app),'assistente avisa feriado');
 ok(/Ajuste a data ou o intervalo, ou confirme que haverá equipe/.test(app),'texto do aviso');
-ok(/ag-feriado/.test(app)&&/agc-dia\.feriado/.test(css),'agenda e calendário marcam feriado');
+ok(/ag-feriado/.test(app)&&/agc-dia\.feriado/.test(vis),'agenda e calendário marcam feriado');
 
 /* Avaliação vazia reprogramada: nem data futura, nem hora, nem assinatura */
 const sav=fn(app,'saveAvaliacao');

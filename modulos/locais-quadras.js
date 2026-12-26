@@ -334,10 +334,14 @@ function enquadrarLocalInicial(){
     (centro[0]!==ESTACAO_CENTER[0]||centro[1]!==ESTACAO_CENTER[1]);
   if(!temQuadra&&!temCentro)return;
   _map.invalidateSize();
-  flyToLocal(localAtivo);
+  /* Na abertura o mapa já nasce no lugar, sem voo. O voo saía do Brasil inteiro
+     (zoom 4) e baixava as imagens de satélite de cada zoom do caminho: cerca de
+     390 pedidos por abertura para usar 35 (medido em 26/12/2026). Trocar de local
+     pelo menu continua voando. */
+  flyToLocal(localAtivo,true);
   _mapInitialLocalPending=false;
 }
-function flyToLocal(id){
+function flyToLocal(id,semVoo){
   if(!_map) initMap(); ensureLocais(); var Lc=LOCAIS[id]; if(!Lc) return;
   var qs=quadrasDoLocal(id);
   if(qs.length){ var b=99,s=999,e=-99,n=-999;
@@ -351,12 +355,14 @@ function flyToLocal(id){
          estiver fora do lugar, o bounds fica gigante e afastaria o zoom — nesse caso
          caímos no centro cadastrado do local (abaixo). */
       try{ if(_map.getBearing) _map.setBearing(0); }catch(e0){}
+      if(semVoo){ try{ _map.fitBounds([[b,s],[n,e]],{padding:[60,60],maxZoom:18,animate:false}); return; }catch(e1){} }
       try{ _map.flyToBounds([[b,s],[n,e]],{padding:[60,60],maxZoom:18,duration:0.8}); return; }
       catch(e2){ try{ _map.fitBounds([[b,s],[n,e]],{padding:[60,60],maxZoom:18}); return; }catch(e3){} }
     }
   }
   try{ if(_map.getBearing) _map.setBearing(0); }catch(eb){}
   var z=Math.min(SAT_MAX_ZOOM, Lc.zoom||16);
+  if(semVoo){ try{ _map.setView(Lc.centro||ESTACAO_CENTER, z, {animate:false}); return; }catch(e6){} }
   try{ _map.flyTo(Lc.centro||ESTACAO_CENTER, z, {duration:0.8}); }
   catch(e4){ try{ _map.setView(Lc.centro||ESTACAO_CENTER, z); }catch(e5){} }
 }
