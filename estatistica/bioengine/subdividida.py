@@ -28,6 +28,7 @@ import pandas as pd
 import statsmodels.formula.api as smf
 from scipy import stats
 
+from . import anova as anova_mod
 from . import diagnostics as diag
 from . import posthoc
 
@@ -177,7 +178,8 @@ def analisar(resp, fatores_vals, bloco, alfa=0.05, maior_melhor=True, posteste='
 
     sq, gl, (a, b, r) = _somas(df_modelo)
     linhas, qm = tabela(sq, gl)
-    if not (qm.get('ea', 0) > 0 and qm.get('eb', 0) > 0):
+    y_m = df_modelo['y']
+    if any(anova_mod.sem_residuo(qm.get(e, 0) * gl.get(e, 0), y_m) for e in ('ea', 'eb')):
         return {'ok': False, 'erro': 'Sem variação em um dos erros (a ou b). Não há base para teste F ou letras.'}
     media = float(df['y'].mean())
     cv = (lambda q: 100.0 * np.sqrt(q) / media if usada == 'original' and media > 0 else None)

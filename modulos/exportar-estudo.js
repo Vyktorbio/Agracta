@@ -93,9 +93,9 @@ function buildStudyModelo(qid, s, opts){
       if(letra) put(r,c0+_nRp+3, letra);
     });
     if(!paraColar){ var rf=15+trats.length;
-      if(be){ lbl(rf,c0,(be.metodo||'comparação')+(be.p!=null?('  p='+(be.p<0.001?'<0,001':_r1t(be.p))+(be.p<0.05?'  *':'  ns')):'')+'  · motor BioEstat'); }
+      if(be){ lbl(rf,c0,(be.metodo||'comparação')+(be.p!=null?('  '+(be.pTexto||_pTxt(_pNum(be.p)))+(be.p<0.05?'  *':'  ns')):'')+'  · motor BioEstat'); }
       else if(st && st.semResiduo){ lbl(rf,c0,'Sem variação residual — teste F não calculável. '+st.semResiduo); }
-      else if(st){ lbl(rf,c0,'F='+_r1t(st.F)+'  p='+(st.p<0.001?'<0,001':_r1t(st.p))+'  CV='+_r1t(st.cv)+'%'+(st.sig?'  *':'  ns')+'  · '+(st.rotuloAnova||'ANOVA-DBC')+' rápida'); }
+      else if(st){ lbl(rf,c0,'F='+_r1t(st.F)+'  '+_pTxt(_pNum(st.p))+'  CV='+_r1t(st.cv)+'%'+(st.sig?'  *':'  ns')+'  · '+(st.rotuloAnova||'ANOVA-DBC')+' rápida'); }
     }
   }); });
   /* CÁLCULO DE APLICAÇÃO (motor BioCalculo) — calda/produto por tratamento. Só no download/cópia
@@ -496,7 +496,7 @@ function _bioestatResumo(qid,s,av,v){
   var letras=(cmp&&cmp.letras)||a.letras||{};
   var metodo=cmp&&cmp.metodo|| (a.tabela_anova?'ANOVA':'GLM');
   var p=(typeof _bioestatP==='function')?_bioestatP(rel):null;
-  return { order:order, vals:vals, letras:letras, p:p, metodo:metodo, tipo:(rel.deteccao&&rel.deteccao.tipo_resposta)||'', transform:a.transformacao||'' };
+  return { order:order, vals:vals, letras:letras, p:p, pTexto:(typeof _bioestatPTexto==='function'?_bioestatPTexto(rel):''), metodo:metodo, tipo:(rel.deteccao&&rel.deteccao.tipo_resposta)||'', transform:a.transformacao||'' };
 }
 /* Abas auditáveis do dossiê. A primeira planilha-modelo continua intacta; estas
    duas folhas acrescentam a saída estruturada do MESMO resultado que aparece no
