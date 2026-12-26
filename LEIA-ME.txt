@@ -3,7 +3,7 @@ AGRACTA — O MESMO NÚMERO EM TODA TELA (636 · motor auditoria-30)     26/12/2
 O QUE MUDOU
 - Arredondamento: 68,75 aparece como 68,8 no gráfico, na tabela e na eficácia. Antes a tabela podia dizer 68,7.
 - Notas que faltam: ficha, folha de gráficos, dossiê e triagem contam separado a nota que falta e a parcela perdida.
-- Dados individuais do dossiê: "sem nota" e "perdida ou não avaliada" no lugar de um traço igual para as duas.
+- Dados individuais do dossiê: "— (sem nota)" e "— (perdida ou não avaliada)" no lugar de um traço igual para as duas.
 - Finalização: "Estatística ainda não calculada" com o nome da variável, no lugar do número de cálculos.
 - AACPD em todas as telas em português; "p<0,001" no lugar de "p=<0,001"; vírgula decimal na triagem forense.
 
