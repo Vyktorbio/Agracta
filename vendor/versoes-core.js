@@ -33,7 +33,7 @@
 (function(root){
   'use strict';
 
-  var VERSAO='1.2.0';
+  var VERSAO='1.3.0';
   /* Folga sob o limite de 1 MiB do Firestore para o envelope do registro. */
   var MAX_ANTERIOR_BYTES=900000;
 
@@ -96,7 +96,33 @@
      que vai. Desce em mapas que existem dos dois lados (até `prof` níveis);
      o resto é folha. Cada item: {caminho, ausente (sai do documento), valor,
      anterior, anteriorAusente}. Nome de campo vazio ou reservado ('__') não é
-     caminho válido no Firestore: aí o pai inteiro vira a folha. */
+     caminho válido no Firestore: aí o pai inteiro vira a folha.
+
+     LISTA QUE SÓ CRESCE (601). A trilha do estudo é uma lista, e lista era
+     folha: cada linha nova regravava a trilha inteira e punha a trilha inteira
+     anterior no histórico. Na nuvem a lista é um mapa numerado
+     (firestoreEncode), então o caminho desce até o item: sobe a linha nova, e o
+     histórico guarda só que ela não existia. Quando muda metade da lista ou
+     mais (reordenação), ela volta a ir inteira. */
+  function listaNuvem(v){ return !!v && typeof v==='object' && !Array.isArray(v) && v._agractaArray===true && !!v._agractaItems && typeof v._agractaItems==='object'; }
+  function camposLista(p, n, caminho){
+    var ip=p._agractaItems, it=n._agractaItems, ks={}, out=[];
+    Object.keys(ip).forEach(function(k){ ks[k]=1; });
+    Object.keys(it).forEach(function(k){ ks[k]=1; });
+    var todos=Object.keys(ks);
+    if(!todos.every(nomeOk)) return null;
+    todos.forEach(function(k){
+      var temP=Object.prototype.hasOwnProperty.call(ip,k), temN=Object.prototype.hasOwnProperty.call(it,k);
+      if(temP && temN && stable(ip[k])===stable(it[k])) return;
+      out.push({caminho:caminho.concat(['_agractaItems',k]), ausente:!temN, valor:temN?it[k]:null,
+                anterior:temP?ip[k]:null, anteriorAusente:!temP});
+    });
+    if(out.length*2>=todos.length) return null;
+    if(p._agractaLength!==n._agractaLength)
+      out.push({caminho:caminho.concat(['_agractaLength']), ausente:false, valor:n._agractaLength,
+                anterior:p._agractaLength, anteriorAusente:false});
+    return out;
+  }
   function mapa(v){ return v!==null && typeof v==='object' && !Array.isArray(v) && v._agractaArray!==true; }
   function nomeOk(k){ return k!=='' && k.indexOf('__')!==0; }
   function campos(prev, next, prof){
@@ -114,6 +140,10 @@
            Object.keys(p[k]).concat(Object.keys(n[k])).every(nomeOk)){
           anda(p[k], n[k], c, nivel+1); return;
         }
+        if(temP && temN && listaNuvem(p[k]) && listaNuvem(n[k])){
+          var itens=camposLista(p[k], n[k], c);
+          if(itens){ out.push.apply(out, itens); return; }
+        }
         out.push({caminho:c, ausente:!temN, valor:temN?n[k]:null,
                   anterior:temP?p[k]:null, anteriorAusente:!temP});
       });
@@ -125,7 +155,7 @@
     var out=clone(doc)||{};
     (lista||[]).forEach(function(x){
       var cam=x.caminho, o=out;
-      for(var i=0;i<cam.length-1;i++){ if(!mapa(o[cam[i]])) o[cam[i]]={}; o=o[cam[i]]; }
+      for(var i=0;i<cam.length-1;i++){ if(!mapa(o[cam[i]]) && !listaNuvem(o[cam[i]])) o[cam[i]]={}; o=o[cam[i]]; }
       var k=cam[cam.length-1];
       var some=usarAnterior?x.anteriorAusente:x.ausente;
       if(some) delete o[k]; else o[k]=clone(usarAnterior?x.anterior:x.valor);

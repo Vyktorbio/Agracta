@@ -583,8 +583,10 @@
     FB.user=user;
     if(!anterior)return;
     if(FB.unsub){try{FB.unsub();}catch(e){}FB.unsub=null;}
-    clearTimeout(window._fbPullTimer);clearTimeout(FB.timer);clearTimeout(FB.retryTimer);
-    FB.timer=FB.retryTimer=FB.pullPromise=FB.pushPromise=FB.queuedState=FB.writePlan=null;
+    clearTimeout(window._fbPullTimer);clearTimeout(FB.timer);_zerarEspera();
+    clearTimeout(FB.releTimer);clearTimeout(FB.reassinaTimer);FB.releTimer=FB.reassinaTimer=null;
+    FB.releituras=FB.reassinaturas=0;FB.vistoNaNuvem=null;
+    FB.timer=FB.pullPromise=FB.pushPromise=FB.queuedState=FB.writePlan=null;
     FB.pushing=FB.pulling=FB.lerDepois=window._cloudSavingActive=false;
     FB.pendingWrites=0;FB.revAvisado='';FB.recusaTentada=0;
     window._agractaLeituraOk=0;
@@ -1450,13 +1452,27 @@
   function _horaCurta(t){
     try{var d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}catch(_e){return '';}
   }
+  /* AVALIAÇÃO ABERTA POR MUITO TEMPO (601). As notas só subiam ao fechar ou
+     salvar: uma leitura de 1 h não aparecia em nenhum outro aparelho nesse
+     tempo. Com a grade aberta e notas por subir, sobe a cada 3 min. */
+  var ABERTA_SOBE_MS=3*60*1000;
+  function _subirAberta(){
+    if(!window._unsavedChanges||!window._avEditing||!FB.user||FB.pushing||FB.tentarEm>Date.now()||
+       (typeof navigator!=='undefined'&&navigator.onLine===false)){FB.abertaDesde=0;return;}
+    if(!FB.abertaDesde){FB.abertaDesde=Date.now();return;}
+    if(Date.now()-FB.abertaDesde<ABERTA_SOBE_MS)return;
+    FB.abertaDesde=0;
+    if(typeof window.cloudSave==='function')window.cloudSave();
+  }
   function _conferePendente(){
+    _subirAberta();
     if(!window._unsavedChanges){FB.pendenteDesde=0;return;}
     if(!FB.user||!FB.pendenteDesde)return;
     if(Date.now()-FB.pendenteDesde<PENDENTE_AVISO_MS)return;
     if(FB.ecoPausado||FB.versaoNovaNaNuvem)return;
-    if(!FB.espera)_avisoSync('=⚠ Alterações de '+_horaCurta(FB.pendenteDesde)+' ainda não subiram · salvas neste aparelho · toque para tentar de novo');
-    if(!FB.pushing&&typeof window.cloudSave==='function')window.cloudSave();
+    /* Com a próxima tentativa marcada, vale o motivo da última recusa. */
+    if(!FB.espera&&!(FB.tentarEm>Date.now()&&window._agSyncAviso))_avisoSync('=⚠ Alterações de '+_horaCurta(FB.pendenteDesde)+' ainda não subiram · salvas neste aparelho · toque para tentar de novo');
+    if(!FB.pushing&&!(FB.tentarEm>Date.now())&&typeof window.cloudSave==='function')window.cloudSave();
   }
   window.agractaConferePendente=_conferePendente;
   window.agractaSyncAvisoToque=function(){
@@ -1469,6 +1485,7 @@
       FB.ecoPausado=0;FB.ecos=[];_limpaAvisoSync();
       return;
     }
+    _zerarEspera();
     if(typeof window.cloudSave==='function')window.cloudSave();
   };
   var REGRAVA_MAX=4;
@@ -1643,6 +1660,7 @@
       }else FB.regravacoes=0;
       setUnsavedChanges(false);cloudApply(current);
       window._cloudRev=current.rev;FB.pendingWrites=0;FB.writePlan=null;
+      _zerarEspera();
       setUnsavedChanges(changed);
       if(!changed){FB.pendenteDesde=0;if(!FB.versaoNovaNaNuvem&&!FB.ecoPausado)_limpaAvisoSync();}
       cloudBadge(changed?'saving':'saved');
@@ -1653,7 +1671,7 @@
            conta ou limpar o aparelho perdia o estudo. */
         var _r=FB.retidos[0];
         setUnsavedChanges(true);
-        _avisoSync('=⚠ não subiu: '+_r.nome+' passou de 1 MB ('+_r.kb+' KB)'+(FB.retidos.length>1?' e mais '+(FB.retidos.length-1):'')+' · o resto subiu · salvo neste aparelho');
+        _avisoSync('=⚠ não subiu: '+_r.nome+(_r.indices?' tem campos demais para o banco':' passou de 1 MB ('+_r.kb+' KB)')+(FB.retidos.length>1?' e mais '+(FB.retidos.length-1):'')+' · o resto subiu · salvo neste aparelho');
       }
       checkpointPut(current).catch(checkpointFalhou);
       if(result.written){
@@ -1676,6 +1694,10 @@
       if(!FB.semParcial&&!grandeDemais&&plan.ops.some(function(o){return o.type==='update';})&&
          (cod==='not-found'||cod==='invalid-argument'||cod==='failed-precondition')){
         FB.semParcial={em:Date.now(),codigo:cod};
+        return commitState(stateForCommit()||st);
+      }
+      if(cod==='invalid-argument'&&!grandeDemais&&!FB.semIndice&&/index/i.test(String((e&&e.message)||''))){
+        FB.semIndice=true;
         return commitState(stateForCommit()||st);
       }
       /* Uma recusa não autoriza reenviar sem histórico. O dado fica pendente. */
@@ -1701,19 +1723,21 @@
   /* SÓ O QUE MUDOU SOBE (vendor/versoes-core.js, `campos`). Documento grande
      que já existe no servidor vai por update() dos campos alterados, não por
      set() do documento inteiro: lançar uma nota num estudo de 400 KB mandava
-     ~1 MB por salvamento e estourava o prazo de envio no 4G. Documento pequeno
-     segue inteiro (nada a ganhar). Se o servidor recusar o update (documento
+     ~1 MB por salvamento e estourava o prazo de envio no 4G. Vale a partir de
+     1 KB (601): o registro do histórico guarda só os campos que mudaram, e ele
+     fica para sempre. Com 16 KB, cada nota salva guardava de novo a avaliação
+     inteira. Quando muda quase tudo, vai inteiro. Se o servidor recusar o update (documento
      apagado por outro aparelho, caminho inesperado), `FB.semParcial` volta
      ao set() inteiro pelo resto da sessão — nunca deixa de salvar por isso. */
-  var PARCIAL_MIN_BYTES=16384;
+  var PARCIAL_MIN_BYTES=1024;
   function opEscrita(c,id,prevDoc,nextDoc){
     var ref=collectionRef(c).doc(id),V=window.VersoesCore;
     if(!nextDoc)return {op:{type:'delete',ref:ref,bytes:64},campos:null};
     if(prevDoc&&V&&typeof V.campos==='function'&&!FB.semParcial&&V.bytes(nextDoc)>=PARCIAL_MIN_BYTES){
-      var cs=V.campos(prevDoc,nextDoc);
+      var cs=V.campos(prevDoc,nextDoc),tam=V.bytes(nextDoc);
       if(cs.length){
-        var b=0;cs.forEach(function(x){b+=x.ausente?32:V.bytes(x.valor);});
-        return {op:{type:'update',ref:ref,campos:cs,bytes:b+64},campos:cs};
+        var b=0;cs.forEach(function(x){b+=(x.ausente?32:V.bytes(x.valor))+V.bytes(x.caminho);});
+        if(b<tam*0.8)return {op:{type:'update',ref:ref,campos:cs,bytes:b+64},campos:cs};
       }
     }
     return {op:{type:'set',ref:ref,data:nextDoc},campos:null};
@@ -1731,19 +1755,32 @@
     return batch.set(o.ref,o.data);
   }
   var LIMITE_DOC_BYTES=1000000;
+  /* ÍNDICES DEMAIS (601). O Firestore cria dois índices para cada campo de
+     cada mapa e recusa documento com mais de 40.000, bem antes de 1 MB: um
+     estudo com umas 40 correções grandes na trilha já passa. A recusa derruba a
+     transação inteira, e nada mais do aparelho subia. Como no documento grande,
+     ele fica de fora e o resto sobe. Só vale depois de o servidor recusar por
+     isso (FB.semIndice): com o índice desses campos desligado no banco
+     (firestore.indexes.json), o limite deixa de existir. */
+  var LIMITE_INDICES=39000;
+  function _entradasIndice(v){
+    var n=0;
+    (function anda(o){Object.keys(o).forEach(function(k){n+=2;if(o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k]))anda(o[k]);});})(v||{});
+    return n;
+  }
   function _semGrandes(next,remoto){
     var V=window.VersoesCore,retidos=[],flat=next;
     if(!V||typeof V.bytes!=='function')return {flat:next,retidos:retidos};
     Object.keys(next).forEach(function(c){
       Object.keys(next[c]||{}).forEach(function(id){
-        var doc=next[c][id],b=V.bytes(doc);
-        if(b<=LIMITE_DOC_BYTES)return;
+        var doc=next[c][id],b=V.bytes(doc),indices=!!FB.semIndice&&b<=LIMITE_DOC_BYTES&&_entradasIndice(doc)>LIMITE_INDICES;
+        if(b<=LIMITE_DOC_BYTES&&!indices)return;
         if(flat===next){flat=Object.assign({},next);}
         if(flat[c]===next[c])flat[c]=Object.assign({},next[c]);
         var antigo=remoto&&remoto[c]&&remoto[c][id];
         if(antigo)flat[c][id]=antigo;else delete flat[c][id];
         var d=doc||{},cod=(d.data&&d.data.codigo)||d.id||d.key||id;
-        retidos.push({colecao:c,id:id,kb:Math.round(b/1024),
+        retidos.push({colecao:c,id:id,kb:Math.round(b/1024),indices:indices,
           nome:(c==='estudos'?'o estudo ':c==='avaliacoes'?'a avaliação ':c+' ')+String(cod).slice(0,40)});
       });
     });
@@ -1764,14 +1801,62 @@
     });
     return pior;
   }
-  /* Envio que falhou tenta de novo sozinho, em 60 s, enquanto houver edição
-     pendente. Antes, ficava parado até alguém tocar no selo ou reabrir o app. */
+  /* Envio que falhou tenta de novo sozinho enquanto houver edição pendente.
+     COM ESPERA CRESCENTE (601): 1, 2, 5, 10 e 15 min. Com 60 s fixos, mais a
+     conferência de 20 em 20 s, um aparelho com envio recusado gastava 1.185
+     leituras por hora sem subir nada: num dia de tela aberta, mais da metade da
+     cota da equipe. Edição nova, volta da rede, volta ao app e toque no selo
+     tentam na hora e zeram a espera. */
+  var TENTATIVAS_MS=[60000,120000,300000,600000,900000];
   function _agendarNovaTentativa(){
     if(FB.retryTimer)return;
+    var i=Math.min(FB.falhas||0,TENTATIVAS_MS.length-1),ms=TENTATIVAS_MS[i];
+    FB.falhas=(FB.falhas||0)+1;FB.tentarEm=Date.now()+ms;
     FB.retryTimer=setTimeout(function(){
-      FB.retryTimer=null;
+      FB.retryTimer=null;FB.tentarEm=0;
       if(window._unsavedChanges&&typeof window.cloudSave==='function')window.cloudSave();
-    },60000);
+    },ms);
+  }
+  function _zerarEspera(){
+    clearTimeout(FB.retryTimer);FB.retryTimer=null;FB.falhas=0;FB.tentarEm=0;
+  }
+
+  /* ===== RECEBER TAMBÉM TENTA DE NOVO (601) ===================================
+     O aviso de gravação nova chega uma vez. Se a leitura que ele pedia
+     falhasse, ou se o servidor encerrasse o ouvinte (cota, janela de horário,
+     login), o aparelho parado na tela não recebia mais nada até alguém sair e
+     voltar ao app — e o selo não dizia. Agora a leitura que falhou volta
+     sozinha, com espera crescente, e o ouvinte encerrado é ligado de novo. */
+  var RELER_MS=[5000,15000,60000,180000,300000];
+  function _telaOculta(){return typeof document!=='undefined'&&document.visibilityState==='hidden';}
+  /* A nuvem mostrou ao ouvinte uma revisão que este aparelho ainda não leu? */
+  function _faltaLer(){
+    var d=FB.vistoNaNuvem;if(!d)return false;
+    var rev=Number(d.rev)||0,minha=Number(FB.lastRev)||0;
+    return rev>minha||(rev===minha&&!!d.writeId&&d.writeId!==FB.lastSeenWrite&&!(FB.myWrites&&FB.myWrites[d.writeId]));
+  }
+  function _agendarLeitura(falhou){
+    if(FB.releTimer||!FB.user||(!falhou&&!_faltaLer()))return;
+    var sessao=FB.sessao,i=Math.min(FB.releituras||0,RELER_MS.length-1);
+    FB.releituras=(FB.releituras||0)+1;
+    FB.releTimer=setTimeout(function(){
+      FB.releTimer=null;
+      /* Fora da tela não lê: a volta ao app confere (visibilitychange). */
+      if(sessao!==FB.sessao||!FB.user||_telaOculta())return;
+      if(FB.pushing){FB.lerDepois=true;return;}
+      window.cloudPull();
+    },falhou?RELER_MS[i]:1000);
+  }
+  var REASSINA_MS=[30000,60000,120000,300000,600000];
+  function _reassinarDepois(){
+    if(FB.reassinaTimer||!FB.user)return;
+    var sessao=FB.sessao,i=Math.min(FB.reassinaturas||0,REASSINA_MS.length-1);
+    FB.reassinaturas=(FB.reassinaturas||0)+1;
+    FB.reassinaTimer=setTimeout(function(){
+      FB.reassinaTimer=null;
+      if(sessao!==FB.sessao||!FB.user||FB.unsub||_telaOculta())return;
+      window.cloudSubscribe();
+    },REASSINA_MS[i]);
   }
   /* A leitura de conferência não pode travar a gravação: sem resposta em 12 s
      conta como sem conexão (a edição fica no aparelho e tenta de novo). */
@@ -1896,7 +1981,7 @@
   window.agractaSyncExplicar=function(){
     var n=FB.pendingWrites||0,m=_motivo();
     if(m==='cota'){
-      alert('O servidor recusou a gravação por COTA: o limite diário do plano gratuito acabou. Ele renova por volta das 4h.\n\n'+
+      alert('O servidor recusou a gravação por COTA: o limite diário do plano gratuito acabou. Ele renova entre 4h e 5h (Brasília).\n\n'+
         'Nada se perde: as '+n+' alterações estão guardadas neste aparelho e sobem sozinhas depois. Não limpe os dados do navegador.\n\n'+
         'Para não parar mais, o administrador pode ativar o plano Blaze no Firebase.'+_detalheTecnico());
       return;
@@ -1963,6 +2048,7 @@
     if(!FB.pendenteDesde)FB.pendenteDesde=Date.now();
     /* Edição de verdade sobe mesmo com os ecos pausados. */
     FB.ecoPausado=0;FB.ecos=[];FB.regravacoes=0;
+    _zerarEspera();
     var localPromise=checkpointPut(localState());
     /* O P2P envia o estado depois que o checkpoint local foi concluído. */
     localPromise.then(function(){try{window.dispatchEvent(new CustomEvent('agracta:local-change'));}catch(_e){}},function(){});
@@ -1995,7 +2081,15 @@
      aleatório fica na presença (só membro ativo lê) e não viaja pelo canal:
      o par prova que o conhece respondendo a um desafio (p2p-sync.js). Sem uma
      presença válida o par não recebe dados. */
-  var _p2pSeenSeq={};
+  var _p2pSeenSeq={},P2P_TETO=470000,_p2pTam=null,_p2pTamEm=0;
+  function _p2pCabe(){
+    if(!FB.remoteFlat)return false;
+    if(_p2pTam==null||Date.now()-_p2pTamEm>10*60*1000){
+      _p2pTamEm=Date.now();
+      try{_p2pTam=JSON.stringify(Object.assign({},FB.remoteFlat,{media:{}})).length;}catch(e){_p2pTam=Infinity;}
+    }
+    return _p2pTam<=P2P_TETO;
+  }
   function _p2pPresenceRef(peerId){
     if(!FB.db||!peerId)return null;
     return FB.db.doc(ROOT).collection('p2p_signal').doc(String(peerId));
@@ -2006,7 +2100,10 @@
       expiresAt:Date.now()+8*60*1000,updatedAt:window.firebase.firestore.FieldValue.serverTimestamp()};
   }
   window.AgractaBundleEngine={
-    canStart:function(){return !!(firebaseInit()&&FB.user&&FB.db);},
+    /* O pacote P2P tem teto de 500 mil caracteres (p2p-sync.js). Banco maior que
+       isso só trocava "há novidade" entre os aparelhos, o que o aviso do próprio
+       banco já faz, e gastava leituras e gravações de presença o dia todo (601). */
+    canStart:function(){return !!(firebaseInit()&&FB.user&&FB.db&&_p2pCabe());},
     registerPeer:function(peerId,token){
       var ref=_p2pPresenceRef(peerId);
       if(!ref||!FB.user)return Promise.reject(new Error('P2P exige login autorizado'));
@@ -2030,8 +2127,9 @@
       if(!ref||!FB.user)return Promise.resolve(false);
       return ref.get({source:'server'}).then(function(s){
         var v=s.exists?(s.data()||{}):{};
-        return !!(s.exists&&v.peerId===String(peerId)&&v.token===String(token)&&
-          v.projectId===String(CFG.projectId||'')&&Number(v.expiresAt)>Date.now()&&v.uid&&v.email);
+        /* Devolve até quando a presença vale: antes disso o par não é relido. */
+        return (s.exists&&v.peerId===String(peerId)&&v.token===String(token)&&
+          v.projectId===String(CFG.projectId||'')&&Number(v.expiresAt)>Date.now()&&v.uid&&v.email)?Number(v.expiresAt):false;
       }).catch(function(){return false;});
     },
     /* Token da presença válida do par, lido no banco, para conferir a resposta
@@ -2167,7 +2265,7 @@
     if(!FB.user){showAuthGate();return Promise.resolve(false);}
     if(FB.pullPromise)return FB.pullPromise;
     cloudBadge('saving');
-    var sessao=FB.sessao;
+    var sessao=FB.sessao,leu=false;
     var pulling=readRemote().then(async function(r){
       if(sessao!==FB.sessao)return false;
       /* Só um login que também conseguiu ler o workspace autoriza a futura
@@ -2181,6 +2279,7 @@
          sessão que o banco acabou de aceitar. */
       window._agractaLeituraOk=Date.now();
       FB.recusaTentada=0;
+      clearTimeout(FB.releTimer);FB.releTimer=null;FB.releituras=0;
       var current=stateForCommit();
       /* Havia edição deste aparelho esperando? Sem ela, a diferença entre a
          mescla e a nuvem não é trabalho de ninguém: é eco (ver _ecoRecusado). */
@@ -2206,6 +2305,7 @@
       if(changed&&!FB.pushing)await commitState(merged);
       else if(!FB.pushing)cloudBadge('saved');
       try{window.dispatchEvent(new CustomEvent('agracta:cloud-ready'));}catch(_e){}
+      leu=true;
       return true;
     }).catch(function(e){
       if(sessao!==FB.sessao)return false;
@@ -2244,9 +2344,13 @@
       }else if(!trustedForUser(FB.user)){
         _registrarLogin('leitura falhou num aparelho ainda não autorizado'+(e&&e.code?' ('+e.code+')':''));
         try{showAuthGate();authBusy(false);authErr('Não foi possível validar este aparelho. Conecte-se à internet e tente novamente.');}catch(_e){}
-      }
+      }else _agendarLeitura(true);
       return false;
-    }).finally(function(){if(FB.pullPromise===pulling)FB.pullPromise=null;});
+    }).finally(function(){
+      if(FB.pullPromise===pulling)FB.pullPromise=null;
+      /* Gravação que chegou enquanto esta leitura ainda respondia. */
+      if(leu&&sessao===FB.sessao&&!FB.pullPromise)_agendarLeitura(false);
+    });
     FB.pullPromise=pulling;
     return pulling;
   };
@@ -2256,6 +2360,7 @@
      relido dezenas de vezes por dia por aparelho — foi o que estourou a cota. */
   window.cloudResync=function(){
     if(!FB.user){showAuthGate();return;}
+    if(!FB.unsub&&FB.assinou)window.cloudSubscribe();
     if(window._unsavedChanges){cloudSave();return;}
     if(!FB.db||FB.resyncing){return;}
     FB.resyncing=true;
@@ -2268,23 +2373,39 @@
       FB.resyncing=false;
       cloudBadge('offline','=⌁ usando dados do aparelho · sem sincronização');
       console.error('[Agracta Firebase] resync:',e);
+      if(!/permission-denied/.test(String((e&&e.code)||'')))_agendarLeitura(true);
     });
   };
   window.cloudSubscribe=function(){
     if(!FB.user||!FB.db)return;
     if(FB.unsub){FB.unsub();FB.unsub=null;}
+    clearTimeout(FB.reassinaTimer);FB.reassinaTimer=null;FB.assinou=true;
+    var sessao=FB.sessao;
     FB.unsub=FB.db.doc(ROOT).onSnapshot({includeMetadataChanges:true},function(snap){
       if(!snap.exists||snap.metadata.hasPendingWrites)return;
+      if(!snap.metadata.fromCache)FB.reassinaturas=0;
       var d=snap.data()||{},rev=d.rev||0,aviso=(d.writeId||'')+'|'+rev;
+      FB.vistoNaNuvem={rev:rev,writeId:d.writeId||''};
       /* `lastRev` so muda quando a leitura ACONTECE (readRemote). Marca-lo aqui
          fazia a conferencia antes de gravar achar que o aparelho ja tinha lido
          uma revisao que ainda estava a caminho. */
       if(!((typeof gravacaoAlheia==='function')?gravacaoAlheia(d):(rev>(FB.lastRev||0))))return;
       if(FB.pushing){FB.lerDepois=true;return;}
+      /* Aba em segundo plano (ou a segunda aba, que não trabalha: uma-aba.js)
+         não relê a cada gravação dos colegas: ao voltar para a tela, o
+         cloudResync confere a revisão e lê o que faltou. */
+      if(_telaOculta()||window._agAbaInativa)return;
       if(aviso!==FB.revAvisado){
         FB.revAvisado=aviso;clearTimeout(window._fbPullTimer);window._fbPullTimer=setTimeout(cloudPull,250);
       }
-    },function(){cloudBadge('offline','=⌁ usando dados do aparelho · sem sincronização');});
+    },function(e){
+      /* O SDK não reabre um ouvinte encerrado com erro. */
+      if(sessao!==FB.sessao)return;
+      FB.unsub=null;
+      console.warn('[Agracta Firebase] aviso em tempo real encerrado:',(e&&e.code)||e);
+      cloudBadge('offline','=⌁ usando dados do aparelho · sem sincronização');
+      _reassinarDepois();
+    });
   };
   window.cloudStart=function(){
     if(!FB.user){startLocal('— entre para sincronizar');return;}
@@ -2293,10 +2414,10 @@
     if(!window.__firebaseNet){
       window.__firebaseNet=true;
       try{setInterval(_conferePendente,20000);}catch(_e){}
-      window.addEventListener('online',function(){cloudResync();});
+      window.addEventListener('online',function(){_zerarEspera();cloudResync();});
       window.addEventListener('offline',function(){cloudBadge('offline','=⌁ salvo no aparelho · aguardando conexão');});
       document.addEventListener('visibilitychange',function(){
-        if(document.visibilityState==='visible')cloudResync();
+        if(document.visibilityState==='visible'){_zerarEspera();cloudResync();}
         else {checkpointPut(localState(),true).catch(checkpointFalhou);if(window._unsavedChanges)cloudSave();}
       });
       window.addEventListener('pagehide',function(){checkpointPut(localState(),true).catch(checkpointFalhou);if(window._unsavedChanges)cloudSave();});

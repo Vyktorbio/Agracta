@@ -13,6 +13,20 @@ O QUE MUDOU
 - CSS: as regras antigas dessas peças saíram de cinco folhas.
 - Randomização, cálculos, modelos da Plantec, trilha e gráficos exportados: sem mudança. Agente sem mudança.
 
+AGRACTA — SINCRONIZAÇÃO E CONSUMO DO BANCO (601 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Receber: a leitura que falha é refeita sozinha (5 s a 5 min), e o aviso em tempo real encerrado pelo servidor é religado. Antes o aparelho parado na tela não recebia mais nada até sair e voltar ao app.
+- Avaliação aberta: as notas sobem a cada 3 min. Antes só ao salvar ou fechar.
+- Estudo com campos demais para o banco (mais de 40.000 índices): fica no aparelho, com aviso, e o resto sobe. Antes nada do aparelho subia.
+- Envio recusado: nova tentativa em 1, 2, 5, 10 e 15 min. Eram 1.185 leituras por hora por aparelho; ficam 35. Edição nova, rede de volta e toque no selo tentam na hora.
+- Conexão direta entre aparelhos (P2P): só liga quando o banco cabe no pacote dela. Eram 1.350 leituras e 150 gravações por hora com 5 aparelhos parados; fica zero.
+- Aba em segundo plano: não relê a cada gravação; confere ao voltar.
+- Histórico: cada nota salva guarda só o que mudou, trilha inclusive (de 21 KB para 1 KB). "Voltar para antes" devolve o estado exato, como antes. Aparelho em versão antiga não deve restaurar pelo histórico.
+- Cultura vinda da planilha leva carimbo de hora na quadra.
+- Índices do banco: lista pronta em firestore.indexes.json; aplicar é passo do administrador (docs/ESPACO-DO-BANCO.md).
+- Regras do banco, randomização, modelos da Plantec e gráficos exportados: sem mudança.
+
 AGRACTA — ACHADOS DA RODADA DE CONFIRMAÇÃO NA 5.9.9 (600 · agente 1.2.11)     26/12/2026
 
 O QUE MUDOU
