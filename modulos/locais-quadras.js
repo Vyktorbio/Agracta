@@ -109,8 +109,10 @@ function setQuadraTipo(id,tipo){
     data[id].tipo='lab';
     if(!quadraPonto(id)){ try{ var c=_map?_map.getCenter():null; data[id].ponto=c?[c.lat,c.lng]:_homeCentro(); }catch(e){ data[id].ponto=_homeCentro(); } }
   }else{
-    delete data[id].tipo; delete data[id].ponto;
+    /* vazio, e não ausente: a mescla traria os dois de volta da nuvem */
+    data[id].tipo=''; data[id].ponto=null;
   }
+  data[id]._ts=_agoraTS(data[id]._ts);
   _touchQGEO(id); saveQGEO(); save();
   return true;
 }

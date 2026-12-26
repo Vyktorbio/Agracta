@@ -46,7 +46,7 @@ function renderQuadraLab(id){
   m.on('dragend',function(e){
     var p=e.target.getLatLng();
     if(!data[id]) return;
-    data[id].ponto=[p.lat,p.lng]; _touchQGEO(id); saveQGEO(); save();
+    data[id].ponto=[p.lat,p.lng]; data[id]._ts=_agoraTS(data[id]._ts); _touchQGEO(id); saveQGEO(); save();
   });
 }
 /* RÓTULOS DOS LABORATÓRIOS SEM SE COBRIR. Dois laboratórios próximos punham o

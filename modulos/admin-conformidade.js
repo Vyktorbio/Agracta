@@ -69,6 +69,7 @@ function saveISMS(){
   ensureISMS();
   _ISMS_FIELDS.forEach(function(f){ var el=document.getElementById('isms_'+f.k); if(el) data.__isms[f.k]=el.value; });
   data.__isms._updatedAt=new Date().toISOString(); data.__isms._updatedBy=(typeof _currentUserName==='function'?_currentUserName():'');
+  data.__isms._ts=_agoraTS(data.__isms._ts); /* sem a hora, a segunda edição voltava ao texto da primeira */
   save(); if(typeof setUnsavedChanges==='function')setUnsavedChanges(true); if(typeof cloudSave==='function'){ try{ cloudSave(); }catch(e){} }
   if(typeof _stxToast==='function') _stxToast('ISMS salvo — aguarde "salvo na nuvem".');
 }
