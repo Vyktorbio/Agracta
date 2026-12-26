@@ -25,7 +25,7 @@ O QUE MUDOU
 - Croqui: por bloco, na ordem do sorteio, com a cor do andamento mesmo sem posição no mapa. Parcela escolhida em amarelo. PNG, SVG, KML e GeoJSON no botão "Baixar".
 - "Apagar parcelas livres" fica desligado quando não há nenhuma marcada.
 - Randomização, cálculos, limites do clima, modelos da Plantec, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
-- Mapa: "Buscar" menor, sem cobrir o botão da localização.
+- Mapa: "Buscar" menor, sem cobrir o botão da localização. Laboratório dentro de uma quadra: os nomes não se sobrepõem.
 
 AGRACTA — JUNÇÃO ENTRE APARELHOS: NOTA NA PARCELA CERTA (616 · agente 1.2.13)     26/12/2026
 

@@ -37,6 +37,13 @@ ok(cx._qVao([{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}],{x:40,y:50},16)===
 ok(cx._qVao([{x:0,y:0},{x:100,y:100},{x:0,y:100}],{x:33,y:66},16)<60,'polígono inclinado conta a largura na altura do nome');
 ok(cx._qSigla('V1 Drone',['V1 Drone','V2 Ensaios'])==='V1'&&cx._qSigla('T1 Norte',['T1 Norte','T1 Sul'])===''&&cx._qSigla('Quadra 1',['Quadra 1'])==='','sigla só quando identifica a quadra');
 ok(/#ec-tools button\.btn-sm\{[^}]*width:38px!important;height:38px!important/.test(ler('agracta-visual.css'))&&/\.mapa-flut\{[^}]*top:calc\(58px/.test(ler('agracta-visual.css')),'Buscar termina (12+38 px) antes do botão da localização (58 px)');
+{ /* laboratório dentro da quadra: um nome só, ou os dois sem se cobrir */
+  const el=(l,t,r,b,filhos)=>{const s=new Set();return {classList:{add:c=>s.add(c),remove:(...c)=>c.forEach(x=>s.delete(x)),contains:c=>s.has(c)},querySelector:q=>(filhos||{})[q]||null,getBoundingClientRect:()=>({left:l,top:t,right:r,bottom:b})};};
+  const pino=el(0,0,0,0,{'.lab-pin-b':el(100,100,128,128),'.lab-pin-t':el(133,105,260,123)});
+  const sem=el(0,0,0,0,{'.q-lblbox':el(40,106,200,122)}), com=el(0,0,0,0,{'.q-lblbox':el(40,106,200,122),'.q-badge':{}}), longe=el(0,0,0,0,{'.q-lblbox':el(400,400,480,416)});
+  const c2={document:{querySelectorAll:q=>/q-label/.test(q)?[sem,com,longe]:[pino]},parseInt}; vm.createContext(c2); vm.runInContext(pega('_labRotulosDesempatar')+';_labRotulosDesempatar()',c2);
+  ok(sem.classList.contains('q-coberta')&&com.classList.contains('q-acima')&&!longe.classList.contains('q-coberta')&&!longe.classList.contains('q-acima'),'pino sobre o nome: sem estudo some o da quadra, com estudo ele sobe');
+}
 ok(!/\.q-lblbox\{[^}]*background/.test(ler('agracta-visual.css')),'o nome da quadra não tem caixa');
 ok(!/class="q-alert"/.test(mapa)&&/q-badge'\+\(hasAlert\?' al':''\)/.test(mapa),'pendência é o selo vermelho, não um círculo piscando em cima do nome');
 
