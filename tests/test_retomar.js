@@ -176,13 +176,12 @@ function luz(hex){
 }
 function razao(a,b){ var x=luz(a),y=luz(b),hi=Math.max(x,y),lo=Math.min(x,y);
   return Math.round((hi+0.05)/(lo+0.05)*100)/100; }
-var claro=(css.match(/html\.light \.study-focus\.retomar span\{color:(#[0-9a-f]{6})\}/)||[])[1];
-ck(!!claro,'existe uma cor própria para a etiqueta no tema claro');
-ck(razao(claro,'#ffffff')>=4.5,
-   'e ela passa de 4,5:1 sobre o branco — texto de 8px não tem folga de tamanho ('+
-   razao(claro||'#ffffff','#ffffff')+':1)');
-var escuro=(css.match(/\.study-focus\.retomar span\{color:(#[0-9a-f]{6})\}/)||[])[1];
-ck(razao(escuro,'#151619')>=4.5,'e a do tema escuro continua passando sobre o fundo escuro');
+/* 6.2.0: a cor vem do token --ag-info, que cada tema define. Mede o valor do token. */
+ck(/\.study-focus\.retomar span\{color:var\(--ag-info\)\}/.test(css)&&!/html\.light \.study-focus\.retomar span/.test(css),'a etiqueta usa o token do tema, sem cor fixa');
+var tok=(fs.readFileSync('cores-padrao.css','utf8').match(/--ag-info:#[0-9a-f]{6}/g)||[]).map(function(x){return x.slice(-7);}); /* escuro, claro */
+ck(tok.length===2,'o token existe nos dois temas');
+ck(razao(tok[1],'#ffffff')>=4.5&&razao(tok[0],'#19231f')>=4.5,
+   'e passa de 4,5:1 no claro e no escuro ('+tok.join(', ')+')');
 
 console.log('\n--- 9. Consulta não escreve no estudo ---');
 var antes=JSON.stringify(est);

@@ -1323,7 +1323,6 @@ html.light .btn-cancel,html.light .e-cancel,html.light .gr-cancel,html.light .sd
    tem esse problema porque usa --gp-green, que o tema retokeniza. Aqui a cor e
    fixa, entao a troca e explicita, no mesmo azul que o chip de clima ja usa no
    claro (linha 54). */
-html.light .study-focus.retomar span{color:#2f6098}
 .study-focus.retomar button{border-color:#6fa8dc;background:#6fa8dc;color:#08131d}
 
 /* ===== BANCADA DO LABORATÓRIO ===================================== */

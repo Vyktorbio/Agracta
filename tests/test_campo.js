@@ -43,7 +43,7 @@ ok(/function drawCantoGps\(/.test(app)&&/function drawDesfazerPonto\(/.test(app)
 ok(/do último canto/.test(fn(app,'drawCantoGps')),'recusa canto repetido');
 
 /* Folha alta da avaliação alcançável no celular; selo offline abaixo das folhas */
-ok(/#eeOvl\.se-overlay\{align-items:flex-start!important\}/.test(vis)&&/#eePnl\.se-panel\{margin-top:auto!important\}/.test(vis),'folha da avaliação rola até o topo');
+ok(/:is\(#eeOvl,#seOvl\)\.se-overlay\{align-items:flex-start!important\}/.test(vis)&&/:is\(#eePnl,#sePnl\)\.se-panel\{margin-top:auto!important\}/.test(vis),'folha da avaliação rola até o topo');
 ok(/#cloudBadge\.cb-offline\{z-index:950!important\}/.test(css),'selo offline não cobre o SALVAR');
 
 /* PARCELA PERDIDA */

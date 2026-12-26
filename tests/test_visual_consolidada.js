@@ -65,7 +65,7 @@ ok(!/['"> ][⌂⚑▦◎][<' ]/.test(ler('mapa-inicio.js').replace(/\/\*[\s\S]*?
    cálculo e "Anotar chuva" saíam quase brancos sobre branco, porque o estilo
    escrito no JS tinha a cor do tema escuro. Painéis de vidro escuro sobre o mapa
    (croqui, medir) ficam de fora: lá o fundo é escuro nos dois temas. */
-for(const f of ['modulos/calc-aplicacao.js','modulos/itens.js','modulos/locais-tela.js','modulos/gestao-trabalho.js','modulos/menu-instalar.js']){
+for(const f of ['modulos/calc-aplicacao.js','modulos/itens.js','modulos/locais-tela.js','modulos/gestao-trabalho.js','modulos/menu-instalar.js','modulos/avaliacao.js','modulos/login-acesso.js','campo-inteligente.js']){
   for(const m of ler(f).matchAll(/(\.[\w-][^{}'"]*)\{([^{}]*)\}/g)){
     const c=m[2].match(/(?:^|;)color:(#[0-9a-f]{3,6})\b/i); if(!c) continue;
     ok(lum(c[1].length===4||c[1].length===7?c[1]:'#000000')<.3||/background:#/.test(m[2]),f+': '+m[1].slice(0,60)+' tem texto claro fixo ('+c[1]+')');
