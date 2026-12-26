@@ -25,6 +25,12 @@ const COLECOES = ['estudos_arquivo', 'estudos', 'aplicacoes', 'avaliacoes', 'lan
 
 function lista(v) { return Array.isArray(v) ? v : []; }
 function texto(v) { return v == null ? '' : String(v).trim(); }
+/* Carimbo maior que o que substitui. Com o app da 6.1.6, _agoraTS(anterior) já
+   faz isso; antes dela o argumento é ignorado e o +1 garante. */
+function carimbo(app, anterior) {
+  const ant = Number(anterior) || 0;
+  return Math.max(Number(app._agoraTS(ant || undefined)) || Date.now(), ant + 1);
+}
 function normal(v) { return texto(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' '); }
 function compacto(v) { return normal(v).replace(/[\s._-]+/g, ''); }
 function clone(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
@@ -440,12 +446,12 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         if (dupla) {
           const L = app.avAvaliadores(av)[leitor];
           const lTs = Number(L._ts) || 0;
-          L.notas = G.notas; L.bruto = G.bruto || {}; L._ts = Math.max(app._agoraTS(), lTs + 1);
+          L.notas = G.notas; L.bruto = G.bruto || {}; L._ts = carimbo(app, lTs);
           app.avConsolidar(av);
         } else {
           av.notas = G.notas; av.bruto = G.bruto || {};
         }
-        av._ts = Math.max(app._agoraTS(), avTsAntes + 1);
+        av._ts = carimbo(app, avTsAntes);
         const r = app._avTrilhaResumo(base, av);
         if (r.mudou) {
           app.logStudyAuditInObject(s, r.acao, (modo === 'corrigir' ? 'Correção pelo agente: ' : 'Lançamento pelo agente: ') + r.details,
@@ -672,7 +678,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
             { aplicacao: ap.id, origem: 'derivada', motor: mem.motor, motorVersao: mem.motorVersao });
         }
       } catch (e) { memoria = false; }
-      ap._ts = app._agoraTS();
+      ap._ts = carimbo(app, ap._ts);
       let det = 'APL registrada para a data ' + app.isoToBR(ap.data) + (ap.hora ? ' às ' + ap.hora : '') + (ap.bbch ? ' (BBCH ' + ap.bbch + ')' : '');
       try { const ct = app._aplCondTexto(ap.condicoes); if (ct) det += ' · ' + ct; } catch (e) { /* sem condições */ }
       app.logStudyAuditInObject(s, 'Registro de Aplicação', 'Pelo agente: ' + det, { motivo: motivo || null, origem: ORIGEM });
@@ -1077,7 +1083,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         }
         /* A linha da baixa na trilha diz que foi o agente. */
         lista(s.audit).slice(nTrilha).forEach((e) => { if (e && typeof e === 'object') e.origem = ORIGEM; });
-        ap._ts = app._agoraTS();
+        ap._ts = carimbo(app, ap._ts);
         cc.st.itens = app.ITENS; cc.st.itensts = app.ITENS_TS;
         return { celulas: r.feitas.length, resumo: { estudo: s.codigo || s.id,
           aplicacao: { n: nAp, data: texto(ap.data).slice(0, 10) },
