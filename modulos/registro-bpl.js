@@ -751,6 +751,14 @@ function assinarAvaliacao(_rqid,_rsid,_raid){
 }
 
 function closeEventEdit(){
+  /* Aplicação nova com ▶ Iniciar marcado ainda não está no estudo: fechar sem
+     Salvar descartava o início e o clima sem perguntar (testadores 26/12, B1). */
+  try{
+    if(editingAplId==='__new__' && draftAp && (draftAp.inicio||draftAp.fim)){
+      var _ini=draftAp.inicio||{}, _txt=(draftAp.fim?'Início e fim registrados':'Início registrado')+(_ini.hora?' às '+_ini.hora:'')+', aplicação ainda não salva.';
+      if(!confirm(_txt+'\n\nOK = descartar o registro · Cancelar = voltar e salvar')) return false;
+    }
+  }catch(e){}
   document.getElementById("eeOvl").classList.remove("open");
   try{ _avTrilhaPendente(); }catch(e){} /* fechou sem Salvar: o que a gravação automática pôs entra na trilha */
   /* Fechar o editor encerra a reabertura. Reaberta e fechada sem mudança, ela

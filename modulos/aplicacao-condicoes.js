@@ -261,6 +261,22 @@ function _aplCondPreencherClima(cl){
     var t=document.getElementById('aeCondF_'+x[0]); if(t) t.textContent=' · '+APL_FONTE_ROT[f];
   });
 }
+/* Clima digitado fora do possível não grava: 80 °C, UR 150% e vento -5 eram
+   aceitos, e "8-10" virava 8 (testadores 26/12, B3). Mesmas faixas do aviso
+   do fim da aplicação. */
+var APL_COND_FAIXA={temp:[-10,55,'Temperatura','°C'],umidade:[0,100,'Umidade','%'],vento:[0,150,'Vento','km/h']};
+function _aplCondProblemas(){
+  var out=[];
+  Object.keys(APL_COND_FAIXA).forEach(function(k){
+    var el=document.getElementById('aeCond_'+k); if(!el) return;
+    var raw=String(el.value||'').trim(); if(!raw) return;
+    var fx=APL_COND_FAIXA[k];
+    if(!/^-?\d+(?:[.,]\d+)?$/.test(raw)){ out.push(fx[2]+': "'+raw+'" não é um número. Digite um valor só.'); return; }
+    var n=parseFloat(raw.replace(',','.'));
+    if(n<fx[0]||n>fx[1]) out.push(fx[2]+': '+raw.replace('.',',')+' '+fx[3]+' fora de '+fx[0]+' a '+fx[1]+' '+fx[3]+'.');
+  });
+  return out;
+}
 function _aplCondLer(){
   var out={}, fonte={}, algum=false;
   APL_COND_CAMPOS.forEach(function(f){
