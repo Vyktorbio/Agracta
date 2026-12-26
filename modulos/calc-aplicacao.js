@@ -187,7 +187,7 @@ function _calcCss(){
   '.calc-prep span{font-size:9px;letter-spacing:.7px;font-weight:900;color:var(--text-2)}.calc-prep b{font-size:15px;color:var(--text,#e8efe9)}.calc-prep small{font-size:10px;color:var(--text-2,#9fb1a5)}'+
   '.calc-prep.bad{background:rgba(210,75,65,.10);border-color:rgba(230,100,85,.32)}.calc-prep.bad span{color:var(--ag-err)}'+
   '.calc-eq{display:block;font-style:normal;font-size:10px;color:var(--text-3,#7f9085);margin-top:1px}'+
-  '.calc-warn{color:var(--ag-warn);font-size:10px;margin-top:4px}'+
+  '.calc-warn{color:var(--ag-warn);font-size:13px;line-height:1.45;margin-top:4px}'+
   /* MODO PREPARO: configuração em uma linha, abas por tratamento, dose editável
      na própria receita, navegação entre tratamentos. */
   '.calc-cfg{border:1px solid var(--border,#26322b);border-radius:10px;margin:6px 0 8px;overflow:hidden}'+
@@ -221,10 +221,7 @@ function _calcCss(){
    '.calc-barrares{font-size:10px;letter-spacing:0;color:var(--text-3,#7f8e84);font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
    '.calc-barrahint{font-size:10.5px;color:var(--text-3,#7f8e84);line-height:1.5;margin:6px 0}'+
    '.calc-barrainp{padding:5px 6px;font-size:12px;text-align:right}'+
-   '.calc-ok{color:var(--campo-icone);font-size:10px;margin-top:4px}'+
-   '.ap-her{border:1px solid var(--gp-line,rgba(255,255,255,.10));border-radius:9px;overflow:hidden;margin:2px 0 8px}'+
-   '.ap-her-r{display:flex;justify-content:space-between;gap:10px;padding:6px 9px;font-size:12px;color:var(--text-2);border-top:1px solid var(--border)}'+
-   '.ap-her-r:first-child{border-top:0}'+
+   '.calc-ok{color:var(--campo-icone);font-size:13px;line-height:1.45;margin-top:4px}'+
    '.calc-perfil{min-height:40px;padding:6px 12px;border:1px solid var(--linha-campo);border-radius:10px;background:var(--surface);color:var(--ag-info);font:600 14px/1.2 inherit;cursor:pointer}'+
    '.calc-met{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--ag-info);background:rgba(120,170,215,.13);border:1px solid rgba(120,170,215,.3);border-radius:5px;padding:1px 5px;margin-left:4px}';
   document.head.appendChild(s);
