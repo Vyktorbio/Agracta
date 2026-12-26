@@ -81,7 +81,7 @@ function _acompSet(qid, fn){
   var a=data[qid].acomp||{ativo:false, freqDias:7, registros:[]};
   if(!a.registros) a.registros=[];
   fn(a);
-  data[qid].acomp=a; data[qid]._ts=_agoraTS();
+  data[qid].acomp=a; data[qid]._ts=_agoraTS(data[qid]._ts);
   try{ save(); }catch(e){}
   try{ updateAgendaBadge(); }catch(e){}
   try{ updateTodayBadge(); }catch(e){}

@@ -85,7 +85,7 @@ function saveItens(){
   try{ localStorage.setItem(ITENSTS_KEY, JSON.stringify(ITENS_TS||{})); }catch(e){ window._agractaLocalAtrasado=true; }
   try{ localStorage.setItem(DELITENS_KEY, JSON.stringify(_delItens||{})); }catch(e){ window._agractaLocalAtrasado=true; }
 }
-function _touchItem(id){ ensureItens(); ITENS_TS[id]=(typeof _agoraTS==='function'?_agoraTS():Date.now()); saveItens(); }
+function _touchItem(id){ ensureItens(); ITENS_TS[id]=(typeof _agoraTS==='function'?_agoraTS(ITENS_TS[id]):Date.now()); saveItens(); }
 
 /* Chave de comparação para achar duplicata. Sem isto o catálogo vira lista de
    sinônimos em dois meses e para de ser identidade — que é a única coisa que ele
@@ -168,7 +168,7 @@ function itemAtualizar(id, patch){
    depois ressuscita o item apagado. */
 function itemExcluir(id){
   if(!itemPorId(id)) return false;
-  _delItens[id]=(typeof _agoraTS==='function'?_agoraTS():Date.now());
+  _delItens[id]=(typeof _agoraTS==='function'?_agoraTS(ITENS_TS&&ITENS_TS[id]):Date.now());
   saveItens();
   try{ if(typeof save==='function') save(); }catch(e){}
   return true;
@@ -871,7 +871,7 @@ function migracaoLigar(chave, itemId){
         logStudyAuditInObject(estudosTocados[sid],'tratamento.item',
           'Produto digitado vinculado ao item "'+(it.nome||it.id)+'" do banco',
           {itemId:it.id, origem:'migracao'});
-      estudosTocados[sid]._ts=_agoraTS(); /* sem o carimbo o vínculo empatava com a nuvem e voltava (603) */
+      estudosTocados[sid]._ts=_agoraTS(estudosTocados[sid]._ts); /* sem o carimbo o vínculo empatava com a nuvem e voltava (603) */
     }catch(e){}
   });
   try{ save(); }catch(e){}

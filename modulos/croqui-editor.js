@@ -352,7 +352,7 @@ function salvarCroqui(){
   var _gps=_croquiEdit.gps;
   if(_gps && !_gps.buscando && _gps.acc>0) st.croqui.ancora={fonte:'gps',acc:_gps.acc,em:_gps.em||new Date().toISOString()};
   else st.croqui.ancora={fonte:'mao',em:new Date().toISOString()};
-  st._ts=_agoraTS(); /* carimbo: no merge entre aparelhos a edição mais nova vence */
+  st._ts=_agoraTS(st._ts); /* carimbo: no merge entre aparelhos a edição mais nova vence */
   save();
   fecharCroquiEditor();
   if(typeof _stxToast==='function') _stxToast('Croqui posicionado.');
@@ -363,7 +363,7 @@ function removerCroqui(){
   if(!confirm('Tirar o croqui deste ensaio do mapa?\nO ensaio e os dados continuam; só a posição é apagada.')) return;
   /* null, não delete: na mescla entre aparelhos um campo ausente voltava da
      cópia mais velha e o croqui removido reaparecia; o null do lado mais novo vence. */
-  st.croqui=null; st._ts=_agoraTS();
+  st.croqui=null; st._ts=_agoraTS(st._ts);
   save();
   fecharCroquiEditor();
   if(typeof _stxToast==='function') _stxToast('Croqui removido do mapa.');

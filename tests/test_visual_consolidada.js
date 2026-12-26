@@ -36,6 +36,7 @@ for(let v=0;v<400;v+=3){ const m=cx._qRotuloModo(v,200,larg), usa={'q-perto':115
 ok(cx._qVao([{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}],{x:40,y:50},16)===80,'o vão é medido até a borda mais próxima');
 ok(cx._qVao([{x:0,y:0},{x:100,y:100},{x:0,y:100}],{x:33,y:66},16)<60,'polígono inclinado conta a largura na altura do nome');
 ok(cx._qSigla('V1 Drone',['V1 Drone','V2 Ensaios'])==='V1'&&cx._qSigla('T1 Norte',['T1 Norte','T1 Sul'])===''&&cx._qSigla('Quadra 1',['Quadra 1'])==='','sigla só quando identifica a quadra');
+ok(/#ec-tools button\.btn-sm\{[^}]*width:38px!important;height:38px!important/.test(ler('agracta-visual.css'))&&/\.mapa-flut\{[^}]*top:calc\(58px/.test(ler('agracta-visual.css')),'Buscar termina (12+38 px) antes do botão da localização (58 px)');
 ok(!/\.q-lblbox\{[^}]*background/.test(ler('agracta-visual.css')),'o nome da quadra não tem caixa');
 ok(!/class="q-alert"/.test(mapa)&&/q-badge'\+\(hasAlert\?' al':''\)/.test(mapa),'pendência é o selo vermelho, não um círculo piscando em cima do nome');
 

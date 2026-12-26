@@ -31,9 +31,9 @@ function ensureCfgTS(){
   if(!LOCAIS_TS||typeof LOCAIS_TS!=='object') LOCAIS_TS=ld(LOCAISTS_KEY);
 }
 function saveCfgTS(){ try{ localStorage.setItem(QNOMETS_KEY,JSON.stringify(QNOME_TS||{})); localStorage.setItem(QLOCALTS_KEY,JSON.stringify(QLOCAL_TS||{})); localStorage.setItem(LOCAISTS_KEY,JSON.stringify(LOCAIS_TS||{})); }catch(e){} }
-function _touchQNome(id){ ensureCfgTS(); QNOME_TS[id]=_agoraTS(); saveCfgTS(); }
-function _touchQLocal(id){ ensureCfgTS(); QLOCAL_TS[id]=_agoraTS(); saveCfgTS(); }
-function _touchLocal(id){ ensureCfgTS(); LOCAIS_TS[id]=_agoraTS(); saveCfgTS(); if(LOCAIS&&LOCAIS[id]) delete LOCAIS[id]._auto; }
+function _touchQNome(id){ ensureCfgTS(); QNOME_TS[id]=_agoraTS(QNOME_TS[id]); saveCfgTS(); }
+function _touchQLocal(id){ ensureCfgTS(); QLOCAL_TS[id]=_agoraTS(QLOCAL_TS[id]); saveCfgTS(); }
+function _touchLocal(id){ ensureCfgTS(); LOCAIS_TS[id]=_agoraTS(LOCAIS_TS[id]); saveCfgTS(); if(LOCAIS&&LOCAIS[id]) delete LOCAIS[id]._auto; }
 function loadLocais(){ try{ var s=localStorage.getItem(LOCAIS_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
 function saveLocais(){ try{ localStorage.setItem(LOCAIS_KEY, JSON.stringify(LOCAIS)); }catch(e){ window._agractaLocalAtrasado=true; } if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }
 function loadQLocal(){ try{ var s=localStorage.getItem(QLOCAL_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
