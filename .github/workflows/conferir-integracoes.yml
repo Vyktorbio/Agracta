@@ -24,7 +24,9 @@ jobs:
       # Mesmas versões do Pyodide embarcado. Sem versão, o pip trazia o statsmodels
       # 0.15, que nenhum aparelho roda, e cinco motores reprovavam à toa.
       - run: pip install --quiet -r tests/requirements-motor.txt
-      - run: npm install --ignore-scripts --no-audit --no-fund
+      # npm ci: as versões são as do package-lock.json. Sem ele, um pacote
+      # publicado minutos antes derrubou a checagem com 404 (26/12).
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       # O portao e o mesmo do duplo clique, mas a pergunta aqui e outra: este PR
       # esta sadio, nao "vou arrastar agora". Sem --pull-request, todo PR que nao
       # mexe no sw.js reprovava por CACHE igual ao do ar -- que e o correto para ele.
