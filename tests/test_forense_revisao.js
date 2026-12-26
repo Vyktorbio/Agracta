@@ -28,7 +28,7 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
   const c={console,_bioAutoQueue:[],_bioAutoPending:{},_currentUserName:()=>'',_doseUnidadeMotor:()=>'',LOCAIS:{},QLOCAL:{},quadraNome:()=>'Q',
     _bioestatEnsureFrame:()=>{},_bioestatPump:()=>{},_bioestatStatusStatusNaTela:()=>{},_bioestatStatusNaTela:()=>{},_bioestatForenseTipo:()=>'cont'};
   vm.createContext(c);
-  vm.runInContext(fn(est,'_bioestatDelineamentoPayload')+'\n'+fn(est,'_bioestatEnfileirar'),c);
+  vm.runInContext(fn(est,'_bioestatForenseEstavel')+'\n'+fn(est,'_bioestatDelineamentoPayload')+'\n'+fn(est,'_bioestatEnfileirar'),c);
   for(const [desenho,esperado] of [['dic','dic'],['dbc','dbc'],[undefined,'dbc'],['dql','dql']]){
     c._bioAutoQueue.length=0;
     c._bioestatEnfileirar('Q','S',{id:'S',desenho},'Q|S','sig',[],{},[],[{jobKey:'__forense__|V',variavel:'V',tipo:'numero',datas:1,aoa:[['h']]}]);
@@ -63,19 +63,19 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
   vm.createContext(c);vm.runInContext(fn(est,'_bioestatForenseCard'),c);
   const job={variavel:'Severidade',datasTexto:'01/12/2026 a 15/12/2026',datas:3};
   const rel={ok:true,veredito:{flags:1,watches:0,cobertura_suficiente:true,resumo:'1 teste sinalizando…'},achados:[
-    {nome:'Blocos de repetições duplicados',severidade:'flag',executado:true,leitura:'3 pares idênticos'},
-    {nome:'Ausência de gradiente de campo (efeito de bloco)',severidade:'na',executado:false,leitura:'Exige repetição/bloco… Não foi executado.'},
+    {nome:'Tratamentos com as mesmas notas',severidade:'flag',executado:true,leitura:'3 pares idênticos'},
+    {nome:'Blocos parecidos demais',severidade:'na',executado:false,leitura:'Exige repetição/bloco… Não foi executado.'},
     {nome:'Homogeneidade anômala de variância',severidade:'clear',executado:true,leitura:'nada'}]};
   const h=c._bioestatForenseCard(job,rel);
   ok(/>1 sinal forte</.test(h),'o selo conta o sinal forte mesmo com um teste que não rodou');
   ok(!/Triagem parcial \/ inconclusiva/.test(h),'não esconde o sinal atrás de "parcial"');
-  ok(/<li[^>]*><b>Sinal forte:<\/b> Blocos de repetições duplicados — 3 pares idênticos<\/li>/.test(h),'o sinal aparece como sinal');
+  ok(/<li[^>]*><b>Sinal forte:<\/b> Tratamentos com as mesmas notas — 3 pares idênticos<\/li>/.test(h),'o sinal aparece como sinal');
   const ul=(h.match(/<ul[^]*?<\/ul>/)||[''])[0];
-  ok(!/gradiente/.test(ul) && /Não rodou por falta de dados ou de desenho: Ausência de gradiente de campo/.test(h),'o teste que não rodou fica numa linha à parte, só com o nome');
+  ok(!/parecidos/.test(ul) && /Não rodou por falta de dados ou de desenho: Blocos parecidos demais/.test(h),'o teste que não rodou fica numa linha à parte, só com o nome');
   ok(!/Exige repetição/.test(h),'sem o texto longo do teste que não rodou');
   ok(!/Homogeneidade/.test(h),'teste sem sinal não entra');
   const parc=c._bioestatForenseCard(job,{ok:true,veredito:{flags:0,watches:0,cobertura_suficiente:false,resumo:'Apenas 2 de 5 testes… Não rodaram: Dígito final.'},achados:[{nome:'Dígito final',severidade:'na',executado:false}]});
-  ok(/evidência insuficiente · parcial/.test(parc),'sem sinal e com poucos dados: "evidência insuficiente · parcial", não "sem anomalias" (E13)');
+  ok(/>poucos dados</.test(parc) && !/sem anomalias/.test(parc) && !/--ag-ok/.test(parc),'sem sinal e com poucos dados: "poucos dados", nunca "sem anomalias" em verde');
   ok(!/Não rodou por falta/.test(parc),'quando o resumo do motor já lista o que não rodou, não repete');
   const at=c._bioestatForenseCard(job,{ok:true,veredito:{flags:0,watches:2,cobertura_suficiente:true},achados:[{nome:'A',severidade:'watch',executado:true},{nome:'B',severidade:'watch',executado:true}]});
   ok(/2 pontos de atenção/.test(at) && /<b>Atenção:<\/b> A/.test(at),'pontos de atenção');

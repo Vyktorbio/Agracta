@@ -1,4 +1,4 @@
-AGRACTA — NOTAS QUE NÃO SOMEM, RELATÓRIO E TRILHA (635 · agente 1.2.14)     26/12/2026
+AGRACTA — NOTAS QUE NÃO SOMEM, RELATÓRIO E TRILHA (637 · agente 1.2.16)     26/12/2026
 
 O QUE MUDOU
 - Nota com 3 casas (3,456 ou 0,125) não some mais ao digitar, ao reabrir a avaliação nem ao salvar sem mexer. Vale também para a média da leitura dupla (3,175).
@@ -11,12 +11,41 @@ O QUE MUDOU
 - Dossiê: o momento é o mesmo da tela ("7 DAA (APL 2)"), também no cartão do topo. Seção de desvios e emendas. Histórico com detalhes e motivo. Variável toda igual sai "Sem variação", não "Erro de cálculo". Produtividade: "+22,4% sobre a testemunha" na coluna "Controle / ganho".
 - Declaração da GQ: sem inspeção realizada, sai como rascunho, sem linhas de assinatura e sem dizer que o estudo foi inspecionado. O botão diz "Baixar rascunho".
 - Trilha: diz qual avaliação ou aplicação mudou ("AV de 18/12/2026: …", "APL 1 de 04/12/2026: …"), a observação de → para, a variável criada ou tirada, e o n/N lido na razão ("95 (19/20)"). A mesma mudança da aplicação sai uma vez só. O pedido de motivo do Cancelar diz qual nota.
-- Ficha: "Próxima ação" pede para assinar as avaliações ou aprovar o protocolo antes de "Revise e finalize". Triagem sem sinal e com poucos dados diz "evidência insuficiente", não "sem anomalias". ANOVA com "Tratamento", "Bloco" e "Resíduo". "Tipo de resposta definido manualmente" deixou de ser aviso: o tipo vem da variável.
+- Ficha: "Próxima ação" pede para assinar as avaliações ou aprovar o protocolo antes de "Revise e finalize". Triagem sem sinal e com poucos dados diz "poucos dados", não "sem anomalias". ANOVA com "Tratamento", "Bloco" e "Resíduo". "Tipo de resposta definido manualmente" deixou de ser aviso: o tipo vem da variável.
 - Protocolo: "✓ Protocolo completo" só com variável de avaliação. Método com nome ("Costal CO₂"). Produtividade nasce "Maior resultado é melhor". "Nota de fitotoxicidade (0-5)" é escala, não contagem; "Nº", "N°" e "No." continuam contagem.
 - "+ coluna": "Fitotoxicidade (0-5)" vira escala de 0 a 5.
 - Trilha: N, escala e tipo da coluna e as subamostras saem com antes e depois ("Sev (N): 20 -> 25", "subamostra 2: 5 -> 6").
 - "Próxima ação": avaliação atrasada e não concluída vem antes da próxima futura.
 - Trilha de auditoria, sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
+AGRACTA — CADASTRO DE ESTUDO E IMPRESSÃO DE CAMPO (636 · agente 1.2.14)     26/12/2026
+
+O QUE MUDOU
+- Cadastro, etapa dos tratamentos: um só botão cheio, o Continuar. Item/adjuvante, Adicionar tratamento e Escada de doses ficam no contorno.
+- Cadastro: "Abrir .xls/.xlsx" em verde. Saía preto no tema claro.
+- Cadastro: botão do banco de itens da altura do campo ao lado. Tamanho da parcela: "comprimento" cabe inteiro.
+- Folha de coleta: produto, dose e código da parcela saem inteiros. Texto longo quebra de linha; com linhas altas vão menos parcelas por folha.
+- Etiqueta: código, produto e dose saem inteiros em todos os modelos. O tamanho da letra se ajusta ao texto.
+- Conteúdo da folha e da etiqueta, QR, cálculos, dados, randomização, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
+
+AGRACTA — TRIAGEM FORENSE E ESTATÍSTICA: ACUSAÇÕES INDEVIDAS E CÓPIAS (635 · motor auditoria-29)     26/12/2026
+
+O QUE MUDOU
+- Triagem forense: não acusa mais fitotoxicidade com a maioria em zero, mortalidade de 100%, estudo com várias datas nem gradiente do terreno.
+- Triagem forense: pega avaliação copiada de outra data e repetição copiada de outra, também em DIC.
+- Coluna em % sem "(%)" no nome (Controle, Necrose, Clorose, Vigor) é triada como nota a olho.
+- Triagem com poucos dados aparece como "poucos dados", não mais "sem anomalias". Cada sinal traz a explicação legítima possível, e o resumo diz o que a triagem não detecta.
+- Triagem rápida da planilha: notas inteiras repetidas e contagens baixas não geram atenção.
+- Prévia declarada e média de leitura dupla não aparecem mais como "conferir".
+- Sobrevivência no tempo: usa a testemunha do estudo, não o T1.
+- Resultado guardado é refeito quando muda a unidade da dose ou a data da aplicação.
+- Eficácia pior que -100% aparece com o número, não mais "—".
+- SNK do protocolo vale também na parcela subdividida.
+- CL90, CL95 e CL99 fora das doses testadas: aviso de extrapolação.
+- Análise conjunta: o teste tratamento x local não fica mais "indisponível".
+- Kappa da leitura dupla: pesa a distância entre as notas.
+- DIC com o nome certo (ANOVA-DIC) no resultado imediato; frase quando o teste F acusa diferença e as letras são iguais.
+- Estudo finalizado não muda.
+
 AGRACTA — ESTATÍSTICA: TUKEY EM INSETOS, MORTALIDADE E DIC (634 · motor auditoria-28)     26/12/2026
 
 O QUE MUDOU

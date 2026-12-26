@@ -107,6 +107,18 @@ assert.equal((h.corpo.match(/class="etq-folha"/g)||[]).length,4);
 assert.ok(!h.css.includes('dashed')&&C.html([],m,{contorno:true},qrcode).css.includes('dashed'),'linha de corte só quando pedida');
 assert.ok(C.html([{tipo:'parcela',codigo:'<b>',linhas:['a&b'],qr:'q'}],m,{},qrcode).corpo.includes('&lt;b&gt;'),'texto escapado');
 
+/* Código e dose inteiros em todos os modelos (saíam com reticências) */
+assert.ok(!/ellipsis|nowrap/.test(h.css),'a etiqueta não corta texto');
+C.MODELOS.forEach(x=>{
+  const pad=Math.max(1.2,Math.min(3,x.etq.h*0.06)), qr=Math.min(x.etq.h-2*pad,x.etq.w*0.46);
+  const e=C.montar([{key:'k',campo:'T4-R4',tratId:'T4',rep:4,produto:'DEMO-REF + Adjuvante DEMO óleo mineral',dose:'300 mL/ha + 0,5 % v/v'}],est,{tipo:x.para,copias:4})[0];
+  const k=C.caber(e,x.etq.w-3*pad-qr,x.etq.h-2*pad,Math.max(3.2,Math.min(14,(x.etq.h-2*pad)*0.28)),Math.max(1.9,Math.min(3.6,(x.etq.h-2*pad)*0.08)));
+  assert.ok(k.altura<=x.etq.h-2*pad+0.01&&k.linha>=1.6&&k.cod>k.linha,x.id+': produto, dose e código cabem');
+  assert.ok(C.html([e],x,{},qrcode).corpo.includes('300\u00a0mL/ha + 0,5\u00a0% v/v'),'dose inteira, número junto da unidade');
+});
+const curta=C.montar([{key:'k',parcela:101,tratId:'T1',rep:1}],est,{tipo:'estaca'});
+assert.ok(!/style="font-size/.test(C.html(curta,C.modelo('a4-2x5'),{},qrcode).corpo),'texto curto fica no tamanho de sempre');
+
 /* ---------- CSV ---------- */
 const csv=C.csv([{tipo:'frasco',codigo:'1;2',linhas:['a "b"'],qr:'AGRQ1|F|q|s|k|1'}]);
 assert.ok(csv.startsWith('\ufefftipo;codigo;'));
