@@ -1,4 +1,4 @@
-AGRACTA — CONTAS E REGISTROS DA APLICAÇÃO (614 · agente 1.2.13)     26/12/2026
+AGRACTA — CONTAS E REGISTROS DA APLICAÇÃO (616 · agente 1.2.15)     26/12/2026
 
 O QUE MUDOU
 - Avaliações: variável não prevista na data ou no tratamento sai da conta. O relatório dizia "60 de 60" com 40 valores lançados; agora "40 de 40". Na lista de variáveis da data e em "Dados individuais" ela sai "Não prevista", não "Ausente". O agente conta igual.
@@ -7,6 +7,20 @@ O QUE MUDOU
 - Aplicação nova com ▶ Iniciar marcado: fechar sem Salvar pergunta antes de descartar o início.
 - Condições da aplicação: 80 °C, UR 150%, vento negativo ou "8-10" não gravam. Faixas: −10 a 55 °C, UR 0 a 100%, vento 0 a 150 km/h.
 - "Janela Ideal BPL" no cartão da aplicação usa o critério da página do clima: UR 50–90%, vento até 10 km/h, 15–30 °C, sem chuva. Antes aparecia com chuva e UR 96%. A medição manual vence o modelo, e o selo diz por que ficou fora.
+AGRACTA — CÓDIGO CEGO NO RELATÓRIO, NA PRANCHA E NAS FOTOS (613)     26/12/2026
+
+O QUE MUDOU
+- Relatório, "Preparo da calda": produto com código cego sai com o código ("DEMO-REF 1,8 mL"). Antes saía o nome do ativo da memória de cálculo ("Azoxistrobina 1,8 mL").
+- Prancha de gráficos: o nome do tratamento sai com o código cego, sem o ativo. Só o texto do nome mudou; o desenho é o mesmo.
+- Fotos e slides das parcelas: mesmo código cego.
+- O estudo gravado não muda: a troca é só na cópia exportada.
+- Randomização, modelos da Plantec, sincronização e gráficos exportados: sem mudança no desenho.
+AGRACTA — NOTA QUE NÃO SE PERDE (612)     26/12/2026
+
+O QUE MUDOU
+- Recarregar a página ou trocar de app com a nota ainda no campo: a nota é gravada antes. Antes só o sair do campo gravava, e a última nota digitada sumia sem aviso.
+- Valor recusado (150 num %, texto, negativo): volta o valor que estava salvo, com aviso "Ficou o valor anterior (20)". Antes o campo ficava vazio e a nota boa salva se apagava.
+- Vale para a tabela, a ficha da parcela e o lançamento automático.
 - Randomização, modelos da Plantec, sincronização e gráficos exportados: sem mudança.
 AGRACTA — REGISTROS QUE NÃO FICAVAM GRAVADOS (611 · agente 1.2.11)     26/12/2026
 

@@ -66,6 +66,31 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     }
   }
 
+  /* Id previsível (a prévia e a confirmação falam do mesmo documento) e livre:
+     um registro do agente que teve a data ou a hora mudada no app guarda o id
+     antigo, e o mesmo pedido de novo caía no mesmo documento, apagando o
+     registro (achado dos testadores, 26/12). Pula para o próximo id livre. */
+  function idLivre(prefixo, partes, tamanho, ocupados) {
+    for (let k = 0; k < 1000; k++) {
+      const id = prefixo + crypto.createHash('sha256').update(partes.concat(k ? ['#' + k] : []).join('|')).digest('hex').slice(0, tamanho);
+      if (!ocupados.has(id)) return id;
+    }
+    throw new ErroAgracta('Não achei um id livre para o registro novo.', 'banco');
+  }
+  function idsDe(c, col, listaNoEstudo) {
+    const ids = new Set();
+    lista(listaNoEstudo).forEach((x) => { if (x && x.id) ids.add(String(x.id)); });
+    Object.keys((c.banco && c.banco[col]) || {}).forEach((nome) => {
+      const d = c.banco[col][nome];
+      ids.add(String(nome));
+      if (d && d.id) ids.add(String(d.id));
+      const parte = String(nome).split(/__|~|\//).pop();
+      if (parte) ids.add(parte);
+    });
+    Object.keys((c.antes && c.antes[col]) || {}).forEach((nome) => { ids.add(String(nome)); const d = c.antes[col][nome]; if (d && d.id) ids.add(String(d.id)); });
+    return ids;
+  }
+
   /* ---------- carregar o estudo direto do banco (sem cópia curta) ---------- */
   async function carregar(sessao, chave) {
     const ac = await interno.acervo(sessao);
@@ -329,7 +354,10 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
           app.logStudyAuditInObject(s, r.acao, (modo === 'corrigir' ? 'Correção pelo agente: ' : 'Lançamento pelo agente: ') + r.details,
             { avid: av.id, mudancas: r.mudancas && r.mudancas.length ? r.mudancas.slice(0, 80) : null,
               total_mudancas: r.mudancas ? r.mudancas.length : r.total, motivo: motivo || null, origem: ORIGEM });
-          s._ts = app._agoraTS();
+          /* O carimbo do estudo (s._ts) não muda: trilha, desvios, perdas, aplicações e
+             avaliações se juntam item a item no app. Renovar o carimbo fazia esta
+             gravação vencer, na mescla, a edição de um aparelho sem sinal (dose,
+             emenda), achado dos testadores (26/12). */
         }
         let p = null; try { p = app.AvaliacaoCore.avaliacao(s, av); } catch (e) { p = null; }
         return { celulas: linhas.length, resumo: { estudo: s.codigo || s.id, avaliacao: av.id, data: texto(av.data).slice(0, 10),
@@ -359,7 +387,10 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       if (!Array.isArray(s.desvios)) s.desvios = [];
       s.desvios.push(dv);
       app.logStudyAuditInObject(s, 'Desvio de protocolo', (quando ? (app.isoToBR(quando) + ' — ') : '') + desc + ' · Impacto: ' + (dv.impacto || 'não avaliado'), { origem: ORIGEM });
-      s._ts = app._agoraTS();
+      /* O carimbo do estudo (s._ts) não muda: trilha, desvios, perdas, aplicações e
+             avaliações se juntam item a item no app. Renovar o carimbo fazia esta
+             gravação vencer, na mescla, a edição de um aparelho sem sinal (dose,
+             emenda), achado dos testadores (26/12). */
       return { celulas: 1, resumo: { estudo: s.codigo || s.id, desvio: { data: dv.data, descricao: desc, impacto: dv.impacto || 'não avaliado', acao: dv.acao || undefined } } };
     });
   }
@@ -390,7 +421,10 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         por: app._currentUserName() || sessao.email, em: new Date(agora()).toISOString(), origem: ORIGEM });
       app.logStudyAuditInObject(s, 'parcela_perdida', 'Parcela ' + (row.parcela || row.key) + ' (' + row.tratId + ' rep ' + (row.repDisplay || row.rep) +
         ') perdida desde ' + app.isoToBR(desde) + ': ' + motivo, { origem: ORIGEM });
-      s._ts = app._agoraTS();
+      /* O carimbo do estudo (s._ts) não muda: trilha, desvios, perdas, aplicações e
+             avaliações se juntam item a item no app. Renovar o carimbo fazia esta
+             gravação vencer, na mescla, a edição de um aparelho sem sinal (dose,
+             emenda), achado dos testadores (26/12). */
       return { celulas: 1, resumo: { estudo: s.codigo || s.id, parcela: rotulo, tratamento: row.tratId, repeticao: row.rep, desde, motivo } };
     });
   }
@@ -473,7 +507,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       if (lista(s.aplicacoes).some((x) => x && texto(x.data).slice(0, 10) === dataAp && (!hora || !x.hora || x.hora === hora))) {
         throw new ErroAgracta('Já há aplicação registrada em ' + app.isoToBR(dataAp) + (hora ? ' às ' + hora : '') + '. Confira em ver_estudo.', 'pedido');
       }
-      const id = 'ap' + crypto.createHash('sha256').update([s.id, dataAp, hora].join('|')).digest('hex').slice(0, 16);
+      const id = idLivre('ap', [s.id, dataAp, hora], 16, idsDe(c, 'aplicacoes', s.aplicacoes));
       const ap = { id, data: dataAp, bbch: texto(a.bbch), obs: texto(a.obs) };
       if (hora) ap.hora = hora;
       const cond = {}, fonte = {};
@@ -538,7 +572,10 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
           ' de ser prévia (passa' + (deixaPrevia.length === 1 ? '' : 'm') + ' a ter % de controle e letras): ' + deixaPrevia.map((av) => app.isoToBR(av.data) + (av.hora ? ' ' + av.hora : '')).join(', ') + '.',
           { aplicacao: ap.id, origem: ORIGEM });
       }
-      s._ts = app._agoraTS();
+      /* O carimbo do estudo (s._ts) não muda: trilha, desvios, perdas, aplicações e
+             avaliações se juntam item a item no app. Renovar o carimbo fazia esta
+             gravação vencer, na mescla, a edição de um aparelho sem sinal (dose,
+             emenda), achado dos testadores (26/12). */
       const n = lista(s.aplicacoes).filter((x) => x && x.data).sort((p, q) => quando(p.data, p.hora).localeCompare(quando(q.data, q.hora))).indexOf(ap) + 1;
       return { celulas: 1, resumo: { estudo: s.codigo || s.id,
         aplicacao: { n, data: dataAp, hora: ap.hora || '', bbch: ap.bbch, condicoes: ap.condicoes || null, obs: ap.obs || undefined, motivo: motivo || undefined },
@@ -562,12 +599,23 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       const s = c.s;
       if (dataAv > app.todayISO()) throw new ErroAgracta('A data ainda não chegou; avaliação futura é a agenda do protocolo.', 'pedido');
       const mesmaData = lista(s.avaliacoes).filter((x) => texto(x.data).slice(0, 10) === dataAv);
-      if (mesmaData.length && !a.mesmoDia) {
+      if (mesmaData.length && a.mesmoDia !== true) {
         throw new ErroAgracta('Já existe avaliação em ' + app.isoToBR(dataAv) + ' (' + mesmaData.map((x) => x.id).join(', ') +
-          '). Lance nela com lancar_notas, ou mande mesmoDia: true para criar outra no mesmo dia.', 'pedido');
+          '). Lance nela com lancar_notas, ou mande mesmoDia: true com a hora (HH:MM) para criar outra no mesmo dia.', 'pedido');
+      }
+      /* O app junta avaliações do mesmo dia sem hora (e sem momento) numa só:
+         a nova sem hora caía dentro da que já existe, até assinada. */
+      if (mesmaData.length) {
+        const h = texto(a.hora).slice(0, 5);
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(h)) {
+          throw new ErroAgracta('Outra avaliação no mesmo dia pede a hora (HH:MM), para não se juntar à de ' + app.isoToBR(dataAv) + '.', 'pedido');
+        }
+        if (mesmaData.some((x) => !x.momento && texto(x.hora).slice(0, 5) === h)) {
+          throw new ErroAgracta('Já existe avaliação em ' + app.isoToBR(dataAv) + ' às ' + h + '. Use outra hora.', 'pedido');
+        }
       }
       /* Id previsível: a prévia e a confirmação precisam falar do mesmo documento. */
-      const id = 'av' + crypto.createHash('sha256').update([s.id, dataAv, texto(a.hora), texto(a.tipo), mesmaData.length].join('|')).digest('hex').slice(0, 16);
+      const id = idLivre('av', [s.id, dataAv, texto(a.hora), texto(a.tipo), mesmaData.length], 16, idsDe(c, 'avaliacoes', s.avaliacoes));
       const av = { id, data: dataAv, hora: texto(a.hora), tipo: texto(a.tipo), bbch: texto(a.bbch), obs: texto(a.obs), notas: {} };
       if (!av.hora) delete av.hora;
       const h = app.AvaliacaoCore.esquema(s, av) || {};
@@ -611,7 +659,10 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       av._ts = app._agoraTS();
       const r = app._avTrilhaResumo(base, av);
       app.logStudyAuditInObject(s, r.acao, 'Pelo agente: ' + r.details, { avid: av.id, origem: ORIGEM });
-      s._ts = app._agoraTS();
+      /* O carimbo do estudo (s._ts) não muda: trilha, desvios, perdas, aplicações e
+             avaliações se juntam item a item no app. Renovar o carimbo fazia esta
+             gravação vencer, na mescla, a edição de um aparelho sem sinal (dose,
+             emenda), achado dos testadores (26/12). */
       return { celulas: 1, resumo: { estudo: s.codigo || s.id, avaliacao: { data: dataAv, hora: av.hora || '', tipo: av.tipo, bbch: av.bbch, variaveis: av.variaveis,
         herdadas: !pedidas.length } } };
     });
@@ -661,9 +712,12 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     const ac = await interno.acervo(sessao);
     const igual = ac.estudos.filter((d) => normal(d.data && d.data.codigo) === normal(codigo));
     const q = interno.acharQuadra(ac, a.quadra);
-    const id = 's' + crypto.createHash('sha256').update([sessao.email, q.id, normal(codigo)].join('|')).digest('hex').slice(0, 20);
-    if (igual.some((d) => d.id !== id)) throw new ErroAgracta('Já existe um estudo com o código ' + codigo + '. Use outro código.', 'pedido');
-    if (igual.some((d) => d.id === id)) throw new ErroAgracta('O estudo ' + codigo + ' já foi criado. Para mudar o protocolo, use o app.', 'pedido');
+    const id0 = 's' + crypto.createHash('sha256').update([sessao.email, q.id, normal(codigo)].join('|')).digest('hex').slice(0, 20);
+    if (igual.some((d) => d.id === id0)) throw new ErroAgracta('O estudo ' + codigo + ' já foi criado. Para mudar o protocolo, use o app.', 'pedido');
+    if (igual.length) throw new ErroAgracta('Já existe um estudo com o código ' + codigo + '. Use outro código.', 'pedido');
+    /* Estudo do agente que mudou de código no app guarda o id: o código antigo
+       de novo não pode cair em cima dele. */
+    const id = idLivre('s', [sessao.email, q.id, normal(codigo)], 20, new Set(ac.estudos.map((d) => String(d.id))));
 
     const trs = lista(a.tratamentos);
     if (trs.length < 2) throw new ErroAgracta('Mande ao menos 2 tratamentos: {produto, dose, papel} (papel: testemunha, positivo, sem_alvo ou experimental).', 'pedido');
@@ -775,7 +829,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       else s.randomizacao = null;
       app.logStudyAuditInObject(s, 'Criação do Estudo', 'Pelo agente: código "' + s.codigo + '", ' + s.tratamentos.length + ' tratamentos, ' +
         s.numRepeticoes + ' repetições, ' + s.delineamento + (s.randomizado ? ', sorteado' : '') + '. Protocolo em rascunho (não aprovado).', { origem: ORIGEM });
-      s._ts = app._agoraTS();
+      s._ts = app._agoraTS(); /* estudo novo: o carimbo nasce aqui */
       cc.st.data[cc.qid].estudos.push(s);
       docEstudo = Object.keys(app.AgractaFirebase.splitState(cc.st).estudos || {}).find((k) => k.indexOf(id) >= 0) || '';
       const rot = (() => { try { return app._parcelaRotulos(s); } catch (e) { return {}; } })();
@@ -851,7 +905,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         if (!r.feitas.length) {
           throw new ErroAgracta('Nada a baixar na APL ' + nAp + (r.avisos.length ? ': ' + r.avisos.map((x) => (x.tratamentoId ? x.tratamentoId + ' · ' : '') + (x.nome ? x.nome + ': ' : '') + (x.motivo || '')).join('; ') : ' (as baixas já saíram)') + '.', 'pedido');
         }
-        ap._ts = app._agoraTS(); s._ts = app._agoraTS();
+        ap._ts = app._agoraTS();
         cc.st.itens = app.ITENS; cc.st.itensts = app.ITENS_TS;
         return { celulas: r.feitas.length, resumo: { estudo: s.codigo || s.id,
           aplicacao: { n: nAp, data: texto(ap.data).slice(0, 10) },

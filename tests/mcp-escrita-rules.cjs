@@ -250,6 +250,42 @@ function encodeAgracta(v) {
     const lgv = await esc.lancarNotas(ativo, Object.assign({ confirmar: true, conferencia: lpv.conferencia }, lnv));
     ok(lgv.gravado && lgv.avaliacaoDepois.situacao === 'parcial', 'lança na avaliação nova; ela fica parcial');
 
+    /* 9c. registro do agente com a data ou a hora mudada no app: o mesmo pedido
+       de novo cria outro, não cai em cima (26/12, testadores 2 e 3) */
+    const acharDoc = async (col, pred) => {
+      const cx = await esc._carregar(ativo, 'EMU-01');
+      return Object.keys(cx.banco[col]).find((nome) => pred(cx.banco[col][nome]));
+    };
+    const docAv15 = await acharDoc('avaliacoes', (d) => d.data && d.data.data === '2026-12-15');
+    await env.withSecurityRulesDisabled(async (ctx) => { await updateDoc(doc(ctx.firestore(), W + 'avaliacoes/' + docAv15), { 'data.data': '2026-12-16' }); });
+    const nvOutra = await esc.novaAvaliacao(ativo, nvPed);
+    const nvOutraG = await esc.novaAvaliacao(ativo, Object.assign({ confirmar: true, conferencia: nvOutra.conferencia }, nvPed));
+    const sDepoisNv = (await ag.interno.acervo(ativo)) && (await esc._carregar(ativo, 'EMU-01')).s;
+    const av16 = sDepoisNv.avaliacoes.find((x) => x.data === '2026-12-16'), av15 = sDepoisNv.avaliacoes.find((x) => x.data === '2026-12-15');
+    ok(nvOutraG.gravado && av16 && av15 && av16.id !== av15.id && av16.notas.T1R1 && String(av16.notas.T1R1[VAR]) === '50',
+      'nova_avaliacao de novo na data antiga cria outra; a que mudou de data fica com a nota');
+    const docAp3 = await acharDoc('aplicacoes', (d) => d.data && d.data.data === '2026-12-03');
+    await env.withSecurityRulesDisabled(async (ctx) => { await updateDoc(doc(ctx.firestore(), W + 'aplicacoes/' + docAp3), { 'data.hora': '08:00', 'data.obs': 'hora corrigida no app' }); });
+    const apOutra = await esc.registrarAplicacao(ativo, ap2);
+    const apOutraG = await esc.registrarAplicacao(ativo, Object.assign({ confirmar: true, conferencia: apOutra.conferencia }, ap2));
+    const apsDia3 = (await esc._carregar(ativo, 'EMU-01')).s.aplicacoes.filter((x) => x.data === '2026-12-03');
+    ok(apOutraG.gravado && apsDia3.length === 2 && apsDia3.some((x) => x.hora === '08:00' && x.obs === 'hora corrigida no app'),
+      'registrar_aplicacao de novo na hora antiga cria outra; a que mudou de hora fica');
+    /* mesmoDia sem hora juntava a nova na avaliação do dia (até assinada) */
+    const semHora = await esc.novaAvaliacao(ativo, Object.assign({}, nvPed, { data: '2026-12-16', mesmoDia: true })).catch((e) => e);
+    ok(semHora instanceof Error && /pede a hora/.test(semHora.message), 'mesmoDia sem hora é recusado');
+    const mdTexto = await esc.novaAvaliacao(ativo, Object.assign({}, nvPed, { data: '2026-12-16', hora: '09:00', mesmoDia: 'true' })).catch((e) => e);
+    ok(mdTexto instanceof Error && /mesmoDia: true/.test(mdTexto.message), 'mesmoDia como texto não vale como sim');
+    const comHora = await esc.novaAvaliacao(ativo, Object.assign({}, nvPed, { data: '2026-12-16', hora: '09:00', mesmoDia: true }));
+    ok(comHora.previa && comHora.avaliacao.hora === '09:00', 'mesmoDia com hora: prévia de avaliação separada');
+    /* o carimbo do estudo não muda numa gravação do agente (aparelho sem sinal não perde a edição) */
+    const tsEstudo = async () => semRegras(async (db) => (await getDoc(doc(db, W + 'estudos/' + Object.keys((await esc._carregar(ativo, 'EMU-01')).banco.estudos)[0]))).data().data._ts);
+    const ts0 = await tsEstudo();
+    const lts = { estudo: 'EMU-01', avaliacao: '2026-12-15', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 33 }] };
+    const ltsP = await esc.lancarNotas(ativo, lts);
+    const ltsG = await esc.lancarNotas(ativo, Object.assign({ confirmar: true, conferencia: ltsP.conferencia }, lts));
+    ok(ltsG.gravado && (await tsEstudo()) === ts0, 'lançar nota não renova o carimbo do estudo (a trilha se junta item a item)');
+
     /* 9b. criar_estudo: estudo novo em rascunho, com sorteio e avaliações programadas */
     const novoPed = { quadra: 'Quadra 1', codigo: 'EMU-NOVO', tipoEstudo: 'Eficácia', cultura: 'Soja', alvo: 'Ferrugem',
       dataInicio: '2027-01-10', numAplicacoes: 2, intervaloAplicacoes: 14, repeticoes: 4, doseUnidade: 'mL/ha',

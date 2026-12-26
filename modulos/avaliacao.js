@@ -593,11 +593,18 @@ function avValidateCell(inp){
   if(!lido.erro && tp==='pct' && num>100 && _tr!=='numero' && (typeof _avTetoPct!=='function' || _avTetoPct(v)))
     lido={erro:v+': '+num+'% passa de 100%. Confira.'};
   if(lido.erro){
-    inp.value='';
+    /* Recusado, volta o que estava salvo: "150" sobre um 20 salvo apagava o 20
+       (testadores 26/12, C4). No modo automático a cada tecla já gravou o que
+       passava pela conferência ("1", "15"), então o anterior é o do foco. */
+    var _antes=inp.getAttribute&&inp.hasAttribute&&inp.hasAttribute('data-antes')?inp.getAttribute('data-antes'):(((_avGrid.notas||{})[t]||{})[v]);
+    _antes=(_antes==null?'':String(_antes));
+    inp.value=_antes;
+    if(t&&v){ try{ var _g=((_avGrid.notas||{})[t]||{})[v]; if(String(_g==null?'':_g)!==_antes) _avSetCell(t,v,_antes); }catch(e){} }
     _avEspelhar(inp);
-    _stxToast(lido.erro);
+    _stxToast(lido.erro+(_antes!==''?' Ficou o valor anterior ('+_antes+').':''));
     return;
   }
+  try{ inp.removeAttribute('data-antes'); }catch(e){}
   inp.value=String(num);
   _avEspelhar(inp);
   _avPersistNow(); /* autosave da grade manual no blur */
@@ -736,9 +743,9 @@ function _avCellHtml(rw,v){
     var cel=(_avGrid.bruto[rw.key]||{})[v]||{};
     var nv=(cel.n==null?'':cel.n), Nv=(cel.N==null||cel.N===''?(cfg.N||''):cel.N);
     return '<div class="av-cellwrap">'+
-      '<input class="av-cell av-cell-sm" data-t="'+k+'" data-v="'+ev+'" data-b="n" value="'+esc(nv)+'" inputmode="numeric" onblur="avValidateCell(this)">'+
+      '<input class="av-cell av-cell-sm" data-t="'+k+'" data-v="'+ev+'" data-b="n" value="'+esc(nv)+'" inputmode="numeric" onfocus="_avMarcaAntes(this)" onblur="avValidateCell(this)">'+
       '<span class="av-sep">/</span>'+
-      '<input class="av-cell av-cell-sm" data-t="'+k+'" data-v="'+ev+'" data-b="N" value="'+esc(Nv)+'" inputmode="numeric" onblur="avValidateCell(this)">'+
+      '<input class="av-cell av-cell-sm" data-t="'+k+'" data-v="'+ev+'" data-b="N" value="'+esc(Nv)+'" inputmode="numeric" onfocus="_avMarcaAntes(this)" onblur="avValidateCell(this)">'+
       '</div><div class="av-der'+(val===''?' vazio':'')+'" data-dt="'+k+'" data-dv="'+ev+'">'+(val===''?'—':esc(_vBR(val))+_avDerSuf(cfg))+'</div>';
   } else if(cfg.sub>1){
     var celS=(_avGrid.bruto[rw.key]||{})[v]||{}, ch=_avSubCheias(celS);
@@ -746,12 +753,12 @@ function _avCellHtml(rw,v){
       (val===''?'—':esc(_vBR(val)))+'<small>'+ch+'/'+cfg.sub+'</small></button>';
   } else if(cfg.tipo==='escala'){
     var celE=(_avGrid.bruto[rw.key]||{})[v]||{}, e0=((celE.sub||[])[0]);
-    return '<input class="av-cell" data-t="'+k+'" data-v="'+ev+'" data-b="s0" value="'+esc(e0==null?'':e0)+'" inputmode="numeric" placeholder="'+(cfg.escalaMin||0)+'–'+cfg.escalaMax+'" onblur="avValidateCell(this)">'+
+    return '<input class="av-cell" data-t="'+k+'" data-v="'+ev+'" data-b="s0" value="'+esc(e0==null?'':e0)+'" inputmode="numeric" placeholder="'+(cfg.escalaMin||0)+'–'+cfg.escalaMax+'" onfocus="_avMarcaAntes(this)" onblur="avValidateCell(this)">'+
       '<div class="av-der'+(val===''?' vazio':'')+'" data-dt="'+k+'" data-dv="'+ev+'">'+(val===''?'—':esc(_vBR(val))+_avDerSuf(cfg))+'</div>';
   } else if(cfg.tipo==='contagem'){
-    return '<div class="av-cellwrap"><button type="button" class="av-step" onclick="avBump(this,-1)">−</button><input class="av-cell" data-t="'+k+'" data-v="'+ev+'" value="'+esc(val)+'" inputmode="numeric" onblur="avValidateCell(this)"><button type="button" class="av-step" onclick="avBump(this,1)">+</button></div>';
+    return '<div class="av-cellwrap"><button type="button" class="av-step" onclick="avBump(this,-1)">−</button><input class="av-cell" data-t="'+k+'" data-v="'+ev+'" value="'+esc(val)+'" inputmode="numeric" onfocus="_avMarcaAntes(this)" onblur="avValidateCell(this)"><button type="button" class="av-step" onclick="avBump(this,1)">+</button></div>';
   } else {
-    return '<input class="av-cell av-cell-num" data-t="'+k+'" data-v="'+ev+'" value="'+esc(val)+'" inputmode="decimal" placeholder="'+esc(_avPlaceholder(cfg,v))+'" onblur="avValidateCell(this)">';
+    return '<input class="av-cell av-cell-num" data-t="'+k+'" data-v="'+ev+'" value="'+esc(val)+'" inputmode="decimal" placeholder="'+esc(_avPlaceholder(cfg,v))+'" onfocus="_avMarcaAntes(this)" onblur="avValidateCell(this)">';
   }
 }
 /* Ficha da parcela: tocar numa parcela do croqui abre, logo abaixo dele, os
@@ -1176,6 +1183,16 @@ function _avGravaLocalLogo(){
 }
 /* Grava o que estiver pendente agora — app indo para segundo plano, avaliação
    fechando. Sem pendência, não faz nada (não serializa à toa). */
+/* Campo da avaliação em foco na hora de sair da página: passa pela mesma
+   conferência do sair do campo (avValidateCell), que grava. */
+function _avGravaCampoAberto(){
+  var el=(typeof document!=='undefined')?document.activeElement:null;
+  if(!el||!el.classList) return false;
+  if(!(el.classList.contains('av-cell')||el.id==='avAutoInput')) return false;
+  avValidateCell(el); return true;
+}
+/* O que o campo tinha ao receber o foco: um valor recusado volta a ele. */
+function _avMarcaAntes(inp){ try{ if(inp) inp.setAttribute('data-antes', inp.value); }catch(e){} }
 function _avGravaLocalJa(){
   if(!_avGravaTimer) return;
   clearTimeout(_avGravaTimer);
@@ -1314,13 +1331,13 @@ function renderAvAutoBox(){
   var celAttr=' data-auto-v="'+esc(a.v)+'" data-auto-t="'+esc(a.row.key)+'"'+(a.campo?' data-auto-b="'+esc(a.campo)+'"':'');
   var conta=(a.tipo==='contagem'||a.tipo==='escala'||a.tipo==='razao');
   var input=conta
-    ? '<div class="av-auto-count"><button type="button" onclick="avAutoBump(-1)">−</button><input id="avAutoInput" class="av-auto-input"'+celAttr+' value="'+esc(val)+'" inputmode="numeric" oninput="avAutoWrite(this.value)" '+enterK+' onblur="avValidateCell(this)"><button type="button" onclick="avAutoBump(1)">+</button></div>'
-    : '<input id="avAutoInput" class="av-auto-input"'+celAttr+' value="'+esc(val)+'" inputmode="decimal" oninput="avAutoWrite(this.value)" '+enterK+' onblur="avValidateCell(this)" placeholder="'+esc(_avPlaceholder(a.cfg,a.v))+'">';
+    ? '<div class="av-auto-count"><button type="button" onclick="avAutoBump(-1)">−</button><input id="avAutoInput" class="av-auto-input"'+celAttr+' value="'+esc(val)+'" inputmode="numeric" oninput="avAutoWrite(this.value)" '+enterK+' onfocus="_avMarcaAntes(this)" onblur="avValidateCell(this)"><button type="button" onclick="avAutoBump(1)">+</button></div>'
+    : '<input id="avAutoInput" class="av-auto-input"'+celAttr+' value="'+esc(val)+'" inputmode="decimal" oninput="avAutoWrite(this.value)" '+enterK+' onfocus="_avMarcaAntes(this)" onblur="avValidateCell(this)" placeholder="'+esc(_avPlaceholder(a.cfg,a.v))+'">';
   /* razão: o passo é o "n"; o N fica ao lado, já preenchido com o padrão do estudo */
   if(a.tipo==='razao'){
     var celR=(_avGrid.bruto[a.row.key]||{})[a.v]||{};
     var Nv=(celR.N==null||celR.N==='')?(a.cfg.N||''):celR.N;
-    input+='<div class="av-auto-sub" style="margin-top:6px;text-align:right">de <input class="av-cell av-cell-sm" data-t="'+esc(a.row.key)+'" data-v="'+esc(a.v)+'" data-b="N" value="'+esc(Nv)+'" inputmode="numeric" onblur="avValidateCell(this)" style="width:52px"> avaliados</div>';
+    input+='<div class="av-auto-sub" style="margin-top:6px;text-align:right">de <input class="av-cell av-cell-sm" data-t="'+esc(a.row.key)+'" data-v="'+esc(a.v)+'" data-b="N" value="'+esc(Nv)+'" inputmode="numeric" onfocus="_avMarcaAntes(this)" onblur="avValidateCell(this)" style="width:52px"> avaliados</div>';
   }
   /* progresso: passos (parcela × variável × sub-amostra) já preenchidos */
   var filled=0; a.steps.forEach(function(s){ if(_avStepFeito(s)) filled++; });

@@ -27,6 +27,15 @@ function _pranchaNomeEN(nome){
    vento 0 (calmaria) continua 0 — antes "a.ventoIni||null" apagava o zero. */
 function _pnum(v){ if(v==null||v==='') return null; var n=Number(String(v).replace(',','.')); return isFinite(n)?n:null; }
 var _pranchaMetVaria=false;
+/* Nome protegido do tratamento (mesma projeção do dossiê e do relatório),
+   ou null quando não há código cego. */
+function _pranchaNomeCego(qid,s,q,t){
+  try{
+    if(!window.agConhecimento||typeof window.agConhecimento.projetar!=='function') return null;
+    var pj=window.agConhecimento.projetar(qid,s,q), pt=pj&&(pj.tratamentos||[]).find(function(x){return x&&x.id===t.id;});
+    return (pt&&pt.produto&&t.produto&&pt.produto!==t.produto)?pt.produto:null;
+  }catch(e){ return null; }
+}
 function _pranchaPayload(qid, sid, variavel){
   var q=data[qid]||{}, s=(q.estudos||[]).find(function(x){ return x && x.id===sid; });
   if(!s) return { erro:'Estudo não encontrado.' };
@@ -222,6 +231,13 @@ function _pranchaPayload(qid, sid, variavel){
          "tebuconazol" no eixo. Agora ele passa pela tabela de nomes ISO.
          Sem entrada na tabela, volta o português: nome não traduzido é
          visivelmente português, nome inventado passa por inglês. */
+      /* Código cego: a prancha escrevia o nome inteiro do produto (testadores
+         26/12, D1). Só o texto do nome muda; o desenho é o mesmo. */
+      var _cego=_pranchaNomeCego(qid,s,q,t);
+      if(_cego) return { id:t.id, pt:_cego, en:_cego, ia:'—', iaEn:'',
+               dose:(parseFloat(String(t.dose||'').replace(',','.'))||0),
+               doseTxt:(_met?((_dTxt?_dTxt+' · ':'')+_met):_dTxt), metodo:_met,
+               doseUnid:doseUnidadeDe(s, t.dose), gia:'', testemunha:(i===iTest) };
       return { id:t.id, pt:(t.produto||t.id), en:_pranchaNomeEN(t.produto||t.id),
                /* campos de hoje primeiro (ingredienteAtivo, concentracaoAtivo), os
                   antigos (ia, gia) só de reserva: a folha saía com "—" no estudo
