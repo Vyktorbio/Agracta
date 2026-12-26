@@ -690,6 +690,8 @@ body:has(#cloudBadge[style*="block"]) #mapaLegenda{bottom:calc(114px + env(safe-
 .q-lblbox{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:max-content;max-width:var(--q-max,none);box-sizing:border-box;color:#fff;text-align:center;white-space:nowrap}
 .q-label,.lab-pin-t{text-shadow:0 0 1px #04140d,1px 1px 1px #04140d,-1px -1px 1px #04140d,1px -1px 1px #04140d,-1px 1px 1px #04140d,0 0 4px #04140d}
 .q-id{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;line-height:16px}
+.q-coberta{display:none}
+.q-acima .q-lblbox{transform:translate(-50%,calc(-50% - 28px))}
 .q-corta .q-n{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .q-l2{align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:600;line-height:15px;text-shadow:0 1px 2px rgba(4,20,13,.95),0 0 5px rgba(4,20,13,.8)}
 .q-dot{width:8px;height:8px;border-radius:2px;transform:skewY(-8deg);box-shadow:0 0 2px #04140d}
