@@ -214,7 +214,7 @@ function encodeAgracta(v) {
     const ppg = await esc.declararParcelaPerdida(ativo, Object.assign({ confirmar: true, conferencia: ppv.conferencia }, pp));
     ok(ppg.gravado && ppg.parcela === 'T2b', 'declarar_parcela_perdida grava');
     const veP = await ag.verEstudo(ativo, { estudo: 'EMU-01' });
-    ok(veP.parcelasPerdidas.some((p) => p.parcela === 'T2R2' && p.desde === '2026-12-09' && /Alagamento/.test(p.motivo)), 'ver_estudo mostra a parcela perdida');
+    ok(veP.parcelasPerdidas.some((p) => p.parcela === 'T2b' && p.chave === 'T2R2' && p.desde === '2026-12-09' && /Alagamento/.test(p.motivo)), 'ver_estudo mostra a parcela perdida');
 
     /* 8. avaliação nova */
     const nvPed = { estudo: 'EMU-01', data: '2026-12-15', tipo: 'Eficácia', bbch: '65' };

@@ -34,6 +34,8 @@ function isoValida(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(
 /* Número do JSON vira texto com vírgula decimal: o leitor do app lê "12.375"
    como milhar (12375), certo para o que se digita, errado para 12.375 do JSON. */
 function numTexto(x) { return typeof x === 'number' ? String(x).replace('.', ',') : String(x); }
+/* BBCH: estádio de 00 a 99 (ou faixa, 61-65). */
+function bbchValido(b) { const m = /^(\d{1,2})(?:\s*[-–a]\s*(\d{1,2}))?$/.exec(String(b).trim()); return !!m && (!m[2] || Number(m[2]) >= Number(m[1])); }
 function horaValida(h) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(h); }
 function estavel(v) {
   if (Array.isArray(v)) return '[' + v.map(estavel).join(',') + ']';
@@ -252,8 +254,8 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     if (!k) throw new ErroAgracta('Diga qual avaliação: id ou data (AAAA-MM-DD). O estudo tem: ' +
       avs.map((x) => texto(x.data).slice(0, 10) + ' (' + x.id + ')').join(', ') + '.', 'pedido');
     let xs = avs.filter((x) => x.id === k);
-    if (!xs.length) xs = avs.filter((x) => texto(x.data).slice(0, 10) === k.slice(0, 10));
-    if (!xs.length) throw new ErroAgracta('Não achei a avaliação ' + k + '.', 'nao_encontrado');
+    if (!xs.length && /^\d{4}-\d{2}-\d{2}$/.test(k)) xs = avs.filter((x) => texto(x.data).slice(0, 10) === k);
+    if (!xs.length) throw new ErroAgracta('Não achei a avaliação ' + k + '. Use o id ou a data no formato AAAA-MM-DD.', 'nao_encontrado');
     if (xs.length > 1) throw new ErroAgracta('Há ' + xs.length + ' avaliações em ' + k + '. Use o id: ' + xs.map((x) => x.id).join(', ') + '.', 'pedido');
     return xs[0];
   }
@@ -319,6 +321,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         const dupla = app.avDupla(av);
         let leitor = texto(a.leitor).toUpperCase();
         if (dupla && ['A', 'B'].indexOf(leitor) < 0) throw new ErroAgracta('Esta avaliação tem leitura dupla. Diga de quem é a leitura: leitor A ou B.', 'pedido');
+        if (!dupla && leitor) throw new ErroAgracta('Esta avaliação não é de leitura dupla: mande sem leitor.', 'pedido');
         if (!dupla) leitor = '';
         /* Avaliação da agenda ainda sem variáveis: herda o esquema da anterior,
            como o app faz ao abrir (só nomes, tipos e configuração). */
@@ -337,13 +340,16 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         app._avHerdarN(s, av, app._avGrid);
         const G = app._avGrid;
         const rows = parcelasDe(s), rot = app._parcelaRotulos(s);
-        const linhas = [], erros = [];
+        const linhas = [], erros = [], vistas = new Set();
+        let mudouAlgo = false;
         itens.forEach((it, idx) => {
           const onde = 'Nota ' + (idx + 1) + ': ';
           try {
             const row = acharParcela(s, rows, rot, it.parcela);
             const v = acharVar(av, it.variavel);
             const rotulo = rot[row.key] || row.key;
+            if (vistas.has(row.key + '|' + v)) throw new ErroAgracta(rotulo + ' · ' + v + ' veio duas vezes nesta chamada.', 'pedido');
+            vistas.add(row.key + '|' + v);
             if (app.AvaliacaoCore.perdida(s, row, av)) throw new ErroAgracta(rotulo + ' está declarada perdida nesta data.', 'pedido');
             if (app.AvaliacaoCore.naoAplicavel && app.AvaliacaoCore.naoAplicavel(av, row, v)) throw new ErroAgracta(v + ' não se aplica a ' + rotulo + '.', 'pedido');
             if (typeof app._avEhFormula === 'function' && app._avEhFormula(G, v)) throw new ErroAgracta(v + ' é coluna calculada; não se lança.', 'pedido');
@@ -360,6 +366,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
               if (it.N != null) { app._avWriteBruto(row.key, v, 'n', '', false); app._avWriteBruto(row.key, v, 'N', numTexto(it.N), false); }
               app._avWriteBruto(row.key, v, 'n', numTexto(it.n), false);
               const cel = ((G.bruto || {})[row.key] || {})[v] || {};
+              if (texto(it.n) !== '' && texto(cel.n) === '') throw new ErroAgracta(v + ': n "' + it.n + '" inválido em ' + rotulo + ' (número inteiro, 0 ou mais).', 'pedido');
               if (texto(cel.N) === '') throw new ErroAgracta(v + ': falta o N (avaliados) de ' + rotulo + '.', 'pedido');
               if (Number(String(cel.N).replace(',', '.')) === 0) throw new ErroAgracta(v + ': N (avaliados) não pode ser 0 em ' + rotulo + '.', 'pedido');
               /* O N padrão entra depois da comparação do app: confere aqui. */
@@ -393,6 +400,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
             if (depois.trim() === '' && !temBruto) {
               throw new ErroAgracta(rotulo + ' · ' + v + ' ficaria vazia. O agente não apaga nota; apagar é no app.', 'pedido');
             }
+            if (antes !== depois || estavel(brutoAntes || null) !== estavel(brutoDepois || null)) mudouAlgo = true;
             tocadas.push([row.key, v]);
             linhas.push({ parcela: rotulo, variavel: v, de: antes === '' ? null : antes, para: depois === '' ? null : depois,
               bruto: brutoDepois && (brutoDepois.sub || brutoDepois.n != null) ? clone(brutoDepois) : undefined, leitor: leitor || undefined });
@@ -402,6 +410,9 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
           }
         });
         if (erros.length) throw new ErroAgracta('Nada foi gravado. ' + erros.join(' | '), 'pedido');
+        /* 40 para 40 dizia "gravado", subia a revisão e não deixava linha na
+           trilha (testadores, 26/12). */
+        if (!mudouAlgo) throw new ErroAgracta('Nada a mudar: os valores mandados são os que já estão gravados.', 'pedido');
         /* Colunas calculadas refeitas como o app faz ao salvar (_avFormulasRecalc). */
         const calculadas = [];
         const formulas = typeof app._avFormulasDe === 'function' ? (app._avFormulasDe(G) || {}) : {};
@@ -513,7 +524,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       if (!Array.isArray(s.parcelasPerdidas)) s.parcelasPerdidas = [];
       s.parcelasPerdidas.push({ key: row.key, tratId: row.tratId, rep: row.rep, parcela: row.parcela || row.campo || null, desde, motivo,
         por: app._currentUserName() || sessao.email, em: new Date(agora()).toISOString(), origem: ORIGEM });
-      app.logStudyAuditInObject(s, 'parcela_perdida', 'Parcela ' + (row.parcela || row.key) + ' (' + row.tratId + ' rep ' + (row.repDisplay || row.rep) +
+      app.logStudyAuditInObject(s, 'parcela_perdida', 'Parcela ' + (rot[row.key] || row.parcela || row.key) + ' (' + row.tratId + ' rep ' + (row.repDisplay || row.rep) +
         ') perdida desde ' + app.isoToBR(desde) + ': ' + motivo, { origem: ORIGEM });
       /* O carimbo do estudo (s._ts) não muda: trilha, desvios, perdas, aplicações e
              avaliações se juntam item a item no app. Renovar o carimbo fazia esta
@@ -564,7 +575,9 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       valor = { hora: String(hh.time[iB]).slice(11, 16), temp: g('temperature_2m'), umidade: g('relative_humidity_2m'), vento: g('wind_speed_10m'),
         ventoGraus: g('wind_direction_10m'), chuva: g('precipitation') };
     } catch (e) { valor = { erro: 'o modelo meteorológico não respondeu' }; }
-    climaCache.set(chave, { valor, ate: agora() + 3600 * 1000 });
+    /* Falha momentânea fica pouco (o bastante para a prévia e a confirmação
+       falarem do mesmo clima); antes ficava 1 hora. */
+    climaCache.set(chave, { valor, ate: agora() + (valor.erro ? 2 * 60 : 3600) * 1000 });
     return valor;
   }
 
@@ -607,6 +620,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         throw new ErroAgracta('Já há aplicação registrada em ' + app.isoToBR(dataAp) + (hora ? ' às ' + hora : '') + '. Confira em ver_estudo.', 'pedido');
       }
       const id = idLivre('ap', [s.id, dataAp, hora], 16, idsDe(c, 'aplicacoes', s.aplicacoes));
+      if (texto(a.bbch) && !bbchValido(a.bbch)) throw new ErroAgracta('BBCH "' + a.bbch + '" inválido: de 00 a 99, ou uma faixa (61-65).', 'pedido');
       const ap = { id, data: dataAp, bbch: texto(a.bbch), obs: texto(a.obs) };
       if (hora) ap.hora = hora;
       const cond = {}, fonte = {};
@@ -614,6 +628,9 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         if (v == null || texto(v) === '') return;
         const n = Number(String(v).replace(',', '.'));
         if (!isFinite(n)) throw new ErroAgracta(k + ': "' + v + '" não é número.', 'pedido');
+        /* Faixas possíveis em campo: 999 °C ou umidade 500% passavam. */
+        const faixa = { temp: [-10, 55, 'temperatura (°C)'], umidade: [0, 100, 'umidade (%)'], vento: [0, 150, 'vento (km/h)'] }[k];
+        if (n < faixa[0] || n > faixa[1]) throw new ErroAgracta(faixa[2] + ' ' + n + ' fora do possível (' + faixa[0] + ' a ' + faixa[1] + ').', 'pedido');
         cond[k] = n; fonte[k] = 'manual';
       });
       [['ventoDir', a.ventoDir], ['ceu', a.ceu], ['aplicador', a.aplicador], ['equipamento', a.equipamento]].forEach(([k, v]) => {
@@ -716,7 +733,10 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       }
       /* Id previsível: a prévia e a confirmação precisam falar do mesmo documento. */
       const id = idLivre('av', [s.id, dataAv, texto(a.hora), texto(a.tipo), mesmaData.length], 16, idsDe(c, 'avaliacoes', s.avaliacoes));
-      const av = { id, data: dataAv, hora: texto(a.hora), tipo: texto(a.tipo), bbch: texto(a.bbch), obs: texto(a.obs), notas: {} };
+      /* Só "Prévia" conta como prévia na análise: "previa" ou "PRÉVIA" passavam. */
+      const tipoAv = /^pr[eé]via$/i.test(texto(a.tipo)) ? 'Prévia' : texto(a.tipo);
+      if (texto(a.bbch) && !bbchValido(a.bbch)) throw new ErroAgracta('BBCH "' + a.bbch + '" inválido: de 00 a 99, ou uma faixa (61-65).', 'pedido');
+      const av = { id, data: dataAv, hora: texto(a.hora), tipo: tipoAv, bbch: texto(a.bbch), obs: texto(a.obs), notas: {} };
       if (!av.hora) delete av.hora;
       const h = app.AvaliacaoCore.esquema(s, av) || {};
       const pedidas = lista(a.variaveis).map(texto).filter(Boolean);
@@ -820,7 +840,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     }
     const codigo = texto(a.codigo);
     if (!codigo) throw new ErroAgracta('Diga o código do estudo (por exemplo EST-2026-0901).', 'pedido');
-    const ac = await interno.acervo(sessao);
+    const ac = await interno.acervo(sessao, a.confirmar === true);
     const igual = ac.estudos.filter((d) => normal(d.data && d.data.codigo) === normal(codigo));
     const q = interno.acharQuadra(ac, a.quadra);
     const id0 = 's' + crypto.createHash('sha256').update([sessao.email, q.id, normal(codigo)].join('|')).digest('hex').slice(0, 20);
@@ -872,6 +892,11 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       ['cultura', 'variedade', 'alvo'].forEach((k) => { if (texto(a[k])) s[k] = texto(a[k]); });
       if (texto(a.alvoCientifico)) s.alvoSci = texto(a.alvoCientifico);
       if (texto(a.plantio)) s.plantio = texto(a.plantio);
+      if (a.volumeCalda != null && texto(a.volumeCalda) !== '') {
+        const vc = Number(String(a.volumeCalda).replace(',', '.'));
+        if (!(vc > 0) || vc > 5000) throw new ErroAgracta('Volume de calda: número em L/ha, maior que zero.', 'pedido');
+        s.protocolo = Object.assign({}, s.protocolo || {}, { volumeCalda: String(vc).replace('.', ',') });
+      } else avisos.push('Sem volume de calda: a memória de cálculo da aplicação e a baixa de estoque não saem até ele ser posto no app.');
       s.dataInicio = texto(a.dataInicio);
       s.numAplicacoes = numAp; s.intervaloDias = intAp;
       s.numRepeticoes = reps;
@@ -882,6 +907,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       const tp = a.tamanhoParcela || {};
       const comp = Number(String(tp.comprimento == null ? '' : tp.comprimento).replace(',', '.'));
       const larg = Number(String(tp.largura == null ? '' : tp.largura).replace(',', '.'));
+      if (a.tamanhoParcela != null && !(comp > 0 && larg > 0)) throw new ErroAgracta('Tamanho da parcela: comprimento e largura, os dois maiores que zero (em metros).', 'pedido');
       if (comp > 0 && larg > 0) s.protocolo = Object.assign({}, s.protocolo || {}, { tamanhoParcela: Math.max(comp, larg) + 'x' + Math.min(comp, larg) + ' m' });
       s.tratamentos = trs.map((t, i) => {
         const nt = app.newTratamento(i + 1);
@@ -889,6 +915,11 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         if (!nt.produto) throw new ErroAgracta('Tratamento ' + (i + 1) + ' sem produto (para a testemunha, escreva "Testemunha").', 'pedido');
         nt.ingredienteAtivo = texto(t.ingredienteAtivo);
         nt.dose = texto(t.dose);
+        if (nt.dose) {
+          const m = /^\s*(-?)\s*(\d+(?:[.,]\d+)?)/.exec(nt.dose);
+          if (!m || m[1] || !(Number(m[2].replace(',', '.')) > 0)) throw new ErroAgracta('Dose do tratamento ' + (i + 1) + ' ("' + nt.dose + '"): comece pelo número, maior que zero (ex.: 0,5 ou 500 mL/ha).', 'pedido');
+          if (!doseUnidade && !/[a-zµ%]/i.test(nt.dose.slice(m[0].length))) avisos.push(nt.id + ': dose sem unidade (doseUnidade vazia).');
+        }
         nt.obs = texto(t.obs);
         const papel = PAPEIS[normal(t.papel).replace(/[\s-]+/g, '_')] || (t.papel ? null : 'experimental');
         if (!papel) throw new ErroAgracta('Papel do tratamento ' + (i + 1) + ': testemunha, positivo, sem_alvo ou experimental.', 'pedido');
@@ -973,6 +1004,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         /* Tudo o que vai gravado, não só o resumo (testadores, 26/12). */
         detalhes: {
           descricao: s.descricao || undefined, variedade: s.variedade || undefined, plantio: s.plantio || undefined,
+          volumeCalda: (s.protocolo && s.protocolo.volumeCalda) ? s.protocolo.volumeCalda + ' L/ha' : undefined,
           metodoAplicacao: (s.protocolo && s.protocolo.metodoAplicacao) || s.metodoAplicacao || undefined,
           variaveis: s.avaliacaoProtocolo ? s.avaliacaoProtocolo.variaveis.map((v) => {
             const c = v.cfg || {}, o = { nome: v.nome, tipo: v.tipo };
@@ -1032,11 +1064,19 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       app.ITENS = cc.st.itens; app.ITENS_TS = cc.st.itensts;
       try {
         const s = cc.s;
+        const nTrilha = lista(s.audit).length;
         const r = app.aplicacaoBaixarLotes(s, cc.qid, ap);
         if (!r) throw new ErroAgracta('Não consegui montar a baixa da APL ' + nAp + '.', 'banco');
+        /* Tratamento com produto e sem lote ligado: a baixa não sai, e antes nada
+           avisava (testadores, 26/12). */
+        const semLote = lista(s.tratamentos).filter((t) => t && texto(t.produto) && t.papelControle !== 'sem_intervencao' && !(t.loteRef && t.loteRef.loteId)).map((t) => t.id);
         if (!r.feitas.length) {
-          throw new ErroAgracta('Nada a baixar na APL ' + nAp + (r.avisos.length ? ': ' + r.avisos.map((x) => (x.tratamentoId ? x.tratamentoId + ' · ' : '') + (x.nome ? x.nome + ': ' : '') + (x.motivo || '')).join('; ') : ' (as baixas já saíram)') + '.', 'pedido');
+          const motivo = r.avisos.length ? ': ' + r.avisos.map((x) => (x.tratamentoId ? x.tratamentoId + ' · ' : '') + (x.nome ? x.nome + ': ' : '') + (x.motivo || '')).join('; ')
+            : (lista(ap.consumos).length ? ' (as baixas já saíram)' : (semLote.length ? ' (sem lote ligado: ' + semLote.join(', ') + '; ligue o lote no tratamento, no app)' : ' (nenhuma quantidade na memória de cálculo)'));
+          throw new ErroAgracta('Nada a baixar na APL ' + nAp + motivo + '.', 'pedido');
         }
+        /* A linha da baixa na trilha diz que foi o agente. */
+        lista(s.audit).slice(nTrilha).forEach((e) => { if (e && typeof e === 'object') e.origem = ORIGEM; });
         ap._ts = app._agoraTS();
         cc.st.itens = app.ITENS; cc.st.itensts = app.ITENS_TS;
         return { celulas: r.feitas.length, resumo: { estudo: s.codigo || s.id,
@@ -1047,7 +1087,8 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
             f.validade ? { validade: texto(f.validade).slice(0, 10) } : {},
             f.vencido ? { aviso: 'Lote vencido na data da aplicação' + (f.validade ? ' (validade ' + texto(f.validade).slice(0, 10) + ')' : '') + '.' } : {})),
           lotesVencidos: r.feitas.some((f) => f.vencido) ? r.feitas.filter((f) => f.vencido).map((f) => f.codigo) : undefined,
-          naoBaixado: r.avisos.length ? r.avisos.map((x) => ({ tratamento: x.tratamentoId, item: x.nome, motivo: x.motivo })) : undefined,
+          naoBaixado: (r.avisos.length || semLote.length) ? r.avisos.map((x) => ({ tratamento: x.tratamentoId, item: x.nome, motivo: x.motivo }))
+            .concat(semLote.filter((id) => !r.feitas.some((f) => f.tratamentoId === id) && !r.avisos.some((x) => x.tratamentoId === id)).map((id) => ({ tratamento: id, motivo: 'sem lote ligado no tratamento' }))) : undefined,
           memoriaRefeita: (r.memoriaCorrigida && r.memoriaCorrigida.length) ? { tratamentos: r.memoriaCorrigida,
             motivo: 'Produto do banco com "+" no nome estava como mistura sem dose; refeito com as mesmas entradas, a anterior fica no histórico.' } : undefined } };
       } finally {

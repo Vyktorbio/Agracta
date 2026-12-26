@@ -30,7 +30,7 @@ const { criarAgracta } = require('./agracta.cjs');
 const { criarEscrita } = require('./escrita.cjs');
 
 const RAIZ = path.join(__dirname, '..');
-const VERSAO = '1.2.15';
+const VERSAO = '1.2.16';
 const LOTE_MAX = 20;
 const PROTOCOLOS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
@@ -146,6 +146,7 @@ const ESCRITA = [
       tipoEstudo: { type: 'string', description: 'Eficácia, Mortalidade, Seletividade/Fitotoxicidade, Produtividade, Outro…' },
       cultura: { type: 'string' }, variedade: { type: 'string' }, alvo: { type: 'string' }, alvoCientifico: { type: 'string' },
       plantio: { type: 'string', description: 'AAAA-MM-DD.' },
+      volumeCalda: { type: ['number', 'string'], description: 'Volume de calda em L/ha (sem ele, a memória de cálculo e a baixa não saem).' },
       dataInicio: { type: 'string', description: '1ª aplicação programada, AAAA-MM-DD.' },
       numAplicacoes: { type: 'integer' }, intervaloAplicacoes: { type: 'integer', description: 'Dias entre aplicações.' },
       repeticoes: { type: 'integer', description: 'Padrão 4.' },
@@ -298,10 +299,58 @@ function paginaErro(msg) {
 function lerCorpo(req, limite) {
   return new Promise((resolve, reject) => {
     const partes = []; let n = 0;
-    req.on('data', (c) => { n += c.length; if (n > limite) { reject(new Error('grande')); req.destroy(); } else partes.push(c); });
-    req.on('end', () => resolve(Buffer.concat(partes).toString('utf8')));
+    /* Pedido grande demais: lê até o fim sem guardar e responde com mensagem
+       (antes a conexão caía sem resposta). */
+    req.on('data', (c) => { n += c.length; if (n <= limite) partes.push(c); });
+    req.on('end', () => (n > limite ? reject(new Error('grande')) : resolve(Buffer.concat(partes).toString('utf8'))));
     req.on('error', reject);
   });
+}
+
+/* Conferência mínima do JSON Schema que as ferramentas anunciam: tipo, lista
+   (enum), mínimo e máximo, obrigatórios, campos que não existem, itens de lista. */
+function tipoJson(v) {
+  if (v === null) return 'null';
+  if (Array.isArray(v)) return 'array';
+  if (typeof v === 'number') return Number.isInteger(v) ? 'integer' : 'number';
+  return typeof v;
+}
+function conferirEsquema(esq, v, onde) {
+  if (!esq) return '';
+  const nome = onde || 'argumentos';
+  if (esq.type) {
+    const tipos = [].concat(esq.type), t = tipoJson(v);
+    const ok = tipos.some((x) => x === t || (x === 'number' && t === 'integer'));
+    if (!ok) {
+      const dito = tipos.map((x) => ({ string: 'texto', number: 'número', integer: 'número inteiro', boolean: 'true ou false (sem aspas)', array: 'lista', object: 'objeto', null: 'vazio' })[x] || x).join(' ou ');
+      return nome + ' deve ser ' + dito + '.';
+    }
+  }
+  if (esq.enum && esq.enum.indexOf(v) < 0) return nome + ': use ' + esq.enum.join(', ') + '.';
+  if (typeof v === 'number') {
+    if (esq.minimum != null && v < esq.minimum) return nome + ' deve ser no mínimo ' + esq.minimum + '.';
+    if (esq.maximum != null && v > esq.maximum) return nome + ' deve ser no máximo ' + esq.maximum + '.';
+  }
+  if (typeof v === 'string' && v.length > 20000) return nome + ': texto longo demais (máximo 20.000 caracteres).';
+  if (Array.isArray(v)) {
+    if (v.length > 500) return nome + ': lista longa demais.';
+    for (let i = 0; i < v.length; i++) { const e = conferirEsquema(esq.items, v[i], nome + '[' + (i + 1) + ']'); if (e) return e; }
+  }
+  if (v && typeof v === 'object' && !Array.isArray(v) && esq.properties) {
+    const props = esq.properties;
+    for (const k of Object.keys(v)) {
+      if (!Object.prototype.hasOwnProperty.call(props, k)) {
+        if (esq.additionalProperties === false) return 'Argumento desconhecido: ' + (onde ? onde + '.' : '') + k + '. Aceitos: ' + Object.keys(props).join(', ') + '.';
+        continue;
+      }
+      if (v[k] === undefined) continue;
+      const e = conferirEsquema(props[k], v[k], (onde ? onde + '.' : '') + k);
+      if (e) return e;
+    }
+    /* Obrigatórios: a ferramenta diz o que falta com a lista certa (quadras,
+       avaliações do estudo), melhor que "Falta X". */
+  }
+  return '';
 }
 
 function criarServidor(op) {
@@ -346,11 +395,19 @@ function criarServidor(op) {
   const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, mcp-protocol-version, mcp-session-id',
     'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-expose-headers': 'www-authenticate, mcp-session-id' };
 
+  const esquemas = Object.create(null);
+  FERRAMENTAS.concat(ESCRITA).forEach((t) => { esquemas[t.name] = t.inputSchema; });
   async function chamarFerramenta(sessao, nome, args) {
     const n = typeof nome === 'string' ? nome : '';
     const fn = n && Object.prototype.hasOwnProperty.call(porNome, n) ? porNome[n] : null;
     if (typeof fn !== 'function') throw new ErroAgracta('Ferramenta desconhecida: ' + String(n).slice(0, 60), 'pedido');
-    const a = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
+    if (args != null && (typeof args !== 'object' || Array.isArray(args))) throw new ErroAgracta('Os argumentos vão num objeto.', 'pedido');
+    const a = args || {};
+    /* O esquema anunciado vale aqui também: argumento desconhecido, tipo errado
+       ou fora da lista era ignorado calado, e confirmar: "false" (texto) gravava
+       (testadores, 26/12). */
+    const erroEsq = conferirEsquema(esquemas[n], a, '');
+    if (erroEsq) throw new ErroAgracta(erroEsq, 'pedido');
     const r = await fn(sessao, a);
     if (r === sessao) throw new Error('resposta igual à sessão');
     return r;
@@ -467,6 +524,7 @@ function criarServidor(op) {
       if (req.method !== 'POST') return enviar(res, 405, { error: 'Só POST.' }, Object.assign({ allow: 'POST' }, CORS));
       let msg;
       try { msg = JSON.parse(await lerCorpo(req, 200000)); } catch (e) {
+        if (e && e.message === 'grande') return enviar(res, 413, { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Pedido grande demais (máximo 200 KB). Divida em partes.' } }, CORS);
         return enviar(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'JSON inválido' } }, CORS);
       }
       const lote = Array.isArray(msg);

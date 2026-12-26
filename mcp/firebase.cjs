@@ -143,11 +143,21 @@ function criarFirebase(op) {
   async function tokenDe(sessao) {
     const t = tokens.get(sessao.uid);
     if (t && agora() < t.ate) return t.idToken;
-    const r = await fetchFn('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: sessao.rt }).toString()
-    });
+    let r;
+    try {
+      r = await fetchFn('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(apiKey), {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: sessao.rt }).toString()
+      });
+    } catch (e) {
+      throw new ErroAgracta('O login do Google não respondeu agora (rede). Tente de novo em instantes; não precisa reconectar.', 'rede');
+    }
+    /* Falha passageira do Google (5xx, 429) não é login vencido: mandar
+       reconectar à toa (testadores, 26/12). */
+    if (r.status >= 500 || r.status === 429) {
+      throw new ErroAgracta('O login do Google não respondeu agora (' + r.status + '). Tente de novo em instantes; não precisa reconectar.', 'rede');
+    }
     if (!r.ok) {
       tokens.delete(sessao.uid);
       throw new ErroAgracta('O login do Agracta venceu ou foi desfeito (por exemplo, troca de senha). Conecte de novo.', 'reconectar');
@@ -195,10 +205,12 @@ function criarFirebase(op) {
       return r && r.rev != null ? Number(r.rev) : null;
     } catch (e) { return null; }
   }
-  async function comCache(chave, fn, sessao) {
+  async function comCache(chave, fn, sessao, fresco) {
     const c = cache.get(chave);
     if (c && agora() < c.ate) {
-      if (!sessao || agora() - c.em < 15000) return c.valor;
+      /* fresco: confere a revisão sempre (antes de gravar um estudo novo, o
+         código repetido criado há menos de 15 s passava). */
+      if (!sessao || (!fresco && agora() - c.em < 15000)) return c.valor;
       const atual = await revRaiz(sessao);
       if (atual != null && atual === c.rev) { c.em = agora(); return c.valor; }
     }
@@ -303,11 +315,21 @@ function criarFirebase(op) {
   const nomeBase = 'projects/' + projeto + '/databases/(default)/documents/' + WORKSPACE;
   async function pedirGravacao(sessao, url, corpo) {
     const idToken = await tokenDe(sessao);
-    const r = await fetchFn(url, {
-      method: corpo ? 'POST' : 'GET',
-      headers: Object.assign({ authorization: 'Bearer ' + idToken }, corpo ? { 'content-type': 'application/json' } : {}),
-      body: corpo ? JSON.stringify(corpo) : undefined
-    });
+    let r;
+    try {
+      r = await fetchFn(url, {
+        method: corpo ? 'POST' : 'GET',
+        headers: Object.assign({ authorization: 'Bearer ' + idToken }, corpo ? { 'content-type': 'application/json' } : {}),
+        body: corpo ? JSON.stringify(corpo) : undefined
+      });
+    } catch (e) {
+      /* Rede caiu: no commit, a gravação pode ter entrado. "Erro interno" dava a
+         entender que não (testadores, 26/12). */
+      if (/commit$/.test(String(url))) {
+        throw new ErroAgracta('O banco não respondeu na gravação: ela pode ter entrado. Leia o registro de novo antes de repetir; repetir a mesma confirmação não grava duas vezes.', 'incerto');
+      }
+      throw new ErroAgracta('O banco não respondeu (rede). Nada foi gravado; tente de novo.', 'rede');
+    }
     if (r.ok) return r.json();
     let txt = '';
     try { txt = JSON.stringify(await r.json()); } catch (e) { /* sem corpo */ }
