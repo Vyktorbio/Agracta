@@ -329,11 +329,18 @@ function _avGridUser(){
 function _avTouchCell(row,v){
   if(!_avGrid.meta||typeof _avGrid.meta!=='object') _avGrid.meta={};
   if(!_avGrid.meta[row]) _avGrid.meta[row]={};
-  _avGrid.meta[row][v]={
-    ts:_agoraTS(),
+  /* Depois do carimbo que substitui: a nota corrigida pode ter vindo de um
+     celular adiantado (26/12). */
+  var ant=_avGrid.meta[row][v], m={
+    ts:_agoraTS(_celTs(ant)),
     user:_avGridUser(),
     por:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||null
   };
+  /* Leitura dupla: a hora de cada avaliador nesta célula (sync-mescla.js, _celTsLeitor). */
+  var q=(typeof avQuemAtivo==='function')?avQuemAtivo():null;
+  if(ant&&ant.leit) m.leit=Object.assign({},ant.leit);
+  if(q){ (m.leit=m.leit||{})[q]=m.ts; }
+  _avGrid.meta[row][v]=m;
 }
 function _avCss(){ if(document.getElementById('avCss'))return; var s=document.createElement('style'); s.id='avCss';
   s.textContent='.av-ficha{margin:0 0 12px;border:1px solid var(--gp-green,#34d178);border-radius:13px;background:var(--gp-s2,#151a17);padding:11px 12px;scroll-margin-top:12px}'+
@@ -1263,7 +1270,7 @@ function _avPersistNow(){
     if(typeof _avSyncInputs==='function') _avSyncInputs();
     av.variaveis=(_avGrid.variaveis||[]).slice(); av.tipos=_avGrid.tipos; av.notasMeta=_avGrid.meta||{};
     var _q2=(typeof avQuemAtivo==='function')?avQuemAtivo():null;
-    if(typeof avDupla==='function' && avDupla(av) && _q2){ avAvaliadores(av)[_q2].notas=_avGrid.notas; avAvaliadores(av)[_q2].bruto=_avGrid.bruto||{}; var _kL=av.id+'|'+_q2, _sL=_avSigPersist({n:av.avaliadores[_q2].notas,b:av.avaliadores[_q2].bruto}); if(!_avSigIgual(_kL,av,_sL) || !av.avaliadores[_q2]._ts){ avAvaliadores(av)[_q2]._ts=_agoraTS(); _avSigGuarda(_kL,av,_sL); } /* carimbo do avaliador: no merge o mapa dele mais novo vence inteiro (apagar/corrigir propaga) */ avConsolidar(av); }
+    if(typeof avDupla==='function' && avDupla(av) && _q2){ avAvaliadores(av)[_q2].notas=_avGrid.notas; avAvaliadores(av)[_q2].bruto=_avGrid.bruto||{}; var _kL=av.id+'|'+_q2, _sL=_avSigPersist({n:av.avaliadores[_q2].notas,b:av.avaliadores[_q2].bruto}); if(!_avSigIgual(_kL,av,_sL) || !av.avaliadores[_q2]._ts){ avAvaliadores(av)[_q2]._ts=_agoraTS(avAvaliadores(av)[_q2]._ts); _avSigGuarda(_kL,av,_sL); } /* carimbo do avaliador: no merge o mapa dele mais novo vence inteiro (apagar/corrigir propaga) */ avConsolidar(av); }
     else av.notas=_avGrid.notas;
     /* Em leitura dupla o bruto é de cada avaliador (acima); o de cima não recebe
        o bruto de quem leu por último, senão a média consolidada é refeita com ele. */
@@ -1274,7 +1281,7 @@ function _avPersistNow(){
     var _sAv=_avSigPersist(av);
     if(_avSigIgual(av.id,av,_sAv) && av._ts) return; /* nada mudou desde o último carimbo neste objeto: sem carimbo, sem gravação */
     _avSigGuarda(av.id,av,_sAv);
-    av._ts=_agoraTS(); /* carimbo: no merge, a edição mais nova vence */
+    av._ts=_agoraTS(av._ts); /* carimbo: no merge, a edição mais nova vence */
     /* A GRAVAÇÃO NO APARELHO ESPERA A PESSOA PARAR DE DIGITAR. Antes era aqui,
        síncrona, a CADA TECLA do lançamento rápido (oninput) e a cada célula:
        JSON.stringify do `data` INTEIRO — todos os estudos, e as notas de campo
@@ -1765,7 +1772,8 @@ function avRenameCol(name,_novoPronto){
     }
     return mexeu;
   }
-  var n=trocaEm(_avGrid), _tsRen=_agoraTS();
+  /* a troca é mais nova que qualquer avaliação que ela muda */
+  var n=trocaEm(_avGrid), _tsRen=_agoraTS(((st&&st.avaliacoes)||[]).reduce(function(t,a){ return Math.max(t,Number(a&&a._ts)||0); },0));
   (_avGrid._varsDel=_avGrid._varsDel||{})[name]=_tsRen; (_avGrid._varsAdd=_avGrid._varsAdd||{})[novo]=_tsRen;
   ((st&&st.avaliacoes)||[]).forEach(function(a){
     if(trocaEm(a)){ n++; _varsMarca(a,'_varsDel',name,_tsRen); _varsMarca(a,'_varsAdd',novo,_tsRen); a._ts=_tsRen; }
@@ -1778,7 +1786,7 @@ function avRenameCol(name,_novoPronto){
   }
   if(st){
     try{ logStudyAuditInObject(st,'Correção do nome de variável','"'+name+'" -> "'+novo+'" (em todas as avaliações do estudo)'); }catch(e){}
-    st._ts=_agoraTS();
+    st._ts=_agoraTS(st._ts);
   }
   try{ save(); }catch(e){}
   renderAvGrid();
@@ -1810,7 +1818,7 @@ function avTipoCol(name){
   }
   if(st){
     try{ logStudyAuditInObject(st,'Tipo de variável','"'+name+'": '+(AV_TIPO_LABEL[atual]||atual)+' -> '+(AV_TIPO_LABEL[novo]||novo)+' (em todas as avaliações do estudo)'); }catch(e){}
-    st._ts=_agoraTS();
+    st._ts=_agoraTS(st._ts);
   }
   try{ save(); }catch(e){}
   renderAvGrid();
@@ -1853,7 +1861,8 @@ function avDelCol(name){
   /* Coluna usada numa fórmula: a calculada fica vazia sem ela. Avisa antes. */
   var _usam=(typeof _avFormulasQueUsam==='function')?_avFormulasQueUsam(_avGrid,name):[];
   if(_usam.length && !confirm('"'+name+'" entra na fórmula de '+_usam.map(function(x){ return '"'+x+'"'; }).join(', ')+'.\n\nSem ela, '+(_usam.length>1?'essas colunas ficam vazias':'essa coluna fica vazia')+'. Remover mesmo assim?')) return;
-  (_avGrid._varsDel=_avGrid._varsDel||{})[name]=_agoraTS();
+  /* mais nova que toda célula da coluna, mesmo a de um celular adiantado */
+  (_avGrid._varsDel=_avGrid._varsDel||{})[name]=_agoraTS(Object.keys(_avGrid.meta||{}).reduce(function(t,k){ return Math.max(t,_celTs((_avGrid.meta[k]||{})[name])); },0));
   _avGrid.variaveis=_avGrid.variaveis.filter(function(v){return v!==name;});
   if(_avGrid.tipos) delete _avGrid.tipos[name];
   if(_avGrid.varcfg) delete _avGrid.varcfg[name];

@@ -80,7 +80,7 @@ function consultarPos(qid, sid, ap, horas, forcar, cb){
     };
     if(ap.pos){ ap.posAnteriores=(ap.posAnteriores||[]); ap.posAnteriores.push(ap.pos); }
     ap.pos=p;
-    ap._ts=_agoraTS();
+    ap._ts=_agoraTS(ap._ts);
     try{ save(); }catch(e){}
     cb(p);
   }).catch(function(){
@@ -188,7 +188,7 @@ function posManual(qid, sid, apid){
              chuvaMm:mm,choveu:mm>0,primeiraChuvaHoras:(mm>0?pr:null),fonte:'pluviometro',manual:true,obs:v.obs||'',por:quem,
              ts:Date.now(),iso:new Date().toISOString(),app:(typeof APP_VER!=='undefined'?APP_VER:null)};
       if(ap.pos){ ap.posAnteriores=(ap.posAnteriores||[]); ap.posAnteriores.push(ap.pos); }
-      ap.pos=p; ap._ts=_agoraTS();
+      ap.pos=p; ap._ts=_agoraTS(ap._ts);
       try{ logStudyAuditInObject(study,'chuva_pos_aplicacao','Aplicação de '+isoToBR(ap.data)+': '+posResumo(p)+' (pluviômetro)'); }catch(e){}
       try{ save(); }catch(e){}
       try{ openStudyDetail(qid,sid); }catch(e){}
@@ -289,7 +289,7 @@ function consultarJanela(qid, sid, av, forcar, cb){
     av=_carimboFind(qid,sid,av.id,'aval')||av; /* idem (603) */
     if(av.janela){ av.janelasAnteriores=(av.janelasAnteriores||[]); av.janelasAnteriores.push(av.janela); }
     av.janela=j;
-    av._ts=_agoraTS();
+    av._ts=_agoraTS(av._ts);
     try{ save(); }catch(e){}
     cb(j);
   }).catch(function(){

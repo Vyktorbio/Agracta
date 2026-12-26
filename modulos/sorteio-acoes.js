@@ -37,7 +37,7 @@ function toggleStudyRandomizado(qid,sid){
       study.randomizado=_liga;
       if(study.randomizado) ensureStudyRandomizacao(study);
       try{ logStudyAuditInObject(study,'Randomização', (_liga?'Randomização ativada':'Randomização desligada'), {motivo:motivo, mudancas:[{campo:'Randomizado',de:_liga?'não':'sim',para:_liga?'sim':'não'}], total_mudancas:1}); }catch(e){}
-      study._ts=_agoraTS(); /* sem o carimbo, a mescla empatava e a ordem voltava (603) */
+      study._ts=_agoraTS(study._ts); /* sem o carimbo, a mescla empatava e a ordem voltava (603) */
       save();
       openStudyDetail(qid,sid);
       return ''; });
@@ -78,7 +78,7 @@ function _rzGravar(qid,sid,study,nova,acao,motivo){
   var para=_rzTextoAtual(study), mud=[{campo:'Ordem das parcelas',de:de,para:para}];
   if(!eraRand) mud.unshift({campo:'Randomizado',de:'não',para:'sim'});
   try{ logStudyAuditInObject(study,'Randomização',acao,{motivo:motivo,mudancas:mud,total_mudancas:mud.length}); }catch(e){}
-  study._ts=_agoraTS(); /* idem (603) */
+  study._ts=_agoraTS(study._ts); /* idem (603) */
   save(); closeRandomizacaoModal(); openStudyDetail(qid,sid);
 }
 var _rzCtx=null;
@@ -131,7 +131,7 @@ function saveRandomizacaoLibrary(){
   var name=(document.getElementById('rzLibName').value||'Randomização').trim()||'Randomização';
   var key=_studyProtocolKey(study), existing=RZLIB.find(function(x){return x.key===key && x.nome.toLowerCase()===name.toLowerCase();});
   var item=existing||{id:'rz'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
-  item.nome=name; item.key=key; item.texto=String(txt||'').trim(); item.randomizacao=parsed.randomizacao; item.updatedAt=_agoraTS();
+  item.nome=name; item.key=key; item.texto=String(txt||'').trim(); item.randomizacao=parsed.randomizacao; item.updatedAt=_agoraTS(item.updatedAt);
   RZLIB=RZLIB.filter(function(x){return x.id!==item.id;});
   RZLIB.unshift(item);
   saveRZLib();
@@ -157,7 +157,7 @@ function deleteRandomizacaoLibrary(){
   if(!item)return;
   requireDeletePassword('Excluir a randomização salva "'+item.nome+'".', function(){
     RZLIB=RZLIB.filter(function(x){return x.id!==id;});
-    _delRZ[id]=_agoraTS(); saveDelRZ();
+    _delRZ[id]=_agoraTS(item.updatedAt); saveDelRZ();
     saveRZLib();
     if(_rzCtx) openRandomizacaoModal(_rzCtx.qid,_rzCtx.sid);
   });
