@@ -31,7 +31,7 @@ ok(c.volumeCaldaDoEstudo(st) === '150 L/ha', 'volume do estudo: um valor só qua
 ok(c.volumeCaldaDoEstudo({ tratamentos: [{ volume: '150' }, { volume: '200' }] }) === 'varia por tratamento (150 a 200 L/ha)', 'volumes diferentes: a faixa');
 const app = require('./_fonte_app.cjs')();
 ok(/esc\(doseTextoDe\(study,t\.dose\)\|\|"—"\)/.test(app) && /esc\(_volumeCaldaTexto\(t\.volume\)\|\|"—"\)/.test(app), 'tabela de tratamentos da ficha usa dose e volume com unidade');
-ok((app.match(/rotuloDelineamento\(study\.delineamento\|\|study\.desenho\)/g) || []).length === 2, 'campo e bancada mostram o delineamento por extenso');
+ok((app.match(/rotuloDelineamento\(study\.delineamento\|\|study\.desenho\)/g) || []).length === 3, 'título, campo e bancada mostram o delineamento por extenso');
 
 console.log('\nTrilha, fechamento, lote');
 ok(c._trilhaAcaoRotulo('aplicacao.memoriaCalculo') === 'Memória de cálculo' && c._trilhaAcaoRotulo('Edição de Avaliação') === 'Edição de avaliação', 'ação técnica aparece com nome de gente');

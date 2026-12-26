@@ -120,40 +120,12 @@ body{display:flex;flex-direction:column}
 /* Painel de detalhe do estudo (tela cheia) */
 .sd-overlay{position:fixed;inset:0;display:none;z-index:1000;overflow-y:auto;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 .sd-overlay.open{display:block}
-.sd-panel{max-width:640px;margin:0 auto;padding:14px 14px 80px 14px;color:var(--text-2)}
-.sd-header{display:flex;align-items:center;position:sticky;top:0;z-index:20;flex-wrap:wrap}
-.sd-back{font-size:13px;cursor:pointer}
-.sd-codigo{flex:1 1 140px;min-width:0;font-size:20px;overflow-wrap:anywhere;line-height:1.15}
-.sd-actions{display:flex}
-.sd-meta{font-size:13px}
-.sd-meta-item{display:flex;justify-content:space-between}
-.sd-meta-item:last-child{border-bottom:none}
-.sd-section-title{display:flex}
-.sd-add{font-size:12px;cursor:pointer;text-transform:none}
 .sd-descricao{border-left:3px solid #2a4a2a;font-size:14px}
-.sd-empty{font-size:13px;text-align:center}
-.sd-next-lbl{font-size:11px}
-.sd-next-date{font-size:13px}
 
 /* Tabela de tratamentos */
-.trat-head{display:grid;grid-template-columns:50px 1fr 80px 80px;gap:6px;font-size:11px}
-.trat-row{display:grid;grid-template-columns:50px 1fr 80px 80px;gap:6px;border-top:1px solid #1a2a1a;font-size:13px;align-items:center}
 #seOvl.se-ppm input[data-f="volume"],#seOvl.se-ppm input[data-f="veiculo"]{display:none}
-.trat-sem-vol .trat-head,.trat-sem-vol .trat-row{grid-template-columns:50px 1fr 90px}
-.trat-obs{grid-column:1/-1;font-size:12px;color:#789;font-style:italic;padding-top:4px;border-top:1px dashed #1a2a1a;margin-top:4px}
 
 /* Lista de eventos (aplicações / avaliações) */
-.eventos-list{display:flex;flex-direction:column;gap:6px}
-.evento-head{display:flex;align-items:center;gap:8px}
-.evento-tipo{font-size:11px;font-weight:600;letter-spacing:0.5px}
-.evento-tipo.apl{background:#1e3a1e;color:#afa}
-.evento-tipo.eval{background:#1e3a5e;color:#aaf}
-.evento-data{flex:1;font-size:13px;font-weight:500}
-.evento-del{background:none;border:none;font-size:18px;cursor:pointer}
-.evento-del:hover{color:#ff5252}
-.evento-subtipo{font-size:12px;margin-top:4px;font-weight:500}
-.evento-bbch{font-size:11px;color:var(--text-3);margin-top:4px}
-.evento-obs{font-size:13px;margin-top:6px;padding-top:6px;border-top:1px dashed #1a2a1a;line-height:1.4}
 /* Janela ambiental (roadmap §9). Nasce como uma linha: a leitura de relance e
    "14 dias, 72 mm, media 24,6". A cobertura tem cor propria porque muda como se le
    o numero de cima — nao e rodape. */
@@ -505,7 +477,7 @@ body{display:flex;flex-direction:column}
 /* Backdrops */
 
 /* Painel detalhe + edit (fundo já vira branco pelos tokens) */
-.info-l,.prog-t,.prog-p,.fen-title,.studies-title,.sd-section-title,.sd-meta-lbl,.se-field label,.ag-group-title,.edit-subtitle,.e-hint{color:var(--text-3)}
+.info-l,.prog-t,.prog-p,.fen-title,.studies-title,.se-field label,.ag-group-title,.edit-subtitle,.e-hint{color:var(--text-3)}
 .studies-wrap{border-top-color:var(--border)}
 .e-inp::placeholder,.search-box input::placeholder,.loc-box input::placeholder{color:#9aa49e}
 /* era o fundo do tema claro valendo nos dois: cartão branco no tema escuro */
@@ -521,10 +493,9 @@ html.light .e-cult-row{background:#f6f8f7}
 /* Agenda / Legenda */ .ag-item-name{color:var(--text-2)} .ag-item-type,.ag-empty,.lg-title{color:var(--text-3)}
 
 /* Hoje + Detalhe de estudo (telas cheias) */
-.today-head,.sd-header{border-bottom-color:var(--border)}
+.today-head{border-bottom-color:var(--border)}
 .today-section-title{border-top-color:var(--border)}
-.sd-back{border-color:var(--border)} .sd-meta-item{border-bottom-color:var(--border)}
-.sd-descricao{border-left-color:#bfe0cd} .evento-del{color:var(--text-3)}
+.sd-descricao{border-left-color:#bfe0cd}
 .jan-resumo{color:var(--text)} .jan-det{color:var(--text-2)} .jan-bloco{background:rgba(60,120,180,.06);border-color:rgba(60,120,180,.2)} .jan-cob{color:#8a6a1f}
 .lote-bloco{background:rgba(40,140,90,.06);border-color:rgba(40,140,90,.2)} .lote-venc{color:#8a6a1f}
 .jan-bloco.pos-lavou{background:rgba(190,90,50,.07);border-color:rgba(190,90,50,.22)} .pos-alerta{color:#9c4a2a}
@@ -628,7 +599,7 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 
 /* Superfícies e modais */
 
-.study-card,.study-card-v2,.sd-meta,.today-card,.today-sum-item,.trat-table,.evento-item,.se-trat,.ag-item,.fen-item,.search-item{
+.study-card,.study-card-v2,.today-card,.today-sum-item,.se-trat,.ag-item,.fen-item,.search-item{
   box-shadow:0 1px 0 rgba(255,255,255,.6)!important;
 }
 
@@ -643,7 +614,7 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 .ndvi-rank-row{border:1px solid transparent}
 .ndvi-panel .gr-cancel{background:var(--surface,#fff)!important;color:var(--text,#26312b)!important;border:1px solid var(--vm-line-dark)!important}
 .res-title{font-size:11px;font-weight:600;margin:9px 0 3px;letter-spacing:.2px}
-.sd-descricao,.sd-empty,.se-empty{border-color:var(--vm-line-dark)!important}
+.sd-descricao,.se-empty{border-color:var(--vm-line-dark)!important}
 
 /* Busca */
 
@@ -711,12 +682,10 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 .av-auto-preset.on{background:var(--skin-selection)!important;color:var(--skin-selection-ink)!important;border-color:var(--skin-selection)!important}
 
 /* ===== Banner "PRÓXIMO" (próxima aplicação): herdava cores do tema escuro -> ilegível no painel claro ===== */
-.sd-next-evt{font-weight:600!important}
 /* Mini-banner de próxima ação nos cards de estudo (texto pálido herdado do tema escuro) */
 .study-card-v2-next{font-weight:680!important}
 
 /* ===== Linhas de meta do estudo (CULTURA / DELINEAMENTO / ...): rótulo grudava no valor ===== */
-.sd-meta-lbl{flex:none!important;white-space:nowrap!important}
 
 /* ===== Janela BPL (clima da aplicação): valores com cor fixa do tema escuro ficavam ilegíveis no casco claro ===== */
 
@@ -727,9 +696,6 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
   .toolbar-extra button{min-width:0!important;height:auto!important;padding:0!important}
   .tool-ico{display:inline-flex!important;font-size:12px}
   .panel,.edit-panel,.se-panel{max-width:calc(100vw - 18px)!important}
-  .sd-codigo{flex:1 1 100%!important;order:3;font-size:17px!important}
-  .sd-header .sd-back{order:1}
-  .sd-actions{order:2;flex:1 1 auto}
 }
 
 /* ============================================================================
@@ -765,19 +731,16 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 /* ---- Overlays: véu escuro ---- */
 
 /* ---- Painéis: grafite elevado, raio contido ---- */
-.panel-qid,.edit-id,.sd-codigo,.today-title,.se-head h3,.gr-title,.res-title{color:var(--gp-text)!important}
-.info-v,.study-name,.evento-data,.evento-subtipo,.evento-obs{color:var(--gp-text)!important;font-variant-numeric:tabular-nums}
+.panel-qid,.edit-id,.today-title,.se-head h3,.gr-title,.res-title{color:var(--gp-text)!important}
+.info-v,.study-name{color:var(--gp-text)!important;font-variant-numeric:tabular-nums}
 .se-x{color:var(--gp-text-3)!important}
 
 /* ---- Telas cheias (HOJE / estudo): grafite sólido ---- */
 .today-title{font-size:26px!important}
 
 /* ---- Cartões: superfície s2, hairline, raio 14 ---- */
-.study-card-v2-codigo,.trat-id,.today-card-estudo,.search-item-id{color:var(--gp-text)!important}
+.study-card-v2-codigo,.today-card-estudo,.search-item-id{color:var(--gp-text)!important}
 .study-card-v2-desc,.study-card-v2-meta,.study-meta,.search-item-sub,.search-item-meta,.today-card-quadra,.today-card-evt{color:var(--gp-text-3)!important}
-.sd-meta-item{border-bottom:1px dashed var(--gp-line)!important}
-.trat-head{background:var(--gp-s1)!important;color:var(--gp-text-3)!important}
-.trat-row{border-top-color:var(--gp-line)!important}
 .today-card-head{background:rgba(255,255,255,.03)!important;border-bottom:1px solid var(--gp-line)!important}
 .today-card-actions{background:transparent!important;border-top:1px solid var(--gp-line)!important}
 .fen-code{color:var(--gp-text-2)!important} .fen-dap{color:var(--gp-text-3)!important}
@@ -798,15 +761,6 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 .today-card-badge.eval{background:rgba(111,168,220,.14)!important;color:var(--gp-blue)!important}
 
 /* ---- Banner PRÓXIMO e mini-banners: tintas escuras ---- */
-.sd-next.urgent{background:rgba(229,72,77,.10)!important;border:1px solid rgba(229,72,77,.38)!important}
-.sd-next.soon{background:rgba(217,161,59,.10)!important;border:1px solid rgba(217,161,59,.38)!important}
-.sd-next.normal{background:rgba(111,168,220,.08)!important;border:1px solid rgba(111,168,220,.30)!important}
-.sd-next-lbl{color:var(--gp-text-3)!important}
-.sd-next-evt{color:var(--gp-text)!important}
-.sd-next-date{color:var(--gp-text-2)!important}
-.sd-next.urgent .sd-next-lbl{color:var(--gp-red)!important}
-.sd-next.soon .sd-next-lbl{color:var(--gp-amber)!important}
-.sd-next.normal .sd-next-lbl{color:var(--gp-blue)!important}
 .study-card-v2-next.urgent{background:rgba(229,72,77,.12)!important;color:var(--gp-red)!important}
 .study-card-v2-next.soon{background:rgba(217,161,59,.12)!important;color:var(--gp-amber)!important}
 .study-card-v2-next.normal{background:rgba(111,168,220,.10)!important;color:var(--gp-blue)!important}
@@ -820,15 +774,15 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 .bpl-vals strong.bpl-bad{color:var(--gp-red)!important}
 
 /* ---- Botões: retangulares, precisos ---- */
-.studies-add,.sd-add,.se-add-trat,.btn-save,.today-card-quick,.gr-ok,.e-save,.p-btn-edit{
+.studies-add,.se-add-trat,.btn-save,.today-card-quick,.gr-ok,.e-save,.p-btn-edit{
   font-weight:600!important;
   transition:background .13s ease,transform .1s ease;
 }
-.studies-add:hover,.sd-add:hover,.se-add-trat:hover,.btn-save:hover,.today-card-quick:hover,.gr-ok:hover,.e-save:hover,.p-btn-edit:hover{filter:none!important}
+.studies-add:hover,.se-add-trat:hover,.btn-save:hover,.today-card-quick:hover,.gr-ok:hover,.e-save:hover,.p-btn-edit:hover{filter:none!important}
 .studies-add:active,.btn-save:active,.today-card-quick:active,.e-save:active{transform:scale(.98)}
 .btn-save,.today-card-quick{font-size:13px!important}
-.btn-cancel:hover,.e-cancel:hover,.sd-back:hover,.sd-actions .btn-sm:hover{background:var(--gp-s3)!important;color:var(--gp-text)!important;border-color:var(--gp-line-2)!important}
-.ndvi-ix.on,.sd-actions .btn-sm.active{background:var(--gp-text)!important;color:#0d100e!important;border-color:var(--gp-text)!important}
+.btn-cancel:hover,.e-cancel:hover{background:var(--gp-s3)!important;color:var(--gp-text)!important;border-color:var(--gp-line-2)!important}
+.ndvi-ix.on{background:var(--gp-text)!important;color:#0d100e!important;border-color:var(--gp-text)!important}
 .btn-danger,.e-btn-del,.measure-actions button.danger{background:rgba(229,72,77,.12)!important;color:var(--gp-red)!important;border:1px solid rgba(229,72,77,.40)!important;border-radius:10px!important}
 
 /* ---- Formulários: campos grafite, anel verde ---- */
@@ -891,24 +845,24 @@ body.map-full .top-bar,body.map-full .toolbar-extra,body.map-full .leaflet-contr
 }
 
 /* ---- Dados em mono: códigos, números, datas, coordenadas ---- */
-.sd-codigo,.study-card-v2-codigo,.today-card-estudo,.search-item-id,.trat-id{
+.study-card-v2-codigo,.today-card-estudo,.search-item-id{
   font-family:var(--gp-mono)!important;font-weight:600!important;letter-spacing:-.02em!important;
 }
 .today-sum-n{font-family:var(--gp-mono)!important;font-weight:600!important}
-.top-bar-info,.today-date,.info-v,.study-card-v2-meta,.search-item-meta,.fen-code,.fen-dap,.clima-card .val,.clima-temp .t,.sd-next-date{
+.top-bar-info,.today-date,.info-v,.study-card-v2-meta,.search-item-meta,.fen-code,.fen-dap,.clima-card .val,.clima-temp .t{
   font-family:var(--gp-mono)!important;font-weight:500!important;
 }
 .info-v{font-size:13px!important}
 .today-badge,#agendaBadge{font-family:var(--gp-mono)!important;font-weight:600!important}
 
 /* ---- Rótulos de seção: etiqueta de instrumento com o traço verde da marca ---- */
-.studies-title,.sd-section-title,.se-section-title,.ag-title{font-size:11px!important;
+.studies-title,.se-section-title,.ag-title{font-size:11px!important;
 }
-.studies-title::before,.sd-section-title::before,.se-section-title::before{
+.studies-title::before,.se-section-title::before{
   content:'';display:inline-block;width:9px;height:2px;
   background:var(--gp-green);margin-right:8px;vertical-align:3px;
 }
-.info-l,.sd-meta-lbl,.se-field label,.today-sum-l,.fen-title,.ag-group-title{
+.info-l,.se-field label,.today-sum-l,.fen-title,.ag-group-title{
   font-family:var(--gp-mono)!important;font-size:11px!important;
 }
 
@@ -989,7 +943,7 @@ html.light .today-card-head{background:rgba(15,25,19,.03)!important}
 html.light .panel-x-tr{background:rgba(15,25,19,.04)!important}
 html.light .panel-x-tr:hover{background:rgba(15,25,19,.08)!important}
 html.light .overlay,html.light .search-overlay,html.light .se-overlay,html.light .loc-modal,html.light .ndvi-modal{background:rgba(30,40,34,.30)!important}
-html.light .today-head,html.light .sd-header{background:rgba(242,243,241,.82)!important}
+html.light .today-head{background:rgba(242,243,241,.82)!important}
 html.light .prog-bar{background:rgba(15,25,19,.10)!important}
 html.light .rot-ctl button,html.light .tool-ico{box-shadow:0 4px 14px rgba(20,30,24,.16)!important}
 html.light ::selection{background:rgba(23,128,72,.22);color:#171717}
@@ -1010,7 +964,7 @@ html.theming,html.theming *,html.theming *::before,html.theming *::after{
   transition:background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .28s ease!important;
 }
 /* Claro: cartões sem borda dura — separação por sombra em camadas */
-html.light .study-card,html.light .study-card-v2,html.light .sd-meta,html.light .today-card,html.light .today-sum-item,html.light .trat-table,html.light .evento-item,html.light .se-trat,html.light .ag-item,html.light .search-item,html.light .clima-card,html.light .sd-descricao{
+html.light .study-card,html.light .study-card-v2,html.light .today-card,html.light .today-sum-item,html.light .se-trat,html.light .ag-item,html.light .search-item,html.light .clima-card,html.light .sd-descricao{
   border-color:rgba(15,25,19,.06)!important;
   box-shadow:0 1px 2px rgba(20,30,24,.05),0 2px 10px rgba(20,30,24,.05)!important;
 }
@@ -1023,25 +977,25 @@ html.light .study-card-v2:hover,html.light .today-card:hover,html.light .search-
 html.light .top-bar .btn-sm{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 html.light .top-bar .btn-sm:hover{background:rgba(15,25,19,.06)!important;border-color:rgba(15,25,19,.10)!important}
 /* Claro: CTA verde plano, sombra tingida discreta, sem borda */
-html.light .studies-add,html.light .sd-add,html.light .se-add-trat,html.light .btn-save,html.light .today-card-quick,html.light .gr-ok,html.light .e-save,html.light .p-btn-edit,html.light .p-btn.p-btn-edit{
+html.light .studies-add,html.light .se-add-trat,html.light .btn-save,html.light .today-card-quick,html.light .gr-ok,html.light .e-save,html.light .p-btn-edit,html.light .p-btn.p-btn-edit{
   border-color:transparent!important;
   box-shadow:none!important;
 }
 /* Claro: painéis com hairline mais leve */
 html.light .panel,html.light .edit-panel,html.light .se-panel,html.light .ndvi-panel,html.light .agenda-panel,html.light .main-menu{border-color:rgba(15,25,19,.07)!important}
 /* Claro: secundários mais quietos */
-html.light .btn-cancel,html.light .e-cancel,html.light .gr-cancel,html.light .sd-back,html.light .ndvi-ix,html.light .sd-actions .btn-sm,html.light .search-close{background:#fff!important;border-color:rgba(15,25,19,.12)!important}
+html.light .btn-cancel,html.light .e-cancel,html.light .gr-cancel,html.light .ndvi-ix,html.light .search-close{background:#fff!important;border-color:rgba(15,25,19,.12)!important}
 /* ============================================================================
    REFINO — títulos de seção como divisor editorial (tracinho + rótulo + régua)
    Corrige o "space-between" que largava o tracinho longe do rótulo.
    ============================================================================ */
-.sd-section-title,.se-section-title{
+.se-section-title{
   justify-content:flex-start!important;align-items:center!important;gap:10px!important;
 }
-.sd-section-title::before,.se-section-title::before{
+.se-section-title::before{
   margin-right:0!important;vertical-align:baseline!important;flex:0 0 auto;
 }
-.sd-section-title::after,.se-section-title::after{flex:1 1 auto;height:1px;
+.se-section-title::after{flex:1 1 auto;height:1px;
   background:var(--gp-line);
   margin-left:2px;
 }
@@ -1287,19 +1241,15 @@ html.light .btn-cancel,html.light .e-cancel,html.light .gr-cancel,html.light .sd
 
 /* ===== JORNADA DO ESTUDO ===================================================
    A tela deixa claro em que etapa o trabalho está e mantém uma única ação em
-   destaque. Os cartões antigos continuam abaixo como conteúdo de cada etapa. */
-.study-workflow{margin:12px 0 16px}.study-workflow-rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--gp-line,#263029)}
-.study-workflow-step{min-width:0;display:flex;align-items:center;gap:7px;border:1px solid transparent;background:transparent;color:var(--gp-text-3,#8e9991);padding:8px 7px;text-align:left;font:inherit;cursor:pointer;transition:background .14s,border-color .14s}.study-workflow-step:hover{background:var(--gp-s3,#1b211d);border-color:var(--gp-line-2,#3c4740)}
-.study-workflow-n{display:grid;place-items:center;flex:none;width:21px;height:21px;border:1px solid currentColor;border-radius:50%;font-size:11px;font-weight:600}.study-workflow-copy{min-width:0}.study-workflow-copy b,.study-workflow-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.study-workflow-copy b{font-size:11px;color:var(--gp-text-2,#c8d1cb)}.study-workflow-copy small{margin-top:2px;font-size:11px;color:currentColor}.study-workflow-step.pending{color:var(--gp-text-3,#8e9991);opacity:.78}
-.study-focus{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;border:1px solid rgba(52,209,120,.25)}.study-focus>div{min-width:0}.study-focus span,.study-focus b,.study-focus small{display:block}.study-focus span{font-size:11px;font-weight:600;letter-spacing:0;color:var(--gp-green,#34d178)}.study-focus b{margin-top:2px;font-size:12px;color:var(--gp-text,#e9ede9)}.study-focus small{margin-top:2px;font-size:11px;color:var(--gp-text-3,#8e9991)}.study-focus button,.study-plan-actions button,.study-dossier-actions button,.study-parcelas-actions button{flex:none;cursor:pointer}.study-focus button:hover,.study-plan-actions button:hover,.study-dossier-actions button:hover,.study-parcelas-actions button:hover{filter:brightness(1.05)}
-.study-stage-anchor{scroll-margin-top:82px}.study-plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.study-plan-grid>div{padding:9px;border:1px solid var(--gp-line,#263029);border-radius:10px;background:var(--gp-s3,#1b211d)}.study-plan-grid span,.study-plan-grid b{display:block}.study-plan-grid span{font-size:11px;font-weight:600;letter-spacing:0;color:var(--gp-text-3,#8e9991);}.study-plan-grid b{margin-top:4px;font-size:11px;color:var(--gp-text,#e9ede9)}.study-plan-actions,.study-dossier-actions{display:flex;margin-top:9px}.study-plan-actions .secondary,.study-dossier-actions .secondary,.study-parcelas-actions .secondary{border-color:var(--gp-line-2,#3c4740);background:transparent;color:var(--gp-text-2,#c8d1cb)}.study-dossier-copy{font-size:11px}
+   destaque. Os cartões antigos continuam abaixo como conteúdo de cada etapa. */.study-dossier-actions button,.study-parcelas-actions button{flex:none;cursor:pointer}.study-dossier-actions button:hover,.study-parcelas-actions button:hover{filter:brightness(1.05)}
+.study-stage-anchor{scroll-margin-top:82px}.study-dossier-actions{display:flex;margin-top:9px}.study-dossier-actions .secondary,.study-parcelas-actions .secondary{border-color:var(--gp-line-2,#3c4740);background:transparent;color:var(--gp-text-2,#c8d1cb)}.study-dossier-copy{font-size:11px}
 
 /* Croqui do planejamento: usa a mesma gramática visual do croqui de avaliação,
    mas sem sugerir que a parcela já foi avaliada. */
 .study-parcelas-ovl{position:fixed;inset:0;z-index:4200;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:18px 10px;background:rgba(0,0,0,.72);backdrop-filter:blur(5px)}.study-parcelas-box{width:min(780px,100%);margin:auto;background:var(--gp-bg,#101513);color:var(--gp-text,#e9ede9);border:1px solid var(--gp-line-2,#3c4740);border-radius:18px;padding:15px;box-sizing:border-box;box-shadow:0 24px 70px rgba(0,0,0,.5)}.study-parcelas-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:11px;border-bottom:1px solid var(--gp-line,#263029)}.study-parcelas-head span,.study-parcelas-head b,.study-parcelas-head small{display:block}.study-parcelas-head span{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--gp-green,#34d178)}.study-parcelas-head b{margin-top:3px;font-size:18px}.study-parcelas-head small{margin-top:3px;font-size:11px;color:var(--gp-text-3,#8e9991)}.study-parcelas-head>button{border:0;background:transparent;color:var(--gp-text-3,#8e9991);font-size:24px;cursor:pointer}.study-parcelas-note{margin:10px 0;padding:9px 10px;border-radius:10px;background:rgba(217,161,59,.07);color:var(--gp-text-2,#c8d1cb);font-size:11px;line-height:1.5}.study-parcelas-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.study-parcelas-grid section{min-width:0;padding:10px;border:1px solid var(--gp-line,#263029);border-radius:10px;background:var(--gp-s2,#151a17)}.study-parcelas-grid h4{margin:0 0 7px;font-size:11px;letter-spacing:0;color:var(--gp-text-3,#8e9991)}.study-parcelas-grid .av-croqui-parcela{cursor:default;aspect-ratio:1.35}.study-parcelas-grid .av-croqui-parcela:hover{transform:none;border-color:var(--gp-line-2,#3c4740)}.study-parcelas-grid .av-croqui-parcela.planned{border-color:rgba(111,168,220,.38);background:rgba(111,168,220,.07)}.study-parcelas-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 
-@media(max-width:760px){.study-workflow-rail{display:flex;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.study-workflow-step{flex:0 0 126px;scroll-snap-align:start}.study-focus{align-items:flex-end}.study-focus button{max-width:42%;white-space:normal}.study-parcelas-grid{grid-template-columns:1fr}}
-@media(max-width:440px){.study-plan-grid{grid-template-columns:1fr 1fr}.study-plan-grid>div:last-child{grid-column:1/-1}.study-dossier-actions button,.study-plan-actions button{flex:1 1 45%}.study-parcelas-ovl{padding:0}.study-parcelas-box{min-height:100%;border-radius:0;margin:0}.study-parcelas-grid .av-croqui-grid{grid-template-columns:repeat(4,minmax(44px,1fr))}}
+@media(max-width:760px){.study-parcelas-grid{grid-template-columns:1fr}}
+@media(max-width:440px){.study-dossier-actions button{flex:1 1 45%}.study-parcelas-ovl{padding:0}.study-parcelas-box{min-height:100%;border-radius:0;margin:0}.study-parcelas-grid .av-croqui-grid{grid-template-columns:repeat(4,minmax(44px,1fr))}}
 
 /* PENDÊNCIAS CLICÁVEIS (conferência antes de finalizar) e CONTINUE DE ONDE PAROU.
    A linha inteira é botão: no campo se toca com o polegar, não se mira num link. */
@@ -1315,15 +1265,12 @@ html.light .btn-cancel,html.light .e-cancel,html.light .gr-cancel,html.light .sd
 .pend-item.pend-aplicacao{border-left-color:#6fa8dc}
 .pend-item.pend-avaliacao{border-left-color:#34d178}
 .pend-item.pend-amostra{border-left-color:#c77f1a}
-.study-focus.retomar{border-color:var(--ag-info-line);background:var(--ag-info-bg)}
-.study-focus.retomar span{color:var(--ag-info)}
 /* O azul claro da tarja foi escolhido contra o fundo escuro. No tema claro — que
    e o que o app abre por padrao — ele cai para 1,9:1 sobre o branco: a tarja fica
    com o titulo legivel e a etiqueta que diz o que ela e, sumida. A irma verde nao
    tem esse problema porque usa --gp-green, que o tema retokeniza. Aqui a cor e
    fixa, entao a troca e explicita, no mesmo azul que o chip de clima ja usa no
    claro (linha 54). */
-.study-focus.retomar button{border-color:#6fa8dc;background:#6fa8dc;color:#08131d}
 
 /* ===== BANCADA DO LABORATÓRIO ===================================== */
 /* A grade tem a largura REAL da bancada (colunas escolhidas na tela), então
@@ -1379,7 +1326,6 @@ body:has(.se-overlay.open) #navHud,body:has(.sd-overlay.open) #navHud,body:has(.
 /* No tema claro o "T1…T10" do assistente e a etiqueta de aplicação saíam
    verde-claro (#afa) sobre o cartão branco — quase invisíveis no estudo grande. */
 html.light .se-trat-id{color:#1d7f4e}
-html.light .evento-tipo.apl{background:#e3f3e8;color:#1d7f4e}
 /* Alvos de toque dos "×" de fechar: tinham 10–15 px de largura (Agenda, Backups,
    Histórico, Recuperação, Armazenamento, Integridade, Banco de itens) e o dedo
    errava. 40 px é o mínimo confortável; o desenho do × não muda. Uso 6. */
@@ -1393,7 +1339,6 @@ html.light .evento-tipo.apl{background:#e3f3e8;color:#1d7f4e}
 .studies-adds .studies-add{min-height:32px;white-space:nowrap}
 .studies-adds .studies-add:first-child{background:transparent!important;color:inherit!important;border:1px solid var(--gp-border,rgba(127,140,133,.45))!important;box-shadow:none!important}
 /* Uso 8: no celular o subtítulo da etapa ("Croqui randomizado", "2 de 3 registradas") cortava em reticências; quebra em até 2 linhas. */
-@media(max-width:760px){.study-workflow-copy small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}}
 /* Uso 8: no celular as 4 etapas cortavam ("Delineam…", "Programa…"). Só a etapa atual mostra o nome; as outras, o número (nome no title). */
 @media(max-width:440px){.se-wizard{grid-template-columns:auto auto auto auto;justify-content:space-between}.se-wizard-step:not(.active) b{display:none}.se-wizard-step.active{padding:8px 10px}}
 /* Uso 8: a cor da fase vem inline (amarelo #fdd835 na floração) e some sobre o painel claro (1,4:1). Escurece só no claro. */

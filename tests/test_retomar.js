@@ -110,7 +110,7 @@ var ctx={ console:console, String:String, Array:Array, Object:Object, JSON:JSON,
     w.stages=[w.protocolo,w.planejamento,w.execucao,w.avaliacoes,w.analise,w.dossie];
     return w;
   },
-  fD:function(d){ return String(d); }
+  fD:function(d){ return String(d); }, ic:function(){ return ''; }, fpDataHtml:function(){ return ''; }, fpQuando:function(){ return ''; }
 };
 ctx.window=ctx; ctx.globalThis=ctx;
 vm.createContext(ctx);
@@ -177,7 +177,7 @@ function luz(hex){
 function razao(a,b){ var x=luz(a),y=luz(b),hi=Math.max(x,y),lo=Math.min(x,y);
   return Math.round((hi+0.05)/(lo+0.05)*100)/100; }
 /* 6.2.0: a cor vem do token --ag-info, que cada tema define. Mede o valor do token. */
-ck(/\.study-focus\.retomar span\{color:var\(--ag-info\)\}/.test(css)&&!/html\.light \.study-focus\.retomar span/.test(css),'a etiqueta usa o token do tema, sem cor fixa');
+ck(/\.study-focus\.retomar span\{color:var\(--ag-info\)\}/.test(fs.readFileSync('agracta-visual.css','utf8'))&&!/html\.light \.study-focus\.retomar span/.test(css),'a etiqueta usa o token do tema, sem cor fixa');
 var tok=(fs.readFileSync('cores-padrao.css','utf8').match(/--ag-info:#[0-9a-f]{6}/g)||[]).map(function(x){return x.slice(-7);}); /* escuro, claro */
 ck(tok.length===2,'o token existe nos dois temas');
 ck(razao(tok[1],'#ffffff')>=4.5&&razao(tok[0],'#19231f')>=4.5,

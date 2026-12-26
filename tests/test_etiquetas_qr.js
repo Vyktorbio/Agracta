@@ -125,7 +125,7 @@ assert.ok(jv&&sw.includes("'./"+jv+"'"),'o leitor do iPhone está no pré-cache 
 assert.ok(!idx.includes('jsqr.min.js'),'o leitor só carrega quando o aparelho não tem BarcodeDetector');
 for(const lic of ['vendor/jsqr.LICENSE','vendor/qrcode-generator.LICENSE']) assert.ok(fs.existsSync(path.join(raiz,lic)),lic);
 const ficha=fs.readFileSync(path.join(raiz,'modulos/ficha-estudo.js'),'utf8');
-assert.equal((ficha.match(/onclick="abrirEtiquetasQR\(/g)||[]).length,2,'botão Etiquetas QR no planejamento de campo e de bancada');
+assert.equal((ficha.match(/rotulo:'Etiquetas QR'[^\n]*onclick:"abrirEtiquetasQR\(/g)||[]).length,1,'botão Etiquetas QR nas ferramentas, em campo e em bancada');
 const av=fs.readFileSync(path.join(raiz,'modulos/avaliacao.js'),'utf8');
 assert.ok(/onclick="avLerQR\(\)">Ler QR</.test(av),'botão Ler QR na grade');
 

@@ -98,7 +98,7 @@ html .fen-item[style],html .fen-item.on,html .fen-item.atual{background:var(--sk
 /* Uso 8: no escuro o fundo é verde claro; a tinta de seleção do tema dá o contraste. */
 html .fen-item[style] .fen-code,html .fen-item[style] .fen-dap,html .fen-item.on .fen-code,html .fen-item.on .fen-dap,html .fen-item.atual .fen-code,html .fen-item.atual .fen-dap{color:var(--skin-selection-ink,#fff)!important}
 
-html :is(.btn-save,.btn-cancel,.con-btn,.studies-add,.sd-add,.p-btn-edit){border-radius:13px!important}
+html :is(.btn-save,.btn-cancel,.con-btn,.studies-add,.p-btn-edit){border-radius:13px!important}
 html :is(.panel-qid,.panel-qlbl,.info-l,.prog-t,.fen-title){letter-spacing:normal!important}
 /* Fallback para navegadores sem suporte à propriedade de desfoque. */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
