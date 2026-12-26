@@ -23,11 +23,20 @@ for(const [nome,b] of [['claro',claro],['escuro',escuro]]){
 /* ------------------------- 2. rótulo da quadra: placa, só o nome, nome solto */
 const mapa=ler('modulos/mapa-desenho.js');
 const pega=nome=>{ const i=mapa.indexOf('function '+nome+'('); let j=mapa.indexOf('{',i),p=0; for(;j<mapa.length;j++){ if(mapa[j]==='{')p++; else if(mapa[j]==='}'&&--p===0)break; } return mapa.slice(i,j+1); };
-const cx={Math}; vm.createContext(cx); vm.runInContext(pega('_qRotuloModo'),cx);
-ok(cx._qRotuloModo(200,140,8,17)==='','quadra grande na tela: placa com nome, estádio e DAP');
-ok(cx._qRotuloModo(100,140,8,17)==='q-curto','quadra média: só o nome');
-ok(cx._qRotuloModo(30,20,8,17)==='q-mini','quadra pequena: nome sem placa, para não cobrir a vizinha');
-ok(/zoomend', function\(\)\{ _qRotulosAjustar\(\)/.test(mapa),'e o rótulo se ajusta a cada zoom');
+const cx={Math,isFinite,String,Infinity}; vm.createContext(cx); ['_qRotuloModo','_qVao','_qSigla'].forEach(n=>vm.runInContext(pega(n),cx));
+const larg={nome:56,sigla:16,l2:115,num:16};
+ok(cx._qRotuloModo(260,180,larg)==='q-perto','mapa perto: nome, estádio e DAP');
+ok(cx._qRotuloModo(130,130,larg)==='q-nome','quadra média na tela: só o nome e o número de estudos');
+ok(cx._qRotuloModo(50,50,larg)==='q-sigla','nome não cabe: sigla e número');
+ok(cx._qRotuloModo(30,40,larg)==='q-inicial','quadra pequena: só a sigla');
+ok(cx._qRotuloModo(80,40,{nome:120,sigla:0,l2:0,num:16})==='q-corta','sem sigla: nome cortado na borda');
+ok(cx._qRotuloModo(30,40,{...larg,al:true})==='q-num'&&cx._qRotuloModo(40,40,{...larg,al:true})==='q-inicial'&&cx._qRotuloModo(14,14,{...larg,al:true})==='q-ponto','atraso não some com o mapa afastado');
+ok(cx._qRotuloModo(12,12,larg)==='q-nada','quadra minúscula: sem rótulo, em vez de sair do polígono');
+for(let v=0;v<400;v+=3){ const m=cx._qRotuloModo(v,200,larg), usa={'q-perto':115,'q-nome':77,'q-sigla':37,'q-inicial':16,'q-corta':0,'q-num':16,'q-nada':0}[m]; if(usa>Math.max(0,v-10)) ok(false,'rótulo passa da borda com '+v+' px'); }
+ok(cx._qVao([{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}],{x:40,y:50},16)===80,'o vão é medido até a borda mais próxima');
+ok(cx._qVao([{x:0,y:0},{x:100,y:100},{x:0,y:100}],{x:33,y:66},16)<60,'polígono inclinado conta a largura na altura do nome');
+ok(cx._qSigla('V1 Drone',['V1 Drone','V2 Ensaios'])==='V1'&&cx._qSigla('T1 Norte',['T1 Norte','T1 Sul'])===''&&cx._qSigla('Quadra 1',['Quadra 1'])==='','sigla só quando identifica a quadra');
+ok(!/\.q-lblbox\{[^}]*background/.test(ler('agracta-visual.css')),'o nome da quadra não tem caixa');
 ok(!/class="q-alert"/.test(mapa)&&/q-badge'\+\(hasAlert\?' al':''\)/.test(mapa),'pendência é o selo vermelho, não um círculo piscando em cima do nome');
 
 /* --------------------------------- 3. legenda e tela limpa, no código de verdade */

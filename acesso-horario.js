@@ -407,10 +407,53 @@
       return !!(t && email && String(t.email || '').toLowerCase() === email);
     }catch(e){ return false; }
   }
+  /* ESPERA À VISTA (603). O app fica escondido até o servidor do Google dizer
+     quem está neste aparelho. Com o servidor lento, eram segundos de tela em
+     branco e, aos 10 s, a tela de login para quem já tinha entrado. Agora a
+     espera aparece escrita e, num aparelho autorizado, depois de 4 s dá para
+     abrir com o que está nele (o mesmo botão da entrada sem conexão). Nada abre
+     sozinho: quem libera a tela continua sendo o login. */
+  var ESPERA_PASSO = 300, ESPERA_MS = 600, ESPERA_BOTAO_MS = 4000, esperaFaz = 0, esperaT = null;
+  function aparelhoAutorizado(){
+    try{ var t = JSON.parse(localStorage.getItem('agracta-trusted-device') || 'null'); return !!(t && t.email && t.uid); }catch(e){ return false; }
+  }
+  function esperando(){ var g = $('authGate'); return !!(g && g.classList.contains('on') && $('acEspera')); }
+  function pintarEspera(){
+    var gate = $('authGate'), lock = $('acessoLock');
+    if(!document.documentElement.classList.contains('pre-auth')){
+      clearInterval(esperaT);
+      if(esperando()){ gate.classList.remove('on'); gate.innerHTML = ''; }
+      return;
+    }
+    if(lock && lock.classList.contains('on')) return;
+    if(gate && gate.classList.contains('on') && !esperando()){ clearInterval(esperaT); return; } /* o login já está na tela */
+    if(esperaFaz < ESPERA_MS) return;
+    if(!esperando()){
+      if(!document.body) return;
+      if(!gate){ gate = document.createElement('div'); gate.id = 'authGate'; gate.className = 'auth-gate'; document.body.appendChild(gate); }
+      try{ _authCss(); }catch(e){}
+      gate.innerHTML = '<div class="auth-box" id="acEspera" role="status"><div class="auth-logo">Agracta</div>' +
+        '<div class="auth-title">Conferindo o acesso…</div><div class="auth-sub" id="acEsperaTxt">Aguardando o servidor de login.</div>' +
+        '<div id="authErr" class="auth-err"></div></div>';
+      gate.classList.add('on');
+    }
+    if(esperaFaz >= ESPERA_BOTAO_MS && !$('acEsperaLogin') && aparelhoAutorizado() && !window._authUser){
+      $('acEsperaTxt').textContent = 'O servidor de login está demorando. Você pode abrir com os dados deste aparelho; o que gravar sobe quando ele responder.';
+      try{ if(typeof window._agBotaoOffline === 'function') window._agBotaoOffline(); }catch(e){}
+      var b = document.createElement('button');
+      b.id = 'acEsperaLogin'; b.type = 'button'; b.className = 'auth-btn';
+      b.style.cssText = 'margin-top:9px;background:transparent;color:#35443b;border:1px solid #cfd8d1';
+      b.textContent = 'Entrar com e-mail e senha';
+      b.onclick = function(){ showAuthGate(); };
+      $('acEspera').appendChild(b);
+    }
+  }
+  esperaT = setInterval(function(){ esperaFaz += ESPERA_PASSO; pintarEspera(); }, ESPERA_PASSO);
+
   setTimeout(function(){
     var pre  = document.documentElement.classList.contains('pre-auth');
     var gate = $('authGate'), lock = $('acessoLock');
-    var vendo = (gate && gate.classList.contains('on')) || (lock && lock.classList.contains('on'));
+    var vendo = (gate && gate.classList.contains('on') && !esperando()) || (lock && lock.classList.contains('on'));
     if(!pre || vendo) return;
     var u = window._authUser, email = String((u && u.email) || '').trim().toLowerCase();
     var cache = email ? lerCache(email) : null;
@@ -418,6 +461,9 @@
       liberarTela();
       return;
     }
+    /* Aparelho autorizado, ainda sem resposta do servidor: a espera fica, com a
+       entrada pelo aparelho e a do e-mail e senha à mão. */
+    if(!u && esperando() && $('acEsperaLogin')) return;
     try{ showAuthGate(); }catch(e){}
   }, 10000);
 

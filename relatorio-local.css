@@ -6,10 +6,10 @@ body{margin:0;background:#f3f6f4;color:#0f2219;font:16px/1.5 system-ui,-apple-sy
 .controls h1{margin:0 0 4px;font-size:26px;font-weight:600;letter-spacing:-.4px}
 .controls p{max-width:75ch;margin:4px 0 12px;color:#43544b}
 #status{padding:10px 14px;border-left:4px solid #006342;background:#fff;color:#0f2219}
-label{display:flex;align-items:center;gap:10px;min-height:48px}
+label{display:flex;align-items:center;gap:10px;min-height:40px}
 input[type=checkbox]{width:22px;height:22px;accent-color:#006342}
 #downloads{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
-button{min-height:48px;margin:0 8px 8px 0;padding:0 18px;border:1px solid #7c8c83;border-radius:10px;background:#fff;color:#0f2219;font:600 15px/1.2 inherit;cursor:pointer}
+button{min-height:38px;margin:0 8px 8px 0;padding:0 14px;border:1px solid #7c8c83;border-radius:10px;background:#fff;color:#0f2219;font:600 15px/1.2 inherit;cursor:pointer}
 #downloads button{margin:0}
 #prepare,#pdf{border-color:#006342;background:#006342;color:#fff}
 button:disabled{opacity:.5;cursor:wait}

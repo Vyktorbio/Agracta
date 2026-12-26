@@ -26,6 +26,27 @@ O QUE MUDOU
 - "Apagar parcelas livres" fica desligado quando não há nenhuma marcada.
 - Randomização, cálculos, limites do clima, modelos da Plantec, trilha, sincronização e gráficos exportados: sem mudança. Agente sem mudança.
 
+AGRACTA — MAPA E MENUS MAIS COMPACTOS (612 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Rótulo da quadra: só o nome e o número de estudos, sem caixa. Nunca passa da borda do polígono. Com o mapa perto entram estádio e DAP; de longe fica a sigla ("V1").
+- Laboratório: marcador menor, nome sem caixa.
+- Mapa, barra de atalhos, ferramentas e menu: botões, linhas e títulos menores. A área de toque continua com 44 px ou mais.
+- Dados, contas, sorteio, modelos da Plantec e gráficos exportados: sem mudança.
+
+AGRACTA — REGISTROS QUE NÃO FICAVAM GRAVADOS (611 · agente 1.2.11)     26/12/2026
+
+O QUE MUDOU
+- Motivo da correção de nota: a linha e o motivo ficam na trilha, pelo Salvar e pelo Cancelar. Antes, se a nota subisse à nuvem com o campo do motivo aberto, a linha ia para uma cópia descartada: a nota ficava, a linha não.
+- Recarregar com o campo do motivo aberto: a abertura seguinte registra a correção com "motivo não informado". Antes não registrava nada.
+- Parcela recuperada continua recuperada, e a segunda parcela perdida não some na sincronização. Marcadas em dois aparelhos sem internet, ficam as duas.
+- Desvios e reaberturas registrados em dois aparelhos: ficam todos.
+- Ligar, desligar ou mudar a ordem das parcelas, vincular produto ao banco de itens, dispensar lembrete e arranjo da bancada: não voltam atrás na sincronização.
+- Chuva depois da aplicação, janela do clima e clima do Iniciar/Terminar: gravados mesmo quando a resposta da rede demora.
+- Com um campo do app aberto, o que chega da nuvem espera e entra quando ele fecha, como já era com a avaliação aberta.
+- Entrada: com o servidor de login lento, a tela mostra "Conferindo o acesso…" em vez de ficar em branco. Em aparelho autorizado, depois de 4 s dá para abrir com os dados dele. Antes, aos 10 s, quem já tinha entrado via a tela de login.
+- Sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
+
 AGRACTA — VISUAL CONSOLIDADO, PARTE 1: BASE, ENTRADA, MAPA E MENUS (610 · agente 1.2.11)     26/12/2026
 
 O QUE MUDOU
