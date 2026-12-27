@@ -136,16 +136,16 @@ function openStudyEditV2(qid,sid){
   studyEditStep=1;
   renderStudyEditModal();
   document.getElementById("seOvl").classList.add("open");
-  window._seBase=_seRetrato();
+  window._seRetratoAberto=_seRetrato();
 }
 
 /* O × do cadastro jogava fora o que foi digitado sem perguntar (testadores
    26/12, A1). Pergunta, como o voltar, só se algo mudou desde a abertura. */
 function _seRetrato(){ try{ if(typeof _seSyncTudo==='function') _seSyncTudo(); }catch(e){} try{ return JSON.stringify(workingStudy); }catch(e){ return null; } }
 function seFecharPerguntando(){
-  if(workingStudy && window._seBase!=null && _seRetrato()!==window._seBase &&
+  if(workingStudy && window._seRetratoAberto!=null && _seRetrato()!==window._seRetratoAberto &&
      !confirm('Sair da edição do estudo? O que não foi salvo se perde.')) return false;
-  window._seBase=null; closeStudyEditV2(); return true;
+  window._seRetratoAberto=null; closeStudyEditV2(); return true;
 }
 function openNewStudy(qid){
   curV=qid;
@@ -167,7 +167,7 @@ function openNewStudy(qid){
   studyEditStep=1;
   renderStudyEditModal();
   document.getElementById("seOvl").classList.add("open");
-  window._seBase=_seRetrato();
+  window._seRetratoAberto=_seRetrato();
 }
 
 /* O protocolo inteligente (planilha ou texto colado do Excel/Sheets virando estudo

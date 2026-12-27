@@ -60,6 +60,8 @@ function _seReceitaDoTexto(t, study){
   var comps=[], i, c, u;
   for(i=0;i<mix.components.length;i++){
     c=mix.components[i]; u=_seCompUnidadeNormalizar(c.unidade);
+    /* Receita de campo: concentração (mL/L, mg/L, ppm) é do laboratório. */
+    if(u && typeof TRAT_COMP_UNIDADES!=='undefined' && !TRAT_COMP_UNIDADES.some(function(x){ return x[0]===u; })) u='';
     if(!u) return {erro:c.unidade?('a unidade de "'+c.texto+'" não é aceita na receita. Use L/ha, mL/ha, g/ha, kg/ha, mg/ha ou % v/v.')
                               :('a dose "'+c.texto+'" está sem unidade.')};
     if(!(c.valor>0)) return {erro:'a dose "'+c.texto+'" não é um número maior que zero.'};

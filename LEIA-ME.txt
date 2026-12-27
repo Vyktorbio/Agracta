@@ -1,4 +1,4 @@
-AGRACTA — O MESMO NÚMERO EM TODA TELA (641 · motor auditoria-30)     26/12/2026
+AGRACTA — O MESMO NÚMERO EM TODA TELA (641 · motor auditoria-30)     27/12/2026
 
 O QUE MUDOU
 - Arredondamento: 68,75 aparece como 68,8 no gráfico, na tabela e na eficácia. Antes a tabela podia dizer 68,7.

@@ -547,7 +547,12 @@ function saveStudyV2(_pre){
     /* Desenho, método, análise, parcela, calda e janela também mudam o ensaio:
        não entravam na trilha nem pediam motivo com o estudo em andamento
        (testes de estatística 26/12, item 10). */
-    var _tx=function(v){ return (v==null||v==='')?'—':(typeof v==='object'?JSON.stringify(v):String(v)); };
+    /* Vazio, {} e objeto só com campos vazios são a mesma coisa: o editor
+       completa o registro e isso não é mudança. */
+    var _tx=function(v){
+      if(v!=null&&typeof v==='object'){ var o={}; Object.keys(v).sort().forEach(function(k){ var x=v[k]; if(x!=null&&x!==''&&!(typeof x==='object'&&!Object.keys(x).length)) o[k]=x; }); v=Object.keys(o).length?JSON.stringify(o):''; }
+      return (v==null||v==='')?'—':String(v).replace(',','.');
+    };
     var _cmp=function(rot,a,b){ if(_tx(a)!==_tx(b)) changes.push(rot+': '+_tx(a)+' -> '+_tx(b)); return _tx(a)!==_tx(b); };
     var _ep0=old.estatisticaPlanejada||{}, _ep1=s.estatisticaPlanejada||{}, _p0=old.protocolo||{}, _p1=s.protocolo||{};
     var _anal=[
