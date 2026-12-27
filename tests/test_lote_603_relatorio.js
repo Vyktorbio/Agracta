@@ -36,6 +36,10 @@ ok(sec('Emendas ao protocolo')&&/Dose: 1 → 2/.test(sec('Emendas ao protocolo')
 ok(sec('Inspeções da Garantia da Qualidade')&&/15\/12\/2026/.test(sec('Inspeções da Garantia da Qualidade').rows[0].join(' ')),'seção da GQ com a inspeção realizada');
 const med=sec('Médias e agrupamentos');
 ok(med&&med.rows.some(r=>/44,65 \(ajustada\)/.test(r.join(' ')))&&/mínimos quadrados/.test(med.text),'média ajustada marcada "(ajustada)" e explicada');
+/* com transformação a média mostrada é a das parcelas lidas: sem o rótulo */
+const an2=JSON.parse(JSON.stringify(an));an2.results['a1|Sev'].analise.transformacao='raiz(x+0,5)';
+const med2=R.sections({projection:proj,study:st,context:{},analysis:an2},R.data({projection:proj,study:st,context:{}})).find(s=>s.title==='Médias e agrupamentos');
+ok(med2&&!/\(ajustada\)/.test(JSON.stringify(med2.rows))&&/média mostrada é a das parcelas lidas/.test(med2.text),'com transformação, média lida sem o rótulo "(ajustada)"');
 ok(sec('Variáveis sem variação')&&sec('Variáveis sem variação').rows.length===1,'variável toda igual: uma linha em "Variáveis sem variação"');
 const demais=sec('Demais resultados estatísticos');
 ok(!demais||!demais.rows.some(r=>/Fito/.test(r.join(' '))),'e nada dela despejado em "Demais resultados"');

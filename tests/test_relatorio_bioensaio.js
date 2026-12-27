@@ -33,7 +33,7 @@ assert.equal(legendas.length,3,'dois gráficos do bioensaio e o gráfico das mé
 assert.match(legendas[0],/^Mortalidade \(%\)/);assert.match(legendas[1],/^Curva de dose-resposta/);assert.match(legendas[2],/Mortalidade por tratamento/);
 assert.deepEqual(tamanhos.slice(0,2),[[1300,590],[1300,550]],'desenhado em 2,5× o tamanho do SVG: nítido no Word e no PDF');
 const h2=Array.from(d.querySelectorAll('#report h2')).map(x=>x.textContent);
-assert(h2.indexOf('Torre de Potter · mortalidade e eficácia')>h2.indexOf('Resultados por tratamento e data')&&h2.indexOf('Torre de Potter · TL50 e TL90')<h2.indexOf('Estatística e investigação forense'),'seções do bioensaio na prévia, no lugar certo');
+assert(h2.indexOf('Torre de Potter · mortalidade e eficácia')>h2.indexOf('Resultados por tratamento e data')&&h2.indexOf('Torre de Potter · TL50 e TL90')<h2.indexOf('Situação das análises estatísticas'),'seções do bioensaio na prévia, no lugar certo');
 assert.match(d.getElementById('report').textContent,/18,5 h/);
 d.getElementById('docx').click();d.getElementById('md').click();
 const docx=downloads.find(f=>/docx$/.test(f.name)),md=downloads.find(f=>/markdown\.zip$/.test(f.name));
