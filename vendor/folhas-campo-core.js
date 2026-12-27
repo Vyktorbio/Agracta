@@ -137,10 +137,15 @@
     var lCod=Math.min(38,Math.max(deitada?16:18,maior(linhas.map(function(l){ return l.campo; }))*2.6+2.6)), lOrd=semOrd?0:9, lBl=deitada?11:12, lTrat=cego?0:(deitada?34:30), lObs=deitada?34:28;
     var resto=(deitada?277:188)-lCod-lOrd-lBl-lTrat-lObs;
     var trat=function(l){ return String(l.tratId==null?'':l.tratId)+(l.produto?' · '+String(l.produto).replace(/(\d) (?=(?:mL|L|g|kg|mg)\b|%)/g,'$1\u00a0'):''); };
+    /* Nome de variável não parte no meio da palavra: a coluna cresce até 22 mm
+       e a letra do cabeçalho diminui até a maior palavra caber (8 pt = 1,5 mm). */
+    var palavra=maior(cols.reduce(function(v,c){ return v.concat(String(c.nome).split(/\s+/), c.unidade&&!c.sub?String(c.unidade).split(/\s+/).map(function(u){ return '('+u+')'; }):[]); },[]));
+    var minNota=Math.min(22,Math.max(18,palavra*1.5+2.6));
     /* Com poucas variáveis sobra largura: vai para o tratamento. */
-    var mais=cego?0:Math.max(0,Math.min(maior(linhas.map(trat))*LETRA+2.6-lTrat, resto-cols.length*18));
+    var mais=cego?0:Math.max(0,Math.min(maior(linhas.map(trat))*LETRA+2.6-lTrat, resto-cols.length*minNota));
     lTrat+=mais; resto-=mais;
     var lNota=Math.max(9,resto/cols.length);
+    var ptNota=Math.max(5.5,Math.min(8,8*(lNota-2.6)/(palavra*1.5||1)));
     /* Linha alta conta mais, para a folha não passar de uma página. */
     var fatias=[[]], usado=0;
     linhas.forEach(function(l){
@@ -152,7 +157,7 @@
     var total=fatias.length, blocoAnt=null;
     var head='<tr>'+(semOrd?'':'<th style="width:'+lOrd+'mm">Nº</th>')+'<th style="width:'+lCod+'mm">Parcela</th><th style="width:'+lBl+'mm">Bloco</th>'+
       (cego?'':'<th style="width:'+lTrat+'mm">Tratamento</th>')+
-      cols.map(function(c){ return '<th style="width:'+lNota.toFixed(1)+'mm">'+esc(c.nome)+(c.sub?' '+c.sub:'')+(c.unidade&&!c.sub?' <span style="font-weight:400">('+esc(c.unidade)+')</span>':'')+'</th>'; }).join('')+
+      cols.map(function(c){ return '<th style="width:'+lNota.toFixed(1)+'mm'+(ptNota<8?';font-size:'+ptNota.toFixed(1)+'pt':'')+'">'+esc(c.nome)+(c.sub?' '+c.sub:'')+(c.unidade&&!c.sub?' <span style="font-weight:400">('+esc(c.unidade)+')</span>':'')+'</th>'; }).join('')+
       '<th style="width:'+lObs+'mm">Obs.</th></tr>';
     var extra=[a.rotulo?'Avaliação: <b>'+esc(a.rotulo)+'</b>':'', a.tipo?esc(a.tipo):'', cego?'<b>Avaliação às cegas</b>: a folha não mostra tratamento':''].filter(Boolean).join(' · ');
     for(var p=0;p<total;p++){

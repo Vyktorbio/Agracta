@@ -445,6 +445,22 @@ function integridadeScan(){
            de BPL existe para impedir. O que da para dizer com honestidade e a
            data em que ela existiu, e essa data basta para decidir de qual
            backup vale a pena voltar. */
+        /* PARCELA PERDIDA x TRILHA (testadores 26/12, E11): cada perda tem a sua
+           linha "parcela_perdida", com a data e o motivo; e cada linha tem a perda
+           no estudo. Perda sem linha, ou linha sem perda, foi mexida por fora. */
+        try{
+          var _pl=(s.audit||[]).filter(function(e){ return e&&e.action==='parcela_perdida'; }).map(function(e){ return String(e.details||''); }), _usada={};
+          (Array.isArray(s.parcelasPerdidas)?s.parcelasPerdidas:[]).forEach(function(pp){
+            if(!pp) return;
+            var d='perdida desde '+(isoToBR(pp.desde)||pp.desde||''), m=String(pp.motivo||'');
+            var k=-1; _pl.some(function(x,i){ if(!_usada[i]&&x.indexOf(d)>=0&&(!m||x.indexOf(m)>=0)){ k=i; return true; } return false; });
+            if(k>=0) _usada[k]=1;
+            else out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): a parcela '+(pp.parcela||pp.key)+' está perdida desde '+(isoToBR(pp.desde)||pp.desde||'?')+', mas a trilha não tem a linha dessa perda.'});
+          });
+          /* A perda de tratamento apagado sai do estudo de propósito (_perdidasFora). */
+          var _sobra=Math.max(0,_pl.filter(function(_,i){ return !_usada[i]; }).length-(Array.isArray(s._perdidasFora)?s._perdidasFora.length:0));
+          if(_sobra) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): a trilha registra '+_sobra+' '+(_sobra>1?'perdas de parcela que não estão':'perda de parcela que não está')+' no estudo.'});
+        }catch(e){}
         var _finTs=0,_reabTs=0,_finIso='';
         (s.audit||[]).forEach(function(e){
           if(!e) return;
@@ -495,6 +511,20 @@ function integridadeScan(){
           if(a && _nRepI>0) Object.keys(a.notas||{}).forEach(function(k){ var m=/R(\d+)$/.exec(k); if(m && parseInt(m[1],10)>_nRepI){ var l=a.notas[k]||{}; for(var v in l){ if(l[v]!=null&&String(l[v]).trim()!==''){ _foraRep++; break; } } } });
         });
         if(_assQ) out.push({sev:'alta',msg:'Estudo “'+cod+'” ('+loc+'): '+_assQ+' '+_nP(_assQ,'avaliação assinada mudou','avaliações assinadas mudaram')+' depois da assinatura — a assinatura não confere.'});
+        /* Finalização, aprovação do protocolo e declaração da GQ também têm
+           assinatura: "Tudo certo" saía com a da finalização quebrada (testes de
+           estatística 26/12, item 29). */
+        try{ if(window.AssinaturaCore){
+          var _quebra=function(ass,cont){ try{ return !!(ass&&cont&&!AssinaturaCore.conferir(ass,cont).ok); }catch(e){ return false; } };
+          if(s.finalizacao&&s.finalizacao.assinatura&&_quebra(s.finalizacao.assinatura,AssinaturaCore.conteudoFinalizacao(s)))
+            out.push({sev:'alta',msg:'Estudo “'+cod+'” ('+loc+'): a assinatura da finalização não confere com o estudo.'});
+          var _PVi=window.ProtocoloVivoCore;
+          if(s.protocoloVivo&&s.protocoloVivo.assinatura&&_PVi&&_PVi.conteudoAprovado&&_quebra(s.protocoloVivo.assinatura,_PVi.conteudoAprovado(s)))
+            out.push({sev:'alta',msg:'Estudo “'+cod+'” ('+loc+'): a assinatura da aprovação do protocolo não confere.'});
+          var _Gi=window.GqCore, _gq=s.gq;
+          if(_Gi&&_gq&&_gq.declaracao&&_gq.declaracao.assinatura&&_quebra(_gq.declaracao.assinatura,_Gi.conteudoDeclaracao(s,_gq)))
+            out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): as inspeções da GQ mudaram depois da declaração assinada.'});
+        } }catch(e){}
         if(_foraRep) out.push({sev:'media',msg:'Estudo “'+cod+'” ('+loc+'): '+_foraRep+' '+_nP(_foraRep,'parcela lançada','parcelas lançadas')+' em repetição acima das '+_nRepI+' do estudo — fora de todas as contas.'});
         var orf={};
         (s.avaliacoes||[]).forEach(function(a){

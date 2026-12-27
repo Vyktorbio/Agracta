@@ -147,6 +147,7 @@ function _seDoseModoSync(){
   var m=document.getElementById('seDoseModo'), w=document.getElementById('seDoseUnidWrap');
   if(w) w.style.display=(m && m.value==='ppm')?'none':'';
   var dk=document.getElementById('seDoseUnidDica'); if(dk) dk.style.display=(m && m.value==='ppm')?'none':'';
+  var dp=document.getElementById('seDosePpmDica'); if(dp) dp.style.display=(m && m.value==='ppm')?'':'none';
   /* Em concentração (ppm) não há calda por hectare: "V. Calda" e "Veículo"
      somem dos tratamentos (o que já estava digitado continua gravado). */
   var o=document.getElementById('seOvl'); if(o&&o.classList) o.classList.toggle('se-ppm', !!(m && m.value==='ppm'));

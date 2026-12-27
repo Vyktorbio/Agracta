@@ -14,7 +14,7 @@ function renderStudyEditModal(){
   var s=workingStudy;
   var q=data[curV]||{};
 
-  var h='<div class="se-head"><h3>'+((data[curV].estudos||[]).find(function(x){return x.id===s.id})?'Editar protocolo e execução':'Novo estudo')+'</h3><button class="se-x" onclick="closeStudyEditV2()" aria-label="Fechar formulário do estudo" title="Fechar">×</button></div>';
+  var h='<div class="se-head"><h3>'+((data[curV].estudos||[]).find(function(x){return x.id===s.id})?'Editar protocolo e execução':'Novo estudo')+'</h3><button class="se-x" onclick="seFecharPerguntando()" aria-label="Fechar formulário do estudo" title="Fechar">×</button></div>';
   if(typeof contextoDeCampo==='function') h+=contextoDeCampo(curV,s);
 
 
@@ -262,6 +262,8 @@ function renderStudyEditModal(){
     }).join('')+'</select></div>';
   h+='</div>';
   h+='<div id="seDoseUnidDica" style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px'+(_dm==='ppm'?';display:none':'')+'">Vale para os tratamentos sem unidade própria. Cada um pode ter a sua, ao lado da dose.</div>';
+  /* Em ppm o campo "Unidade da dose" some: diz qual unidade passa a valer (papel 6, F3). */
+  if(isQuadraLab(curV)) h+='<div id="seDosePpmDica" style="font-size:11px;color:var(--gp-text-3,#9a8);margin:-2px 0 8px'+(_dm==='ppm'?'':';display:none')+'">Doses em ppm (mg/L) no volume do pote. Escreva cada dose em ppm, ex.: 25 ppm.</div>';
   if(_dm!=='ppm' && typeof doseUnidadePendente==='function' && doseUnidadePendente(s)){
     h+='<div class="se-warn" style="font-size:11px;margin:-4px 0 8px;color:var(--ag-warn,#d08a3a)">⚠ Há dose sem unidade. Até declarar, o gráfico sai sem unidade e a calculadora não prepara.</div>';
   }
@@ -350,7 +352,7 @@ function renderStudyEditModal(){
        '<div class="e-hint">Ligue só quando for verdade — ex.: T1 e T2 de drone, T3 de trator no mesmo estudo. Desligado, todos usam o método acima e a tela não repete o rótulo em cada tratamento.</div></div>';
   }
 
-  h+='<div class="e-hint" style="margin:2px 0 9px">Marque <b>Testemunha</b> nos controles. A primeira marcada, a sem aplicação, é a base do % de controle'+(isQuadraLab(curV)?'':' e da AUDPC')+'.</div>';
+  h+='<div class="e-hint" style="margin:2px 0 9px">Marque <b>Testemunha</b> nos controles. A primeira marcada, a sem aplicação, é a base do % de controle'+(isQuadraLab(curV)?'':' e da AACPD')+'.</div>';
   h+='<div id="seTratList">';
   if(s.tratamentos.length===0){
     h+='<div class="se-empty">Nenhum tratamento. Toque em + para adicionar.</div>';
@@ -403,8 +405,7 @@ function renderStudyEditModal(){
         /* Equivalente em i.a.: duas formulações a 1 L/ha não são a mesma dose se uma
            tem 250 g/L e a outra 500. */
         var _ia=null; try{ _ia=tratEquivalenteIA(t,s); }catch(e){}
-        if(_ia) h+='<div class="e-hint" style="margin:2px 0 0">Equivalente: <b>'+esc(tratEquivalenteIATexto(_ia))+'</b>'+
-          (_ia.parcial?' <span style="color:var(--ag-warn,#fbbf24)">· um dos ativos não pôde ser convertido</span>':'')+'</div>';
+        h+='<div class="e-hint se-eq-ia" data-eq-i="'+i+'" style="margin:2px 0 0'+(_ia?'':';display:none')+'">'+(_ia?seEqIAHtml(_ia):'')+'</div>';
         /* Dose fora da bula não bloqueia — ensaio experimental existe para isso — mas
            PEDE a justificativa, e o campo fica ali mesmo, não escondido em obs. */
         if(tratDoseForaDaBula(t,s)){
@@ -416,7 +417,7 @@ function renderStudyEditModal(){
       /* Unidade POR TRATAMENTO ao lado da dose (receita estruturada já tem a
          sua em cada componente; ppm é concentração, não dose por área). */
       var _uSel=(_cps.length||_dm==='ppm')?'':_seTratUnidadeSelect(i,t,s);
-      h+='<div style="display:flex;gap:6px"><input type="text" placeholder="Dose" data-f="dose" value="'+esc(t.dose)+'" style="flex:1;min-width:0;'+(_cps.length?'opacity:.7':'')+'"'+(_cps.length?' readonly title="Edite a dose em cada componente abaixo"':(_uSel?' onchange="seTratDoseDigitada(this)"':''))+'>'+_uSel+'<input type="text" placeholder="V. Calda" data-f="volume" value="'+esc(t.volume)+'" style="flex:1;min-width:0"></div>';
+      h+='<div style="display:flex;gap:6px"><input type="text" placeholder="Dose" data-f="dose" value="'+esc(t.dose)+'" style="flex:1;min-width:0;'+(_cps.length?'opacity:.7':'')+'"'+(_cps.length?' readonly title="Edite a dose em cada componente abaixo"':(_uSel?' onchange="seTratDoseDigitada(this)"':''))+' oninput="seEqIAAtualiza(this,'+i+')">'+_uSel+'<input type="text"'+(/^[\s\d.,]*$/.test(String(t.volume==null?'':t.volume))?' inputmode="decimal"':'')+' placeholder="V. Calda" data-f="volume" value="'+esc(t.volume)+'" style="flex:1;min-width:0"></div>';
       /* Veículo = o que COMPLETA a calda, e que raramente é água em ensaio de
          drone: metade dos tratamentos fecha o volume com óleo de soja. Vazio
          continua significando água, então nada muda em estudo antigo. */
@@ -553,4 +554,21 @@ function _seAnaliseEstatLer(ws){
   else if(bv.indexOf('var:')===0&&bv.length>4) cv={modo:'variavel', variavel:bv.slice(4)};
   if(pt==='tukey'&&!cv){ delete ws.estatisticaPlanejada; return; }
   ws.estatisticaPlanejada={posteste:pt, covariavel:cv};
+}
+
+/* "Equivalente … g i.a./ha" segue a dose enquanto se digita. Ficava com a dose
+   anterior até a tela redesenhar (testadores 26/12, A12). */
+function seEqIAHtml(ia){
+  return 'Equivalente: <b>'+esc(tratEquivalenteIATexto(ia))+'</b>'+
+    (ia.parcial?' <span style="color:var(--ag-warn,#fbbf24)">· um dos ativos não pôde ser convertido</span>':'');
+}
+function seEqIAAtualiza(inp,i){
+  try{
+    var box=document.querySelector('.se-eq-ia[data-eq-i="'+i+'"]'); if(!box||!workingStudy) return;
+    var t=(workingStudy.tratamentos||[])[i]; if(!t) return;
+    var row=inp.closest&&inp.closest('.se-trat'), sel=row&&row.querySelector('select[data-f="__doseUnid"]'), d=String(inp.value||'');
+    if(sel&&sel.value&&typeof _seTratUnidadeAtual==='function'&&_seTratUnidadeAtual(d)===''&&/\d/.test(d)&&typeof _seTratDoseComUnidade==='function') d=_seTratDoseComUnidade(d,sel.value);
+    var ia=tratEquivalenteIA(Object.assign({},t,{dose:d}),workingStudy);
+    box.innerHTML=ia?seEqIAHtml(ia):''; box.style.display=ia?'':'none';
+  }catch(e){}
 }

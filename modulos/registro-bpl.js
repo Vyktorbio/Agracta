@@ -140,9 +140,11 @@ function _notasFinalizacao(qid,s,review,naTela){
     e.n++; if(!e.vars.some(function(x){ return x.toLowerCase()===v.toLowerCase(); })) e.vars.push(v);
   });
   var atRes=[];
-  if(porEstado.pendente.n) atRes.push(porEstado.pendente.n+' '+_nP(porEstado.pendente.n,'análise estatística não calculada','análises estatísticas não calculadas')+' — '+porEstado.pendente.vars.join(', ')+
+  if(porEstado.pendente.n) /* Estatística e triagem da mesma nota são dois cálculos: "2 análises" com uma
+     variável só confundia. O que a pessoa reconhece é a variável. */
+  atRes.push('Estatística ainda não calculada — '+porEstado.pendente.vars.join(', ')+
     (naTela?'. Calcule em Análise estatística, acima.':'. Para calcular antes de fechar: Cancelar → Estatística → Iniciar cálculos estatísticos.'));
-  if(porEstado.erro.n) atRes.push(porEstado.erro.n+' '+_nP(porEstado.erro.n,'análise','análises')+' com erro de cálculo — '+porEstado.erro.vars.join(', '));
+  if(porEstado.erro.n) atRes.push('Estatística com erro de cálculo — '+porEstado.erro.vars.join(', '));
   return atRes.concat(review.notes.slice(nEst));
 }
 function _resumoFinalizacao(qid,s,prev,review){
@@ -684,7 +686,7 @@ function saveAvaliacao(){
   /* editar avaliação ASSINADA invalida a assinatura → exige NOVA (exigência BPL) */
   if(_reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
   /* avid: de qual avaliação é a edição — é o que deixa ver o histórico de UMA nota (vendor/historico-nota-core.js). */
-  var _avidT=av.id, _logAv=function(mot, _st){ logStudyAuditInObject(_st||study, action, details, { avid:_avidT, mudancas:(_mud&&_mud.length?_mud.slice(0,80):null), total_mudancas:(_mud?_mud.length:_res.total), motivo:mot }); };
+  var _avidT=av.id, _logAv=function(mot, _st){ logStudyAuditInObject(_st||study, action, details, { avid:_avidT, mudancas:(typeof _avMudancasTrilha==='function'?_avMudancasTrilha(_mud):(_mud&&_mud.length?_mud.slice(0,80):null)), total_mudancas:(_mud?_mud.length:_res.total), motivo:mot }); };
   if(!_motPend) _logAv(_motivo);
   /* À espera do motivo, a base continua no aparelho: recarregar com o campo
      aberto deixava a correção gravada sem linha nenhuma na trilha (603). Sai
@@ -754,6 +756,16 @@ function assinarAvaliacao(_rqid,_rsid,_raid){
     if(_a0.carimbo && (_a0.carimbo.rubrica || _a0.carimbo.assinatura)) return;
     var _pend0=_avPendentesAssinatura(_rqid,_rsid,_a0);
     if(_pend0.length){ _avAvisoBloqueio(_rqid,_rsid,_pend0); return; }
+    /* Sem aplicação registrada, a leitura sai como resultado (% de controle) e
+       muda quando a aplicação entrar. Assinar assim pedia nada (testadores
+       26/12, F17). Prévia e bancada não registram aplicação no campo. */
+    try{
+      var _stA=((data[_rqid]||{}).estudos||[]).find(function(s){return s.id===_rsid;})||{}, _labA=false;
+      try{ _labA=isQuadraLab(_rqid); }catch(e){}
+      var _prevA=(_a0.tipo==='Prévia')||(typeof _avEhPrevia==='function'&&_avEhPrevia(_stA,_a0));
+      if(!_labA && !_prevA && !(_stA.aplicacoes||[]).length &&
+         !confirm('Este estudo não tem aplicação registrada. A avaliação de '+(isoToBR(_a0.data)||_a0.data||'')+' sai com % de controle e muda quando a aplicação for registrada.\n\nAssinar assim mesmo?')) return;
+    }catch(e){}
     var _rdata=_a0.data;
     function revisao(a){ return EventosCore.estavel(AssinaturaCore.conteudoAvaliacao(a)); }
     var conferida=revisao(_a0);
@@ -772,6 +784,8 @@ function assinarAvaliacao(_rqid,_rsid,_raid){
           var _ass=_assinaturaNova('avaliacao',AssinaturaCore.conteudoAvaliacao(_a),'Conferido e assinado');
           _a.carimbo.assinatura=_ass; _a.carimbo.rubrica=AssinaturaCore.rubricaDe(_ass); _a.carimbo.rubricaEm=_ass.em;
           _a.carimbo.rubricaPor=_ass.por; _a.carimbo.rubricaNome=_ass.nome; _a.carimbo.rubricaSignificado=_ass.significado;
+          /* Assinar deixa linha na trilha (testes de estatística 26/12, item 26). */
+          try{ logStudyAuditInObject(_st,'Assinatura de avaliação','AV de '+(isoToBR(_a.data)||_a.data||'sem data')+': '+(_ass.significado||'assinada')+' por '+(_ass.nome||_ass.por||'Não identificado')+'. SHA-256 '+_ass.hash+'.',{avid:_a.id}); _st._ts=_agoraTS(); }catch(e){}
           _a._ts=_agoraTS(_a._ts); save(); if(typeof setUnsavedChanges==='function')setUnsavedChanges(true); if(typeof cloudSave==='function')cloudSave();
           if(typeof openStudyDetail==='function')openStudyDetail(_rqid,_rsid); }
       }catch(e){} }, 'Avaliação '+(isoToBR(_rdata)||_rdata||''));

@@ -306,6 +306,9 @@ function calcMemoriaLab(study, cfg){
     try{
       if(!(reg.volumePoteMl>0))throw new Error('Informe um volume final válido, maior que zero.');
       if(cfg.doseModo==='ppm'){
+        /* Estudo em ppm com dose escrita em outra unidade ("25 L/ha") não vira
+           25 ppm calado (papel 6, F1). */
+        if(/[a-zµ%]/i.test(texto.replace(/\s*(?:ppm|mg\s*\/\s*L)\s*$/i,''))) throw new Error('Dose "'+texto+'" não está em ppm (mg/L), e o estudo é em concentração. Corrija a dose no cadastro.');
         var alvo=LB.parseNum(texto.replace(/\s*(?:ppm|mg\s*\/\s*L)\s*$/i,''));
         var r=LB.calcPPM({alvoPpm:alvo,volumeMl:reg.volumePoteMl,
           fonteTipo:cfg.fonteTipo,fonteValor:cfg.fonteValor,pureza:cfg.pureza,densidade:cfg.densidade});
