@@ -96,7 +96,7 @@ for(const f of ['vendor/reproducao-core.js','reproducao-coleta.js']){
 
 /* ---------- 3. ligação ---------- */
 const idx=fs.readFileSync(path.join(raiz,'index.html'),'utf8'), sw=fs.readFileSync(path.join(raiz,'sw.js'),'utf8');
-for(const f of ['vendor/reproducao-core.js?v=3',(/reproducao-coleta\.js\?v=\d+/.exec(idx)||['reproducao-coleta.js'])[0]]){
+for(const f of ['vendor/reproducao-core.js?v=4',(/reproducao-coleta\.js\?v=\d+/.exec(idx)||['reproducao-coleta.js'])[0]]){
   ok(idx.includes('<script src="'+f+'"></script>'),'index carrega '+f);
   ok(sw.includes("'./"+f+"'"),'sw pré-carrega '+f);
 }
