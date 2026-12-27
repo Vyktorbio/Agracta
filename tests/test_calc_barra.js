@@ -401,6 +401,11 @@ ck(/_calcBarraLeitura\(3,2,/.test(h),'a matriz liga a última célula do último
 ck(/Método de coleta/.test(h),'no costal, o método de coleta é escolha');
 ck(/Meta por bico/.test(h),'a meta por bico aparece antes da coleta, que é quando serve');
 ck(/Do protocolo/.test(h),'a tela diz de onde veio o que ja esta preenchido');
+{ /* B12 (27/12): com dado faltando, a meta saía "0 mL em 30 s" e a coleta esperada "0 mL". */
+  barra({taxaAlvo:'', bicos:'', espacamento:'', velocidade:'', leiturasBico:coletas([])});
+  var h0=ctx.calcBarraHtml();
+  ck(!/Meta por bico: 0/.test(h0)&&/saber quanto cada bico/.test(h0)&&/Coleta esperada \/ bico<\/span><b>—/.test(h0),'sem dados não há meta de 0 mL');
+}
 ck(/XR11002/.test(h),'inclusive a ponta, que nao e campo mas e contexto');
 barra({taxaAlvo:'240', metodo:'barra', leiturasBarra:['2000','2000','2000']});
 ck(/_calcBarraLeitura\(0,2,/.test(ctx.calcBarraHtml()),'barra inteira liga as três coletas');

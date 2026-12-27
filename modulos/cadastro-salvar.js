@@ -418,6 +418,34 @@ function _seJuntarColega(s,jaPerguntou){
   return normalizeStudy(_mergeStudyIgual(meu,cur));
 }
 
+/* CONFERÊNCIA DO CADASTRO (escolha 8 do Victor, 27/12). Código repetido não
+   salva: o relatório, o ARM e a etiqueta acham o estudo por ele. Os outros três
+   só perguntam, porque podem ser de propósito (aplicação em pré-plantio, área
+   sem repetição). Estudo já gravado com o problema não pergunta de novo. */
+function codigoDeEstudoRepetido(codigo,sid){
+  var ch=function(c){ return normStr(c).trim().replace(/\s+/g,' '); }, k=ch(codigo), achado=null;
+  if(!k) return null;
+  Object.keys(data||{}).forEach(function(qid){
+    if(qid==='__config') return;
+    (((data[qid]||{}).estudos)||[]).forEach(function(x){ if(!achado && x && x.id!==sid && ch(x.codigo)===k) achado={qid:qid,codigo:x.codigo}; });
+  });
+  return achado;
+}
+function _seConferir(s,lab){
+  var L=[], iso=/^\d{4}-\d{2}-\d{2}$/, d=function(x){ return iso.test(String(x||''))?x:''; };
+  var pl=d(s.plantio), ap=d(s.dataInicio), av=d(s.avalInicio);
+  if(!lab && pl && ap && ap<pl) L.push('1ª aplicação ('+isoToBR(ap)+') antes do plantio ('+isoToBR(pl)+').');
+  if(ap && av && av<ap) L.push('1ª avaliação ('+isoToBR(av)+') antes da 1ª aplicação ('+isoToBR(ap)+').');
+  if((parseInt(s.numRepeticoes,10)||0)===1 && s.desenho!=='faixas') L.push('Só 1 repetição: sem comparação estatística.');
+  var ref=studyTestemunha(s);
+  var sem=(s.tratamentos||[]).filter(function(t){
+    if(!t || ((t.testemunha||t.id===ref) && t.papelControle!=='positivo')) return false;
+    return !String(t.dose==null?'':t.dose).trim() && !(typeof tratTemReceita==='function' && tratTemReceita(t));
+  }).map(function(t){ return t.id; });
+  if(sem.length) L.push('Sem dose: '+sem.join(', ')+'.');
+  return L;
+}
+
 function saveStudyV2(_pre){
   /* _pre: motivos já digitados no formulário do app (prompt() do navegador não
      aceita digitação pelo controle no celular). Na volta, as confirmações já
@@ -428,6 +456,19 @@ function saveStudyV2(_pre){
   var s=workingStudy;
 
   if(!s.codigo){alert("O código do estudo é obrigatório.");return;}
+  var _gravado=((data[curV]||{}).estudos||[]).find(function(x){ return x&&x.id===s.id; })||null;
+  var _rep=(_gravado && normStr(_gravado.codigo).trim()===normStr(s.codigo).trim())?null:codigoDeEstudoRepetido(s.codigo,s.id);
+  if(_rep){
+    alert('O código "'+s.codigo+'" já é de outro estudo, na quadra '+quadraNome(_rep.qid)+'. Use outro código. Nada foi salvo.');
+    studyEditStep=1; renderStudyEditModal();
+    setTimeout(function(){ var c=document.getElementById('seCodigo'); if(c&&c.focus) c.focus(); },50);
+    return;
+  }
+  if(!_pre){
+    var _lab8=isQuadraLab(curV), _ja=_gravado?_seConferir(_gravado,_lab8):[];
+    var _conf=_seConferir(s,_lab8).filter(function(x){ return _ja.indexOf(x)<0; });
+    if(_conf.length && !confirm('Confira antes de salvar:\n\n• '+_conf.join('\n• ')+'\n\nSalvar assim mesmo?')) return;
+  }
   /* Ligar ou desligar a randomização pelo editor depois de aplicação ou leitura
      registrada: o interruptor da ficha recusa (sorteio-acoes.js), mas o editor
      aceitava em silêncio, sem motivo e sem trilha, e a ordem do campo sumia. */

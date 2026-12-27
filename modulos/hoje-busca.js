@@ -219,7 +219,7 @@ function _hojeClimaHtml(){
   var p=[];
   if(c.temp!=null) p.push(String(c.temp).replace('.',',')+' °C');
   if(c.umidade!=null) p.push('UR '+c.umidade+' %');
-  if(c.vento!=null) p.push('vento '+c.vento+' km/h');
+  if(c.vento!=null) p.push('vento '+String(c.vento).replace('.',',')+' km/h');
   if(!p.length) return '';
   var fonte=c.estacao?('estação'+(c.lugar?(' '+c.lugar):'')):'previsão para o centro do mapa';
   return '<div class="hj-clima">'+(typeof ic==='function'?ic('weather',14):'')+
@@ -360,8 +360,12 @@ function onSearchInput(){
   },150);
 }
 
+/* Traço, ponto e barra valem espaço: "usuário 1" acha TESTE-USUARIO-1. */
+function _buscaTexto(t){ return normStr(t).replace(/[\s\-_.\/]+/g,' ').trim(); }
+/* Local da quadra, quando há mais de um: quatro "Labin" iguais não diziam qual. */
+function _buscaLocal(qid){ try{ if(Object.keys(LOCAIS||{}).length<2) return ''; var l=LOCAIS[QLOCAL[qid]]; return (l&&l.nome)||''; }catch(e){ return ''; } }
 function renderSearchResults(query){
-  var q=normStr((query||"").trim());
+  var q=_buscaTexto(query||"");
   var results=[];
   Object.keys(data).sort().forEach(function(qid){
     /* Chaves internas guardam configuração, auditoria e ISMS — nunca são quadras. */
@@ -370,12 +374,12 @@ function renderSearchResults(query){
     var score=0;
     var matches=[];
     if(!q) score=1;
-    if(q&&normStr(quadraNome(qid)).indexOf(q)>=0){score+=10;matches.push("quadra")}
-    if(q&&normStr(getCulturas(d).map(function(c){return c.cultura;}).join(" ")).indexOf(q)>=0){score+=5;matches.push("cultura")}
+    if(q&&_buscaTexto(quadraNome(qid)).indexOf(q)>=0){score+=10;matches.push("quadra")}
+    if(q&&_buscaTexto(getCulturas(d).map(function(c){return c.cultura;}).join(" ")).indexOf(q)>=0){score+=5;matches.push("cultura")}
     /* Especialidade do laboratório: "fitopatologia" achava só o lab que tinha
        a palavra no nome; o misto e os estudos dele ficavam de fora. */
-    var _labHit=false; try{ _labHit=!!(q&&isQuadraLab(qid)&&normStr(quadraLabRotulo(qid)).indexOf(q)>=0); }catch(e){}
-    if(q&&normStr(getCulturas(d).map(function(c){return c.cultivar;}).join(" ")).indexOf(q)>=0){score+=3;matches.push("cultivar")}
+    var _labHit=false; try{ _labHit=!!(q&&isQuadraLab(qid)&&_buscaTexto(quadraLabRotulo(qid)).indexOf(q)>=0); }catch(e){}
+    if(q&&_buscaTexto(getCulturas(d).map(function(c){return c.cultivar;}).join(" ")).indexOf(q)>=0){score+=3;matches.push("cultivar")}
     /* o lab aparece; os estudos dele entram só pela área de cada um (abaixo) */
     if(score>0||_labHit) results.push({qid:qid,d:d,matches:_labHit?matches.concat("laboratório"):matches,score:score+(_labHit?4:0),type:"quadra"});
     (d.estudos||[]).forEach(function(s){
@@ -388,9 +392,9 @@ function renderSearchResults(query){
       var _datas=[]; try{ [s.dataInicio].concat((s.aplicacoes||[]).map(function(a){return a&&a.data;}),(s.avaliacoes||[]).map(function(a){return a&&a.data;})).forEach(function(d){ if(d){ _datas.push(isoToBR(d)); } }); }catch(e){}
       var _area=''; try{ if(isQuadraLab(qid)) _area='Laboratório'; }catch(e){}
       var stxt=[s.codigo,s.nome,s.descricao,s.tipo,s.tipoEstudo,_area,s.alvo,s.alvoSci,(s.protocolo||{}).alvo,quadraNome(qid),_loc,trat,_pes.join(' '),_datas.join(' ')].join(' ');
-      var hit=!q || normStr(stxt).indexOf(q)>=0 || score>0;
+      var hit=!q || _buscaTexto(stxt).indexOf(q)>=0 || score>0;
       if(hit){
-        results.push({qid:qid,d:d,s:s,matches:["estudo"],score:score+(q&&normStr(stxt).indexOf(q)>=0?8:0),type:"estudo"});
+        results.push({qid:qid,d:d,s:s,matches:["estudo"],score:score+(q&&_buscaTexto(stxt).indexOf(q)>=0?8:0),type:"estudo"});
       }
     });
   });
@@ -408,6 +412,7 @@ function renderSearchResults(query){
         h+='<span class="search-item-id">'+esc(quadraNome(r.qid))+'</span>';
         var _tg=r.d.cultura||((typeof isQuadraLab==='function'&&isQuadraLab(r.qid))?'Laboratório':''); if(_tg)h+='<span class="search-item-tag">'+esc(_tg)+'</span>';
         h+='</div>';
+        var _lq=_buscaLocal(r.qid); if(_lq)h+='<div class="search-item-sub">'+esc(_lq)+'</div>';
         if(r.d.cultivar)h+='<div class="search-item-sub">'+esc(r.d.cultivar)+'</div>';
         var nEst=(r.d.estudos||[]).length;
         if(nEst>0)h+='<div class="search-item-meta">'+nEst+' estudo'+(nEst!==1?'s':'')+'</div>';
@@ -416,7 +421,7 @@ function renderSearchResults(query){
         h+='<div class="search-item estudo" onclick="jumpToStudy(\''+_jsArg(r.qid)+'\',\''+_jsArg(r.s.id)+'\')">';
         h+='<div class="search-item-head">';
         h+='<span class="search-item-id">'+esc(r.s.codigo||"(sem código)")+'</span>';
-        h+='<span class="search-item-tag">'+esc(quadraNome(r.qid))+'</span>';
+        h+='<span class="search-item-tag">'+esc([quadraNome(r.qid),_buscaLocal(r.qid)].filter(Boolean).join(' · '))+'</span>';
         h+='</div>';
         if(r.s.descricao)h+='<div class="search-item-sub">'+esc(_cortaPalavra(r.s.descricao,70))+'</div>';
         h+='</div>';

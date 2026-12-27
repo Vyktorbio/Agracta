@@ -81,7 +81,7 @@ const CENAS={
   ck((est(b).parcelasPerdidas||[]).length===1,'primeira parcela perdida chega ao outro aparelho');
   a.c.avParcelaPerdida(linha2);a.preenche({motivo:'alagada',desde:'2026-12-10'});a.ok();await m.corre(MIN);
   ck((est(a).parcelasPerdidas||[]).length===2&&(est(b).parcelasPerdidas||[]).length===2,'[603] a segunda parcela perdida fica',(est(a).parcelasPerdidas||[]).length+'/'+(est(b).parcelasPerdidas||[]).length);
-  a.c.avParcelaRecuperar(linha);await m.corre(MIN);
+  a.c.avParcelaRecuperar(linha);a.preenche({motivo:'engano'});a.ok();await m.corre(MIN);
   const viva=(ap,k)=>!ap.c.AvaliacaoCore.perdida(est(ap),{key:k},{data:'2026-12-12'});
   ck(viva(a,linha)&&viva(b,linha),'[603] parcela recuperada continua recuperada nos dois',[viva(a,linha),viva(b,linha)]);
   ck(!viva(a,linha2)&&!viva(b,linha2),'[603] e a outra continua perdida');
@@ -95,7 +95,7 @@ const CENAS={
   [A,B].forEach(k=>est(a).avaliacoes.forEach(x=>{delete x.notas[k];delete x.notasMeta[k];}));
   abre();c.avParcelaPerdida(A);a.preenche({motivo:'gado',desde:'2026-12-10'});a.ok();c.saveAvaliacao();await m.corre(MIN);
   abre();c.avParcelaPerdida(B);await m.corre(5000);a.preenche({motivo:'trator',desde:'2026-12-10'});a.ok();await m.corre(5000);
-  c.avParcelaRecuperar(A);await m.corre(5000);
+  c.avParcelaRecuperar(A);a.preenche({motivo:'engano'});a.ok();await m.corre(5000);
   c._avGrid.notas[A]={[V]:'9'};c._avGrid.meta[A]={[V]:{ts:c._agoraTS(),por:'ana@ex.test'}};c._avPersistNow();c.saveAvaliacao();await m.corre(3*MIN);
   const perd=(ap,k)=>!!ap.c.AvaliacaoCore.perdida(est(ap),{key:k},{data:'2026-12-10'}),nt=ap=>((est(ap).avaliacoes[0].notas[A]||{})[V]);
   ck(!perd(a,A)&&!perd(b,A),'[603] recuperada na mesma edição continua no ensaio, nos dois',[perd(a,A),perd(b,A)]);
