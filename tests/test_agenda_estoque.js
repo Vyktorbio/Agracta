@@ -46,7 +46,7 @@ vm.runInContext([
   pega('_nP'), pega('pD'), pega('fD'), pega('fDIso'), pega('isoToBR'), pega('today0'), pega('addDays'),
   pega('daysBetween'), pega('_avTemNota'), pega('_avRowKey'),
   pega('studyEventsV2'), pega('aplicacaoConsumos'),
-  pega('_itemNumero'), pega('_loteImpacto'), pega('itemLoteSaldo'),
+  pega('_numMilhar'),pega('_itemNumero'), pega('_loteImpacto'), pega('itemLoteSaldo'),
   pega('estudoAvisosEstoque'),
   'function itemLotePorId(itemId,loteId){ return (LOTES||{})[loteId]||null; }'
 ].join('\n'), ctx);

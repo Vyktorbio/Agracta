@@ -425,7 +425,7 @@ assert.equal(lidas27,0,'a jornada do estudo e as pendências não leem o aparelh
 let lidas28=0;
 const prctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
   localStorage:{getItem:()=>{lidas28++;return null;},setItem:()=>{}}};
-prctx.window=prctx; vm.createContext(prctx);
+prctx.window=prctx; vm.createContext(prctx); vm.runInContext(fs.readFileSync('modulos/agracta-util.js','utf8'),prctx);
 vm.runInContext(fs.readFileSync('modulos/protocolo-importar.js','utf8'),prctx);
 for(const fn of ['_protoNorm','_protoEmpty','_protoNum','_protoIso','_protoAddDays','_clipToAoa','_protoRowsText','_protoValue','_protoSchedule','_protoVariableTitle','_protoDateTitle','_protoClima','parseStudyProtocolRows','_mergeProtocolAvaliacoes','_mergeProtocolClima','applyStudyProtocol','importStudyProtocolPaste','importStudyProtocolFile','_importStudyProtocolLer'])
   assert.equal(typeof prctx[fn],'function',fn+' existe em modulos/protocolo-importar.js');
@@ -540,7 +540,7 @@ assert.equal(admctx._ISMS_FIELDS.length,9,'campos do ISMS'); assert.equal(admctx
 { let lidas38=0;
 const ppctx={Object,Array,Math,JSON,Date,String,Number,RegExp,Promise,parseFloat,parseInt,isNaN,isFinite,
   localStorage:{getItem:()=>{lidas38++;return null;},setItem:()=>{}}};
-ppctx.window=ppctx; vm.createContext(ppctx);
+ppctx.window=ppctx; vm.createContext(ppctx); vm.runInContext(fs.readFileSync('modulos/agracta-util.js','utf8'),ppctx);
 vm.runInContext(fs.readFileSync('modulos/protocolo-planilha.js','utf8'),ppctx);
 for(const fn of ['_impNorm','_impAoaFromText','_impFindVal','_impDateISO','_impTratamentos','_importParse','openImportProtocolo','closeImport','_impFromFile','_impLerArquivo','_impAnalyze','_impRun','_impCriar'])
   assert.equal(typeof ppctx[fn],'function',fn+' existe em modulos/protocolo-planilha.js');

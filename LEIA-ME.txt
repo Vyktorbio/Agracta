@@ -1,3 +1,26 @@
+AGRACTA — REGISTRO, PLANILHA, DOSE E BANCADA (652)     27/12/2026
+
+O QUE MUDOU
+- Finalização: avaliação com assinatura que não confere mais com o conteúdo aparece no que revisar.
+- Protocolo aprovado: renomear variável, trocar o tipo ou mudar as regras de avaliação vira emenda, com motivo e papel conferido.
+- Trocar o tipo do estudo não derruba a assinatura das avaliações já assinadas.
+- Correção de avaliação assinada: a trilha diz de quem era a assinatura que deixou de valer. Fechar sem Salvar também gera o evento formal.
+- Avaliação sem data, ou com data que não existe, não é salva. O × da coluna pergunta antes de apagar notas.
+- Leitura dupla: desligar mantém as médias de contagem e escala e entra na trilha. A primeira leitura do avaliador B não aparece mais como corrigida.
+- Trilha: a hora é a corrigida pelo servidor. Se o relógio do aparelho estava errado, a hora dele fica ao lado.
+- Duas avaliações da mesma data com observação, tipo ou estádio diferentes não são mais juntadas.
+- Importar planilha: 7 DAT, 14 DAB, 30 DAE e 30 DAP caem na data certa; data que não existe, texto no lugar de nota e porcentagem acima de 100 ficam fora, com aviso; "Controle" e "Check" são testemunha; 5 ou mais repetições são lidas; "kg/ha" no nome fica.
+- Copiar modelo: sai com ativo, concentração, g i.a./ha e adjuvante, e sem corte em 20 avaliações.
+- ARM: dose de mistura sai inteira em texto, com aviso.
+- CSV: texto que começa com = + - ou @ não vira fórmula no Excel.
+- Dose e lote: "1.500" é mil e quinhentos também na arena, no banco de itens e no plano de drone. "250 g/L (25% m/v)" mostra o equivalente em ativo.
+- Bancada com solução-mãe: não desconta o volume da solução do lote do produto. O mapa não muda de ordem depois da primeira nota.
+- Chuva anotada à mão: "não choveu" só depois que a janela fecha. Ambiente desde a aplicação: considera a hora quando há aplicação no mesmo dia.
+- Aplicação: fim antes do início avisa. Posição guardada de antes sai como "última posição conhecida", com a hora.
+- Solo: "<0,12" guarda o limite de detecção, marcado; outro texto é recusado. Calagem usa o V% sem arredondar (diferença de centésimos de t/ha).
+- Folhas de campo: variáveis separadas por ponto e vírgula.
+- Sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança. Estudo finalizado não muda.
+
 AGRACTA — RODADA NOVA NA 6.5.0: DOIS DETALHES (651)     27/12/2026
 
 O QUE MUDOU

@@ -30,7 +30,7 @@ vm.runInContext([
   pega('ensureItens'),pega('saveItens'),pega('_touchItem'),pega('itemPorId'),pega('itemNovo'),
   pega('itemDoses'),
   "var LOTE_EVENTOS=['recebimento','entrada','movimentacao','consumo','ajuste','descarte','devolucao'];",
-  pega('itemLotes'),pega('itemLotePorId'),pega('_itemNumero'),pega('_loteImpacto'),pega('itemLoteSaldo'),
+  pega('itemLotes'),pega('itemLotePorId'),pega('_numMilhar'),pega('_itemNumero'),pega('_loteImpacto'),pega('itemLoteSaldo'),
   pega('itemLotesAtivos'),pega('_loteEventoMontar'),pega('itemLoteNovo'),pega('itemLoteEvento'),
   pega('tratLigarItem'),pega('tratDesligarItem'),pega('tratLigarLote')
 ].join('\n'),ctx);

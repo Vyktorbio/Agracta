@@ -185,7 +185,7 @@ ok(/type="text" inputmode="decimal" data-medir=/.test(fontes['mapa-medir.js'])&&
 const ctx={}; vm.createContext(ctx); vm.runInContext(pega(app,'_numBR'),ctx);
 ok(ctx._numBR('0,35',null)===0.35&&ctx._numBR('2.5',null)===2.5&&ctx._numBR('',null)===null,'_numBR lê "0,35" e "2.5"; vazio continua vazio');
 ok(/area:\(elArea\?\(_numBR\(elArea\.value,null\)\|\|null\)/.test(app),'a área da quadra é lida com _numBR (parseFloat("0,35") dava 0 e a área sumia)');
-ok(/res\[c\.k\]=Number\(v\.replace\(',','\.'\)\)/.test(app),'o laudo de solo troca a vírgula antes de converter (Number("5,2") dava NaN)');
+ok(/x=Number\(\(m\?m\[1\]:v\)\.replace\(',','\.'\)\)/.test(app),'o laudo de solo troca a vírgula antes de converter (Number("5,2") dava NaN)');
 ok(/produtividade:\(prod!==''\?Number\(prod\.replace\(',','\.'\)\):null\)/.test(app),'a produtividade também');
 ok(/var v=Math\.max\(0,parseFloat\(String\(valor\)\.replace\(',','\.'\)\)\|\|0\);/.test(pega(app,'croquiSetVao')),'os vãos do croqui já liam a vírgula');
 ok(/replace\(',', '\.'\)/.test(fontes['mapa-medir.js'])&&/replace\(',', '\.'\)/.test(fontes['croqui-livre.js']),'medir e parcelas livres já liam a vírgula');

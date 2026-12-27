@@ -29,12 +29,6 @@ function _protoNum(v){
 function _protoCelula(v){ return typeof v==='number'?String(v).replace('.',','):String(v==null?'':v).trim(); }
 /* Nota colada como "1.234,5" é 1234,5; com o ponto ela virava 1,234 na conta. */
 function _protoNota(v){ return (typeof v==='string' && /^\s*[+-]?[1-9]\d{0,2}(?:\.\d{3})+,\d+\s*$/.test(v))?_protoNum(v):v; }
-/* Dia que existe no calendário: 31/02 e 12/25 (mês 25) entravam como data. */
-function _protoDiaReal(iso){
-  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); if(!m) return '';
-  var d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
-  return (d.getUTCFullYear()===+m[1]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[3])?iso:'';
-}
 /* As datas escritas na planilha que não existem, para o aviso. */
 function _protoDatasRuins(rows){
   var out=[];

@@ -238,3 +238,9 @@ function _stxToast(msg, ms){ var t=document.getElementById('stxToast'); if(!t){ 
   /* Apagado só pela opacidade, o aviso ficava na página e o leitor de tela
      (e a conferência) seguia lendo o aviso de outro estudo (rodada 22/12). */
   window._stxTt=setTimeout(function(){t.style.opacity='0'; window._stxTh=setTimeout(function(){ t.style.visibility='hidden'; t.setAttribute('aria-hidden','true'); },350);},_ms); }
+/* Dia que existe no calendário: 31/02 e 12/25 (mês 25) entravam como data. */
+function _protoDiaReal(iso){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); if(!m) return '';
+  var d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+  return (d.getUTCFullYear()===+m[1]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[3])?iso:'';
+}

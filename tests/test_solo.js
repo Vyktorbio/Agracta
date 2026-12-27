@@ -599,8 +599,8 @@ eq(ctx.soloIndices({}).V,null,'laudo vazio não inventa V%');
 
 console.log('\n--- Calagem pela saturação por bases ---');
 var cal=ctx.soloCalagem(LAUDO,70,85,20);
-eq(cal.nc,1.05,'NC = (70−56) × 64 ÷ (10 × 85) = 1,05 t/ha');
-eq(ctx.soloCalagem(LAUDO,70,85,40).nc,2.11,'40 cm dobra a dose');
+eq(cal.nc,1.04,'NC = (70−56,25) × 64 ÷ (10 × 85) = 1,04 t/ha, com V sem arredondar');
+eq(ctx.soloCalagem(LAUDO,70,85,40).nc,2.07,'40 cm dobra a dose');
 ck(ctx.soloCalagem(LAUDO,70,70,20).nc > cal.nc,'PRNT menor exige mais calcário');
 eq(ctx.soloCalagem({Ca:40,Mg:12,K:4,HAl:14},70,85,20).nc,0,'V% já no alvo: dose zero');
 ck(!!ctx.soloCalagem(LAUDO,70,0,20).erro,'PRNT zero recusa em vez de dividir por zero');
@@ -611,7 +611,7 @@ console.log('\n--- Trilha de cálculo ---');
 var tr=ctx.soloCalagemTrilha(cal).join(' | ');
 ck(tr.indexOf('56')>0 && tr.indexOf('70')>0 && tr.indexOf('64')>0 && tr.indexOf('85')>0,
    'a trilha traz V1, V2, T e PRNT — a conta inteira, conferível');
-ck(tr.indexOf('1.05')>0,'e o resultado');
+ck(tr.indexOf('1.04')>0,'e o resultado');
 ck(ctx.soloCalagemTrilha(ctx.soloCalagem(LAUDO,70,85,40)).join(' ').indexOf('40 cm')>0,
    'ajuste de profundidade vai dito, para não aplicar dose de 40 cm achando que é padrão');
 eq(ctx.soloCalagemTrilha({erro:'x'}).length,0,'erro não gera trilha');
@@ -799,7 +799,7 @@ eq(ctx.data.Q1.solo.rec.produtividade,8,'a produtividade esperada fica guardada 
 ck(!!ctx.data.Q1.solo.cartografico,'e nada disso apaga o cartográfico');
 
 var cal2=ctx.soloCalagem(an.resultados,ctx.data.Q1.solo.calagem.V2,85,20);
-eq(cal2.nc,1.05,'a calagem calcula com o V2 vindo da tabela, sem digitação');
+eq(cal2.nc,1.04,'a calagem calcula com o V2 vindo da tabela, sem digitação');
 
 console.log('\n'+p+' ok, '+f+' falha(s)');
 process.exit(f?1:0);

@@ -51,20 +51,20 @@ eq(N.soloIndices({Ca:32,Mg:12,K:''}).SB,null,'campo em branco não conta como ze
 
 console.log('\n--- GOLDEN TEST da calagem: método da saturação por bases ---');
 /* NC = (V2 − V1) × T ÷ (10 × PRNT)
-   V1 = 63 (calculado acima), V2 = 70, T = 75,2, PRNT = 85
-   NC = (70 − 63) × 75,2 ÷ (10 × 85) = 526,4 ÷ 850 = 0,6193 -> 0,62 t/ha */
+   V1 = 47,2 ÷ 75,2 = 62,766% (sem arredondar), V2 = 70, T = 75,2, PRNT = 85
+   NC = (70 − 62,766) × 75,2 ÷ (10 × 85) = 544 ÷ 850 = 0,64 t/ha. Com V1 = 63 daria 0,62. */
 var c=N.calagem(res, 70, 85, 20);
-perto(c.nc,0.62,1e-9,'NC = 0,62 t/ha em 0–20 cm');
-eq(c.V1,63,'com V1 vindo da própria análise');
+perto(c.nc,0.64,1e-9,'NC = 0,64 t/ha em 0–20 cm');
+eq(c.V1,62.77,'com V1 vindo da própria análise');
 eq(c.V2,70,'e V2 informado, não embutido — ele é conteúdo de tabela');
 perto(c.T,75.2,1e-9,'e a CTC calculada');
 
 console.log('\n--- Profundidade escala, e a trilha diz que escalou ---');
-/* 40 cm = fator 2. 0,6193 × 2 = 1,2386 -> 1,24 t/ha. Aplicar dose de 40 cm achando
+/* 40 cm = fator 2. 0,64 × 2 = 1,28 t/ha. Aplicar dose de 40 cm achando
    que é padrão é erro caro, então o ajuste vai dito. */
 var c40=N.calagem(res, 70, 85, 40);
-perto(c40.nc,1.24,1e-9,'a 40 cm, 1,24 t/ha');
-perto(c40.ncBase,0.62,1e-9,'com a base de 0–20 cm preservada');
+perto(c40.nc,1.28,1e-9,'a 40 cm, 1,28 t/ha');
+perto(c40.ncBase,0.64,1e-9,'com a base de 0–20 cm preservada');
 eq(c40.fator,2,'fator 2');
 var tr=N.calagemTrilha(c40);
 ck(tr.some(function(l){ return /Ajuste para 40 cm/.test(l); }),'e a trilha diz que ajustou para 40 cm');
