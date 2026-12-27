@@ -94,7 +94,7 @@ const reg=(id,data,bbch,extra)=>Object.assign({id,data,bbch,cultura:'Soja',plant
   ok(/tipo:'acomp', feito:true/.test(app)&&/tipo:'acomp', feito:false/.test(app),'Agenda recebe visitas feitas e a próxima');
   ok(/TIPOS=\{apl:1, av:1, acomp:1, tarefa:1\}/.test(fs.readFileSync('vendor/agenda-core.js','utf8')),'agenda-core conhece o tipo');
   ok(/BBCH das quadras \('/.test(app),'Hoje lista as visitas vencidas');
-  ok(/if\(it\.tipo!=='acomp'\|\|it\.feito\) return; if\(it\.iso<hoje\) atrasados\+\+/.test(app),'contadores do Hoje incluem a visita');
+  ok(/if\(\(it\.tipo!=='acomp'&&it\.tipo!=='tarefa'\)\|\|it\.feito\) return; if\(it\.iso<hoje\) atrasados\+\+/.test(app),'contadores do Hoje incluem a visita');
   ok(/bbchSugeridoQuadra\(curV,study,ap\.data\|\|todayISO\(\),bbchList\)/.test(app),'aplicação nova: BBCH sugerido');
   ok(/bbchSugeridoQuadra\(curV,study,av\.data\|\|todayISO\(\),bbchList\)/.test(app),'avaliação nova: BBCH sugerido');
   ok(/if\(!st\|\|!st\.fonte\|\|st\.fonte==='tabela'\|\|!st\.s\) return null;/.test(app),'tabela pura não sugere');
