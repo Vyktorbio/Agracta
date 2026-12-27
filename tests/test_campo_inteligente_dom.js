@@ -47,7 +47,7 @@ const inp=w.document.createElement('input');inp.className='av-cell';inp.setAttri
 const wrap=w.document.getElementById('avGridWrap')||(()=>{const d=w.document.createElement('div');d.id='avGridWrap';w.document.body.appendChild(d);return d;})();
 wrap.appendChild(inp);
 w.avValidateCell(inp);
-const t=w.document.getElementById('stxToast');ok(t&&/T1 rep d/.test(t.textContent)&&/entre 18 e 22/.test(t.textContent),'o aviso aparece: "T1 rep d · sev: 80% — … entre 18 e 22"');
+const t=w.document.getElementById('stxToast');ok(t&&/T1d/.test(t.textContent)&&/entre 18 e 22/.test(t.textContent),'o aviso aparece: "Parcela T1d · sev: 80% — … entre 18 e 22"');
 ok(inp.classList.contains('av-alerta'),'a célula fica marcada');
 inp.value='21';w.avValidateCell(inp);
 ok(!inp.classList.contains('av-alerta'),'corrigiu: a marca sai');

@@ -416,7 +416,7 @@ function _avRowsForStudy(st,randomOrder){
       /* Número do tratamento de agora: o gravado na parcela envelhece quando um
          tratamento sai, e a planilha do ARM juntava dois no mesmo número. */
       var tratNum=ts.indexOf(t)+1||p.tratNum||0;
-      out.push({key:_avRowKey(p.tratId,rep),tratId:p.tratId,tratNum:tratNum,rep:rep,repLabel:p.repLabel||_repLetter(rep),repDisplay:_repDisplay(rep),campo:campo,parcela:p.parcela,label:campo,nome:_parcelaNome({tratId:p.tratId,rep:rep,parcela:p.parcela,campo:campo}),produto:t.produto||''});
+      out.push({key:_avRowKey(p.tratId,rep),tratId:p.tratId,tratNum:tratNum,rep:rep,repLabel:p.repLabel||_repLetter(rep),repDisplay:_repDisplay(rep),campo:campo,parcela:p.parcela,label:campo,nome:(typeof _parcelaNome==='function'?_parcelaNome({tratId:p.tratId,rep:rep,parcela:p.parcela,campo:campo}):campo),produto:t.produto||''});
     });
     return out;
   }

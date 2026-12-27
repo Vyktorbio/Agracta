@@ -637,7 +637,7 @@ function avParcelaPerdida(key){
   /* Na bancada a unidade é o pote, e trator e estande não têm o que fazer lá. */
   var _lab=false; try{ _lab=isQuadraLab(curV); }catch(e){}
   var _un=_ueNome(st,(typeof curV!=='undefined'?curV:'')), _fem=(_un!=='pote'), _Un=_un.charAt(0).toUpperCase()+_un.slice(1);
-  var nome=row.nome||_parcelaNome(row);
+  var nome=row.nome||(typeof _parcelaNome==='function'?_parcelaNome(row):(row.tratId+' · rep '+(row.repDisplay||row.rep)));
   _formulario({titulo:_Un+(_fem?' perdida':' perdido'), sub:nome+'. A partir da data abaixo '+(_fem?'ela':'ele')+' sai das pendências e entra na análise como dado ausente. As leituras de antes continuam valendo.', ok:_fem?'Marcar como perdida':'Marcar como perdido',
     campos:[{id:'motivo',rotulo:'Motivo',obrigatorio:true,placeholder:_lab?(_un==='placa'?'ex.: placa contaminada, trincada':'ex.: pote tombado, fuga dos insetos, contaminação'):'ex.: pisoteada pelo trator, alagamento, falha de estande'},
             {id:'desde',rotulo:_fem?'Perdida desde':'Perdido desde',tipo:'date',obrigatorio:true,valor:ref,dica:'Normalmente a data desta avaliação.'}]},
@@ -702,7 +702,7 @@ function avCroquiHtml(st, rows, vars){
     var set=byRep[rep], cols=Math.min(Math.max(set.length,1),6);
     h+='<div class="av-croqui-rep"><div class="av-croqui-rep-label">Bloco / repetição '+esc(_repDisplay(rep))+'</div><div class="av-croqui-grid" style="--croqui-cols:'+cols+';--croqui-cel:'+Math.min(cols,5)+'">';
     set.forEach(function(row){
-      var state=_avCroquiStatus(row,vars), label=row.campo||row.label||row.key, _nmC=String(row.tratId||'')+_repDisplay(row.rep);
+      var state=_avCroquiStatus(row,vars), label=row.campo||row.label||row.key, _nmC=row.nome||(String(row.tratId||'')+(typeof _repDisplay==='function'?_repDisplay(row.rep):String(row.rep||'')));
       h+='<button type="button" class="av-croqui-parcela '+state+(_avCroquiKey===row.key?' selected':'')+'" onclick="avCroquiSelect(\''+_avCroquiEscJs(row.key)+'\')" title="'+esc((row.produto?row.produto+' · ':'')+label)+'">'+
         '<span class="n">'+esc(_nmC)+'</span><span class="p">'+esc(label!==_nmC?label:'')+'</span></button>';
     });
@@ -1362,7 +1362,7 @@ function renderAvAutoBox(){
   var val=_avStepVal(a);
   var prod=a.row.produto?(' · '+a.row.produto):'';
   var _unA=_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:'')), locLabel=(a.row.parcela?(_unA.charAt(0).toUpperCase()+_unA.slice(1)+' '+a.row.parcela):(a.row.campo||a.row.label||a.row.tratId+_repDisplay(a.row.rep)));
-  var rowInfo=a.row.nome||(a.row.tratId+_repDisplay(a.row.rep));
+  var rowInfo=a.row.nome||(a.row.tratId+(typeof _repDisplay==='function'?_repDisplay(a.row.rep):String(a.row.rep||'')));
   var enterK='onkeydown="if(event.key===\'Enter\'){event.preventDefault();avAutoStep(1);}"';
   /* O campo leva a célula DELE. Sem isto, o blur que chega depois de "Salvar e
      próximo" (o campo some da tela com o foco dentro) conferia e gravava o valor
