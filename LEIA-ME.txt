@@ -1,3 +1,12 @@
+AGRACTA — GQ, TRILHA E ASSINATURA (645)     27/12/2026
+
+O QUE MUDOU
+- Garantia da Qualidade: papel à parte, marcado pelo administrador no Painel Admin. Só a GQ assina a declaração, e quem conduz o estudo não assina. Sem ninguém marcado, a tela diz o que falta.
+- Trilha do estudo só cresce: linha gravada não muda nem sai. Restaurar uma cópia não perde a linha que um colega gravou no meio tempo. A regra do banco que exige isso é publicada depois, com aprovação.
+- Assinatura da avaliação cobre também hora, momento, observação e leituras A e B. A da finalização cobre também parcela perdida, teste de médias, cultura e plantio. As antigas valem pelo que cobriam.
+- Avaliação: observação, tipo, estádio, data e hora do colega não somem quando outro aparelho grava depois sem ter visto. Se os dois escreveram a observação, vale a mais nova e a outra aparece na avaliação, para juntar ou descartar.
+- Sorteio, modelos da Plantec e gráficos exportados: sem mudança. Dados gravados não são migrados.
+
 AGRACTA — CADASTRO, MOTIVOS E CROQUI NOVO (644)     27/12/2026
 
 O QUE MUDOU
