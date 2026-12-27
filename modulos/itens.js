@@ -185,8 +185,8 @@ function itemDoseAdicionar(id, d){
   var it=itemPorId(id); if(!it) return null;
   if(!Array.isArray(it.doses)) it.doses=[];
   d=d||{};
-  var valor=(d.valor===''||d.valor==null)?null:Number(String(d.valor).replace(',','.'));
-  var valorMax=(d.valorMax===''||d.valorMax==null)?null:Number(String(d.valorMax).replace(',','.'));
+  var valor=(d.valor===''||d.valor==null)?null:Number((typeof d.valor==='number'?String(d.valor):_numMilhar(d.valor)).replace(',','.'));
+  var valorMax=(d.valorMax===''||d.valorMax==null)?null:Number((typeof d.valorMax==='number'?String(d.valorMax):_numMilhar(d.valorMax)).replace(',','.'));
   var aplicacoesMax=(d.aplicacoesMax===''||d.aplicacoesMax==null)?null:Number(d.aplicacoesMax);
   var intervaloDias=(d.intervaloDias===''||d.intervaloDias==null)?null:Number(d.intervaloDias);
   var unidade=String(d.unidade||'L/ha').trim(); if(unidade==='%') unidade='% v/v';
@@ -295,7 +295,7 @@ function itemLotePorId(itemId,loteId){
 }
 function _itemNumero(v){
   if(v===''||v==null) return null;
-  var n=(typeof v==='number')?v:Number(String(v).replace(',','.'));
+  var n=(typeof v==='number')?v:Number(_numMilhar(v).replace(',','.')); /* "1.500 mL" é mil e quinhentos */
   return isFinite(n)?n:null;
 }
 function _loteImpacto(tipo,q){
@@ -452,7 +452,7 @@ function tratCompAdicionar(t, itemId, valor, unidade, doseId){
     id:('cp'+uid().slice(1)),
     itemId:(it?it.id:null),
     nome:(it?(it.nome||''):String(itemId||'').trim()),   /* texto livre continua aceito */
-    valor:(valor===''||valor==null)?null:Number(String(valor).replace(',','.')),
+    valor:(valor===''||valor==null)?null:Number((typeof valor==='number'?String(valor):_numMilhar(valor)).replace(',','.')),
     unidade:String(unidade||'L/ha').trim(),
     doseRef:null
   };

@@ -33,7 +33,8 @@ function _carimboLoc(cb){
   if(!navigator.geolocation){ cb(null); return; }
   gpsBest({target:10, maxWait:8000, maxAcc:120}, null, function(b){
     if(b){ _lastGps={lat:b.lat,lng:b.lng,acc:b.acc,ts:Date.now()}; cb({lat:b.lat,lng:b.lng,acc:b.acc}); }
-    else cb(_lastGps?{lat:_lastGps.lat,lng:_lastGps.lng,acc:_lastGps.acc,cache:true}:null);
+    /* Sem sinal agora: a última posição serve por 30 minutos, com a hora dela. */
+    else cb((_lastGps && Date.now()-(_lastGps.ts||0)<1800000)?{lat:_lastGps.lat,lng:_lastGps.lng,acc:_lastGps.acc,cache:true,em:_lastGps.ts}:null);
   });
 }
 function _stationMacForQuadra(qid){
@@ -255,6 +256,12 @@ function _carimboQuando(c,recDate,recHora){
 }
 /* Número do clima como o resto da tela: vírgula, até `k` casas (testadores 26/12, B14). */
 function _climaNum(v,k){ var n=Number(v), p=Math.pow(10,k==null?1:k); return isFinite(n)?String(Math.round(n*p)/p).replace('.',','):String(v); }
+/* Posição guardada de antes não é onde a pessoa estava: diz que é a última conhecida. */
+function _gpsAntigoTxt(g){
+  if(!g||!g.cache) return '';
+  var h=''; try{ if(g.em) h=', '+_agFormatDateTime(new Date(g.em)); }catch(e){}
+  return ' (última posição conhecida'+h+')';
+}
 function _carimboTSV(c,recDate,recHora){
   if(!c) return '';
   var p=[], _ev=_carimboQuando(c,recDate,recHora);
@@ -265,7 +272,7 @@ function _carimboTSV(c,recDate,recHora){
   if(c.ndvi&&c.ndvi.ndvi!=null) p.push('NDVI '+_climaNum(c.ndvi.ndvi,3)+(c.ndvi.ndre!=null?' NDRE '+_climaNum(c.ndvi.ndre,3):'')+(c.ndvi.data?' ('+c.ndvi.data+')':''));
   /* as duas coordenadas, separadas — ver o comentário em carimboHtml */
   if(c.centro&&c.centro.length===2) p.push('Estudo '+c.centro[0]+','+c.centro[1]);
-  if(c.gps) p.push('Avaliador '+c.gps.lat+','+c.gps.lng+(c.gps.acc?(' ±'+Math.round(c.gps.acc)+'m'):''));
+  if(c.gps) p.push('Avaliador '+c.gps.lat+','+c.gps.lng+(c.gps.acc?(' ±'+Math.round(c.gps.acc)+'m'):'')+_gpsAntigoTxt(c.gps));
   return p.length?('  carimbo\t'+p.join('\t')):'';
 }
 /* Mesmo critério do clima da página e do ▶ Iniciar (UR 50–90, vento ≤ 10,
@@ -339,7 +346,7 @@ function carimboHtml(c,recDate,recHora,ap,study){
   var _temCtr=(c.centro&&c.centro.length===2);
   if(_temCtr) p.push(ic('pin',12)+' Estudo '+c.centro[0].toFixed(5)+', '+c.centro[1].toFixed(5));
   if(c.gps){
-    var _g=ic('pin',12)+' Avaliador '+c.gps.lat.toFixed(5)+', '+c.gps.lng.toFixed(5)+(c.gps.acc?' ±'+Math.round(c.gps.acc)+'m':'');
+    var _g=ic('pin',12)+' Avaliador '+c.gps.lat.toFixed(5)+', '+c.gps.lng.toFixed(5)+(c.gps.acc?' ±'+Math.round(c.gps.acc)+'m':'')+_gpsAntigoTxt(c.gps);
     if(_temCtr){
       var _d=_distM(c.centro[0],c.centro[1],c.gps.lat,c.gps.lng);
       if(_d!=null) _g+=' · '+(_d<1000?(Math.round(_d)+' m'):( (Math.round(_d/100)/10)+' km'))+' da quadra';

@@ -119,6 +119,14 @@ function _studyFinalizationReview(qid,s){
   var semAss=avs.filter(function(a){ return a && !(a.carimbo&&a.carimbo.rubrica) &&
     Object.keys(a.notas||{}).some(function(k){ var r=a.notas[k]||{}; return Object.keys(r).some(function(v){ return r[v]!=null&&String(r[v]).trim()!==''; }); }); }).length;
   if(semAss) avisos.unshift(semAss+' '+_nP(semAss,'avaliação sem assinatura','avaliações sem assinatura'));
+  /* Assinatura que não confere mais com o que está gravado: a tela dizia
+     "pronto para finalizar" com ela (revisão do código 26/12). */
+  try{
+    var naoConf=avs.filter(function(a){ var x=a&&a.carimbo&&a.carimbo.rubrica&&a.carimbo.assinatura;
+      return x && window.AssinaturaCore && !AssinaturaCore.conferir(x, AssinaturaCore.conteudoAvaliacao(a)).ok; });
+    if(naoConf.length) avisos.unshift('Assinatura não confere com o conteúdo gravado em '+naoConf.length+' '+_nP(naoConf.length,'avaliação','avaliações')+' ('+
+      naoConf.slice(0,4).map(function(a){ return (typeof isoToBR==='function'&&isoToBR(a.data))||a.data||'sem data'; }).join(', ')+(naoConf.length>4?', …':'')+'): reabra e assine de novo');
+  }catch(e){}
   avisos.forEach(function(x){ issues.push(x); });
   var pend=[]; try{ pend=pendenciasDoEstudo(qid,s); }catch(e){}
   return {issues:issues,notes:notes,avisos:avisos,ok:issues.length===0,pendencias:pend};
@@ -571,6 +579,12 @@ function saveAvaliacao(){
   var isNew=(editingAvId==="__new__");
   var av=isNew?draftAv:study.avaliacoes.find(function(a){return a.id===editingAvId});
   if(!av)return;
+  /* Data vazia ou impossível (o campo devolve vazio para 31/02) gravava a
+     avaliação sem data: ela saía da ordem, do DAA e da mescla. */
+  var _vdOb=document.getElementById("vData"), _vdV=_vdOb?String(_vdOb.value||''):'';
+  if(_vdOb && !(/^\d{4}-\d{2}-\d{2}$/.test(_vdV) && Number(_vdV.slice(0,4))>=2000)){
+    _stxToast('Informe a data da avaliação.'); try{ _vdOb.focus(); }catch(e){} return;
+  }
   /* Base da trilha: a de quando o editor abriu (ver _avBase). Sem ela (caminho
      que não passou por openStudyEditAvaliacao), o estado de agora — o mesmo
      comportamento de antes, e não pior. */
@@ -701,6 +715,7 @@ function saveAvaliacao(){
     }
   }
   /* editar avaliação ASSINADA invalida a assinatura → exige NOVA (exigência BPL) */
+  if(_reab) details+=_avAssinaturaCaiu(av);
   if(_reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
   /* avid: de qual avaliação é a edição — é o que deixa ver o histórico de UMA nota (vendor/historico-nota-core.js). */
   var _avidT=av.id, _logAv=function(mot, _st){ logStudyAuditInObject(_st||study, action, details, { avid:_avidT, mudancas:(typeof _avMudancasTrilha==='function'?_avMudancasTrilha(_mud):(_mud&&_mud.length?_mud.slice(0,80):null)), total_mudancas:(_mud?_mud.length:_res.total), motivo:mot }); };

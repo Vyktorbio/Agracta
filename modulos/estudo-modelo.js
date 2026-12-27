@@ -159,7 +159,8 @@ function _fundeAval(keep, extra){
   var en=extra.notas||{}; if(!keep.notas)keep.notas={};
   for(var k in en){ var er=en[k]||{}; var kr=keep.notas[k]||(keep.notas[k]={}); for(var v2 in er){ var ev=er[v2]; if(ev!=null&&String(ev).trim()!=='' && (kr[v2]==null||String(kr[v2]).trim()==='')) kr[v2]=ev; } }
   var em=extra.notasMeta||{}; if(!keep.notasMeta)keep.notasMeta={};
-  for(var k2 in em){ if(!keep.notasMeta[k2]) keep.notasMeta[k2]=em[k2]; }
+  /* a hora de cada nota vem com a nota: por variável, não pela parcela inteira */
+  for(var k2 in em){ var mk=keep.notasMeta[k2]||(keep.notasMeta[k2]={}), me=em[k2]||{}; for(var v3 in me){ if(mk[v3]==null) mk[v3]=me[v3]; } }
   if(!keep.tipo&&extra.tipo)keep.tipo=extra.tipo;
   if(!keep.bbch&&extra.bbch)keep.bbch=extra.bbch;
   if(!keep.obs&&extra.obs)keep.obs=extra.obs;
@@ -176,6 +177,11 @@ function _avalBrigam(a,b){
   function assinada(x){ return !!(x&&x.carimbo&&(x.carimbo.rubrica||x.carimbo.assinatura)); }
   if(assinada(a)||assinada(b)) return true;
   function cheio(v){ return v!=null&&String(v).trim()!==''; }
+  /* Observação, tipo ou estádio diferentes: a fusão ficava com um e perdia o
+     outro. Leitura dupla guarda a grade de cada avaliador: não se funde. */
+  if(['obs','tipo','bbch'].some(function(c){ return cheio(a[c])&&cheio(b[c])&&String(a[c]).trim()!==String(b[c]).trim(); })) return true;
+  function lida(x){ var l=x.avaliadores||{}; return Object.keys(l).some(function(q){ var n=(l[q]&&l[q].notas)||{}; return Object.keys(n).some(function(p){ return Object.keys(n[p]||{}).some(function(v){ return cheio(n[p][v]); }); }); }); }
+  if(lida(a)||lida(b)) return true;
   var na=a.notas||{}, nb=b.notas||{};
   for(var k in nb){ var ra=na[k]||{}, rb=nb[k]||{};
     for(var v in rb){ if(cheio(rb[v])&&cheio(ra[v])&&String(rb[v]).trim()!==String(ra[v]).trim()) return true; } }
@@ -209,6 +215,13 @@ function _dedupeAvaliacoes(s){
   if(dup) s.avaliacoes=order.map(function(k){return byKey[k];});
 }
 /* Número vindo de input/legado: aceita vírgula decimal; vazio/inválido => fallback. */
+/* Número DIGITADO com ponto de milhar: "1.500" é mil e quinhentos, "0.125" segue
+   decimal. Só para o que a pessoa escreveu; valor já gravado como número não passa
+   por aqui (3.456 é decimal). */
+function _numMilhar(v){
+  var t=String(v==null?'':v).trim().replace(/\s+/g,'');
+  return /^[+-]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(t)?t.replace(/\./g,''):t;
+}
 function _numBR(v,fallback){
   if(typeof v==='number') return isFinite(v)?v:fallback;
   var t=String(v==null?'':v).trim().replace(',','.');

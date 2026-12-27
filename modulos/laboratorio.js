@@ -58,6 +58,8 @@ function bancadaRotacaoEm(st,dataISO){
 /* Os potes na ordem em que estão na bancada (linha a linha). A rotação guarda
    chaves; pote que sumiu (tratamento apagado) sai, pote novo (repetição
    acrescentada depois) entra no fim — nunca se perde nem se inventa um pote. */
+/* 09/12/2026, quando a posição inicial passou a ser a do sorteio. */
+var BANCADA_SORTEIO_DESDE=Date.UTC(2026,11,10);
 function bancadaPotes(st,dataISO){
   var copia=JSON.parse(JSON.stringify(st||{}));
   /* Estudo randomizado começava com a bancada EM ORDEM (A1–A4 = T1, A5–B2 = T2…):
@@ -65,7 +67,17 @@ function bancadaPotes(st,dataISO){
      ar) confundido com o tratamento. A posição inicial passa a ser a do sorteio.
      Estudo que já tem leitura ou rodízio fica como estava: os potes já foram
      montados na ordem que a tela mostrava. */
-  var _jaMontado=_bancadaRotacoes(st).length || ((st&&st.avaliacoes)||[]).some(function(a){ return a&&a.notas&&Object.keys(a.notas).length; });
+  /* "Já montado" é ter leitura ou rodízio de ANTES do sorteio existir no app.
+     Olhar só se havia nota fazia o mapa mudar de ordem com a primeira leitura:
+     quem montou pelo mapa achava outro pote na posição. */
+  var _antes=function(t){ return !(Number(t)>=BANCADA_SORTEIO_DESDE); };
+  var _jaMontado=_bancadaRotacoes(st).some(function(r){ return _antes(r&&(r.ts||Date.parse(r.iso||r.em||'')||(r.data?Date.parse(r.data+'T12:00:00Z'):0))); }) ||
+    ((st&&st.avaliacoes)||[]).some(function(a){
+      if(!a||!a.notas||!Object.keys(a.notas).length) return false;
+      var t=0, m=a.notasMeta||{};
+      Object.keys(m).forEach(function(k){ Object.keys(m[k]||{}).forEach(function(v){ var x=_celTs(m[k][v]); if(x&&(!t||x<t)) t=x; }); });
+      return _antes(t||(a.data?Date.parse(a.data+'T12:00:00Z'):0));
+    });
   var rows=_avRowsForStudy(copia,!!(st&&st.randomizado&&!_jaMontado)), porChave={};
   rows.forEach(function(r){ porChave[r.key]=r; });
   var vig=bancadaRotacaoEm(st,dataISO), out=[], usado={};
@@ -294,10 +306,11 @@ function arenaResumoTexto(study){
   if(a.pontoInfestacao) t.push('infestação: '+a.pontoInfestacao);
   return t.join(' · ');
 }
-/* Primeiro número da dose ("7", "7 kg/ha", "7 + 0,2%" → 7). */
+/* Primeiro número da dose ("7", "7 kg/ha", "7 + 0,2%" → 7). "1.500 g/ha" é mil e
+   quinhentos, como na calculadora de campo: o pote recebia mil vezes menos. */
 function _arenaDoseValor(raw){
-  var p=String(raw==null?'':raw).split(/\s\+\s/)[0], m=p.match(/-?\d+(?:[.,]\d+)?/);
-  return m?_arenaNum(m[0]):null;
+  var p=String(raw==null?'':raw).split(/\s\+\s/)[0], m=p.match(/-?\d+(?:\.\d{3})+(?!\d)(?:,\d+)?|-?\d+(?:[.,]\d+)?/);
+  return m?_arenaNum(_numMilhar(m[0])):null;
 }
 function arenaDoseTabela(study, qid){
   if(!window.ArenaCore||!study) return null;

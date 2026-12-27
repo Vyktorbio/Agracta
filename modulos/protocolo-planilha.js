@@ -31,8 +31,8 @@ function _impFindVal(aoa, labels){
 function _impDateISO(v){
   v=String(v==null?'':v).trim(); if(!v) return '';
   var m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
-  if(m){ var d=m[1].padStart(2,'0'), mo=m[2].padStart(2,'0'), y=m[3]; if(y.length===2) y='20'+y; return y+'-'+mo+'-'+d; }
-  if(/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0,10);
+  if(m){ var d=m[1].padStart(2,'0'), mo=m[2].padStart(2,'0'), y=m[3]; if(y.length===2) y='20'+y; return _protoDiaReal(y+'-'+mo+'-'+d); }
+  if(/^\d{4}-\d{2}-\d{2}/.test(v)) return _protoDiaReal(v.slice(0,10));
   if(/^\d+(\.\d+)?$/.test(v)){ var n=parseFloat(v); if(n>20000&&n<80000){ var dt=new Date(Date.UTC(1899,11,30)+n*864e5); return dt.toISOString().slice(0,10); } }
   return '';
 }
@@ -131,7 +131,8 @@ function _importParse(aoa){
   var trats=num.lista.map(function(x){ return x.t; });
   if(!trats.length && tr.rows.length) trats=tr.rows; /* template em branco: mantém os numerados */
   var warnings=num.avisos.slice();
-  try{ var _g=parseStudyProtocolRows(aoa).avisoGrade; if(_g) warnings.push(_g); }catch(e){}
+  try{ var _pg=parseStudyProtocolRows(aoa); if(_pg.avisoGrade) warnings.push(_pg.avisoGrade);
+    _pg.avisos.forEach(function(x){ if(/^(Datas? que não|Avaliação sem data)/.test(x)) warnings.push(x); }); }catch(e){}
   var semUn=trats.filter(function(t){ return doseSemUnidade(t.dose) && !/^0+([.,]0+)?$/.test(t.dose); }).map(function(t){ return t.id; });
   if(semUn.length) warnings.push('Dose sem unidade na planilha: '+semUn.join(', ')+'. O estudo é criado sem ela. Declare a unidade no cadastro.');
   if(f.delineamento && !_protoDesenho(f.delineamento)) warnings.push('Delineamento não reconhecido: "'+f.delineamento+'". A análise segue como Blocos ao acaso (DBC).');
@@ -258,7 +259,7 @@ function _impCriar(){
   }
   s.tratamentos=tr.map(function(t){ return { id:t.id, produto:t.produto||'', dose:t.dose||'', volume:t.volume||f.volume||'',
     ingredienteAtivo:t.ia||'', concentracao:t.conc||'', concentracaoAtivo:t.concIa||'', adjuvante:t.adj||'',
-    obs:'', testemunha:/test/i.test(t.produto||'') }; });
+    obs:'', testemunha:/testemunha|controle|check/i.test(t.produto||'') }; });
   _protoDosePpm(s);
   var na=tr.map(function(t){return parseInt(t._numApl);}).filter(function(x){return x>0;}); if(na.length) s.numAplicacoes=Math.max.apply(null,na);
   var iv=tr.map(function(t){return parseInt(t._intervalo);}).filter(function(x){return x>0;}); if(iv.length) s.intervaloDias=iv[0];

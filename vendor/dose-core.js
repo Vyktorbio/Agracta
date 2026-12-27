@@ -280,6 +280,11 @@
     RE_QUALQUER.lastIndex=0;
     while((m=RE_QUALQUER.exec(s))!==null)
       achados.push({ini:m.index, fim:RE_QUALQUER.lastIndex, valor:m[1], un:m[2]});
+    /* "glifosato 480 g/L (48% m/v)": o que está entre parênteses é a mesma
+       concentração em %, que não converte. Vale o g/L escrito fora. */
+    if(achados.length && achados.every(function(a){ return /^%/.test(a.un); }) && /\d\s*g\/(?:L|kg)/i.test(s.replace(/\([^()]*\)/g,''))){
+      s=s.replace(/\(\s*[\d.,]+\s*%[^()]*\)/g,'').trim(); achados=[];
+    }
     if(!achados.length){
       /* SEM PARENTESE e como o campo foi preenchido a mao desde sempre — "500 g/L",
          "70%". Cair fora aqui apagaria o equivalente em i.a. de todo item ja

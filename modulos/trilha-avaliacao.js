@@ -30,9 +30,17 @@ function logStudyAuditInObject(study, action, details, extra) {
      técnico ao lado. Nunca o e-mail no lugar do nome. Sem nome conhecido fica
      "Não identificado" — que é a verdade, e não um e-mail disfarçado de pessoa. */
   var _email = (typeof _authUser !== 'undefined' && _authUser && _authUser.email) ? _authUser.email : null;
+  /* Hora corrigida pelo servidor, a mesma da sincronização: com o relógio do
+     aparelho errado, a reabertura saía "antes" da finalização e o estudo
+     voltava a fechar nos outros aparelhos. Entre finalizar e reabrir, o ato novo
+     vem sempre depois do anterior que este aparelho conhece. */
+  var _dev=Date.now(), _ts=(typeof _agoraTS==='function')?_agoraTS():_dev, _iso=new Date(_ts).toISOString();
+  if(action==='Finalização do Estudo'||action==='Reabertura do Estudo'){
+    study.audit.forEach(function(e){ if(e&&(e.action==='Finalização do Estudo'||e.action==='Reabertura do Estudo')) _ts=Math.max(_ts,(Number(e.ts)||0)+1); });
+  }
   var entry = {
-    ts: Date.now(),
-    iso: new Date().toISOString(),
+    ts: _ts,
+    iso: _iso,
     fuso: AGRACTA_TIME_ZONE,
     user: (String(_currentUserName()||'').trim() || 'Não identificado'),
     por: _email,
@@ -41,6 +49,7 @@ function logStudyAuditInObject(study, action, details, extra) {
     details: details
   };
   if(extra && typeof extra==='object'){ for(var k in extra){ if(extra[k]!=null) entry[k]=extra[k]; } }
+  if(Math.abs(_ts-_dev)>60000) entry.horaAparelho=new Date(_dev).toISOString();
   study.audit.push(entry);
 }
 /* Diferenças célula a célula (de→para) entre duas grades de notas — p/ a trilha */
@@ -279,6 +288,7 @@ function _avTrilhaPendente(baseExt, pend){
     if(!r.mudou || (b.nova && !r.total)){ _solta(); return false; }
     var reab=pend ? ((pend.reab&&pend.reab.avid===av.id)?pend.reab:null)
                   : ((_avReopen && _avReopen.avid===av.id)?_avReopen:null);
+    var _caiu=reab?_avAssinaturaCaiu(av):'';
     if(reab && av.carimbo && av.carimbo.rubrica){ av.carimbo.rubrica=null; av.carimbo.rubricaEm=null; av.carimbo.rubricaPor=null; av.carimbo.rubricaNome=null; av.carimbo.rubricaSignificado=null; av.carimbo.assinatura=null; }
     var _mot=reab?reab.motivo:null, _motPend=0;
     /* Correção de nota já lançada pede motivo também quando a avaliação fecha
@@ -311,7 +321,12 @@ function _avTrilhaPendente(baseExt, pend){
          trocado os objetos, e a linha ia para a cópia descartada (603). */
       var stV=((data[b.qid]||{}).estudos||[]).find(function(s){return s&&s.id===b.sid;})||study;
       var avV=(stV.avaliacoes||[]).find(function(a){return a&&a.id===b.avid;})||av;
-      logStudyAuditInObject(stV, r.acao, texto+r.details, extra); avV._ts=_agoraTS(avV._ts);
+      /* A reabertura precisa estar à vista na hora da linha: é dela que sai o
+         evento formal da correção (eventos-app.js). Ela era limpa antes. */
+      var _reabAntes=_avReopen; if(reab) _avReopen=reab;
+      try{ logStudyAuditInObject(stV, r.acao, texto+r.details+_caiu, extra); }
+      finally{ if(reab) _avReopen=(_reabAntes===reab)?null:_reabAntes; }
+      avV._ts=_agoraTS(avV._ts);
       try{ save(); }catch(e){}
       if(typeof window==='undefined' || window._agractaLocalSaveOk!==false) _solta();
       try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){} };
@@ -359,6 +374,13 @@ function _avTrilhaPendente(baseExt, pend){
 }
 /* Reabrir avaliação ASSINADA p/ editar (BPL: exige motivo, fica na trilha) */
 var _avReopen=null;
+/* Quem tinha assinado, dito na linha da correção: a assinatura sai da avaliação. */
+function _avAssinaturaCaiu(av){
+  var c=(av&&av.carimbo)||{}; if(!c.rubrica) return '';
+  var a=c.assinatura||{}, em=a.em||c.rubricaEm, q=a.nome||c.rubricaNome||a.por||c.rubricaPor||'não identificado', d='';
+  try{ if(em) d=' em '+_agFormatDateTime(new Date(em)); }catch(e){}
+  return '. Assinatura de '+q+d+' deixou de valer';
+}
 function reabrirAvaliacao(aid){
   /* Corrigir a própria avaliação pode ser do técnico; a de outra pessoa pede o
      papel da tabela. Quem assinou é o e-mail do carimbo. */

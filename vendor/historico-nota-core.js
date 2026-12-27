@@ -106,7 +106,7 @@
         if (!nomeValeEm(nomes, txt(m.variavel), e.ts)) return;
         achou = true;
         trocas.push({
-          de: txt(m.de), para: txt(m.para), motivo: e.motivo || '',
+          de: txt(m.de), para: txt(m.para), motivo: e.motivo || '', leitor: txt(m.leitor),
           ts: Number(e.ts) || 0, user: e.user || '', por: e.por || '',
           interrompida: /^Edição interrompida|^Fechada sem tocar/.test(txt(e.details))
         });
@@ -125,12 +125,16 @@
         ts: registro ? Number(registro.ts) || 0 : 0,
         user: registro ? registro.user || '' : '', por: registro ? registro.por || '' : '' };
     }
+    var jaLeu = {};
     trocas.forEach(function (t) {
+      var L = t.leitor || '', primeira = !jaLeu[L]; jaLeu[L] = 1; delete t.leitor;
       if (!lancamento && vazio(t.de) && !vazio(t.para)) {
         /* Célula vazia preenchida: é o lançamento, não uma correção. */
         lancamento = { valor: t.para, ts: t.ts, user: t.user, por: t.por, pendente: !!t.pendente };
         return;
       }
+      /* Leitura dupla: a primeira leitura do outro avaliador é lançamento dele. */
+      if (L && primeira && vazio(t.de) && !vazio(t.para)) return;
       mudancas.push(t);
     });
     if (!lancamento && !trocas.length && !vazio(opts.atual)) {

@@ -72,7 +72,7 @@ vm.runInContext([
   pega('ensureItens'), pega('saveItens'), pega('_touchItem'),
   pega('_itemChave'), pega('itemPossiveisDuplicatas'),
   pega('itensLista'), pega('itemPorId'), pega('itemNovo'), pega('itemAtualizar'), pega('itemExcluir'),
-  pega('itemDoses'), pega('itemDoseAdicionar'), pega('itemDoseAposentar'),
+  pega('_numMilhar'), pega('itemDoses'), pega('itemDoseAdicionar'), pega('itemDoseAposentar'),
   pega('_mesmaCultura'), pega('itemDosesPara'), pega('doseTexto'),
   pega('itemVinculosHistoricos'), pega('_vinculoHistoricoChave'), pega('itemVincularHistorico'),
   pega('tratItem'), pega('tratProdutoNome'), pega('tratLigarItem'), pega('tratDesligarItem'),

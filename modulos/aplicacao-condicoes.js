@@ -147,6 +147,9 @@ function _aplMarcarSeguir(qual, ap, dia, now, passado, _difere, hora){
     _aplRenderClimaBox();
     /* salva já (o horário/clima é dado de campo no momento — não pode depender de lembrar de Salvar) */
     try{ if(typeof save==='function') save(); if(typeof setUnsavedChanges==='function')setUnsavedChanges(true); if(typeof cloudSaveSoon==='function')cloudSaveSoon(); }catch(e){}
+    /* Fim antes do início: a duração saía vazia, sem dizer por quê. */
+    if(ap.inicio&&ap.fim&&ap.inicio.ts&&ap.fim.ts&&ap.fim.ts<ap.inicio.ts && typeof _avisoApp==='function')
+      _avisoApp('Confira o horário','Fim ('+(isoToBR(ap.fim.data)||'')+' '+ap.fim.hora+') antes do início ('+(isoToBR(ap.inicio.data)||'')+' '+ap.inicio.hora+'). Marque de novo o horário errado.');
     if(typeof _stxToast==='function')_stxToast((qual==='inicio'?'Início':'Fim')+' registrado · '+hora+(cl&&cl.temp!=null?(' · '+cl.temp+'°C'):''));
     /* Sem rede no FIM: as condições iniciais têm os campos de "Condições e
        execução", as finais não tinham onde ir — e a BPL pede as duas. Pergunta

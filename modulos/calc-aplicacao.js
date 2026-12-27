@@ -145,7 +145,7 @@ function doseTextoDe(study, raw){
   if(!u) return s;
   return s.split(/\s\+\s/).map(function(p){
     p=p.trim();
-    if(!p || /[a-zA-Z]/.test(p)) return p;
+    if(!p || /[a-zA-Z%]/.test(p)) return p; /* "0,2%" já tem unidade */
     return p+' '+u;
   }).join(' + ');
 }
@@ -757,7 +757,7 @@ function _calcRenderShell(){
       '<div class="calc-f"><span class="calc-lab">Capacidade do frasco</span>'+
         '<div style="display:flex;gap:5px">'+
         '<input id="calcCap" class="calc-inp" type="text" inputmode="decimal" style="flex:1;min-width:0" value="'+
-          esc(defCap>0?(defCap<1?String(Math.round(defCap*1000000)/1000):String(defCap)):'')+
+          esc(String(defCap>0?(defCap<1?Math.round(defCap*1000000)/1000:defCap):'').replace('.',','))+ /* "1.125" seria lido 1125 */
           '" placeholder="0 = ignorar" oninput="_calcCompute()">'+
         '<select id="calcCapUn" class="calc-sel" style="flex:0 0 74px" onchange="_calcCompute()">'+
           '<option value="mL"'+((defCap>0&&defCap<1)?' selected':'')+'>mL</option>'+

@@ -203,7 +203,7 @@ w.abrirFolhasCampo('q1','s1');
 const fd=w.document.getElementById('fcDialog'), $=id=>fd.querySelector('#'+id);
 assert.ok(fd.open);
 assert.equal($('fcAv').value,'av1','abre na avaliação de hoje em diante');
-assert.equal($('fcVars').value,'Sev, Obs','variáveis da avaliação');
+assert.equal($('fcVars').value,'Sev; Obs','variáveis da avaliação');
 assert.equal($('fcNApl').value,'2','próxima aplicação');
 assert.match($('fcResumo').textContent,/^1 folha A4\.$/);
 $('fcApl').checked=true; $('fcCroqui').checked=true; $('fcApl').onchange();

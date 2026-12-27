@@ -165,6 +165,12 @@ function _avDerivar(cfg,cel){
   }
   return String(Math.round(soma/vals.length*100)/100);
 }
+/* A célula tem leitura bruta? O N da razão não conta: é o total, vem preenchido. */
+function _avBrutoLancado(cfg,cel){
+  if(!cel) return false;
+  if(cfg&&cfg.tipo==='razao') return cel.n!=null&&String(cel.n).trim()!=='';
+  return (cel.sub||[]).some(function(x){ return x!=null&&String(x).trim()!==''; });
+}
 /* Recalcula notas[key][v] a partir do bruto (no rascunho _avGrid). */
 function _avRecalc(key,v){
   var cfg=_avCfg(_avGrid,v);
@@ -226,8 +232,12 @@ function _sentidoDoTipo(s){
     if(!cat && !doTipo) return;
     var porNome={};
     (cat||[]).forEach(function(c){ if(c&&c.nome) porNome[String(c.nome).toLowerCase()]=c.sentido||null; });
+    /* O sentido entra no conteúdo assinado. Trocar o tipo do estudo o preenchia
+       em avaliação já assinada, e a assinatura deixava de conferir. */
+    if(s.finalizacao&&s.finalizacao.assinatura) return;
     (s.avaliacoes||[]).forEach(function(a){
       if(!a || !Array.isArray(a.variaveis)) return;
+      if(a.carimbo&&a.carimbo.assinatura) return;
       a.variaveis.forEach(function(v){
         var cfg=(a.varcfg&&a.varcfg[v])||null;
         if(cfg && (cfg.sentido==='maior'||cfg.sentido==='menor')) return;   /* declarado: não toca */
@@ -502,7 +512,7 @@ function _avLerDigitado(val, inteiro, aceitos){
 function _avAviso(msg){ try{ if(typeof _stxToast==='function') _stxToast(msg); }catch(e){} }
 function _avWriteBruto(key,v,campo,val,quieto){
   var cfg=_avCfg(_avGrid,v), cel=_avCel(_avGrid,key,v,true);
-  var _brutoAntes=JSON.stringify(cel||{});
+  var _brutoAntes=JSON.stringify(cel||{}), _vazioAntes=!_avBrutoLancado(cfg,cel);
   var _avAviso=quieto?function(){}:window._avAviso||function(){};
   var inteiro=(cfg.tipo==='razao' || (cfg.tipo==='contagem' && !(typeof _avEhMedidaLivre==='function' && _avEhMedidaLivre(v))));
   var lido=_avLerDigitado(val,inteiro,[cel&&cel[campo]]), num='';
@@ -539,6 +549,10 @@ function _avWriteBruto(key,v,campo,val,quieto){
      21/12). O carimbo da célula só vinha de _avRecalc, quando a nota derivada
      mudava: amostra 2 = 15 com a média seguindo 15 não carimbava, a mescla
      empatava e ficava com a nuvem, e a sub-amostra sumia segundos depois. */
+  /* Sem leitura bruta antes nem agora não há o que derivar: a nota que já
+     existe fica. Ao desligar a leitura dupla, a média dos dois avaliadores não
+     tem bruto, e a primeira leitura da tela a apagava. */
+  if(_vazioAntes && !_avBrutoLancado(cfg,cel)) return out;
   if(JSON.stringify(cel||{})!==_brutoAntes) _avTouchCell(key,v);
   _avRecalc(key,v);
   return out;
@@ -1821,14 +1835,31 @@ function _avColunaBloqueio(st,name){
   if(assinadas.length) return '"'+name+'" está em '+assinadas.length+(assinadas.length===1?' avaliação assinada':' avaliações assinadas')+'. Reabra cada uma com o motivo antes de mudar a variável.';
   return '';
 }
-function avRenameCol(name,_novoPronto){
+/* Nome e tipo da variável fazem parte das regras de avaliação do protocolo. Com
+   o protocolo aprovado, mudar por aqui é emenda: papel, motivo e versão nova,
+   como em "Protocolo: avaliações e controles". */
+function _avColunaPedeEmenda(st,name){
+  var PV=window.ProtocoloVivoCore;
+  if(!st||!PV||!PV.info(st).aprovado) return false;
+  return ((st.avaliacaoProtocolo&&st.avaliacaoProtocolo.variaveis)||[]).some(function(r){ return r&&r.nome===name; });
+}
+function _avColunaEmendar(antes,st,motivo){
+  var PV=window.ProtocoloVivoCore;
+  var em=PV.emendar(antes, st, motivo, {em:new Date().toISOString(),
+    por:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'', nome:(typeof _nomeParaAssinatura==='function'?_nomeParaAssinatura():'')});
+  if(em) logStudyAuditInObject(st,'Emenda ao protocolo',
+    'Emenda '+em.n+' — versão '+em.versaoDe+' → '+em.versaoPara+': '+em.mudancas.map(PV.textoDiferenca).join(' · '), {motivo:motivo, emenda:em.n});
+}
+function avRenameCol(name,_novoPronto,_motivo){
   _avSyncInputs();
   var _bloq=_avColunaBloqueio(_avStudy(),name);
   if(_bloq){ if(typeof _stxToast==='function') _stxToast(_bloq); else alert(_bloq); return; }
-  if(_novoPronto==null){
-    _formulario({titulo:'Corrigir o nome da coluna', sub:'O nome é a chave da variável: a troca vale para todas as avaliações do estudo.', ok:'Renomear',
-      campos:[{id:'n', rotulo:'Nome', valor:name, obrigatorio:true}]},
-      function(v){ avRenameCol(name, v.n); return ''; });
+  var _emd=_avColunaPedeEmenda(_avStudy(),name);
+  if(_emd && !_papelPermite('emendar')) return;
+  if(_novoPronto==null || (_emd && !_motivo)){
+    _formulario({titulo:'Corrigir o nome da coluna', sub:'O nome é a chave da variável: a troca vale para todas as avaliações do estudo.'+(_emd?' Protocolo aprovado: a troca vira emenda.':''), ok:_emd?'Registrar emenda':'Renomear',
+      campos:[{id:'n', rotulo:'Nome', valor:_novoPronto==null?name:_novoPronto, obrigatorio:true}].concat(_emd?[{id:'m', rotulo:'Motivo da emenda', tipo:'textarea', obrigatorio:true}]:[])},
+      function(v){ avRenameCol(name, v.n, v.m); return ''; });
     return;
   }
   var novo=String(_novoPronto||'').trim();
@@ -1871,6 +1902,7 @@ function avRenameCol(name,_novoPronto){
     }
     return mexeu;
   }
+  var _antesEmd=_emd?JSON.parse(JSON.stringify(st)):null;
   /* a troca é mais nova que qualquer avaliação que ela muda */
   var n=trocaEm(_avGrid), _tsRen=_agoraTS(((st&&st.avaliacoes)||[]).reduce(function(t,a){ return Math.max(t,Number(a&&a._ts)||0); },0));
   (_avGrid._varsDel=_avGrid._varsDel||{})[name]=_tsRen; (_avGrid._varsAdd=_avGrid._varsAdd||{})[novo]=_tsRen;
@@ -1883,6 +1915,7 @@ function avRenameCol(name,_novoPronto){
   if(st && st.avaliacaoProtocolo && Array.isArray(st.avaliacaoProtocolo.variaveis)){
     st.avaliacaoProtocolo.variaveis.forEach(function(r){ if(r && r.nome===name){ r.nome=novo; n++; } });
   }
+  if(_emd) _avColunaEmendar(_antesEmd,st,_motivo);
   if(st){
     try{ logStudyAuditInObject(st,'Correção do nome de variável','"'+name+'" -> "'+novo+'" (em todas as avaliações do estudo)'); }catch(e){}
     st._ts=_agoraTS(st._ts);
@@ -1896,18 +1929,27 @@ function avRenameCol(name,_novoPronto){
    classes, e trocar exigiria relançar. Os valores gravados NÃO mudam; muda como são validados
    daqui em diante e como a estatística os trata (número entra como variável contínua).
    Vale para todas as avaliações do estudo, como o renomear, e vai para a trilha. */
-function avTipoCol(name){
+function avTipoCol(name,_motivo){
   _avSyncInputs();
   var st=_avStudy(), atual=_avTipo(_avGrid,name);
   if(st && typeof estudoFinalizado==='function' && estudoFinalizado(st)){ if(typeof _stxToast==='function') _stxToast('Estudo finalizado: reabra para mudar o tipo da variável.'); return; }
   var _bloqT=_avColunaBloqueio(st,name); if(_bloqT){ if(typeof _stxToast==='function') _stxToast(_bloqT); else alert(_bloqT); return; }
   if(atual==='razao'||atual==='escala'){ alert('Razão n/N e escala guardam o dado de outro jeito (n e N, classes). Trocar o tipo exigiria relançar as notas.'); return; }
   if(typeof _avEhFormula==='function'&&_avEhFormula(_avGrid,name)){ if(typeof _stxToast==='function') _stxToast('"'+name+'" é calculada: para mudar a conta, toque em ƒ.'); return; }
+  var _emd=_avColunaPedeEmenda(st,name);
+  if(_emd && !_papelPermite('emendar')) return;
   var novo=(atual==='numero')?'pct':'numero';
   var msg=(novo==='numero')
     ? 'Transformar "'+name+'" em NÚMERO (medida livre: sem teto de 100 e com decimais)?\n\nVale para todas as avaliações deste estudo. Os valores já lançados não mudam; a estatística passa a tratar a variável como contínua.'
     : 'Voltar "'+name+'" para % (0 a 100)?\n\nVale para todas as avaliações deste estudo. Os valores já lançados não mudam; valores acima de 100 passam a ser limitados na digitação.';
-  if(!confirm(msg)) return;
+  if(_emd && !_motivo){
+    _formulario({titulo:'Emenda ao protocolo', sub:'Protocolo aprovado: trocar o tipo da variável vira emenda.', texto:msg, ok:'Registrar emenda',
+      campos:[{id:'m', rotulo:'Motivo da emenda', tipo:'textarea', obrigatorio:true}]},
+      function(v){ avTipoCol(name, v.m); return ''; });
+    return;
+  }
+  if(!_emd && !confirm(msg)) return;
+  var _antesEmd=_emd?JSON.parse(JSON.stringify(st)):null;
   function troca(o){ if(!o||!o.tipos) return 0; var tem=(o.variaveis||[]).indexOf(name)>=0 || Object.prototype.hasOwnProperty.call(o.tipos,name); if(!tem) return 0; o.tipos[name]=novo; return 1; }
   if(!_avGrid.tipos) _avGrid.tipos={};
   _avGrid.tipos[name]=novo;
@@ -1915,6 +1957,7 @@ function avTipoCol(name){
   if(st && st.avaliacaoProtocolo && Array.isArray(st.avaliacaoProtocolo.variaveis)){
     st.avaliacaoProtocolo.variaveis.forEach(function(r){ if(r && r.nome===name) r.tipo=novo; });
   }
+  if(_emd) _avColunaEmendar(_antesEmd,st,_motivo);
   if(st){
     try{ logStudyAuditInObject(st,'Tipo de variável','"'+name+'": '+(AV_TIPO_LABEL[atual]||atual)+' -> '+(AV_TIPO_LABEL[novo]||novo)+' (em todas as avaliações do estudo)'); }catch(e){}
     st._ts=_agoraTS(st._ts);
@@ -1960,6 +2003,9 @@ function avDelCol(name){
   /* Coluna usada numa fórmula: a calculada fica vazia sem ela. Avisa antes. */
   var _usam=(typeof _avFormulasQueUsam==='function')?_avFormulasQueUsam(_avGrid,name):[];
   if(_usam.length && !confirm('"'+name+'" entra na fórmula de '+_usam.map(function(x){ return '"'+x+'"'; }).join(', ')+'.\n\nSem ela, '+(_usam.length>1?'essas colunas ficam vazias':'essa coluna fica vazia')+'. Remover mesmo assim?')) return;
+  /* Um toque no × apagava a coluna lançada sem perguntar. */
+  var _comNota=Object.keys(_avGrid.notas||{}).filter(function(t){ var x=(_avGrid.notas[t]||{})[name]; return x!=null&&String(x).trim()!==''; }).length;
+  if(_comNota && !_usam.length && !confirm('Remover "'+name+'" desta avaliação?\n\n'+_comNota+' '+_nP(_comNota,'nota lançada será apagada','notas lançadas serão apagadas')+'.')) return;
   /* mais nova que toda célula da coluna, mesmo a de um celular adiantado */
   (_avGrid._varsDel=_avGrid._varsDel||{})[name]=_agoraTS(Object.keys(_avGrid.meta||{}).reduce(function(t,k){ return Math.max(t,_celTs((_avGrid.meta[k]||{})[name])); },0));
   _avGrid.variaveis=_avGrid.variaveis.filter(function(v){return v!==name;});

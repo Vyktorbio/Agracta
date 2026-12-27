@@ -539,15 +539,18 @@ function soloCalagem(res, V2, PRNT, profundidadeCm){
   if(ind.T==null||ind.V==null) return {erro:'Faltam Ca, Mg, K ou H+Al para calcular a CTC.'};
   if(!isFinite(V2)||V2<=0||V2>100) return {erro:'Informe a saturação por bases desejada (V2), de 1 a 100%.'};
   if(!isFinite(PRNT)||PRNT<=0||PRNT>100) return {erro:'Informe o PRNT do calcário, de 1 a 100%.'};
-  if(V2<=ind.V) return {nc:0, V1:ind.V, V2:V2, T:ind.T, PRNT:PRNT,
+  /* A conta usa V e T sem arredondar; os inteiros são só da tela (0,11 t/ha
+     no lugar de 0,056 em dose pequena). */
+  var SB=Number(res.Ca)+Number(res.Mg)+Number(res.K), T=SB+Number(res.HAl), V=100*SB/T;
+  if(V2<=V) return {nc:0, V1:ind.V, V2:V2, T:ind.T, PRNT:PRNT,
                         nota:'A saturação atual já está em ou acima da desejada — não há necessidade de calagem.'};
-  var nc=(V2-ind.V)*ind.T/(10*PRNT);
+  var nc=(V2-V)*T/(10*PRNT);
   /* A fórmula é para 0-20 cm. Outra profundidade escala proporcionalmente — e o
      ajuste vai dito na trilha, para ninguém aplicar dose de 40 cm achando que é padrão. */
   var prof=Number(profundidadeCm);
   var fator=(isFinite(prof)&&prof>0)?(prof/20):1;
   return {nc:Math.round(nc*fator*100)/100, ncBase:Math.round(nc*100)/100,
-          V1:ind.V, V2:V2, T:ind.T, PRNT:PRNT,
+          V1:Math.round(V*100)/100, V2:V2, T:Math.round(T*100)/100, PRNT:PRNT,
           profundidade:(isFinite(prof)&&prof>0)?prof:20, fator:fator};
 }
 
@@ -592,7 +595,7 @@ function soloAnaliseHtml(id){
     var v=atual.resultados&&atual.resultados[c.k];
     if(v===''||v==null) return;
     h+='<div class="solo-card"><div class="lab">'+esc(c.rot)+'</div><div class="val">'+
-       esc(String(v).replace('.',','))+(c.un?' <small>'+esc(c.un)+'</small>':'')+'</div></div>';
+       esc(((atual.abaixoDoLimite||[]).indexOf(c.k)>=0?'<':'')+String(v).replace('.',','))+(c.un?' <small>'+esc(c.un)+'</small>':'')+'</div></div>';
   });
   /* Derivados aparecem separados dos medidos: são conta, não leitura de laboratório. */
   [['SB',ind.SB,'mmolc/dm³'],['CTC (T)',ind.T,'mmolc/dm³'],['V%',ind.V,'%'],['m%',ind.m,'%']].forEach(function(x){
@@ -632,7 +635,7 @@ function _soloAnFormPinta(id, a){
         '<div class="solo-grid">';
   SOLO_ANALISE_CAMPOS.forEach(function(c){
     h+='<div class="solo-f" style="margin:0"><label>'+esc(c.rot)+(c.un?' ('+esc(c.un)+')':'')+'</label>'+
-       '<input id="soloAn_'+esc(c.k)+'" type="text" inputmode="decimal" value="'+esc(r[c.k]!=null?r[c.k]:'')+'"></div>';
+       '<input id="soloAn_'+esc(c.k)+'" type="text" inputmode="decimal" value="'+esc(r[c.k]!=null?(((a.abaixoDoLimite||[]).indexOf(c.k)>=0?'<':'')+r[c.k]):'')+'"></div>';
   });
   h+='</div><div class="solo-fb"><button class="solo-ok" onclick="soloSalvarAnalise(\''+_jsArg(id)+'\')">Salvar</button>'+
      '<button class="solo-rf" onclick="soloCancelarAnalise()">Cancelar</button>';
@@ -662,11 +665,17 @@ function soloSalvarAnalise(id){
   if(!data[id]) return;
   var dataColeta=_soloVal('soloAnData');
   if(!dataColeta){ alert('Informe a data da coleta — sem ela a análise não entra no histórico nem serve de procedência.'); return; }
-  var res={}, algum=false;
+  var res={}, algum=false, limite=[], ruins=[];
   SOLO_ANALISE_CAMPOS.forEach(function(c){
     var v=_soloVal('soloAn_'+c.k);
-    if(v!==''){ res[c.k]=Number(v.replace(',','.')); algum=true; }   /* "5,2" do teclado decimal */
+    if(v==='') return;
+    /* "<0,12" do laudo é abaixo do limite de detecção: vale o limite, marcado com
+       "<". Outro texto era gravado vazio, e a recomendação dizia "suficiente". */
+    var m=/^<\s*(\d+(?:[.,]\d+)?)$/.exec(v), x=Number((m?m[1]:v).replace(',','.'));   /* "5,2" do teclado decimal */
+    if(!isFinite(x)||x<0){ ruins.push(c.rot+': "'+v+'"'); return; }
+    res[c.k]=x; if(m) limite.push(c.k); algum=true;
   });
+  if(ruins.length){ alert('Não é número:\n• '+ruins.join('\n• ')+'\n\nUse número, ou "<0,12" para abaixo do limite de detecção.'); return; }
   if(!algum){ alert('Preencha ao menos um resultado do laudo.'); return; }
   var _susp=soloUnidadeSuspeita(res);
   if(_susp.length && !confirm('Confira as unidades do laudo:\n\n• '+_susp.join('\n\n• ')+'\n\nSalvar assim mesmo?')) return;
@@ -677,7 +686,7 @@ function soloSalvarAnalise(id){
     id:(antiga?antiga.id:(typeof uid==='function'?uid():'a'+Date.now())),
     data:dataColeta, laboratorio:_soloVal('soloAnLab'),
     profundidade:(_soloVal('soloAnProf')?Number(_soloVal('soloAnProf')):20),
-    resultados:res, fonte:'laudo',
+    resultados:res, abaixoDoLimite:(limite.length?limite:null), fonte:'laudo',
     user:(typeof _currentUserName==='function'?(_currentUserName()||'Não identificado'):'Não identificado'),
     ts:(antiga?antiga.ts:Date.now()), iso:(antiga?antiga.iso:new Date().toISOString()),
     app:(typeof APP_VER!=='undefined'?APP_VER:null)
@@ -930,7 +939,7 @@ function soloRecomendar(analise, cultura, finalidade, produtividade){
   (c.micro||[]).forEach(function(mi){
     var crit=mi.criterio||mi.nutriente;
     var valor=(r[crit]!=null&&r[crit]!=='')?Number(r[crit]):null;
-    if(valor==null) return;
+    if(valor==null||!isFinite(valor)) return; /* sem número não é "suficiente" */
     if(valor<Number(mi.abaixoDe)){
       out.itens.push({nutriente:mi.nutriente, dose:Number(mi.dose), unidade:(mi.unidade||'kg/ha'), micro:true});
       out.trilha.push(mi.nutriente+' — teor '+valor+' abaixo de '+mi.abaixoDe+' → '+mi.dose+' '+(mi.unidade||'kg/ha'));
