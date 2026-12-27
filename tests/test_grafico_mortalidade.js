@@ -129,7 +129,7 @@ ck(aSev.indexOf('progresso no tempo')>=0 || aSev.indexOf('AUDPC')>=0, 'a seção
 
 console.log('Escala: índice de McKinney tem AACPD; nota ordinal não');
 function comoEscala(st, modo){ st=JSON.parse(JSON.stringify(st)); st.avaliacoes.forEach(function(a){ var v=a.variaveis[0]; a.tipos[v]='escala'; a.varcfg[v].escalaMin=0; a.varcfg[v].escalaMax=4; if(modo) a.varcfg[v].escalaModo=modo; }); return st; }
-ck(context.studyAudpcHtml(comoEscala(sev)).indexOf('AUDPC')>=0, 'escala em índice (padrão): a AACPD aparece');
+ck(context.studyAudpcHtml(comoEscala(sev)).indexOf('AACPD')>=0, 'escala em índice (padrão): a AACPD aparece');
 ck(context.studyAudpcHtml(comoEscala(sev,'nota'))==='', 'escala em notas: sem AACPD');
 
 console.log('Título do gráfico de progresso segue a variável');

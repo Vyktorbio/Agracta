@@ -58,6 +58,7 @@ function consultarPos(qid, sid, ap, horas, forcar, cb){
   var h=Math.max(1,parseInt(horas||POS_HORAS_PADRAO,10)||POS_HORAS_PADRAO);
   var chave=_posChave(qid,sid,ap.id), seq=++_posSeq;
   _posEstado[chave]='buscando';
+  var dataPed=ap.data, horaPed=ap.hora||null;
   var url=NDVI_PROXY+'/clima/pos?mac='+encodeURIComponent(mac)+
           '&data='+encodeURIComponent(ap.data)+
           (ap.hora?('&hora='+encodeURIComponent(String(ap.hora).slice(0,5))):'')+
@@ -68,6 +69,8 @@ function consultarPos(qid, sid, ap, horas, forcar, cb){
     _posEstado[chave]=null;
     /* a rede demorou: grava no registro de agora, não na cópia de antes (603) */
     ap=_carimboFind(qid,sid,ap.id,'apl')||ap;
+    /* a data ou a hora mudou enquanto a leitura vinha: ela é da data antiga */
+    if(ap.data!==dataPed || (ap.hora||null)!==horaPed){ cb({erro:'A data da aplicação mudou. Consulte a chuva de novo.'}); return; }
     var p={
       data:ap.data, hora:(ap.hora||null), horas:d.horas,
       horaConhecida:!!d.hora_conhecida, completa:!!d.completa,
@@ -130,11 +133,11 @@ function posBlocoHtml(qid, sid, ap){
   var _fin=false; try{ var _stF=((data[qid]||{}).estudos||[]).filter(function(s){return s&&s.id===sid;})[0]; _fin=!!(_stF && typeof estudoFinalizado==='function' && estudoFinalizado(_stF)); }catch(e){}
   if(_fin && !p) return ''; /* finalizado: só mostra o que já foi gravado */
   if(_fin) _temEst=false;
-  var _pluvBtn=_fin?'':'<button class="jan-btn'+(_temEst?' mini':'')+'" onclick="posManual(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\')">'+(p?'Corrigir leitura do pluviômetro':'Anotar chuva (pluviômetro)')+'</button>';
+  var _pluvBtn=_fin?'':'<button class="jan-btn'+(_temEst?' mini':'')+'" onclick="posManual(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(ap.id)+'\')">'+(p?'Corrigir leitura do pluviômetro':'Anotar chuva (pluviômetro)')+'</button>';
   if(!p){
     if(estado==='buscando') return '<div class="jan-linha">Lendo a chuva depois da aplicação…</div>';
     return '<div class="jan-linha">'+
-      (_temEst?('<button class="jan-btn" onclick="posBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\')">'+
+      (_temEst?('<button class="jan-btn" onclick="posBuscar(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(ap.id)+'\')">'+
       'Choveu depois? (48 h)</button>'):'')+_pluvBtn+
       (estado==='erro'?'<span class="jan-erro">falhou na última tentativa</span>':'')+'</div>';
   }
@@ -147,6 +150,8 @@ function posBlocoHtml(qid, sid, ap){
   if(lavou) h+='<div class="jan-det pos-alerta">⚠ Chuva nas primeiras horas depois da aplicação — '+
     'considere a possibilidade de lavagem ao interpretar este ensaio.</div>';
   var res=posRessalvas(p);
+  if(p.data && (p.data!==ap.data || (p.hora||'')!==(ap.hora||''))) res.unshift('Leitura feita para '+
+    (((typeof isoToBR==='function')&&isoToBR(p.data))||p.data)+(p.hora?(' às '+p.hora):'')+', antes da correção da data ou da hora.');
   if(res.length) h+='<div class="jan-cob">⚠ '+res.map(esc).join('<br>⚠ ')+'</div>';
   if(p.fonte==='pluviometro'){
     h+='<div class="jan-pe">Pluviômetro · anotado'+(p.por?(' por '+esc(p.por)):'')+' em '+esc((function(){ try{ return new Date(p.ts).toLocaleString('pt-BR'); }catch(e){ return p.iso; } })())+
@@ -156,9 +161,9 @@ function posBlocoHtml(qid, sid, ap){
   h+='<div class="jan-pe">Estação · lido em '+
      esc((function(){ try{ return new Date(p.ts).toLocaleString('pt-BR'); }catch(e){ return p.iso; } })())+
      (_fin?'':
-     '<button class="jan-btn mini" onclick="posBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\',24,1)">24 h</button>'+
-     '<button class="jan-btn mini" onclick="posBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\',48,1)">48 h</button>'+
-     '<button class="jan-btn mini" onclick="posBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\',\''+esc(ap.id)+'\',72,1)">72 h</button>')+
+     '<button class="jan-btn mini" onclick="posBuscar(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(ap.id)+'\',24,1)">24 h</button>'+
+     '<button class="jan-btn mini" onclick="posBuscar(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(ap.id)+'\',48,1)">48 h</button>'+
+     '<button class="jan-btn mini" onclick="posBuscar(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(ap.id)+'\',72,1)">72 h</button>')+
      '</div>';
   return h+'</div>';
 }

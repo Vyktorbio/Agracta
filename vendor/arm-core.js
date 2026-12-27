@@ -123,6 +123,8 @@
   function separarValorUnidade(raw,unidadePadrao){
     var t=txt(raw);
     if(!t) return {valor:null, unidade:''};
+    /* "1.000 mL/ha" é mil, como a calculadora lê; "0.125" segue decimal. */
+    if(typeof raw!=='number') t=t.replace(/^([+-]?[1-9]\d{0,2}(?:\.\d{3})+)(?=,|[^\d.]|$)/,function(n){ return n.replace(/\./g,''); });
     var m=/^([+-]?\d+(?:[.,]\d+)?)\s*(.*)$/.exec(t);
     if(!m) return {valor:null, unidade:t};
     return {valor:num(m[1]), unidade:txt(m[2])||txt(unidadePadrao)};

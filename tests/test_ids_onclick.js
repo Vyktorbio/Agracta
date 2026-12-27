@@ -91,4 +91,15 @@ for (const f of ['modulos/garantia-qualidade.js', 'modulos/ficha-estudo.js', 'mo
 }
 ok(!/\\''\+esc\(/.test(fs.readFileSync('modulos/laboratorio.js', 'utf8')), 'laboratorio.js: esc() não é usado como escape de string JS');
 
+/* E em nenhum outro arquivo do app: esc() ou id cru dentro das aspas de um onclick
+   (levantamento de 26/12/2026). O que a tela faz está em test_nomes_com_aspas.js. */
+const FORA = /\\''\+(?:esc\((?!_avCroquiEscJs)|(?:[\w$]+\.)*(?:id|qid|sid)\+'\\')|\('"\+(?:[\w$]+\.)*(?:id|qid|sid)\+"'/;
+const todos = fs.readdirSync('.').filter((f) => /\.js$/.test(f)).concat(fs.readdirSync('modulos').filter((f) => /\.js$/.test(f)).map((f) => 'modulos/' + f));
+const fora = [];
+for (const f of todos) fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
+  /* planoSet recebe o nome fixo do campo, não código vindo dos dados */
+  if (FORA.test(l) && !/planoSet\(/.test(l)) fora.push(f + ':' + (i + 1));
+});
+ok(todos.length > 60 && !fora.length, 'nenhum arquivo do app monta onclick com id cru ou esc()' + (fora.length ? ': ' + fora.join(', ') : ''));
+
 console.log('ids em onclick: ' + n + ' verificações OK.');

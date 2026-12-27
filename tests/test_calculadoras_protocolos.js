@@ -83,7 +83,8 @@ assert.doesNotMatch(w.calcMemoriaLabTexto(mem),/PIPETAR/);
 w.document.body.innerHTML='<div id="calcLabOvl"></div>';
 Object.assign(w,{_labSel:{qid:'QA',sid:'s1'},_labStudies:()=>[],
   _labDefs:()=>({vol:50,fonte:'gkg',valor:'500',pureza:'',dens:''})});
-w.eval(['_labFonteSel','_labUnidSel','_labVazaoDefault','_labRenderShell','_labSetTab'].map(functionSource).join('\n'));
+w._CALC_PARES={labPpmFonte:'labPpmValor',labPpmPureza:'labPpmValor',labIaVolU:'labIaVol'};
+w.eval(['_calcRascunhoLer','_calcRascunhoRepor','_labFonteSel','_labUnidSel','_labVazaoDefault','_labRenderShell','_labSetTab'].map(functionSource).join('\n'));
 study.protocolo={volumeCalda:'150 L/ha'};
 study.tratamentos=[{id:'T1',produto:'Produto',dose:'1 L/ha'}];
 w._labRenderShell();

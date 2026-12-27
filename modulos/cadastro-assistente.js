@@ -15,6 +15,8 @@
  */
 /* ============ EDIT MODAL PRINCIPAL DO ESTUDO ============ */
 var workingStudy=null;
+/* O estudo como estava quando o cadastro abriu (_seJuntarColega, cadastro-salvar.js). */
+var _seBase=null;
 /* Apenas um compositor de mistura fica aberto por vez. Ele e estado de tela, nao
    dado do protocolo: cancelar ou fechar o cadastro nunca deixa componente vazio
    salvo no estudo. */
@@ -31,20 +33,33 @@ var TRAT_COMP_UNIDADES=[
   ['L/ha','L/ha'], ['mL/ha','mL/ha'], ['g/ha','g/ha'], ['kg/ha','kg/ha'], ['mg/ha','mg/ha'],
   ['% v/v','% v/v — adjuvante líquido']
 ];
+/* Laboratório em concentração: a receita é em ppm, mg/L… A lista só tinha as
+   de campo, e a escada em ppm aparecia com "L/ha" escolhido (papel 6, F1). */
+var TRAT_COMP_UNIDADES_CONC=[
+  ['ppm','ppm'], ['mg/L','mg/L'], ['g/L','g/L'], ['mL/L','mL/L'], ['% m/v','% m/v'], ['% v/v','% v/v']
+];
+function _seCompModoPpm(){
+  try{ var el=document.getElementById('seDoseModo'); if(el&&el.value) return el.value==='ppm'; }catch(e){}
+  return !!(workingStudy&&workingStudy.doseModo==='ppm');
+}
 function _seCompUnidadeNormalizar(u){
   var s=String(u||'').trim();
   if(s==='%' || /^%\s*v\s*\/\s*v$/i.test(s)) return '% v/v';
-  var achou=TRAT_COMP_UNIDADES.filter(function(x){return x[0].toLowerCase()===s.toLowerCase();})[0];
+  var achou=TRAT_COMP_UNIDADES.concat(typeof TRAT_COMP_UNIDADES_CONC!=='undefined'?TRAT_COMP_UNIDADES_CONC:[]).filter(function(x){return x[0].toLowerCase()===s.toLowerCase();})[0];
   return achou?achou[0]:'';
 }
 function _seCompUnidadeOptions(atual){
-  var sel=_seCompUnidadeNormalizar(atual)||'L/ha';
-  return TRAT_COMP_UNIDADES.map(function(x){
+  var lista=(typeof _seCompModoPpm==='function'&&_seCompModoPpm()&&typeof TRAT_COMP_UNIDADES_CONC!=='undefined')?TRAT_COMP_UNIDADES_CONC:TRAT_COMP_UNIDADES;
+  var sel=_seCompUnidadeNormalizar(atual)||lista[0][0];
+  /* A unidade gravada fica na lista: nunca troca calada por outra. */
+  if(!lista.some(function(x){ return x[0]===sel; })) lista=lista.concat([[sel,sel]]);
+  return lista.map(function(x){
     return '<option value="'+x[0]+'"'+(x[0]===sel?' selected':'')+'>'+x[1]+'</option>';
   }).join('');
 }
 function _seCompUnidadePadrao(itemId){
   var it=(typeof itemPorId==='function')?itemPorId(itemId):null;
+  if(typeof _seCompModoPpm==='function'&&_seCompModoPpm()) return 'ppm';
   if(it&&it.tipo==='adjuvante') return '% v/v';
   var u=(workingStudy&&workingStudy.doseUnidade)||'L/ha';
   return _seCompUnidadeNormalizar(u)||'L/ha';
@@ -81,7 +96,7 @@ function _seStudyGo(step){
 function _seWizardActions(){
   var first=studyEditStep===1, last=studyEditStep===STUDY_EDIT_STEPS.length;
   var h='<div class="se-actions se-wizard-actions">';
-  h+='<button type="button" class="btn-cancel" onclick="'+(first?'closeStudyEditV2()':'_seStudyGo('+(studyEditStep-1)+')')+'">'+(first?'Cancelar':'Voltar')+'</button>';
+  h+='<button type="button" class="btn-cancel" onclick="'+(first?'seFecharPerguntando()':'_seStudyGo('+(studyEditStep-1)+')')+'">'+(first?'Cancelar':'Voltar')+'</button>';
   h+='<span class="se-wizard-position">Etapa '+studyEditStep+' de '+STUDY_EDIT_STEPS.length+'</span>';
   h+=last?'<button class="btn-save" onclick="saveStudyV2()">Salvar estudo</button>':'<button type="button" class="btn-save" onclick="_seStudyGo('+(studyEditStep+1)+')">Continuar</button>';
   return h+'</div>';
@@ -106,8 +121,11 @@ function openStudyEditV2(qid,sid){
   var q=data[qid];
   var existing=(q.estudos||[]).find(function(s){return s.id===sid});
   if(existing){
+    var _cru=JSON.stringify(existing);
     workingStudy=JSON.parse(JSON.stringify(normalizeStudy(existing)));
+    _seBase={id:sid,cru:_cru,cru2:JSON.stringify(existing),s:JSON.parse(JSON.stringify(workingStudy))};
   }else{
+    _seBase=null;
     workingStudy=newStudy();
     var _qNew=data[qid]||{};
     workingStudy.cultura=_qNew.cultura||'';
@@ -118,11 +136,21 @@ function openStudyEditV2(qid,sid){
   studyEditStep=1;
   renderStudyEditModal();
   document.getElementById("seOvl").classList.add("open");
+  window._seRetratoAberto=_seRetrato();
 }
 
+/* O × do cadastro jogava fora o que foi digitado sem perguntar (testadores
+   26/12, A1). Pergunta, como o voltar, só se algo mudou desde a abertura. */
+function _seRetrato(){ try{ if(typeof _seSyncTudo==='function') _seSyncTudo(); }catch(e){} try{ return JSON.stringify(workingStudy); }catch(e){ return null; } }
+function seFecharPerguntando(){
+  if(workingStudy && window._seRetratoAberto!=null && _seRetrato()!==window._seRetratoAberto &&
+     !confirm('Sair da edição do estudo? O que não foi salvo se perde.')) return false;
+  window._seRetratoAberto=null; closeStudyEditV2(); return true;
+}
 function openNewStudy(qid){
   curV=qid;
   _seCompNovoIdx=null; _seCompItemNovoIdx=null;
+  _seBase=null;
   workingStudy=newStudy();
   /* Blocos ao acaso pede sorteio: o estudo criado à mão nascia na ordem do
      cadastro, e quem não reparasse no interruptor instalava o campo assim.
@@ -139,6 +167,7 @@ function openNewStudy(qid){
   studyEditStep=1;
   renderStudyEditModal();
   document.getElementById("seOvl").classList.add("open");
+  window._seRetratoAberto=_seRetrato();
 }
 
 /* O protocolo inteligente (planilha ou texto colado do Excel/Sheets virando estudo

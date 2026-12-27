@@ -403,7 +403,7 @@ function renderSearchResults(query){
     h='<div class="search-count">'+results.length+' resultado'+(results.length!==1?'s':'')+'</div><div class="search-list">';
     results.forEach(function(r){
       if(r.type==="quadra"){
-        h+='<div class="search-item" onclick="jumpToQuadra(\''+esc(r.qid)+'\')">';
+        h+='<div class="search-item" onclick="jumpToQuadra(\''+_jsArg(r.qid)+'\')">';
         h+='<div class="search-item-head">';
         h+='<span class="search-item-id">'+esc(quadraNome(r.qid))+'</span>';
         var _tg=r.d.cultura||((typeof isQuadraLab==='function'&&isQuadraLab(r.qid))?'Laboratório':''); if(_tg)h+='<span class="search-item-tag">'+esc(_tg)+'</span>';
@@ -413,7 +413,7 @@ function renderSearchResults(query){
         if(nEst>0)h+='<div class="search-item-meta">'+nEst+' estudo'+(nEst!==1?'s':'')+'</div>';
         h+='</div>';
       }else{
-        h+='<div class="search-item estudo" onclick="jumpToStudy(\''+esc(r.qid)+'\',\''+esc(r.s.id)+'\')">';
+        h+='<div class="search-item estudo" onclick="jumpToStudy(\''+_jsArg(r.qid)+'\',\''+_jsArg(r.s.id)+'\')">';
         h+='<div class="search-item-head">';
         h+='<span class="search-item-id">'+esc(r.s.codigo||"(sem código)")+'</span>';
         h+='<span class="search-item-tag">'+esc(quadraNome(r.qid))+'</span>';

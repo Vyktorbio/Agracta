@@ -37,6 +37,7 @@ w.st = st;
 w.eval('var _avGrid={variaveis:["Severidade","Insetos mortos","Insetos vivos"],notas:{T1R1:{Severidade:"29","Insetos mortos":"25","Insetos vivos":"12"},T2R1:{Severidade:"6","Insetos mortos":"3","Insetos vivos":"20"}},tipos:{"Insetos mortos":"contagem","Insetos vivos":"contagem"},meta:{},varcfg:{},bruto:{}};' +
   'var _avAuto={on:false,pos:0};var _avCroquiOpen=true,_avCroquiKey=null;var editingAvId="a2",draftAv=null,curV="Q1",curSid="S1";var _bioAutoCache={};');
 w.st.avaliacoes[1].notas = w._avGrid.notas;   /* como o autosave deixa: a avaliação aponta para as notas da grade */
+w._jsArg = function(v){ return String(v==null?'':v).replace(/[\\'"&<>\r\n\u2028\u2029]/g,function(c){ return '\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4); }); };
 w.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 w.isoToBR = (x) => { const p = String(x || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : x; };
 w._avCfg = (g, v) => ({ tipo: (g.tipos || {})[v] === 'contagem' ? 'contagem' : 'pct', sub: 1 });

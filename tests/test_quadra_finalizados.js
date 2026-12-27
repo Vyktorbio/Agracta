@@ -41,6 +41,7 @@ assert.match(CARTAO,/study-card-v2/,'a fatia extraída é mesmo o cartão em uso
    Com o estudo finalizado, o motor de eventos é preparado para devolver
    um evento de hoje. Se a etiqueta aparecer, a regra não está valendo. */
 const ctx={ console, String, Number, Math, JSON, Object, Array, isFinite,
+  _jsArg:function(v){ return String(v==null?'':v).replace(/[\\'"&<>\r\n\u2028\u2029]/g,function(c){ return '\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4); }); },
   esc:v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
   isoToBR:v=>String(v||''),
   normalizeStudy:s=>Object.assign({tratamentos:[],numRepeticoes:4,aplicacoes:[],avaliacoes:[]},s),

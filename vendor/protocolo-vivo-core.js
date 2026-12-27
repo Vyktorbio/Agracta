@@ -37,7 +37,10 @@
     ['desenho','Desenho'], ['randomizado','Randomização'],
     ['metodoAplicacao','Método de aplicação'], ['metodoPorTratamento','Método por tratamento'],
     ['doseModo','Definição da dose'], ['doseUnidade','Unidade da dose'],
-    ['volumeCalda','Volume de calda'],
+    ['volumeCalda','Volume de calda'], ['tamanhoParcela','Tamanho da parcela'],
+    /* Teste de médias, covariável e fatores da subdividida mudam a análise: com o
+       protocolo aprovado, mudar viram emenda (testes de estatística 26/12, item 10). */
+    ['estatisticaPlanejada','Análise planejada'], ['fatoresSub','Fatores da subdividida'],
     ['janela','Janela de aplicação declarada'],
     ['avalInicio','Início das avaliações'], ['avalIntervalo','Intervalo das avaliações'],
     ['avalNum','Nº de avaliações'], ['avalMomentos','Momentos de avaliação'],
@@ -85,6 +88,8 @@
       if(c[0]==='volumeCalda'){ var pr=s.protocolo||{};
         v=[String(pr.volumeCalda==null?'':pr.volumeCalda).trim(), pr.volumeCaldaLHa>0?('confirmado '+pr.volumeCaldaLHa+' L/ha'):'']
           .filter(Boolean).join(' · '); }
+      else if(c[0]==='tamanhoParcela') v=String(((s.protocolo||{}).tamanhoParcela)==null?'':(s.protocolo||{}).tamanhoParcela).trim();
+      else if(c[0]==='estatisticaPlanejada') v=semVazio(semTecnico(v&&typeof v==='object'?v:{})); 
       else if(c[0]==='tratamentos') v=semTecnico(Array.isArray(v)?v:[]).map(semVazio);
       else if(c[0]==='randomizado'||c[0]==='metodoPorTratamento') v=!!v;
       else if(vazio(v)) v='';
@@ -185,6 +190,16 @@
     });
     return out;
   }
+  /* O estudo de agora contra o que foi aprovado (ou emendado por último). O selo só
+     conferia a assinatura do retrato guardado e dizia "Aprovado" com a dose do estudo
+     diferente. Campo vazio no retrato não conta: retrato antigo não tinha todos. */
+  function divergencia(s){
+    var p=s&&s.protocoloVivo; if(!p||p.status!=='aprovado'||!p.retrato) return [];
+    var a=clone(p.retrato), b=retrato(s);
+    if(Array.isArray(a.tratamentos)) a.tratamentos=semTecnico(a.tratamentos).map(semVazio);
+    CAMPOS.forEach(function(c){ var k=c[0]; if(a[k]===undefined||vazio(a[k])||a[k]===false) a[k]=b[k]; });
+    return diferencas(a,b);
+  }
   function textoDiferenca(d){ return d.rotulo+': '+d.de+' → '+d.para; }
 
   function info(s){
@@ -232,7 +247,7 @@
 
   var API={VERSAO:VERSAO, CAMPOS:CAMPOS, ROTULO:ROTULO, retrato:retrato, diferencas:diferencas,
     textoDiferenca:textoDiferenca, info:info, aprovar:aprovar, emendar:emendar, desvio:desvio, stable:stable,
-    mudancasLegiveis:mudancasLegiveis, conteudoAprovado:conteudoAprovado};
+    mudancasLegiveis:mudancasLegiveis, conteudoAprovado:conteudoAprovado, divergencia:divergencia};
   root.ProtocoloVivoCore=API;
   if(typeof module!=='undefined' && module.exports) module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

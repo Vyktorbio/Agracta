@@ -203,8 +203,10 @@ fi
 # E o mesmo furo que a checagem de existencia ja tinha tapado ali embaixo
 # ("sao DUAS casas com esse mesmo risco"); faltava tapar aqui.
 if command -v node >/dev/null 2>&1; then
+  # Lista vazia quer dizer "nada fora": conferência que quebrou tem de escrever
+  # alguma coisa, senão sai como ok sem ter olhado.
   CACHE_CHECK=$(mktemp) || exit 1
-  node - >"$CACHE_CHECK" <<'NODE' 2>/dev/null
+  node - >"$CACHE_CHECK" 2>/dev/null <<'NODE' || echo "a conferência das versões do pré-cache não rodou" >>"$CACHE_CHECK"
 var fs=require("fs"), fora=[];
 function ler(a){ return fs.existsSync(a)?fs.readFileSync(a,"utf8"):""; }
 function semQuery(u){ return String(u).replace(/^\.\//,"").replace(/[?#].*$/,""); }
@@ -251,7 +253,7 @@ fi
 # A estatistica fica de fora: o sw.js dela guarda em tempo de execucao.
 if command -v node >/dev/null 2>&1; then
   CACHE_CHECK=$(mktemp) || exit 1
-  node - >"$CACHE_CHECK" <<'NODE' 2>/dev/null
+  node - >"$CACHE_CHECK" 2>/dev/null <<'NODE' || echo "a conferência do que as telas carregam não rodou" >>"$CACHE_CHECK"
 var fs=require("fs"), fora=[];
 function ler(a){ return fs.existsSync(a)?fs.readFileSync(a,"utf8"):""; }
 var m=ler("sw.js").match(/var ASSETS\s*=\s*\[([\s\S]*?)\]/); if(!m){ console.log("sw.js: lista ASSETS nao encontrada"); process.exit(0); }
@@ -291,8 +293,9 @@ fi
 # Um .py na lista sem arquivo no disco travaria a estatistica no aparelho
 # instalado, calada, com o portao dizendo PODE SUBIR.
 if command -v node >/dev/null 2>&1; then
-  SUMIDOS=$(node tests/check-assets.cjs 2>/dev/null)
-  if [ -z "$SUMIDOS" ]; then
+  if ! SUMIDOS=$(node tests/check-assets.cjs 2>/dev/null); then
+    avisar "a conferência dos arquivos pré-carregados não rodou (tests/check-assets.cjs)"
+  elif [ -z "$SUMIDOS" ]; then
     ok "todo arquivo pré-carregado existe mesmo (app e estatística)"
   else
     echo "$SUMIDOS" | while IFS= read -r arq; do

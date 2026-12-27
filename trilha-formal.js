@@ -101,6 +101,31 @@
     return h + '</div>';
   }
 
+  /* Cada correção formal tem a sua linha na trilha do estudo (mesmo motivo,
+     mesmo de → para). Linha apagada ou reescrita deixava a trilha formal
+     "Íntegra" (testes de estatística 26/12, item 28). */
+  function confereComTrilha(eventos, study) {
+    var O = w.ObservacaoCore, out = [];
+    if (!study || !Array.isArray(study.audit)) return out;
+    function can(v) { var n = O && O.numero ? O.numero(v) : null; if (n !== null && n !== undefined) return n; v = String(v == null ? '' : v).trim(); return v === '' ? null : v; }
+    var linhas = {};
+    study.audit.forEach(function (a) {
+      if (!a || !a.motivo || !Array.isArray(a.mudancas)) return;
+      a.mudancas.forEach(function (c) {
+        if (!c || !c.variavel) return;
+        var k = String(a.motivo) + '|' + JSON.stringify(can(c.de)) + '|' + JSON.stringify(can(c.para));
+        linhas[k] = (linhas[k] || 0) + 1;
+      });
+    });
+    eventos.forEach(function (e) {
+      if (!e || e.legado || e.tipo !== 'observacao.corrigida' || !e.motivo) return;
+      var k = String(e.motivo) + '|' + JSON.stringify(e.de) + '|' + JSON.stringify(e.para);
+      if (linhas[k]) { linhas[k]--; return; }
+      out.push({ id: e.id, problema: 'a correção ' + valorTxt(e.de) + ' → ' + valorTxt(e.para) + ' ("' + e.motivo + '") não está na trilha do estudo: linha apagada ou alterada' });
+    });
+    return out;
+  }
+
   var _ultimaSinc = 0;
   function preencher(el, study) {
     var A = w.AgractaEventos;
@@ -117,7 +142,10 @@
       }
       return A.ficha(qid, sid);
     }).then(function (f) {
-      el.innerHTML = renderizar(f, w.EventosCore.verificar(f.eventos));
+      var verif = w.EventosCore.verificar(f.eventos), falta = [];
+      try { falta = confereComTrilha(f.eventos || [], study); } catch (e) {}
+      if (falta.length) verif = Object.assign({}, verif, { ok: false, problemas: (verif.problemas || []).concat(falta) });
+      el.innerHTML = renderizar(f, verif);
     }).catch(function (e) {
       el.innerHTML = '<div class="sd-section-title">Trilha formal</div><div class="sd-empty">Não foi possível ler a trilha formal neste aparelho.</div>';
       try { console.warn('[trilha-formal]', e); } catch (x) {}
@@ -144,6 +172,6 @@
     return true;
   }
 
-  w.AgractaTrilhaFormal = { renderizar: renderizar, conflitos: conflitos, preencher: preencher, instalar: instalar };
+  w.AgractaTrilhaFormal = { renderizar: renderizar, conflitos: conflitos, confereComTrilha: confereComTrilha, preencher: preencher, instalar: instalar };
   instalar();
 })(typeof window !== 'undefined' ? window : this);
