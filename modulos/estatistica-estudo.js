@@ -183,7 +183,7 @@ function statDBC(s, av, v){
   if(SStot<=0)
     _semResiduo='Todas as parcelas deram o mesmo valor. Sem nenhuma variação não há o que comparar.';
   else if(SSe<=SStot*1e-9)
-    _semResiduo='Descontado '+(_dic?'o tratamento':'tratamento e bloco')+', as parcelas não variam: não há variação residual, '+
+    _semResiduo=(_dic?'Descontado o tratamento':'Descontados tratamento e bloco')+', as parcelas não variam: não há variação residual, '+
                 'e sem ela o teste F não pode ser calculado. As médias abaixo estão certas; a comparação '+
                 'estatística é que não existe com este dado.';
   if(_semResiduo){
