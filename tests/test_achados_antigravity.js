@@ -145,7 +145,7 @@ S('4. Notas iguais em todas as parcelas (sem variação) no relatório e na plan
   const ctxRel = { schema: 'agracta-relatorio-1', generated: '2026-12-23T12:00:00Z', projection: { codigo: 'SV', tratamentos: [], resultados: [] }, context: {}, forensics: [],
     study: JSON.parse(JSON.stringify(st)), analysis: { motor: 'x', versao: 1, jobs: jobs.map(j => ({ jobKey: j.jobKey, avId: j.avId, variavel: j.variavel, modo: 'analise' })), results } };
   const sec = RC.sections(ctxRel, RC.data(ctxRel));
-  const est = (sec || []).find(x => /Estatística e investigação forense/.test(x.title || ''));
+  const est = (sec || []).find(x => /Situação das análises estatísticas/.test(x.title || ''));
   const sit = est ? est.rows.map(r => r[1]) : [];
   ck(sit.length && sit.every(x => /^Sem variação/.test(x)), 'relatório: situação "Sem variação…" (obtido: ' + (sit[0] || '?') + ')');
 })();

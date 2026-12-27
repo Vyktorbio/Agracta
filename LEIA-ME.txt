@@ -6,6 +6,7 @@ O QUE MUDOU
 - Dados individuais do dossiê: "— (sem nota)" e "— (perdida ou não avaliada)" no lugar de um traço igual para as duas.
 - Finalização: "Estatística ainda não calculada" com o nome da variável, no lugar do número de cálculos.
 - Parcela perdida com dado transformado: a média das parcelas lidas não sai mais com o rótulo "ajustada".
+- Triagem forense e conferência dos registros: só no dossiê interno. Não saem no relatório (Word, PDF, Markdown) nem no pacote para R.
 - AACPD em todas as telas em português; "p<0,001" no lugar de "p=<0,001"; vírgula decimal na triagem forense.
 
 AGRACTA — LABORATÓRIO EM PPM, TRILHA E INTEGRIDADE (640 · agente 1.2.16)     26/12/2026
