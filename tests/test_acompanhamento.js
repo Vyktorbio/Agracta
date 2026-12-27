@@ -92,7 +92,7 @@ const reg=(id,data,bbch,extra)=>Object.assign({id,data,bbch,cultura:'Soja',plant
   ok(/st=estadioQuadra\(id\)/.test(app)&&/cst=estadioQuadra\(id,null,c\.cultura,c\.plantio\)/.test(app),'mapa, painel e lista de culturas pelo estádio da quadra');
   ok(/m\.acomp=_acompCore\(\)\.juntar\(lq\.acomp,cq\.acomp\)/.test(app),'cloudMerge une o acompanhamento');
   ok(/tipo:'acomp', feito:true/.test(app)&&/tipo:'acomp', feito:false/.test(app),'Agenda recebe visitas feitas e a próxima');
-  ok(/TIPOS=\{apl:1, av:1, acomp:1\}/.test(fs.readFileSync('vendor/agenda-core.js','utf8')),'agenda-core conhece o tipo');
+  ok(/TIPOS=\{apl:1, av:1, acomp:1, tarefa:1\}/.test(fs.readFileSync('vendor/agenda-core.js','utf8')),'agenda-core conhece o tipo');
   ok(/BBCH das quadras \('/.test(app),'Hoje lista as visitas vencidas');
   ok(/if\(it\.tipo!=='acomp'\|\|it\.feito\) return; if\(it\.iso<hoje\) atrasados\+\+/.test(app),'contadores do Hoje incluem a visita');
   ok(/bbchSugeridoQuadra\(curV,study,ap\.data\|\|todayISO\(\),bbchList\)/.test(app),'aplicação nova: BBCH sugerido');
