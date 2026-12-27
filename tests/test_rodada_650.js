@@ -63,5 +63,16 @@ ok(/atrasado sem início/.test(ig),'resumo de Estudos separa o atrasado sem iní
 
 const css=fs.readFileSync(path.join(__dirname,'..','agracta-visual.css'),'utf8');
 ok(/\.av-auto-count\{[^}]*min-width:0/.test(css)&&/\.av-auto-count \.av-auto-input\{[^}]*width:0;/.test(css),'C5: o + da contagem cabe no cartão no celular');
+
+console.log('\n[A1, A2] rodada nova na 6.5.0');
+{ const d=w.document, wrap=d.createElement('div'); wrap.id='avGridWrap';
+  wrap.innerHTML='<input class="av-cell" data-t="T1R1" data-v="Sev" value="40">';
+  const ai=d.createElement('input'); ai.id='avAutoInput'; ai.setAttribute('data-auto-t','T1R1'); ai.setAttribute('data-auto-v','Sev');
+  d.body.appendChild(wrap); d.body.appendChild(ai);
+  let refez=0; const antes=w._avAutoProgRefresh; w._avAutoProgRefresh=()=>{refez++;};
+  w._avEspelhar(wrap.querySelector('.av-cell'));
+  ok(ai.value==='40'&&refez===1,'nota da grade aparece no cartão do modo automático e o contador refaz');
+  w._avAutoProgRefresh=antes; wrap.remove(); ai.remove(); }
+ok(/ev\.momento\|\|ev\.rotuloMomento\|\|d===null/.test(ep),'dossiê: o DAA não sai duas vezes no título do quadro');
 console.log('\nRodada 6.5.0: '+(n-falhas)+' de '+n+(falhas?' — FALHOU':' ok'));
 process.exit(falhas?1:0);

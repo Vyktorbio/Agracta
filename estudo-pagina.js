@@ -347,7 +347,7 @@ function resultados(st,s){
   var rows=s.resultados.filter(function(r){return signature(r)===g.key;}),evs=evaluations(rows),un=unit(g.r),gan=ehGanho(rows);
   return '<details class="ep-var"'+(i===0?' open':'')+'><summary><b>'+e(varUn(g.r.variavel,un))+'</b><span>'+evs.length+(evs.length===1?' avaliação':' avaliações')+'</span></summary><div class="ep-datas">'+evs.slice().reverse().map(function(ev){
    var rs=rows.filter(function(r){return r.avaliacao===ev.avaliacao;}),d=daa(baseDAA(st,s),ev.data);
-   return '<div class="ep-data"><h4>'+e(label(ev))+(ev.eficacia==='previa'||ev.momento||d===null?'':' · '+d+' DAA')+'</h4><table><thead><tr><th scope="col">Tratamento</th><th scope="col">Média</th><th scope="col">DP</th><th scope="col">n</th><th scope="col">'+(gan?'vs. test.':'Controle')+'</th></tr></thead><tbody>'+s.tratamentos.map(function(t){
+   return '<div class="ep-data"><h4>'+e(label(ev))+(ev.eficacia==='previa'||ev.momento||ev.rotuloMomento||d===null?'':' · '+d+' DAA')+'</h4><table><thead><tr><th scope="col">Tratamento</th><th scope="col">Média</th><th scope="col">DP</th><th scope="col">n</th><th scope="col">'+(gan?'vs. test.':'Controle')+'</th></tr></thead><tbody>'+s.tratamentos.map(function(t){
     var r=rs.find(function(x){return x.tratamento===t.id;});
     return '<tr><th scope="row"><b>'+e(t.id)+'</b> '+e(t.produto)+'<small>'+e([t.dose,t.metodo].filter(function(x){return x&&x!=='Não informado'&&x!=='—';}).join(' · '))+'</small></th>'+(r?'<td>'+num(r.media,2)+'</td><td class="f">'+num(r.dp,2)+'</td><td class="f">'+r.n+'</td><td>'+(r.controle==null?'—':(gan&&r.controle>0?'+':'')+num(r.controle,1)+' %')+'</td>':'<td>—</td><td>—</td><td>0</td><td>—</td>')+'</tr>';
    }).join('')+'</tbody></table></div>';}).join('')+'</div></details>';
