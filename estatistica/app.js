@@ -2968,10 +2968,10 @@ function renderRelatorio(rel){
     `<div>${chip(det.tipo_resposta,"chip-ok")} ${det.desenho.tem_dose?chip("dose-resposta","chip-info"):""} `+
     `${det.desenho.n_fatores?chip(det.desenho.n_fatores+" "+pl(det.desenho.n_fatores,"fator","fatores"),"chip-info"):""} `+
     `${det.desenho.tem_bloco?chip("com bloco","chip-info"):""}</div>`+
-    `<p class="dica">${det.detalhe_resposta||""}</p>`));
+    `<p class="dica">${esc(det.detalhe_resposta||"")}</p>`));
 
-  if(rel.decisao) out.appendChild(htmlBloco(`<div class="decisao"><b>Decisão do app:</b> ${rel.decisao}</div>`));
-  (rel.avisos||[]).forEach(a=> out.appendChild(htmlBloco(`<div class="aviso"><b>Aviso:</b> ${a}</div>`)));
+  if(rel.decisao) out.appendChild(htmlBloco(`<div class="decisao"><b>Decisão do app:</b> ${esc(rel.decisao)}</div>`));
+  (rel.avisos||[]).forEach(a=> out.appendChild(htmlBloco(`<div class="aviso"><b>Aviso:</b> ${esc(a)}</div>`)));
 
   if(rel.descritiva) out.appendChild(secao("Estatística descritiva", tabelaDescritiva(rel.descritiva)));
 
@@ -2988,7 +2988,7 @@ function renderRelatorio(rel){
   $("#card-resultados").scrollIntoView({behavior:"smooth"});
 }
 
-function secao(titulo, htmlInterno){ const b=el("div","bloco"); b.innerHTML=`<h3>${titulo}</h3>`+htmlInterno; return b; }
+function secao(titulo, htmlInterno){ const b=el("div","bloco"); b.innerHTML=`<h3>${esc(titulo)}</h3>`+htmlInterno; return b; }
 function htmlBloco(html){ const b=el("div","bloco"); b.innerHTML=html; return b; }
 function chip(t,c="chip-info"){ return `<span class="chip ${c}">${t}</span>`; }
 function renderErroRelatorio(rel){
@@ -3021,7 +3021,7 @@ function tabelaNormalidade(n){
 function renderDose(out, a){
   const curvas = a.curvas ? a.curvas : [a];
   const uni = (document.getElementById('opt-unidade')?.value || "").trim();
-  const sufUni = uni ? " " + uni : "";
+  const sufUni = uni ? " " + esc(uni) : "";
   curvas.forEach(c=>{
     const titulo = c.grupo && c.grupo!=="(único)" ? `Dose-resposta — ${c.grupo}` : "Dose-resposta";
     let h = `<div class="kv">`+
@@ -3072,11 +3072,11 @@ function respostaNaturalDose(c){
 }
 
 function renderComparacaoCurvas(out, comp, uni){
-  const sufUni = uni ? " "+uni : "";
+  const sufUni = uni ? " "+esc(uni) : "";
   let h = "";
   const par = comp.paralelismo || {};
   if(par.erro){
-    h += `<div class="aviso">Não foi possível testar paralelismo: ${par.erro}</div>`;
+    h += `<div class="aviso">Não foi possível testar paralelismo: ${esc(par.erro)}</div>`;
   } else {
     h += `<div style="margin-bottom:8px">`+
       (par.paralelo ? chip("curvas paralelas (p="+fmt(par.p,3)+")","chip-ok")
@@ -3088,11 +3088,11 @@ function renderComparacaoCurvas(out, comp, uni){
     }
     h += `</div>`;
   }
-  h += `<p class="dica">Referência (RR=1): <b>${comp.referencia||"—"}</b> — menor CL50 (mais sensível/potente). `+
+  h += `<p class="dica">Referência (RR=1): <b>${esc(comp.referencia||"—")}</b> — menor CL50 (mais sensível/potente). `+
        `RR &gt; 1 = menos sensível (mais resistente / menos potente).</p>`;
   const tem90 = (comp.razoes||[]).some(r=>r.rr90!=null);
-  h += `<div class="tab-rolavel"><table><thead><tr><th>Produto/Pop.</th><th>CL50${uni?" ("+uni+")":""}</th>`+
-       `<th>Razão (RR50)</th><th>IC95%</th>`+(tem90?`<th>CL90${uni?" ("+uni+")":""}</th><th>RR90</th><th>IC95%</th>`:'')+`</tr></thead><tbody>`;
+  h += `<div class="tab-rolavel"><table><thead><tr><th>Produto/Pop.</th><th>CL50${uni?" ("+esc(uni)+")":""}</th>`+
+       `<th>Razão (RR50)</th><th>IC95%</th>`+(tem90?`<th>CL90${uni?" ("+esc(uni)+")":""}</th><th>RR90</th><th>IC95%</th>`:'')+`</tr></thead><tbody>`;
   (comp.razoes||[]).forEach(r=>{
     const sig = r.significativo && !r.referencia ? " significativo" : "";
     const sig90 = r.significativo90 && !r.referencia ? " significativo" : "";
@@ -3153,7 +3153,7 @@ function renderAnova(out, rel){
      ("tratamento"), que é o que o leitor marcou e o que vai para o relatório. */
   const _fat = ((typeof ULTIMA_EXECUCAO !== "undefined" && ULTIMA_EXECUCAO && ULTIMA_EXECUCAO.papeis) || {}).fatores || [];
   const _nomesF = nomesFatoresExibicao(a);
-  const _fonte = f => String(f).replace(/\bF(\d+)\b/g, (m, k) => _nomesF[m] ? esc(_nomesF[m]) : _fat[k-1] ? esc(_fat[k-1]) : m);
+  const _fonte = f => esc(f).replace(/\bF(\d+)\b/g, (m, k) => _nomesF[m] ? esc(_nomesF[m]) : _fat[k-1] ? esc(_fat[k-1]) : m);
   a.tabela_anova.forEach(l=>{
     h+=`<tr><td>${_fonte(l.fonte)}</td><td>${fmt(l.gl,0)}</td><td>${fmt(l.sq,2)}</td><td>${fmt(l.qm,2)}</td><td>${fmt(l.F,2)}</td><td>${fmtP(l.p)} ${l.p!=null&&l.p<0.05?"significativo":""}</td>${comOmega?`<td>${l.omega2_parcial!=null?fmt(l.omega2_parcial,3):"—"}</td>`:''}</tr>`;
   });
@@ -3914,7 +3914,7 @@ function renderRelatorioTempo(rel){
   out.appendChild(secao(rel.tipo_analise,
     `<div>${chip(rel.n_tratamentos+" tratamentos","chip-info")} ${chip(rel.tempos.length+" tempos","chip-info")} `+
     `${chip("controle: "+rel.controle,"chip-info")} ${chip("correção: "+rel.correcao,"chip-ok")}</div>`));
-  (rel.avisos||[]).forEach(a=> out.appendChild(htmlBloco(`<div class="aviso"><b>Aviso:</b> ${a}</div>`)));
+  (rel.avisos||[]).forEach(a=> out.appendChild(htmlBloco(`<div class="aviso"><b>Aviso:</b> ${esc(a)}</div>`)));
 
   // QA/QC
   const qa=rel.qa_qc||{};
@@ -4006,7 +4006,7 @@ function tabelaLetrasTempo(linhas, tratamentos){
 function blocoRanking(titulo, lista, suf){
   if(!lista || !lista.length) return "";
   let h=`<div class="rank-card"><b>${titulo}</b><ol>`;
-  lista.slice(0,8).forEach(r=> h+=`<li>${r.item||r.tratamento} — <b>${fmt(r.valor,1)}${suf}</b></li>`);
+  lista.slice(0,8).forEach(r=> h+=`<li>${esc(r.item||r.tratamento)} — <b>${fmt(r.valor,1)}${suf}</b></li>`);
   h+=`</ol></div>`;
   return h;
 }

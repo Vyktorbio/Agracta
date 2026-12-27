@@ -155,6 +155,7 @@ var ctx={
   isFinite:isFinite, Object:Object, Array:Array, setImmediate:setImmediate, encodeURIComponent:encodeURIComponent,
   parseInt:parseInt, NaN:NaN, Infinity:Infinity,
   fetch:fetchFake, proxyFetch:fetchFake, NDVI_PROXY:'https://proxy.test', APP_VER:'teste',
+  _jsArg:function(v){ return String(v==null?'':v).replace(/[\\'"&<>\r\n\u2028\u2029]/g,function(c){ return '\\u'+('000'+c.charCodeAt(0).toString(16)).slice(-4); }); },
   esc:function(v){ return String(v==null?'':v).replace(/</g,'&lt;'); },
   isoToBR:function(d){ var x=String(d||'').split('-'); return x.length===3?(x[2]+'/'+x[1]+'/'+x[0]):d; },
   save:function(){ salvou++; }, _stxToast:function(m){ toasts.push(m); },

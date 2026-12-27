@@ -203,7 +203,7 @@ function grausDiaSecaoHtml(qid, sid, study){
   var b=grausDiaBase(study, qid);
   var fin=false; try{ fin=estudoFinalizado(study); }catch(x){}
   var h='<div class="sd-section gd-secao"><div class="sd-section-title">Graus-dia e estresse'+
-        (fin?'':' <button class="sd-add" onclick="grausDiaEditarBase(\''+esc(qid)+'\',\''+esc(sid)+'\')">Base</button>')+'</div>';
+        (fin?'':' <button class="sd-add" onclick="grausDiaEditarBase(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Base</button>')+'</div>';
   h+='<div class="jan-det">'+esc(grausDiaBaseTexto(b))+(b&&b.fonte?(' — '+esc(b.fonte)):'')+'</div>';
   if(!b) h+='<div class="jan-det">Sem temperatura-base sugerida para esta cultura: toque em Base e informe a Tb da cultivar. DPV e sequência seca saem mesmo sem ela.</div>';
   if(!mac){ return h+'<div class="sd-empty">Esta quadra não tem estação meteorológica associada.</div></div>'; }
@@ -211,7 +211,7 @@ function grausDiaSecaoHtml(qid, sid, study){
   if(!per || per.erro) return h+'<div class="sd-empty">'+esc((per&&per.erro)||'')+'</div></div>';
   if(estado==='buscando') return h+'<div class="jan-linha">Lendo '+(C.diasEntre(per.de,per.ate)+1)+' dias da estação…</div></div>';
   if(!e){
-    return h+'<div class="jan-linha"><button class="jan-btn" onclick="grausDiaBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\')">'+
+    return h+'<div class="jan-linha"><button class="jan-btn" onclick="grausDiaBuscar(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">'+
       'Calcular desde '+(per.origem==='plantio'?'o plantio':'a 1ª aplicação')+' ('+esc(_gdBR(per.inicio))+')</button>'+
       (estado==='erro'?'<span class="jan-erro">falhou na última tentativa</span>':'')+'</div></div>';
   }
@@ -238,7 +238,7 @@ function grausDiaSecaoHtml(qid, sid, study){
   h+='<div class="jan-pe gd-fontes">Graus-dia: '+esc(b&&b.metodo==='media'?C2.media:C2.ometto)+'. DPV: '+esc(C2.fao56)+
      ', com a UR média do dia. Sequência seca: '+esc(C2.cdd)+' (dia com menos de 1 mm). Dia sem leitura não conta e interrompe a sequência.</div>';
   h+='<div class="jan-pe">Estação · lido em '+esc((function(){ try{ return new Date(e.ts).toLocaleString('pt-BR'); }catch(x){ return ''; } })())+
-     '<button class="jan-btn mini" onclick="grausDiaBuscar(\''+esc(qid)+'\',\''+esc(sid)+'\')">recalcular</button></div>';
+     '<button class="jan-btn mini" onclick="grausDiaBuscar(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">recalcular</button></div>';
   return h+'</div></div>';
 }
 

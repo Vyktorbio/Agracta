@@ -1882,7 +1882,13 @@ function _bioestatCurvaContinuaHtml(a,nf){
    porque no talhão o que importa é a letra; aberto, porque numa auditoria o
    que importa é por que aquele teste e não outro. */
 function _bioestatDecisaoHtml(rel){
-  var d=String((rel&&rel.decisao)||'').trim(), av=((rel&&rel.avisos)||[]).filter(Boolean);
+  /* O app manda o tipo da variável ao motor; "definido manualmente" dizia que
+     alguém escolheu à mão (testadores 26/12, D8). Vira informação, não aviso. */
+  var d=String((rel&&rel.decisao)||'').trim(), av=((rel&&rel.avisos)||[]).filter(Boolean).map(function(x){
+    return String(x).replace(/^Tipo de resposta definido manualmente como '([^']+)' \(detecção automática sugeria '([^']+)'\)\.?$/,'Tipo de resposta pelo tipo da variável: $1 (a detecção automática sugeria $2).'); });
+  var _tipoInfo=av.filter(function(x){ return /^Tipo de resposta pelo tipo da variável/.test(x); });
+  av=av.filter(function(x){ return _tipoInfo.indexOf(x)<0; });
+  if(_tipoInfo.length) d=(d?d+' ':'')+_tipoInfo.join(' ');
   if(!d&&!av.length) return '';
   return '<details style="margin-top:6px"><summary style="font-size:10px;color:var(--gp-text-2,#486053);cursor:pointer;user-select:none">Como esta análise foi decidida'+(av.length?(' · '+av.length+' aviso'+(av.length>1?'s':'')):'')+'</summary>'+
     (d?'<div style="font-size:10px;color:var(--gp-text-2,#5f6f66);line-height:1.55;margin-top:4px">'+esc(d)+'</div>':'')+
@@ -2346,7 +2352,7 @@ function _bioestatIntegratedHtml(qid,sid,study){
         : d.motivo;
       if(!d.ok) return '<div style="padding:8px 10px;border:1px dashed var(--gp-line,#d8dfd9);border-radius:8px;margin-top:5px;color:var(--gp-text-3,#8a948e);font-size:11px">'+
         '<b style="color:var(--gp-text-2,#6d7a72)">'+esc(d.variavel)+'</b> — '+esc(det)+'</div>';
-      return '<button onclick="openPranchaEstudo(\''+qid+'\',\''+sid+'\','+esc(JSON.stringify(d.variavel))+')" '+
+      return '<button onclick="openPranchaEstudo(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\','+esc(JSON.stringify(d.variavel))+')" '+
         'style="width:100%;text-align:left;padding:9px 11px;border:1px solid var(--gp-line,#bfd3c6);background:var(--gp-s2,#f4f9f6);color:var(--marca-tinta,#1f5136);border-radius:9px;font:700 12px system-ui;cursor:pointer;margin-top:5px">'+
         ''+esc(d.variavel)+'<div style="font-weight:400;font-size:10.5px;color:var(--gp-text-2,#6d8579);margin-top:2px">'+esc(det)+'</div></button>';
     }).join('');

@@ -137,7 +137,11 @@ function doseTextoDe(study, raw){
      sem unidade é incômodo e é para ser: mostra que falta declarar. */
   /* O número sai como se lê no Brasil: "0.1" digitado ou importado vira
      "0,1" (o app já lê o ponto como decimal). */
-  s=s.replace(/(\d)\.(\d)/g,'$1,$2');
+  /* "1.000 mL/ha" é mil, como a calda lê (_calcNum): saía "1,000", que se lê 1.
+     Em porcentagem o ponto é sempre decimal. */
+  s=s.replace(/\d+(?:[.,]\d+)*(\s*%)?/g,function(n,pct){
+    return (!pct && /^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(n))?n:n.replace(/(\d)\.(\d)/g,'$1,$2');
+  });
   if(!u) return s;
   return s.split(/\s\+\s/).map(function(p){
     p=p.trim();
@@ -145,7 +149,7 @@ function doseTextoDe(study, raw){
     return p+' '+u;
   }).join(' + ');
 }
-function _doseVirgula(s){ return String(s==null?'':s).replace(/(\d)\.(\d)/g,'$1,$2'); }
+function _doseVirgula(s){ return doseTextoDe(null,s); }
 
 function _calcAllStudies(){
   var out=[]; try{ ensureLocais(); }catch(e){}
@@ -309,11 +313,7 @@ function _labFonteSel(id,sel){
 function _labRenderShell(){
   var ov=document.getElementById('calcLabOvl'); if(!ov) return;
   ov._labDrafts=ov._labDrafts||{};
-  if(ov._labRenderKey){
-    var draft={};
-    ov.querySelectorAll('input,select').forEach(function(el){if(el.id&&el.id!=='labStudy')draft[el.id]=el.value;});
-    ov._labDrafts[ov._labRenderKey]=draft;
-  }
+  if(ov._labRenderKey) ov._labDrafts[ov._labRenderKey]=_calcRascunhoLer(ov.querySelectorAll('input,select'));
   var all=_labStudies(), d=_labDefs(), s=_labStudy();
   var selHtml='';
   if(all.length>1){
@@ -374,9 +374,7 @@ function _labRenderShell(){
     '<div id="labOut" class="calclab-out">—</div>'+
     '<div class="calc-actions"><button class="calc-copy" onclick="_labCopiar()">Copiar</button><button class="calc-close" onclick="closeCalcLab()">Fechar</button></div>'+
     '</div>';
-  Object.keys(ov._labDrafts[renderKey]||{}).forEach(function(id){
-    var el=document.getElementById(id);if(el)el.value=ov._labDrafts[renderKey][id];
-  });
+  _calcRascunhoRepor(ov.querySelectorAll('input,select'),ov._labDrafts[renderKey]);
   ov._labRenderKey=renderKey;
   _labCompute();
 }
@@ -657,13 +655,40 @@ function _calcCompGravar(st,t,c,tratId,de,para,antes,aprovado,dif,motivo){
 }
 
 var _calcInputDrafts=Object.create(null), _calcRenderKey=null;
+/* O RASCUNHO NÃO VENCE O PROTOCOLO. As duas calculadoras guardavam todos os
+   campos ao redesenhar, mesmo sem ninguém digitar, e os repunham por cima do
+   estudo já editado: parcela, repetições e fonte antigas, dizendo "vindas do
+   protocolo". Agora só fica guardado o que a pessoa mudou, junto com o valor
+   que o protocolo dava; se esse valor mudou, vale o protocolo. Campos que só
+   fazem sentido juntos (comprimento e largura, número e unidade) caem juntos. */
+var _CALC_PARES={calcWid:'calcLen',calcCapUn:'calcCap',labPpmFonte:'labPpmValor',labPpmPureza:'labPpmValor',labIaVolU:'labIaVol'};
+function _calcRascunhoLer(els){
+  var r={valores:{},protocolo:{}};
+  Array.prototype.forEach.call(els,function(el){
+    if(!el.id||!el.hasAttribute('data-protocolo')) return;
+    var p=el.getAttribute('data-protocolo'); r.protocolo[el.id]=p;
+    if(el.value!==p) r.valores[el.id]=el.value;
+  });
+  return r;
+}
+function _calcRascunhoRepor(els,rasc){
+  var mudou={};
+  Array.prototype.forEach.call(els,function(el){
+    if(!el.id||el.id==='labStudy') return;
+    el.setAttribute('data-protocolo',el.value);
+    if(rasc && rasc.protocolo[el.id]!==undefined && rasc.protocolo[el.id]!==el.value) mudou[_CALC_PARES[el.id]||el.id]=1;
+  });
+  if(rasc) Array.prototype.forEach.call(els,function(el){
+    if(rasc.valores[el.id]!==undefined && !mudou[_CALC_PARES[el.id]||el.id]) el.value=rasc.valores[el.id];
+  });
+}
+function _calcCamposGrade(){
+  return ['calcLen','calcWid','calcPlots','calcVol','calcDead','calcBottles','calcCap','calcCapUn']
+    .map(function(id){ var el=document.getElementById(id); return (el&&el.id===id)?el:null; }).filter(Boolean);
+}
 function _calcRememberInputs(){
   if(!_calcRenderKey) return;
-  var values={};
-  ['calcLen','calcWid','calcPlots','calcVol','calcDead','calcBottles','calcCap','calcCapUn'].forEach(function(id){
-    var el=document.getElementById(id); if(el) values[id]=el.value;
-  });
-  if(Object.keys(values).length) _calcInputDrafts[_calcRenderKey]=values;
+  _calcInputDrafts[_calcRenderKey]=_calcRascunhoLer(_calcCamposGrade());
 }
 function _calcRenderShell(){
   var ov=document.getElementById('calcOvl'); if(!ov) return;
@@ -747,7 +772,7 @@ function _calcRenderShell(){
   if(abas.length>1){
     abasHtml='<div class="calc-abas">'+abas.map(function(a){
       return '<button class="calc-aba'+(a.id===aba?' on':'')+(a.todos?' todos':'')+'" onclick="calcAba(\''+
-             esc(a.id)+'\')">'+esc(a.rotulo)+(a.testemunha?' <i>test.</i>':'')+'</button>';
+             _jsArg(a.id)+'\')">'+esc(a.rotulo)+(a.testemunha?' <i>test.</i>':'')+'</button>';
     }).join('')+'</div>';
   }
 
@@ -772,8 +797,7 @@ function _calcRenderShell(){
     '<div id="calcMemBox" class="calc-mem"></div>'+
     '<div class="calc-actions"><button class="calc-copy" onclick="calcToggleDetalhe()">'+(_calcDetalhe?'Só o essencial':'Cálculo completo')+'</button><button class="calc-copy" onclick="_calcCopy()">Copiar cálculo</button><button class="calc-close" onclick="closeCalc()">Fechar</button></div>'+
   '</div>';
-  var draft=_calcInputDrafts[_calcRenderKey];
-  if(draft) Object.keys(draft).forEach(function(id){var el=document.getElementById(id);if(el) el.value=draft[id];});
+  _calcRascunhoRepor(_calcCamposGrade(),_calcInputDrafts[_calcRenderKey]);
   _calcCompute();
 }
 function _calcPick(v){ var p=String(v||'').split('|'); if(p.length===2){ _calcSel={qid:p[0],sid:p[1]}; if(typeof _calcBarraReset==='function') _calcBarraReset(); _calcRenderShell(); } }
@@ -945,7 +969,7 @@ function calcEstudoPpmHtml(study,qid){
   var h='<div class="calc-card"><div class="calc-prep bad"><span>Estudo em ppm: use a calculadora de laboratório</span>'+
         '<small>a dose deste estudo é concentração (mg/L), não dose por área — a calculadora de campo não calcula ppm</small></div>';
   if(lab && study && study.id && qid)
-    h+='<div class="calc-actions"><button class="calc-close" onclick="closeCalc();openCalcLab(\''+esc(qid)+'\',\''+esc(study.id)+'\')">Abrir a calculadora de laboratório</button></div>';
+    h+='<div class="calc-actions"><button class="calc-close" onclick="closeCalc();openCalcLab(\''+_jsArg(qid)+'\',\''+_jsArg(study.id)+'\')">Abrir a calculadora de laboratório</button></div>';
   else
     h+='<div class="calc-warn" style="margin:0">A calculadora de laboratório abre pelos estudos das quadras de laboratório.</div>';
   return h+'</div>';
@@ -1102,6 +1126,10 @@ function _calcCompute(){
       minimumOperatingMl:typeof calcDroneMinimum==='function'?calcDroneMinimum(study,t):0}); }
     catch(e){ err=e.message||String(e); }
     html+='<div class="calc-card">'+head;
+    /* Volume próprio do tratamento vence o campo geral: mudar o campo mudava o
+       topo e não a receita, sem dizer por quê (testadores 26/12, B7). */
+    if(_tv.valor>0 && volDef>0 && Math.abs(_tv.valor-volDef)>1e-9)
+      html+='<div class="calc-warn" style="color:var(--text-2,#9fb1a5)">Calda deste tratamento: '+esc(String(_tv.valor).replace('.',','))+' L/ha, do cadastro. O volume de calda acima vale para tratamento sem volume próprio.</div>';
     if(err){ html+='<div class="calc-terr">⚠ '+esc(err)+'</div></div>'; return; }
     var droneResult=typeof calcDroneResult==='function'?calcDroneResult(study,t,null,res.sprayTotalMl):null;
     if(droneResult&&droneResult.minimumOperatingMl===null){
@@ -1153,9 +1181,9 @@ function _calcCompute(){
       if(_ed){
         _doseCel='<span class="calc-edit"><input type="text" inputmode="decimal" class="calc-inpi" '+
           'aria-label="Dose de '+esc(c.nome)+'" value="'+esc(String(c.dose).replace('.',','))+'" '+
-          'onchange="calcCompEditar(\''+esc(t.id)+'\',\''+esc(c.id)+'\',\'valor\',this.value)">'+
+          'onchange="calcCompEditar(\''+_jsArg(t.id)+'\',\''+_jsArg(c.id)+'\',\'valor\',this.value)">'+
           '<select class="calc-seli" aria-label="Unidade de '+esc(c.nome)+'" '+
-          'onchange="calcCompEditar(\''+esc(t.id)+'\',\''+esc(c.id)+'\',\'unidade\',this.value)">'+
+          'onchange="calcCompEditar(\''+_jsArg(t.id)+'\',\''+_jsArg(c.id)+'\',\'unidade\',this.value)">'+
           _seCompUnidadeOptions(c.unidade)+'</select>'+
           /* A leitura dupla (1,5 L/ha ≡ 1 %) SÓ na conferência. No essencial ela
              confunde — "1,5" e "1" colidem, e foi isso que levantou a dúvida do

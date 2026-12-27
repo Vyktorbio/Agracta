@@ -20,9 +20,15 @@ function _protoNorm(v){
 function _protoEmpty(v){ return v==null || String(v).trim()===''; }
 function _protoNum(v){
   if(typeof v==='number' && isFinite(v)) return v;
-  var s=String(v==null?'':v).trim().replace(/\s/g,'').replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.');
+  /* Milhar só quando não começa por zero: "1.500" é mil e quinhentos, "0.125" é decimal. */
+  var s=String(v==null?'':v).trim().replace(/\s/g,'').replace(/^(\D*[1-9]\d{0,2}(?:\.\d{3})+)(?=,|[^\d.]|$)/,function(n){ return n.replace(/\.(?=\d)/g,''); }).replace(',','.');
   var n=parseFloat(s.replace(/[^\d.+-]/g,'')); return isFinite(n)?n:null;
 }
+/* Número de célula como texto do app: 0.125 vira "0,125". Com ponto, "1.125"
+   seria lido como milhar na dose. */
+function _protoCelula(v){ return typeof v==='number'?String(v).replace('.',','):String(v==null?'':v).trim(); }
+/* Nota colada como "1.234,5" é 1234,5; com o ponto ela virava 1,234 na conta. */
+function _protoNota(v){ return (typeof v==='string' && /^\s*[+-]?[1-9]\d{0,2}(?:\.\d{3})+,\d+\s*$/.test(v))?_protoNum(v):v; }
 function _protoIso(v){
   if(v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
   if(typeof v==='number' && v>20000 && v<90000){ var d0=new Date(Date.UTC(1899,11,30)+Math.round(v)*86400000); return d0.toISOString().slice(0,10); }
@@ -54,6 +60,11 @@ function _clipToAoa(text){
   return rows;
 }
 function _protoRowsText(text){ return _clipToAoa(text); }
+/* A célula é outro rótulo do modelo, e não o valor do campo da esquerda. */
+function _protoEhRotulo(v){
+  return /:\s*$/.test(String(v==null?'':v)) ||
+    /^(tamanho da parcela|delin[ei]amento estat|dados climaticos|aplicacao$|data d[ae] aplicacao|horario (inicial|final)|t\s*.?\s*c (inicial|final)|ur \(%\)|vento \(|nebulosidade|estadio fenologico)/.test(_protoNorm(v));
+}
 function _protoValue(rows,labels){
   labels=labels.map(_protoNorm);
   for(var r=0;r<rows.length;r++) for(var c=0;c<(rows[r]||[]).length;c++){
@@ -64,7 +75,7 @@ function _protoValue(rows,labels){
          OUTRO rótulo ("Cultivar:" | "" | "Equipamento:") — esse não é valor. */
       for(var j=c+1;j<Math.min((rows[r]||[]).length,c+4);j++){
         if(_protoEmpty(rows[r][j])) continue;
-        if(/:\s*$/.test(String(rows[r][j]))) return '';
+        if(_protoEhRotulo(rows[r][j])) return '';
         return rows[r][j];
       }
       return '';
@@ -131,6 +142,104 @@ function _protoClima(rows){
   });
   return out;
 }
+/* "Dose (L/ha)" diz a unidade; "Dose (g/ha) (ml/ha)", do modelo da casa, não diz
+   qual das duas: a dose fica sem unidade, e a pessoa declara. */
+function _protoDoseUnidade(cab){
+  var us=String(cab||'').match(/\(([^)]+)\)/g)||[], u=us.length===1?us[0].slice(1,-1).trim():'';
+  return (/\sou\s|[,;]/i.test(u) || (u.match(/\/\s*ha/gi)||[]).length>1)?'':u;
+}
+function _protoDose(v,un){
+  var d=_protoCelula(v);
+  return (un && /^\d+(?:[.,]\d+)*$/.test(d))?d+' '+un:d;
+}
+/* Todas as doses em ppm: a definição da dose do estudo é ppm. */
+function _protoDosePpm(s){
+  var ts=(s.tratamentos||[]).filter(function(t){ return String(t.dose||'').trim(); });
+  if(!ts.length || !ts.every(function(t){ return /^[\d.,]+\s*ppm$/i.test(String(t.dose).trim()); })) return;
+  s.doseModo='ppm'; ts.forEach(function(t){ t.dose=String(t.dose).replace(/\s*ppm\s*$/i,'').trim(); });
+}
+/* Linha vazia no meio da tabela: a seguinte continua a numeração. */
+function _protoLinhaPulada(rows,r,col,ultimo){
+  if(!(ultimo>0) || (rows[r]||[]).slice(0,10).some(function(v){ return !_protoEmpty(v); })) return false;
+  var m=String(((rows[r+1]||[])[col])==null?'':(rows[r+1]||[])[col]).trim().match(/^t?\s*(\d+)$/i);
+  return !!m && parseInt(m[1])>ultimo;
+}
+/* Linha da tabela de tratamentos (0 = a primeira) -> linha da grade de notas. O
+   número da coluna "Trat." manda; sem ele, vale a mesma posição da tabela. */
+function _protoLinhaGrade(rows,erow,n,linha){
+  var c0=11, achou=-1, vezes=0, total=0;
+  for(var r=erow+2;r<rows.length;r++){
+    var m=String(((rows[r]||[])[c0])==null?'':(rows[r]||[])[c0]).trim().match(/^t?\s*(\d+)$/i); if(!m) break;
+    total++; if(parseInt(m[1])===n){ vezes++; if(achou<0) achou=r; }
+  }
+  return (total && vezes===1)?achou:erow+2+linha;
+}
+function _protoLinhaAval(rows){
+  for(var er=0;er<Math.min(rows.length,80);er++)
+    for(var ec=11;ec<(rows[er]||[]).length;ec++) if(_protoNorm(rows[er][ec]).indexOf('avaliacao')===0) return er;
+  return -1;
+}
+/* A linha tem alguma nota diferente de zero? O modelo em branco vem com zeros. */
+function _protoTemNota(rows,erow,n,linha){ return erow>=0 && _protoNotasLinha(rows[_protoLinhaGrade(rows,erow,n,linha)]); }
+function _protoNotasLinha(row){
+  row=row||[];
+  for(var b=0;b<21;b++) for(var rp=1;rp<=4;rp++){ var x=_protoNum(row[11+b*8+rp]); if(x!=null && Math.abs(x)>1e-12) return true; }
+  return false;
+}
+/* O NÚMERO DA PLANILHA É O DO TRATAMENTO. Renumerar por ordem punha as notas do
+   4 no T3 quando faltava o 3, e a testemunha com "-" sumia. Linha numerada sem
+   produto no meio da tabela fica, com aviso; no fim, é linha do modelo não usada.
+   Entra [{n, linha, vazio, t}] e sai na ordem, com o id em t.id. */
+function _protoNumerar(ls,novo){
+  var avisos=[], out=ls.slice(), visto={}, repete=false;
+  if(!out.some(function(x){ return !x.vazio; })) return {lista:[], avisos:avisos};
+  while(out[out.length-1].vazio) out.pop();
+  var max=0; out.forEach(function(x){ if(visto[x.n]||!(x.n>0)) repete=true; visto[x.n]=1; max=Math.max(max,x.n); });
+  if(repete || max>2*out.length){
+    out.forEach(function(x,i){ x.t.id='T'+(i+1); });
+    avisos.push('Numeração dos tratamentos repetida ou com saltos. Ficaram T1 a T'+out.length+', na ordem das linhas. Confira.');
+  } else {
+    for(var g=1;g<=max;g++) if(!visto[g]) out.push({n:g, linha:-1, vazio:true, t:novo(g)});
+    out.sort(function(a,b){ return a.n-b.n; });
+    out.forEach(function(x){ x.t.id='T'+x.n; });
+  }
+  var sem=out.filter(function(x){ return x.vazio || !String(x.t.produto||'').trim(); }).map(function(x){ return x.t.id; });
+  if(sem.length) avisos.push(_nP(sem.length,'Tratamento','Tratamentos')+' sem produto na planilha: '+sem.join(', ')+'. Confira antes de usar.');
+  return {lista:out, avisos:avisos};
+}
+/* O delineamento escrito na planilha, na chave que a análise usa. '' = não veio
+   ou não foi reconhecido. */
+function _protoDesenho(v){
+  var n=_protoNorm(v);
+  if(/subdividid|split.?plot/.test(n)) return 'subdividida';
+  if(/\bdql\b|quadrado latino|latin square/.test(n)) return 'dql';
+  if(/\bdic\b|inteiramente (casualizad|ao acaso)|completely random/.test(n)) return 'dic';
+  if(/\bfaixas?\b|\bstrips?\b/.test(n)) return 'faixas';
+  if(/\bdbc\b|\bblocos?\b|\brcbd?\b|complete block/.test(n)) return 'dbc';
+  return '';
+}
+/* Põe no estudo o delineamento lido. Quadrado latino e subdividida com nota já
+   têm ordem no campo, e a planilha não a traz: sortear agora inventaria a
+   coluna de cada parcela. Fica marcada como faltando até a pessoa colar. */
+function _protoAplicarDesenho(s,texto,lab){
+  var d=_protoDesenho(texto), avisos=[];
+  if(!String(texto||'').trim()) return avisos;
+  if(!d){ d=s.desenho||'dbc'; avisos.push('Delineamento não reconhecido: "'+String(texto).trim()+'". A análise segue como '+rotuloDelineamento(d)+'.'); }
+  else if(lab && d!=='dic') d='dbc';
+  s.desenho=d;
+  if(d==='dql'||d==='subdividida'){
+    s.randomizado=true;
+    var comNota=(s.avaliacoes||[]).some(function(a){ return a&&a.notas&&Object.keys(a.notas).length; });
+    var ord=(s.randomizacao&&s.randomizacao.ordem)||[], tem=ord.length && (d!=='dql' || ord.every(function(p){ return p&&p.colQL; }));
+    if(comNota && !tem){
+      if(d==='dql') normalizeStudy(s);
+      s.randomizacao=_rzSemCroqui(s);
+    }
+    if(d==='dql' && comNota && !tem) avisos.push('Quadrado latino: a planilha não traz a ordem das parcelas. Cole em Randomização a ordem do campo para liberar a análise.');
+    if(d==='subdividida' && delineamentoPendencia(s)) avisos.push('Parcelas subdivididas: informe os níveis dos dois fatores em cada tratamento para liberar a análise.');
+  }
+  return avisos;
+}
 function parseStudyProtocolRows(rows,nomeArquivo){
   rows=(rows||[]).map(function(r){return Array.isArray(r)?r:[];});
   var meta={
@@ -157,36 +266,44 @@ function parseStudyProtocolRows(rows,nomeArquivo){
     var nr=(rows[r]||[]).slice(0,12).map(_protoNorm);
     if(nr.some(function(x){return x==='tratamentos';}) && nr.some(function(x){return x.indexOf('dose')===0;})){hrow=r;break;}
   }
-  var trats=[], maxTrat=Math.max(0,parseInt(meta.numTrat)||0), numAp=null, intAp=null;
+  var trats=[], linhas=[], avisos=[], avisoGrade='', ultN=0, erow=_protoLinhaAval(rows), maxTrat=Math.max(0,parseInt(meta.numTrat)||0), numAp=null, intAp=null;
   if(hrow>=0){
+    var doseUn=_protoDoseUnidade((rows[hrow]||[])[4]);
     for(var rr=hrow+1;rr<Math.min(rows.length,hrow+80);rr++){
       var row=rows[rr]||[], n=parseInt(_protoNum(row[0]));
-      if(!(n>0))break;
-      var tem=row.slice(1,10).some(function(v){return !_protoEmpty(v);});
-      if(!tem && (!maxTrat || n>maxTrat))continue;
-      var prod=String(row[1]||'').trim(), testemunha=/testemunha|controle|check/i.test(prod);
-      trats.push({id:'T'+n,produto:prod.replace(/\s*\((testemunha|controle|check)\)\s*/ig,'').trim(),
-        ingredienteAtivo:String(row[2]||'').trim(),concentracao:String(row[3]||'').trim(),dose:String(row[4]||'').trim(),
-        concentracaoAtivo:String(row[5]||'').trim(),volume:String(row[8]||'').trim(),adjuvante:String(row[9]||'').trim(),
-        testemunha:testemunha,obs:''});
+      if(!(n>0)){ if(_protoLinhaPulada(rows,rr,0,ultN))continue; break; }
+      ultN=n;
+      var tem=row.slice(1,10).some(function(v){return !_protoEmpty(v);}), lin=rr-hrow-1;
+      var prod=/^\s*[-–—]\s*$/.test(String(row[1]||''))?'':String(row[1]||'').trim(), testemunha=/testemunha|controle|check/i.test(prod);
+      linhas.push({n:n,linha:lin,vazio:!tem&&!(maxTrat&&n<=maxTrat)&&!_protoTemNota(rows,erow,n,lin),semDado:!tem,
+        t:{id:'T'+n,produto:prod.replace(/\s*\((testemunha|controle|check)\)\s*/ig,'').trim(),
+        ingredienteAtivo:String(row[2]||'').trim(),concentracao:_protoCelula(row[3]||''),dose:_protoDose(row[4]||'',doseUn),
+        concentracaoAtivo:_protoCelula(row[5]||''),volume:_protoCelula(row[8]||''),adjuvante:String(row[9]||'').trim(),
+        testemunha:testemunha,obs:''}});
+      if(!tem)continue;
       var _na=_protoNum(row[6]); if(_na!=null&&_na>0&&(numAp==null||_na>numAp))numAp=_na; /* máx. de aplicações entre tratamentos: testemunha (0) não define o estudo */
       var _ia=_protoNum(row[7]); if(_ia!=null&&_ia>0&&intAp==null)intAp=_ia;
     }
+    var num=_protoNumerar(linhas,newTratamento);
+    linhas=num.lista; avisos=num.avisos; trats=linhas.map(function(x){return x.t;});
   }
   if(!trats.length && maxTrat) for(var ti=1;ti<=maxTrat;ti++)trats.push(newTratamento(ti));
   var numAplicacoes=Math.max(1,parseInt(numAp)||1), intervalo=Math.max(0,parseInt(intAp)||0);
   var schedule=_protoSchedule(rows,meta.inicio,intervalo), avals=[], byDate={};
   schedule.forEach(function(d){ var a={id:'auto_'+d,data:d,tipo:'',bbch:'',obs:'',variaveis:[],tipos:{},notas:{},auto:true,_ts:_agoraTS()}; avals.push(a);byDate[d]=a; }); /* _ts: lápide de exclusão antiga não engole a avaliação importada agora */
-  var erow=-1;
-  for(var er=0;er<Math.min(rows.length,80);er++){
-    var hits=0; for(var ec=11;ec<(rows[er]||[]).length;ec++)if(_protoNorm(rows[er][ec]).indexOf('avaliacao')===0)hits++;
-    if(hits>=1){erow=er;break;}
-  }
   if(erow>=0){
+    /* Cada tratamento lê a sua linha da grade: a posição na lista não serve
+       quando a tabela pula um número. Sem produto e só com zero, é modelo em branco. */
+    var lg=trats.map(function(t,i){ var x=linhas[i]; if(!x) return erow+2+i;
+      return (x.linha<0 || (x.semDado && !_protoTemNota(rows,erow,x.n,x.linha)))?-1:_protoLinhaGrade(rows,erow,x.n,x.linha); });
+    /* Linha da grade com nota e sem tratamento correspondente: não entra calada. */
+    var sobra=[], fimG=Math.min(rows.length,erow+2+trats.length+6);
+    for(var rg=erow+2;rg<fimG;rg++) if(lg.indexOf(rg)<0 && _protoNotasLinha(rows[rg])) sobra.push(rg-erow-1);
+    if(sobra.length) avisoGrade='Há notas em linha sem tratamento na planilha ('+_nP(sobra.length,'linha ','linhas ')+sobra.join(', ')+' da grade). Não entraram.';
     for(var b=0;b<21;b++){
       var c0=11+b*8, title=(rows[erow]||[])[c0], vals=[], hasNonZero=false, hasAny=false;
       for(var tix=0;tix<trats.length;tix++) for(var rp=1;rp<=4;rp++){
-        var raw=(rows[erow+2+tix]||[])[c0+rp]; vals.push(raw);
+        var raw=(rows[lg[tix]]||[])[c0+rp]; vals.push(raw);
         if(!_protoEmpty(raw)){hasAny=true;var nn=_protoNum(raw);if(nn!=null&&Math.abs(nn)>1e-12)hasNonZero=true;}
       }
       var customTitle=title && !/x daa-x|m[eé]todo de avalia[cç][aã]o\s*-\s*x/i.test(String(title));
@@ -196,20 +313,53 @@ function parseStudyProtocolRows(rows,nomeArquivo){
       var av=byDate[date]; if(!av){av={id:'xls_'+date,data:date,tipo:variable,bbch:'',obs:'',variaveis:[],tipos:{},notas:{},auto:false};byDate[date]=av;avals.push(av);}
       if(av.variaveis.indexOf(variable)<0)av.variaveis.push(variable);
       for(var tj=0;tj<trats.length;tj++) for(var rep=1;rep<=4;rep++){
-        var rawv=(rows[erow+2+tj]||[])[c0+rep]; if(_protoEmpty(rawv))continue;
-        var key=trats[tj].id+'R'+rep; (av.notas[key]=av.notas[key]||{})[variable]=rawv;
+        var rawv=(rows[lg[tj]]||[])[c0+rep]; if(_protoEmpty(rawv))continue;
+        var key=trats[tj].id+'R'+rep; (av.notas[key]=av.notas[key]||{})[variable]=_protoNota(rawv);
       }
     }
   }
   avals.sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
   return {meta:meta,tratamentos:trats,numAplicacoes:numAplicacoes,intervaloDias:intervalo,
-    numRepeticoes:Math.max(1,parseInt(meta.repeticoes)||4),avaliacoes:avals,clima:_protoClima(rows),
+    numRepeticoes:Math.max(1,parseInt(meta.repeticoes)||4),avaliacoes:avals,clima:_protoClima(rows),avisos:avisos.concat(avisoGrade||[]),avisoGrade:avisoGrade,
     origem:{nome:nomeArquivo||'conteúdo colado',importadoEm:new Date().toISOString(),formato:'modelo.xls Agracta'}};
 }
-function _mergeProtocolAvaliacoes(existing,incoming){
-  var out=(existing||[]).map(function(a){return JSON.parse(JSON.stringify(a));}), by={}; out.forEach(function(a){if(a.data)by[a.data]=a;});
-  (incoming||[]).forEach(function(a){ if(a.data&&by[a.data])_fundeAval(by[a.data],a); else{out.push(a);if(a.data)by[a.data]=a;} });
+/* rel (opcional) recebe o que entrou, para a trilha, e as avaliações assinadas
+   que ficaram de fora: nota nova numa avaliação assinada derrubava a assinatura
+   sem ninguém ter reaberto. */
+function _mergeProtocolAvaliacoes(existing,incoming,rel){
+  rel=rel||{}; rel.assinadas=[]; rel.entraram=[]; rel.separadas=[];
+  var out=(existing||[]).map(function(a){return JSON.parse(JSON.stringify(a));});
+  /* Na mesma data, entra na avaliação que não briga com a planilha. Com nota
+     diferente na mesma parcela, vira outra avaliação (_avalBrigam). */
+  (incoming||[]).forEach(function(a){
+    var naData=a.data?out.filter(function(x){return x.data===a.data;}):[];
+    var alvo=naData.filter(function(x){return !_avalBrigam(x,a);})[0]||null, notas={}, vars=[];
+    if(!alvo&&naData.some(function(x){return x.carimbo&&(x.carimbo.rubrica||x.carimbo.assinatura);})){ if((a.variaveis||[]).length) rel.assinadas.push(a.data); return; }
+    if(alvo){
+      notas=JSON.parse(JSON.stringify(alvo.notas||{})); vars=(alvo.variaveis||[]).slice();
+      _fundeAval(alvo,a);
+    } else { alvo=a; out.push(a); if(naData.length) rel.separadas.push(a.data); }
+    var mud=_avDiffCells(notas,alvo.notas||{}).filter(function(m){return m.para!=='';});
+    var novas=(alvo.variaveis||[]).filter(function(v){return vars.indexOf(v)<0;});
+    if(mud.length||novas.length) rel.entraram.push({avid:alvo.id,data:alvo.data||'',variaveis:novas,mudancas:mud});
+  });
   return out.sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
+}
+/* Uma linha da trilha por avaliação que recebeu nota ou variável da planilha. */
+function _protoTrilhaNotas(s,rel,arquivo){
+  ((rel&&rel.entraram)||[]).forEach(function(e){
+    var vs={}; e.mudancas.forEach(function(m){vs[m.variavel]=1;}); e.variaveis.forEach(function(v){vs[v]=1;});
+    logStudyAuditInObject(s,'Notas importadas da planilha','Avaliação de '+(isoToBR(e.data)||'(sem data)')+': '+e.mudancas.length+' '+_nP(e.mudancas.length,'nota','notas')+
+      ' ('+Object.keys(vs).join(', ')+')'+(e.variaveis.length?'. '+_nP(e.variaveis.length,'Variável nova','Variáveis novas')+': '+e.variaveis.join(', '):'')+(arquivo?'. Origem: '+arquivo:'')+'.',
+      {avid:e.avid,mudancas:e.mudancas,total_mudancas:e.mudancas.length});
+  });
+}
+function _protoAvisoAssinadas(rel){
+  function dias(ds){ return ds.map(function(d){return isoToBR(d)||d;}).join(', '); }
+  var as=(rel&&rel.assinadas)||[], sp=(rel&&rel.separadas)||[], av=[];
+  if(as.length) av.push(_nP(as.length,'Avaliação assinada não recebeu','Avaliações assinadas não receberam')+' as notas da planilha: '+dias(as)+'. Para importar, reabra a avaliação.');
+  if(sp.length) av.push('Nota da planilha diferente da lançada: '+dias(sp)+'. Entrou como outra avaliação da mesma data.');
+  return av;
 }
 function _mergeProtocolClima(existing,clima){
   /* Mescla clima do protocolo nas aplicações do estudo sem clobberar dados já registrados em campo:
@@ -244,18 +394,24 @@ function applyStudyProtocol(parsed){
   workingStudy.numAplicacoes=parsed.numAplicacoes||workingStudy.numAplicacoes||1;
   workingStudy.intervaloDias=parsed.intervaloDias!=null?parsed.intervaloDias:workingStudy.intervaloDias;
   workingStudy.numRepeticoes=parsed.numRepeticoes||workingStudy.numRepeticoes||4;
-  if(parsed.tratamentos&&parsed.tratamentos.length)workingStudy.tratamentos=parsed.tratamentos;
-  if(parsed.avaliacoes&&parsed.avaliacoes.length)workingStudy.avaliacoes=_mergeProtocolAvaliacoes(workingStudy.avaliacoes,parsed.avaliacoes);
+  if(parsed.tratamentos&&parsed.tratamentos.length){workingStudy.tratamentos=parsed.tratamentos;_protoDosePpm(workingStudy);}
+  var rel={}, avisos=(parsed.avisos||[]).slice(), desAntes=workingStudy.desenho||'dbc';
+  if(parsed.avaliacoes&&parsed.avaliacoes.length)workingStudy.avaliacoes=_mergeProtocolAvaliacoes(workingStudy.avaliacoes,parsed.avaliacoes,rel);
   if(parsed.clima&&parsed.clima.length)workingStudy.aplicacoes=_mergeProtocolClima(workingStudy.aplicacoes,parsed.clima);
   workingStudy.objetivo=m.objetivo||workingStudy.objetivo||'';
   workingStudy.alvo=m.alvo||workingStudy.alvo||'';
   workingStudy.delineamento=m.delineamento||workingStudy.delineamento||'';
   if(/dbc|blocos/i.test(workingStudy.delineamento||''))workingStudy.randomizado=true;
+  avisos=avisos.concat(_protoAplicarDesenho(workingStudy,m.delineamento,isQuadraLab(curV)),_protoAvisoAssinadas(rel));
   workingStudy.protocolo=m; workingStudy.protocoloOrigem=parsed.origem;
   var ft=(workingStudy.tratamentos||[]).find(function(t){return t.testemunha;}); if(ft)workingStudy.testemunha=ft.id;
+  var _arq=(parsed.origem&&parsed.origem.nome)||'';
+  if(workingStudy.desenho!==desAntes) logStudyAuditInObject(workingStudy,'Protocolo importado da planilha','Delineamento: '+rotuloDelineamento(desAntes)+' -> '+rotuloDelineamento(workingStudy.desenho)+(_arq?'. Origem: '+_arq:'')+'.');
+  _protoTrilhaNotas(workingStudy,rel,_arq);
   renderStudyEditModal();
   var _nt=workingStudy.tratamentos.length, _na=workingStudy.avaliacoes.length;
   _stxToast('✓ Protocolo lido: '+_nt+(_nt===1?' tratamento':' tratamentos')+' e '+_na+(_na===1?' avaliação':' avaliações'));
+  if(avisos.length) _avisoApp('Confira o protocolo lido','• '+avisos.join('\n• '));
 }
 function importStudyProtocolPaste(){
   var ta=document.getElementById('protoPaste'), text=ta?ta.value:'';

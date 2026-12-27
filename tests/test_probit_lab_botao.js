@@ -23,7 +23,7 @@ const fim = src.indexOf('document.getElementById("dPnl").innerHTML=h;', ini);
 assert.ok(ini > 0 && fim > ini, 'achei a fileira de botões da ficha da quadra');
 const BOTOES = src.slice(ini, fim);
 function botoes(lab, tipo) {
-  const ctx = { h: '', id: 'Q1', _lab: lab, esc: s => String(s), ic: n => '[' + n + ']', quadraLabTipo: () => tipo || 'Entomologia' };
+  const ctx = { h: '', id: 'Q1', _lab: lab, esc: s => String(s), _jsArg: v => String(v == null ? '' : v).replace(/[\\'"&<>\r\n\u2028\u2029]/g, c => '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4)), ic: n => '[' + n + ']', quadraLabTipo: () => tipo || 'Entomologia' };
   vm.createContext(ctx); vm.runInContext(BOTOES, ctx); return ctx.h;
 }
 const lab = botoes(true), campo = botoes(false);

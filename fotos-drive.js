@@ -63,6 +63,11 @@ function lerFoto(scope, id){
     };
   });
 }
+/* Trocas de número de tratamento do estudo (fotos-store.js). */
+function trocasDe(qid, sid){
+  var s=((((w.data||{})[qid])||{}).estudos||[]).filter(function(x){ return x&&x.id===sid; })[0];
+  return s&&s._renum;
+}
 function codigoDoEstudo(qid, sid){
   var q=((w.data||{})[qid])||{}, s=(q.estudos||[]).filter(function(x){ return x&&x.id===sid; })[0];
   return (s&&(s.codigo||s.id))||sid||'Sem estudo';
@@ -143,7 +148,7 @@ w.abrirFotosDrive=function(){
     var a=ler(), primeiro=pedirAutorizacao(w.google.accounts.oauth2);
     var motor=w.FotosDriveCore.criar({fetch:w.fetch.bind(w), anotacoes:a, salvar:gravar,
       token:function(renovar){ return renovar?Promise.reject(new Error('a autorização expirou; toque em Enviar de novo')):primeiro; }});
-    var lista=pend.map(function(k){ return {chave:k.scope+'|'+k.id, codigo:codigoDoEstudo(k.qid,k.sid), ler:function(){ return lerFoto(k.scope,k.id); }}; });
+    var lista=pend.map(function(k){ return {chave:k.scope+'|'+k.id, codigo:codigoDoEstudo(k.qid,k.sid), ler:function(){ return lerFoto(k.scope,k.id).then(function(f){ return (f&&w.FotosStore&&w.FotosStore.comRenum)?w.FotosStore.comRenum(f,trocasDe(k.qid,k.sid)):f; }); }}; });
     motor.enviarPendentes(lista, function(p){ st.textContent='Enviando… '+p.feitas+' de '+p.total+(p.falhas?' ('+p.falhas+' com erro)':''); })
       .then(function(r){
         gravar(a);

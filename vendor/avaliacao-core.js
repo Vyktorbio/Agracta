@@ -40,7 +40,7 @@ function naoAplicavel(av,row,v){
 function perdida(st,row,av){
   var L=lista(st&&st.parcelasPerdidas),key=String(row&&row.key!=null?row.key:row),d=String((av&&av.data)||'');
   for(var i=0;i<L.length;i++){var p=L[i];
-    if(p&&String(p.key)===key&&!p.desfeitaEm&&(!p.desde||!d||String(p.desde)<=d))return p;}
+    if(p&&String(p.key)===key&&!p.desfeitaEm&&(!p.desde||!d||String(p.desde)<=d)&&(!p.ate||!d||d<String(p.ate)))return p;}
   return null;
 }
 /* LEITURA DUPLA É PARA ESTIMATIVA. Medida (produtividade, altura, massa:

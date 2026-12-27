@@ -29,7 +29,7 @@ function seTratCompCancelar(){
   renderStudyEditModal();
 }
 /* "1.500" numa dose em g/ha, mL/ha ou kg é mil e quinhentos, como em todo o
-   resto do app (_calcNum, _seCompNumeroDaDose); só em % o ponto é decimal.
+   resto do app (_calcNum); só em % o ponto é decimal.
    Antes o compositor gravava 1,5 e a calda saía mil vezes mais fraca. */
 function _seCompNumero(raw, unidade){
   var s=String(raw==null?'':raw).trim();
@@ -39,21 +39,41 @@ function _seCompNumero(raw, unidade){
   if(!/^\d*(?:\.\d+)?$/.test(s)) return null;
   var n=Number(s); return isFinite(n)?n:null;
 }
-function _seCompNumeroDaDose(raw){
-  var s=String(raw||''), m=s.match(/\d+(?:[.,]\d+)?/); if(!m) return null;
-  /* Em porcentagem, 0.033 e decimal mesmo; em dose por area preservamos a
-     convencao brasileira ja usada pelo app, em que 1.500 g/ha significa 1500. */
-  return s.indexOf('%')>=0?_seCompNumero(m[0]):_calcNum(s);
-}
-function _seCompUnidadeDaDose(raw,fallback){
-  var s=String(raw||'').toLowerCase().replace(/\s+/g,'');
-  if(s.indexOf('%')>=0) return '% v/v';
-  if(/ml(?:\/ha|ha)?/.test(s)) return 'mL/ha';
-  if(/kg(?:\/ha|ha)?/.test(s)) return 'kg/ha';
-  if(/mg(?:\/ha|ha)?/.test(s)) return 'mg/ha';   /* mg antes de g */
-  if(/g(?:\/ha|ha)?/.test(s)) return 'g/ha';
-  if(/l(?:\/ha|ha)?/.test(s)) return 'L/ha';
-  return _seCompUnidadeNormalizar(fallback)||'L/ha';
+/* O texto do tratamento ("Sankari + Silwet", "1,5 L/ha + 0,2%") em componentes,
+   lido pelo mesmo motor da calculadora. A conversão antiga pegava só a primeira
+   dose (o 0,2% sumia da calda) e reduzia toda unidade a "/ha" (500 mL/100 L
+   virava 500 mL/ha). Aqui, ou tudo casa, ou volta {erro} com o motivo e o
+   tratamento fica como está. */
+function _seReceitaDoTexto(t, study){
+  var BC=(typeof window!=='undefined')?window.BioCalculoCampo:null;
+  var produto=String(t.produto||'').trim(), dose=String(t.dose||'').trim(), it=t.itemId?itemPorId(t.itemId):null;
+  var decl=String((study&&study.doseUnidade)||'').trim();
+  /* Sem dose escrita não há o que perder: a linha nasce sem valor, e o cálculo cobra. */
+  if(!dose) return {comps:[{ref:t.itemId||produto, valor:null, unidade:_seCompUnidadeNormalizar(decl)||'L/ha', doItem:true}]};
+  if(!BC||!BC.parseComponents) return {erro:'o motor de cálculo não carregou.'};
+  if(study&&study.doseModo==='ppm') return {erro:'a dose do estudo é em ppm, e a receita usa dose por área ou % v/v.'};
+  /* Produto do banco com "+" no nome é um produto só, como na calculadora. */
+  var chave=(typeof _itemChave==='function')?_itemChave:function(n){ return String(n||'').trim().toLowerCase(); }, kp=chave(produto);
+  var nomeDeItem=produto.indexOf('+')>=0 && itensLista().some(function(x){ return x&&x.nome&&chave(x.nome)===kp; });
+  var mix=BC.parseComponents(produto,dose,decl,{umProduto:!!t.itemId||nomeDeItem}), sem=(mix.semDose||[]).length;
+  if(sem) return {erro:'falta a dose de '+mix.semDose.join(', ')+'.'};
+  var comps=[], i, c, u;
+  for(i=0;i<mix.components.length;i++){
+    c=mix.components[i]; u=_seCompUnidadeNormalizar(c.unidade);
+    if(!u) return {erro:c.unidade?('a unidade de "'+c.texto+'" não é aceita na receita. Use L/ha, mL/ha, g/ha, kg/ha, mg/ha ou % v/v.')
+                              :('a dose "'+c.texto+'" está sem unidade.')};
+    if(!(c.valor>0)) return {erro:'a dose "'+c.texto+'" não é um número maior que zero.'};
+    comps.push({ref:c.nome, valor:c.valor, unidade:u});
+  }
+  if(mix.problems.length || (nomeDeItem&&comps.length>1)) return {erro:'há mais doses do que produtos. Escreva na mesma ordem, separados por " + ".'};
+  if(!produto && comps.length===1) comps[0].ref='';
+  /* O item, a dose e o lote ligados ao tratamento seguem com o componente certo. */
+  if(t.itemId){
+    var k=(comps.length===1)?0:comps.map(function(x){ return chave(x.ref); }).indexOf(chave(it&&it.nome));
+    if(k<0) return {erro:'o item do banco ligado ao tratamento não corresponde a um produto da mistura.'};
+    comps[k].ref=t.itemId; comps[k].doItem=true;
+  }else if(comps.length===1) comps[0].doItem=true;
+  return {comps:comps};
 }
 function seTratCompItemMudou(idx,itemId){
   if(itemId==='__novo__'){ _seCompItemNovoAbrir(idx); return; }
@@ -109,15 +129,18 @@ function seTratCompConfirmar(idx){
   if(!unidade){ alert('Escolha a unidade da dose.'); return; }
 
   /* A primeira vez que a receita e aberta, o produto principal que ja estava no
-     tratamento vira a primeira linha. A conversao so acontece ao confirmar: abrir
-     e cancelar o compositor nao altera o protocolo. */
+     tratamento vira a primeira linha (na mistura, uma linha por produto). A
+     conversao so acontece ao confirmar: abrir e cancelar o compositor nao altera
+     o protocolo. */
   if(!tratComponentes(t).length && (t.produto||t.dose)){
-    var _dosePrimeira=String(t.dose||'').split('+')[0].trim();
-    var _dosePrimeiroValor=_seCompNumeroDaDose(_dosePrimeira);
-    var primeiro=tratCompAdicionar(t,(t.itemId||t.produto),(_dosePrimeiroValor>0?_dosePrimeiroValor:null),
-      _seCompUnidadeDaDose(_dosePrimeira,(workingStudy&&workingStudy.doseUnidade)||'L/ha'),null);
-    if(primeiro&&t.doseRef) primeiro.doseRef=JSON.parse(JSON.stringify(t.doseRef));
-    if(primeiro&&t.loteRef) primeiro.loteRef=JSON.parse(JSON.stringify(t.loteRef));
+    var _rec=_seReceitaDoTexto(t,workingStudy);
+    if(_rec.erro){ alert('Receita não criada: '+_rec.erro); return; }
+    var _doseRef=t.doseRef, _loteRef=t.loteRef;
+    _rec.comps.forEach(function(x){
+      var c=tratCompAdicionar(t,x.ref,x.valor,x.unidade,null);
+      if(x.doItem&&_doseRef) c.doseRef=JSON.parse(JSON.stringify(_doseRef));
+      if(x.doItem&&_loteRef) c.loteRef=JSON.parse(JSON.stringify(_loteRef));
+    });
     delete t.itemId;delete t.doseRef;delete t.loteRef;
   }
   tratCompAdicionar(t,it.id,valor,unidade,null);
@@ -174,10 +197,11 @@ function seEscadaAbrir(){
      L/ha num estudo que declara mL/ha (uso 2, #23). */
   var UN=(window.DoseCore&&DoseCore.UNIDADES)||{};
   var uEst=(workingStudy&&workingStudy.doseUnidade&&UN[workingStudy.doseUnidade])?workingStudy.doseUnidade:'';
+  var _ppm=(typeof _seCompModoPpm==='function')&&_seCompModoPpm(); if(_ppm&&!uEst) uEst='ppm';
   _formulario({titulo:'Escada de doses', sub:'Cria um tratamento por múltiplo da dose de referência, todos com o mesmo item.', ok:'Criar tratamentos',
     campos:[{id:'item', rotulo:'Item', tipo:'select', obrigatorio:true, opcoes:lista.map(function(x){ return [x.id, x.nome||x.id]; })},
             {id:'ref', rotulo:'Dose de referência (o 1×)', obrigatorio:true, placeholder:uEst?('ex.: 800 '+uEst):'ex.: 0,8 L/ha',
-             dica:uEst?('Uma dose só. Sem unidade, vale a do estudo: '+uEst+'.'):'Uma dose só, com a unidade (L/ha, mL/ha, g/ha, kg/ha…).'},
+             dica:uEst?('Uma dose só. Sem unidade, vale a do estudo: '+uEst+'.'):(_ppm?'Uma dose só, com a unidade (ppm, mg/L…).':'Uma dose só, com a unidade (L/ha, mL/ha, g/ha, kg/ha…).')},
             {id:'mult', rotulo:'Múltiplos', obrigatorio:true, valor:'0,25; 0,5; 1; 2', dica:'Separados por ponto e vírgula.'},
             {id:'test', rotulo:'Testemunha sem aplicação', tipo:'select', valor:'sim', opcoes:[['sim','Incluir — é o zero da escada'],['nao','Não incluir']]}]},
     function(v){
@@ -188,7 +212,8 @@ function seEscadaAbrir(){
       if(!(val>0)) return 'Dose de referência inválida.';
       if(!u) u=uEst||'';
       if(!u) return 'Escreva a unidade da dose (ex.: 0,8 L/ha).';
-      if(!UN[u]) return 'Unidade "'+u+'" não reconhecida. Use L/ha, mL/ha, g/ha, kg/ha…';
+      if(!UN[u]) return 'Unidade "'+u+'" não reconhecida. Use '+(_ppm?'ppm, mg/L, g/L…':'L/ha, mL/ha, g/ha, kg/ha…');
+      if(_ppm && /\/ha$/.test(u)) return 'O estudo é em concentração (ppm). Escreva a referência em ppm ou mg/L.';
       if(uEst && u!==uEst) return 'O estudo declara as doses em '+uEst+'. Escreva a referência em '+uEst+' para não misturar unidades.';
       var mult=String(v.mult).split(/[;]|,\s+/).map(function(x){ return Number(String(x).trim().replace(',','.')); }).filter(function(x){ return isFinite(x)&&x>0; });
       if(!mult.length) return 'Informe ao menos um múltiplo, ex.: 0,5; 1; 2.';

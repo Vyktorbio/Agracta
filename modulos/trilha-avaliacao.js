@@ -124,7 +124,8 @@ function _avBaseDe(av, nova, qid, sid){
   return { avid:av.id, qid:qid, sid:sid, nova:!!nova,
            data:av.data, hora:av.hora||'', tipo:av.tipo, bbch:av.bbch, obs:av.obs,
            momento:av.momento?(av.momento.valor+' '+av.momento.unidade):'',
-           notas:cl(av.notas||{}), bruto:cl(av.bruto||{}),
+           notas:cl(av.notas||{}), bruto:cl(av.bruto||{}), variaveis:cl(av.variaveis||[]),
+           varcfg:cl(av.varcfg||{}), tipos:cl(av.tipos||{}),
            /* Leitura dupla: a base de cada avaliador. A trilha compara o que A
               digitou com o que A tinha, e o de B com o de B. Comparando com a
               média, a primeira leitura de B aparecia como "correção" de um
@@ -133,6 +134,15 @@ function _avBaseDe(av, nova, qid, sid){
              ? { A:{notas:cl((av.avaliadores.A||{}).notas||{}), bruto:cl((av.avaliadores.A||{}).bruto||{})},
                  B:{notas:cl((av.avaliadores.B||{}).notas||{}), bruto:cl((av.avaliadores.B||{}).bruto||{})} }
              : null };
+}
+/* Correção de nota (valor antes não vazio) entra toda na trilha; o corte de 80
+   valia para tudo, e numa correção de 96 notas 16 ficavam sem antes e depois
+   (testes de estatística 26/12, item 25). Lançamento novo segue limitado. */
+function _avMudancasTrilha(mud){
+  if(!mud||!mud.length) return null;
+  var cor=mud.filter(function(m){ return m&&String(m.de==null?'':m.de)!==''; });
+  var nov=mud.filter(function(m){ return !(m&&String(m.de==null?'':m.de)!==''); });
+  return cor.concat(nov.slice(0,Math.max(0,80-cor.length)));
 }
 function _avValorBR(v){ v=(v==null?'':String(v)); return v===''?'(vazio)':v.replace('.',','); }
 /* Pares parcela/variável cujo dado bruto (subamostras, n/N) mudou. A média em
@@ -146,6 +156,41 @@ function _avDiffBruto(oldB, newB){
     Object.keys(cols).forEach(function(c){ if(JSON.stringify(o[c]==null?null:o[c])!==JSON.stringify(w[c]==null?null:w[c])) n++; });
   });
   return n;
+}
+/* Antes e depois das subamostras e do n/N, célula a célula (testes de
+   estatística 26/12, item 36): a linha só dizia "Subamostras: 2 alterações". */
+function _avDiffBrutoLista(oldB, newB){
+  oldB=oldB||{}; newB=newB||{}; var out=[], rows={};
+  Object.keys(oldB).forEach(function(r){rows[r]=1;}); Object.keys(newB).forEach(function(r){rows[r]=1;});
+  Object.keys(rows).sort().forEach(function(r){
+    var o=oldB[r]||{}, w=newB[r]||{}, cols={};
+    Object.keys(o).forEach(function(c){cols[c]=1;}); Object.keys(w).forEach(function(c){cols[c]=1;});
+    Object.keys(cols).forEach(function(c){
+      var a=o[c]||{}, b=w[c]||{}; if(typeof a!=='object'||typeof b!=='object') return;
+      var ks={}; Object.keys(a).forEach(function(k){ks[k]=1;}); Object.keys(b).forEach(function(k){ks[k]=1;});
+      Object.keys(ks).forEach(function(k){
+        if(Array.isArray(a[k])||Array.isArray(b[k])){ var la=a[k]||[], lb=b[k]||[];
+          for(var i=0;i<Math.max(la.length,lb.length);i++){ var x=la[i]==null?'':String(la[i]), y=lb[i]==null?'':String(lb[i]);
+            if(x!==y) out.push({parcela:r, variavel:c, campo:'subamostra '+(i+1), de:x, para:y}); } }
+        else { var x2=a[k]==null?'':String(a[k]), y2=b[k]==null?'':String(b[k]);
+          if(x2!==y2) out.push({parcela:r, variavel:c, campo:(/^s\d+$/.test(k)?('subamostra '+(parseInt(k.slice(1),10)+1)):k), de:x2, para:y2}); }
+      });
+    });
+  });
+  return out;
+}
+/* N padrão, escala e tipo da coluna: antes e depois (item 36). */
+function _avDiffColunas(base, av){
+  if(!base||!base.varcfg) return [];
+  var out=[], vs=av.variaveis||[], NOMES={N:'N',escalaMin:'escala mín.',escalaMax:'escala máx.',sub:'subamostras',unidade:'unidade',tipo:'tipo'};
+  vs.forEach(function(v){
+    var a=Object.assign({}, base.varcfg[v]||{}), b=Object.assign({}, (av.varcfg||{})[v]||{});
+    if(base.tipos&&base.tipos[v]!=null) a.tipo=a.tipo||base.tipos[v];
+    if(av.tipos&&av.tipos[v]!=null) b.tipo=b.tipo||av.tipos[v];
+    Object.keys(NOMES).forEach(function(k){ var x=a[k]==null?'':String(a[k]), y=b[k]==null?'':String(b[k]);
+      if(x!==y && !(base.variaveis&&base.variaveis.indexOf(v)<0)) out.push(v+' ('+NOMES[k]+'): '+_avValorBR(x)+' -> '+_avValorBR(y)); });
+  });
+  return out;
 }
 /* O que a trilha diz de uma avaliação, comparada com a base. Puro: não grava. */
 function _avTrilhaResumo(base, av){
@@ -176,13 +221,28 @@ function _avTrilhaResumo(base, av){
   if(base.momento!==nm) changes.push('Momento: '+(base.momento||'(pela data)')+' -> '+(nm||'(pela data)'));
   if((base.tipo||'')!==(av.tipo||'')) changes.push('Tipo: '+(base.tipo||'—')+' -> '+(av.tipo||'—'));
   if((base.bbch||'')!==(av.bbch||'')) changes.push('BBCH: '+(base.bbch||'—')+' -> '+(av.bbch||'—'));
-  if((base.obs||'')!==(av.obs||'')) changes.push('Obs alteradas');
+  if((base.obs||'')!==(av.obs||'')){ var _cu=function(x){ x=String(x||'').replace(/\s+/g,' ').trim(); return x?('"'+(x.length>60?x.slice(0,60)+'…':x)+'"'):'—'; };
+    changes.push('Observação: '+_cu(base.obs)+' -> '+_cu(av.obs)); }
+  /* Variável criada ou tirada nesta avaliação (testadores 26/12, E14). */
+  if(Array.isArray(base.variaveis)){ var _vb=base.variaveis, _va=av.variaveis||[];
+    var _mais=_va.filter(function(v){ return _vb.indexOf(v)<0; }), _menos=_vb.filter(function(v){ return _va.indexOf(v)<0; });
+    if(_mais.length) changes.push('Variável nova: '+_mais.join(', '));
+    if(_menos.length) changes.push('Variável tirada: '+_menos.join(', ')); }
   if(mud.length){
-    var ex=mud.slice(0,3).map(function(m){ return (m.leitor?('['+m.leitor+'] '):'')+m.parcela+' · '+m.variavel+': '+_avValorBR(m.de)+' -> '+_avValorBR(m.para); });
+    /* Razão n/N: a linha dizia só o % ("∅ → 95"), sem o 19/20 lido (testadores 26/12, C9). */
+    var _nN=function(src,m){ var c=src&&src[m.parcela]&&src[m.parcela][m.variavel]; return (c&&c.n!=null&&c.n!==''&&c.N!=null&&c.N!=='')?(' ('+c.n+'/'+c.N+')'):''; };
+    var ex=mud.slice(0,3).map(function(m){ return (m.leitor?('['+m.leitor+'] '):'')+m.parcela+' · '+m.variavel+': '+_avValorBR(m.de)+(String(m.de||'')!==''?_nN(base&&base.bruto,m):'')+' -> '+_avValorBR(m.para)+(String(m.para||'')!==''?_nN(av.bruto,m):''); });
     changes.push('Notas: '+mud.length+' '+_nP(mud.length,'célula','células')+' — '+ex.join('; ')+(mud.length>3?'; …':''));
   }
-  if(brutoN && !mud.length) changes.push('Subamostras: '+brutoN+' '+_nP(brutoN,'alteração','alterações')+' sem mudar a média');
-  return { acao:'Edição de Avaliação', details:changes.length?changes.join(', '):'Nenhuma alteração de conteúdo',
+  var _col=_avDiffColunas(base, av);
+  if(_col.length) changes.push('Coluna: '+_col.slice(0,4).join('; ')+(_col.length>4?'; …':''));
+  if(brutoN){ var _bl=_avDiffBrutoLista(base?base.bruto:{}, av.bruto);
+    if(base&&base.porLeitor&&av.avaliadores&&typeof avDupla==='function'&&avDupla(av)){ _bl=[]; ['A','B'].forEach(function(k){ _avDiffBrutoLista((base.porLeitor[k]||{}).bruto,(av.avaliadores[k]||{}).bruto).forEach(function(x){ x.leitor=k; _bl.push(x); }); }); }
+    var _ex=_bl.slice(0,3).map(function(x){ return (x.leitor?('['+x.leitor+'] '):'')+x.parcela+' · '+x.variavel+' · '+x.campo+': '+_avValorBR(x.de)+' -> '+_avValorBR(x.para); });
+    changes.push('Dado bruto: '+_bl.length+' '+_nP(_bl.length,'alteração','alterações')+(_ex.length?(' — '+_ex.join('; ')+(_bl.length>3?'; …':'')):'')+(mud.length?'':' (sem mudar a média)')); }
+  /* Qual avaliação: com duas ou mais, a linha não dizia (testadores 26/12, E5). */
+  var _qual='AV de '+(isoToBR(av.data)||av.data||'sem data')+(nm?' ('+nm+')':'');
+  return { acao:'Edição de Avaliação', details:_qual+': '+(changes.length?changes.join(', '):'Nenhuma alteração de conteúdo'),
            mudancas:mud, total:mud.length, mudou:changes.length>0 };
 }
 /* Editor fechado (ou trocado por outra avaliação) sem tocar em Salvar: a
@@ -223,7 +283,7 @@ function _avTrilhaPendente(baseExt, pend){
         }
       }
     }
-    var extra={ avid:av.id, mudancas:(r.mudancas&&r.mudancas.length?r.mudancas.slice(0,80):null), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:_mot };
+    var extra={ avid:av.id, mudancas:_avMudancasTrilha(r.mudancas), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:_mot };
     var texto='Fechada sem tocar em Salvar (gravação automática): ';
     if(pend){
       /* Quem lançou foi quem abriu o editor, não quem abriu o app agora. */
@@ -249,7 +309,10 @@ function _avTrilhaPendente(baseExt, pend){
          registra a correção como edição interrompida, com "motivo não
          informado", como na queda do app. */
       if(!baseExt){ try{ var _o=_avPendLer(); if(!_o[b.avid]){ _avBaseGuardar(b); _o=_avPendLer(); } if(_o[b.avid]){ _o[b.avid].vivo=Date.now(); _o[b.avid].reab=reab||null; _avPendGravar(_o); } }catch(e){} }
+      /* Diz qual nota, como o Salvar já dizia (testadores 26/12, C12). */
+      var _exM=(r.mudancas||[]).filter(function(m){ return m&&String(m.de==null?'':m.de)!==''; }).slice(0,4).map(function(m){ return m.parcela+' · '+m.variavel+': '+_avValorBR(m.de)+' → '+_avValorBR(m.para); });
       _formulario({titulo:'Correção de nota', sub:'Correção de '+_motPend+' '+_nP(_motPend,'nota já lançada','notas já lançadas')+' nesta avaliação. Motivo obrigatório (BPL).',
+        texto:_exM.length?_exM.join('\n')+(_motPend>_exM.length?'\n…':''):undefined,
         ok:'Registrar motivo', semCancelar:true, campos:[{id:'m', rotulo:'Motivo da correção', tipo:'textarea', obrigatorio:true}],
         aoCancelar:function(){ extra.motivo='motivo não informado'; _grava(); }},
         function(v){ extra.motivo=v.m; _grava(); return ''; });

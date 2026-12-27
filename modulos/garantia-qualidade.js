@@ -237,7 +237,7 @@ function gqDeclaracao(qid,sid){
   h+='<div class="calc-sub" data-gq-texto="1" style="white-space:pre-line;line-height:1.45;margin-top:10px;border:1px solid var(--border,#26322b);border-radius:10px;padding:10px">'+esc(G.textoDeclaracao(s,gq))+'</div>';
   if(gq.declaracao&&gq.declaracao.assinatura) h+=_seloAssinatura(gq.declaracao.assinatura,G.conteudoDeclaracao(s,gq));
   h+='<div class="calc-actions" style="flex-wrap:wrap">'+
-     '<button class="calc-close" onclick="gqBaixarDeclaracao(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Baixar para imprimir</button>'+
+     '<button class="calc-close" onclick="gqBaixarDeclaracao(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">'+(c.pronta?'Baixar para imprimir':'Baixar rascunho')+'</button>'+
      (c.pronta?'<button class="calc-copy" onclick="gqAssinarDeclaracao(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Assinar como GQ</button>':'')+
      '<button class="calc-close" onclick="'+fechar+'">Fechar</button></div></div>';
   ov.innerHTML=h; ov.style.display='flex';
@@ -266,6 +266,21 @@ function gqDeclaracaoHtml(study){
   var G=GqCore, gq=G.doEstudo(study), linhas=G.linhasDeclaracao(gq), d=gq.declaracao, ass=d&&d.assinatura;
   var conf=ass&&window.AssinaturaCore?AssinaturaCore.conferir(ass,G.conteudoDeclaracao(study,gq)):null;
   var cod=study.codigo||study.id||'';
+  /* Declaração ainda não pronta sai como rascunho, sem linhas de assinatura e
+     sem afirmar inspeção que não houve (testadores 26/12, E8). */
+  var pc=G.conferirDeclaracao(study,gq,_gqHoje());
+  if(!pc.pronta){
+    var rasc='<h1>Declaração da Garantia da Qualidade — RASCUNHO</h1>'+
+      '<p><b>Estudo:</b> '+esc(cod)+(study.descricao?(' — '+esc(study.descricao)):'')+'</p>'+
+      '<p class="rasc"><b>Rascunho: não vale como declaração.</b> Falta antes de assinar:</p><ul>'+pc.bloqueios.map(function(b){ return '<li>'+esc(b)+'</li>'; }).join('')+'</ul>'+
+      (linhas.length?('<table><thead><tr><th>Tipo de inspeção</th><th>Fase inspecionada</th><th>Data da inspeção</th><th>Relatado ao Diretor de Estudo</th><th>Relatado à gerência</th></tr></thead><tbody>'+
+        linhas.map(function(l){ return '<tr><td>'+esc(l.tipoRotulo)+'</td><td>'+esc(l.fase)+'</td><td>'+esc(G.dataBR(l.data))+'</td><td>'+esc(G.dataBR(l.relatoDE))+'</td><td>'+esc(G.dataBR(l.relatoGerencia))+'</td></tr>'; }).join('')+'</tbody></table>')
+        :'<p>Nenhuma inspeção da Unidade de Garantia da Qualidade foi realizada neste estudo até agora.</p>');
+    return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Rascunho da declaração da GQ · '+esc(cod)+'</title>'+
+      '<style>body{font:13px/1.5 Arial,Helvetica,sans-serif;color:#111;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:18px;text-align:center}'+
+      'table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #444;padding:5px 6px;text-align:left;vertical-align:top}th{background:#eee}'+
+      '.rasc{border:2px solid #b00;padding:6px}@media print{body{margin:0}}</style></head><body>'+rasc+'</body></html>';
+  }
   var corpo='<h1>Declaração da Garantia da Qualidade</h1>'+
     '<p><b>Estudo:</b> '+esc(cod)+(study.descricao?(' — '+esc(study.descricao)):'')+'</p>'+
     '<p>Este estudo foi inspecionado pela Unidade de Garantia da Qualidade de acordo com os Princípios das Boas Práticas de Laboratório. As inspeções, as fases inspecionadas e as datas em que os resultados foram relatados ao Diretor de Estudo e à gerência estão abaixo.</p>'+
@@ -289,5 +304,6 @@ function gqBaixarDeclaracao(qid,sid){
   var blob=new Blob([gqDeclaracaoHtml(s)],{type:'text/html;charset=utf-8'});
   var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nome; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} },2000);
-  _stxToast('Arquivo baixado: abra e imprima para assinar à mão.');
+  var _pr=false; try{ _pr=window.GqCore.conferirDeclaracao(s,window.GqCore.doEstudo(s),_gqHoje()).pronta; }catch(e){}
+  _stxToast(_pr?'Arquivo baixado: abra e imprima para assinar à mão.':'Rascunho baixado: ainda não vale como declaração.');
 }

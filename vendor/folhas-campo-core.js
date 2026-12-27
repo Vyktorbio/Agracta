@@ -50,6 +50,22 @@
     return {colunas:out, juntou:!abrir&&vs.some(function(v){ return inteiro(v.sub,1)>1; })};
   }
 
+  /* TRATAMENTO INTEIRO NO PAPEL. Produto e dose quebram de linha em vez de
+     sair cortados: é a dose que separa dois tratamentos do mesmo produto.
+     Conta das linhas pela largura média da letra (8 pt = 1,5 mm). */
+  var LINHA=7.4, LETRA=1.5;
+  function quebra(texto, cabem){
+    cabem=Math.max(4,Math.floor(cabem)); var n=1, usado=0;
+    String(texto||'').split(/ +/).forEach(function(p){
+      var t=p.length; if(!t) return;
+      if(usado&&usado+1+t>cabem){ n++; usado=0; }
+      while(t>cabem){ t-=cabem; n++; }
+      usado+=(usado?1:0)+t;
+    });
+    return n;
+  }
+  function maior(lista){ return lista.reduce(function(a,x){ return Math.max(a,String(x==null?'':x).length); },0); }
+
   var CSS_BASE=
     '.fc-folha{box-sizing:border-box;width:210mm;min-height:297mm;padding:12mm 11mm 12mm;background:#fff;color:#000;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:10pt;line-height:1.25;page-break-after:always;break-after:page}'+
     '.fc-folha.fc-deitada{width:297mm;min-height:210mm;padding:10mm 10mm}'+
@@ -66,7 +82,7 @@
     'table.fc-tab th,table.fc-tab td{box-sizing:border-box;border:.25mm solid #000;padding:0 1.2mm;height:7.4mm;vertical-align:middle;overflow:hidden}'+
     'table.fc-tab th{font-size:8pt;font-weight:700;background:#eee;height:auto;padding:1mm 1.2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;word-break:break-word}'+
     'table.fc-tab td.fc-cod{font-weight:800;font-size:11pt;white-space:nowrap}'+
-    'table.fc-tab td.fc-pq{font-size:8pt;color:#222;white-space:nowrap;text-overflow:ellipsis}'+
+    'table.fc-tab td.fc-pq{font-size:8pt;line-height:1.1;color:#222;overflow-wrap:anywhere}'+
     /* Traço escrito e fundo cinza: o traço sai mesmo quando a impressora (ou o
        iPhone) não imprime fundo. */
     'table.fc-tab td.fc-na{background:#dcdcdc;color:#444;text-align:center;font-size:11pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
@@ -113,26 +129,39 @@
     var deitada=cols.length>5;
     var porFolha=inteiro(d.porFolha, deitada?18:28);
     var linhas=d.linhas||[];
-    var paginas=[], total=Math.max(1,Math.ceil(linhas.length/porFolha));
+    var paginas=[];
     var cego=!!d.cego;
     /* Numeração de campo igual à ordem (1, 2, 3…): as colunas Nº e Parcela
        repetiam o mesmo número em toda linha (rodada de 21/12). Fica só Parcela. */
     var semOrd=linhas.length>0&&linhas.every(function(l){ return String(l.ordem)===String(l.campo); });
-    var lCod=deitada?16:18, lOrd=semOrd?0:9, lBl=deitada?11:12, lTrat=cego?0:(deitada?34:30), lObs=deitada?34:28;
+    var lCod=Math.min(38,Math.max(deitada?16:18,maior(linhas.map(function(l){ return l.campo; }))*2.6+2.6)), lOrd=semOrd?0:9, lBl=deitada?11:12, lTrat=cego?0:(deitada?34:30), lObs=deitada?34:28;
     var resto=(deitada?277:188)-lCod-lOrd-lBl-lTrat-lObs;
+    var trat=function(l){ return String(l.tratId==null?'':l.tratId)+(l.produto?' · '+String(l.produto).replace(/(\d) (?=(?:mL|L|g|kg|mg)\b|%)/g,'$1\u00a0'):''); };
+    /* Com poucas variáveis sobra largura: vai para o tratamento. */
+    var mais=cego?0:Math.max(0,Math.min(maior(linhas.map(trat))*LETRA+2.6-lTrat, resto-cols.length*18));
+    lTrat+=mais; resto-=mais;
     var lNota=Math.max(9,resto/cols.length);
+    /* Linha alta conta mais, para a folha não passar de uma página. */
+    var fatias=[[]], usado=0;
+    linhas.forEach(function(l){
+      var alt=cego?1:Math.max(1,(quebra(trat(l),(lTrat-2.4)/LETRA)*3.1+0.6)/LINHA);
+      var at=fatias[fatias.length-1];
+      if(at.length&&usado+alt>porFolha+1e-6){ at=[]; fatias.push(at); usado=0; }
+      at.push(l); usado+=alt;
+    });
+    var total=fatias.length, blocoAnt=null;
     var head='<tr>'+(semOrd?'':'<th style="width:'+lOrd+'mm">Nº</th>')+'<th style="width:'+lCod+'mm">Parcela</th><th style="width:'+lBl+'mm">Bloco</th>'+
       (cego?'':'<th style="width:'+lTrat+'mm">Tratamento</th>')+
       cols.map(function(c){ return '<th style="width:'+lNota.toFixed(1)+'mm">'+esc(c.nome)+(c.sub?' '+c.sub:'')+(c.unidade&&!c.sub?' <span style="font-weight:400">('+esc(c.unidade)+')</span>':'')+'</th>'; }).join('')+
       '<th style="width:'+lObs+'mm">Obs.</th></tr>';
     var extra=[a.rotulo?'Avaliação: <b>'+esc(a.rotulo)+'</b>':'', a.tipo?esc(a.tipo):'', cego?'<b>Avaliação às cegas</b>: a folha não mostra tratamento':''].filter(Boolean).join(' · ');
     for(var p=0;p<total;p++){
-      var fatia=linhas.slice(p*porFolha,(p+1)*porFolha), blocoAnt=p>0&&linhas[p*porFolha-1]?linhas[p*porFolha-1].bloco:null;
+      var fatia=fatias[p];
       var corpo=fatia.map(function(l){
         var novoBloco=blocoAnt!==null&&String(l.bloco)!==String(blocoAnt);
         blocoAnt=l.bloco;
         return '<tr'+(novoBloco?' class="fc-bloco"':'')+'>'+(semOrd?'':'<td>'+esc(l.ordem)+'</td>')+'<td class="fc-cod">'+esc(l.campo)+'</td><td>'+esc(l.bloco)+'</td>'+
-          (cego?'':'<td class="fc-pq">'+esc(l.tratId)+(l.produto?' · '+esc(l.produto):'')+'</td>')+
+          (cego?'':'<td class="fc-pq">'+esc(trat(l))+'</td>')+
           cols.map(function(c){ return c.na&&c.na[l.key]?'<td class="fc-na" title="não se avalia">—</td>':'<td></td>'; }).join('')+
           '<td></td></tr>';
       }).join('');

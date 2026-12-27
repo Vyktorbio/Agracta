@@ -143,7 +143,7 @@ function _eqPinta(){
   }
   lista.forEach(function(eq){
     var e=estados[eq.id];
-    h+='<div class="it-lin" data-eq="'+esc(eq.id)+'" onclick="equipAbrir(\''+esc(eq.id)+'\')">'+
+    h+='<div class="it-lin" data-eq="'+esc(eq.id)+'" onclick="equipAbrir(\''+_jsArg(eq.id)+'\')">'+
        '<div><div class="it-nome">'+esc(eq.nome)+(eq.patrimonio?(' <span style="opacity:.6;font-weight:600">'+esc(eq.patrimonio)+'</span>'):'')+'</div>'+
        '<div class="it-sub">'+esc([C.tipoRotulo(eq.tipo), eq.local].filter(Boolean).join(' · '))+
        (e.motivos.length?(' · '+esc(e.motivos.join('; '))):'')+'</div></div>'+_eqTag(e)+'</div>';
@@ -168,7 +168,7 @@ function _eqEventoHtml(eq, ev){
   var det=C.eventoTexto(ev); if(det) h+=' — '+esc(det);
   h+='</div><small>'+esc(ev.nome||ev.por||'')+(ev.ts?(' · registrado em '+esc(_eqQuando(ev.ts))):'')+'</small>';
   if(an) h+='<div><small>Anulado: '+esc(ev.anulado.motivo)+' · '+esc(ev.anulado.nome||ev.anulado.por||'')+'</small></div>';
-  else if(ev.tipo!=='cadastro'&&ev.tipo!=='edicao') h+='<button onclick="equipAnular(\''+esc(eq.id)+'\',\''+esc(ev.id)+'\')">anular</button>';
+  else if(ev.tipo!=='cadastro'&&ev.tipo!=='edicao') h+='<button onclick="equipAnular(\''+_jsArg(eq.id)+'\',\''+_jsArg(ev.id)+'\')">anular</button>';
   return h+'</div>';
 }
 /* No fuso do Agracta, como a trilha do estudo (antes saía na hora do aparelho). */
@@ -176,7 +176,7 @@ function _eqQuando(ts){ try{ if(typeof _agFormatDateTime==='function') return _a
 function _eqUsos(id){ try{ return window.EquipamentosCore.usos((typeof data!=='undefined'?data:{}), id); }catch(e){ return []; } }
 
 function _eqFichaHtml(eq){
-  var C=window.EquipamentosCore, hoje=_equipHoje(), e=C.estado(eq,hoje), id=esc(eq.id), a='\''+id+'\'';
+  var C=window.EquipamentosCore, hoje=_equipHoje(), e=C.estado(eq,hoje), a='\''+_jsArg(eq.id)+'\'';
   var h='<div class="it-box"><div class="it-top"><button class="it-btn alt" style="padding:6px 10px" onclick="equipVoltar()">&lsaquo; Equipamentos</button>'+
         '<button class="it-x" onclick="fecharEquipamentos()" aria-label="Fechar">×</button></div>';
   h+='<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><div class="it-t">'+esc(eq.nome)+'</div>'+
@@ -207,7 +207,7 @@ function _eqFichaHtml(eq){
   if(!us.length) h+='<div class="it-vazio">Nenhuma aplicação ligada a este equipamento ainda. A ligação se faz no campo Equipamento das condições da aplicação.</div>';
   us.slice(0,40).forEach(function(u){
     var b=u.barra?(' · CV '+(u.barra.cvPct!=null?String(Math.round(u.barra.cvPct*10)/10).replace('.',','):'—')+'%'):'';
-    h+='<div class="it-lin" onclick="_eqAbrirEstudo(\''+esc(u.qid)+'\',\''+esc(u.sid)+'\')"><div><div class="it-nome">'+esc(u.estudo)+'</div>'+
+    h+='<div class="it-lin" onclick="_eqAbrirEstudo(\''+_jsArg(u.qid)+'\',\''+_jsArg(u.sid)+'\')"><div><div class="it-nome">'+esc(u.estudo)+'</div>'+
        '<div class="it-sub">Aplicação de '+esc(C.brData(u.data))+b+'</div></div>'+(u.estado?('<span class="eq-tag eq-'+esc(u.estado)+'">'+esc(C.ESTADOS[u.estado]||u.estado)+'</span>'):'')+'</div>';
   });
   if(us.length>40) h+='<div class="it-hint">E mais '+(us.length-40)+'. A ficha impressa lista todas.</div>';
@@ -384,6 +384,13 @@ function equipEscolher(el){
     t.setAttribute('data-fonte','ficha');
     var f=document.getElementById('aeCondF_equipamento'); if(f) f.textContent=' · da ficha do equipamento';
   }
+}
+/* Estado do equipamento escolhido na folha da aplicação, no dia da tela. */
+function equipEstadoEscolhido(){
+  var el=document.getElementById('aeEquipId'), C=window.EquipamentosCore; if(!el||!el.value||!C) return null;
+  var eq=equipPorId(el.value); if(!eq) return null;
+  var e=C.estado(eq,_eqDiaDaTela());
+  return {geral:e.geral, rotulo:e.rotulo, motivos:e.motivos||[], nome:C.rotuloCurto(eq)};
 }
 /* Chamada de _aplCondLer: grava o id e o retrato do aparelho no dia da
    aplicação. Devolve true quando gravou algo. */

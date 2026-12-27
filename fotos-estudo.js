@@ -32,7 +32,7 @@ function toast(t){ try{ if(typeof w._stxToast==='function') w._stxToast(t); }cat
 function dono(){ var u=w._authUser; return u&&(u.uid||u.id)?String(u.uid||u.id):''; }
 function banco(qid,sid){
   var o=dono(); if(!o||!w.FotosStore||!w.indexedDB) return null;
-  try{ return w.FotosStore.create(w.indexedDB, JSON.stringify([o,qid,sid])); }catch(e){ return null; }
+  try{ return w.FotosStore.create(w.indexedDB, JSON.stringify([o,qid,sid]), (estudo(qid,sid)||{})._renum); }catch(e){ return null; }
 }
 /* URLs de miniatura: cada janela guarda as SUAS e libera só as suas. O "close"
    do <dialog> chega depois, enfileirado: com uma lista comum, fechar e reabrir

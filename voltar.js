@@ -30,7 +30,7 @@
       if(notaDigitada()&&typeof w.confirm==='function'&&!w.confirm('Descartar a nota de campo que está sendo escrita?'))return false;
       chama('closeNoteModal')();}],
     ['eeOvl',aberta,chama('closeEventEdit')],
-    ['seOvl',aberta,confirma('Sair da edição do estudo? O que não foi salvo se perde.',chama('closeStudyEditV2'))],
+    ['seOvl',aberta,function(){ if(typeof w.seFecharPerguntando==='function') return w.seFecharPerguntando()===false?false:undefined; return confirma('Sair da edição do estudo? O que não foi salvo se perde.',chama('closeStudyEditV2'))(); }],
     ['studyParcelasOvl',visivel,chama('closeStudyParcelas')],
     ['calcLabOvl',visivel,chama('closeCalcLab')],
     ['impOvl',visivel,chama('closeImport')],

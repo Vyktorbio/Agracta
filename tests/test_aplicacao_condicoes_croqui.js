@@ -98,7 +98,7 @@ climaCb({ fonte: 'modelo', temp: 22, umidade: 80, vento: 2 });
 const a2 = study.aplicacoes.find(a => a.id === 'A2');
 ok(a2.inicio && a2.inicio.hora === '07:15', 'início gravado com a hora do campo, não a de quem digita');
 c.closeEventEdit();
-ok(ultimo().action === 'Edição de Aplicação' && /Fechada sem tocar em Salvar: Início \(▶\): \(vazio\) -> 07:15/.test(ultimo().details),
+ok(ultimo().action === 'Edição de Aplicação' && /APL de [0-9/]*, fechada sem tocar em Salvar: Início \(▶\): \(vazio\) -> 07:15/.test(ultimo().details),
   'fechou sem Salvar depois do ▶: a mudança entra na trilha');
 
 c.openStudyEditAplicacao('A2');
