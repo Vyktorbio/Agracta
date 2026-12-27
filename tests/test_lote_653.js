@@ -55,6 +55,26 @@ const so=w.localStorage.setItem;w.localStorage.setItem=(k,v)=>{if(k==='iracema-v
 w.eval("_agractaLocalSaveOk=true;_unsavedChanges=false;");w.cloudApply(Object.assign(clone(w.cloudState()),{rev:99}));
 ok(w._agractaLocalSaveOk===false,'aparelho sem espaço ao receber a nuvem: a próxima abertura usa o cofre');w.localStorage.setItem=so;
 
+console.log('\n[cadastro] etapas, resumo e g i.a./ha (tela, 27/12)');
+s=base();Object.assign(s.tratamentos[1],{concentracao:'250 g/L',dose:'200 mL/ha'});Object.assign(s.tratamentos[2],{concentracao:'750 g/kg',dose:'1,5 kg/ha'});
+ok(JSON.stringify(s.tratamentos.map(t=>w._giaPlanilha(s,t)))==='["",50,1125]','planilha leva g i.a./ha de produto digitado com concentração (50 e 1125)');
+const passos=()=>[...w.document.querySelectorAll('.se-wizard-step')].map(b=>b.disabled?'x':'o').join('');
+w.openStudyEditV2('Q1','S1');ok(passos()==='oooo'&&[...w.document.querySelectorAll('.se-wizard-actions button')].some(b=>b.textContent==='Salvar'),'estudo que já existe: quatro etapas abertas e Salvar em qualquer uma');
+w.openNewStudy('Q1');ok(passos()==='oxxx','estudo novo começa só com a etapa 1');
+w.eval("workingStudy.codigo='X';");w.document.querySelectorAll('#seOvl input').forEach(i=>{if(/cod/i.test(i.id))i.value='X';});
+w._seStudyGo(4);w.document.getElementById('seAvalNum').value='3';w._seResumoVivo();
+ok(/3 avaliações/.test(w.document.querySelector('.se-wizard-summary').textContent),'resumo acompanha o número de avaliações digitado');
+w._seStudyGo(1);ok(passos()==='oooo','voltar à etapa 1 não tranca as já vistas');
+
+console.log('\n[agenda] tarefa avulsa com prazo; [cálculo] ficha atrás da calculadora');
+s=base();const amh=new Date(Date.now()+864e5),amhI=amh.getFullYear()+'-'+String(amh.getMonth()+1).padStart(2,'0')+'-'+String(amh.getDate()).padStart(2,'0');
+w.eval("TAREFAS={a:{id:'a',titulo:'BUSCAR',situacao:'aberta',prazo:'"+amhI+"',para:'v@x.com',historico:[],_ts:1},b:{id:'b',titulo:'ALHEIA',situacao:'aberta',prazo:'"+amhI+"',para:'z@x.com',historico:[],_ts:1},c:{id:'c',titulo:'FEITA',situacao:'concluida',prazo:'"+amhI+"',para:'v@x.com',historico:[],_ts:1}};_authUser={email:'v@x.com'};");
+ok(w.agCalItens().filter(i=>i.tipo==='tarefa').map(i=>i.tarefa.titulo).join()==='BUSCAR','calendário leva só a tarefa aberta de quem olha');
+const lst=w._agListaHtml();ok(/BUSCAR/.test(lst)&&!/ALHEIA|FEITA/.test(lst),'a Lista mostra a mesma tarefa');
+w.agSetModo&&w.eval("agMesVisto=null;agDiaSel=null;");w._agMesHtml();w.eval("agDiaSel='"+amhI+"'");ok(/BUSCAR/.test(w._agMesHtml()),'o dia do prazo mostra a tarefa');
+w.openStudyDetail('Q1','S1');w.eval("_calcSel={qid:'Q1',sid:'S1'};");w.eval("data.Q1.estudos[0].codigo='REFEITO';");w._calcRefazFicha();
+ok(/REFEITO/.test(w.document.querySelector('.sd-codigo').textContent),'gravar o cálculo refaz a ficha aberta');
+
 console.log('\n[relatório] rótulos');
 const R=require('../vendor/relatorio-core.js'),fonte=fs.readFileSync(path.join(__dirname,'../vendor/relatorio-core.js'),'utf8');
 ok(/tractor:'Trator'/.test(fonte)&&/lab:'Torre de Potter'/.test(fonte)&&!!R,'equipamento sai com nome, não com a chave');

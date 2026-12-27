@@ -818,6 +818,21 @@ function _calcGravarMemoriaEm(st,ap,mem,motivo,dif){
   try{ save(); }catch(e){}
   try{ if(typeof _stxToast==='function') _stxToast('✓ Cálculo gravado na aplicação de '+quando+(ap.hora?' '+ap.hora:'')); }catch(e){}
   _calcMemSync();
+  _calcRefazFicha();
+}
+/* A ficha do estudo fica aberta atrás da calculadora. Sem refazer, o cartão da
+   aplicação mostrava a memória antiga e o aviso de baixa diferente só aparecia
+   ao sair do estudo e voltar. A posição da rolagem é mantida. */
+function _calcRefazFicha(){
+  try{
+    var tit=document.querySelector('.fp-tit');
+    if(!tit||!_calcSel||curV!==_calcSel.qid||curSid!==_calcSel.sid) return;
+    var rol=tit.parentElement;
+    while(rol&&rol.scrollHeight<=rol.clientHeight+1) rol=rol.parentElement;
+    var y=rol?rol.scrollTop:0;
+    openStudyDetail(curV,curSid);
+    if(rol) rol.scrollTop=y;
+  }catch(e){}
 }
 
 /* Estado do bloco de gravação, relido a cada render. */

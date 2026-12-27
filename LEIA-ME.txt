@@ -1,3 +1,15 @@
+AGRACTA — CADASTRO, PLANILHA E AGENDA (654)     27/12/2026
+
+O QUE MUDOU
+- Editar estudo: as quatro etapas ficam abertas e "Salvar" aparece em qualquer uma. Etapa já vista não tranca ao voltar.
+- Resumo do cadastro acompanha o número de avaliações digitado e separa as programadas das que já vieram com nota da planilha.
+- Planilhas: g i.a./ha sai também para produto digitado com concentração, não só para o do estoque.
+- Agenda: tarefa avulsa com prazo aparece no calendário, na Lista e na semana do Hoje. Só as da própria pessoa.
+- Calculadora: gravar o cálculo atualiza a ficha aberta atrás, com o aviso de baixa diferente.
+- Variáveis do protocolo: "Confirmar e salvar" rola para a vista depois de "Revisar alterações".
+- Croqui: posição girada no mapa é dita no texto. Forense: texto próprio quando não sobra resíduo depois de descontar o bloco.
+- Sorteio, modelos da Plantec e regras do banco: sem mudança. Estudo finalizado não muda.
+
 AGRACTA — MAPA, CLIMA, SINCRONIZAÇÃO E CONFERÊNCIAS (653)     27/12/2026
 
 O QUE MUDOU

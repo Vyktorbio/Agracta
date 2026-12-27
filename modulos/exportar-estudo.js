@@ -65,7 +65,7 @@ function buildStudyModelo(qid, s, opts){
   /* TRATAMENTOS — DESCRIÇÃO linha 13, cabeçalho 14, dados 15+ (igual ao modelo.xls) */
   lbl(13,0,'DESCRIÇÃO DOS TRATAMENTOS');
   ['Nº','Tratamentos','Ingrediente Ativo','Concentração (g/kg) (g/l)','Dose (g/ha) (ml/ha)','Concentração de g i.a./ha','Nº de Aplicações','Intervalo de Aplicação (Dias)','Volume de Calda','Adjuvante'].forEach(function(h,c){ lbl(14,c,h); });
-  trats.forEach(function(t,i){ var r=15+i, _ex=(typeof tratExportado==='function')?tratExportado(s,t):{nome:t.produto||'',ia:t.ia||''}; var nm=(_ex.nome||'').trim(); if(test===t.id) nm=nm?(/test|untreat|controle|check/i.test(nm)?nm:(nm+' (testemunha)')):'Testemunha'; put(r,0,i+1); put(r,1,nm); put(r,2,_ex.cego?_ex.ia:(t.ingredienteAtivo||t.ia||'')); put(r,3,_ex.concentracao||''); put(r,5,_ex.concentracaoAtivo||''); put(r,9,t.adjuvante||''); put(r,4,_dosePlanilha(s,t.dose)); put(r,6,s.numAplicacoes||''); put(r,7,s.intervaloDias||''); put(r,8,t.volume||''); });
+  trats.forEach(function(t,i){ var r=15+i, _ex=(typeof tratExportado==='function')?tratExportado(s,t):{nome:t.produto||'',ia:t.ia||''}; var nm=(_ex.nome||'').trim(); if(test===t.id) nm=nm?(/test|untreat|controle|check/i.test(nm)?nm:(nm+' (testemunha)')):'Testemunha'; put(r,0,i+1); put(r,1,nm); put(r,2,_ex.cego?_ex.ia:(t.ingredienteAtivo||t.ia||'')); put(r,3,_ex.concentracao||''); put(r,5,_ex.cego?'':_giaPlanilha(s,t)); put(r,9,t.adjuvante||''); put(r,4,_dosePlanilha(s,t.dose)); put(r,6,s.numAplicacoes||''); put(r,7,s.intervaloDias||''); put(r,8,t.volume||''); });
   /* CLIMA (rótulos col 11 ; aplicações cols 12+) — linhas 0–12, igual ao modelo.xls */
   lbl(0,11,'Dados climáticos relativos à aplicação');
   [[1,'Aplicação'],[2,'Data da aplicação'],[3,'Horário inicial'],[4,'Horário final'],[5,'T °C inicial'],[6,'T °C final'],[7,'UR (%) inicial'],[8,'UR (%) final'],[9,'Vento (km/h) inicial'],[10,'Vento (km/h) final'],[11,'Nebulosidade (%)'],[12,'Estádio fenológico']].forEach(function(p){ lbl(p[0],11,p[1]); });
@@ -356,13 +356,12 @@ function _sinergistaDynamicCells(qid,s){
     if(witness)nm='UNTREATED';
     else try{nm=(typeof tratProdutoNome==='function'?tratProdutoNome(t,true):t.produto)||'';}catch(e){nm=t.produto||'';}
     if(!nm)nm=tits.map(function(x){return x.nome||x.codigo||'';}).filter(Boolean).join(' + ');
-    var eq=null;try{eq=(typeof tratEquivalenteIA==='function')?tratEquivalenteIA(t,s):null;}catch(e){}
     c['B'+row]=ix+1;c['C'+row]=nm;
     c['D'+row]=t.ingredienteAtivo||t.ia||tits.map(function(x){return x.ativos||'';}).filter(Boolean).join(' + ');
     c['E'+row]=t.concentracao||tits.map(function(x){return x.concentracao||'';}).filter(Boolean).join(' + ');
     c['F'+row]=(typeof doseTextoDe==='function')?doseTextoDe(s,t.dose):(t.dose||'');
     /* equivalentesIA devolve UM item por ativo ({itens:[...]}); ler eq.valor deixava a coluna sempre vazia */
-    c['G'+row]=t.concentracaoAtivo||((eq&&eq.itens&&eq.itens.length)?(eq.itens.length===1?Math.round(eq.itens[0].valor*1000)/1000:eq.itens.map(function(x){return String(Math.round(x.valor*1000)/1000).replace('.',',');}).join(' + ')):'');
+    c['G'+row]=_giaPlanilha(s,t);
     c['H'+row]=s.numAplicacoes||'';
     c['I'+row]=(parseInt(s.numAplicacoes)>1)?(s.intervaloDias||''):'';
     c['J'+row]=t.volume||p.volumeCalda||'';
@@ -516,6 +515,19 @@ function _bioestatResumo(qid,s,av,v){
    duas folhas acrescentam a saída estruturada do MESMO resultado que aparece no
    painel. Cada resumo leva também o JSON completo, para nenhum campo novo do
    motor desaparecer silenciosamente de uma exportação futura. */
+/* g i.a./ha: o que foi declarado; sem isso, o que sai da dose e da concentração. */
+function _giaPlanilha(s,t){
+  if(t.concentracaoAtivo) return t.concentracaoAtivo;
+  var eq=null;try{eq=(typeof tratEquivalenteIA==='function')?tratEquivalenteIA(t,s):null;}catch(e){}
+  if(!eq&&t.concentracao) try{ /* produto por texto livre: a concentração escrita no tratamento */
+    var d=BioCalculoCampo.parseDose(t.dose,doseUnidadeDeclarada(s));
+    if(d&&!d.erro&&d.valor>0&&doseUnidades().indexOf(d.unidade)>=0) eq=DoseCore.equivalentesIA(d.valor,d.unidade,t.concentracao);
+    if(eq&&eq.erro) eq=null;
+  }catch(e){ eq=null; }
+  if(!(eq&&eq.itens&&eq.itens.length)) return '';
+  if(eq.itens.length===1) return Math.round(eq.itens[0].valor*1000)/1000;
+  return eq.itens.map(function(x){return String(Math.round(x.valor*1000)/1000).replace('.',',');}).join(' + ');
+}
 function _bioestatExcelJson(v){
   if(v==null)return '';
   var t='';
@@ -677,7 +689,7 @@ async function downloadStudyWorkbook(qid,sid){
     ].forEach(function(x){_xlsPut(ws,x[0],x[1],x[2],x[3]);});
     var test=studyTestemunha(s);
     (s.tratamentos||[]).forEach(function(t,i){var r=17+i,_ex=(typeof tratExportado==='function')?tratExportado(s,t):{nome:t.produto||'',ia:t.ingredienteAtivo,concentracao:t.concentracao,concentracaoAtivo:t.concentracaoAtivo},nm=_ex.nome||'';if(t.id===test)nm+=(nm?(/testemunha|controle|check/i.test(nm)?'':' (testemunha)'):'Testemunha');
-      [[0,i+1],[1,nm],[2,_ex.ia],[3,_ex.concentracao],[4,_dosePlanilha(s,t.dose)],[5,_ex.cego?'':t.concentracaoAtivo],[6,s.numAplicacoes],[7,s.intervaloDias],[8,t.volume],[9,t.adjuvante]].forEach(function(x){_xlsPut(ws,r,x[0],x[1]);});
+      [[0,i+1],[1,nm],[2,_ex.ia],[3,_ex.concentracao],[4,_dosePlanilha(s,t.dose)],[5,_ex.cego?'':_giaPlanilha(s,t)],[6,s.numAplicacoes],[7,s.intervaloDias],[8,t.volume],[9,t.adjuvante]].forEach(function(x){_xlsPut(ws,r,x[0],x[1]);});
     });
     (s.aplicacoes||[]).slice().sort(function(a,b){return (a.data||'').localeCompare(b.data||'');}).slice(0,8).forEach(function(a,i){
       var c=12+i, ini=_aplClimaIni(a), fim=(a.fim&&a.fim.clima)||{};

@@ -40,7 +40,7 @@
             'quinta-feira','sexta-feira','sábado'];
   var SIGLAS=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
   var INICIAIS=['D','S','T','Q','Q','S','S'];
-  var TIPOS={apl:1, av:1, acomp:1};  /* acomp = visita semanal de BBCH da quadra */
+  var TIPOS={apl:1, av:1, acomp:1, tarefa:1};  /* acomp = visita semanal de BBCH da quadra; tarefa = tarefa avulsa com prazo */
   /* O que pede ação vem primeiro; o que já foi feito fecha a fila. */
   var ORDEM_PONTOS=['atrasado','apl','av','acomp','feito'];
 

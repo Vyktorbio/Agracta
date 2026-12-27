@@ -91,7 +91,7 @@ function renderToday(){
   var atrasados=paraHoje.filter(function(e){ return e.diff<0; }).length;
   var deHoje=paraHoje.length-atrasados;
   /* A visita semanal de BBCH conta junto: é trabalho de campo do dia como os outros. */
-  itens.forEach(function(it){ if(it.tipo!=='acomp'||it.feito) return; if(it.iso<hoje) atrasados++; else if(it.iso===hoje) deHoje++; });
+  itens.forEach(function(it){ if((it.tipo!=='acomp'&&it.tipo!=='tarefa')||it.feito) return; if(it.iso<hoje) atrasados++; else if(it.iso===hoje) deHoje++; });
 
   var h=_agCabecaHtml('hoje');
 
@@ -125,7 +125,7 @@ function renderToday(){
   var _nD=_agTotalDispensados(), _escondidos=(_nD && !agVerDispensados);
   h+='<div class="today-section-title">Para fazer hoje'+(paraHoje.length?(' ('+paraHoje.length+')'):'')+'</div>';
   if(!paraHoje.length){
-    var _temAcV=itens.some(function(it){ return it.tipo==='acomp' && !it.feito && it.iso<=hoje; });
+    var _temAcV=itens.some(function(it){ return (it.tipo==='acomp'||it.tipo==='tarefa') && !it.feito && it.iso<=hoje; });
     h+='<div class="hj-livre"><div class="hj-livre-t">✓ '+(_escondidos?'Nenhum lembrete ativo para hoje.':(_temAcV?'Nada pendente nos estudos hoje.':'Nada pendente para hoje.'))+'</div>';
     if(R && R.proximo){
       h+='<button type="button" class="hj-prox" onclick="hojeAbrirDia(\''+R.proximo.iso+'\')">Próximo: '+

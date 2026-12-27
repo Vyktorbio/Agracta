@@ -73,13 +73,18 @@ function _itemDoseUnidadeOptions(atual){
 /* O cadastro completo continua usando o mesmo objeto de estudo; estas etapas só
    tornam a conversa com o usuário mais curta e legível no campo. */
 var studyEditStep=1;
+/* Até onde já se chegou: voltar à etapa 1 não tranca as já vistas. Estudo que já
+   existe tem as quatro abertas e pode ser salvo de qualquer uma. */
+var studyEditMax=1;
+function _seExiste(){ return !!(typeof _seBase!=='undefined'&&_seBase); }
 var STUDY_EDIT_STEPS=['Protocolo','Execução','Delineamento','Programação'];
 
 function _seWizardNav(){
+  studyEditMax=_seExiste()?STUDY_EDIT_STEPS.length:Math.max(studyEditStep,studyEditMax);
   var h='<nav class="se-wizard" aria-label="Etapas do cadastro do estudo">';
   STUDY_EDIT_STEPS.forEach(function(label,i){
     var n=i+1, cls=n===studyEditStep?' active':(n<studyEditStep?' done':'');
-    h+='<button type="button" class="se-wizard-step'+cls+'" onclick="_seStudyGo('+n+')"'+(n>studyEditStep?' disabled':'')+' title="'+n+'. '+label+'" aria-label="Etapa '+n+': '+label+'"><span>'+n+'</span><b>'+label+'</b></button>';
+    h+='<button type="button" class="se-wizard-step'+cls+'" onclick="_seStudyGo('+n+')"'+(n>studyEditMax?' disabled':'')+' title="'+n+'. '+label+'" aria-label="Etapa '+n+': '+label+'"><span>'+n+'</span><b>'+label+'</b></button>';
   });
   return h+'</nav>';
 }
@@ -98,6 +103,7 @@ function _seWizardActions(){
   var h='<div class="se-actions se-wizard-actions">';
   h+='<button type="button" class="btn-cancel" onclick="'+(first?'seFecharPerguntando()':'_seStudyGo('+(studyEditStep-1)+')')+'">'+(first?'Cancelar':'Voltar')+'</button>';
   h+='<span class="se-wizard-position">Etapa '+studyEditStep+' de '+STUDY_EDIT_STEPS.length+'</span>';
+  if(!last&&_seExiste()) h+='<button type="button" class="btn-cancel" onclick="saveStudyV2()">Salvar</button>';
   h+=last?'<button class="btn-save" onclick="saveStudyV2()">Salvar estudo</button>':'<button type="button" class="btn-save" onclick="_seStudyGo('+(studyEditStep+1)+')">Continuar</button>';
   return h+'</div>';
 }
@@ -108,10 +114,18 @@ function _ueNome(st, qid, plural){
   var n=!lab?'parcela':((st&&st.tipoEstudo)==='Fungo in vitro'?'placa':'pote');
   return plural?n+'s':n;
 }
+/* O número digitado aparece no resumo na hora, sem trocar de etapa. */
+function _seResumoVivo(){
+  var e=document.getElementById('seAvalNum'), r=document.querySelector('.se-wizard-summary');
+  if(!e||!r||!workingStudy) return;
+  workingStudy.avalNum=Math.max(0,parseInt(e.value,10)||0);
+  r.outerHTML=_seWizardSummary(workingStudy);
+}
 function _seWizardSummary(s){
+  var lidas=_seExiste()?0:(s.avaliacoes||[]).filter(function(a){ return a&&Object.keys(a.notas||{}).length; }).length;
   var n=(s.tratamentos||[]).length, reps=s.numRepeticoes||0, av=s.avalNum||0;
   var parcelas=(s.desenho==='faixas')?n*Math.max(1,reps):n*Math.max(1,reps);
-  return '<div class="se-wizard-summary"><b>Resumo do estudo</b><span>'+esc(s.codigo||'Sem código')+' · '+n+' tratamento'+(n===1?'':'s')+' · '+reps+' repetiç'+(reps===1?'ão':'ões')+' · '+parcelas+' '+_ueNome(s,curV,parcelas!==1)+(av?' · '+av+' '+(av===1?'avaliação':'avaliações'):'')+'</span></div>';
+  return '<div class="se-wizard-summary"><b>Resumo do estudo</b><span>'+esc(s.codigo||'Sem código')+' · '+n+' tratamento'+(n===1?'':'s')+' · '+reps+' repetiç'+(reps===1?'ão':'ões')+' · '+parcelas+' '+_ueNome(s,curV,parcelas!==1)+(av?' · '+av+' '+(av===1?'avaliação':'avaliações')+(lidas?' a programar':''):'')+(lidas?' · '+lidas+' com notas da planilha':'')+'</span></div>';
 }
 
 function openStudyEditV2(qid,sid){
@@ -133,7 +147,7 @@ function openStudyEditV2(qid,sid){
     workingStudy.plantio=_qNew.plantio||'';
     curSid=workingStudy.id;
   }
-  studyEditStep=1;
+  studyEditStep=1;studyEditMax=1;
   renderStudyEditModal();
   document.getElementById("seOvl").classList.add("open");
   window._seRetratoAberto=_seRetrato();
@@ -164,7 +178,7 @@ function openNewStudy(qid){
   workingStudy.variedade=_qNew.cultivar||'';
   workingStudy.plantio=_qNew.plantio||'';
   curSid=workingStudy.id;
-  studyEditStep=1;
+  studyEditStep=1;studyEditMax=1;
   renderStudyEditModal();
   document.getElementById("seOvl").classList.add("open");
   window._seRetratoAberto=_seRetrato();

@@ -223,7 +223,7 @@ function renderStudyEditModal(){
        ((_momSug&&!s.avalMomentos)?'<button type="button" class="btn-sm" style="margin-top:4px" onclick="var e=document.getElementById(\'seAvalMom\');if(e)e.value=\''+_momSug+'\'">usar '+_momSug+(_emH?' h':' dias')+'</button>':'')+'</div>';
   }else{
     h+='<div class="se-field"><label>A cada (dias)</label><input type="number" inputmode="numeric" id="seAvalInt" value="'+(s.avalIntervalo||7)+'" min="1" max="120"></div>';
-    h+='<div class="se-field"><label>Nº avaliações</label><input type="number" inputmode="numeric" id="seAvalNum" value="'+(s.avalNum||0)+'" min="0" max="40"></div>';
+    h+='<div class="se-field"><label>Nº avaliações</label><input type="number" inputmode="numeric" id="seAvalNum" value="'+(s.avalNum||0)+'" min="0" max="40" oninput="_seResumoVivo()"></div>';
   }
   h+='</div>';
   if(!_lab) h+='<div class="se-feriados" id="seAvalFeriados" data-ini="seAvalInicio" data-int="seAvalInt" data-num="seAvalNum" data-tipo="Avaliação">'+_seFeriadosTexto(s.avalInicio,s.avalIntervalo||7,s.avalNum||0,'Avaliação')+'</div>';

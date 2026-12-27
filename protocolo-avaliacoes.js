@@ -155,7 +155,7 @@ function salvar(){
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-action]'),d=document.getElementById('paModal');if(!b||!d||!d.contains(b))return;
  try{if(b.dataset.action==='close')d.close();
  else if(b.dataset.action==='add'){ler();var _in=d.querySelector('#paNovaVar'),nome=_in?_in.value:'';if(!nome||!nome.trim()){var _e=d.querySelector('#paErro');if(_e)_e.textContent='Escreva o nome da variável ao lado do botão.';if(_in)_in.focus();}else{ctx.p.variaveis.push({nome:nome.trim(),tipo:tipoPeloNome(nome),cfg:_paCfgNova(estudo(),tipoPeloNome(nome))});render();}}
- else if(b.dataset.action==='review'){var x=preparar();d.querySelector('#paReview').textContent='Serão atualizadas '+x.ids.length+' avaliações existentes ('+x.mudancas.map(function(m){return br(m.av.data);}).join(', ')+') e as regras para novas avaliações. Nenhuma leitura será alterada.';var btn=document.createElement('button');btn.textContent='Confirmar e salvar protocolo';btn.dataset.action='save';d.querySelector('#paReview').appendChild(btn);}
+ else if(b.dataset.action==='review'){var x=preparar();d.querySelector('#paReview').textContent='Serão atualizadas '+x.ids.length+' avaliações existentes ('+x.mudancas.map(function(m){return br(m.av.data);}).join(', ')+') e as regras para novas avaliações. Nenhuma leitura será alterada.';var btn=document.createElement('button');btn.textContent='Confirmar e salvar protocolo';btn.dataset.action='save';d.querySelector('#paReview').appendChild(btn);/* O botão nascia abaixo da dobra e parecia que nada tinha acontecido. */if(btn.scrollIntoView)btn.scrollIntoView({block:'nearest'});}
  else if(b.dataset.action==='save')salvar();
  }catch(e){d.querySelector('#paErro').textContent=e.message;}
 });

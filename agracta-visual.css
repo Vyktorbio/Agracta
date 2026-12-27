@@ -1175,6 +1175,7 @@ html body .se-panel:has(.av-auto-nav) .se-actions{position:static!important}
 .agc-pts{display:flex;align-items:center;justify-content:center;gap:4px;min-height:11px}
 .agc-pt{display:inline-block;flex:none;box-sizing:border-box;width:11px;height:11px;border:2px solid var(--text);background:none}
 .agc-pt.apl{border-radius:50%}
+.agc-pt.tarefa{height:5px;border:0;align-self:center;vertical-align:middle;background:var(--text)}
 .agc-pt.acomp{border-color:var(--ag-info);border-radius:50%;background:var(--ag-info)}
 .agc-pt.atrasado{border-color:var(--ag-err);background:var(--ag-err)}
 .agc-pt.feito{border-color:var(--ag-ok);background:var(--ag-ok)}

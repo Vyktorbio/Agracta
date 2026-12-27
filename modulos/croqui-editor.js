@@ -65,6 +65,11 @@ function _croquiEstudoEd(){
   if(!_croquiEdit) return null;
   return _croquiEdit.draft || _estudoDe(_croquiEdit.qid,_croquiEdit.sid);
 }
+/* Colunas e linhas são do croqui, não da tela: girado, "2 col. × 8 lin." aparece deitado no mapa. */
+function _croquiSentido(p){
+  var a=Math.abs(((Number(p&&p.ang)||0)%180+180)%180);
+  return (a>45&&a<135)?' (girado no mapa)':'';
+}
 function croquiEditPanel(g){
   var p=document.getElementById('croquiPanel'); if(!p||!_croquiEdit) return;
   var pos=_croquiEdit.pos;
@@ -83,7 +88,7 @@ function croquiEditPanel(g){
       +'<br>Área ocupada: '+_croquiNum(g.largura-(g.x0||0))+' × '+_croquiNum(g.comprimento-(g.y0||0))+' m'
       +(falta.filter(function(x){ return !/sem lugar marcado/.test(x); }).length?('<br><span style="color:var(--ag-warn,#e8c37a)">'+esc(falta.filter(function(x){ return !/sem lugar marcado/.test(x); }).join(' '))+'</span>'):'')
     : (g&&g.parcelas.length)
-    ? '<b>'+g.parcelas.length+' parcelas</b> · '+g.colunas+' col. × '+g.linhas+' lin. · '
+    ? '<b>'+g.parcelas.length+' parcelas</b> · '+g.colunas+' col. × '+g.linhas+' lin.'+_croquiSentido(_croquiEdit&&_croquiEdit.pos)+' · '
       +_croquiNum(g.largura)+' × '+_croquiNum(g.comprimento)+' m · '+_croquiNum(CroquiCore.areaHa(g),3)+' ha'
       +'<br>Instalação: '+(g.serpentina?'sobe por uma coluna e desce pela seguinte':'todas as colunas no mesmo sentido')
       +(falta.length?('<br><span style="color:var(--ag-warn,#e8c37a)">'+esc(falta.join(' ')) +'</span>'):'')

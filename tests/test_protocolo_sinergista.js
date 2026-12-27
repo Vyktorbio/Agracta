@@ -49,7 +49,7 @@ ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);
 [
  '_sinergistaStaticCells','_sinergistaNorm','_sinergistaObjectiveLines','_sinergistaTreatmentItems','_sinergistaStudyItem',
  '_sinergistaDesign','_sinergistaMethod','_sinergistaFirstApplication','_sinergistaDayDiff',
- '_sinergistaAssessments','_sinergistaDynamicCells','buildStudySinergista','_sinergistaXmlEscape',
+ '_sinergistaAssessments','_giaPlanilha','_sinergistaDynamicCells','buildStudySinergista','_sinergistaXmlEscape',
  '_sinergistaPatchCell','_sinergistaPatchSheetXml'
 ].forEach(function(n){vm.runInContext(pega(n),ctx);});
 
