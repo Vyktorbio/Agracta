@@ -2046,7 +2046,7 @@ function _bioestatResumoCard(job,rel,qid,sid){
     (typeof _bioestatCovariavelHtml==='function'?_bioestatCovariavelHtml(a,nf,pf):'')+
     (_pvR?_statPreviaLeitura(p):(_avR?_statPreviaPergunta(_stR,_avR):''))+
     (!_pvR&&typeof _bioestatSemPar==='function'?_bioestatSemPar(p,letras,cmp):'')+
-    (!_pvR&&cmp&&cmp.ajustadas&&a.transformacao&&!a.covariavel?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:3px">Médias observadas. As letras comparam as médias ajustadas pela parcela perdida, em '+esc(a.transformacao)+'.</div>':'')+
+    (!_pvR&&cmp&&cmp.ajustadas&&cmp.balanceado===false&&a.transformacao&&!a.covariavel?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:3px">Médias observadas. As letras comparam as médias ajustadas pela parcela perdida, em '+esc(a.transformacao)+'.</div>':'')+
     (_foraTxt?'<div class="stat-fora-serie" style="font-size:10px;color:var(--ag-warn,#b07d18);margin-top:3px">⚠ '+esc(_foraTxt)+'</div>':'')+
     (_cvR?'<div class="stat-cv-alerta" style="font-size:10px;color:var(--ag-warn,#b07d18);margin-top:3px">⚠ '+esc(_cvR)+'</div>':'')+
     (rows?'<div class="av-scroll" style="margin-top:7px"><table class="av-table"><thead><tr><th>Trat.</th><th>'+labelMedia+'</th><th>'+labelErro+'</th>'+(_pvR?'':'<th>Grupo</th>')+(comRel?'<th>vs test.</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+relNota:'')+

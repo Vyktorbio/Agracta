@@ -1314,7 +1314,7 @@ function _avPersistNow(){
     var av;
     if(editingAvId==='__new__'){
       av=draftAv; if(!av) return;
-      if(study.avaliacoes.indexOf(av)<0){ study.avaliacoes.push(av); editingAvId=av.id; } /* a partir daqui é uma avaliação real (não some) */
+      if(study.avaliacoes.indexOf(av)<0){ study.avaliacoes.push(av); editingAvId=av.id; if(av.duplaLeitura&&typeof _avDuplaTrilha==='function') _avDuplaTrilha(study,av); } /* a partir daqui é uma avaliação real (não some) */
     } else {
       var candidatas=study.avaliacoes.filter(function(a){return a.id===editingAvId;});
       if(candidatas.length!==1) return;

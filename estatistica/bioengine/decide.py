@@ -395,7 +395,7 @@ def _equivalencia(base, opcoes, alfa, maior_melhor):
         alfa=alfa, maior_melhor=maior_melhor,
         sentido=('equivalencia' if opcoes.get('comparacao')=='equivalencia' else 'nao_inferioridade'),
         ajuste=opcoes.get('ajuste_equivalencia','nenhum'))
-    for k in ('medias','medias_exibicao','erros_padrao','ordem','ajustadas','escala_teste','df_erro'):
+    for k in ('medias','medias_exibicao','erros_padrao','ordem','ajustadas','balanceado','escala_teste','df_erro'):
         if k in base:
             cmp.setdefault(k, base[k])
     return cmp

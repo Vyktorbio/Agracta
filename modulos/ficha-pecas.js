@@ -11,7 +11,12 @@
 /* Janela que abre, ou troca de estudo, começa do alto. Repintada, fica onde estava. */
 function fpTopo(ov,chave){
   if(!ov) return; var nova=!ov.classList.contains('open')||ov.getAttribute('data-de')!==chave; ov.setAttribute('data-de',chave);
-  if(nova){ ov.scrollTop=0; if(ov.firstElementChild) ov.firstElementChild.scrollTop=0; }
+  if(!nova) return;
+  var alto=function(){ ov.scrollTop=0; if(ov.firstElementChild) ov.firstElementChild.scrollTop=0; };
+  alto();
+  /* Ainda escondida, o navegador ignora a rolagem e, ao abrir, devolve a de antes:
+     a avaliação abria no meio depois de uma aplicação rolada (tela, 27/12). */
+  if(!ov.classList.contains('open')) (window.requestAnimationFrame||setTimeout)(alto);
 }
 function fpMenu(itens,rotulo){
   itens=(itens||[]).filter(Boolean); if(!itens.length) return '';

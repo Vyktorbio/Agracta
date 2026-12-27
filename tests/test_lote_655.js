@@ -11,6 +11,7 @@ const base=()=>{w.eval(`QLOCAL={Q1:'l'};LOCAIS={l:{nome:'Agracta Vitrine'}};QNOM
  data={Q1:{cultura:'soja',estudos:[{id:'S1',codigo:'TESTE-655',tipoEstudo:'Eficácia',numRepeticoes:2,desenho:'dbc',dataInicio:'2026-12-01',tratamentos:[{id:'T1',produto:'Testemunha',testemunha:true},{id:'T2',produto:'A',dose:'1 L/ha'}],
  aplicacoes:[],avaliacoes:[{id:'a1',data:'2026-12-10',variaveis:['Sev'],tipos:{Sev:'pct'},notas:{T1R1:{Sev:'40'},T2R1:{Sev:'10'}}}],audit:[]}]}};`);return w.eval('data.Q1.estudos[0]');};
 
+process.on('unhandledRejection',e=>{if(!/IndexedDB/.test(String(e))){console.error(e);process.exit(1);}}); /* o jsdom não tem IndexedDB */
 (async()=>{
 console.log('\n[backup] importar que falha no meio');
 base();w._papelPermite=()=>true;w._papelPermiteMudanca=()=>true;w.safetyBackup=()=>true;avisos=[];
@@ -39,6 +40,31 @@ const recebe=(pend,igual)=>{let p=pend;const st={v:1};
 ok(recebe(true,true)===true,'mesmo rascunho nos dois aparelhos: segue pendente');
 ok(recebe(false,true)===false,'nada pendente antes: continua sem pendência');
 ok(recebe(false,false)===true,'rascunho novo do colega: passa a pendente aqui');
+
+console.log('\n[leitura dupla] ligada numa avaliação nova, antes da primeira nota (tela, 27/12)');
+s=base();w.eval("curV='Q1';curSid='S1';_avReopen=null;_avBase=null;draftAv=null");
+const doc=w.document,setN=(k,x)=>{w.eval(`_avSetCell('${k}','Sev','${x}')`);w.eval('_avPersistNow()');};
+w.openStudyEditAvaliacao('__new__');doc.getElementById('vData').value='2026-12-20';w.avToggleDupla();
+ok(/leitura dupla/.test(doc.getElementById('avDadosTx').textContent)&&!!doc.querySelector('.av-dupla'),'a tela mostra os dois avaliadores');
+ok(doc.getElementById('vData').value==='2026-12-20'&&w.eval('data.Q1.estudos[0].avaliacoes.length')===1,'a data digitada fica e nada entra no estudo ainda');
+w.avNomeAvaliador('A','Ana');w.avNomeAvaliador('B','Bia');
+w.eval('_avGrid.notas={}');setN('T1R1','40');w.renderAvGrid();w.avTrocarQuem('B');
+ok(!((w.eval('_avGrid.notas.T1R1')||{}).Sev),'B não vê a nota de A');
+setN('T1R1','50');w.renderAvGrid();
+let nv=w.eval('data.Q1.estudos[0].avaliacoes[1]');
+ok(nv&&nv.duplaLeitura&&nv.avaliadores.A.notas.T1R1.Sev==='40'&&nv.avaliadores.B.notas.T1R1.Sev==='50'&&nv.avaliadores.A.nome==='Ana'&&nv.avaliadores.B.nome==='Bia','cada leitura fica com o seu avaliador');
+w.saveAvaliacao();nv=w.eval('data.Q1.estudos[0].avaliacoes[1]');
+ok(nv&&String(nv.notas.T1R1.Sev)==='45','a nota do estudo é a média (45)');
+ok(w.eval('data.Q1.estudos[0].audit').filter(e=>e.action==='Leitura dupla'&&/ligada/.test(e.details)).length===1,'a trilha registra uma vez');
+base();w.eval("_avBase=null;draftAv=null");w.openStudyEditAvaliacao('__new__');w.avToggleDupla();w.closeEventEdit();
+ok(w.eval('data.Q1.estudos[0].avaliacoes.length')===1&&!w.eval('data.Q1.estudos[0].audit').some(e=>e.action==='Leitura dupla'),'cancelar não deixa avaliação nem linha na trilha');
+
+console.log('\n[tela] a folha abre no alto e a triagem sem alerta fica neutra');
+const ov=doc.getElementById('eeOvl');base();w.eval("_avBase=null");ov.classList.remove('open');
+let topo=300;Object.defineProperty(ov,'scrollTop',{get:()=>topo,set:v=>{if(ov.classList.contains('open'))topo=v;},configurable:true}); /* escondida, o navegador ignora */
+w.openStudyEditAvaliacao('a1');await new Promise(r=>setTimeout(r,60));
+ok(topo===0,'rolagem de antes não volta');delete ov.scrollTop;
+ok(doc.getElementById('avForenseLive').classList.contains('av-tri-calma'),'sem alerta: sem a cor de aviso');
 
 console.log('\nLote 6.5.5: '+n+' verificações, '+falhas+' falhas.');process.exit(falhas?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});
