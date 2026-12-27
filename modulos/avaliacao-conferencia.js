@@ -184,6 +184,8 @@ function avToggleDupla(){
   try{ _avSyncInputs(); }catch(e){}
   av.duplaLeitura=!av.duplaLeitura;
   av._ts=_agoraTS(av._ts); /* sem a hora, desligar voltava atrás na sincronização */
+  try{ var _stD=((data[curV]||{}).estudos||[]).filter(function(s){return s.id===curSid;})[0];
+    logStudyAuditInObject(_stD,'Leitura dupla','AV de '+((typeof isoToBR==='function'&&isoToBR(av.data))||av.data||'sem data')+': '+(av.duplaLeitura?'ligada':'desligada (as leituras dos dois avaliadores ficam guardadas)'),{avid:av.id}); }catch(e){}
   if(av.duplaLeitura){
     avAvaliadores(av);
     /* A primeira leitura já feita vira a de A: ela existe e é de alguém. */

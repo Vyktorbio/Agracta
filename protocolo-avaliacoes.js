@@ -139,12 +139,16 @@ function salvar(){
  var d=document.getElementById('paModal'),x=preparar(),s=x.s,antes=copy(s),novo=copy(s);
  if((s._ts||0)!==ctx.base)throw Error('O estudo mudou desde a abertura. Feche e reabra o protocolo para revisar a versão atual.');
  if(estudoFinalizado(s))throw Error('Estudo finalizado: reabra pelo fluxo normal.');
+ // Com protocolo aprovado, mudar a regra é emenda: o papel é conferido antes de gravar.
+ var aprovado=!!(w.ProtocoloVivoCore&&ProtocoloVivoCore.info(s).aprovado),em=null;
+ if(aprovado&&!w._papelPermite('emendar'))return;
  // Congela a herança anterior nas avaliações não selecionadas; novas regras não retroagem.
  novo.avaliacoes.forEach(function(a,i){if(!a.variaveis||!a.variaveis.length){var src=AvaliacaoCore.esquema(s,s.avaliacoes[i]);a.variaveis=copy(src.variaveis||[]);a.tipos=copy(src.tipos||{});a.varcfg=copy(src.varcfg||{});a.protocoloIgnorar=true;}});
  x.mudancas.forEach(function(m){var a=novo.avaliacoes.find(function(a){return a.id===m.av.id;});Object.assign(a,m.esquema);a._ts=(typeof w._agoraTS==='function'?w._agoraTS(a._ts):Date.now());});
  novo.tratamentos.forEach(function(t){t.papelControle=d.querySelector('[data-role="'+t.id+'"]').value;t.testemunha=t.papelControle!=='experimental';});
  novo.avaliacaoProtocolo=copy(ctx.p);novo._ts=(typeof w._agoraTS==='function'?w._agoraTS(novo._ts):Date.now());
- if(w.ProtocoloVivoCore&&ProtocoloVivoCore.info(s).aprovado)ProtocoloVivoCore.emendar(s,novo,x.motivo,{em:new Date().toISOString(),por:(w._authUser||{}).email||'',nome:_currentUserName()});
+ if(aprovado)em=ProtocoloVivoCore.emendar(s,novo,x.motivo,{em:new Date().toISOString(),por:(w._authUser||{}).email||'',nome:_currentUserName()});
+ if(em)logStudyAuditInObject(novo,'Emenda ao protocolo','Emenda '+em.n+' — versão '+em.versaoDe+' → '+em.versaoPara+': '+em.mudancas.map(ProtocoloVivoCore.textoDiferenca).join(' · '),{motivo:x.motivo,emenda:em.n});
  logStudyAuditInObject(novo,'Regras de avaliação',x.motivo,{antes:{protocolo:antes.avaliacaoProtocolo||null,tratamentos:antes.tratamentos,avaliacoes:antes.avaliacoes.filter(function(a){return x.ids.indexOf(a.id)>=0;})},depois:{protocolo:novo.avaliacaoProtocolo,avaliacoes:x.ids}});
  Object.assign(s,novo);save();d.close();openStudyDetail(ctx.qid,ctx.sid);
 }

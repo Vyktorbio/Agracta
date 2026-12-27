@@ -109,7 +109,7 @@
       var p=k.split('\u0001');
       return rotuloParcela(c,p[0])+' · '+p[1]+'\n'+linhas(c,p[0],p[1]).map(function(l){ return '– '+l; }).join('\n');
     });
-    mostrar('Notas corrigidas', (c.av&&c.av.data&&typeof w.isoToBR==='function'?'Avaliação de '+w.isoToBR(c.av.data)+'. ':'')+'Motivo é pedido só ao corrigir avaliação assinada.',
+    mostrar('Notas corrigidas', (c.av&&c.av.data&&typeof w.isoToBR==='function'?'Avaliação de '+w.isoToBR(c.av.data)+'. ':'')+'O motivo é pedido em toda correção de nota já lançada.',
       blocos.length?blocos.join('\n\n'):'Nenhuma nota corrigida nesta avaliação.');
   }
   function mostrar(titulo,sub,texto){
