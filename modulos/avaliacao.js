@@ -830,6 +830,11 @@ function _avEspelhar(inp){
   Array.prototype.forEach.call(w.querySelectorAll('.av-cell'), function(el){
     if(el!==inp&&el.getAttribute('data-t')===t&&el.getAttribute('data-v')===v&&(el.getAttribute('data-b')||'')===b) el.value=inp.value;
   });
+  /* Nota digitada na grade com o modo automático aberto: o cartão de cima
+     mostrava o campo vazio e "0 de 12 preenchidas" (rodada 6.5.0, A1). */
+  var ai=document.getElementById('avAutoInput');
+  if(ai&&ai!==inp&&ai.getAttribute('data-auto-t')===t&&ai.getAttribute('data-auto-v')===v&&(ai.getAttribute('data-auto-b')||'')===b) ai.value=inp.value;
+  if(typeof _avAutoProgRefresh==='function') _avAutoProgRefresh();
 }
 
 function renderAvGrid(){

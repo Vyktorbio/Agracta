@@ -1,3 +1,10 @@
+AGRACTA — RODADA NOVA NA 6.5.0: DOIS DETALHES (651)     27/12/2026
+
+O QUE MUDOU
+- Modo automático: nota digitada na grade aparece também no cartão de cima, e o contador "x de N preenchidas" acompanha.
+- Dossiê: o título de cada quadro de resultados não repete o DAA ("0 DAA · 0 DAA").
+- Números de resultado, sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
+
 AGRACTA — RODADA DE CONFIRMAÇÃO: REGISTRO TARDIO, DOSSIÊ E TEXTOS (650)     27/12/2026
 
 O QUE MUDOU
