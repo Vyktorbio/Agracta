@@ -108,7 +108,7 @@ function perfilEquipOfertaHtml(b){
   if(!p) return '';
   var op=calcBarraOperacao(b);
   if(op && op.calibration && (op.calibration.completed||0)>0) return '';
-  var quando=''; try{ quando=new Date(p.em).toLocaleDateString('pt-BR'); }catch(e){}
+  var quando=''; try{ quando=new Date(p.em).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}); }catch(e){}
   var det=[];
   if(p.bicos!=null) det.push(p.bicos+' '+_nP(p.bicos,'bico','bicos')+'');
   if(p.espacamentoM) det.push(String(p.espacamentoM).replace('.',',')+' m');

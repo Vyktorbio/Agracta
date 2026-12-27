@@ -237,7 +237,7 @@ function grausDiaSecaoHtml(qid, sid, study){
   var C2=C.FONTES;
   h+='<div class="jan-pe gd-fontes">Graus-dia: '+esc(b&&b.metodo==='media'?C2.media:C2.ometto)+'. DPV: '+esc(C2.fao56)+
      ', com a UR média do dia. Sequência seca: '+esc(C2.cdd)+' (dia com menos de 1 mm). Dia sem leitura não conta e interrompe a sequência.</div>';
-  h+='<div class="jan-pe">Estação · lido em '+esc((function(){ try{ return new Date(e.ts).toLocaleString('pt-BR'); }catch(x){ return ''; } })())+
+  h+='<div class="jan-pe">Estação · lido em '+esc((function(){ try{ return new Date(e.ts).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}); }catch(x){ return ''; } })())+
      '<button class="jan-btn mini" onclick="grausDiaBuscar(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">recalcular</button></div>';
   return h+'</div></div>';
 }

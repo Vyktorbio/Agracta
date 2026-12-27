@@ -374,6 +374,17 @@ function _mescla2(la, ca, lt, ct){
   return m;
 }
 function _mergeCampos(a,b){ var o={},k; if(b)for(k in b)o[k]=b[k]; if(a)for(k in a)o[k]=a[k]; return o; }
+/* PERFIS DE EQUIPAMENTO NA CONFIGURAÇÃO (27/12): por máquina, vale o mais novo.
+   Na conta do administrador o lado local vencia o campo inteiro: dois aparelhos
+   dele com perfis diferentes regravavam a configuração um por cima do outro sem
+   parar. Na conta do técnico a nuvem vencia, e a máquina calibrada no celular
+   nunca subia. Empate: nuvem, igual nos dois aparelhos. */
+function _mergePerfisEquip(a,b){
+  var o={},k;
+  for(k in (b||{})) o[k]=b[k];
+  for(k in (a||{})) if(a[k]&&typeof a[k]==='object'&&(!o[k]||(Number(a[k].em)||0)>(Number(o[k].em)||0))) o[k]=a[k];
+  return o;
+}
 function _mergeTombs(a,b){
   var o={},k;
   a=a||{}; b=b||{};
@@ -1315,6 +1326,10 @@ function cloudMerge(local,cloud){
         cfg.nomesPorEmail=nomes.map;
         if(Object.keys(nomes.ts).length)cfg.nomesPorEmailTS=nomes.ts;
       }
+      if(lq.perfisEquip || cq.perfisEquip) cfg.perfisEquip=_mergePerfisEquip(lq.perfisEquip,cq.perfisEquip);
+      /* Nome antigo, de antes do nome por e-mail: limpo num aparelho do
+         administrador, fica limpo; dois diferentes, vale o da nuvem. */
+      if(ehAdmin && cq.meuNome!=null) cfg.meuNome=(lq.meuNome===''||cq.meuNome==='')?'':cq.meuNome;
       cfg.delUsers = _mergeDelUsers(lq.delUsers, cq.delUsers);
       cfg.allowedUsers = _mergeAllowedUsers(lq.allowedUsers, cq.allowedUsers, cfg.delUsers); /* UNIÃO: nunca perde autorizado, mesmo abrindo aparelho/domínio zerado */
       out.data[qid] = cfg;

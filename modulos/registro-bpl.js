@@ -687,6 +687,7 @@ function saveAvaliacao(){
   
   if(isNew){
     study.avaliacoes.push(av);
+    if(av.duplaLeitura&&typeof _avDuplaTrilha==='function') _avDuplaTrilha(study,av);
     draftAv=null;
   }
   if(!av.carimbo) carimbar(curV,curSid,av.id,'aval',av.data,av.hora);

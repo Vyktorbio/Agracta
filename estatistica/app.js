@@ -3336,7 +3336,7 @@ function renderComparacoes(out, cm, descritiva){
     let h=`<div class="tab-rolavel"><table><thead><tr><th>Tratamento</th><th>${rotuloValor}</th>${r.medianas?"":"<th>± EP</th>"}${comLetras?'<th>Grupo</th>':''}${comT?colT.cab:''}</tr></thead><tbody>`;
     ordem.forEach(t=> h+=`<tr><td>${esc(t)}</td><td>${fmt(valores[t],3)}</td>${r.medianas?"":`<td>${ep[t]!=null?"± "+fmt(ep[t],2):"—"}</td>`}${comLetras?`<td><span class="letra">${esc(r.letras[t]||"")}</span></td>`:''}${comT?colT.cel(t):''}</tr>`);
     h+=`</tbody></table></div><p class="dica">${r.contra_controle?'Comparações somente contra '+esc(r.controle)+'.':comLetras?`Compartilhar uma letra indica que não se detectou diferença (α=${r.alfa}); não comprova equivalência.`:'Estimativas sem agrupamento por letras.'}${r.medianas?"":" Barras = média ± erro-padrão."}`+
-      (r.escala_teste && r.escala_teste !== "original" ? ` Comparações calculadas na escala ${esc(r.escala_teste)}; ${r.ajustadas?'médias observadas, sem o ajuste pela parcela perdida':'valores exibidos na escala original'}.` : "")+
+      (r.escala_teste && r.escala_teste !== "original" ? ` Comparações calculadas na escala ${esc(r.escala_teste)}; ${r.ajustadas&&r.balanceado===false?'médias observadas, sem o ajuste pela parcela perdida':'valores exibidos na escala original'}.` : "")+
       `</p>`+(colT?colT.dica:'');
     if(r.margem!=null&&r.comparacoes?.length){
       h+=tabelaEquivalencia(r);

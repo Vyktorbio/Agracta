@@ -252,7 +252,7 @@ function soloBlocoHtml(id){
   return h+'</div>';
 }
 function _soloQuando(s){
-  try{ return new Date(s.ts).toLocaleDateString('pt-BR'); }catch(e){ return '—'; }
+  try{ return new Date(s.ts).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}); }catch(e){ return '—'; }
 }
 
 /* Texto curto para o relatório e para quem só quer a classe. */

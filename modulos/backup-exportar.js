@@ -477,7 +477,7 @@ function integridadeScan(){
           var _quando='';
           if(_finTs > 946684800000){   /* 2000-01-01: antes disso o carimbo não é dele */
             try{ _quando=_agFormatDateTime(_finIso||new Date(_finTs).toISOString()); }
-            catch(e){ try{ _quando=new Date(_finTs).toLocaleString('pt-BR'); }catch(e2){ _quando=''; } }
+            catch(e){ try{ _quando=new Date(_finTs).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}); }catch(e2){ _quando=''; } }
           }
           out.push({sev:'alta',msg:'Estudo “'+cod+'” ('+loc+'): a trilha registra '+
             (_quando?('a finalização de '+_quando):'uma finalização')+

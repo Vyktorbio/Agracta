@@ -685,7 +685,7 @@ function calcMemoriaTexto(mem){
   }
   L.push('');
   L.push('Motor '+mem.motor+' '+mem.motorVersao+' · gerado em '+
-         (function(){ try{ return new Date(mem.geradoEm).toLocaleString('pt-BR'); }catch(_){ return mem.iso; } })()+
+         (function(){ try{ return new Date(mem.geradoEm).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}); }catch(_){ return mem.iso; } })()+
          ' por '+mem.user);
   return L.join('\n');
 }

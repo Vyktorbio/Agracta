@@ -131,6 +131,12 @@ def _fmt_p(p):
     return "<0,001" if p < 0.001 else f"{_br(p, 3)}".replace(".", ",")
 
 
+def _p_txt(p):
+    """Escreve "p<0,001" ou "p=0,012"; nunca "p=<0,001"."""
+    t = _fmt_p(p)
+    return "p" + t if t.startswith("<") else "p=" + t
+
+
 def _br(x, casas, sinal=False):
     """Número em texto com vírgula decimal, como no resto do app."""
     return f"{x:{'+' if sinal else ''}.{casas}f}".replace(".", ",")
@@ -487,7 +493,7 @@ def teste_subdispersao(estratos, tipo):
     if p_sub < 0.05:
         leitura = (f"Índice de dispersão φ = {_br(phi, 2)} (esperado ≈ 1 sob Poisson, "
                    f"≥ 1 em campo). As contagens variam MENOS entre repetições do "
-                   f"que a própria natureza da contagem permitiria (p={_fmt_p(p_sub)} "
+                   f"que a própria natureza da contagem permitiria ({_p_txt(p_sub)} "
                    f"na cauda inferior, χ²={_br(D, 1)} com {gl} gl)." + extra)
     elif p_sobre < 0.05:
         leitura = (f"Índice de dispersão φ = {_br(phi, 2)} — sobredispersão, o padrão "
@@ -498,7 +504,7 @@ def teste_subdispersao(estratos, tipo):
                    "de Poisson honesta." + extra)
     return _achado(
         "Subdispersão das contagens (índice de Poisson)", "clear",
-        f"φ={_br(phi, 2)} · χ²={_br(D, 1)} · gl={gl} · p={_fmt_p(p_sub)}",
+        f"φ={_br(phi, 2)} · χ²={_br(D, 1)} · gl={gl} · {_p_txt(p_sub)}",
         leitura,
         "Pseudo-replicação (repetições da mesma parcela em vez de parcelas "
         "casualizadas independentes) colapsa a variância por construção. Pressão "
@@ -678,9 +684,9 @@ def teste_homogeneidade_var(estratos, rng, N, mats=None):
     esperado = float(np.median(nulos))
     return _achado(
         "Homogeneidade anômala de variância", "clear",
-        f"CV das variâncias {_br(cv_obs, 2)} (nulo ≈ {_br(esperado, 2)}){ajuste} · p={_fmt_p(p)}",
+        f"CV das variâncias {_br(cv_obs, 2)} (nulo ≈ {_br(esperado, 2)}){ajuste} · {_p_txt(p)}",
         (f"CV das variâncias = {_br(cv_obs, 2)}; sob variação honesta com este mesmo "
-         f"desenho esperava-se ≈ {_br(esperado, 2)} (p={_fmt_p(p)}, {N} reamostras)"
+         f"desenho esperava-se ≈ {_br(esperado, 2)} ({_p_txt(p)}, {N} reamostras)"
          + (", medido nos resíduos depois de remover tratamento e bloco. "
             if mats else ". ")
          + ("As dispersões dos grupos são parecidas demais entre si."
@@ -772,9 +778,9 @@ def teste_extremos(estratos, rng, N, mats=None):
     esperado = float(np.median(nulos))
     return _achado(
         "Ausência de valores extremos", "clear",
-        f"maior resíduo {_br(z_obs, 2)}σ (nulo ≈ {_br(esperado, 2)}σ){ajuste} · p={_fmt_p(p)}",
+        f"maior resíduo {_br(z_obs, 2)}σ (nulo ≈ {_br(esperado, 2)}σ){ajuste} · {_p_txt(p)}",
         (f"Maior resíduo = {_br(z_obs, 2)}σ; o esperado neste desenho é "
-         f"≈ {_br(esperado, 2)}σ (p={_fmt_p(p)})"
+         f"≈ {_br(esperado, 2)}σ ({_p_txt(p)})"
          + (", depois de descontar tratamento e bloco. " if mats else ". ")
          + ("Nenhuma repetição se afasta das demais tanto quanto o acaso produziria."
             if p < 0.05 else
@@ -820,10 +826,10 @@ def teste_ultimo_digito(estratos, nulo, valores):
     top = int(np.argmax(cont))
     return _achado(
         "Preferência por dígito final", "clear",
-        f"χ²={_br(obs, 1)} · n={intn.size} · p={_fmt_p(p)}",
+        f"χ²={_br(obs, 1)} · n={intn.size} · {_p_txt(p)}",
         (f"Dígito final mais frequente: {top} ({cont[top]/intn.size*100:.0f}% dos "
          f"{intn.size} valores inteiros). χ²={_br(obs, 1)} contra o nulo reamostrado "
-         f"com a mesma dispersão (p={_fmt_p(p)}). "
+         f"com a mesma dispersão ({_p_txt(p)}). "
          + ("A desigualdade excede o que a distribuição dos valores explica — "
             "compatível com preferência de quem anotou."
             if p < 0.05 else
@@ -858,9 +864,9 @@ def teste_heaping(estratos, nulo, valores):
     esp = float(np.mean(nulos))
     return _achado(
         "Arredondamento preferencial (múltiplos de 5)", "clear",
-        f"{frac*100:.0f}% múltiplos de 5 (nulo {esp*100:.0f}%) · n={intn.size} · p={_fmt_p(p)}",
+        f"{frac*100:.0f}% múltiplos de 5 (nulo {esp*100:.0f}%) · n={intn.size} · {_p_txt(p)}",
         (f"{frac*100:.0f}% dos valores são múltiplos de 5; a mesma distribuição "
-         f"sem arredondamento produziria {esp*100:.0f}% (p={_fmt_p(p)}). "
+         f"sem arredondamento produziria {esp*100:.0f}% ({_p_txt(p)}). "
          + ("Concentração em valores redondos além do explicável — sugere "
             "estimativa visual em vez de contagem exata."
             if p < 0.05 else
@@ -987,10 +993,10 @@ def teste_duplicatas(estratos, nulo, valores, rng):
                f"{obs} {_pl(obs, 'par', 'pares')} de grupos com o mesmo conjunto de repetições: "
                + "; ".join(rotulos[:4]) + ("…" if len(rotulos) > 4 else "")
                + f". Sob reamostragem honesta esperava-se {_br(esp, 2)} pares "
-                 f"(p={_fmt_p(p)}).") + nota_sem_var
+                 f"({_p_txt(p)}).") + nota_sem_var
     return _achado(
         "Tratamentos com as mesmas notas", "clear",
-        f"{obs} {_pl(obs, 'par', 'pares')} (nulo {_br(esp, 2)}) · p={_fmt_p(p)}",
+        f"{obs} {_pl(obs, 'par', 'pares')} (nulo {_br(esp, 2)}) · {_p_txt(p)}",
         leitura,
         "Com contagens pequenas e poucas repetições, coincidência é comum — por "
         "isso a comparação é contra o nulo, não contra zero. Conjuntos longos e "
@@ -1078,9 +1084,9 @@ def teste_gradiente_campo(estratos, tipo="cont", escala=None):
     return _achado(
         nome, "clear",
         f"F={_br(F, 2)} ({rr - 1}; {gl} gl)" + (f" · média de {len(datas)} avaliações por parcela" if varias else "")
-        + f" · p={_fmt_p(p)}",
+        + f" · {_p_txt(p)}",
         (f"As médias dos blocos variam menos do que o acaso entre parcelas produziria "
-         f"(p={_fmt_p(p)}). Confira se cada nota foi anotada na parcela certa."
+         f"({_p_txt(p)}). Confira se cada nota foi anotada na parcela certa."
          if p < 0.05 else
          "Os blocos variam entre si dentro do que o acaso produz, ou mais. O teste não "
          "mede se há gradiente no terreno."),
@@ -1225,9 +1231,9 @@ def teste_ordem_repeticao(estratos, rng, N, tipo, escala=None):
     esp = float(np.mean(nulos))
     return _achado(
         "Ordenação das repetições por tratamento", "clear",
-        f"|ρ| residual {_br(obs, 2)} (nulo {_br(esp, 2)}) · {len(pares)} grupos · p={_fmt_p(p)}",
+        f"|ρ| residual {_br(obs, 2)} (nulo {_br(esp, 2)}) · {len(pares)} grupos · {_p_txt(p)}",
         (f"Depois de remover tratamento e gradiente comum entre repetições, sobra "
-         f"|ρ| = {_br(obs, 2)} contra {_br(esp, 2)} esperado (p={_fmt_p(p)}). "
+         f"|ρ| = {_br(obs, 2)} contra {_br(esp, 2)} esperado ({_p_txt(p)}). "
          + ("Os tratamentos sobem ou descem com o número da repetição, cada um "
             "do seu jeito. Confira a ordem de anotação das parcelas."
             if p < 0.05 else
@@ -1290,7 +1296,7 @@ def teste_copia_datas(estratos, valores, escala=None, estavel=False, parcela="pa
     p = min(1.0, p1 * k)
     ra, rb = str(estratos[i]["rotulo"]), str(estratos[j]["rotulo"])
     return _achado(
-        nome, "clear", f"{ig} de {tot} parcelas iguais · p={_fmt_p(p)}",
+        nome, "clear", f"{ig} de {tot} parcelas iguais · {_p_txt(p)}",
         (f"{ig} de {tot} parcelas têm exatamente a mesma nota em {ra} e {rb}. "
          "Confira se uma avaliação não foi copiada da outra." if p < 0.05 else
          f"Nenhum par de datas com notas repetidas além do comum (maior: {ra} e {rb}, "
@@ -1354,7 +1360,7 @@ def teste_copia_repeticoes(estratos, nulo, valores, tipo, escala=None, parcela="
     p = _p_mc(float(melhor[0]) + 1e-12, melhor[1:], "menor")
     a, b, rot, ig, tot = onde
     return _achado(
-        nome, "clear", f"R{a} e R{b}: {ig} de {tot} tratamentos iguais · p={_fmt_p(p)}",
+        nome, "clear", f"R{a} e R{b}: {ig} de {tot} tratamentos iguais · {_p_txt(p)}",
         (f"As repetições {a} e {b} em {rot} são quase iguais em todos os tratamentos "
          f"({ig} de {tot} com a mesma nota). Confira se uma não foi copiada da outra." if p < 0.05 else
          f"Nenhuma repetição acompanha outra além do acaso (par mais próximo: {a} e {b} em {rot})."),
@@ -1409,9 +1415,9 @@ def teste_acoplamento(grupos_a, grupos_b, rng, N=5000):
     nm, ns = float(np.mean(nulos)), float(np.std(nulos))
     return _achado(
         "Acoplamento entre as duas avaliações", "clear",
-        f"r={_br(r_obs, 2)} · nulo {_br(nm, 2)}±{_br(ns, 2)} · {N} permutações · p={_fmt_p(p)}",
+        f"r={_br(r_obs, 2)} · nulo {_br(nm, 2)}±{_br(ns, 2)} · {N} permutações · {_p_txt(p)}",
         (f"Correspondência repetição-a-repetição r = {_br(r_obs, 2)} (nulo "
-         f"{_br(nm, 2)}±{_br(ns, 2)}, p={_fmt_p(p)}). "
+         f"{_br(nm, 2)}±{_br(ns, 2)}, {_p_txt(p)}). "
          + ("As repetições das duas avaliações casam posição-a-posição mais do "
             "que o efeito de tratamento explicaria — compatível com tabelas "
             "alinhadas ou copiadas."
@@ -1537,8 +1543,12 @@ def _benjamini_hochberg(achados, modo):
                              "escalar seria afirmar mais do que a evidência "
                              "sustenta.")
         a["severidade"] = sev
+        if sev == "clear" and a["p"] < 0.05:
+            # O texto já dizia "parecidas demais" com o selo OK ao lado.
+            a["leitura"] = a["leitura"].rstrip() + (
+                " Corrigido para o número de testes, não chega a sinal.")
         if a["q"] is not None:
-            a["estatistica"] += f" · q={_fmt_p(a['q'])}"
+            a["estatistica"] += " · q" + _p_txt(a["q"])[1:]
     return m
 
 

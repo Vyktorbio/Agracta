@@ -50,7 +50,7 @@ let gravacoes = 0; w._avPersistNow = () => { gravacoes++; }; const avisos = []; 
 w.AvaliacaoCore = require('../vendor/avaliacao-core.js');
 w._avDobras = {};
 ['ic', '_avDobra', '_avMini', '_nP', '_avDerSuf', '_avNota', '_avCellHtml', '_avFichaHtml', 'renderAvGrid', '_avAutoRows', '_avAutoSteps', '_avStepVal', '_avStepFeito', '_avAutoState', 'renderAvAutoBox',
- '_avRefAtual', '_avComoAvaliacao', '_avAcumula', '_avFmtNum', 'avAcumulaCol', '_avMarcarQuedas', 'avTriagemImediata',
+ '_avRefAtual', '_avComoAvaliacao', '_avAcumula', '_avFmtNum', 'avAcumulaCol', '_avMarcarQuedas', 'avTriagemImediata', '_avTriCor',
  '_avGradeAberta', '_avDuplaAberta', 'avForenseCompletaAgendar', '_avFcResumo', 'avForenseCompletaPintar', 'avForenseCompletaStatus', '_ueNome', '_bioTempoRealPedir'].forEach((x) => w.eval(fn(x)));
 /* os ouvintes de topo da triagem imediata ficaram no app.js quando ela foi para modulos/ */
 function ouvinte(marca) { const i = source.indexOf(marca); assert(i >= 0, marca); return source.slice(i, source.indexOf('\n});\n', i) + 5); }

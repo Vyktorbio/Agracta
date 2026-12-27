@@ -61,7 +61,7 @@
   };
   function ofertaHtml(c){
     var p=perfil(); if(!p||temConfig(c)) return '';
-    var quando=''; try{ quando=new Date(p.em).toLocaleDateString('pt-BR'); }catch(e){}
+    var quando=''; try{ quando=new Date(p.em).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}); }catch(e){}
     var det=[];
     if(p.speed) det.push(String(p.speed).replace('.',',')+' km/h');
     if(p.width) det.push('faixa '+String(p.width).replace('.',',')+' m');

@@ -11,7 +11,7 @@ function flatten(value,path='',out=[]){
    ISO, ponto decimal e ids, que é o que um script espera. */
 const ISO_D=/^(\d{4})-(\d{2})-(\d{2})$/,ISO_T=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/;
 function brData(v){const t=txt(v),m=ISO_D.exec(t);return m?m[3]+'/'+m[2]+'/'+m[1]:t;}
-function brDataHora(v){const t=txt(v);if(!ISO_T.test(t))return brData(t);const d=new Date(t);if(isNaN(d))return t;const z=n=>String(n).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear()+' '+z(d.getHours())+':'+z(d.getMinutes());}
+function brDataHora(v){const t=txt(v);if(!ISO_T.test(t))return brData(t);const d=new Date(t);if(isNaN(d))return t;/* fuso da operação, como a trilha: o do aparelho mudava a hora do registro */try{const o={};new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).forEach(x=>{o[x.type]=x.value;});return o.day+'/'+o.month+'/'+o.year+' '+o.hour+':'+o.minute;}catch(_e){}const z=n=>String(n).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear()+' '+z(d.getHours())+':'+z(d.getMinutes());}
 function brNum(v,casas){if(v==null||v==='')return '';const n=typeof v==='number'?v:number(v);if(n==null)return txt(v);const k=casas==null?2:casas,f=Math.pow(10,k);let r=(n<0?-1:1)*Math.round(Number((Math.abs(n)*f).toPrecision(12)))/f;if(Object.is(r,-0))r=0;return (k>0?r.toFixed(k).replace(/\.?0+$/,''):r.toFixed(0)).replace('.',',');}
 function pSinal(p){const t=pTxt(p);return /^[<>≤≥]/.test(t)?'p'+t:'p='+t;}
 /* "Plantas com dano (%)" + "%" não vira "(%) (%)"; sem unidade não vira "()". */
@@ -183,7 +183,7 @@ function estatLegivel(st,an,proj){
     linhas técnicas do motor (testadores 26/12, D7). */
  const semVar=[];const resto={};jobs.forEach(j=>{const r=res[j.jobKey];if(usados[j.jobKey]||!r)return;
   if(r.ok===false&&/Sem varia[çc][ãa]o residual/i.test(txt(r.erro))){semVar.push([jobRotulo(st,j),txt(r.erro)]);return;}resto[j.jobKey]=r;});
- if(semVar.length)out.push({title:'Variáveis sem variação',text:'Todas as parcelas com o mesmo valor: não há variação para a ANOVA nem para as letras.',headers:['Análise','Motivo'],rows:semVar});
+ if(semVar.length)out.push({title:'Variáveis sem variação',text:'Parcelas todas iguais, ou sem diferença depois de descontar tratamento e bloco: não há variação para o teste F nem para as letras.',headers:['Análise','Motivo'],rows:semVar});
  const lista=x=>Array.isArray(x)?(x.length?x:'Nenhuma'):x;
  const meta={versao:an&&an.versao,geradoEm:an&&an.geradoEm,motor:an&&an.motor,assinaturaAnalise:an&&an.assinatura,pendencias:lista(an&&an.pendencias),indisponiveis:lista(an&&an.indisponiveis)};
  out.push({title:'Demais resultados estatísticos',text:'Registro completo do que não tem quadro próprio acima.',headers:['Campo','Registro'],rows:semVazios(legivel(st,Object.keys(resto).length?{...meta,results:resto}:meta))});

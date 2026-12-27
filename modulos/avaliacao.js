@@ -1314,7 +1314,7 @@ function _avPersistNow(){
     var av;
     if(editingAvId==='__new__'){
       av=draftAv; if(!av) return;
-      if(study.avaliacoes.indexOf(av)<0){ study.avaliacoes.push(av); editingAvId=av.id; } /* a partir daqui é uma avaliação real (não some) */
+      if(study.avaliacoes.indexOf(av)<0){ study.avaliacoes.push(av); editingAvId=av.id; if(av.duplaLeitura&&typeof _avDuplaTrilha==='function') _avDuplaTrilha(study,av); } /* a partir daqui é uma avaliação real (não some) */
     } else {
       var candidatas=study.avaliacoes.filter(function(a){return a.id===editingAvId;});
       if(candidatas.length!==1) return;
@@ -2243,6 +2243,9 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   var _tiposAv=TIPOS_AVALIACAO;
   /* E na Fitopatologia não há inseto para contar: "População de insetos" sai. */
   try{ if(isQuadraLab(curV)){ var _okAv=(estudoLabTipo(curV,study)==='Fitopatologia')?['Incidência','Severidade','Eficácia','Outro']:['Incidência','Severidade','População de insetos','Eficácia','Outro']; _tiposAv=TIPOS_AVALIACAO.filter(function(t){ return _okAv.indexOf(t)>=0 || t===av.tipo; }); } }catch(e){}
+  /* Tipo que veio da planilha ("Severidade (%)") fora da lista: sem a opção, o
+     campo abria em branco e corrigir uma nota apagava o tipo (27/12). */
+  if(av.tipo && _tiposAv.indexOf(av.tipo)<0) _tiposAv=_tiposAv.concat([av.tipo]);
   _tiposAv.forEach(function(t){
     h+='<option value="'+esc(t)+'"'+(t===av.tipo?' selected':'')+'>'+esc(t)+'</option>';
   });
@@ -2258,6 +2261,8 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
     var _avVazia=(aid==="__new__") || (av.auto && !Object.keys(av.notas||{}).some(function(r){ return Object.keys((av.notas||{})[r]||{}).length; }));
     var _sgV=(_avVazia&&!av.bbch)?bbchSugeridoQuadra(curV,study,av.data||todayISO(),bbchList):null;
     h+='<div class="se-field"><label>Estádio BBCH no momento</label><select id="vBBCH"'+(_sgV?' data-sugerido="'+esc(_sgV.code)+'"':'')+'><option value="">—</option>';
+    /* Estádio gravado que não é da lista desta cultura continua escolhido: em branco, salvar apagava. */
+    if(av.bbch && !bbchList.some(function(b){ return b.code===av.bbch; })) h+='<option value="'+esc(av.bbch)+'" selected>'+esc(av.bbch)+'</option>';
     bbchList.forEach(function(b){
       h+='<option value="'+esc(b.code)+'"'+(b.code===(av.bbch||(_sgV&&_sgV.code))?' selected':'')+'>'+esc(b.label)+(b.equiv?' ('+esc(b.equiv)+')':'')+'</option>';
     });

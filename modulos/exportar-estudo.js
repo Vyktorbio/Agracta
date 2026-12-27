@@ -570,7 +570,7 @@ function _bioestatStatSheet(qid,s){
     try{st=av&&statDBC(s,av,job.variavel);}catch(e){st=null;}
     if(!st)return false;
     var _ta=st.rotuloAnova||'ANOVA-DBC';
-    var aviso=(ST==='SEM_VARIACAO')?'Notas iguais em todas as parcelas: sem variação residual, sem teste F, CV, DMS nem letras. Médias valem.':erroAvancado?('Motor avançado: '+erroAvancado):'Diagnósticos avançados ainda em processamento; '+_ta+' e Tukey 5% calculados localmente.';
+    var aviso=(ST==='SEM_VARIACAO')?'Sem variação residual (parcelas todas iguais, ou iguais depois de descontar tratamento e bloco): sem teste F, CV, DMS nem letras. Médias valem.':erroAvancado?('Motor avançado: '+erroAvancado):'Diagnósticos avançados ainda em processamento; '+_ta+' e Tukey 5% calculados localmente.';
     add(job,ST,'Resumo','Resultado imediato',{metodo:st.semResiduo?'':'Tukey 5%',tipoAnalise:_ta,mse:st.MSe,dfErro:st.dfe,p:st.p,cv:st.cv,
       resultado:st.semResiduo?'teste não calculável':(st.sig?'significativo':'não significativo'),
       interpretacao:(ST==='SEM_VARIACAO'?aviso:(st.semResiduo||aviso))},st);
@@ -593,7 +593,7 @@ function _bioestatStatSheet(qid,s){
   jobs.forEach(function(job){
     var rel=res[job.jobKey];
     if(!rel){if(!addFast(job,''))add(job,'PENDENTE','Resumo','Análise ainda em processamento',{},{});return;}
-    if(!rel.ok&&typeof _bioestatSemVariacao==='function'&&_bioestatSemVariacao(rel)){if(!addFast(job,'','SEM_VARIACAO'))add(job,'SEM_VARIACAO','Resumo','Notas iguais em todas as parcelas: sem teste',{},rel);return;}
+    if(!rel.ok&&typeof _bioestatSemVariacao==='function'&&_bioestatSemVariacao(rel)){if(!addFast(job,'','SEM_VARIACAO'))add(job,'SEM_VARIACAO','Resumo','Sem variação residual: sem teste',{},rel);return;}
     if(!rel.ok){if(!addFast(job,rel.erro||'análise não concluída'))add(job,'ERRO','Resumo',rel.erro||'Análise não concluída',{},rel);return;}
     var a=rel.analise||{}, det=rel.deteccao||{}, cm=rel.comparacao_medias||{};
     var p=(typeof _bioestatP==='function')?_bioestatP(rel):null;

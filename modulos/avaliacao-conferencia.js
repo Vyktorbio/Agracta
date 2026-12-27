@@ -184,8 +184,8 @@ function avToggleDupla(){
   try{ _avSyncInputs(); }catch(e){}
   av.duplaLeitura=!av.duplaLeitura;
   av._ts=_agoraTS(av._ts); /* sem a hora, desligar voltava atrás na sincronização */
-  try{ var _stD=((data[curV]||{}).estudos||[]).filter(function(s){return s.id===curSid;})[0];
-    logStudyAuditInObject(_stD,'Leitura dupla','AV de '+((typeof isoToBR==='function'&&isoToBR(av.data))||av.data||'sem data')+': '+(av.duplaLeitura?'ligada':'desligada (as leituras dos dois avaliadores ficam guardadas)'),{avid:av.id}); }catch(e){}
+  /* Rascunho: a trilha registra quando a avaliação entrar no estudo. */
+  if(editingAvId!=='__new__') _avDuplaTrilha(((data[curV]||{}).estudos||[]).filter(function(s){return s.id===curSid;})[0],av);
   if(av.duplaLeitura){
     avAvaliadores(av);
     /* A primeira leitura já feita vira a de A: ela existe e é de alguém. */
@@ -199,9 +199,7 @@ function avToggleDupla(){
     avSetQuem(null);
   }
   try{ save(); }catch(e){}
-  var _cab=_avCabGuardar();
-  openStudyEditAvaliacao(av.id);
-  _avCabRestaurar(_cab);
+  _avReabrirMesma(av);
 }
 function avTrocarQuem(k){
   var av=_avEditando(); if(!av) return;
@@ -212,9 +210,7 @@ function avTrocarQuem(k){
   var atual=avQuemAtivo();
   if(atual && avDupla(av)){ avAvaliadores(av)[atual].notas=JSON.parse(JSON.stringify(_avGrid.notas||{})); avAvaliadores(av)[atual].bruto=JSON.parse(JSON.stringify(_avGrid.bruto||{})); avAvaliadores(av)[atual]._ts=_agoraTS(avAvaliadores(av)[atual]._ts); avConsolidar(av); try{ save(); }catch(e){} }
   avSetQuem(k);
-  var _cab=_avCabGuardar();
-  openStudyEditAvaliacao(av.id);
-  _avCabRestaurar(_cab);
+  _avReabrirMesma(av);
 }
 function avNomeAvaliador(k, nome){
   var av=_avEditando(); if(!av) return;
@@ -225,7 +221,15 @@ function avNomeAvaliador(k, nome){
 function _avEditando(){
   var q=data[curV]||{}, st=(q.estudos||[]).filter(function(s){return s.id===curSid;})[0];
   if(!st) return null;
+  /* Avaliação nova ainda não está no estudo: é o rascunho. Sem isto a caixa
+     "Leitura dupla" ficava marcada e a avaliação seguia com uma leitura só. */
+  if(editingAvId==='__new__') return draftAv||null;
   return (st.avaliacoes||[]).filter(function(a){return a.id===editingAvId;})[0]||null;
+}
+/* Reabre a mesma avaliação; o rascunho continua rascunho até ter leitura ou Salvar. */
+function _avReabrirMesma(av){ var _cab=_avCabGuardar(); openStudyEditAvaliacao(editingAvId==='__new__'?'__new__':av.id); _avCabRestaurar(_cab); }
+function _avDuplaTrilha(st,av){
+  try{ logStudyAuditInObject(st,'Leitura dupla','AV de '+((typeof isoToBR==='function'&&isoToBR(av.data))||av.data||'sem data')+': '+(av.duplaLeitura?'ligada':'desligada (as leituras dos dois avaliadores ficam guardadas)'),{avid:av.id}); }catch(e){}
 }
 
 /* O bloco na tela da avaliação. Fora da leitura dupla é uma linha só; dentro, a
@@ -426,7 +430,11 @@ function avTriagemImediata(inp){
      '<details class="av-tri-qd"'+(qs.length<=3?' open':'')+'><summary>'+(qs.length===1?'Ver a parcela':'Ver as '+qs.length+' parcelas')+'</summary><ul>'+ex.join('')+'</ul></details></div>';
  }
  imed.innerHTML=qh+esc(alerts.length?'Triagem imediata: '+alerts.join(' '):'Triagem imediata: sem alerta de dispersão.');
+ imed.setAttribute('data-alerta',(alerts.length||qs.length)?'1':'');
+ _avTriCor(box);
 }
+/* Sem alerta, a caixa fica neutra: a cor de aviso é só para o que há a conferir. */
+function _avTriCor(box){ box.classList.toggle('av-tri-calma',!box.querySelector('[data-alerta="1"]')); }
 
 /* ===== A TRIAGEM FORENSE COMPLETA, DURANTE O LANÇAMENTO ======================
    Pedido de quem usa: "o motor de triagem forense funcionar também na avaliação
@@ -468,8 +476,8 @@ function _avFcResumo(v,j,rel){
  var achados=(rel.achados||[]).filter(function(a){return a.severidade&&a.severidade!=='clear'&&a.severidade!=='ok'&&a.severidade!=='na';});
  var rot=flags?(flags+' '+_nP(flags,'sinal forte','sinais fortes')+''):(watches?(watches+' '+_nP(watches,'ponto','pontos')+' de atenção'):(ve.cobertura_suficiente===false?'poucos dados para triar':'sem anomalias'));
  if(ve.cobertura_suficiente===false&&(flags||watches))rot+=' · triagem parcial (poucos dados ainda)';
- var lis=achados.slice(0,4).map(function(a){return esc(a.nome)+(a.leitura?' — '+esc(a.leitura):'');}).join('; ');
- return '<b>'+esc(v)+'</b>'+(j.datas>1?' ('+j.datas+' avaliações)':'')+': '+(flags?'<span class="av-tri-q">'+esc(rot)+'</span>':esc(rot))+(lis?' — '+lis:'');
+ var lis=achados.slice(0,4).map(function(a){return esc(a.nome)+(a.leitura?' — '+esc(String(a.leitura).replace(/\.\s*$/,'')):'');}).join('; ');
+ return '<b'+((flags||watches)?' data-alerta="1"':'')+'>'+esc(v)+'</b>'+(j.datas>1?' ('+j.datas+' avaliações)':'')+': '+(flags?'<span class="av-tri-q">'+esc(rot)+'</span>':esc(rot))+(lis?' — '+lis+'.':'');
 }
 function avForenseCompletaPintar(){
  var box=document.getElementById('avForenseLive');if(!box)return;
@@ -495,7 +503,7 @@ function avForenseCompletaPintar(){
   if(r&&r.ok)_avFcUltimo[key+'|'+v]=r;
   if(!r){pendente=true;r=_avFcUltimo[key+'|'+v]||null;velho=!!r;}
   if(!r){if(!rodando){aguarda++;return;}itens.push('<li><b>'+esc(v)+'</b>: calculando…</li>');return;}
-  if(!r.ok){falha=true;itens.push('<li><b>'+esc(v)+'</b>: não rodou — '+esc(r.erro||'motor indisponível')+'</li>');return;}
+  if(!r.ok){falha=true;itens.push('<li><b data-alerta="1">'+esc(v)+'</b>: não rodou — '+esc(r.erro||'motor indisponível')+'</li>');return;}
   itens.push('<li>'+_avFcResumo(v,j,r)+(velho?' <i>(antes da última nota; recalculando)</i>':'')+'</li>');
  });
  var acao='';
@@ -506,6 +514,7 @@ function avForenseCompletaPintar(){
   /* Nada pedido ainda: uma linha ("Ainda não executada") no lugar de "aguarda solicitação" repetido por variável. */
   (itens.length?'<ul>'+itens.join('')+'</ul>':' ')+'<small data-fc-status></small>'+
   acao;
+ _avTriCor(box);
  avForenseCompletaStatus(pendente);
 }
 /* Só a linha de status — o motor avisa a cada poucos segundos enquanto sobe e

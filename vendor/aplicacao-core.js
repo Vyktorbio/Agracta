@@ -1257,7 +1257,7 @@
     const REGRAS = { sprayed:"parcelas pulverizadas separadamente", subplots:"subparcelas internas; uma aplicação por tratamento", keep:"área atual preservada" };
     const DOSE = { auto:"deduzida da formulação; pendente quando ambígua", ml:"imposta como mL/ha", g:"imposta como g/ha" };
     let quando = cleanName(meta.importedAt,"não registrado");
-    try { if (meta.importedAt) quando = new Date(meta.importedAt).toLocaleString("pt-BR"); } catch (_) {}
+    try { if (meta.importedAt) quando = new Date(meta.importedAt).toLocaleString("pt-BR",{timeZone:'America/Sao_Paulo'}); } catch (_) {}
     const lines = [
       "0.1 IMPORTAÇÃO DO PROTOCOLO",
       `Origem: ${cleanName(meta.source,"trecho copiado do protocolo")}`,
@@ -1306,7 +1306,7 @@
       "CALCULADORA UNIVERSAL DE APLICAÇÃO — MEMÓRIA AUDITÁVEL",
       `Versão do motor: ${APP_VERSION}`,
       ...(loadedEngineVersion && loadedEngineVersion !== APP_VERSION ? [`Atenção: plano carregado de um arquivo gerado pelo motor ${loadedEngineVersion}. Confira unidades e parâmetros antes de usar.`] : []),
-      `Gerado em: ${generatedAt.toLocaleString("pt-BR")}`,
+      `Gerado em: ${generatedAt.toLocaleString("pt-BR",{timeZone:'America/Sao_Paulo'})}`,
       "",
       ...protocolAuditLines(state),
       ...protocolImportAuditLines(state),

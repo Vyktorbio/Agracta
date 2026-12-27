@@ -183,7 +183,7 @@ function statDBC(s, av, v){
   if(SStot<=0)
     _semResiduo='Todas as parcelas deram o mesmo valor. Sem nenhuma variação não há o que comparar.';
   else if(SSe<=SStot*1e-9)
-    _semResiduo='As repetições concordam perfeitamente dentro de cada tratamento: não há variação residual, '+
+    _semResiduo='Descontado '+(_dic?'o tratamento':'tratamento e bloco')+', as parcelas não variam: não há variação residual, '+
                 'e sem ela o teste F não pode ser calculado. As médias abaixo estão certas; a comparação '+
                 'estatística é que não existe com este dado.';
   if(_semResiduo){
@@ -1916,7 +1916,7 @@ function _bioestatBaixarJson(qid,sid,jobKey){
    experimentação agrícola no Brasil: < 10% baixo; 10–20% médio; 20–30% alto;
    > 30% muito alto. Dá ao número a leitura que quem revisa o laudo faz de cabeça. */
 /* "p=0,656", "p<0,001": o sinal entre o p e o número nunca some */
-function _pTxt(t){ t=String(t==null?'—':t); return /^[<>≤≥]/.test(t)?('p'+t):('p='+t); }
+function _pTxt(t){ t=String(t==null?'—':t); return /^([<>≤≥]|&[lg]t;)/.test(t)?('p'+t):('p='+t); }
 function _cvClassePG(cv){
   if(cv==null||!isFinite(cv)) return '';
   return cv<10?'baixo':(cv<=20?'médio':(cv<=30?'alto':'muito alto'));
@@ -2046,7 +2046,7 @@ function _bioestatResumoCard(job,rel,qid,sid){
     (typeof _bioestatCovariavelHtml==='function'?_bioestatCovariavelHtml(a,nf,pf):'')+
     (_pvR?_statPreviaLeitura(p):(_avR?_statPreviaPergunta(_stR,_avR):''))+
     (!_pvR&&typeof _bioestatSemPar==='function'?_bioestatSemPar(p,letras,cmp):'')+
-    (!_pvR&&cmp&&cmp.ajustadas&&a.transformacao&&!a.covariavel?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:3px">Médias observadas. As letras comparam as médias ajustadas pela parcela perdida, em '+esc(a.transformacao)+'.</div>':'')+
+    (!_pvR&&cmp&&cmp.ajustadas&&cmp.balanceado===false&&a.transformacao&&!a.covariavel?'<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:3px">Médias observadas. As letras comparam as médias ajustadas pela parcela perdida, em '+esc(a.transformacao)+'.</div>':'')+
     (_foraTxt?'<div class="stat-fora-serie" style="font-size:10px;color:var(--ag-warn,#b07d18);margin-top:3px">⚠ '+esc(_foraTxt)+'</div>':'')+
     (_cvR?'<div class="stat-cv-alerta" style="font-size:10px;color:var(--ag-warn,#b07d18);margin-top:3px">⚠ '+esc(_cvR)+'</div>':'')+
     (rows?'<div class="av-scroll" style="margin-top:7px"><table class="av-table"><thead><tr><th>Trat.</th><th>'+labelMedia+'</th><th>'+labelErro+'</th>'+(_pvR?'':'<th>Grupo</th>')+(comRel?'<th>vs test.</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+relNota:'')+
@@ -2126,14 +2126,15 @@ function _statCvAlerta(study, st){
   }
   return h;
 }
-function _bioestatRapidoCard(job,study){
+function _bioestatRapidoCard(job,study,pronto){
   var av=(study.avaliacoes||[]).find(function(x){return x&&x.id===job.avId;}),st=null;
   try{st=av&&statDBC(study,av,job.variavel);}catch(e){st=null;}
   /* Nulo não é mais vazio. Sumir o cartão deixava a pessoa sem saber se faltava
      dado, se o app falhou, ou se aquela avaliação não rendia análise mesmo. */
+  if(pronto && !(st&&st.semResiduo)) return '';
   if(!st) return _bioestatPendenteCard(job,study,av);
   var nf=function(x,d){d=(d==null?2:d);return (x==null||!isFinite(x))?'—':(Math.round(Math.abs(Number(x))*Math.pow(10,d))===0?0:Number(Number(x).toPrecision(12))).toLocaleString('pt-BR',{maximumFractionDigits:d});};
-  var pf=function(x){return x<.001?'&lt;0,001':nf(x,3);};
+  var pf=function(x){return x<.001?'<0,001':nf(x,3);};
   var _pv=false; try{ _pv=!!(av&&_avEhPrevia(study,av)); }catch(e){}
   var rows=(st.order||[]).map(function(tid){return '<tr><td class="av-tname">'+esc(tid)+'</td><td>'+nf(st.tMean[tid],2)+'</td>'+(_pv?'':'<td><b style="color:var(--marca-tinta,#1f6f43)">'+esc((st.letras||{})[tid]||'—')+'</b></td>')+'</tr>';}).join('');
   var _cvA=_statCvAlerta(study,st);
@@ -2141,11 +2142,11 @@ function _bioestatRapidoCard(job,study){
      p-valor e as letras nao aparecem, e o motivo ocupa o lugar deles. */
   var _meta = st.semResiduo
     ? '<div class="bio-fast-meta" style="color:var(--ag-warn,#fbbf24)">⚠ '+esc(st.semResiduo)+'</div>'
-    : '<div class="bio-fast-meta">'+(st.rotuloAnova||'ANOVA-DBC')+' · F='+nf(st.F,2)+' · '+_pTxt(pf(st.p))+' · CV '+nf(st.cv,1)+'%'+(_pv?'':' · Tukey 5% · DMS '+nf(st.hsd,2))+'</div>';
+    : '<div class="bio-fast-meta">'+(st.rotuloAnova||'ANOVA-DBC')+' · F='+nf(st.F,2)+' · '+esc(_pTxt(pf(st.p)))+' · CV '+nf(st.cv,1)+'%'+(_pv?'':' · Tukey 5% · DMS '+nf(st.hsd,2))+'</div>';
   if(_pv) _meta+=_statPreviaLeitura(st.semResiduo?null:st.p);
   else _meta+=_statPreviaPergunta(study,av);
   if(_cvA) _meta+='<div class="bio-fast-meta stat-cv-alerta" style="color:var(--ag-warn,#b07d18)">⚠ '+esc(_cvA)+'</div>';
-  return '<div class="bio-fast-card"><div class="bio-fast-top"><b>'+esc(job.variavel)+' · '+esc(isoToBR(job.date)||job.date)+(_pv?' · prévia':'')+'</b><span>resultado imediato</span></div>'+
+  return '<div class="bio-fast-card"><div class="bio-fast-top"><b>'+esc(job.variavel)+' · '+esc(isoToBR(job.date)||job.date)+(_pv?' · prévia':'')+'</b><span>'+(pronto?'sem teste F':'resultado imediato')+'</span></div>'+
     /* A DMS era calculada em todo cálculo e não aparecia em lugar nenhum. É ela
        que diz o que as letrinhas escondem: de quanto duas médias precisam
        diferir para serem diferentes de verdade. Sem ela, o leitor compara 12,1
@@ -2331,7 +2332,11 @@ function _bioestatIntegratedHtml(qid,sid,study){
        sem esperar a triagem forense (que no Pyodide frio pode demorar ~1 min). */
     var res=(c&&c.results)||{}, faltamAnalise=0, faltamForense=0;
     jobs.forEach(function(j){
-      if(res[j.jobKey]) body+=_bioestatResumoCard(j,res[j.jobKey],qid,sid); else {body+=_bioestatRapidoCard(j,study);faltamAnalise++;}
+      /* Sem variação residual é resultado, não erro: o quadro vermelho tirava as
+         médias da tela e deixava só a frase do motor (27/12). */
+      var _semV=_bioestatSemVariacao(res[j.jobKey])?_bioestatRapidoCard(j,study,true):'';
+      if(_semV) body+=_semV;
+      else if(res[j.jobKey]) body+=_bioestatResumoCard(j,res[j.jobKey],qid,sid); else {body+=_bioestatRapidoCard(j,study);faltamAnalise++;}
     });
     var _jobsF=_bioestatJobsForense(qid,study,jobs);
     _jobsF.forEach(function(j){
@@ -2950,6 +2955,12 @@ function studyChartsHtml(study,qid){
         ' — ranking em '+esc(_momentoRotulo(lastAv,study))+(_soIncompleta?' (incompleta)':'')+'</div>'+_notaInc+_notaPerd+_barsSvg(bars,_metR.metodo==='ganho');
     }
     var pts=avsR.filter(function(a){return (a.variaveis||[]).indexOf(v)>=0 && _temV(a);});
+    /* Data incompleta fica fora da curva, como do ranking e da AACPD: a média
+       de uma parcela só entrava na linha como se fosse a do tratamento. Sem
+       duas datas completas, a curva sai com as que há e avisa. */
+    var _ptsC=pts.filter(function(a){return !(_avNotasFaltando(study,a,v)>0);}), _ptsF=pts.length-_ptsC.length, _notaCurva='';
+    if(_ptsF && _ptsC.length>=2){ pts=_ptsC; _notaCurva='<div class="e-hint" style="margin:0 0 6px">'+_ptsF+' '+_nP(_ptsF,'data incompleta ficou','datas incompletas ficaram')+' fora da curva.</div>'; }
+    else if(_ptsF) _notaCurva='<div class="e-hint" style="margin:0 0 6px">Há data incompleta na curva; a linha pode mudar.</div>';
     /* "severidade × tempo" era cravado: numa mortalidade o título dizia a coisa
        errada em cima do gráfico certo. O eixo é a própria variável. */
     /* dizia "Severidade · progresso (severidade × tempo)" — o nome da variável
@@ -2957,7 +2968,7 @@ function studyChartsHtml(study,qid){
        isto é a variável AO LONGO DO TEMPO. */
     /* Placa: o painel do crescimento micelial já traz a curva × dias, com a
        borda da placa e os DAT certos. A segunda curva repetia os dados. */
-    if(pts.length>=2 && !(_placaVar && v===_placaVar)) H+='<div class="res-title">'+esc(v)+' · ao longo do tempo</div>'+_progressSvg(study,v,pts,test,ts);
+    if(pts.length>=2 && !(_placaVar && v===_placaVar)) H+='<div class="res-title">'+esc(v)+' · ao longo do tempo</div>'+_notaCurva+_progressSvg(study,v,pts,test,ts);
   });
   if(!H) return '';
   return '<div class="sd-section"><div class="sd-section-title">Gráficos</div>'+H+'</div>';

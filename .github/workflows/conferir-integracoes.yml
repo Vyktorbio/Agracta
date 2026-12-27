@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Commit novo no mesmo PR cancela a checagem do anterior: a do commit velho
+# terminava depois da mescla e mandava e-mail de falha já corrigida (27/12).
+concurrency:
+  group: conferir-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
   conferir:
     runs-on: ubuntu-latest
