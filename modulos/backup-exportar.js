@@ -789,7 +789,7 @@ function importData(ev){
     aplicar(lido);
   };
   function aplicar(imported){
-    var applyingBefore=window._cloudApplying;
+    var applyingBefore=window._cloudApplying, antes=null;
     try{
       var previous=_restoreGeneration(cloudState());
       var dd, qq=null, gg=null, ll=null, ql=null, qn=null, rz=null;
@@ -803,6 +803,7 @@ function importData(ev){
       Object.keys(dd).forEach(function(k){ if(k!=='__config'&&dd[k].estudos&&!Array.isArray(dd[k].estudos)) dd[k].estudos=[]; });
       /* A trilha só cresce: o que ela tem hoje continua, e a restauração entra nela. */
       _trilhaNaRestauracao(dd,'Backup importado do arquivo'+(f.name?' '+f.name:'')+'.');
+      antes=JSON.stringify(cloudState());
       window._cloudApplying=true;
       data={};
       Object.keys(dd).forEach(function(k){
@@ -855,11 +856,22 @@ function importData(ev){
       _markStateRestored(previous,imported&&imported._iracema?imported:{data:dd});
       _cloudReplace=true; /* importar backup SUBSTITUI o estado (como o aviso promete) — sem merge com a nuvem */
       window._cloudApplying=applyingBefore;
+      antes=null;
       save();
       try{ if(_map && _geo && typeof geoBounds==='function') _map.fitBounds(geoBounds(_geo)); }catch(_e){}
       render();updateAgendaBadge();
       alert('Backup importado com sucesso'+(imported._doBanco?' (cópia do banco de '+_dataBR(imported._doBanco.criadoEm)+').':(qq||gg)?' (incluindo alinhamento e quadras).':' (apenas dados).'));
-    }catch(err){alert('Arquivo inválido: '+err.message)}
+    }catch(err){
+      /* Falhou no meio: volta ao que estava, para não ficar metade de cada. */
+      var voltou='';
+      if(antes){ try{
+        var stAntes=JSON.parse(antes), pend=_unsavedChanges, semUniao=window._cloudSemUniao;
+        _cloudReplace=false; data=stAntes.data; _unsavedChanges=false; window._cloudSemUniao=true;
+        try{ cloudApply(stAntes); }finally{ window._cloudSemUniao=semUniao; setUnsavedChanges(pend); }
+        voltou=' Nada foi alterado.';
+      }catch(_v){ voltou=' Recarregue a página antes de continuar.'; } }
+      alert('Arquivo inválido: '+err.message+voltou);
+    }
     finally{window._cloudApplying=applyingBefore;}
     ev.target.value='';
   }

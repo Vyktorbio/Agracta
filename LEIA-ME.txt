@@ -1,3 +1,25 @@
+AGRACTA — MAPA, CLIMA, SINCRONIZAÇÃO E CONFERÊNCIAS (653)     27/12/2026
+
+O QUE MUDOU
+- Clima: "Medido" só aparece com a leitura da estação na mão; sem ela, o número é do modelo e sai como "Previsto". Dia sem dado não conta mais como 0 °C.
+- NDVI: a data mostrada é a da imagem de satélite, não a do pedido. Falha do serviço de solo não é mais dita "sem cobertura".
+- Ver no campo (3D): parcela perdida fica fora da média, leituras do mesmo dia ficam separadas, abre sem internet.
+- Atualização com sinal fraco: arquivo de outra versão não entra na cópia offline, e a página só é guardada quando é desta versão. Sem internet, falha do mapa não apaga a cópia do app.
+- Recusar o envio do que era de outra pessoa: nada sobe até a leitura da nuvem. O que foi editado nesse meio tempo fica em Cópias de segurança, com aviso.
+- Exclusão feita em outro aparelho: se havia aplicação ou nota aqui, fica uma cópia e o aviso diz o que saiu.
+- Dois aparelhos ligados sem internet: o que não subiu continua pendente nos dois. Segunda aba não recarrega sozinha. Aparelho sem espaço usa o cofre na próxima abertura.
+- Importar backup: falha no meio volta ao estado anterior.
+- Locais com o mesmo nome: dois aparelhos escolhem o mesmo para ficar.
+- Tarefa concluída ou cancelada por colega com o formulário aberto não é trocada.
+- Contagem: o N herdado vem da avaliação anterior pela data. A média da grade acompanha as casas das notas.
+- Registro do estudo: % de controle e AACPD usam a referência escolhida na variável, como a tela.
+- Relatório: nome do equipamento em português; "Testemunha" sem repetição. Planilha: resultado maior que a célula do Excel sai cortado, com aviso, em vez de impedir o arquivo.
+- Estatística: CSV colado com campo entre aspas entra na coluna certa. Solo: dose de N sem produtividade informada avisa.
+- Croqui: estudo finalizado não salva nem remove posição. A barra de escala da prancha cabe em quadra pequena.
+- Garantia da qualidade: trocar a resposta guarda também a ação corretiva anterior.
+- Agente (1.2.19): aplicação fora da janela do protocolo aparece na prévia, fica gravada na aplicação e entra na trilha.
+- Sorteio, modelos da Plantec e regras do banco: sem mudança. Estudo finalizado não muda.
+
 AGRACTA — REGISTRO, PLANILHA, DOSE E BANCADA (652)     27/12/2026
 
 O QUE MUDOU

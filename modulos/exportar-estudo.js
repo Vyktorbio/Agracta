@@ -518,10 +518,14 @@ function _bioestatResumo(qid,s,av,v){
    motor desaparecer silenciosamente de uma exportação futura. */
 function _bioestatExcelJson(v){
   if(v==null)return '';
-  try{return JSON.stringify(v,function(k,x){
+  var t='';
+  try{t=JSON.stringify(v,function(k,x){
     if(typeof x==='number'&&!isFinite(x))return String(x);
     return x;
-  });}catch(e){return String(v);}
+  });}catch(e){t=String(v);}
+  /* A célula do Excel aceita 32.767 caracteres; acima disso a planilha inteira não saía. */
+  if(t.length>32000) t=t.slice(0,32000)+' … [cortado: '+t.length+' caracteres; o resultado completo está no app]';
+  return t;
 }
 function _bioestatExportBase(qid,s,job){
   var loc='',qn=qid;

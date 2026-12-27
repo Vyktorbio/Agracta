@@ -130,9 +130,9 @@ function _carimboClima(qid, dateStr, horaStr, cb){
   if(_climaStations){ station(); }
   else { proxyFetch(NDVI_PROXY+'/clima/estacoes').then(function(r){return r.json();}).then(function(arr){ if(Array.isArray(arr))_climaStations=arr; station(); }).catch(openMeteo); }
 }
-function _carimboNdvi(qid, cb){
+function _carimboNdvi(qid, cb, dataEvento){
   var ctr=quadraCenter(qid); if(!ctr){ cb(null); return; }
-  proxyFetch(NDVI_PROXY+'/point?lat='+ctr[0].toFixed(6)+'&lng='+ctr[1].toFixed(6)+'&date='+todayISO()).then(function(r){return r.json();}).then(function(d){
+  proxyFetch(NDVI_PROXY+'/point?lat='+ctr[0].toFixed(6)+'&lng='+ctr[1].toFixed(6)+'&date='+encodeURIComponent((/^\d{4}-\d{2}-\d{2}$/.test(dataEvento||'')&&dataEvento<=todayISO())?dataEvento:todayISO())).then(function(r){return r.json();}).then(function(d){
     if(!d||d.error){ cb(null); return; }
     cb({fonte:'sentinel2',ndvi:d.ndvi,ndre:d.ndre,gndvi:d.gndvi,data:d.date});
   }).catch(function(){ cb(null); });
@@ -147,7 +147,7 @@ function carimbar(qid,sid,recId,kind,recDate,recHora){
   try{ save(); }catch(e){}
   _carimboLoc(function(loc){ if(loc) _carimboSet(qid,sid,recId,kind,'gps',loc); });
   _climaBuscaDoEvento(qid,sid,recId,kind);
-  _carimboNdvi(qid,function(nd){ if(nd) _carimboSet(qid,sid,recId,kind,'ndvi',nd); });
+  _carimboNdvi(qid,function(nd){ if(nd) _carimboSet(qid,sid,recId,kind,'ndvi',nd); }, recDate);
 }
 /* CLIMA PENDENTE. Sem rede, ou com o servidor falhando, o registro fica sem clima
    e marcado; a busca volta sozinha com a rede (campo-inteligente.js) ou ao salvar

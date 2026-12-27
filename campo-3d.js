@@ -54,9 +54,10 @@ function numero(bruto){
   var n=parseFloat(s.replace(',','.'));
   return isFinite(n)?n:null;
 }
-function leValor(av,tratId,rep,variavel){
+/* `st` vai junto: é por ele que a parcela perdida sai da vista, como no resto do app. */
+function leValor(av,tratId,rep,variavel,st){
   var linha={key:chaveParcela(tratId,rep),tratId:tratId,rep:rep};
-  var bruto=typeof w._avNota==='function'?w._avNota(av,linha,variavel)
+  var bruto=typeof w._avNota==='function'?w._avNota(av,linha,variavel,st)
                                          :((av&&av.notas||{})[linha.key]||{})[variavel];
   return numero(bruto);
 }
@@ -96,7 +97,17 @@ function modelo(st,variavel,op){
     /* Sem data não há DAA, e sem DAA não há eixo do tempo: a avaliação fica de
        fora da vista e o aviso diz isso, em vez de virar um degrau inventado. */
     .filter(function(x){return x.daa!==null;})
-    .sort(function(a,b){return a.daa-b.daa;});
+    .sort(function(a,b){return a.daa-b.daa||String(a.av.hora||'').localeCompare(String(b.av.hora||''));});
+  /* Duas leituras no mesmo dia (bancada, 10h e 20h) caíam no mesmo ponto do tempo e
+     só a primeira podia ser vista. A segunda anda a fração do dia entre as horas. */
+  var minutos=function(x){var h=/^(\d{1,2}):(\d{2})/.exec(String(x.av.hora||''));return h?+h[1]*60+(+h[2]):null;};
+  for(var ig=0;ig<avs.length;ig++){
+    var fim=ig;while(fim+1<avs.length&&avs[fim+1].daa===avs[ig].daa)fim++;
+    var m0=minutos(avs[ig]),ant=avs[ig].daa,base=ant;
+    for(var k=ig+1;k<=fim;k++){var mk=minutos(avs[k]);
+      avs[k].daa=Math.max(ant+0.01,m0!==null&&mk!==null?base+(mk-m0)/1440:0);ant=avs[k].daa;}
+    ig=fim;
+  }
 
   var fonte=avs.length?avs[avs.length-1].av:null;
   var escala=typeof w._avEscala==='function'?w._avEscala(fonte,variavel)
@@ -111,13 +122,13 @@ function modelo(st,variavel,op){
   var maior=null;
   avs.forEach(function(x){
     grade.forEach(function(p){
-      var v=leValor(x.av,p.tratId,p.rep,variavel);
+      var v=leValor(x.av,p.tratId,p.rep,variavel,st);
       if(v!==null&&(maior===null||v>maior))maior=v;
     });
   });
 
   return {
-    trats:trats, reps:reps, grade:grade, avs:avs, variavel:variavel,
+    st:st, trats:trats, reps:reps, grade:grade, avs:avs, variavel:variavel,
     escala:escala, sentido:sentido, tipo:cfg.tipo, escalaMax:cfg.escalaMax,
     altura:reguaAltura(escala,maior,op&&op.altura==='inteira'),
     daaMax:avs.length?avs[avs.length-1].daa:0,
@@ -135,7 +146,7 @@ function instanteInicial(m){
   if(!m||!m.avs.length)return 0;
   for(var i=m.avs.length-1;i>=0;i--){
     var x=m.avs[i];
-    if(m.grade.some(function(p){return leValor(x.av,p.tratId,p.rep,m.variavel)!==null;}))return x.daa;
+    if(m.grade.some(function(p){return leValor(x.av,p.tratId,p.rep,m.variavel,m.st)!==null;}))return x.daa;
   }
   return m.avs[m.avs.length-1].daa;
 }
@@ -154,20 +165,20 @@ function valorEm(m,p,t){
      ANTERIOR no caso ordinal, e devolvia vazio quando a anterior faltava — nos
      dois casos escondendo uma medição que existe. */
   for(i=0;i<avs.length;i++)
-    if(Math.abs(t-avs[i].daa)<1e-9)return leValor(avs[i].av,p.tratId,p.rep,m.variavel);
-  if(t<avs[0].daa)return leValor(avs[0].av,p.tratId,p.rep,m.variavel);
-  if(t>avs[avs.length-1].daa)return leValor(avs[avs.length-1].av,p.tratId,p.rep,m.variavel);
+    if(Math.abs(t-avs[i].daa)<1e-9)return leValor(avs[i].av,p.tratId,p.rep,m.variavel,m.st);
+  if(t<avs[0].daa)return leValor(avs[0].av,p.tratId,p.rep,m.variavel,m.st);
+  if(t>avs[avs.length-1].daa)return leValor(avs[avs.length-1].av,p.tratId,p.rep,m.variavel,m.st);
   /* Ordinal: degrau. Vale a última avaliação já ocorrida, sem inventar estado
      intermediário nenhum entre uma nota e a seguinte. */
   if(m.ordinal){
     for(i=avs.length-1;i>=0;i--)
-      if(avs[i].daa<=t)return leValor(avs[i].av,p.tratId,p.rep,m.variavel);
+      if(avs[i].daa<=t)return leValor(avs[i].av,p.tratId,p.rep,m.variavel,m.st);
     return null;
   }
   for(i=0;i<avs.length-1;i++){
     if(t>avs[i].daa&&t<avs[i+1].daa){
-      var a=leValor(avs[i].av,p.tratId,p.rep,m.variavel);
-      var b=leValor(avs[i+1].av,p.tratId,p.rep,m.variavel);
+      var a=leValor(avs[i].av,p.tratId,p.rep,m.variavel,m.st);
+      var b=leValor(avs[i+1].av,p.tratId,p.rep,m.variavel,m.st);
       /* Buraco: faltando qualquer ponta, o trecho não existe. */
       if(a===null||b===null)return null;
       var vao=avs[i+1].daa-avs[i].daa;
@@ -185,8 +196,8 @@ function aacpd(m,p){
   if(m.ordinal)return null;
   var soma=0,usados=0,pulados=0;
   for(var i=0;i<m.avs.length-1;i++){
-    var a=leValor(m.avs[i].av,p.tratId,p.rep,m.variavel);
-    var b=leValor(m.avs[i+1].av,p.tratId,p.rep,m.variavel);
+    var a=leValor(m.avs[i].av,p.tratId,p.rep,m.variavel,m.st);
+    var b=leValor(m.avs[i+1].av,p.tratId,p.rep,m.variavel,m.st);
     if(a===null||b===null){pulados++;continue;}
     soma+=((a+b)/2)*(m.avs[i+1].daa-m.avs[i].daa);
     usados++;
@@ -214,7 +225,7 @@ function trajetoria(m,p){
   if(!avs.length)return {trechos:trechos,pontos:pontos,vazios:[],vao:0,buracos:0};
   var vao=avs[avs.length-1].daa-avs[0].daa;
   for(i=0;i<avs.length;i++){
-    var v=leValor(avs[i].av,p.tratId,p.rep,m.variavel);
+    var v=leValor(avs[i].av,p.tratId,p.rep,m.variavel,m.st);
     pontos.push({daa:avs[i].daa,valor:v,
                  z:vao>0?(avs[i].daa-avs[0].daa)/vao:0, avId:avs[i].id});
   }
@@ -1220,7 +1231,7 @@ function desenharTorre(ctx,m,o,marcada){
    uma mancha no chão sem nada em cima seria coluna invisível. */
 function temLancamento(m,p){
   for(var i=0;i<m.avs.length;i++)
-    if(leValor(m.avs[i].av,p.tratId,p.rep,m.variavel)!==null)return true;
+    if(leValor(m.avs[i].av,p.tratId,p.rep,m.variavel,m.st)!==null)return true;
   return false;
 }
 /* Céu: só um degradê, e de propósito. Nuvem, sol ou morro no horizonte seriam
@@ -1491,13 +1502,14 @@ function desenhar(){
     var marcada=estado.sel&&estado.sel.chave===o.p.chave;
     var sob=!marcada&&estado.hover===o.p.chave;
     if(sob)ctx.save(),ctx.shadowColor=P().sombra,ctx.shadowBlur=10;
-    if(estado.modo==='historico')return desenharTorre(ctx,m,o,marcada);
+    if(estado.modo==='historico'){desenharTorre(ctx,m,o,marcada);if(sob)ctx.restore();return;}
     var base=[prj(m,o.x0,o.y0,0),prj(m,o.x1,o.y0,0),prj(m,o.x1,o.y1,0),prj(m,o.x0,o.y1,0)];
     if(o.v===null){
       /* Ausência: contorno tracejado no chão, altura nenhuma. Não é zero, é vazio. */
       ctx.setLineDash([3,3]);
       poli(ctx,base,null,marcada?P().marcado:P().regua,marcada?1.5:1);
       ctx.setLineDash([]);
+      if(sob)ctx.restore();
       estado.alvos.push({o:o,p:base});
       return;
     }

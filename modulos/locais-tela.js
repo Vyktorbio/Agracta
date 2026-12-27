@@ -71,7 +71,7 @@ function diagnosticarLugares(){
               .filter(function(g){ return g.length>1; });
   return { lugares:lugares, duplicados:grupos };
 }
-/* Funde os de mesmo nome, mantendo o que tem mais quadras (empate: o ativo). */
+/* Funde os de mesmo nome, mantendo o que tem mais quadras (empate: o id). */
 function fundirLugaresDuplicados(silencioso){
   var d=diagnosticarLugares();
   if(!d.duplicados.length){
@@ -82,7 +82,9 @@ function fundirLugaresDuplicados(silencioso){
   d.duplicados.forEach(function(g){
     var alvo=g.slice().sort(function(a,b){
       if(b.quadras!==a.quadras) return b.quadras-a.quadras;
-      return (b.ativo?1:0)-(a.ativo?1:0);
+      /* Empate pelo id, igual em todo aparelho: pelo local ativo, dois aparelhos
+         escolhiam alvos diferentes e cada um apagava o do outro. */
+      return String(a.id)<String(b.id)?-1:1;
     })[0];
     g.forEach(function(l){
       if(l.id===alvo.id) return;

@@ -38,7 +38,7 @@ const fo=sec('Situação das análises estatísticas').rows;
 ok(fo.length===1&&!/forense/i.test(JSON.stringify(fo)),'triagem forense não sai no relatório');
 ok(/^AV 2 \(16\/12\/2026\) · /.test(fo[0][0]),'análise por AV, com data');
 const tr=sec('Tratamentos e protocolo').rows;
-ok(/testemunha/.test(tr[0][1])&&tr[0][2]==='—','testemunha marcada, sem dose "0"');
+ok(/testemunha/i.test(tr[0][1])&&tr[0][2]==='—','testemunha marcada, sem dose "0"');
 ok(R.campoRotulo(st,'/quadra/solo/analises/0/resultados/pH')==='Quadra › Solo › Análises › 1 › Resultados › pH','caminho legível');
 ok(R.campoRotulo(st,'/aplicacoes/0/smxgesd40t5oqyrbqlh')==='Aplicações › 1 › APL 1','id de aplicação vira APL');
 ok(R.valorRotulo('/eventos/0/achados/0/codigo','leitura-menor-que-a-anterior')==='Leitura menor que a anterior','código interno vira frase');

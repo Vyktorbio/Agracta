@@ -44,7 +44,7 @@ function carregarSW(){
       return ev;
     }};
 }
-const resposta=c=>({ok:true,status:200,redirected:false,type:'basic',corpo:c,clone(){return this;}});
+const resposta=c=>({ok:true,status:200,redirected:false,type:'basic',corpo:c,clone(){return this;},text(){return Promise.resolve(String(this.corpo)+' runtime-status.js?v='+(/agracta-app-v(\d+)/.exec(require('fs').readFileSync('sw.js','utf8'))||[])[1]);}});
 const termina=(p,ms)=>Promise.race([Promise.resolve(p).then(()=>true,()=>true),new Promise(r=>setTimeout(()=>r(false),ms))]);
 
 (async()=>{

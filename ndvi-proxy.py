@@ -281,7 +281,9 @@ def do_stats(index, frm, to, geometry):
         },
         "aggregation": {
             "timeRange": {"from": frm + "T00:00:00Z", "to": to + "T23:59:59Z"},
-            "aggregationInterval": {"of": "P5D"},
+            # Um dia por vez: com janelas de 5 dias a data era a do comeco da janela,
+            # nao a da imagem.
+            "aggregationInterval": {"of": "P1D"},
             "evalscript": evalscript_stats(index),
             "resx": 10, "resy": 10,
         },
@@ -295,14 +297,25 @@ def do_stats(index, frm, to, geometry):
         stt = (((((it.get("outputs") or {}).get("idx") or {}).get("bands") or {}).get("B0") or {}).get("stats") or {})
         if not stt or stt.get("sampleCount", 0) == 0 or stt.get("mean") is None:
             continue
-        if stt.get("sampleCount", 0) - stt.get("noDataCount", 0) <= 0:
+        validos = stt.get("sampleCount", 0) - stt.get("noDataCount", 0)
+        if validos <= 0:
             continue
         out.append({
+            "_v": validos / float(stt.get("sampleCount")),
             "date": (interval.get("from", "") or "")[:10],
             "mean": round(stt.get("mean"), 4),
             "min": round(stt.get("min", 0), 4),
             "max": round(stt.get("max", 0), 4),
         })
+    # Uma imagem por janela de 5 dias, a mais limpa, com a data dela.
+    ini, melhor = datetime.strptime(frm, "%Y-%m-%d"), {}
+    for x in out:
+        k = (datetime.strptime(x["date"], "%Y-%m-%d") - ini).days // 5
+        if k not in melhor or x["_v"] > melhor[k]["_v"]:
+            melhor[k] = x
+    out = [melhor[k] for k in sorted(melhor)]
+    for x in out:
+        x.pop("_v", None)
     return out
 
 def do_point(lat, lng, date):
@@ -316,7 +329,7 @@ def do_point(lat, lng, date):
             [lng + dlng, lat + dlat], [lng - dlng, lat + dlat], [lng - dlng, lat - dlat]]]}
     d0 = datetime.strptime(date, "%Y-%m-%d")
     frm = (d0 - timedelta(days=3)).strftime("%Y-%m-%d")
-    to = (d0 + timedelta(days=4)).strftime("%Y-%m-%d")
+    to = (d0 + timedelta(days=3)).strftime("%Y-%m-%d")
     evalscript = ("//VERSION=3\n"
         "function setup(){ return { input:[{bands:[\"B03\",\"B04\",\"B05\",\"B08\",\"B11\",\"SCL\",\"dataMask\"]}], "
         "output:[{id:\"ndvi\",bands:1,sampleType:\"FLOAT32\"},{id:\"ndre\",bands:1,sampleType:\"FLOAT32\"},"
@@ -328,14 +341,22 @@ def do_point(lat, lng, date):
         "input": {"bounds": {"geometry": poly, "properties": {"crs": CRS84}},
                   "data": [{"type": "sentinel-2-l2a", "dataFilter": {"mosaickingOrder": "leastCC"}}]},
         "aggregation": {"timeRange": {"from": frm + "T00:00:00Z", "to": to + "T23:59:59Z"},
-                        "aggregationInterval": {"of": "P7D"}, "evalscript": evalscript, "resx": 10, "resy": 10},
+                        "aggregationInterval": {"of": "P1D"}, "evalscript": evalscript, "resx": 10, "resy": 10},
         "calculations": {"ndvi": {"statistics": {"default": {}}}, "ndre": {"statistics": {"default": {}}},
                          "gndvi": {"statistics": {"default": {}}}, "ndmi": {"statistics": {"default": {}}}},
     }
     raw, _ = api_post(STATS_URL, payload, "application/json")
     d = json.loads(raw.decode())
     res = {"ndvi": None, "ndre": None, "gndvi": None, "ndmi": None, "date": None}
-    for it in d.get("data", []):
+    # A imagem valida mais perto da data pedida, com a data dela (empate: a anterior).
+    def _dist(it):
+        dia = (it.get("interval", {}).get("from", "") or "")[:10]
+        try:
+            n = (datetime.strptime(dia, "%Y-%m-%d") - d0).days
+        except ValueError:
+            return (99, 1)
+        return (abs(n), 1 if n > 0 else 0)
+    for it in sorted(d.get("data", []), key=_dist):
         outs = it.get("outputs", {}); ok = False
         for k in ["ndvi", "ndre", "gndvi", "ndmi"]:
             st = (((outs.get(k, {}) or {}).get("bands", {}) or {}).get("B0", {}) or {}).get("stats", {})
@@ -500,6 +521,20 @@ def _hist_values(node):
             pass
     return vals
 
+def _chuva_da_taxa(node):
+    """Milimetros a partir da taxa (mm/h): cada leitura vale ate a proxima, no maximo
+    uma hora. Somar as taxas contava 12 vezes a chuva numa serie de 5 em 5 minutos."""
+    serie = _hist_serie(node)
+    if not serie:
+        return None
+    mm, passo = 0.0, 300
+    for i, (t, v) in enumerate(serie):
+        if i + 1 < len(serie):
+            passo = max(0, min(3600, serie[i + 1][0] - t))
+        mm += v * passo / 3600.0
+    return round(mm, 1)
+
+
 def _hist_serie(node):
     """Igual a _hist_values, mas PRESERVA o instante: [(epoch, valor), ...] ordenado.
 
@@ -582,7 +617,7 @@ def do_clima_history(mac, date, hora=None):
         return round(sum(v) / len(v), 1) if v else None
     # chuva do dia: o acumulado diário (pega o maior do dia); senão soma a taxa
     rain_total = (round(max(rain_daily), 1) if rain_daily
-                  else (round(sum(rain_rate), 1) if rain_rate else None))
+                  else _chuva_da_taxa(r.get("rain_rate")))
 
     def nd(value, unit):
         return {"value": value, "unit": unit}
@@ -808,8 +843,8 @@ def _solo_contem(aneis, lon, lat):
     return dentro
 
 def _solo_wfs(camada, bbox):
-    """GetFeature por bbox. Devolve [] se a camada nao existir mais ou nao responder —
-    a cascata segue para a proxima em vez de derrubar a consulta inteira."""
+    """GetFeature por bbox. Devolve [] se a camada nao tem nada ali ou nao existe mais, e
+    None se o servico falhou (rede, prazo, 5xx): falha nao e "sem cobertura"."""
     qs = urllib.parse.urlencode({
         "service": "WFS", "version": "1.0.0", "request": "GetFeature",
         "typeName": camada["typeName"], "outputFormat": "application/json",
@@ -820,8 +855,12 @@ def _solo_wfs(camada, bbox):
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             d = json.loads(r.read().decode("utf-8", "replace"))
-    except Exception:
+    except urllib.error.HTTPError as err:
+        return None if err.code >= 500 or err.code == 429 else []
+    except ValueError:                  # resposta que nao e JSON: camada renomeada
         return []
+    except Exception:
+        return None
     return d.get("features") or [] if isinstance(d, dict) else []
 
 def _solo_tem_feicao(camada, bbox):
@@ -835,7 +874,7 @@ def _solo_tem_feicao(camada, bbox):
     w, s, e, n = bbox
     lon, lat = (w + e) / 2.0, (s + n) / 2.0
     d = 0.0005
-    feats = _solo_wfs(camada, (lon - d, lat - d, lon + d, lat + d))
+    feats = _solo_wfs(camada, (lon - d, lat - d, lon + d, lat + d)) or []
     return any(_solo_contem(_solo_aneis(f.get("geometry")), lon, lat) for f in feats)
 
 
@@ -886,11 +925,14 @@ def do_solo(lat=None, lng=None, geometry=None):
 
     out = {"fonte": "embrapa-wfs", "semCobertura": True,
            "consultadoEm": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    falhou = []
     for camada in SOLO_CAMADAS:
         cb = camada.get("bbox")
         if cb and (lng < cb[0] or lng > cb[2] or lat < cb[1] or lat > cb[3]):
             continue
         feats = _solo_wfs(camada, (w, s, e, n))
+        if feats is None:
+            falhou.append(camada["titulo"])
         if not feats:
             continue
 
@@ -942,6 +984,10 @@ def do_solo(lat=None, lng=None, geometry=None):
         break
 
     out["consultadoEm"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    # Uma camada melhor nao respondeu: guardar isto por 30 dias fixaria "sem cobertura"
+    # (ou o mapa nacional) numa quadra que tem levantamento. Erro, para tentar de novo.
+    if falhou:
+        raise RuntimeError("SOLO:mapa de solo indisponivel agora (%s). Tente de novo." % falhou[0])
     _solo_cache[chave] = {"ts": time.time(), "val": out}
     return out
 
@@ -994,6 +1040,8 @@ SOLO_PROPS_TTL = 30 * 24 * 3600
 
 _solo_props_cache = _BoundedCache(512)
 
+SG_FALHOU = object()                    # o servico nao respondeu (diferente de "sem valor aqui")
+
 def _sg_valor(prop, prof, lon, lat):
     """GetFeatureInfo de UMA camada. Uma camada por requisicao de proposito: com
     varias, a resposta nao diz de forma confiavel qual valor e de qual camada, e
@@ -1018,7 +1066,7 @@ def _sg_valor(prop, prof, lon, lat):
         with urllib.request.urlopen(req, timeout=25) as r:
             bruto = r.read().decode("utf-8", "replace")
     except Exception:
-        return None
+        return SG_FALHOU
     return _sg_extrai(bruto)
 
 def _sg_extrai(bruto):
@@ -1090,7 +1138,8 @@ def do_solo_propriedades(lat, lng):
     tarefas = [(p, prof) for p in SOLO_PROPS for prof, _ in SOLO_PROFS]
     with ThreadPoolExecutor(max_workers=7) as ex:
         brutos = list(ex.map(lambda t: _sg_valor(t[0], t[1], lng, lat), tarefas))
-    cru = dict(zip(tarefas, brutos))
+    caiu = sum(1 for b in brutos if b is SG_FALHOU)
+    cru = dict(zip(tarefas, [None if b is SG_FALHOU else b for b in brutos]))
 
     out = {"fonte": "soilgrids", "referencia": "SoilGrids 2.0 / ISRIC",
            "estimativa": True, "profundidade": "0-30 cm (media ponderada)",
@@ -1148,6 +1197,8 @@ def do_solo_propriedades(lat, lng):
             "valor": round(soc["valor"] * 1.724, 2), "derivada": "soc x 1,724 (Van Bemmelen)",
         }
 
+    if not out["propriedades"] and caiu:
+        raise RuntimeError("SOLO:estimativa do SoilGrids indisponivel agora. Tente de novo.")
     if not out["propriedades"]:
         out["semCobertura"] = True
         # Distinguir "o servico nao cobre este ponto" de "o servico respondeu coisa
@@ -1169,7 +1220,8 @@ def do_solo_propriedades(lat, lng):
         else: t = "media"
         out["textura"] = t
 
-    _solo_props_cache[chave] = {"ts": time.time(), "val": out}
+    if not caiu:                        # resposta incompleta nao fica guardada
+        _solo_props_cache[chave] = {"ts": time.time(), "val": out}
     return out
 
 def do_solo_mapa(bbox, width):

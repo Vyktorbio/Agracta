@@ -460,8 +460,10 @@ function _avHerdarN(study, av, grid){
   var todas=(study.avaliacoes||[]).filter(Boolean), alvo=todas.indexOf(av);
   var antes=todas.filter(function(x,i){
     if(x===av) return false;
-    return (alvo>=0) ? (i<alvo) : (String(x.data||'')<=String(av&&av.data||''));
-  });
+    var dx=String(x.data||''), da=String((av&&av.data)||'');
+    if(dx&&da&&dx!==da) return dx<da;
+    return alvo<0||i<alvo;
+  }).sort(function(a,b){ var x=String(a.data||''), y=String(b.data||''); return x<y?-1:x>y?1:todas.indexOf(a)-todas.indexOf(b); });
   if(!antes.length) return;
   (grid.variaveis||[]).forEach(function(v){
     if(_avTipo(grid,v)!=='razao') return;
@@ -2053,7 +2055,7 @@ function avGridHtml(a){
     reps.forEach(function(r){ h+='<th style="text-align:center">'+esc(_repDisplay(r))+'</th>'; });
     h+='<th style="text-align:center">Média</th></tr></thead><tbody>';
     ordemTrat.forEach(function(tid){
-      var t=porTrat[tid], soma=0, n=0;
+      var t=porTrat[tid], soma=0, n=0, casas=1;
       h+='<tr><td class="av-tname" title="'+esc(t.produto||'')+'">'+esc(tid)+'</td>';
       reps.forEach(function(r){
         var rw=t.cel[r];
@@ -2063,10 +2065,10 @@ function avGridHtml(a){
         var val=rw?_avNota(a,rw,v):null;
         var br=rw?_avBrutoTxt(a,rw.key,v):'';
         var num=parseFloat(String(val==null?'':val).replace(',','.'));
-        if(isFinite(num)){ soma+=num; n++; }
+        if(isFinite(num)){ soma+=num; n++; casas=Math.max(casas,Math.min(3,(String(val).split(/[.,]/)[1]||'').length)); }
         h+='<td style="text-align:center"'+(br?' title="'+esc(br)+'"':'')+'>'+(rw&&AvaliacaoCore.naoAplicavel(a,rw,v)?'<span title="Não se aplica">—</span>':esc(val==null||val===''?'':val))+'</td>';
       });
-      h+='<td style="text-align:center;font-weight:700">'+(n?esc(_fmtBR(Math.round(soma/n*10)/10)):'—')+'</td></tr>';
+      h+='<td style="text-align:center;font-weight:700">'+(n?esc(_fmtBR(Math.round(Number((soma/n*Math.pow(10,casas)).toPrecision(12)))/Math.pow(10,casas))):'—')+'</td></tr>';
     });
     h+='</tbody></table></div>';
   });

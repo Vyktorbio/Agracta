@@ -155,6 +155,7 @@
                         detalhe:(c.N.plantio?('plantio '+c.N.plantio+' + cobertura '+(dN?dN.dose:0)):null)});
         out.trilha.push('N — não é estimado pela análise de solo; vem da produtividade esperada e do histórico da gleba.');
         if(c.N.plantio) out.trilha.push('   plantio '+c.N.plantio+' + cobertura '+(dN?dN.dose:0)+' = '+totalN+' kg/ha de N');
+        if(dN&&dN.semProdutividade) out.trilha.push('   ATENÇÃO: sem produtividade esperada — usada a primeira linha da tabela de N. Informe a produtividade.');
         if(dN&&dN.extrapolou) out.trilha.push('   ATENÇÃO: produtividade acima da última linha da tabela — dose extrapolada.');
       }
     }

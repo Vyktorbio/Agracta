@@ -342,15 +342,15 @@ function buildStudyRecord(qid,s){
       s.tratamentos.forEach(function(t){
         var isT=(t.id===_test), line=v+'\t'+t.id+_papelMarca(s,t.id);
         _avsR.forEach(function(a,ai){
-          var mm=_meansAv[ai], mv=mm[t.id]&&mm[t.id][v], tm=mm[_test]&&mm[_test][v];
+          var mm=_meansAv[ai], mv=mm[t.id]&&mm[t.id][v], _rf=((a.varcfg||{})[v]||{}).referencia||_test, tm=mm[_rf]&&mm[_rf][v];
           var cell=(mv!=null?String(_r1t(mv)):'');
-          if(!isT){ var _c=_avEficacia(s,a,v,t.id,tm,mv); if(_c!=null) cell+=' ('+(_avEhMedida(a,v)&&_c>0?'+':'')+_r1t(_c)+'%)'; }
+          if(t.id!==_rf){ var _c=_avEficacia(s,a,v,t.id,tm,mv); if(_c!=null) cell+=' ('+(_avEhMedida(a,v)&&_c>0?'+':'')+_r1t(_c)+'%)'; }
           line+='\t'+cell;
         });
         var _med=_avsR.some(function(a){ return (a.variaveis||[]).indexOf(v)>=0 && _avEhMedida(a,v); });
         if(!_med && _semAudpc(v)) _med=true;
-        var au=_med?null:_audpc(v,t.id), tau=_med?null:_audpc(v,_test), ac=(au!=null?String(Math.round(au)):'');
-        if(!isT && tau!=null && tau>0 && au!=null) ac+=' ('+_r1t((tau-au)/tau*100)+'%)';
+        var au=_med?null:_audpc(v,t.id), _rfA=((_avCfgDoEstudo(s,v)||{}).varcfg||{})[v], _rfA=(_rfA&&_rfA.referencia)||_test, tau=_med?null:_audpc(v,_rfA), ac=(au!=null?String(Math.round(au)):'');
+        if(t.id!==_rfA && tau!=null && tau>0 && au!=null) ac+=' ('+_r1t((tau-au)/tau*100)+'%)';
         line+='\t'+ac;
         L.push(line);
       });

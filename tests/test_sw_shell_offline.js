@@ -44,7 +44,7 @@ function carregarSW(addAll=()=>Promise.resolve()){
   };
 }
 function resposta(corpo,o){ o=o||{};
-  return {ok:(o.status||200)<300,status:o.status||200,redirected:!!o.redirected,type:o.type||'basic',corpo,clone(){return this;}}; }
+  return {ok:(o.status||200)<300,status:o.status||200,redirected:!!o.redirected,type:o.type||'basic',corpo,clone(){return this;},text(){return Promise.resolve(String(this.corpo)+' runtime-status.js?v='+(/agracta-app-v(\d+)/.exec(require('fs').readFileSync('sw.js','utf8'))||[])[1]);}}; }
 
 (async()=>{
   let f=0; const ck=(ok,n)=>{ console.log((ok?'  ok    ':'  FALHA ')+n); if(!ok) f++; };

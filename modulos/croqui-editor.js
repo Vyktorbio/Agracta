@@ -404,6 +404,7 @@ function fecharCroquiEditor(silencioso){
 function salvarCroqui(){
   if(!_croquiEdit) return;
   var st=_estudoDe(_croquiEdit.qid,_croquiEdit.sid); if(!st) return;
+  if(estudoFinalizado(st)){ alert('Este estudo está finalizado: o croqui não muda.'); return; }
   var g=croquiGrade(st,_croquiEdit.pos);
   if(!g.parcelas.length){ alert((g.problemas||[]).join('\n')||'Não há o que desenhar.'); return; }
   var p=_croquiEdit.pos;
@@ -425,6 +426,7 @@ function salvarCroqui(){
 function removerCroqui(){
   if(!_croquiEdit) return;
   var st=_estudoDe(_croquiEdit.qid,_croquiEdit.sid); if(!st) return;
+  if(estudoFinalizado(st)){ alert('Este estudo está finalizado: o croqui não muda.'); return; }
   if(!confirm('Tirar o croqui deste ensaio do mapa?\nO ensaio e os dados continuam; só a posição é apagada.')) return;
   /* null, não delete: na mescla entre aparelhos um campo ausente voltava da
      cópia mais velha e o croqui removido reaparecia; o null do lado mais novo vence. */

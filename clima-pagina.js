@@ -53,8 +53,10 @@ function n(v,dec){
 }
 function dia(iso){ if(!/^\d{4}-\d{2}-\d{2}/.test(iso||''))return '—'; return LG==='en'?MES_EN[+iso.slice(5,7)-1]+' '+(+iso.slice(8,10)):iso.slice(8,10)+'/'+iso.slice(5,7); }
 function hora(iso){ var t=String(iso||'').split('T')[1]||''; return t.slice(0,5); }
-function soma(xs){ return xs.reduce(function(a,b){return a+(isFinite(b)?b:0);},0); }
-function media(xs){ var v=xs.filter(function(x){return isFinite(x);}); return v.length?soma(v)/v.length:null; }
+/* isFinite(null) é verdadeiro: dia sem dado entrava como 0 na média e no gráfico. */
+function tem(v){ return v!=null&&v!==''&&isFinite(v); }
+function soma(xs){ return xs.reduce(function(a,b){return a+(tem(b)?Number(b):0);},0); }
+function media(xs){ var v=xs.filter(tem); return v.length?soma(v)/v.length:null; }
 
 /* -------------------------------------------------------------- gráficos ---
    SVG inline, sem biblioteca: são três formas simples e o app não carrega
@@ -101,7 +103,7 @@ function barras(dias,vals,cor,unidade,titulo){
   return svg+'</svg>';
 }
 function linhas(dias,series,unidade,titulo){
-  var todos=[];series.forEach(function(s){todos=todos.concat(s.vals.filter(function(v){return isFinite(v);}));});
+  var todos=[];series.forEach(function(s){todos=todos.concat(s.vals.filter(tem));});
   if(!dias.length||!todos.length)return vazio('Sem série para o período.');
   var esc_=escala(Math.min.apply(null,todos),Math.max.apply(null,todos)),lo=esc_.lo,hi=esc_.hi;
   var L=700,y=function(v){return 170-((v-lo)/(hi-lo))*140;},x=function(i){return 52+(i+0.5)*((L-60)/dias.length);};
@@ -110,12 +112,12 @@ function linhas(dias,series,unidade,titulo){
   series.forEach(function(s){
     var caminho='',antes=false;
     s.vals.forEach(function(v,i){
-      if(!isFinite(v)){antes=false;return;}
+      if(!tem(v)){antes=false;return;}
       caminho+=(antes?' L ':' M ')+x(i)+' '+y(v);antes=true;
     });
     svg+='<path d="'+caminho+'" fill="none" stroke="'+s.cor+'" stroke-width="2" stroke-linejoin="round"/>';
     /* Rótulo direto na ponta: com duas séries, a identidade não fica só na cor. */
-    for(var i=s.vals.length-1;i>=0;i--){ if(isFinite(s.vals[i])){
+    for(var i=s.vals.length-1;i>=0;i--){ if(tem(s.vals[i])){
       svg+='<circle cx="'+x(i)+'" cy="'+y(s.vals[i])+'" r="4" fill="'+s.cor+'"/>'+
         '<text x="'+(x(i)-8)+'" y="'+(y(s.vals[i])-9)+'" text-anchor="end" class="cp-ponta">'+e(s.nome+' '+n(s.vals[i],0))+'</text>';
       break; } }
@@ -233,20 +235,21 @@ function molhamento(j){
 var ABAS=[['visao','Visão geral'],['previsao','Previsão'],['historico','Histórico'],['janela','Janela de aplicação'],['estacoes','Estações']];
 
 function visao(){
-  var a=(estado.agora&&estado.agora.current)||{}, dd=(estado.passado&&estado.passado.daily)||{};
+  /* "Medido" só com a leitura da estação na mão; o modelo é sempre "Previsto". */
+  var med=estado.medido, a=med||(estado.agora&&estado.agora.current)||{}, dd=(estado.passado&&estado.passado.daily)||{};
   var dias=(dd.time||[]).slice(0,30), chuva=(dd.precipitation_sum||[]).slice(0,30);
   var tmed=(dd.temperature_2m_mean||[]).slice(0,30), urmed=(dd.relative_humidity_2m_mean||[]).slice(0,30);
   var js=janelas(estado.horas), livre=js.length?js[0]:null;
   return '<div class="cp-linha">'+
-    '<section class="cp-card cp-agora"><p class="cp-olho">'+(estado.estacao?'Medido · estação '+e(estado.estacao.name||''):'Previsto · modelo Open-Meteo')+'</p>'+
+    '<section class="cp-card cp-agora"><p class="cp-olho">'+(med?'Medido · estação '+e(estado.estacao.name||'')+(med.hora?' · '+e(med.hora):''):'Previsto · modelo Open-Meteo')+'</p>'+
       '<strong class="cp-temp">'+n(a.temperature_2m,1)+'<small>°C</small></strong>'+
       '<div class="cp-mini">'+
         cartao('Umidade relativa',n(a.relative_humidity_2m,0),'%')+
         cartao('Vento',n(a.wind_speed_10m,0),'km/h')+
-        cartao('Chuva agora',n(a.precipitation,1),'mm')+
+        cartao(med?'Chuva hoje':'Chuva agora',n(a.precipitation,1),'mm')+
         cartao('VPD',n(a.vapour_pressure_deficit,2),'kPa')+
       '</div>'+
-      '<p class="cp-fonte">'+(estado.estacao?'Sensor da estação mais próxima do centro do mapa.':'Sem estação no raio: o número é do modelo, para a coordenada do centro do mapa.')+'</p>'+
+      '<p class="cp-fonte">'+(med?'Sensor da estação mais próxima do centro do mapa.':(estado.estacao?'Estação '+e(estado.estacao.name||'')+' sem leitura agora: o número é do modelo':'Sem estação no raio: o número é do modelo')+', para a coordenada do centro do mapa.')+'</p>'+
     '</section>'+
     '<section class="cp-card"><h3>Acumulados · últimos 30 dias</h3>'+
       '<div class="cp-mini">'+
@@ -422,7 +425,19 @@ function abrir(op){
     try{ estado.estacao=(typeof w._climaStationForCoord==='function'&&estado.estacoes.length)?w._climaStationForCoord(ll):null; }catch(err){}
     if(!estado.agora)estado.erro='Sem conexão para o clima agora. A previsão e o histórico precisam de internet.';
     pintar();
+    lerEstacao(estado);
   }).catch(function(){ if(estado){estado.erro='Clima indisponível sem internet.';pintar();} });
+}
+/* A leitura de agora da estação, nos nomes que a tela usa. */
+function lerEstacao(alvo){
+  var st=alvo&&alvo.estacao; if(!st||!st.mac||typeof w.proxyFetch!=='function')return;
+  w.proxyFetch((w.CLIMA_PROXY||'')+'/clima?mac='+encodeURIComponent(st.mac)).then(function(r){return r.json();}).then(function(x){
+    if(estado!==alvo||!x||x.error)return;
+    var v=function(o){return o&&o.value!=null?o.value:null;};
+    if(v(x.temp)==null&&v(x.humidity)==null)return;
+    alvo.medido={temperature_2m:v(x.temp),relative_humidity_2m:v(x.humidity),wind_speed_10m:v(x.wind_speed),precipitation:v(x.rain_day),vapour_pressure_deficit:v(x.vpd),hora:x.hora||x.time||''};
+    pintar();
+  }).catch(function(){});
 }
 function fechar(){ var ov=d.getElementById('climaPaginaOvl'); if(ov)ov.hidden=true; estado=null; }
 

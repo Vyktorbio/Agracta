@@ -17,6 +17,8 @@
   function confirma(texto,fechar){return function(){if(typeof w.confirm!=='function'||w.confirm(texto))fechar();else return false;};}
   function notaDigitada(){if(typeof w.notaMudou==='function')return w.notaMudou();var t=el('noteTitle'),x=el('noteDescription');return !!((t&&t.value.trim())||(x&&x.value.trim())||w._tempPhotoBase64);}
   var FOLHAS=[
+    ['c3ExportOvl',visivel,function(){fecharDinamica('c3ExportOvl');}],
+    ['campo3dOvl',visivel,function(){fecharDinamica('campo3dOvl');}],
     ['map',function(){return typeof w.agTelaLimpaLigada==='function'&&w.agTelaLimpaLigada();},function(){w.agTelaLimpa(false);}],
     ['mainMenu',existe,chama('closeMainMenu')],
     ['localMenu',existe,chama('closeLocalMenu')],
@@ -53,7 +55,7 @@
      voltar saía do app com elas abertas (a Agenda também). */
   var DINAMICAS=['deletePwdModal','rubricaOvl','agFormOvl','avSubModal','photoFullOvl','bkpModal','chModal','avalRecModal',
     'armModal','integModal','ismsOvl','itensOvl','locModal','qtipoOvl','stxModal','stxWorkbookModal','ndviModal','calcOvl','croquiPanel','medirPanel',
-    'equipOvl','gestaoOvl'];
+    'equipOvl','gestaoOvl','abrirEmModal'];
   function botaoFechar(e){
     var bs=e.querySelectorAll('button,[role=button]');
     for(var i=0;i<bs.length;i++){var b=bs[i],t=(b.getAttribute('aria-label')||'')+'|'+(b.textContent||'').trim();

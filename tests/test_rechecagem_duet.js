@@ -52,6 +52,7 @@ console.log('\n--- 22: pendência de outra pessoa ---');
 const aviso=pega(sync,'_avisarPendenciaDeOutro');
 ok(/window\.confirm\(/.test(aviso),'quem entra é perguntado antes de enviar');
 ok(/FB\.descartarAlheio=de/.test(aviso)&&/safetyBackup\(/.test(aviso),'recusar guarda uma cópia e marca para não enviar');
+ok(/if\(FB\.descartarAlheio\)\{[^\n]*return Promise\.resolve\(false\);\}/.test(pega(sync,'commitState')),'enquanto não leu a nuvem, nada é enviado');
 ok(/var semAlheio=!!FB\.descartarAlheio;FB\.descartarAlheio=null;/.test(sync)
   &&/\(!semAlheio&&typeof cloudMerge==='function'\)\?cloudMerge\(current,r\.state\):r\.state/.test(sync),'e a leitura da nuvem fica com o que está lá, sem mesclar a pendência');
 /* rodando o aviso */
@@ -61,7 +62,7 @@ ok(/var semAlheio=!!FB\.descartarAlheio;FB\.descartarAlheio=null;/.test(sync)
   g.window=g;g._unsavedChanges=true;g.safetyBackup=m=>g.backups.push(m);g._stxToast=t=>g.toasts.push(t);
   vm.createContext(g);vm.runInContext(aviso,g);
   L.setItem('agracta-pendente-de','ana@x');g.confirm=()=>false;g._avisarPendenciaDeOutro({email:'beto@x'});
-  ok(g.FB.descartarAlheio==='ana@x'&&g.backups.length===1&&L.getItem('agracta-pendente-de')===null,'Cancelar: cópia guardada, nada sobe em nome do Beto');
+  ok(g.FB.descartarAlheio==='ana@x'&&g.backups.length===1&&L.getItem('agracta-pendente-de')==='ana@x','Cancelar: cópia guardada, nada sobe em nome do Beto, e a marca fica até a leitura que descarta');
   g.FB={};L.setItem('agracta-pendente-de','ana@x');g.confirm=()=>true;g._avisarPendenciaDeOutro({email:'beto@x'});
   ok(!g.FB.descartarAlheio&&g.toasts.length===1,'OK: sobe, e o aviso diz que é em nome de quem entrou');
   g.FB={};L.setItem('agracta-pendente-de','ana@x');g.confirm=()=>{throw new Error('não devia perguntar');};g._avisarPendenciaDeOutro({email:'ana@x'});

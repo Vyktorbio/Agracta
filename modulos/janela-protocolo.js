@@ -87,6 +87,8 @@ function _janelaClimaEfetivo(ap, climaEstacao, dataTexto, hojeISO, manual, ehLab
   return climaEstacao;
 }
 function _janelaClimaDaTela(ap, clima, dataTexto){
+  /* Clima dito no próprio registro (agente): é o da aplicação, sem tela para ler. */
+  if(clima && clima.fonte==='registro') return clima;
   var manual=null; try{ manual=_aplCondLer(); }catch(e){}
   if(!manual && !document.getElementById('aeCond_temp')) manual=(ap&&ap.condicoes)||null;
   var hoje=''; try{ hoje=(typeof todayISO==='function')?todayISO():''; }catch(e){}

@@ -8,7 +8,7 @@ module.exports=function(){
   const dom=new jsdom.JSDOM(html,{runScripts:'outside-only',virtualConsole:new jsdom.VirtualConsole(),url:'https://agracta.test/'});
   const w=dom.window,store={};
   Object.defineProperty(w,'localStorage',{value:{getItem:k=>store[k]==null?null:store[k],setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];},clear(){}},configurable:true});
-  w.alert=()=>{};w.confirm=()=>true;w.prompt=()=>null;w.navigator.geolocation={watchPosition(){},getCurrentPosition(){}};
+  w.fetch=()=>Promise.reject(new Error('sem rede'));w.alert=()=>{};w.confirm=()=>true;w.prompt=()=>null;w.navigator.geolocation={watchPosition(){},getCurrentPosition(){}};
   const re=/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi;let m;
   while((m=re.exec(html))){const rel=m[1].split('?')[0];if(/^https?:/.test(rel))continue;const abs=path.join(__dirname,'..',rel);if(!fs.existsSync(abs))continue;
     w.eval(fs.readFileSync(abs,'utf8'));if(/leaflet\.js$/.test(rel))w.LF=w.L;}

@@ -80,7 +80,7 @@
         return { id: t.id, produto: txt(t.produto, '—'), dose: (t.testemunha && /^0([.,]0+)?$/.test(String(t.dose == null ? '' : t.dose).trim())) ? '—' : txt((typeof w.doseTextoDe === 'function' && t.dose) ? w.doseTextoDe(st, t.dose) : t.dose, t.testemunha ? '—' : ''), testemunha: !!t.testemunha,
           papel: t.papelControle ? (PAPEIS[t.papelControle] || t.papelControle) : (t.testemunha ? 'Testemunha' : 'Experimental') };
       }),
-      desenho: st.desenho === 'faixas' ? 'Faixas (um tratamento por área)' : 'Blocos ao acaso (DBC)',
+      desenho: st.desenho === 'faixas' ? 'Faixas (um tratamento por área)' : (typeof w.rotuloDelineamento === 'function' ? w.rotuloDelineamento(st.desenho) : txt(st.desenho, '—')),
       reps: reps, parcelas: tr.length * reps, randomizado: !!st.randomizado,
       croqui: pos ? (pos.livre ? 'parcelas livres marcadas no mapa' : 'grade posicionada no mapa') : 'não posicionado',
       /* "co2" é a chave gravada; a tela diz o nome (testadores 26/12, A9). */
