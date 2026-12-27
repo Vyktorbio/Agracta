@@ -602,6 +602,21 @@ function saveAvaliacao(){
         _tpEl.value='Prévia';
     }
   }catch(e){}
+  /* Leitura lançada 2 dias ou mais depois da data da avaliação é registro
+     tardio: pede o motivo, como a aplicação (escolha do Victor, 27/12). Só na
+     primeira leitura; correção já tem o seu motivo. */
+  try{
+    var _dLt=(document.getElementById("vData")||{}).value||av.data||'', _hjLt=(typeof todayISO==='function')?todayISO():'';
+    var _atr=(/^\d{4}-\d{2}-\d{2}$/.test(_dLt)&&_hjLt)?Math.round((Date.UTC(+_hjLt.slice(0,4),+_hjLt.slice(5,7)-1,+_hjLt.slice(8,10))-Date.UTC(+_dLt.slice(0,4),+_dLt.slice(5,7)-1,+_dLt.slice(8,10)))/864e5):0;
+    if(_temLeitura && !_baseTinha && _atr>=2 && !(av.registroTardio&&av.registroTardio.motivo)){
+      _formulario({titulo:'Registro tardio', sub:'A avaliação é de '+(isoToBR(_dLt)||_dLt)+', '+_atr+' dias atrás. A BPL pede o motivo.', ok:'Salvar',
+        campos:[{id:'m', rotulo:'Motivo do registro tardio', tipo:'textarea', obrigatorio:true}]},
+        function(v){ av.registroTardio={motivo:String(v.m||'').trim(), em:new Date().toISOString(), dias:_atr, por:_currentUserName()};
+          try{ logStudyAuditInObject(study,'Registro tardio de avaliação','AV de '+(isoToBR(_dLt)||_dLt)+' lançada '+_atr+' dias depois. Motivo: "'+av.registroTardio.motivo+'"',{motivo:av.registroTardio.motivo, avid:av.id}); }catch(e){}
+          setTimeout(function(){ saveAvaliacao(); },0); return ''; });
+      return;
+    }
+  }catch(e){}
   av.data=document.getElementById("vData").value;
   /* Momento explícito: só grava se valor E unidade vierem juntos. Qualquer um dos
      dois vazio significa "derivar da data" e o campo some do registro. */

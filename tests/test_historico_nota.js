@@ -36,6 +36,8 @@ c._bloqueadoPorFinalizacao = () => false;
 const st = { id: 'S', codigo: 'EST-H', numRepeticoes: 2, tratamentos: [{ id: 'T1', testemunha: true }, { id: 'T2' }],
   aplicacoes: [], avaliacoes: [], audit: [] };
 c.data = { Q: { estudos: [st] } }; c.curV = 'Q'; c.curSid = 'S';
+/* Lançada no mesmo dia: o registro tardio (2 dias ou mais) tem teste próprio. */
+c.todayISO = () => '2026-12-18';
 const grade = (notas) => ({ variaveis: ['Sev'], notas: JSON.parse(JSON.stringify(notas)), tipos: {}, meta: {}, varcfg: {}, bruto: {} });
 const editor = (av) => { campos.vData.value = av.data; campos.vBBCH.value = av.bbch || ''; campos.vTipo.value = av.tipo || ''; campos.vObs.value = av.obs || ''; };
 const ultima = () => st.audit[st.audit.length - 1];

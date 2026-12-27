@@ -1799,6 +1799,24 @@ function tratProdutoNome(t, revelar){
   return it.nome||((t&&t.produto)||'');
 }
 
+/* NOME QUE SAI DO APP (planilha, ARM, gráficos, resumo): com item cego, o
+   código cego, também em mistura, e sem ativo nem concentração. Estudo
+   finalizado sai como foi entregue (escolha do Victor, 27/12). */
+function tratExportado(s,t){
+  var o={nome:(t&&t.produto)||'', ia:(t&&(t.ingredienteAtivo||t.ia))||'', concentracao:(t&&t.concentracao)||'', concentracaoAtivo:(t&&t.concentracaoAtivo)||'', cego:false};
+  if(!t||(s&&s.finalizacao)) return o;
+  var it=null; try{ it=tratItem(t); }catch(e){}
+  if(it&&it.codigoCego){ o.nome=it.codigoCego; o.cego=true; }
+  else if(Array.isArray(t.componentes)&&t.componentes.length){
+    var algum=false, ns=t.componentes.map(function(c){ var ci=null; try{ ci=c&&c.itemId?itemPorId(c.itemId):null; }catch(e){}
+      if(ci&&ci.codigoCego){ algum=true; return ci.codigoCego; } return (c&&(c.nome||c.produto))||''; });
+    if(algum){ o.nome=ns.filter(Boolean).join(' + '); o.cego=true; }
+  }
+  if(o.cego){ o.ia='—'; o.concentracao=''; o.concentracaoAtivo=''; }
+  return o;
+}
+function tratNomeExportado(s,t){ var x=tratExportado(s,t); return x.nome; }
+
 /* Liga um tratamento a um item do catálogo. Guarda o texto original em
    produtoOriginal: se alguém ligou ao item errado, o que estava escrito no protocolo
    não se perdeu. */

@@ -65,7 +65,7 @@ function buildStudyModelo(qid, s, opts){
   /* TRATAMENTOS — DESCRIÇÃO linha 13, cabeçalho 14, dados 15+ (igual ao modelo.xls) */
   lbl(13,0,'DESCRIÇÃO DOS TRATAMENTOS');
   ['Nº','Tratamentos','Ingrediente Ativo','Concentração (g/kg) (g/l)','Dose (g/ha) (ml/ha)','Concentração de g i.a./ha','Nº de Aplicações','Intervalo de Aplicação (Dias)','Volume de Calda','Adjuvante'].forEach(function(h,c){ lbl(14,c,h); });
-  trats.forEach(function(t,i){ var r=15+i; var nm=(t.produto||'').trim(); if(test===t.id) nm=nm?(/test|untreat|controle|check/i.test(nm)?nm:(nm+' (testemunha)')):'Testemunha'; put(r,0,i+1); put(r,1,nm); put(r,2,t.ia||''); put(r,4,_dosePlanilha(s,t.dose)); put(r,6,s.numAplicacoes||''); put(r,7,s.intervaloDias||''); put(r,8,t.volume||''); });
+  trats.forEach(function(t,i){ var r=15+i, _ex=(typeof tratExportado==='function')?tratExportado(s,t):{nome:t.produto||'',ia:t.ia||''}; var nm=(_ex.nome||'').trim(); if(test===t.id) nm=nm?(/test|untreat|controle|check/i.test(nm)?nm:(nm+' (testemunha)')):'Testemunha'; put(r,0,i+1); put(r,1,nm); put(r,2,_ex.cego?_ex.ia:(t.ia||'')); put(r,4,_dosePlanilha(s,t.dose)); put(r,6,s.numAplicacoes||''); put(r,7,s.intervaloDias||''); put(r,8,t.volume||''); });
   /* CLIMA (rótulos col 11 ; aplicações cols 12+) — linhas 0–12, igual ao modelo.xls */
   lbl(0,11,'Dados climáticos relativos à aplicação');
   [[1,'Aplicação'],[2,'Data da aplicação'],[3,'Horário inicial'],[4,'Horário final'],[5,'T °C inicial'],[6,'T °C final'],[7,'UR (%) inicial'],[8,'UR (%) final'],[9,'Vento (km/h) inicial'],[10,'Vento (km/h) final'],[11,'Nebulosidade (%)'],[12,'Estádio fenológico']].forEach(function(p){ lbl(p[0],11,p[1]); });
@@ -123,7 +123,7 @@ function buildStudyModelo(qid, s, opts){
     var _cf=function(x,p){ return BioCalculoCampo.formatBR(x,p==null?2:p); };
     trats.forEach(function(t,i){
       var rr=ch+1+i;
-      put(rr,0,i+1); put(rr,1,(t.produto||t.id)+(test===t.id&&!/test|untreat|controle|check/i.test(t.produto||'')?' (test.)':'')); put(rr,2,(typeof doseTextoDe==='function')?doseTextoDe(s,t.dose):(t.dose||'')); put(rr,3,t.volume||'');
+      var _nmC=(typeof tratNomeExportado==='function'?tratNomeExportado(s,t):(t.produto||'')); put(rr,0,i+1); put(rr,1,(_nmC||t.id)+(test===t.id&&!/test|untreat|controle|check/i.test(_nmC||'')?' (test.)':'')); put(rr,2,(typeof doseTextoDe==='function')?doseTextoDe(s,t.dose):(t.dose||'')); put(rr,3,t.volume||'');
       var dval=(typeof _calcNum==='function')?_calcNum(t.dose):parseFloat(String(t.dose||'').replace(',','.'));
       var vol=(typeof _calcNum==='function')?_calcNum(t.volume):parseFloat(String(t.volume||'').replace(',','.'));
       /* unidade declarada no estudo quando a dose veio só com o número. 'ppm' não
@@ -722,8 +722,8 @@ async function downloadStudyWorkbook(qid,sid){
       [11,1,p.endereco||lx.endereco],[11,3,s.numRepeticoes],[11,5,soloClasseRelatorio(qid,p)]
     ].forEach(function(x){_xlsPut(ws,x[0],x[1],x[2],x[3]);});
     var test=studyTestemunha(s);
-    (s.tratamentos||[]).forEach(function(t,i){var r=17+i,nm=t.produto||'';if(t.id===test)nm+=(nm?' (testemunha)':'Testemunha');
-      [[0,i+1],[1,nm],[2,t.ingredienteAtivo],[3,t.concentracao],[4,_dosePlanilha(s,t.dose)],[5,t.concentracaoAtivo],[6,s.numAplicacoes],[7,s.intervaloDias],[8,t.volume],[9,t.adjuvante]].forEach(function(x){_xlsPut(ws,r,x[0],x[1]);});
+    (s.tratamentos||[]).forEach(function(t,i){var r=17+i,_ex=(typeof tratExportado==='function')?tratExportado(s,t):{nome:t.produto||'',ia:t.ingredienteAtivo,concentracao:t.concentracao,concentracaoAtivo:t.concentracaoAtivo},nm=_ex.nome||'';if(t.id===test)nm+=(nm?' (testemunha)':'Testemunha');
+      [[0,i+1],[1,nm],[2,_ex.ia],[3,_ex.concentracao],[4,_dosePlanilha(s,t.dose)],[5,_ex.cego?'':t.concentracaoAtivo],[6,s.numAplicacoes],[7,s.intervaloDias],[8,t.volume],[9,t.adjuvante]].forEach(function(x){_xlsPut(ws,r,x[0],x[1]);});
     });
     (s.aplicacoes||[]).slice().sort(function(a,b){return (a.data||'').localeCompare(b.data||'');}).slice(0,8).forEach(function(a,i){
       var c=12+i, ini=_aplClimaIni(a), fim=(a.fim&&a.fim.clima)||{};
@@ -783,8 +783,8 @@ function _armEntrada(qid,s,eppo){
       municipio:p.municipio||lx.municipio||'', uf:p.uf||lx.uf||'', latitude:p.latitude||(ctr&&ctr[0]), longitude:p.longitude||(ctr&&ctr[1]),
       tamanhoParcela:p.tamanhoParcela||'', responsavel:resp, fatorA:(s.fatoresSub||{}).a, fatorB:(s.fatoresSub||{}).b,
       doseUnidade:s.doseUnidade||'', hoje:todayISO()},
-    tratamentos:(s.tratamentos||[]).map(function(t,i){ return {num:i+1, id:t.id, produto:t.produto, ingredienteAtivo:t.ingredienteAtivo,
-      concentracao:t.concentracao, dose:t.dose, testemunha:!!testIds[t.id], nivelA:t.nivelA, nivelB:t.nivelB}; }),
+    tratamentos:(s.tratamentos||[]).map(function(t,i){ var _ex=(typeof tratExportado==='function')?tratExportado(s,t):{nome:t.produto,ia:t.ingredienteAtivo,concentracao:t.concentracao}; return {num:i+1, id:t.id, produto:_ex.nome, ingredienteAtivo:_ex.ia,
+      concentracao:_ex.concentracao, dose:t.dose, testemunha:!!testIds[t.id], nivelA:t.nivelA, nivelB:t.nivelB}; }),
     parcelas:rows.map(function(r){ var o=null; try{ o=(s.randomizado?(ensureStudyRandomizacao(s).ordem||[]):[]).find(function(x){ return x.tratId===r.tratId&&(parseInt(x.rep)||1)===r.rep; }); }catch(e){}
       return {key:r.key, tratId:r.tratId, tratNum:r.tratNum, rep:r.rep, campo:r.campo, colQL:o&&o.colQL!=null?o.colQL:null, parcelaPrincipal:o&&o.parcelaPrincipal!=null?o.parcelaPrincipal:null}; }),
     avaliacoes:(s.avaliacoes||[]).map(function(a){
