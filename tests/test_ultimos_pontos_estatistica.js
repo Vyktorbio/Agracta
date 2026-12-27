@@ -8,7 +8,7 @@ process.chdir(path.join(__dirname,'..'));
 const E=require('../estatistica.js'),est=fs.readFileSync('modulos/estatistica-estudo.js','utf8');
 const linha=n=>est.split('\n').find(l=>l.startsWith('function '+n+'('));
 const bloco=n=>est.match(new RegExp('function '+n+'\\([^]*?\\n}(?=\\n)'))[0];
-const c={Math,esc:x=>String(x),window:{BioensaioCore:{classeEdgington:()=>({classe:'x',rotulo:'pouco fungitóxico'})}}};vm.createContext(c);
+const BioensaioCore={classeEdgington:()=>({classe:'x',rotulo:'pouco fungitóxico'})};const c={Math,esc:x=>String(x),BioensaioCore,window:{BioensaioCore}};vm.createContext(c);
 vm.runInContext(['_erfc','_ncdf','_lgamma','_prange','_ptukey','_qtukey','_tukeyLetters'].map(linha).join('\n')+'\n'+bloco('_bioestatSemParcelaHtml')+'\n'+bloco('_bioestatCurvaContinuaHtml'),c);
 
 /* 24: referência R, qtukey(0.95, k, 1) */
