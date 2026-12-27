@@ -204,6 +204,29 @@ service cloud.firestore {
              .diff(resource.data.get('data', {}).get(chave, {})).addedKeys().size() == 0
         || pode('excluir');
     }
+    /* A TRILHA DO ESTUDO SÓ CRESCE. As linhas que já estão gravadas continuam,
+       iguais; linha nova entra em qualquer posição, porque a trilha é ordenada
+       pela hora e a de um colega sem sinal chega depois. Vale para todos. */
+    /* O app grava lista como mapa ({_agractaItems: {"0": …}, _agractaLength}). */
+    function linhasDaTrilha(d) {
+      return d.get('data', {}).get('audit', {}).get('_agractaItems', {});
+    }
+    function trilhaSoCresce() {
+      let audit = request.resource.data.get('data', {}).get('audit', {});
+      return resource == null
+        || !(resource.data.get('data', {}).get('audit', null) is map)
+        || linhasDaTrilha(resource.data).size() == 0
+        || (audit is map
+            && audit.get('_agractaArray', false) == true
+            && audit.get('_agractaLength', 0) == linhasDaTrilha(request.resource.data).size()
+            && (soAcrescenta(linhasDaTrilha(resource.data), linhasDaTrilha(request.resource.data))
+                || linhasDaTrilha(request.resource.data).values().hasAll(linhasDaTrilha(resource.data).values())));
+    }
+    /* O caso comum: a linha nova entra no fim e nenhuma muda de lugar. */
+    function soAcrescenta(antes, depois) {
+      let d = depois.diff(antes);
+      return d.affectedKeys().hasOnly(d.addedKeys());
+    }
     /* Restauração: quem tem o maior restoreGeneration vence a mescla inteira,
        em todos os aparelhos. Mexer nele é restaurar. */
     function geracaoDeRestauracao(d) {
@@ -415,7 +438,7 @@ service cloud.firestore {
       match /{collection}/{document} {
         allow read: if collection != 'members' && canUseAgracta();
         allow create, update: if gravavelPelaRegraGenerica(collection) && canUseAgracta() && atomicWorkspaceCommit()
-          && (collection != 'estudos' || (transicaoDoEstudoPermitida()
+          && (collection != 'estudos' || (transicaoDoEstudoPermitida() && trilhaSoCresce()
                 && semLapideNova('_deletedAvaliacoes') && semLapideNova('_deletedAplicacoes')))
           && (collection != 'quadras' || semLapideNova('_deletedStudies'))
           && (collection != 'config' || (restauracaoPermitida() && nomesSoDaSessao()))

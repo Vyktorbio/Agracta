@@ -40,10 +40,19 @@ const CENAS={
   ck(a.avisos.some(t=>/assinatura caiu/.test(t)),'[antes falhava] quem assinou é avisado');},
  async semMudanca(){const {m,N,aps:[a,b]}=await inicia(['ana','bia']);
   a.rede(false);await m.corre(1000);
-  roda(b,"(function(){var v=data.Q0.estudos[0].avaliacoes[0];v.obs='só observação';v._ts=_agoraTS(v._ts);save();})();");await m.corre(MIN);
+  roda(b,"(function(){var v=data.Q0.estudos[0].avaliacoes[0];v.grausDia={base:10};v._ts=_agoraTS(v._ts);save();})();");await m.corre(MIN);
   assina(a,'ana');await m.corre(MIN);a.rede(true);a.c.cloudSave();await m.corre(5*MIN);
   ck([a,b].every(z=>ass(z)&&confere(z)&&!linhas(z).length),'nenhuma nota mudou: a assinatura fica e confere',[a,b].map(z=>ass(z)+'/'+confere(z)).join(' '));
   const w=N.c.commits;await m.corre(20*MIN);ck(N.c.commits===w,'nada é regravado depois',N.c.commits-w);},
+ /* A assinatura nova cobre hora, observação e leituras A e B: ida e volta pela nuvem confere, e a mudança a derruba. */
+ async cobreMais(){const {m,aps:[a,b]}=await inicia(['ana','bia']);
+  roda(a,"(function(){var v=data.Q0.estudos[0].avaliacoes[0];v.hora='09:10';v.obs='solo seco';v.momento={valor:7,unidade:'DAT'};v.avaliadores={A:{nome:'Ana',notas:{T1R1:{'"+V+"':'10'}},bruto:{},_ts:_agoraTS()},B:{nome:'',notas:{},bruto:{}}};v._ts=_agoraTS(v._ts);save();})();");await m.corre(2*MIN);
+  b.rede(false);await m.corre(1000);assina(a,'ana');await m.corre(2*MIN);
+  ck(av(a).carimbo.assinatura.v===2&&confere(a),'assinada com o conteúdo novo');
+  roda(b,"(function(){var v=data.Q0.estudos[0].avaliacoes[0];v.obs='solo úmido';v._ts=_agoraTS(v._ts);save();})();");await m.corre(MIN);
+  b.rede(true);b.c.cloudSave();await m.corre(5*MIN);
+  ck([a,b].every(z=>av(z).obs==='solo úmido'&&!ass(z)&&linhas(z).length===1&&/observação: solo seco → solo úmido/.test(linhas(z)[0].details)),'observação corrigida em outro aparelho derruba a assinatura nova',[a,b].map(z=>av(z).obs+ass(z)+linhas(z).map(e=>e.details)).join(' | '));
+  assina(b,'bia');await m.corre(5*MIN);ck([a,b].every(z=>ass(z)&&confere(z)),'assinada de novo, confere depois de passar pela nuvem');},
  async finalizado(){const {m,aps:[a,b]}=await inicia(['ana','bia']);
   b.rede(false);await m.corre(1000);assina(a,'ana');roda(a,"(function(){var s=data.Q0.estudos[0];s.finalizacao={em:new Date().toISOString(),por:'ana@ex.test'};s._ts=_agoraTS(s._ts);save();})();");await m.corre(2*MIN);
   nota(b,'T1R1',14);await m.corre(MIN);b.rede(true);b.c.cloudSave();await m.corre(5*MIN);

@@ -2892,7 +2892,7 @@
           email: mData.email || d.id,
           nome: mData.nome || '',
           active: mData.active !== false,
-          papelEquipe: mData.papel || ''
+          papelEquipe: mData.papel || '', gq: mData.gq === true
         });
       });
       Object.keys(ADMIN_EMAILS).forEach(function(adminEmail){

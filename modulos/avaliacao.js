@@ -2019,6 +2019,19 @@ function _fmtBR(x){ return (x==null||!isFinite(x))?'—':String(x).replace('.','
 /* Testemunha, % de controle, eficácia, AUDPC e gráficos do estudo moram em
    modulos/estatistica-estudo.js. */
 
+/* Duas observações escritas sem ver uma à outra (sync-mescla.js, obsConflito). */
+function _obsConflitoResolve(junta){
+  var s=_estudoDe(curV,curSid), av=s&&(s.avaliacoes||[]).find(function(a){ return a&&a.id===editingAvId; }), q=av&&av.obsConflito;
+  if(!q||estudoFinalizado(s)) return;
+  try{ _avPersistNow(); }catch(e){}
+  if(junta){ av.obs=[av.obs,q.txt].filter(Boolean).join('\n'); var vo=document.getElementById('vObs'); if(vo) vo.value=av.obs; }
+  delete av.obsConflito;
+  av._ts=_agoraTS(av._ts);
+  logStudyAuditInObject(s,'Observação em conflito',(junta?'Observações juntadas: "'+av.obs+'"':'Observação descartada: "'+q.txt+'"')+' (avaliação de '+(isoToBR(av.data)||av.data||'')+').',{avid:av.id});
+  s._ts=_agoraTS(s._ts); save();
+  if(typeof setUnsavedChanges==='function') setUnsavedChanges(true); if(typeof cloudSave==='function') cloudSave();
+  openStudyEditAvaliacao(av.id,undefined,!!(_avReopen&&_avReopen.avid===av.id));
+}
 function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   editingAvId=aid;editingAplId=null;draftAp=null;
   var q=data[curV],study=(q.estudos||[]).find(function(s){return s.id===curSid});
@@ -2125,6 +2138,8 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   else if(av.carimbo&&av.carimbo.assinaturaCaida&&!finalizado){ var _ac=av.carimbo.assinaturaCaida;
     h+='<div style="margin:0 0 10px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.45;background:var(--ag-warn-bg);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)"><b>Assinatura anulada.</b> '+
       esc(_identidadeBPL(_ac.nome,_ac.por).nome)+' assinou'+(_ac.em?' em '+esc(_agFormatDateTime(_ac.em)):'')+', e uma nota foi corrigida em outro aparelho. Vale a nota mais nova. Confira e assine de novo; os valores estão na trilha.</div>'; }
+  if(av.obsConflito&&av.obsConflito.txt){ h+='<div data-obs-conflito="1" style="margin:0 0 10px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.45;background:var(--ag-warn-bg);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)"><b>Outra observação, escrita em outro aparelho:</b> '+esc(av.obsConflito.txt)+
+    (locked?'':'<div style="margin-top:7px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-sm" onclick="_obsConflitoResolve(true)">Juntar as duas</button><button type="button" class="btn-sm" onclick="_obsConflitoResolve(false)">Descartar esta</button></div>')+'</div>'; }
   if(reopened){ h+='<div style="margin:0 0 10px;padding:7px 10px;border-radius:9px;background:var(--gp-s2,#241a2a);border:1px solid var(--gp-line,#5a3a6b);color:var(--gp-text-3,#d8b6e6);font-size:11px">Motivo desta edição: <b>'+esc(_avReopen.motivo)+'</b></div>'; }
   if(inheritedFrom){h+='<div class="av-schema-inherited">✓ Campos herdados da avaliação de '+esc(isoToBR(inheritedFrom.data)||inheritedFrom.data||'data anterior')+'. A grade veio vazia para esta leitura.</div>';}
   else if(_bioSem){
