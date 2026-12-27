@@ -43,6 +43,15 @@ function diagLer(el,r){
  if(nv.length<2){r._diagInvalida=true;delete r.cfg.diagramatica;return;}
  r.cfg.diagramatica={id:'personalizada',niveis:nv,estilo:g('diagEstilo')||'pontos',ref:g('diagRef').trim()};
 }
+/* Estudo de Eficácia com testemunha: variável nova nasce com % de controle
+   (Abbott) contra a testemunha. Escala em notas e medida não (escolha do
+   Victor, 27/12). */
+function _paCfgNova(s,tipo){
+  var t=(typeof studyTestemunha==='function'&&s)?studyTestemunha(s):'';
+  if(s && String(s.tipoEstudo||'')==='Eficácia' && t && tipo!=='escala' && tipo!=='numero') return {calculoControle:'auto',referencia:t,escalaModo:'nota'};
+  return {calculoControle:'nenhum',escalaModo:'nota'};
+}
+w._paCfgNova=_paCfgNova;
 w.openProtocoloAvaliacoes=function(qid,sid){
  var s=(data[qid].estudos||[]).find(function(s){return s.id===sid;});if(!s||estudoFinalizado(s))return;
  var p=copy(s.avaliacaoProtocolo||{variaveis:[]}),seen={};p.variaveis.forEach(function(r){seen[r.nome]=true;});
@@ -141,7 +150,7 @@ function salvar(){
 }
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-action]'),d=document.getElementById('paModal');if(!b||!d||!d.contains(b))return;
  try{if(b.dataset.action==='close')d.close();
- else if(b.dataset.action==='add'){ler();var _in=d.querySelector('#paNovaVar'),nome=_in?_in.value:'';if(!nome||!nome.trim()){var _e=d.querySelector('#paErro');if(_e)_e.textContent='Escreva o nome da variável ao lado do botão.';if(_in)_in.focus();}else{ctx.p.variaveis.push({nome:nome.trim(),tipo:tipoPeloNome(nome),cfg:{calculoControle:'nenhum',escalaModo:'nota'}});render();}}
+ else if(b.dataset.action==='add'){ler();var _in=d.querySelector('#paNovaVar'),nome=_in?_in.value:'';if(!nome||!nome.trim()){var _e=d.querySelector('#paErro');if(_e)_e.textContent='Escreva o nome da variável ao lado do botão.';if(_in)_in.focus();}else{ctx.p.variaveis.push({nome:nome.trim(),tipo:tipoPeloNome(nome),cfg:_paCfgNova(estudo(),tipoPeloNome(nome))});render();}}
  else if(b.dataset.action==='review'){var x=preparar();d.querySelector('#paReview').textContent='Serão atualizadas '+x.ids.length+' avaliações existentes ('+x.mudancas.map(function(m){return br(m.av.data);}).join(', ')+') e as regras para novas avaliações. Nenhuma leitura será alterada.';var btn=document.createElement('button');btn.textContent='Confirmar e salvar protocolo';btn.dataset.action='save';d.querySelector('#paReview').appendChild(btn);}
  else if(b.dataset.action==='save')salvar();
  }catch(e){d.querySelector('#paErro').textContent=e.message;}

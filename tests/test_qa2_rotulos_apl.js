@@ -16,8 +16,8 @@ const ctx = { schema: 'agracta-relatorio-1', generated: '2026-12-23T12:00:00Z', 
   study: st, analysis: { motor: 'x', versao: 1, jobs: [], results: {} } };
 const sec = RC.sections(ctx, RC.data(ctx));
 const avs = (sec.find(x => /^Avaliações/.test(x.title || '')) || { rows: [] }).rows.map(r => r[0]);
-ck(avs.some(x => /^AV 1 · 7 DAT \(11\/12\/2026\)$/.test(x)), 'AV de 11/12: 7 DAT da APL 1, sem marca (obtido: ' + avs.join(' | ') + ')');
-ck(avs.some(x => /^AV 3 · 7 DAT \(APL 2\) \(18\/12\/2026\)$/.test(x)), 'AV de 18/12: "7 DAT (APL 2)"');
+ck(avs.some(x => /^AV 1 · 7 DAA \(11\/12\/2026\)$/.test(x)), 'AV de 11/12: 7 DAA da APL 1 (escolha do Victor, 27/12), sem marca (obtido: ' + avs.join(' | ') + ')');
+ck(avs.some(x => /^AV 3 · 7 DAA \(APL 2\) \(18\/12\/2026\)$/.test(x)), 'AV de 18/12: "7 DAA (APL 2)"');
 ck(avs.some(x => /^AV 2 · 24 HAT \(APL 2\) \(12\/12\/2026\)$/.test(x)), 'AV de 12/12: "24 HAT (APL 2)"');
 const um = JSON.parse(JSON.stringify(st)); um.aplicacoes = um.aplicacoes.slice(0, 1);
 const sec1 = RC.sections(Object.assign({}, ctx, { study: um }), RC.data(Object.assign({}, ctx, { study: um })));

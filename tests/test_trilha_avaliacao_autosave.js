@@ -37,6 +37,8 @@ function editor(av, dataISO) { campos.vData.value = dataISO || av.data; campos.v
 const ultima = (st) => st.audit[st.audit.length - 1];
 
 /* ---- 1. avaliação NOVA, lançada pelo modo automático e salva ---------------- */
+/* Lançada no dia: o registro tardio (2 dias ou mais) tem teste próprio. */
+c.todayISO = () => '2026-12-02';
 console.log('\n1. Avaliação nova');
 let st = estudo(); c.data = { Q: { estudos: [st] } }; c.curV = 'Q'; c.curSid = 'S';
 let av = { id: 'A1', data: '2026-12-02', tipo: '', bbch: '', obs: '' };

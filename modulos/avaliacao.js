@@ -637,7 +637,7 @@ function avParcelaPerdida(key){
   /* Na bancada a unidade é o pote, e trator e estande não têm o que fazer lá. */
   var _lab=false; try{ _lab=isQuadraLab(curV); }catch(e){}
   var _un=_ueNome(st,(typeof curV!=='undefined'?curV:'')), _fem=(_un!=='pote'), _Un=_un.charAt(0).toUpperCase()+_un.slice(1);
-  var nome=(row.parcela?(_un+' '+row.parcela+' · '):'')+row.tratId+' · rep '+(row.repDisplay||_repDisplay(row.rep));
+  var nome=row.nome||(typeof _parcelaNome==='function'?_parcelaNome(row):(row.tratId+' · rep '+(row.repDisplay||row.rep)));
   _formulario({titulo:_Un+(_fem?' perdida':' perdido'), sub:nome+'. A partir da data abaixo '+(_fem?'ela':'ele')+' sai das pendências e entra na análise como dado ausente. As leituras de antes continuam valendo.', ok:_fem?'Marcar como perdida':'Marcar como perdido',
     campos:[{id:'motivo',rotulo:'Motivo',obrigatorio:true,placeholder:_lab?(_un==='placa'?'ex.: placa contaminada, trincada':'ex.: pote tombado, fuga dos insetos, contaminação'):'ex.: pisoteada pelo trator, alagamento, falha de estande'},
             {id:'desde',rotulo:_fem?'Perdida desde':'Perdido desde',tipo:'date',obrigatorio:true,valor:ref,dica:'Normalmente a data desta avaliação.'}]},
@@ -669,18 +669,25 @@ function avParcelaRecuperar(key){
      assinadas). Desfazer de vez deixava essas avaliações incompletas com selo
      ok (testes de estatística 26/12, item 34): a parcela volta a partir desta. */
   var R=_avRefPerda().data, antes=(st.avaliacoes||[]).filter(function(a){ return a&&a.data&&a.id!==editingAvId&&(!p.desde||String(a.data)>=String(p.desde))&&String(a.data)<String(R); });
-  if(antes.length){
-    var _ls=antes.map(function(a){ return isoToBR(a.data)+((a.carimbo&&(a.carimbo.rubrica||a.carimbo.assinatura))?' (assinada)':''); }).join(', ');
-    if(!confirm('A parcela volta ao ensaio a partir de '+isoToBR(R)+'. Em '+_ls+' ela continua perdida. O registro fica na trilha.')) return;
-    p.ate=R;
-    try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+(p.parcela||key)+' voltou ao ensaio em '+isoToBR(R)+' (perdida de '+isoToBR(p.desde)+' a '+isoToBR(R)+'; continua perdida em '+_ls+').'); }catch(e){}
-  } else {
-    if(!confirm('Desfazer a perda desta parcela ('+p.motivo+')? Ela volta às pendências. O registro fica na trilha.')) return;
-    p.desfeitaEm=new Date().toISOString();
-    try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+(p.parcela||key)+' voltou ao ensaio (perda de '+isoToBR(p.desde)+' desfeita).'); }catch(e){}
-  }
-  try{ save(); }catch(e){}
-  renderAvGrid();
+  var _ls=antes.map(function(a){ return isoToBR(a.data)+((a.carimbo&&(a.carimbo.rubrica||a.carimbo.assinatura))?' (assinada)':''); }).join(', ');
+  /* Como a perda, a volta pede o motivo (escolha 9 do Victor, 27/12). */
+  _formulario({titulo:'Recuperar parcela', ok:'Recuperar',
+    sub:'Parcela '+(p.parcela||key)+', perdida desde '+isoToBR(p.desde)+': '+p.motivo+'. '+(antes.length
+      ?('Volta ao ensaio a partir de '+isoToBR(R)+'. Em '+_ls+' continua perdida.')
+      :'A perda é desfeita e ela volta às pendências.'),
+    campos:[{id:'motivo',rotulo:'Motivo',tipo:'textarea',obrigatorio:true,placeholder:'ex.: marcada por engano, estande recuperado'}]},
+    function(v){
+      if(antes.length){
+        p.ate=R;
+        try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+(p.parcela||key)+' voltou ao ensaio em '+isoToBR(R)+' (perdida de '+isoToBR(p.desde)+' a '+isoToBR(R)+'; continua perdida em '+_ls+'): '+v.motivo,{motivo:v.motivo}); }catch(e){}
+      } else {
+        p.desfeitaEm=new Date().toISOString();
+        try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+(p.parcela||key)+' voltou ao ensaio (perda de '+isoToBR(p.desde)+' desfeita): '+v.motivo,{motivo:v.motivo}); }catch(e){}
+      }
+      try{ save(); }catch(e){}
+      renderAvGrid();
+      return '';
+    });
 }
 function _avCroquiStatus(row, vars){
   if(typeof _avPerdida==='function' && _avPerdida(row)) return 'perdida';
@@ -702,9 +709,9 @@ function avCroquiHtml(st, rows, vars){
     var set=byRep[rep], cols=Math.min(Math.max(set.length,1),6);
     h+='<div class="av-croqui-rep"><div class="av-croqui-rep-label">Bloco / repetição '+esc(_repDisplay(rep))+'</div><div class="av-croqui-grid" style="--croqui-cols:'+cols+';--croqui-cel:'+Math.min(cols,5)+'">';
     set.forEach(function(row){
-      var state=_avCroquiStatus(row,vars), label=row.campo||row.label||row.key;
+      var state=_avCroquiStatus(row,vars), label=row.campo||row.label||row.key, _nmC=row.nome||(String(row.tratId||'')+(typeof _repDisplay==='function'?_repDisplay(row.rep):String(row.rep||'')));
       h+='<button type="button" class="av-croqui-parcela '+state+(_avCroquiKey===row.key?' selected':'')+'" onclick="avCroquiSelect(\''+_avCroquiEscJs(row.key)+'\')" title="'+esc((row.produto?row.produto+' · ':'')+label)+'">'+
-        '<span class="n">'+esc(label)+'</span><span class="p">'+esc(row.tratId||'')+'</span></button>';
+        '<span class="n">'+esc(_nmC)+'</span><span class="p">'+esc(label!==_nmC?label:'')+'</span></button>';
     });
     h+='</div></div>';
   });
@@ -780,7 +787,7 @@ function _avFichaHtml(rows,vs){
   if(_avAuto.on||!_avCroquiOpen||!_avCroquiKey||!rows||!rows.length) return '';
   var i=-1; rows.some(function(r,j){ if(r.key===_avCroquiKey){i=j;return true;} return false; });
   if(i<0) return '';
-  var rw=rows[i], prev=rows[i-1], next=rows[i+1], nome=function(r){ return esc(r.campo||r.label||r.key); };
+  var rw=rows[i], prev=rows[i-1], next=rows[i+1], nome=function(r){ return esc(r.nome||r.campo||r.label||r.key); };
   var h='<div class="av-ficha" id="avFicha" data-ficha="'+esc(rw.key)+'"><div class="av-ficha-head"><div><span class="av-ficha-k">Parcela</span><b>'+nome(rw)+'</b><span class="av-ficha-pos">'+(i+1)+' de '+rows.length+'</span>'+
     '<div class="av-ficha-sub">'+esc(rw.tratId+(rw.produto?' · '+rw.produto:'')+' · repetição '+(rw.repDisplay||rw.rep))+'</div></div>'+
     '<button type="button" class="av-ficha-x" onclick="avFichaFechar()" aria-label="Fechar a ficha da parcela">×</button></div>';
@@ -874,7 +881,7 @@ function renderAvGrid(){
   });
   html+='<th><button type="button" class="av-addcol" onclick="avAddCol()">+ coluna</button></th></tr></thead><tbody>';
   rows.forEach(function(rw){
-    html+='<tr data-av-row="'+esc(rw.key)+'"'+((typeof _avPerdida==='function'&&_avPerdida(rw))?' class="av-row-perdida"':'')+'><td class="av-tname" title="'+esc((rw.produto||'')+(rw.parcela?' · parcela '+rw.parcela:''))+'">'+esc(rw.label)+'</td>';
+    html+='<tr data-av-row="'+esc(rw.key)+'"'+((typeof _avPerdida==='function'&&_avPerdida(rw))?' class="av-row-perdida"':'')+'><td class="av-tname" title="'+esc((rw.produto||'')+(rw.parcela?' · parcela '+rw.parcela:''))+'">'+esc(rw.nome||rw.label)+'</td>';
     vs.forEach(function(v){ html+='<td>'+_avCellHtml(rw,v)+'</td>'; });
     var _pdr=(typeof _avPerdida==='function')?_avPerdida(rw):null, _kjs=_jsArg(rw.key);
     html+='<td style="white-space:nowrap"><button type="button" class="av-photo-btn" data-av-photo="'+esc(rw.key)+'">Foto</button><button type="button" class="av-foto-n" data-av-fotos="'+esc(rw.key)+'" hidden></button>'+
@@ -1015,7 +1022,7 @@ function _avSubRender(){
   /* diâmetro da colônia numa placa: os campos são os dois EIXOS da cruz */
   var _pl=(typeof _avBioPlaca==='function')?_avBioPlaca(v):null, _cruz=!!(_pl&&cfg.sub===2);
   var h='<div class="av-sub-box"><div class="av-sub-title">'+esc(v)+'</div>'+
-    '<div class="av-sub-sub">'+esc(rw.label||key)+(rw.produto?' · '+esc(rw.produto):'')+' — '+(_cruz?'diâmetro em cruz, placa de '+_pl.placaMm+' mm':(cfg.sub+' amostras'))+(cfg.tipo==='escala'?(' · escala '+(cfg.escalaMin||0)+'–'+cfg.escalaMax):'')+'</div>'+
+    '<div class="av-sub-sub">'+esc(rw.nome||rw.label||key)+(rw.produto?' · '+esc(rw.produto):'')+' — '+(_cruz?'diâmetro em cruz, placa de '+_pl.placaMm+' mm':(cfg.sub+' amostras'))+(cfg.tipo==='escala'?(' · escala '+(cfg.escalaMin||0)+'–'+cfg.escalaMax):'')+'</div>'+
     '<div class="av-sub-grid">';
   vals.slice(0,cfg.sub).forEach(function(x,i){
     h+='<div class="av-sub-f"><label>'+(_cruz?(i===0?'Eixo 1':'Eixo 2 ⟂'):(i+1))+'</label><input class="av-sub-inp" data-i="'+i+'" value="'+esc(x==null?'':x)+'" inputmode="'+((cfg.tipo==='pct'||cfg.tipo==='numero')?'decimal':'numeric')+'" oninput="avSubWrite(this)" onblur="avSubConfere(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();avSubNext(this);}"></div>';
@@ -1362,7 +1369,7 @@ function renderAvAutoBox(){
   var val=_avStepVal(a);
   var prod=a.row.produto?(' · '+a.row.produto):'';
   var _unA=_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:'')), locLabel=(a.row.parcela?(_unA.charAt(0).toUpperCase()+_unA.slice(1)+' '+a.row.parcela):(a.row.campo||a.row.label||a.row.tratId+_repDisplay(a.row.rep)));
-  var rowInfo=a.row.tratId+' · rep '+(a.row.repDisplay||_repDisplay(a.row.rep));
+  var rowInfo=a.row.nome||(a.row.tratId+(typeof _repDisplay==='function'?_repDisplay(a.row.rep):String(a.row.rep||'')));
   var enterK='onkeydown="if(event.key===\'Enter\'){event.preventDefault();avAutoStep(1);}"';
   /* O campo leva a célula DELE. Sem isto, o blur que chega depois de "Salvar e
      próximo" (o campo some da tela com o foco dentro) conferia e gravava o valor
@@ -2012,6 +2019,19 @@ function _fmtBR(x){ return (x==null||!isFinite(x))?'—':String(x).replace('.','
 /* Testemunha, % de controle, eficácia, AUDPC e gráficos do estudo moram em
    modulos/estatistica-estudo.js. */
 
+/* Duas observações escritas sem ver uma à outra (sync-mescla.js, obsConflito). */
+function _obsConflitoResolve(junta){
+  var s=_estudoDe(curV,curSid), av=s&&(s.avaliacoes||[]).find(function(a){ return a&&a.id===editingAvId; }), q=av&&av.obsConflito;
+  if(!q||estudoFinalizado(s)) return;
+  try{ _avPersistNow(); }catch(e){}
+  if(junta){ av.obs=[av.obs,q.txt].filter(Boolean).join('\n'); var vo=document.getElementById('vObs'); if(vo) vo.value=av.obs; }
+  delete av.obsConflito;
+  av._ts=_agoraTS(av._ts);
+  logStudyAuditInObject(s,'Observação em conflito',(junta?'Observações juntadas: "'+av.obs+'"':'Observação descartada: "'+q.txt+'"')+' (avaliação de '+(isoToBR(av.data)||av.data||'')+').',{avid:av.id});
+  s._ts=_agoraTS(s._ts); save();
+  if(typeof setUnsavedChanges==='function') setUnsavedChanges(true); if(typeof cloudSave==='function') cloudSave();
+  openStudyEditAvaliacao(av.id,undefined,!!(_avReopen&&_avReopen.avid===av.id));
+}
 function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   editingAvId=aid;editingAplId=null;draftAp=null;
   var q=data[curV],study=(q.estudos||[]).find(function(s){return s.id===curSid});
@@ -2115,6 +2135,11 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   var h=_folhaCab(aid==="__new__"?'Avaliação (nova)':('Avaliação'+_avNumero(study,av)),study,curV,'Fechar avaliação');
   if(signed){ h+='<div style="margin:0 0 10px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.45;'+(locked?'background:var(--ag-ok-bg);border:1px solid var(--ag-ok-line,#245a36);color:var(--marca-tinta,#9fe0b6)':'background:var(--ag-warn-bg);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)')+'">'+(locked?ic('lock',12)+' ':ic('pencil',12)+' ')+'<b>Assinada</b>'+(assinEm?(' em '+esc(assinEm)):'')+(assinPor?(' por '+esc(assinPor)):'')+'.'+(locked?' Somente leitura — toque em “Reabrir para editar”.':' Reaberta — a alteração será registrada na trilha e exigirá nova assinatura.')+
     ((locked&&av.carimbo.assinatura&&window.AssinaturaCore)?_seloAssinatura(av.carimbo.assinatura,AssinaturaCore.conteudoAvaliacao(av)):'')+'</div>'; }
+  else if(av.carimbo&&av.carimbo.assinaturaCaida&&!finalizado){ var _ac=av.carimbo.assinaturaCaida;
+    h+='<div style="margin:0 0 10px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.45;background:var(--ag-warn-bg);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)"><b>Assinatura anulada.</b> '+
+      esc(_identidadeBPL(_ac.nome,_ac.por).nome)+' assinou'+(_ac.em?' em '+esc(_agFormatDateTime(_ac.em)):'')+', e uma nota foi corrigida em outro aparelho. Vale a nota mais nova. Confira e assine de novo; os valores estão na trilha.</div>'; }
+  if(av.obsConflito&&av.obsConflito.txt){ h+='<div data-obs-conflito="1" style="margin:0 0 10px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.45;background:var(--ag-warn-bg);border:1px solid var(--ag-warn-line,#6b531b);color:var(--ag-warn,#ffd98a)"><b>Outra observação, escrita em outro aparelho:</b> '+esc(av.obsConflito.txt)+
+    (locked?'':'<div style="margin-top:7px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-sm" onclick="_obsConflitoResolve(true)">Juntar as duas</button><button type="button" class="btn-sm" onclick="_obsConflitoResolve(false)">Descartar esta</button></div>')+'</div>'; }
   if(reopened){ h+='<div style="margin:0 0 10px;padding:7px 10px;border-radius:9px;background:var(--gp-s2,#241a2a);border:1px solid var(--gp-line,#5a3a6b);color:var(--gp-text-3,#d8b6e6);font-size:11px">Motivo desta edição: <b>'+esc(_avReopen.motivo)+'</b></div>'; }
   if(inheritedFrom){h+='<div class="av-schema-inherited">✓ Campos herdados da avaliação de '+esc(isoToBR(inheritedFrom.data)||inheritedFrom.data||'data anterior')+'. A grade veio vazia para esta leitura.</div>';}
   else if(_bioSem){

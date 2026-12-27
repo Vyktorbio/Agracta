@@ -23,7 +23,7 @@
   var ROOT = 'workspaces/agracta';
   var CACHE = 'agracta-papel-cache';
   var ADMINS = { 'machadovictorchaves@gmail.com': 1 };
-  var estado = { email: '', papel: null, politica: null, unsubM: null, unsubP: null };
+  var estado = { email: '', papel: null, gq: false, politica: null, unsubM: null, unsubP: null };
 
   function core() { return w.PapeisCore; }
   function db() {
@@ -47,7 +47,7 @@
   }
   function gravarCache() {
     try {
-      localStorage.setItem(CACHE, JSON.stringify({ email: estado.email, papel: estado.papel, politica: estado.politica }));
+      localStorage.setItem(CACHE, JSON.stringify({ email: estado.email, papel: estado.papel, gq: estado.gq, politica: estado.politica }));
     } catch (e) {}
   }
 
@@ -83,11 +83,11 @@
     function atual() { return estado.sessao === sessao && emailAtual() === e; }
     try { if (estado.unsubM) estado.unsubM(); } catch (x) {}
     try { if (estado.unsubP) estado.unsubP(); } catch (x) {}
-    estado.email = e; estado.papel = null; estado.politica = null;
+    estado.email = e; estado.papel = null; estado.gq = false; estado.politica = null;
     estado.unsubM = estado.unsubP = null;
     if (!e || !d) return;
     var c = lerCache();
-    if (c && c.email === e) { estado.papel = c.papel; estado.politica = c.politica; }
+    if (c && c.email === e) { estado.papel = c.papel; estado.gq = c.gq === true; estado.politica = c.politica; }
     /* Sem rede, o Firestore responde do cache local — e um documento que nunca
        foi baixado chega como exists=false. Isso não é "o cadastro diz técnico":
        é "não sei". Tratar como técnico sobrescrevia o papel guardado no aparelho
@@ -97,7 +97,7 @@
     estado.unsubM = d.doc(ROOT).collection('members').doc(e).onSnapshot(function (doc) {
       if (!atual() || (!(doc && doc.exists) && doCache(doc))) return;
       var m = (doc && doc.exists) ? (doc.data() || {}) : {};
-      estado.papel = m.papel || 'tecnico';
+      estado.papel = m.papel || 'tecnico'; estado.gq = m.gq === true;
       gravarCache();
     }, function () { /* sem leitura: fica o último conhecido */ });
     estado.unsubP = d.doc(ROOT).collection('politica').doc('papeis').onSnapshot(function (doc) {
@@ -144,7 +144,7 @@
     ]).then(function (r) {
       if (emailAtual() !== e) return false;
       var m = (r[0] && r[0].exists) ? (r[0].data() || {}) : {};
-      estado.email = e; estado.papel = m.papel || 'tecnico';
+      estado.email = e; estado.papel = m.papel || 'tecnico'; estado.gq = m.gq === true;
       estado.politica = (r[1] && r[1].exists) ? (r[1].data() || {}) : {};
       gravarCache();
       return exigir(acao, ctx);
@@ -152,6 +152,36 @@
       w.alert('Sem conexão com a nuvem para conferir seu papel. Tente de novo com internet.');
       return false;
     });
+  }
+
+  /* ---- Garantia da Qualidade ----------------------------------------------
+     Papel à parte: não sobe com técnico < supervisor < diretor, e nem o
+     administrador o tem sem marcar. `members/{email}.gq`, só pelo Painel Admin. */
+  function souGq() {
+    var e = emailAtual();
+    if (!e) return false;
+    if (estado.email === e) return estado.gq === true;
+    var c = lerCache();
+    return !!(c && c.email === e && c.gq === true);
+  }
+  function conferirGq() {
+    var e = emailAtual(), d = db();
+    if (!e || !d) { w.alert('Sem conexão com a nuvem para conferir seu papel. Tente de novo com internet.'); return Promise.resolve(false); }
+    return d.doc(ROOT).collection('members').doc(e).get({ source: 'server' }).then(function (doc) {
+      if (emailAtual() !== e) return false;
+      if (estado.email === e) { estado.gq = !!(doc && doc.exists && (doc.data() || {}).gq === true); gravarCache(); }
+      if (souGq()) return true;
+      w.alert('Só quem tem o papel de GQ assina a declaração. O administrador marca a pessoa no Painel Admin.');
+      return false;
+    }, function () { w.alert('Sem conexão com a nuvem para conferir seu papel. Tente de novo com internet.'); return false; });
+  }
+  /* Há alguém ativo com o papel? null = não deu para saber. */
+  function haGq() {
+    var d = db();
+    if (!d) return Promise.resolve(null);
+    return d.doc(ROOT).collection('members').where('gq', '==', true).limit(5).get({ source: 'server' }).then(function (q) {
+      var ha = false; q.forEach(function (x) { if ((x.data() || {}).active !== false) ha = true; }); return ha;
+    }, function () { return null; });
   }
 
   /* ---- 3. Painel Admin ---------------------------------------------------- */
@@ -173,16 +203,42 @@
     if (!C || !box) return;
     var linhas = box.children;
     (arr || []).forEach(function (p, i) {
-      if (p.papel === 'admin' || !linhas[i]) return;
+      if (!linhas[i]) return;
+      if (p.papel === 'admin') { linhas[i].appendChild(linhaGq(i, p)); return; }
       var atual = C.normalizarPapel(p.papelEquipe);
       var div = document.createElement('div');
       div.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:7px;font-size:14px;color:var(--text-2)';
       div.innerHTML = '<span>Papel</span><select id="pp_' + i + '" onchange="AgractaPapeis._salvarPapel(' + i + ')" style="' + CORES + ';flex:1">' +
         opcoes(atual) + '</select>';
       linhas[i].appendChild(div);
+      linhas[i].appendChild(linhaGq(i, p));
     });
     pintarPolitica();
   };
+
+  function linhaGq(i, p) {
+    var l = document.createElement('label');
+    l.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:7px;min-height:32px;font-size:14px;color:var(--text-2);cursor:pointer';
+    l.innerHTML = '<input type="checkbox" id="pg_' + i + '"' + (p.gq === true ? ' checked' : '') + ' onchange="AgractaPapeis._salvarGq(' + i + ')" style="width:auto">' +
+      '<span>Garantia da Qualidade: assina a declaração da GQ</span>';
+    return l;
+  }
+  function _salvarGq(i) {
+    var p = (w._perfisCache || [])[i], cx = document.getElementById('pg_' + i), d = db();
+    if (!p || !cx) return;
+    if (!d) { cx.checked = p.gq === true; toast('Sem conexão.'); return; }
+    var novo = !!cx.checked;
+    cx.disabled = true;
+    d.doc(ROOT).collection('members').doc(String(p.email).toLowerCase()).set({
+      gq: novo, email: String(p.email).toLowerCase(), updatedAt: w.firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).then(function () {
+      p.gq = novo; cx.disabled = false;
+      toast((p.nome || p.email) + (novo ? ': agora é GQ' : ': não é mais GQ'));
+    }).catch(function (err) {
+      cx.disabled = false; cx.checked = !novo;
+      toast('Erro ao salvar o papel: ' + ((err && err.message) || err));
+    });
+  }
 
   function _salvarPapel(i) {
     var p = (w._perfisCache || [])[i], sel = document.getElementById('pp_' + i), d = db();
@@ -259,6 +315,7 @@
 
   w.AgractaPapeis = {
     papel: papel, politica: politica, permite: permite, exigido: exigido, exigir: exigir, conferirNoServidor: conferirNoServidor,
+    souGq: souGq, conferirGq: conferirGq, haGq: haGq, _salvarGq: _salvarGq,
     _salvarPapel: _salvarPapel, _salvarPolitica: _salvarPolitica, _vigiar: vigiar
   };
 })(window);

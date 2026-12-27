@@ -14,6 +14,7 @@ const J=o=>JSON.parse(JSON.stringify(o));
 
 /* 1. Item 6: coluna removida ou renomeada não volta na mescla. */
 const ctx={};vm.createContext(ctx);
+vm.runInContext(require('./_mescla_campos.cjs')(app),ctx);
 ['_mergeCarimbo','_mescla2','_mergeTombs','_varsMapa','_varsLista','_celTs','_celTsLeitor','_mergeAval','avDupla','avAvaliadores','avConsolidar','_avNum'].forEach(f=>vm.runInContext(pega(app,f),ctx));
 vm.runInContext("var AV_AVALIADORES=['A','B'];",ctx);
 const velho={id:'A1',_ts:100,variaveis:['Sev','Inc'],tipos:{Sev:'pct',Inc:'pct'},

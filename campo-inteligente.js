@@ -110,7 +110,7 @@ function rotulo(key){
   try{
     var r=w._avRowsForStudy(w._avStudy(),true).filter(function(x){ return x.key===key; })[0];
     if(!r) return key;
-    return (r.parcela?('Parcela '+r.parcela+' · '):'')+r.tratId+' rep '+(r.repDisplay||r.rep);
+    return 'Parcela '+(r.nome||(r.tratId+String(r.repDisplay||r.rep)));
   }catch(e){ return key; }
 }
 var _ultimo={k:'',t:0};

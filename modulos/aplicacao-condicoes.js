@@ -431,6 +431,15 @@ function _aplTrilhaPendente(){
   ap._ts=_agoraTS(ap._ts); save();
   return true;
 }
+/* Observação escrita por dois aparelhos sem um ver o outro (sync-mescla.js): a escolha vale ao salvar. */
+var _aplObsResolvida=null;
+function _aplObsConflito(junta){
+  var s=_estudoDe(curV,curSid), ap=s&&(s.aplicacoes||[]).find(function(a){ return a&&a.id===editingAplId; }), q=ap&&ap.obsConflito, x=document.getElementById('aeObs'), b=document.getElementById('aeObsConf');
+  if(!q||!x) return;
+  if(junta) x.value=[x.value.trim(),q.txt].filter(Boolean).join('\n');
+  _aplObsResolvida={id:ap.id,junta:junta,txt:q.txt};
+  if(b) b.textContent=junta?'As duas observações foram juntadas. Salve para gravar.':'A outra observação será descartada ao salvar. O texto fica na trilha.';
+}
 function openStudyEditAplicacao(aid){
   editingAplId=aid;editingAvId=null;draftAv=null;
   var q=data[curV],study=(q.estudos||[]).find(function(s){return s.id===curSid});
@@ -480,6 +489,9 @@ function openStudyEditAplicacao(aid){
   h+='<div class="ap-tempo"><div id="aplClimaBox"></div>'+
     '<div class="ap-botoes"><button type="button" id="aplIniBtn" class="fp-bt" onclick="aplMarcarClima(\'inicio\')">'+ic('tocar',20)+'<span>Iniciar</span></button><button type="button" id="aplFimBtn" class="fp-bt" onclick="aplMarcarClima(\'fim\')">'+ic('parar',20)+'<span>Terminar</span></button></div></div>';
   try{ h+=_aplCondHtml(study, ap); }catch(e){}
+  _aplObsResolvida=null;
+  if(ap.obsConflito&&ap.obsConflito.txt) h+='<div id="aeObsConf" data-obs-conflito="1" class="av-previa-dica aviso"><b>Outra observação, escrita em outro aparelho:</b> '+esc(ap.obsConflito.txt)+
+    '<div style="margin-top:7px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-sm" onclick="_aplObsConflito(true)">Juntar as duas</button><button type="button" class="btn-sm" onclick="_aplObsConflito(false)">Descartar esta</button></div></div>';
   h+='<div class="se-field"><label>Observações</label><textarea id="aeObs" rows="4" placeholder="Ocorrências, deriva, interrupções...">'+esc(ap.obs||"")+'</textarea></div>';
   h+='<div class="se-actions"><button class="btn-save" onclick="saveAplicacao()">'+(_cor?'Salvar correção':'Salvar aplicação')+'</button><button class="btn-cancel" onclick="closeEventEdit()">Cancelar</button></div>';
 

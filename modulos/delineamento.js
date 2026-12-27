@@ -51,6 +51,14 @@ function _parseCampoCode(tok){
   return m?{tratNum:parseInt(m[1]),rep:_repIndex(m[2]),repLabel:m[2]}:null;
 }
 function _campoCode(tratNum,rep){ return String(tratNum)+_repLetter(rep); }
+/* O NOME DA PARCELA NA TELA: "T3d", com o número do campo ao lado quando há
+   (escolha do Victor, 27/12: um nome só, em todo lugar). "T3d (3D)", "T3d (104)".
+   A chave gravada (T3R4), o croqui e as planilhas não mudam. */
+function _parcelaNome(r){
+  if(!r) return '';
+  var t=String(r.tratId||'')+_repDisplay(r.rep), f=String(r.parcela||r.campo||'');
+  return (f && f.toLowerCase()!==t.toLowerCase())?(t+' ('+f+')'):t;
+}
 function _studyProtocolKey(s){
   s=normalizeStudy(s);
   var k=(s.tratamentos||[]).map(function(t){return t.id;}).join(',')+'|rep='+Math.max(1,parseInt(s.numRepeticoes)||1);
@@ -408,13 +416,13 @@ function _avRowsForStudy(st,randomOrder){
       /* Número do tratamento de agora: o gravado na parcela envelhece quando um
          tratamento sai, e a planilha do ARM juntava dois no mesmo número. */
       var tratNum=ts.indexOf(t)+1||p.tratNum||0;
-      out.push({key:_avRowKey(p.tratId,rep),tratId:p.tratId,tratNum:tratNum,rep:rep,repLabel:p.repLabel||_repLetter(rep),repDisplay:_repDisplay(rep),campo:campo,parcela:p.parcela,label:campo,produto:t.produto||''});
+      out.push({key:_avRowKey(p.tratId,rep),tratId:p.tratId,tratNum:tratNum,rep:rep,repLabel:p.repLabel||_repLetter(rep),repDisplay:_repDisplay(rep),campo:campo,parcela:p.parcela,label:campo,nome:(typeof _parcelaNome==='function'?_parcelaNome({tratId:p.tratId,rep:rep,parcela:p.parcela,campo:campo}):campo),produto:t.produto||''});
     });
     return out;
   }
   ts.forEach(function(t,i){
     for(var r=1;r<=reps;r++){
-      out.push({key:_avRowKey(t.id,r),tratId:t.id,tratNum:i+1,rep:r,repLabel:_repLetter(r),repDisplay:_repDisplay(r),campo:_campoCode(i+1,r),parcela:'',label:t.id+_repDisplay(r),produto:t.produto||''});
+      out.push({key:_avRowKey(t.id,r),tratId:t.id,tratNum:i+1,rep:r,repLabel:_repLetter(r),repDisplay:_repDisplay(r),campo:_campoCode(i+1,r),parcela:'',label:t.id+_repDisplay(r),nome:t.id+_repDisplay(r),produto:t.produto||''});
     }
   });
   return out;
@@ -427,7 +435,7 @@ function _avRowsForStudy(st,randomOrder){
    colateral: não sorteia nem grava nada. */
 function _parcelaRotulos(st){
   var m={};
-  try{ (_avRowsForStudy(st,false)||[]).forEach(function(r){ if(r&&r.key) m[r.key]=r.label||r.key; }); }catch(e){}
+  try{ (_avRowsForStudy(st,false)||[]).forEach(function(r){ if(r&&r.key) m[r.key]=r.nome||r.label||r.key; }); }catch(e){}
   return m;
 }
 function _parcelaRotulo(st,key,mapa){

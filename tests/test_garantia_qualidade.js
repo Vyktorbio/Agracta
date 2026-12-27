@@ -92,6 +92,8 @@ assert.match(h, /Resposta do DE: Vazão medida e anexada/);
 /* declaração ainda não pronta: não assina */
 ctx.gqAssinarDeclaracao('q1', 'sTESTE');
 assert.match(alerts.pop(), /gerência/); assert.equal(rubrica, null);
+/* o papel de GQ, como papeis-app.js entrega */
+let gqs = []; ctx.AgractaPapeis = { souGq: () => gqs.indexOf(ctx._authUser.email) >= 0 };
 
 /* completa: relato à gerência + auditoria do relatório */
 ctx.gqRealizar('q1', 'sTESTE', iid);
@@ -103,6 +105,9 @@ const rid = s.gq.inspecoes[1].id;
 ctx.gqRealizar('q1', 'sTESTE', rid);
 preencher({ data: '2026-12-18', relatoDE: '2026-12-18', relatoGerencia: '2026-12-19', resumo: '' });
 ctx.gqAssinarDeclaracao('q1', 'sTESTE');
+assert.match(alerts.pop(), /papel de GQ/); assert.equal(rubrica, null, 'sem o papel de GQ não assina');
+gqs = ['gq@teste.claude', 'diretor@teste.claude', 'avaliador@teste.claude'];
+ctx.gqAssinarDeclaracao('q1', 'sTESTE');
 assert.equal(typeof rubrica, 'function', 'abre a confirmação de assinatura de sempre');
 rubrica(null);
 assert.equal(s.gq.declaracao, undefined, 'sem o toque em Assinar, nada é assinado');
@@ -113,11 +118,14 @@ assert.ok(ctx.AssinaturaCore.conferir(s.gq.declaracao.assinatura, ctx.GqCore.con
 assert.match(s.audit[s.audit.length - 1].details, /Declaração da GQ assinada \(2 inspeções\)/);
 assert.match(ctx.gqSecaoHtml('q1', 'sTESTE', s), /Declaração assinada por TESTE Claude GQ/);
 
-/* quem conduz o estudo é avisado antes de assinar */
+/* quem conduz o estudo não assina, nem com o papel de GQ */
 rubrica = null; ctx._authUser = { email: 'diretor@teste.claude' };
-ctx.confirm = (t) => { confirms.push(t); return false; };
 ctx.gqAssinarDeclaracao('q1', 'sTESTE');
-assert.match(confirms.pop(), /responsável por este estudo/); assert.equal(rubrica, null);
+assert.match(alerts.pop(), /Quem conduz o estudo não assina como GQ: você criou o estudo/); assert.equal(rubrica, null);
+ctx._authUser = { email: 'Avaliador@teste.claude' }; s.avaliacoes = [{ id: 'a1', carimbo: { rubrica: 'x', rubricaPor: 'avaliador@teste.claude' } }];
+ctx.gqAssinarDeclaracao('q1', 'sTESTE');
+assert.match(alerts.pop(), /você assinou avaliação do estudo/); assert.equal(rubrica, null);
+delete s.avaliacoes;
 ctx._authUser = { email: 'gq@teste.claude' };
 
 /* arquivo para imprimir */

@@ -175,9 +175,15 @@ function climaLocalLoad(ll,fromGps){
     '&temperature_unit=celsius&precipitation_unit=mm&wind_speed_unit=kmh&timezone=America%2FSao_Paulo&forecast_days=7';
   fetch(url).then(function(r){return r.json();}).then(function(j){
     if(seq!==_climaPanelSeq) return;
-    if(!j||j.error){ climaSay('Previsão indisponível: '+((j&&j.reason)||'erro'),'err'); return; }
+    if(!j||j.error){ climaSay(climaMotivo(j&&j.reason),'err'); return; }
     climaLocalRender(j, ll, fromGps);
   }).catch(function(){ if(seq===_climaPanelSeq) climaSay('Previsão indisponível sem internet.','err'); });
+}
+/* O serviço de previsão responde o motivo em inglês. */
+function climaMotivo(r){
+  r=String(r||'');
+  if(/limit exceeded/i.test(r)) return 'Previsão indisponível: limite de consultas do serviço de clima. Tente de novo '+(/minute/i.test(r)?'em um minuto':/hour/i.test(r)?'na próxima hora':'amanhã')+'.';
+  return 'Previsão indisponível: o serviço de clima não atendeu. Tente de novo em instantes.';
 }
 function climaLocalRender(j, ll, fromGps){
   var b=document.getElementById('climaBody'); if(!b) return;

@@ -28,8 +28,11 @@ function aplRef(st,a){const m=a&&a.momento,d=_dia(a&&a.data);if(!m||d==null)retu
  if(m.unidade==='DAT')for(let i=apls.length-1;i>=0;i--)if(d-apls[i]===v)return i;
  if(m.unidade==='HAT'&&isFinite(v)&&v>=0){const dd=Math.floor(v/24);for(let k=0;k<2;k++)for(let j=apls.length-1;j>=0;j--)if(d-apls[j]===dd+k)return j;}
  let r=-1;apls.forEach((x,i)=>{if(x<=d)r=i;});return r;}
+/* DAA no relatório, igual à tela (escolha do Victor, 27/12). Estudo já
+   finalizado sai como foi entregue: DAT. */
 function momTxt(a,st){const m=a&&a.momento;if(!(m&&m.valor!=null&&m.unidade))return '';const r=st?aplRef(st,a):-1;
- return ' · '+brNum(m.valor,1)+' '+txt(m.unidade)+(r>0?' (APL '+(r+1)+')':'');}
+ const un=txt(m.unidade)==='DAT'&&!(st&&st.finalizacao)?'DAA':txt(m.unidade);
+ return ' · '+brNum(m.valor,1)+' '+un+(r>0?' (APL '+(r+1)+')':'');}
 function aplRotulo(st,id){const n=A(st&&st.aplicacoes).findIndex(a=>a&&a.id===id);return n<0?txt(id):'APL '+(n+1);}
 function jobRotulo(st,j){const k=txt(j&&j.jobKey),i=k.indexOf('|'),av=i>=0?k.slice(0,i):'',v=(j&&j.variavel)||(i>=0?k.slice(i+1):k);
  if(j&&j.modo==='forense'||av==='__forense__')return 'Triagem forense ao longo do tempo · '+v;
@@ -300,5 +303,5 @@ function html(ss){return ss.map(s=>{
  const rows=grupo?chaves.flatMap(k=>s.rows.filter(r=>r[0]===k)):s.rows;
  const vaz=v=>v==null||v===''||v==='—',num=cab.map((h,c)=>!/^Rep/.test(h)&&rows.some(r=>!vaz(r[c]))&&rows.every(r=>vaz(r[c])||NUM_CEL.test(txt(r[c]).trim()))),k=c=>num[c]?' class="num"':'';
  return '<section><h2>'+esc(s.title)+'</h2>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+(rows.length?'<table'+(cab.length===2?' class="pares"':'')+'><thead><tr>'+cab.slice(de).map((h,c)=>'<th'+k(c+de)+'>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>(grupo&&(!i||r[0]!==rows[i-1][0])?'<tr class="grupo"><th colspan="'+(cab.length-1)+'">'+esc(r[0]==null?'—':r[0])+'</th></tr>':'')+'<tr>'+r.slice(de).map((v,c)=>'<td'+k(c+de)+'>'+esc(v==null?'—':v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>Sem registros disponíveis.</p>')+'</section>';}).join('');}
-const api={semForense,brData,brDataHora,brNum,varRotulo,campoRotulo,valorRotulo,data,sections,flatten,number,csv,rFiles,markdown,html,esc};if(typeof module==='object'&&module.exports)module.exports=api;else root.RelatorioCore=api;
+const api={semForense,brData,brDataHora,brNum,varRotulo,campoRotulo,valorRotulo,avRotulo,data,sections,flatten,number,csv,rFiles,markdown,html,esc};if(typeof module==='object'&&module.exports)module.exports=api;else root.RelatorioCore=api;
 })(typeof window==='object'?window:this);

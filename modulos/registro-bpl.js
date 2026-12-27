@@ -480,7 +480,9 @@ function _seloAssinatura(ass,conteudo,rubricaAntiga,alt){
       (c.ok?'background:#e8f4ec;color:var(--marca-tinta,#1d5a34);border:1px solid var(--ag-ok-line,#b9dcc5)':'background:var(--ag-err-line,#fdecea);color:var(--ag-err,#8a2a1f);border:1px solid var(--ag-err-line,#efb9b1)')+'">'+
       (c.ok?'✓ Assinatura eletrônica':'⚠ '+(c.motivo==='conteudo'?'Conteúdo alterado depois da assinatura':'Assinatura não confere'))+
       ' · SHA-256 <code>'+esc(AssinaturaCore.curto(ass.hash))+'…</code>'+
-      (ass.v===1&&ass.escopo==='estudo.finalizacao'?'<br>Escopo da versão anterior: avaliações, tratamentos e estatística.':'')+'</div>';
+      (ass.v===1&&ass.escopo==='estudo.finalizacao'?'<br>Escopo da versão anterior: avaliações, tratamentos e estatística.':
+       ass.v===2&&ass.escopo==='estudo.finalizacao'?'<br>Escopo da versão anterior: não cobre parcela perdida, teste de médias nem hora e observação das avaliações.':
+       ass.v===1&&ass.escopo==='avaliacao'?'<br>Escopo da versão anterior: não cobre hora, observação nem as leituras A e B.':'')+'</div>';
   }
   if(rubricaAntiga&&!(window.AssinaturaCore&&AssinaturaCore.ehEletronica(rubricaAntiga)))
     return '<div style="margin-top:8px"><img src="'+esc(rubricaAntiga)+'" alt="'+esc(alt||'Rubrica')+'" style="max-height:56px;background:var(--gp-s1,#fff);border-radius:6px;padding:3px"></div>';
@@ -598,6 +600,21 @@ function saveAvaliacao(){
       var _opt=[].slice.call(_tpEl.options||[]).some(function(o){ return o.value==='Prévia'; });
       if(_opt && confirm('Este estudo ainda não tem aplicação registrada.\n\nSe esta leitura é a prévia (antes de aplicar), toque OK para marcar o tipo "Prévia". Se a aplicação já foi feita, toque Cancelar e registre a aplicação: sem ela, esta leitura sai com % de controle e muda quando a aplicação entrar.'))
         _tpEl.value='Prévia';
+    }
+  }catch(e){}
+  /* Leitura lançada 2 dias ou mais depois da data da avaliação é registro
+     tardio: pede o motivo, como a aplicação (escolha do Victor, 27/12). Só na
+     primeira leitura; correção já tem o seu motivo. */
+  try{
+    var _dLt=(document.getElementById("vData")||{}).value||av.data||'', _hjLt=(typeof todayISO==='function')?todayISO():'';
+    var _atr=(/^\d{4}-\d{2}-\d{2}$/.test(_dLt)&&_hjLt)?Math.round((Date.UTC(+_hjLt.slice(0,4),+_hjLt.slice(5,7)-1,+_hjLt.slice(8,10))-Date.UTC(+_dLt.slice(0,4),+_dLt.slice(5,7)-1,+_dLt.slice(8,10)))/864e5):0;
+    if(_temLeitura && !_baseTinha && _atr>=2 && !(av.registroTardio&&av.registroTardio.motivo)){
+      _formulario({titulo:'Registro tardio', sub:'A avaliação é de '+(isoToBR(_dLt)||_dLt)+', '+_atr+' dias atrás. A BPL pede o motivo.', ok:'Salvar',
+        campos:[{id:'m', rotulo:'Motivo do registro tardio', tipo:'textarea', obrigatorio:true}]},
+        function(v){ av.registroTardio={motivo:String(v.m||'').trim(), em:new Date().toISOString(), dias:_atr, por:_currentUserName()};
+          try{ logStudyAuditInObject(study,'Registro tardio de avaliação','AV de '+(isoToBR(_dLt)||_dLt)+' lançada '+_atr+' dias depois. Motivo: "'+av.registroTardio.motivo+'"',{motivo:av.registroTardio.motivo, avid:av.id}); }catch(e){}
+          setTimeout(function(){ saveAvaliacao(); },0); return ''; });
+      return;
     }
   }catch(e){}
   av.data=document.getElementById("vData").value;

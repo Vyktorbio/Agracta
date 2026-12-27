@@ -505,7 +505,7 @@
       var arr = [];
       snap.forEach(function(d){
         var m = d.data()||{};
-        arr.push({email:(m.email||d.id), nome:m.nome||'', active:m.active!==false, janela:normalizar(m.janela), papelEquipe:m.papel||'', semLogin:!m.uid});
+        arr.push({email:(m.email||d.id), nome:m.nome||'', active:m.active!==false, janela:normalizar(m.janela), papelEquipe:m.papel||'', gq:m.gq===true, semLogin:!m.uid});
       });
       Object.keys(ADMINS).forEach(function(a){
         var f = arr.find(function(x){ return String(x.email).toLowerCase()===a; });

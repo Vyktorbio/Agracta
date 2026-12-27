@@ -232,28 +232,42 @@ function gqDeclaracao(qid,sid){
   var h='<div class="calc-box" style="max-width:560px"><div class="calc-top"><div class="calc-title">Declaração da GQ</div>'+
     '<button class="calc-x" onclick="'+fechar+'" aria-label="Fechar">×</button></div>'+
     '<div class="calc-sub">O app prepara a declaração. Quem responde pela GQ confere e assina: aqui, com a assinatura eletrônica, ou no papel, pelo arquivo para imprimir.</div>';
+  var imp=c.pronta?_gqImpede(s):'';
+  if(imp) h+='<div class="study-close-check attention" data-gq-impede="1" style="margin-top:8px"><b>Assinatura no app</b><div>'+esc(imp)+'</div><div id="gqSemGente"></div></div>';
   if(c.bloqueios.length) h+='<div class="study-close-check attention" style="margin-top:8px"><b>Falta antes de assinar</b><ul>'+c.bloqueios.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></div>';
   if(c.avisos.length) h+='<div class="study-close-check" style="margin-top:8px"><b>Confira</b><ul>'+c.avisos.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></div>';
   h+='<div class="calc-sub" data-gq-texto="1" style="white-space:pre-line;line-height:1.45;margin-top:10px;border:1px solid var(--border,#26322b);border-radius:10px;padding:10px">'+esc(G.textoDeclaracao(s,gq))+'</div>';
   if(gq.declaracao&&gq.declaracao.assinatura) h+=_seloAssinatura(gq.declaracao.assinatura,G.conteudoDeclaracao(s,gq));
   h+='<div class="calc-actions" style="flex-wrap:wrap">'+
      '<button class="calc-close" onclick="gqBaixarDeclaracao(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">'+(c.pronta?'Baixar para imprimir':'Baixar rascunho')+'</button>'+
-     (c.pronta?'<button class="calc-copy" onclick="gqAssinarDeclaracao(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Assinar como GQ</button>':'')+
+     (c.pronta&&!imp?'<button class="calc-copy" onclick="gqAssinarDeclaracao(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Assinar como GQ</button>':'')+
      '<button class="calc-close" onclick="'+fechar+'">Fechar</button></div></div>';
   ov.innerHTML=h; ov.style.display='flex';
+  if(imp&&window.AgractaPapeis&&AgractaPapeis.haGq) AgractaPapeis.haGq().then(function(ha){
+    var x=document.getElementById('gqSemGente'); if(x&&ha===false) x.textContent='Ninguém tem o papel de GQ ainda: o administrador marca a pessoa no Painel Admin.';
+  });
+}
+/* Por que quem está logado não assina esta declaração; '' quando pode. */
+function _gqImpede(s){
+  var como=window.GqCore.conduz(s,_gqEu());
+  if(como) return 'Quem conduz o estudo não assina como GQ: você '+como+'.';
+  try{ if(window.AgractaPapeis&&AgractaPapeis.souGq()) return ''; }catch(e){}
+  return 'Só quem tem o papel de GQ assina a declaração.';
 }
 /* Assina quem está logado, pelo toque em "Assinar" de sempre. O app nunca
    assina sozinho e não escolhe a pessoa. */
-function gqAssinarDeclaracao(qid,sid){
+function gqAssinarDeclaracao(qid,sid,_conferido){
   var G=window.GqCore, s=_estudoDe(qid,sid); if(!G||!s||!window.AssinaturaCore) return;
   var c=G.conferirDeclaracao(s,G.doEstudo(s),_gqHoje());
   if(!c.pronta){ alert('A declaração ainda não está pronta:\n• '+c.bloqueios.join('\n• ')); return; }
-  var eu=String((typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'').toLowerCase();
-  if(G.semIndependencia(s,eu) && !confirm('Você é o responsável por este estudo. A BPL pede que a declaração seja assinada pela GQ, independente de quem conduz o estudo. Assinar mesmo assim?')) return;
+  /* O papel é lido no servidor antes: trocado no Painel Admin, vale na hora. */
+  if(!_conferido&&window.AgractaPapeis&&AgractaPapeis.conferirGq){ AgractaPapeis.conferirGq().then(function(ok){ if(ok) gqAssinarDeclaracao(qid,sid,true); }); return; }
+  var imp=_gqImpede(s); if(imp){ alert(imp); return; }
   var ov=document.getElementById('gqDeclOvl'); if(ov) ov.style.display='none';
   openRubrica(function(ok){
     if(!ok){ _stxToast('Declaração não assinada.'); return; }
     var st=_estudoDe(qid,sid); if(!st) return;
+    var imp2=_gqImpede(st); if(imp2){ alert(imp2); return; }
     var gq=_gqDe(st), cont=G.conteudoDeclaracao(st,gq);
     var antes=gq.declaracao&&gq.declaracao.assinatura;
     gq.declaracao={assinatura:_assinaturaNova('gq.declaracao',cont,'Declaração da Garantia da Qualidade'), inspecoes:cont.inspecoes.length, _ts:_agoraTS()};

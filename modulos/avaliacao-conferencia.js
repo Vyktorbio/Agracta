@@ -407,7 +407,7 @@ function avTriagemImediata(inp){
     var dv=ou.map(function(n){return Math.abs(n-m);}).sort(function(a,b){return a-b;}), md=dv.length%2?dv[h]:(dv[h-1]+dv[h])/2;
     var piso=_tp==='escala'?1:(_tp==='contagem'?0.6:(_tp==='pct'?10:Math.max(Math.abs(m)*0.1,1e-9)));
     var esc_=Math.max(1.4826*md,piso);
-    if(Math.abs(xv-m)>5*esc_) fora.push((x.row.label||x.row.key)+' '+(typeof _avFmtNum==='function'?_avFmtNum(x.n):x.n));
+    if(Math.abs(xv-m)>5*esc_) fora.push((x.row.nome||x.row.label||x.row.key)+' '+(typeof _avFmtNum==='function'?_avFmtNum(x.n):x.n));
    });
   });
   if(fora.length)alerts.push(v+': '+fora.join(', ')+(fora.length===1?' destoa':' destoam')+' das outras repetições do mesmo tratamento. Confira.');
@@ -419,7 +419,7 @@ function avTriagemImediata(inp){
  var qh='';
  if(qs.length){
   /* Uma linha curta; a lista das parcelas só aparece se pedir (com 40 quedas virava um parágrafo vermelho). */
-  var ex=qs.map(function(x){return '<li>'+esc(x.v)+' · '+esc(x.row.label||x.row.key)+': '+_avFmtNum(x.q.agora)+' ('+_avFmtNum(x.q.antes)+' em '+esc(isoToBR(x.q.data)||x.q.data)+')</li>';});
+  var ex=qs.map(function(x){return '<li>'+esc(x.v)+' · '+esc(x.row.nome||x.row.label||x.row.key)+': '+_avFmtNum(x.q.agora)+' ('+_avFmtNum(x.q.antes)+' em '+esc(isoToBR(x.q.data)||x.q.data)+')</li>';});
   qh='<div class="av-tri-q">Menor que na avaliação anterior ('+qs.length+') — confira as parcelas marcadas com ↗. O valor fica gravado.'+
      '<details class="av-tri-qd"'+(qs.length<=3?' open':'')+'><summary>'+(qs.length===1?'Ver a parcela':'Ver as '+qs.length+' parcelas')+'</summary><ul>'+ex.join('')+'</ul></details></div>';
  }

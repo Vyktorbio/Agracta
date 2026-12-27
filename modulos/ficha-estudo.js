@@ -218,6 +218,7 @@ function openStudyDetail(qid,sid,origem){
       }
       try{ var _cTx=_aplCondTexto(a.condicoes); if(_cTx) h+='<div class="evento-obs">'+(a.hora?('Início '+esc(a.hora)+' · '):'')+esc(_cTx)+'</div>'; }catch(e){}
       if(a.obs)h+='<div class="evento-obs">'+esc(a.obs)+'</div>';
+      if(a.obsConflito&&a.obsConflito.txt)h+='<div class="evento-obs"><b>Outra observação, de outro aparelho:</b> '+esc(a.obsConflito.txt)+' (corrija a aplicação para juntar ou descartar)</div>';
       h+=carimboHtml(a.carimbo,a.data,a.hora,a,study);
       /* O que saiu do lote e o que caiu do céu depois: as duas coisas que uma
          aplicação registrada não sabia dizer sobre si mesma. */
@@ -296,7 +297,8 @@ function openStudyDetail(qid,sid,origem){
       /* Fechar a janela da assinatura deixava a avaliação "Concluída" sem que a
          lista dissesse que falta assinar. Agora diz, e assina dali mesmo. */
       var _semAss=!(a.carimbo&&a.carimbo.rubrica) && !estudoFinalizado(study);
-      var _prog=AvaliacaoCore.avaliacao(study,a);h+='<small>'+(_prog.complete?('Concluída'+(_semAss?' · <span class="av-sem-ass" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();assinarAvaliacao(\''+_jsArg(curV)+'\',\''+_jsArg(study.id)+'\',\''+_jsArg(a.id)+'\')" title="Esta avaliação não foi assinada">sem assinatura — assinar</span>':'')):(_prog.started?'Parcial · '+_prog.pending+(_prog.pending===1?' campo pendente':' campos pendentes'):'Pendente'))+_pvRot+'</small></summary>';
+      var _assCaida=_semAss && !!(a.carimbo&&a.carimbo.assinaturaCaida);
+      var _prog=AvaliacaoCore.avaliacao(study,a);h+='<small>'+(_prog.complete?('Concluída'+(_semAss?' · <span class="av-sem-ass" role="button" tabindex="0" onclick="event.preventDefault();event.stopPropagation();assinarAvaliacao(\''+_jsArg(curV)+'\',\''+_jsArg(study.id)+'\',\''+_jsArg(a.id)+'\')" title="Esta avaliação não foi assinada">'+(_assCaida?'nota corrigida depois da assinatura — assinar de novo':'sem assinatura — assinar')+'</span>':'')):(_prog.started?'Parcial · '+_prog.pending+(_prog.pending===1?' campo pendente':' campos pendentes'):'Pendente'))+_pvRot+'</small></summary>';
       /* Quais são os pendentes e por quê. Só na parcial: na avaliação vazia a
          lista seria a grade inteira. Até 40 linhas; o resto vira contagem. */
       if(_prog.started&&!_prog.complete&&typeof AvaliacaoCore.pendentes==='function'){
@@ -312,6 +314,7 @@ function openStudyDetail(qid,sid,origem){
         h+='<div class="evento-bbch">'+esc(bbchRotulo(studyCrop,a.bbch))+'</div>';
       }
       if(a.obs)h+='<div class="evento-obs">'+esc(a.obs)+'</div>';
+      if(a.obsConflito&&a.obsConflito.txt)h+='<div class="evento-obs"><b>Outra observação, de outro aparelho:</b> '+esc(a.obsConflito.txt)+' (abra a avaliação para juntar ou descartar)</div>';
       /* §9 — o que aconteceu entre a aplicação e esta leitura. */
       try{ h+=janelaBlocoHtml(qid, sid, a); }catch(e){}
       h+=avGridHtml(a);
