@@ -75,6 +75,8 @@ async function estudo(vars, nt, extra) {
   r = await b.l({ parcela: 'T1R1', variavel: 'Incidência', n: 15 });
   r = await b.c({ parcela: 'T1R1', variavel: 'Incidência', n: 5, N: 10 });
   check(gravou(r) && b.av().bruto.T1R1['Incidência'].n === '5' && b.av().bruto.T1R1['Incidência'].N === '10', 'correção de 15/20 para 5/10 grava');
+  r = await b.l({ parcela: 'T2R1', variavel: 'Incidência', n: 3, avaliados: 12 });
+  check(gravou(r) && b.av().bruto.T2R1['Incidência'].N === '12', 'avaliados vale como N');
   await b.fechar();
 
   console.log('[7] coluna calculada refeita');
@@ -240,6 +242,15 @@ async function estudo(vars, nt, extra) {
   check(!r.erro && (r.dados.desvios || []).some((d) => d.descricao === 'Chuva forte'), 'ver_estudo traz os desvios');
   r = await b.chamar('ver_avaliacao', { estudo: 'E1', avaliacao: '2026-12-179' });
   check(r.erro, 'data "2026-12-179" não acha 17/12');
+  console.log('[6.4.5] hora por campo da avaliação');
+  {
+    const T0 = Date.now() - 60000;
+    b.mudarEstudo('E1', (st) => { const av = st.avaliacoes.find((x) => x.data.slice(0, 10) === D); av.obs = 'obs do colega'; av._ts = T0; av._tc = { _: T0, b: T0 - 5000, c: { obs: T0 } }; });
+    r = await b.l({ parcela: 'T3R4', variavel: S, valor: 12 });
+    const av = b.av();
+    check(gravou(r) && av._tc && Number(av._tc._) === Number(av._ts) && Number(av._tc.c.obs) === T0 && Number(av._tc.b) === T0 - 5000 && av.obs === 'obs do colega',
+      'nota do agente renova a hora da avaliação e mantém a hora do campo do colega');
+  }
   console.log('[44] nota antiga guardada por tratamento');
   b.mudarEstudo('E1', (st) => { const av = st.avaliacoes.find((x) => x.data.slice(0, 10) === D); av.notas.T3 = { [S]: 40 }; });
   r = await b.l({ parcela: 'T3R1', variavel: S, valor: 44 });
