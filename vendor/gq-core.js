@@ -18,9 +18,9 @@
    para ela; a assinatura é de quem responde pela GQ, no app (assinatura
    eletrônica por SHA-256, feita pela própria pessoa) ou no papel impresso.
 
-   INDEPENDÊNCIA. A GQ não pode ser quem conduz o estudo. O motor avisa quando
-   quem inspeciona ou assina é o responsável pelo estudo; não proíbe, porque
-   o laboratório pequeno às vezes não tem como, e o aviso fica no registro.
+   INDEPENDÊNCIA. A GQ não pode ser quem conduz o estudo. Quem conduz não assina
+   a declaração (escolha do Victor, 27/12). Na inspeção e no achado o motor só
+   avisa, e o aviso fica no registro.
 
    NADA SE APAGA. Inspeção errada é cancelada com motivo; achado é encerrado,
    não removido. Cada registro tem `_ts` para a mescla entre aparelhos
@@ -257,9 +257,18 @@
   /* Quem conduz o estudo não deveria inspecioná-lo. Compara o e-mail do
      responsável do estudo (autorEmail, capturado na criação) com o de quem
      registrou a inspeção. */
-  function semIndependencia(study, pessoa) {
-    var resp = email(obj(study).autorEmail), p = email(pessoa && (pessoa.por || pessoa));
-    return !!(resp && p && resp === p);
+  function semIndependencia(study, pessoa) { return !!conduz(study, pessoa); }
+  /* O que a pessoa fez no estudo, ou '' para quem não o conduz. */
+  function conduz(study, pessoa) {
+    var s = obj(study), p = email(pessoa && (pessoa.por || pessoa));
+    if (!p) return '';
+    var eq = obj(s.equipe), pv = obj(s.protocoloVivo);
+    if (email(obj(eq.responsavel).email) === p) return 'é responsável pelo estudo';
+    if (email(s.autorEmail) === p) return 'criou o estudo';
+    if (email(pv.aprovadoPor) === p) return 'aprovou o protocolo';
+    if (email(obj(s.finalizacao).por) === p) return 'finalizou o estudo';
+    var ass = lista(s.avaliacoes).some(function (a) { var c = obj(obj(a).carimbo); return email(obj(c.assinatura).por || c.rubricaPor) === p; });
+    return ass ? 'assinou avaliação do estudo' : '';
   }
 
   /* ---- 3. declaração ----------------------------------------------------- */
@@ -397,7 +406,7 @@
     doEstudo: doEstudo, planejar: planejar, realizar: realizar, cancelar: cancelar,
     novoAchado: novoAchado, responder: responder, encerrar: encerrar, reabrir: reabrir, achar: achar,
     estado: estado, abertos: abertos, rotuloFase: rotuloFase, ordenar: ordenar, resumo: resumo,
-    semIndependencia: semIndependencia, linhasDeclaracao: linhasDeclaracao,
+    semIndependencia: semIndependencia, conduz: conduz, linhasDeclaracao: linhasDeclaracao,
     conteudoDeclaracao: conteudoDeclaracao, conferirDeclaracao: conferirDeclaracao,
     textoDeclaracao: textoDeclaracao, merge: merge, dataBR: br
   };
