@@ -60,6 +60,8 @@ function _seReceitaDoTexto(t, study){
   var comps=[], i, c, u;
   for(i=0;i<mix.components.length;i++){
     c=mix.components[i]; u=_seCompUnidadeNormalizar(c.unidade);
+    /* Receita de campo: concentração (mL/L, mg/L, ppm) é do laboratório. */
+    if(u && typeof TRAT_COMP_UNIDADES!=='undefined' && !TRAT_COMP_UNIDADES.some(function(x){ return x[0]===u; })) u='';
     if(!u) return {erro:c.unidade?('a unidade de "'+c.texto+'" não é aceita na receita. Use L/ha, mL/ha, g/ha, kg/ha, mg/ha ou % v/v.')
                               :('a dose "'+c.texto+'" está sem unidade.')};
     if(!(c.valor>0)) return {erro:'a dose "'+c.texto+'" não é um número maior que zero.'};
@@ -197,10 +199,11 @@ function seEscadaAbrir(){
      L/ha num estudo que declara mL/ha (uso 2, #23). */
   var UN=(window.DoseCore&&DoseCore.UNIDADES)||{};
   var uEst=(workingStudy&&workingStudy.doseUnidade&&UN[workingStudy.doseUnidade])?workingStudy.doseUnidade:'';
+  var _ppm=(typeof _seCompModoPpm==='function')&&_seCompModoPpm(); if(_ppm&&!uEst) uEst='ppm';
   _formulario({titulo:'Escada de doses', sub:'Cria um tratamento por múltiplo da dose de referência, todos com o mesmo item.', ok:'Criar tratamentos',
     campos:[{id:'item', rotulo:'Item', tipo:'select', obrigatorio:true, opcoes:lista.map(function(x){ return [x.id, x.nome||x.id]; })},
             {id:'ref', rotulo:'Dose de referência (o 1×)', obrigatorio:true, placeholder:uEst?('ex.: 800 '+uEst):'ex.: 0,8 L/ha',
-             dica:uEst?('Uma dose só. Sem unidade, vale a do estudo: '+uEst+'.'):'Uma dose só, com a unidade (L/ha, mL/ha, g/ha, kg/ha…).'},
+             dica:uEst?('Uma dose só. Sem unidade, vale a do estudo: '+uEst+'.'):(_ppm?'Uma dose só, com a unidade (ppm, mg/L…).':'Uma dose só, com a unidade (L/ha, mL/ha, g/ha, kg/ha…).')},
             {id:'mult', rotulo:'Múltiplos', obrigatorio:true, valor:'0,25; 0,5; 1; 2', dica:'Separados por ponto e vírgula.'},
             {id:'test', rotulo:'Testemunha sem aplicação', tipo:'select', valor:'sim', opcoes:[['sim','Incluir — é o zero da escada'],['nao','Não incluir']]}]},
     function(v){
@@ -211,7 +214,8 @@ function seEscadaAbrir(){
       if(!(val>0)) return 'Dose de referência inválida.';
       if(!u) u=uEst||'';
       if(!u) return 'Escreva a unidade da dose (ex.: 0,8 L/ha).';
-      if(!UN[u]) return 'Unidade "'+u+'" não reconhecida. Use L/ha, mL/ha, g/ha, kg/ha…';
+      if(!UN[u]) return 'Unidade "'+u+'" não reconhecida. Use '+(_ppm?'ppm, mg/L, g/L…':'L/ha, mL/ha, g/ha, kg/ha…');
+      if(_ppm && /\/ha$/.test(u)) return 'O estudo é em concentração (ppm). Escreva a referência em ppm ou mg/L.';
       if(uEst && u!==uEst) return 'O estudo declara as doses em '+uEst+'. Escreva a referência em '+uEst+' para não misturar unidades.';
       var mult=String(v.mult).split(/[;]|,\s+/).map(function(x){ return Number(String(x).trim().replace(',','.')); }).filter(function(x){ return isFinite(x)&&x>0; });
       if(!mult.length) return 'Informe ao menos um múltiplo, ex.: 0,5; 1; 2.';

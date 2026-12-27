@@ -1126,6 +1126,10 @@ function _calcCompute(){
       minimumOperatingMl:typeof calcDroneMinimum==='function'?calcDroneMinimum(study,t):0}); }
     catch(e){ err=e.message||String(e); }
     html+='<div class="calc-card">'+head;
+    /* Volume próprio do tratamento vence o campo geral: mudar o campo mudava o
+       topo e não a receita, sem dizer por quê (testadores 26/12, B7). */
+    if(_tv.valor>0 && volDef>0 && Math.abs(_tv.valor-volDef)>1e-9)
+      html+='<div class="calc-warn" style="color:var(--text-2,#9fb1a5)">Calda deste tratamento: '+esc(String(_tv.valor).replace('.',','))+' L/ha, do cadastro. O volume de calda acima vale para tratamento sem volume próprio.</div>';
     if(err){ html+='<div class="calc-terr">⚠ '+esc(err)+'</div></div>'; return; }
     var droneResult=typeof calcDroneResult==='function'?calcDroneResult(study,t,null,res.sprayTotalMl):null;
     if(droneResult&&droneResult.minimumOperatingMl===null){

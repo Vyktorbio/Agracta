@@ -37,7 +37,10 @@
     ['desenho','Desenho'], ['randomizado','Randomização'],
     ['metodoAplicacao','Método de aplicação'], ['metodoPorTratamento','Método por tratamento'],
     ['doseModo','Definição da dose'], ['doseUnidade','Unidade da dose'],
-    ['volumeCalda','Volume de calda'],
+    ['volumeCalda','Volume de calda'], ['tamanhoParcela','Tamanho da parcela'],
+    /* Teste de médias, covariável e fatores da subdividida mudam a análise: com o
+       protocolo aprovado, mudar viram emenda (testes de estatística 26/12, item 10). */
+    ['estatisticaPlanejada','Análise planejada'], ['fatoresSub','Fatores da subdividida'],
     ['janela','Janela de aplicação declarada'],
     ['avalInicio','Início das avaliações'], ['avalIntervalo','Intervalo das avaliações'],
     ['avalNum','Nº de avaliações'], ['avalMomentos','Momentos de avaliação'],
@@ -85,6 +88,8 @@
       if(c[0]==='volumeCalda'){ var pr=s.protocolo||{};
         v=[String(pr.volumeCalda==null?'':pr.volumeCalda).trim(), pr.volumeCaldaLHa>0?('confirmado '+pr.volumeCaldaLHa+' L/ha'):'']
           .filter(Boolean).join(' · '); }
+      else if(c[0]==='tamanhoParcela') v=String(((s.protocolo||{}).tamanhoParcela)==null?'':(s.protocolo||{}).tamanhoParcela).trim();
+      else if(c[0]==='estatisticaPlanejada') v=semVazio(semTecnico(v&&typeof v==='object'?v:{})); 
       else if(c[0]==='tratamentos') v=semTecnico(Array.isArray(v)?v:[]).map(semVazio);
       else if(c[0]==='randomizado'||c[0]==='metodoPorTratamento') v=!!v;
       else if(vazio(v)) v='';

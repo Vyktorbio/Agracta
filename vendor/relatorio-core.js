@@ -95,7 +95,7 @@ function data(c){
  /* Parcela perdida desde esta data: estado "perdida", sem valor. Uma nota
     antiga que ficou na célula não conta, como no mapa e na grade; o texto
     gravado segue em valor_original (2ª rodada do Antigravity, QA-16). */
- const perd=A(st.parcelasPerdidas).some(q=>q&&String(q.key)===p.chave&&!q.desfeitaEm&&(!q.desde||!av.data||String(q.desde)<=String(av.data)));
+ const perd=A(st.parcelasPerdidas).some(q=>q&&String(q.key)===p.chave&&!q.desfeitaEm&&(!q.desde||!av.data||String(q.desde)<=String(av.data))&&(!q.ate||!av.data||String(av.data)<String(q.ate)));
  /* Variável não prevista nesta data ou neste tratamento não é nota que falta
     (testadores 26/12, D3): sai "Não prevista", não "Ausente". */
  const naoPrev=naoPrevista(st,av,v,p.tratamento);

@@ -1,3 +1,20 @@
+AGRACTA — LABORATÓRIO EM PPM, TRILHA E INTEGRIDADE (640 · agente 1.2.16)     26/12/2026
+
+O QUE MUDOU
+- Laboratório em ppm: o tratamento oferece ppm, mg/L, g/L, mL/L e % m/v, e a unidade gravada não troca ao editar. A escada de diluição mostra ppm, e dose "/ha" em estudo de ppm é recusada. A conta já estava certa; a tela é que mostrava L/ha.
+- Cadastro: o ×, o Cancelar, o toque fora e o Voltar perguntam antes de descartar o que foi digitado.
+- Mudar delineamento, método, teste de médias, covariável, fatores da subdividida, tamanho da parcela, volume de calda ou janela com notas lançadas pede motivo e vai à trilha. Com o protocolo aprovado, viram emenda.
+- Trilha: correção de mais de 80 notas entra inteira. Assinar avaliação deixa linha ("AV de dd/mm: … SHA-256"). Excluir aplicação, avaliação ou estudo pede motivo, que vai à trilha e vira evento do estudo.
+- Verificação de integridade confere as assinaturas da finalização, da aprovação do protocolo e da declaração da GQ, e compara as parcelas perdidas com a trilha.
+- Trilha formal: linha de correção apagada ou reescrita na trilha do estudo derruba o "Íntegra".
+- Parcela perdida desfeita numa avaliação posterior volta a partir dela; nas anteriores (inclusive assinadas) continua perdida.
+- Triagem imediata compara cada parcela com as outras repetições do mesmo tratamento. Menos falso alarme em insetos e com testemunha alta; 15 zeros e um 90 aparece.
+- "Equivalente … g i.a./ha" acompanha a dose enquanto se digita.
+- Calculadora: tratamento com volume de calda próprio diz que usa o dele.
+- Aplicação com equipamento Pendente, fora de uso ou em manutenção pergunta antes de gravar.
+- Assinar avaliação sem aplicação registrada pergunta antes.
+- Randomização, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
+
 AGRACTA — REVISÃO DO CÓDIGO: APLICAÇÃO, ESTOQUE, CLIMA E PLANILHAS (639)     26/12/2026
 
 O QUE MUDOU
