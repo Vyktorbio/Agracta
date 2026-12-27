@@ -139,23 +139,36 @@ function criarFirebase(op) {
   }
 
   /* ---------- token de cada hora ---------- */
-  const tokens = new Map(); // uid -> {idToken, ate}
+  /* Por permissão (hash do refresh token), não por conta: com a chave por uid, a
+   permissão antiga, desfeita pela troca de senha, usava o token da conexão nova. */
+  const tokens = new Map(); // sha256(rt) -> {idToken, ate}
+  const chaveTok = (sessao) => crypto.createHash('sha256').update(String(sessao.rt || '')).digest('hex');
   async function tokenDe(sessao) {
-    const t = tokens.get(sessao.uid);
+    const t = tokens.get(chaveTok(sessao));
     if (t && agora() < t.ate) return t.idToken;
-    const r = await fetchFn('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: sessao.rt }).toString()
-    });
+    let r;
+    try {
+      r = await fetchFn('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(apiKey), {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: sessao.rt }).toString()
+      });
+    } catch (e) {
+      throw new ErroAgracta('O login do Google não respondeu agora (rede). Tente de novo em instantes; não precisa reconectar.', 'rede');
+    }
+    /* Falha passageira do Google (5xx, 429) não é login vencido: mandar
+       reconectar à toa (testadores, 26/12). */
+    if (r.status >= 500 || r.status === 429) {
+      throw new ErroAgracta('O login do Google não respondeu agora (' + r.status + '). Tente de novo em instantes; não precisa reconectar.', 'rede');
+    }
     if (!r.ok) {
-      tokens.delete(sessao.uid);
+      tokens.delete(chaveTok(sessao));
       throw new ErroAgracta('O login do Agracta venceu ou foi desfeito (por exemplo, troca de senha). Conecte de novo.', 'reconectar');
     }
     const j = await r.json();
     if (String(j.user_id) !== String(sessao.uid)) throw new ErroAgracta('O login renovado é de outra conta.', 'reconectar');
     const ate = agora() + Math.max(60, (Number(j.expires_in) || 3600) - 300) * 1000;
-    tokens.set(sessao.uid, { idToken: j.id_token, ate });
+    tokens.set(chaveTok(sessao), { idToken: j.id_token, ate });
     return j.id_token;
   }
 
@@ -165,13 +178,20 @@ function criarFirebase(op) {
     const dia = hojeSP(agora());
     let c = contas.get(email);
     if (!c || c.dia !== dia) { c = { dia, n: 0 }; contas.set(email, c); }
-    if (c.n + n > teto) {
-      throw new ErroAgracta('O agente chegou ao teto de ' + teto + ' leituras do banco hoje. ' +
-        'O teto existe para não gastar a cota de 50 mil leituras da equipe; volta amanhã.', 'teto');
-    }
+    /* A leitura já foi feita (e cobrada pelo Google): entra na conta mesmo que
+       passe do teto. Antes, a que passava não contava, e a seguinte lia de novo
+       sem parar (testadores, 26/12: teto 500, 4.143 lidas). */
     c.n += n;
+    if (c.n > teto) throw erroTeto();
   }
-  function antesDeLer(email) { gastar(email, 0); }
+  function erroTeto() {
+    return new ErroAgracta('O agente chegou ao teto de ' + teto + ' leituras do banco hoje. ' +
+      'O teto existe para não gastar a cota de 50 mil leituras da equipe; volta amanhã.', 'teto');
+  }
+  function antesDeLer(email) {
+    const c = contas.get(email);
+    if (c && c.dia === hojeSP(agora()) && c.n >= teto) throw erroTeto();
+  }
   function gastoHoje(email) {
     const c = contas.get(email);
     return c && c.dia === hojeSP(agora()) ? c.n : 0;
@@ -188,10 +208,15 @@ function criarFirebase(op) {
       return r && r.rev != null ? Number(r.rev) : null;
     } catch (e) { return null; }
   }
-  async function comCache(chave, fn, sessao) {
+  async function comCache(chave, fn, sessao, fresco) {
+    /* A cópia curta é da conta, não da permissão: antes de servir, a permissão
+       desta chamada precisa estar válida (a antiga, desfeita, lia a cópia). */
+    if (sessao) await tokenDe(sessao);
     const c = cache.get(chave);
     if (c && agora() < c.ate) {
-      if (!sessao || agora() - c.em < 15000) return c.valor;
+      /* fresco: confere a revisão sempre (antes de gravar um estudo novo, o
+         código repetido criado há menos de 15 s passava). */
+      if (!sessao || (!fresco && agora() - c.em < 15000)) return c.valor;
       const atual = await revRaiz(sessao);
       if (atual != null && atual === c.rev) { c.em = agora(); return c.valor; }
     }
@@ -296,11 +321,21 @@ function criarFirebase(op) {
   const nomeBase = 'projects/' + projeto + '/databases/(default)/documents/' + WORKSPACE;
   async function pedirGravacao(sessao, url, corpo) {
     const idToken = await tokenDe(sessao);
-    const r = await fetchFn(url, {
-      method: corpo ? 'POST' : 'GET',
-      headers: Object.assign({ authorization: 'Bearer ' + idToken }, corpo ? { 'content-type': 'application/json' } : {}),
-      body: corpo ? JSON.stringify(corpo) : undefined
-    });
+    let r;
+    try {
+      r = await fetchFn(url, {
+        method: corpo ? 'POST' : 'GET',
+        headers: Object.assign({ authorization: 'Bearer ' + idToken }, corpo ? { 'content-type': 'application/json' } : {}),
+        body: corpo ? JSON.stringify(corpo) : undefined
+      });
+    } catch (e) {
+      /* Rede caiu: no commit, a gravação pode ter entrado. "Erro interno" dava a
+         entender que não (testadores, 26/12). */
+      if (/commit$/.test(String(url))) {
+        throw new ErroAgracta('O banco não respondeu na gravação: ela pode ter entrado. Leia o registro de novo antes de repetir; repetir a mesma confirmação não grava duas vezes.', 'incerto');
+      }
+      throw new ErroAgracta('O banco não respondeu (rede). Nada foi gravado; tente de novo.', 'rede');
+    }
     if (r.ok) return r.json();
     let txt = '';
     try { txt = JSON.stringify(await r.json()); } catch (e) { /* sem corpo */ }
