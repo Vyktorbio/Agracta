@@ -1,3 +1,10 @@
+AGRACTA — APLICAÇÃO MUDADA POR DUAS PESSOAS (647)     27/12/2026
+
+O QUE MUDOU
+- Aplicação: observação, estádio, data, hora e condições do colega não somem quando outro aparelho grava depois sem ter visto. Início, fim, baixas e memória de cálculo seguem como antes: só entram.
+- Se os dois escreveram a observação, vale a mais nova. A outra aparece na ficha, e "Corrigir aplicação" permite juntar ou descartar. A trilha guarda os dois textos.
+- Sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança. Dados gravados não são migrados.
+
 AGRACTA — ESCOLHAS DO VICTOR: RELATÓRIO, PARCELA, PRODUTO CEGO E CONTROLE (646 · agente 1.2.16)     27/12/2026
 
 O QUE MUDOU
