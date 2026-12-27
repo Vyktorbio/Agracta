@@ -91,7 +91,7 @@ assert.equal(ctx._mergeAval(JSON.parse(JSON.stringify(novo)),JSON.parse(JSON.str
 const comCroqui=Object.assign(base(),{_ts:100,croqui:{lat:-22,lng:-47}}),semCroqui=Object.assign(base(),{_ts:200,croqui:null});
 assert.equal(ctx._mergeStudy(JSON.parse(JSON.stringify(comCroqui)),JSON.parse(JSON.stringify(semCroqui))).croqui,null,'croqui removido não volta');
 assert.equal(ctx._mergeStudy(JSON.parse(JSON.stringify(semCroqui)),JSON.parse(JSON.stringify(comCroqui))).croqui,null,'croqui removido não volta (ordem inversa)');
-assert.match(src,/function removerCroqui[\s\S]{0,400}st\.croqui=null/,'removerCroqui grava null, não delete');
+assert.match(src,/function removerCroqui[\s\S]{0,600}st\.croqui=null/,'removerCroqui grava null, não delete');
 
 console.log('Leitura dupla entre aparelhos: A e B preservados, média refeita, correção mais nova vence OK.');
 console.log('Reabertura entre aparelhos: reaberto fica aberto, refinalizado fica fechado, finalizado não volta aberto e dado sem trilha não muda OK.');

@@ -87,6 +87,7 @@ function montar(op){
  w._climaStationCoord=()=>[-15.61,-47.81];
  w._kmEntre=()=>2.3;
  w.CLIMA_PROXY='https://exemplo.test';
+ w.proxyFetch=u=>String(u).indexOf('/clima?mac=')<0?w.fetch(u):Promise.resolve({json:()=>Promise.resolve(op.leitura||{error:'fora do ar'})});
  w.eval(fonte);
  return {w,d:w.document,dias};
 }
@@ -119,12 +120,22 @@ const texto=el=>el.textContent.replace(/\s+/g,' ');
 }
 {
  /* Com estação, o bloco de agora passa a se declarar MEDIDO — e só ele. */
- const {w,d}=montar({estacao:{mac:'AA',name:'Boa Vista'},estacoes:[{mac:'AA',name:'Boa Vista'}]});
+ const {w,d}=montar({estacao:{mac:'AA',name:'Boa Vista'},estacoes:[{mac:'AA',name:'Boa Vista'}],leitura:{temp:{value:21.3},humidity:{value:88},hora:'10:05'}});
  w.abrirClimaPagina();
  await new Promise(r=>setTimeout(r,0));await new Promise(r=>setTimeout(r,0));
  const ov=d.getElementById('climaPaginaOvl');
+ assert.match(texto(ov),/21,3/,'o número é o da estação, não o do modelo (24,1)');
  assert.match(texto(ov),/Medido · estação Boa Vista/,'com estação, o agora é medição');
  assert.match(texto(ov),/Reanálise do modelo/,'mas os acumulados continuam sendo reanálise');
+ w.close();
+}
+{
+ /* Estação associada, mas sem leitura: o número é do modelo e a tela diz isso. */
+ const {w,d}=montar({estacao:{mac:'AA',name:'Boa Vista'},estacoes:[{mac:'AA',name:'Boa Vista'}]});
+ w.abrirClimaPagina();
+ await new Promise(r=>setTimeout(r,0));await new Promise(r=>setTimeout(r,0));
+ const t=texto(d.getElementById('climaPaginaOvl'));
+ assert.match(t,/Previsto · modelo/);assert.ok(!/Medido/.test(t),'sem leitura da estação não existe Medido');
  w.close();
 }
 {

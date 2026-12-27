@@ -759,14 +759,15 @@ function desenhar(){
 
   /* --- barra de escala quadriculada --- */
   if(e.escala){
-    const metros = 100, larguraBarra = metros*k, seg = larguraBarra/4;
+    /* 100 m quando cabe em metade do mapa; quadra pequena usa uma medida menor. */
+    const metros = [100,50,20,10,5].find(m => m*k <= (dirMapa-M)/2) || 2, larguraBarra = metros*k, seg = larguraBarra/4;
     const bx = M + 14, by = baseMapa - 30;
     s += `<rect x="${bx-8}" y="${by-16}" width="${larguraBarra+16}" height="${38}" fill="#ffffff" fill-opacity="${estado.fundo==="satelite"?0.88:0}"/>`;
     for(let i=0;i<4;i++){
       s += `<rect x="${bx+i*seg}" y="${by}" width="${seg}" height="7"
         fill="${i%2 ? "#ffffff" : "#15181a"}" stroke="#15181a" stroke-width="0.9"/>`;
     }
-    [0,50,100].forEach(v=>{
+    [0,metros/2,metros].forEach(v=>{
       s += `<text x="${bx + (v/metros)*larguraBarra}" y="${by-5}" text-anchor="middle"
         font-family="${F_COND}" font-size="11" fill="#15181a">${v}</text>`;
     });

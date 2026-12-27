@@ -740,7 +740,7 @@
         'OK: enviar agora, registradas em SEU nome.\n'+
         'Cancelar: não enviar. Uma cópia de segurança guarda essas alterações e o aparelho fica com o que está na nuvem.');
       if(!enviar){
-        FB.descartarAlheio=de;
+        FB.descartarAlheio=de;FB.descartarSeq=FB.localSeq||0;
         try{if(typeof window.safetyBackup==='function')window.safetyBackup('alterações de '+de+' não enviadas');}catch(_e){}
         return; /* a marca só sai depois da leitura que descartou */
       }
@@ -2342,7 +2342,14 @@
       var tinhaEdicao=!!window._unsavedChanges;
       /* Quem entrou recusou enviar a pendência de outra pessoa: vale a nuvem. */
       var semAlheio=!!FB.descartarAlheio;FB.descartarAlheio=null;
-      if(semAlheio)try{localStorage.removeItem(PENDENTE_DE_KEY);}catch(_e){}
+      if(semAlheio)try{
+        localStorage.removeItem(PENDENTE_DE_KEY);
+        /* O que foi editado entre a recusa e esta leitura sai junto: fica a cópia e o aviso. */
+        if((FB.localSeq||0)>(FB.descartarSeq||0)){
+          window.safetyBackup('edições feitas antes da primeira leitura da nuvem');
+          _stxToast('O que você editou antes desta sincronização ficou em Cópias de segurança. Confira e lance de novo se precisar.');
+        }
+      }catch(_e){}
       var merged=(!semAlheio&&typeof cloudMerge==='function')?cloudMerge(current,r.state):r.state;
       merged.rev=r.meta.rev||0;
       var changed=!sameWritable(_ordemEstavel(splitState(merged),r.flat),r.flat);
