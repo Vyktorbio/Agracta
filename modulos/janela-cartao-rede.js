@@ -45,7 +45,7 @@ function janelaBlocoHtml(qid, sid, av){
   var cob=janelaCobertura(j);
   if(cob) h+='<div class="jan-cob">⚠ '+esc(cob)+'</div>';
   h+='<div class="jan-pe">'+esc((j.fonte==='ecowitt-historico'?'Estação ':'')+'· lido em '+
-     (function(){ try{ return new Date(j.ts).toLocaleString('pt-BR'); }catch(e){ return j.iso; } })())+
+     (function(){ try{ return new Date(j.ts).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}); }catch(e){ return j.iso; } })())+
      '<button class="jan-btn mini" onclick="janelaBuscar(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(av.id)+'\',1)">reconsultar</button></div>';
   return h+'</div>';
 }

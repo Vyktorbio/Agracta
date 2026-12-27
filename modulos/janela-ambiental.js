@@ -154,12 +154,12 @@ function posBlocoHtml(qid, sid, ap){
     (((typeof isoToBR==='function')&&isoToBR(p.data))||p.data)+(p.hora?(' às '+p.hora):'')+', antes da correção da data ou da hora.');
   if(res.length) h+='<div class="jan-cob">⚠ '+res.map(esc).join('<br>⚠ ')+'</div>';
   if(p.fonte==='pluviometro'){
-    h+='<div class="jan-pe">Pluviômetro · anotado'+(p.por?(' por '+esc(p.por)):'')+' em '+esc((function(){ try{ return new Date(p.ts).toLocaleString('pt-BR'); }catch(e){ return p.iso; } })())+
+    h+='<div class="jan-pe">Pluviômetro · anotado'+(p.por?(' por '+esc(p.por)):'')+' em '+esc((function(){ try{ return new Date(p.ts).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}); }catch(e){ return p.iso; } })())+
        (p.obs?(' · '+esc(p.obs)):'')+_pluvBtn+'</div>';
     return h+'</div>';
   }
   h+='<div class="jan-pe">Estação · lido em '+
-     esc((function(){ try{ return new Date(p.ts).toLocaleString('pt-BR'); }catch(e){ return p.iso; } })())+
+     esc((function(){ try{ return new Date(p.ts).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}); }catch(e){ return p.iso; } })())+
      (_fin?'':
      '<button class="jan-btn mini" onclick="posBuscar(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(ap.id)+'\',24,1)">24 h</button>'+
      '<button class="jan-btn mini" onclick="posBuscar(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\',\''+_jsArg(ap.id)+'\',48,1)">48 h</button>'+

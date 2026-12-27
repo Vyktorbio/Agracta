@@ -395,7 +395,7 @@ function saveNoteForm(event){
     criadoEm:(typeof todayISO==='function'?todayISO():new Date().toISOString().split('T')[0]),
     /* hora e autor: a nota é um registro de campo, e sem eles não se sabe
        quando nem por quem a observação foi feita */
-    criadoHora:(function(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); })(),
+    criadoHora:(typeof _agNowHHMM==='function'&&_agNowHHMM())||(function(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); })(),
     autor:(typeof _currentUserName==='function'?(_currentUserName()||''):''),
     autorEmail:(typeof _authUser!=='undefined'&&_authUser&&_authUser.email)||'',
     resolvido:false,

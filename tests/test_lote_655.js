@@ -84,5 +84,20 @@ ok(w.eval("_pTxt('<0,001')")==='p<0,001'&&w.eval("_pTxt('&lt;0,001')")==='p&lt;0
 const semR=d=>{const x=base();x.desenho=d;x.avaliacoes[0].notas={T1R1:{Sev:'40'},T1R2:{Sev:d==='dic'?'40':'45'},T2R1:{Sev:'10'},T2R2:{Sev:d==='dic'?'10':'15'}};return w.statDBC(x,x.avaliacoes[0],'Sev').semResiduo;};
 ok(/tratamento e bloco/.test(semR('dbc'))&&/Descontado o tratamento,/.test(semR('dic')),'com bloco diferente, o texto não diz que as repetições são iguais');
 
+{const x=base();x.avaliacoes[0].notas={T1R1:{Sev:'40'},T1R2:{Sev:'45'},T2R1:{Sev:'10'},T2R2:{Sev:'15'}};
+const c=w._bioestatRapidoCard({avId:'a1',variavel:'Sev',date:'2026-12-10'},x,true);
+ok(/42,5/.test(c)&&/12,5/.test(c)&&/sem teste F/.test(c),'sem resíduo: as médias continuam na tela');
+x.avaliacoes.push({id:'a2',data:'2026-12-15',variaveis:['Sev'],tipos:{Sev:'pct'},notas:{T1R1:{Sev:'50'},T1R2:{Sev:'50'},T2R1:{Sev:'20'},T2R2:{Sev:'20'}}},{id:'a3',data:'2026-12-20',variaveis:['Sev'],tipos:{Sev:'pct'},notas:{T1R1:{Sev:'95'}}});
+const g=w.studyChartsHtml(x,'Q1');ok(/1 data incompleta ficou fora da curva/.test(g)&&!/>95</.test(g.split('ao longo do tempo')[1]),'data com uma parcela só não entra na curva');
+x.avaliacoes.splice(1,1);ok(/Há data incompleta na curva/.test(w.studyChartsHtml(x,'Q1')),'sem duas completas, a curva avisa');}
+
+console.log('\n[avaliação] valor gravado fora da lista não some ao corrigir uma nota');
+s=base();s.avaliacoes[0].tipo='Severidade (%)';s.avaliacoes[0].bbch='V6x';w.eval("curV='Q1';curSid='S1';_avBase=null;draftAv=null");w.openStudyEditAvaliacao('a1');
+ok(doc.getElementById('vTipo').value==='Severidade (%)','o tipo vindo da planilha continua escolhido');
+ok(!doc.getElementById('vBBCH')||doc.getElementById('vBBCH').value==='V6x','o estádio fora da lista continua escolhido');
+
+console.log('\n[relatório] hora no fuso da operação');
+{const R=require('../vendor/relatorio-core.js');ok(R.brDataHora('2026-12-27T18:25:00.000Z')==='27/12/2026 15:25','18:25 UTC sai 15:25');}
+
 console.log('\nLote 6.5.5: '+n+' verificações, '+falhas+' falhas.');process.exit(falhas?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

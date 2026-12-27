@@ -216,7 +216,7 @@ function _unNome(v,tipo){
       return '<tr><td>'+bot('estudo',e(r.codigo),'data-key="'+e(r.estudo)+'"','link')+'<small>'+e(r.tratamento)+' · '+e(r.local)+'</small></td><td>'+e(r.produto)+'<small>'+e(r.dose)+' · '+e(r.metodo)+'</small></td><td>'+e(r.variavel)+'<small>'+dataBR(r.data)+(r.eficacia==='previa'?' · Prévia (antes da 1ª aplicação)':r.momento?' · '+e(r.momento):(r.daa!=null?' · '+r.daa+' DAA':''))+'</small></td><td>'+n(r.n)+'</td><td>'+n(r.media,2)+(r.unidade?' '+e(r.unidade):'')+'</td><td>'+n(r.dp,2)+'</td><td>'+(r.testemunha?'Testemunha':r.controle==null?'—':(r.sentido==='maior'?(r.controle>=0?'+':'')+n(r.controle,1)+'% sobre a testemunha':n(r.controle,1)+'%'))+'</td></tr>';
     }).join('')+'</tbody></table></div><p class="con-note">n = unidades com valor. DP = desvio-padrão. O controle é calculado contra a testemunha de cada estudo.</p>';
   }
-  function dataHoraBR(x){var d=new Date(x);return x&&Number.isFinite(d.getTime())?d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'data não registrada';}
+  function dataHoraBR(x){var d=new Date(x);return x&&Number.isFinite(d.getTime())?d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}):'data não registrada';}
   function selo(s){
     if(!s.finalizado)return '<span class="con-selo em-execucao">Em execução</span>';
     return '<span class="con-selo finalizado">Finalizado</span>';

@@ -1,3 +1,16 @@
+AGRACTA — RODADA NA TELA (655)     27/12/2026
+
+O QUE MUDOU
+- Leitura dupla: liga em avaliação nova, antes da primeira nota. A trilha registra uma vez.
+- Corrigir uma nota não apaga mais o tipo da avaliação que veio da planilha nem o estádio BBCH fora da lista. Na aplicação, idem para BBCH, vento e céu.
+- Dois aparelhos com perfis de equipamento diferentes não regravam mais a configuração sem parar. Vale o perfil mais novo de cada máquina, inclusive o calibrado pelo técnico.
+- Leitura sem variação residual: as médias continuam na tela, com o motivo de não haver teste F.
+- Gráficos da ficha: data incompleta fica fora da curva no tempo, com aviso. No dossiê, o ranking abre na última data com todos os tratamentos.
+- Relatório: horas no horário de Brasília em qualquer aparelho.
+- Folha da avaliação abre no alto. Triagem forense sem alerta fica sem cor de aviso. "p<0,001" sem o sinal de igual.
+- Texto de parcela perdida só aparece quando há parcela perdida.
+- Sorteio, modelos da Plantec, gráficos exportados e regras do banco: sem mudança. Estudo finalizado não muda.
+
 AGRACTA — CADASTRO, PLANILHA E AGENDA (654)     27/12/2026
 
 O QUE MUDOU

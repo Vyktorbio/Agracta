@@ -75,7 +75,7 @@ function saveISMS(){
 }
 function exportISMS(){
   try{ ensureISMS(); var m=data.__isms;
-    var md='# ISMS do Laboratório — Agracta\n\nExportado: '+new Date().toLocaleString('pt-BR')+'  ·  por: '+esc(m._updatedBy||'')+'\n';
+    var md='# ISMS do Laboratório — Agracta\n\nExportado: '+new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+'  ·  por: '+esc(m._updatedBy||'')+'\n';
     _ISMS_FIELDS.forEach(function(f){ md+='\n## '+f.l+'\n\n'+(m[f.k]||'_[não preenchido]_')+'\n'; });
     md+='\n---\n## Mapa de controles técnicos (app)\n\n| Controle | No app | Status |\n|---|---|---|\n';
     _ISMS_MAPA.forEach(function(r){ md+='| '+r[0]+' | '+r[1]+' | '+(r[2]==='ok'?'✓':r[2])+' |\n'; });

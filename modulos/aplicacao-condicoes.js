@@ -236,8 +236,10 @@ function _aplCondHtml(study, ap){
   function campo(f){
     var k=f[0], val=(v[k]==null?'':String(v[k])), at=' id="aeCond_'+k+'" data-fonte="'+esc(fo[k]||'')+'" oninput="_aplCondManual(this)" onchange="_aplCondManual(this)"';
     var inp;
-    if(f[2]==='dir') inp='<select'+at+'><option value="">—</option>'+APL_DIRS.map(function(d){ return '<option'+(d===val?' selected':'')+'>'+d+'</option>'; }).join('')+'</select>';
-    else if(f[2]==='ceu') inp='<select'+at+'><option value="">—</option>'+APL_CEU.map(function(c){ return '<option value="'+c[0]+'"'+(c[0]===val?' selected':'')+'>'+esc(c[1])+'</option>'; }).join('')+'</select>';
+    /* Valor gravado fora da lista (agente, planilha) continua escolhido. */
+    var fora=(val && ((f[2]==='dir'&&APL_DIRS.indexOf(val)<0)||(f[2]==='ceu'&&!APL_CEU.some(function(c){ return c[0]===val; }))))?'<option value="'+esc(val)+'" selected>'+esc(val)+'</option>':'';
+    if(f[2]==='dir') inp='<select'+at+'><option value="">—</option>'+fora+APL_DIRS.map(function(d){ return '<option'+(d===val?' selected':'')+'>'+d+'</option>'; }).join('')+'</select>';
+    else if(f[2]==='ceu') inp='<select'+at+'><option value="">—</option>'+fora+APL_CEU.map(function(c){ return '<option value="'+c[0]+'"'+(c[0]===val?' selected':'')+'>'+esc(c[1])+'</option>'; }).join('')+'</select>';
     else inp='<input type="text"'+(f[2]==='num'?' inputmode="decimal"':'')+at+' value="'+esc(f[2]==='num'?val.replace('.',','):val)+'">';
     /* Equipamento: a escolha opcional de um aparelho da ficha (modulos/equipamentos.js). */
     if(k==='equipamento'){ try{ if(typeof equipSeletorHtml==='function') inp+=equipSeletorHtml(study, ap); }catch(e){} }
@@ -477,6 +479,7 @@ function openStudyEditAplicacao(aid){
     h+=bbchAvisoHtml(studyCultura(study,q));
     var _sgA=(aid==="__new__"&&!ap.bbch)?bbchSugeridoQuadra(curV,study,ap.data||todayISO(),bbchList):null;
     h+='<div class="se-field"><label>Estádio BBCH no momento</label><select id="aeBBCH" onchange="_janelaAoMudar()"'+(_sgA?' data-sugerido="'+esc(_sgA.code)+'"':'')+'><option value="">—</option>';
+    if(ap.bbch && !bbchList.some(function(b){ return b.code===ap.bbch; })) h+='<option value="'+esc(ap.bbch)+'" selected>'+esc(ap.bbch)+'</option>';
     bbchList.forEach(function(b){
       h+='<option value="'+esc(b.code)+'"'+(b.code===(ap.bbch||(_sgA&&_sgA.code))?' selected':'')+'>'+esc(b.label)+(b.equiv?' ('+esc(b.equiv)+')':'')+'</option>';
     });

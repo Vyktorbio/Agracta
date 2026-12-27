@@ -35,6 +35,9 @@ function fact(label,value){return '<div><dt>'+e(label)+'</dt><dd>'+e(value==null
 function groups(s){var out=[];s.resultados.forEach(function(r){if(!out.some(function(g){return g.key===signature(r);}))out.push({key:signature(r),r:r});});return out.sort(function(a,b){return Number(/severidade/i.test(b.r.variavel))-Number(/severidade/i.test(a.r.variavel));});}
 function selected(){return state.s.resultados.filter(function(r){return signature(r)===state.variable;});}
 function evaluations(rows){var out=[];rows.forEach(function(r){if(!out.some(function(a){return a.avaliacao===r.avaliacao;}))out.push(r);});return out.sort(function(a,b){return (stamp(a)==null?-Infinity:stamp(a))-(stamp(b)==null?-Infinity:stamp(b));});}
+/* O ranking abre na última data com nota em todos os tratamentos, a mesma do
+   destaque; data com uma parcela só não ranqueia nada. */
+function ultimaCheia(rows,evs){var n=((state.s&&state.s.tratamentos)||[]).length;for(var i=evs.length-1;i>=0;i--){var id=evs[i].avaliacao;if(rows.filter(function(r){return r.avaliacao===id&&Number.isFinite(r.media);}).length>=n)return evs[i];}return evs[evs.length-1];}
 function lineChart(rows){
  var s=state.s, dated=rows.filter(function(r){return stamp(r)!==null;}), times=Array.from(new Set(dated.map(stamp))).sort(function(a,b){return a-b;});
  if(!dated.length)return empty('Cadastre a data das avaliações para visualizar a evolução temporal.');
@@ -321,7 +324,7 @@ function climaPreencher(){
 }
 function charts(){
  var gs=groups(state.s);if(!gs.length)return empty('Ainda não há resultados numéricos. Os gráficos aparecerão aqui após o registro das avaliações.');
- var rows=selected(),evs=evaluations(rows);if(!evs.some(function(r){return r.avaliacao===state.assessment;}))state.assessment=evs[evs.length-1].avaliacao;
+ var rows=selected(),evs=evaluations(rows);if(!evs.some(function(r){return r.avaliacao===state.assessment;}))state.assessment=ultimaCheia(rows,evs).avaliacao;
  return '<div class="ep-controls"><label>Variável<select data-ep="variable">'+gs.map(function(g){return '<option value="'+e(g.key)+'"'+(g.key===state.variable?' selected':'')+'>'+e(g.r.variavel)+(function(u){return u&&String(g.r.variavel).indexOf('('+u+')')>=0?'':' · '+e(u);})(unit(g.r)||tipoRot(g.r))+' · '+(maiorPrimeiro(g.r)?'maior primeiro':'menor primeiro')+'</option>';}).join('')+'</select></label><label>Avaliação do ranking<select data-ep="assessment">'+evs.map(function(r){return '<option value="'+e(r.avaliacao)+'"'+(r.avaliacao===state.assessment?' selected':'')+'>'+e(label(r))+'</option>';}).join('')+'</select></label><label>Barras por data<select data-ep="barMetric"><option value="media"'+(state.barMetric!=='controle'?' selected':'')+'>Resultado registrado</option><option value="controle"'+(state.barMetric==='controle'?' selected':'')+'>'+e(rotuloControle(rows))+'</option></select></label>'+referenceControl()+'</div><article class="ep-chart ep-comparison"><p class="ep-eyebrow">Todas as avaliações</p><h4>'+e(state.barMetric==='controle'?rotuloControle(rows):rows[0].variavel)+' por tratamento e data</h4>'+groupedChart(state.s,rows,state.barMetric)+figureActions('barras')+'</article><div class="ep-charts"><article class="ep-chart"><p class="ep-eyebrow">Evolução do ensaio</p><h4>'+e(rows[0].variavel)+' por data</h4>'+lineChart(rows)+figureActions('evolucao')+campoBotao(rows)+'</article><article class="ep-chart"><p class="ep-eyebrow">Comparação dos tratamentos</p><h4>Ranking · '+e(rows[0].variavel)+'</h4><p class="ep-caption">'+e(label(evs.find(function(r){return r.avaliacao===state.assessment;})))+'</p>'+ranking(rows)+figureActions('ranking')+'</article></div>'+climaCard(rows)+(w.setTimeout(climaPreencher,0),'');
 }
 /* Nota corrigida depois de lançada: o dossiê mostra o valor que vale e, ao
