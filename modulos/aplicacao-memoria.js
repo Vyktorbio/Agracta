@@ -306,6 +306,9 @@ function calcMemoriaLab(study, cfg){
     try{
       if(!(reg.volumePoteMl>0))throw new Error('Informe um volume final válido, maior que zero.');
       if(cfg.doseModo==='ppm'){
+        /* Estudo em ppm com dose escrita em outra unidade ("25 L/ha") não vira
+           25 ppm calado (papel 6, F1). */
+        if(/[a-zµ%]/i.test(texto.replace(/\s*(?:ppm|mg\s*\/\s*L)\s*$/i,''))) throw new Error('Dose "'+texto+'" não está em ppm (mg/L), e o estudo é em concentração. Corrija a dose no cadastro.');
         var alvo=LB.parseNum(texto.replace(/\s*(?:ppm|mg\s*\/\s*L)\s*$/i,''));
         var r=LB.calcPPM({alvoPpm:alvo,volumeMl:reg.volumePoteMl,
           fonteTipo:cfg.fonteTipo,fonteValor:cfg.fonteValor,pureza:cfg.pureza,densidade:cfg.densidade});
@@ -627,7 +630,7 @@ function calcMemoriaTexto(mem){
   var e=mem.entradas||{};
   var L=['CALCULADORA DE APLICAÇÃO — '+(mem.estudo.codigo||mem.estudo.nome||mem.estudo.id),
     'Parcela '+f(e.parcelaComprimento,1)+'×'+f(e.parcelaLargura,1)+' m · '+e.parcelas+
-      ' '+_nP(+e.parcelas||0,'parcela','parcelas')+'/trat. · vol. morto '+f(e.volumeMortoMl,0)+' mL'+
+      ' '+_nP(+e.parcelas||0,'parcela','parcelas')+'/trat. · vol. morto '+f(e.volumeMortoMl,1)+' mL'+
       (e.capacidadeFrascoL>0?(' · frasco '+f(e.capacidadeFrascoL,1)+' L'):''),
     'Trat\tComponente\tDose\tPor frasco\tTotal\tCalda total'];
   mem.tratamentos.forEach(function(t){
@@ -739,6 +742,54 @@ function calcGravarMemoria(){
   var mem=calcMemoria(st, _calcConfigAtual());
   if(mem.erro){ alert(mem.erro); return; }
 
+  /* Já há cálculo gravado: mostra o antes e o depois e pede o motivo
+     (escolha 10 do Victor, 27/12). */
+  if(ap.memoriaCalculo){
+    var dif=calcMemoriaDiferencas(ap.memoriaCalculo,mem);
+    _formulario({titulo:'Refazer o cálculo gravado', ok:'Gravar novo cálculo',
+      sub:'Aplicação de '+((ap.data&&isoToBR(ap.data))||'sem data')+'. O cálculo anterior fica no histórico.',
+      texto:dif.length?('Antes → depois:\n• '+dif.slice(0,12).join('\n• ')+(dif.length>12?('\n• … e mais '+(dif.length-12)):'')):'Nenhum valor muda.',
+      campos:[{id:'motivo',rotulo:'Motivo',tipo:'textarea',obrigatorio:true}]},
+      function(v){ _calcGravarMemoriaEm(st,ap,mem,v.motivo,dif); return ''; });
+    return;
+  }
+  _calcGravarMemoriaEm(st,ap,mem,'',[]);
+}
+/* O que muda entre a memória gravada e a nova: as entradas e, por tratamento, a
+   dose, a calda e o total de cada produto. */
+function calcMemoriaDiferencas(antes,depois){
+  var BC=window.BioCalculoCampo, L=[];
+  var f=function(v){ return (v==null||v==='')?'—':(typeof v==='number'?(BC&&BC.formatSmartBR?BC.formatSmartBR(v,4):String(v).replace('.',',')):String(v)); };
+  /* A conta refeita repete o valor a menos do arredondamento do computador. */
+  var ig=function(a,b){ if(a==null||a==='') a=null; if(b==null||b==='') b=null; return a===b||(typeof a==='number'&&typeof b==='number'&&Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b))); };
+  var cmp=function(r,a,b,u){ if(!ig(a,b)) L.push(r+': '+f(a)+' → '+f(b)+(u?(' '+u):'')); };
+  var ea=(antes&&antes.entradas)||{}, eb=(depois&&depois.entradas)||{};
+  [['parcelaComprimento','Comprimento da parcela','m'],['parcelaLargura','Largura da parcela','m'],['parcelas','Parcelas por tratamento',''],
+   ['volumeCaldaLHa','Volume de calda','L/ha'],['volumeMortoMl','Volume morto','mL'],['frascos','Frascos',''],['capacidadeFrascoL','Capacidade do frasco','L']]
+    .forEach(function(x){ cmp(x[1],ea[x[0]],eb[x[0]],x[2]); });
+  var A=(antes&&antes.tratamentos)||[], B=(depois&&depois.tratamentos)||[], por=function(l,id){ return l.filter(function(t){ return t&&t.id===id; })[0]; };
+  var dose=function(t){ return [t.produto,t.dose].filter(Boolean).join(' · ')||'—'; };
+  B.forEach(function(t){
+    var o=por(A,t.id); if(!o){ L.push(t.id+': entra ('+dose(t)+')'); return; }
+    cmp(t.id,dose(o),dose(t),'');
+    cmp(t.id+', volume de calda',o.volumeCaldaLHa,t.volumeCaldaLHa,'L/ha');
+    cmp(t.id+', calda total',o.caldaTotalMl!=null?o.caldaTotalMl:(o.caldaTotalL!=null?o.caldaTotalL*1000:null),t.caldaTotalMl,'mL');
+    var tot=function(c){ return f(c.total)+' '+(c.unidadeMassa||''); }, vistos={};
+    (t.componentes||[]).forEach(function(c){
+      var a=(o.componentes||[]).filter(function(x,i){ return x&&!vistos[i]&&x.nome===c.nome&&(vistos[i]=1); })[0];
+      if(!a) L.push(t.id+', '+c.nome+': — → '+tot(c));
+      else if(!ig(a.total,c.total)||a.unidadeMassa!==c.unidadeMassa) L.push(t.id+', '+c.nome+': '+tot(a)+' → '+tot(c));
+    });
+    (o.componentes||[]).forEach(function(x,i){ if(x&&!vistos[i]) L.push(t.id+', '+x.nome+': '+tot(x)+' → —'); });
+    if(!!o.erro!==!!t.erro) L.push(t.id+': '+(t.erro?'passa a não calcular':'passa a calcular'));
+  });
+  A.forEach(function(o){ if(o&&!por(B,o.id)) L.push(o.id+': sai ('+dose(o)+')'); });
+  var ta=((antes&&antes.barra&&antes.barra.resultado)||{}).taxaRealLHa, tb=((depois&&depois.barra&&depois.barra.resultado)||{}).taxaRealLHa;
+  cmp('Taxa real da barra',ta,tb,'L/ha');
+  return L;
+}
+function _calcGravarMemoriaEm(st,ap,mem,motivo,dif){
+  var aid=ap.id;
   /* Regravar não apaga o anterior: a memória antiga vira histórico. Um cálculo
      refeito depois de mudar a parcela é informação, não correção silenciosa. */
   if(ap.memoriaCalculo){
@@ -755,14 +806,17 @@ function calcGravarMemoria(){
   try{ if(mem.barra) perfilEquipGravar(mem.barra); }catch(e){}
   try{ if(typeof calcDroneAprender==='function') calcDroneAprender(mem); }catch(e){}
 
-  try{ save(); }catch(e){}
+  /* A linha da trilha antes de salvar: depois, ela só ia no salvamento seguinte. */
+  var quando=((ap.data&&isoToBR(ap.data))||ap.data||aid);
   try{
     if(typeof logStudyAuditInObject==='function')
       logStudyAuditInObject(st,'aplicacao.memoriaCalculo',
-        'Cálculo de calda gravado na aplicação '+((ap.data&&isoToBR(ap.data))||ap.data||aid),
-        {aplicacao:aid, motor:mem.motor, motorVersao:mem.motorVersao});
+        motivo?('Cálculo de calda refeito na aplicação '+quando+'. '+(dif.length?('Antes → depois: '+dif.join('; ')):'Nenhum valor mudou')+'. Motivo: '+motivo)
+              :('Cálculo de calda gravado na aplicação '+quando),
+        {aplicacao:aid, motor:mem.motor, motorVersao:mem.motorVersao, motivo:motivo||null});
   }catch(e){}
-  try{ if(typeof _stxToast==='function') _stxToast('✓ Cálculo gravado na aplicação de '+((ap.data&&typeof isoToBR==='function'&&isoToBR(ap.data))||ap.data||aid)+(ap.hora?' '+ap.hora:'')); }catch(e){}
+  try{ save(); }catch(e){}
+  try{ if(typeof _stxToast==='function') _stxToast('✓ Cálculo gravado na aplicação de '+quando+(ap.hora?' '+ap.hora:'')); }catch(e){}
   _calcMemSync();
 }
 

@@ -135,6 +135,15 @@ function _avBaseDe(av, nova, qid, sid){
                  B:{notas:cl((av.avaliadores.B||{}).notas||{}), bruto:cl((av.avaliadores.B||{}).bruto||{})} }
              : null };
 }
+/* Correção de nota (valor antes não vazio) entra toda na trilha; o corte de 80
+   valia para tudo, e numa correção de 96 notas 16 ficavam sem antes e depois
+   (testes de estatística 26/12, item 25). Lançamento novo segue limitado. */
+function _avMudancasTrilha(mud){
+  if(!mud||!mud.length) return null;
+  var cor=mud.filter(function(m){ return m&&String(m.de==null?'':m.de)!==''; });
+  var nov=mud.filter(function(m){ return !(m&&String(m.de==null?'':m.de)!==''); });
+  return cor.concat(nov.slice(0,Math.max(0,80-cor.length)));
+}
 function _avValorBR(v){ v=(v==null?'':String(v)); return v===''?'(vazio)':v.replace('.',','); }
 /* Pares parcela/variável cujo dado bruto (subamostras, n/N) mudou. A média em
    notas costuma mudar junto; isto pega o que ela esconde (mesma média). */
@@ -274,7 +283,7 @@ function _avTrilhaPendente(baseExt, pend){
         }
       }
     }
-    var extra={ avid:av.id, mudancas:(r.mudancas&&r.mudancas.length?r.mudancas.slice(0,80):null), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:_mot };
+    var extra={ avid:av.id, mudancas:_avMudancasTrilha(r.mudancas), total_mudancas:(r.mudancas?r.mudancas.length:r.total), motivo:_mot };
     var texto='Fechada sem tocar em Salvar (gravação automática): ';
     if(pend){
       /* Quem lançou foi quem abriu o editor, não quem abriu o app agora. */

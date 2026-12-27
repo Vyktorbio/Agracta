@@ -418,6 +418,34 @@ function _seJuntarColega(s,jaPerguntou){
   return normalizeStudy(_mergeStudyIgual(meu,cur));
 }
 
+/* CONFERÊNCIA DO CADASTRO (escolha 8 do Victor, 27/12). Código repetido não
+   salva: o relatório, o ARM e a etiqueta acham o estudo por ele. Os outros três
+   só perguntam, porque podem ser de propósito (aplicação em pré-plantio, área
+   sem repetição). Estudo já gravado com o problema não pergunta de novo. */
+function codigoDeEstudoRepetido(codigo,sid){
+  var ch=function(c){ return normStr(c).trim().replace(/\s+/g,' '); }, k=ch(codigo), achado=null;
+  if(!k) return null;
+  Object.keys(data||{}).forEach(function(qid){
+    if(qid==='__config') return;
+    (((data[qid]||{}).estudos)||[]).forEach(function(x){ if(!achado && x && x.id!==sid && ch(x.codigo)===k) achado={qid:qid,codigo:x.codigo}; });
+  });
+  return achado;
+}
+function _seConferir(s,lab){
+  var L=[], iso=/^\d{4}-\d{2}-\d{2}$/, d=function(x){ return iso.test(String(x||''))?x:''; };
+  var pl=d(s.plantio), ap=d(s.dataInicio), av=d(s.avalInicio);
+  if(!lab && pl && ap && ap<pl) L.push('1ª aplicação ('+isoToBR(ap)+') antes do plantio ('+isoToBR(pl)+').');
+  if(ap && av && av<ap) L.push('1ª avaliação ('+isoToBR(av)+') antes da 1ª aplicação ('+isoToBR(ap)+').');
+  if((parseInt(s.numRepeticoes,10)||0)===1 && s.desenho!=='faixas') L.push('Só 1 repetição: sem comparação estatística.');
+  var ref=studyTestemunha(s);
+  var sem=(s.tratamentos||[]).filter(function(t){
+    if(!t || ((t.testemunha||t.id===ref) && t.papelControle!=='positivo')) return false;
+    return !String(t.dose==null?'':t.dose).trim() && !(typeof tratTemReceita==='function' && tratTemReceita(t));
+  }).map(function(t){ return t.id; });
+  if(sem.length) L.push('Sem dose: '+sem.join(', ')+'.');
+  return L;
+}
+
 function saveStudyV2(_pre){
   /* _pre: motivos já digitados no formulário do app (prompt() do navegador não
      aceita digitação pelo controle no celular). Na volta, as confirmações já
@@ -428,6 +456,19 @@ function saveStudyV2(_pre){
   var s=workingStudy;
 
   if(!s.codigo){alert("O código do estudo é obrigatório.");return;}
+  var _gravado=((data[curV]||{}).estudos||[]).find(function(x){ return x&&x.id===s.id; })||null;
+  var _rep=(_gravado && normStr(_gravado.codigo).trim()===normStr(s.codigo).trim())?null:codigoDeEstudoRepetido(s.codigo,s.id);
+  if(_rep){
+    alert('O código "'+s.codigo+'" já é de outro estudo, na quadra '+quadraNome(_rep.qid)+'. Use outro código. Nada foi salvo.');
+    studyEditStep=1; renderStudyEditModal();
+    setTimeout(function(){ var c=document.getElementById('seCodigo'); if(c&&c.focus) c.focus(); },50);
+    return;
+  }
+  if(!_pre){
+    var _lab8=isQuadraLab(curV), _ja=_gravado?_seConferir(_gravado,_lab8):[];
+    var _conf=_seConferir(s,_lab8).filter(function(x){ return _ja.indexOf(x)<0; });
+    if(_conf.length && !confirm('Confira antes de salvar:\n\n• '+_conf.join('\n• ')+'\n\nSalvar assim mesmo?')) return;
+  }
   /* Ligar ou desligar a randomização pelo editor depois de aplicação ou leitura
      registrada: o interruptor da ficha recusa (sorteio-acoes.js), mas o editor
      aceitava em silêncio, sem motivo e sem trilha, e a ordem do campo sumia. */
@@ -544,13 +585,39 @@ function saveStudyV2(_pre){
       _tdif=_tratDiferencas(old.tratamentos, s.tratamentos);
       changes.push(_tdif.length ? ('Tratamentos: '+_tdif.join('; ')) : 'Tratamentos/Protocolo modificados (detalhes internos)');
     }
+    /* Desenho, método, análise, parcela, calda e janela também mudam o ensaio:
+       não entravam na trilha nem pediam motivo com o estudo em andamento
+       (testes de estatística 26/12, item 10). */
+    /* Vazio, {} e objeto só com campos vazios são a mesma coisa: o editor
+       completa o registro e isso não é mudança. */
+    var _tx=function(v){
+      if(v!=null&&typeof v==='object'){ var o={}; Object.keys(v).sort().forEach(function(k){ var x=v[k]; if(x!=null&&x!==''&&!(typeof x==='object'&&!Object.keys(x).length)) o[k]=x; }); v=Object.keys(o).length?JSON.stringify(o):''; }
+      return (v==null||v==='')?'—':String(v).replace(',','.');
+    };
+    var _cmp=function(rot,a,b){ if(_tx(a)!==_tx(b)) changes.push(rot+': '+_tx(a)+' -> '+_tx(b)); return _tx(a)!==_tx(b); };
+    var _ep0=old.estatisticaPlanejada||{}, _ep1=s.estatisticaPlanejada||{}, _p0=old.protocolo||{}, _p1=s.protocolo||{};
+    var _anal=[
+      _cmp('Delineamento',old.desenho||'dbc',s.desenho||'dbc'),
+      /* Método vazio antes é o padrão que o editor preenche, não mudança. */
+      (old.metodoAplicacao?_cmp('Método de aplicação',old.metodoAplicacao,s.metodoAplicacao):false),
+      _cmp('Método por tratamento',!!old.metodoPorTratamento,!!s.metodoPorTratamento),
+      _cmp('Teste de médias',_ep0.posteste,_ep1.posteste),
+      _cmp('Covariável',_ep0.covariavel,_ep1.covariavel),
+      _cmp('Fatores da subdividida',old.fatoresSub,s.fatoresSub),
+      _cmp('Tamanho da parcela',_p0.tamanhoParcela,_p1.tamanhoParcela),
+      _cmp('Volume de calda (L/ha)',_p0.volumeCalda,_p1.volumeCalda),
+      _cmp('Janela de aplicação',old.janela,s.janela)
+    ].some(Boolean);
     details = changes.length ? changes.join(', ') : 'Nenhuma alteração nos campos principais';
     /* Estudo já em execução: mudar tratamento, dose, repetições ou calendário
        depois da 1ª aplicação muda o que o campo recebeu. Não se proíbe (pode ser
        correção de digitação), mas se pergunta e se pede o motivo para a trilha. */
     var _execAntes=(old.aplicacoes||[]).length;
     var _estrut=_tdif.length || old.numRepeticoes!==s.numRepeticoes || old.numAplicacoes!==s.numAplicacoes ||
-                old.intervaloDias!==s.intervaloDias || old.dataInicio!==s.dataInicio || _duAntes!==_duDepois;
+                old.intervaloDias!==s.intervaloDias || old.dataInicio!==s.dataInicio || _duAntes!==_duDepois || _anal;
+    /* Avaliação lançada também conta como estudo em andamento para a análise. */
+    var _avLanc=(old.avaliacoes||[]).some(function(a){ var n=a&&a.notas||{}; return Object.keys(n).some(function(k){ var r=n[k]||{}; return Object.keys(r).some(function(v){ return r[v]!=null&&String(r[v])!==''; }); }); });
+    if(!_execAntes && _avLanc && _anal) _execAntes=-1;
     var _motExec='';
     /* Com o campo instalado, incluir ou tirar tratamento ou repetição refaz o
        desenho do croqui: a pessoa sabe antes de confirmar. */
@@ -561,7 +628,7 @@ function saveStudyV2(_pre){
       _motExec=String((_pre&&_pre.exec)||'').trim();
       if(!_motExec){
         _formulario({titulo:'Estudo em execução', ok:'Salvar',
-          sub:_execAntes+' '+_nP(_execAntes,'aplicação registrada','aplicações registradas')+'. '+(_mudaCroqui?_avisoCroqui:'O que já foi aplicado não muda.')+' Se foi o campo que saiu diferente do planejado, cancele e use "Registrar desvio".',
+          sub:(_execAntes>0?(_execAntes+' '+_nP(_execAntes,'aplicação registrada','aplicações registradas')+'. '+(_mudaCroqui?_avisoCroqui:'O que já foi aplicado não muda.')):('Há notas lançadas.'+(_mudaCroqui?' '+_avisoCroqui:'')))+' Se foi o campo que saiu diferente do planejado, cancele e use "Registrar desvio".',
           texto:'Mudanças:\n• '+changes.slice(0,8).join('\n• ')+(changes.length>8?'\n• …':''),
           campos:[{id:'m', rotulo:'Motivo da alteração', tipo:'textarea', obrigatorio:true}]},
           function(v){ var p=Object.assign({},_pre||{},{exec:v.m}); setTimeout(function(){ saveStudyV2(p); },0); return ''; });

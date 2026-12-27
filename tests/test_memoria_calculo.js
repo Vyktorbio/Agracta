@@ -59,7 +59,7 @@ var ctx={
   save:function(){ salvou++; },
   alert:function(m){ alertas.push(m); },
   _stxToast:function(m){ toasts.push(m); },
-  logStudyAuditInObject:function(st,acao,det,extra){ auditoria.push({acao:acao,extra:extra}); },
+  logStudyAuditInObject:function(st,acao,det,extra){ auditoria.push({acao:acao,det:det,extra:extra}); },
   _currentUserName:function(){ return 'Daria'; },
   isoToBR:function(d){ var x=String(d||'').split('-'); return x.length===3?(x[2]+'/'+x[1]+'/'+x[0]):d; },
   studyTestemunha:function(st){ return (st.tratamentos||[]).filter(function(t){return t.testemunha;}).map(function(t){return t.id;})[0]||null; },
@@ -86,7 +86,7 @@ vm.runInContext([
   pega('_nP'), pega('_calcNum'), pega('_calcVal'), pega('_calcCapAtualL'), pega('_calcDoseUnit'),
   pega('doseUnidades'), pega('doseUnidadeDeclarada'), pega('doseSemUnidade'), pega('doseUnidadePendente'), pega('doseUnidadeDe'),
   pega('_calcConfigAtual'), pega('calcMemoria'), pega('calcMemoriaTexto'),
-  pega('calcAplicacoesDoEstudo'), pega('calcGravarMemoria'),
+  pega('calcAplicacoesDoEstudo'), pega('calcGravarMemoria'), pega('calcMemoriaDiferencas'), pega('_calcGravarMemoriaEm'),
   pega('_calcMemSync'), pega('calcMemoriaBoxHtml'), pega('aplicacaoMemoriaResumo')
 ].join('\n'), ctx);
 
@@ -194,7 +194,17 @@ eq(auditoria[0].extra.motorVersao,BC.VERSION,'com a versão do motor na trilha')
 console.log('\n--- Regravar preserva o cálculo anterior ---');
 var primeira=ap2.memoriaCalculo.geradoEm;
 campos.calcVol='300';
+/* Escolha 10 do Victor (27/12): refazer pede o motivo e mostra o antes e o depois. */
+var form=null; ctx._formulario=function(o,ok){ form={o:o,ok:ok}; };
 ctx.calcGravarMemoria();
+ck(!!form && form.o.campos[0].obrigatorio===true,'refazer pede o motivo, obrigatório');
+ck(/Volume de calda: 200 → 300 L\/ha/.test(form.o.texto),'mostra a entrada antes e depois');
+ck(/T2, calda total: 1\.?100 → 1\.?500 mL/.test(form.o.texto),'e a calda de cada tratamento: '+form.o.texto.replace(/\n/g,' '));
+eq(ap2.memoriaCalculo.geradoEm,primeira,'sem confirmar, nada é gravado');
+eq(ctx.calcMemoriaDiferencas(ap2.memoriaCalculo,JSON.parse(JSON.stringify(ap2.memoriaCalculo))).length,0,'cálculo igual: nenhuma diferença');
+form.ok({motivo:'volume corrigido'});
+var linha=auditoria[auditoria.length-1];
+ck(linha.extra.motivo==='volume corrigido' && /200 → 300 L\/ha.*Motivo: volume corrigido/.test(linha.det||linha.details||linha.detalhe||linha.d||''),'motivo, antes e depois na trilha');
 eq((ap2.memoriasAnteriores||[]).length,1,'o cálculo anterior vira histórico');
 eq(ap2.memoriasAnteriores[0].geradoEm,primeira,'e é o mesmo de antes');
 eq(ap2.memoriaCalculo.entradas.volumeCaldaLHa,300,'a memória atual tem a entrada nova');

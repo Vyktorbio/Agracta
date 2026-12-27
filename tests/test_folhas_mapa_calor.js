@@ -56,6 +56,13 @@ f=FC.coleta({estudo:{codigo:'E'},variaveis:[],linhas});
 assert.equal(f.colunas,3,'sem variável: três colunas em branco');
 
 /* ---------- 2. plano de aplicação ---------- */
+/* Cabeçalho da coleta: a maior palavra da variável cabe na coluna. */
+f=FC.coleta({estudo:{codigo:'E'},variaveis:['Severidade de ferrugem (%)','Desfolha (%)','Fitotoxicidade (nota 0-5)','Folíolos com pústula (n/N)','Produtividade (kg/ha)','Pústulas por cm² (contagem)','Altura'].map(nome=>({nome})),
+  linhas:linhas.map(l=>Object.assign({},l,{produto:'Azoxistrobina + Ciproconazol SC + Adjuvante óleo mineral'}))});
+{ const th=f.corpo.match(/<th style="width:([\d.]+)mm;font-size:([\d.]+)pt">Fitotoxicidade/);
+  assert(th&&'Fitotoxicidade'.length*1.5*th[2]/8<=th[1]-2.4&&+th[2]>=7,'nome de variável não parte no meio da palavra'); }
+assert(!/font-size/.test(FC.coleta({estudo:{codigo:'E'},variaveis:[{nome:'Severidade'}],linhas}).corpo.match(/<thead>.*?<\/thead>/)[0]),'nome curto fica no tamanho normal');
+
 const pa=FC.aplicacao({estudo:{codigo:'EST-1'},aplicacao:{rotulo:'APL 2'},tratamentos:[
   {id:'T1',testemunha:true,parcelas:['101','201']},{id:'T2',produto:'X & Y',dose:'200 mL/ha',volume:'200 L/ha',parcelas:['102','202']}]});
 assert.ok(pa.corpo.includes('Testemunha (sem aplicação)'));

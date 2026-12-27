@@ -665,11 +665,29 @@ function avParcelaPerdida(key){
 function avParcelaRecuperar(key){
   var st=_avStudy(); if(!st) return;
   var p=AvaliacaoCore.perdida(st,{key:key},_avRefPerda()); if(!p) return;
-  if(!confirm('Desfazer a perda desta parcela ('+p.motivo+')? Ela volta às pendências. O registro fica na trilha.')) return;
-  p.desfeitaEm=new Date().toISOString();
-  try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+(p.parcela||key)+' voltou ao ensaio (perda de '+isoToBR(p.desde)+' desfeita).'); }catch(e){}
-  try{ save(); }catch(e){}
-  renderAvGrid();
+  /* Outras avaliações desde a perda já a contam como perdida (e podem estar
+     assinadas). Desfazer de vez deixava essas avaliações incompletas com selo
+     ok (testes de estatística 26/12, item 34): a parcela volta a partir desta. */
+  var R=_avRefPerda().data, antes=(st.avaliacoes||[]).filter(function(a){ return a&&a.data&&a.id!==editingAvId&&(!p.desde||String(a.data)>=String(p.desde))&&String(a.data)<String(R); });
+  var _ls=antes.map(function(a){ return isoToBR(a.data)+((a.carimbo&&(a.carimbo.rubrica||a.carimbo.assinatura))?' (assinada)':''); }).join(', ');
+  /* Como a perda, a volta pede o motivo (escolha 9 do Victor, 27/12). */
+  _formulario({titulo:'Recuperar parcela', ok:'Recuperar',
+    sub:'Parcela '+(p.parcela||key)+', perdida desde '+isoToBR(p.desde)+': '+p.motivo+'. '+(antes.length
+      ?('Volta ao ensaio a partir de '+isoToBR(R)+'. Em '+_ls+' continua perdida.')
+      :'A perda é desfeita e ela volta às pendências.'),
+    campos:[{id:'motivo',rotulo:'Motivo',tipo:'textarea',obrigatorio:true,placeholder:'ex.: marcada por engano, estande recuperado'}]},
+    function(v){
+      if(antes.length){
+        p.ate=R;
+        try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+(p.parcela||key)+' voltou ao ensaio em '+isoToBR(R)+' (perdida de '+isoToBR(p.desde)+' a '+isoToBR(R)+'; continua perdida em '+_ls+'): '+v.motivo,{motivo:v.motivo}); }catch(e){}
+      } else {
+        p.desfeitaEm=new Date().toISOString();
+        try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+(p.parcela||key)+' voltou ao ensaio (perda de '+isoToBR(p.desde)+' desfeita): '+v.motivo,{motivo:v.motivo}); }catch(e){}
+      }
+      try{ save(); }catch(e){}
+      renderAvGrid();
+      return '';
+    });
 }
 function _avCroquiStatus(row, vars){
   if(typeof _avPerdida==='function' && _avPerdida(row)) return 'perdida';

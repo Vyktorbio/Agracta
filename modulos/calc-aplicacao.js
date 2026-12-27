@@ -517,7 +517,7 @@ function calcCfgResumo(c){
   if(c.len>0 && c.wid>0) p.push(n(c.len)+'×'+n(c.wid)+' m');
   if(c.plots>0) p.push(c.plots+' parcela'+(c.plots===1?'':'s'));
   if(c.vol>0) p.push(n(c.vol)+' L/ha');
-  if(c.dead>0) p.push('morto '+n(c.dead,0)+' mL');
+  if(c.dead>0) p.push('morto '+n(c.dead)+' mL');
   if(c.bottles>1) p.push(c.bottles+' frascos');
   if(c.capL>0) p.push('frasco '+(c.capL<1?(n(c.capL*1000,0)+' mL'):(n(c.capL,2)+' L')));
   return p.join(' · ');
@@ -1126,6 +1126,10 @@ function _calcCompute(){
       minimumOperatingMl:typeof calcDroneMinimum==='function'?calcDroneMinimum(study,t):0}); }
     catch(e){ err=e.message||String(e); }
     html+='<div class="calc-card">'+head;
+    /* Volume próprio do tratamento vence o campo geral: mudar o campo mudava o
+       topo e não a receita, sem dizer por quê (testadores 26/12, B7). */
+    if(_tv.valor>0 && volDef>0 && Math.abs(_tv.valor-volDef)>1e-9)
+      html+='<div class="calc-warn" style="color:var(--text-2,#9fb1a5)">Calda deste tratamento: '+esc(String(_tv.valor).replace('.',','))+' L/ha, do cadastro. O volume de calda acima vale para tratamento sem volume próprio.</div>';
     if(err){ html+='<div class="calc-terr">⚠ '+esc(err)+'</div></div>'; return; }
     var droneResult=typeof calcDroneResult==='function'?calcDroneResult(study,t,null,res.sprayTotalMl):null;
     if(droneResult&&droneResult.minimumOperatingMl===null){

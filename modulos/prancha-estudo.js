@@ -72,7 +72,7 @@ function _pranchaPayload(qid, sid, variavel){
       dts.parciais.map(function(x){ return (isoToBR(x.av.data)||'')+' — '+x.faltam+' tratamento'+(x.faltam>1?'s':'')+' sem trecho'; }).join('\n• ')+
       '\n\nLance ao menos um trecho de cada faixa numa das datas.' };
     return { erro:'Nenhuma data de "'+variavel+'" está com a grade cheia (todo tratamento × bloco), que é o mínimo para a ANOVA:\n\n• '+
-      dts.parciais.map(function(x){ return (isoToBR(x.av.data)||'')+' — '+(x.faltam===1?'falta ':'faltam ')+x.faltam+' de '+(trats.length*reps)+' notas'; }).join('\n• ')+
+      dts.parciais.map(function(x){ return (isoToBR(x.av.data)||'')+' — '+_pranchaFaltaTxt(x.faltam,x.fora)+' (grade de '+(trats.length*reps)+')'; }).join('\n• ')+
       '\n\nComplete uma das datas ou remova os tratamentos que não foram avaliados.' };
   }
   if(dts.degenerado) return { erro:(dts.degenerado==='zero')
@@ -89,7 +89,7 @@ function _pranchaPayload(qid, sid, variavel){
     'só com o número. Declare a unidade no cadastro do estudo (L/ha, mL/ha, g/ha, kg/ha ou mg/ha) '+
     'e gere a figura de novo.');
   if(dts.parciais.length) avisos.push(dts.parciais.length+' '+_nP(dts.parciais.length,'avaliação','avaliações')+' fora da folha por '+(faixa?'tratamento sem trecho lido':'grade incompleta')+': '+
-    dts.parciais.map(function(x){ return (isoToBR(x.av.data)||'')+' ('+(x.faltam===1?'falta ':'faltam ')+x.faltam+(faixa?' tratamento'+(x.faltam>1?'s':''):'')+')'; }).join(', '));
+    dts.parciais.map(function(x){ return (isoToBR(x.av.data)||'')+' ('+(faixa?((x.faltam===1?'falta ':'faltam ')+x.faltam+' tratamento'+(x.faltam>1?'s':'')):_pranchaFaltaTxt(x.faltam,x.fora))+')'; }).join(', '));
   if(dts.semAvaliar && dts.semAvaliar.length) avisos.push(dts.semAvaliar.join(', ')+' fora da folha: não se avalia nesta variável.');
   var _perdTxt=[];
   avs.forEach(function(x){ (x.perdidas||[]).forEach(function(c){ _perdTxt.push(trats[c[0]].id+' bloco '+(c[1]+1)+' em '+(isoToBR(x.av.data)||'')); }); });

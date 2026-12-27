@@ -4,7 +4,7 @@
  * "Resultados estatísticos completos" era o JSON do motor campo a campo
  * ("Resultados › AV 1 › analise › tabela anova › 1 › F"), e o anexo repetia o
  * histórico inteiro e as notas das parcelas. Agora a estatística vem em
- * quadros (ANOVA, pressupostos, médias com letras, probit, triagem forense) e o
+ * quadros (ANOVA, pressupostos, médias com letras, probit, sem a triagem forense) e o
  * anexo não repete o que já tem seção própria. O JSON inteiro segue no R.
  *
  * Rodar: node tests/test_relatorio_estatistica.js
@@ -83,9 +83,14 @@ ok(md && md.rows[0][1] === 'T2' && md.rows[0][2] === '2,64' && md.rows[0][3] ===
 const pb = sec('Dose-resposta (probit)');
 ok(pb && pb.rows.length === 2 && pb.rows[0][1] === 'CL50' && pb.rows[1][1] === 'CL90', 'probit: CL50 e CL90');
 ok(pb.rows[0][2] === '25,84 ppm' && pb.rows[0][3] === '18,27 – 33,94 ppm', 'dose letal com IC 95% e unidade');
-const tf = sec('Triagem forense');
-ok(tf && tf.rows[0][1] === 'Veredito' && tf.rows[0][2] === 'SEM SINAIS RELEVANTES', 'triagem forense com veredito');
-ok(tf.rows.length === 2, 'só os testes executados');
+ok(!sec('Triagem forense') && !/forense|SEM SINAIS RELEVANTES|não prova de fraude/i.test(JSON.stringify(ss)), 'triagem forense fica no dossiê interno, fora do relatório');
+/* Fechamento antigo guarda a triagem dentro do estudo; o pacote para R também sai sem ela e o estudo não é alterado. */
+const fechado = JSON.parse(JSON.stringify(context));
+fechado.study.estatisticaFinal = { jobs: fechado.analysis.jobs, results: fechado.analysis.results, pendencias: ['Triagem ao longo do tempo · Cercosporiose: ainda não calculada', 'AV 1 (01/12) · Cercosporiose: ainda não calculada'] };
+fechado.forensics = { eventos: [{ id: 'a1', achados: [{ texto: 'sinal interno' }] }] };
+const antes = JSON.stringify(fechado), saida = JSON.stringify(C.sections(fechado, C.data(fechado))) + JSON.stringify(C.rFiles(fechado, C.data(fechado)));
+ok(!/forense|SEM SINAIS|Triagem ao longo|sinal interno/i.test(saida), 'fechamento antigo e pacote para R: sem a triagem');
+ok(/AV 1 \(01\/12\) · Cercosporiose/.test(saida) && JSON.stringify(fechado) === antes, 'o resto do fechamento sai, e o estudo não muda');
 const dm = sec('Demais resultados estatísticos');
 ok(dm && dm.rows.some(r => /Kaplan|kaplan/.test(r[0])) && !dm.rows.some(r => /tabela anova/i.test(r[0])), 'o que não tem quadro fica no registro, o resto não se repete');
 ok(titulos.indexOf('Análise de variância') < titulos.indexOf('Dados individuais das parcelas'), 'estatística antes dos dados individuais');

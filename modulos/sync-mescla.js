@@ -1080,6 +1080,7 @@ function _mergePerdidas(ven,per,fora){
     var novo=(Number(b._ts)||0)>(Number(a._ts)||0)?b:a, outro=novo===a?b:a;
     /* Recuperar é definitivo para aquele registro: perder de novo cria outro. */
     if(outro.desfeitaEm&&!novo.desfeitaEm) novo=Object.assign({},novo,{desfeitaEm:outro.desfeitaEm});
+    if(outro.ate&&(!novo.ate||String(outro.ate)<String(novo.ate))) novo=Object.assign({},novo,{ate:outro.ate});
     return novo;
   });
   if(!lista) return null;

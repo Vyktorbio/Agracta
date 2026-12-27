@@ -8,11 +8,11 @@ let f=0,p=0; const ok=(c,n)=>{ if(c){p++;console.log('  ok    '+n);} else {f++;c
 const rd=x=>fs.readFileSync(x,'utf8');
 ok(/_prog\.pending===1\?' campo pendente':' campos pendentes'/.test(rd('modulos/ficha-estudo.js')),'"1 campo pendente" na lista de avaliações');
 const est=rd('modulos/estatistica-estudo.js');
-ok(/_falt===1\?' — falta 1 nota'/.test(est),'"falta 1 nota" na grade incompleta');
+ok(/_pranchaFaltaTxt\(_falt,_fora\)/.test(est),'"falta 1 nota" na grade incompleta');
 ok(!/' · uma data'/.test(est)&&/' · sem curva no tempo'/.test(est),'folha de gráficos sem "1 data · uma data"');
 ok((est.match(/===1\?'falta ':'faltam '/g)||[]).length>=2,'ranking incompleto: "falta 1 nota"');
 ok(/===1\?'falta ':'faltam '/.test(rd('modulos/exportar-estudo.js')),'exportação: "falta 1 nota"');
-ok((rd('modulos/prancha-estudo.js').match(/x\.faltam===1\?'falta ':'faltam '/g)||[]).length===2,'prancha: "falta 1"');
+ok((rd('modulos/prancha-estudo.js').match(/_pranchaFaltaTxt\(x\.faltam,x\.fora\)/g)||[]).length===2,'prancha: "falta 1"');
 const py=rd('estatistica/bioengine/forense.py');
 ok(/'Falta' if faltam == 1 else 'Faltam'/.test(py),'triagem: "Falta 1 de 6 valores"');
 ok(/testes \{_pl\(executados, 'produziu', 'produziram'\)\}/.test(py),'triagem: "1 de 5 testes produziu"');

@@ -253,14 +253,16 @@ function _carimboQuando(c,recDate,recHora){
   var d=(typeof isoToBR==='function'&&isoToBR(iso))||iso;
   return d+(hr?(' '+String(hr).slice(0,5)):'');
 }
+/* Número do clima como o resto da tela: vírgula, até `k` casas (testadores 26/12, B14). */
+function _climaNum(v,k){ var n=Number(v), p=Math.pow(10,k==null?1:k); return isFinite(n)?String(Math.round(n*p)/p).replace('.',','):String(v); }
 function _carimboTSV(c,recDate,recHora){
   if(!c) return '';
   var p=[], _ev=_carimboQuando(c,recDate,recHora);
   if(_ev) p.push('Evento '+_ev);
   if(c.data) p.push('Registrado '+c.data);
-  if(c.clima){ var cl=c.clima; p.push('Clima('+(String(cl.fonte||'').indexOf('estacao')===0?'estação':'modelo')+') '+(cl.temp!=null?cl.temp+'C':'')+(cl.umidade!=null?' '+cl.umidade+'%UR':'')+(cl.vpd!=null?' VPD'+cl.vpd:'')+(cl.vento!=null?' vento'+cl.vento+'km/h':'')+(cl.chuva!=null?' chuva'+cl.chuva+'mm':'')); }
+  if(c.clima){ var cl=c.clima; p.push('Clima('+(String(cl.fonte||'').indexOf('estacao')===0?'estação':'modelo')+') '+(cl.temp!=null?_climaNum(cl.temp,2)+' °C':'')+(cl.umidade!=null?' UR '+_climaNum(cl.umidade,2)+'%':'')+(cl.vpd!=null?' VPD '+_climaNum(cl.vpd,2):'')+(cl.vento!=null?' vento '+_climaNum(cl.vento,2)+' km/h':'')+(cl.chuva!=null?' chuva '+_climaNum(cl.chuva,2)+' mm':'')); }
   else if(c.climaPendente) p.push('Clima pendente');
-  if(c.ndvi&&c.ndvi.ndvi!=null) p.push('NDVI '+c.ndvi.ndvi+(c.ndvi.ndre!=null?' NDRE '+c.ndvi.ndre:'')+(c.ndvi.data?' ('+c.ndvi.data+')':''));
+  if(c.ndvi&&c.ndvi.ndvi!=null) p.push('NDVI '+_climaNum(c.ndvi.ndvi,3)+(c.ndvi.ndre!=null?' NDRE '+_climaNum(c.ndvi.ndre,3):'')+(c.ndvi.data?' ('+c.ndvi.data+')':''));
   /* as duas coordenadas, separadas — ver o comentário em carimboHtml */
   if(c.centro&&c.centro.length===2) p.push('Estudo '+c.centro[0]+','+c.centro[1]);
   if(c.gps) p.push('Avaliador '+c.gps.lat+','+c.gps.lng+(c.gps.acc?(' ±'+Math.round(c.gps.acc)+'m'):''));
@@ -279,10 +281,10 @@ function _carimboJanela(cl,ap,study){
   var Lp=(typeof _aplLimitesEstudo==='function')?_aplLimitesEstudo(study):null;
   var r=(!(Lp&&Lp.protocolo)&&typeof window!=='undefined'&&typeof window.agClimaAvaliarHora==='function')?window.agClimaAvaliarHora(h):null;
   if(!r){ var L=Lp||{ventoMax:10,urMin:50,urMax:90,tempMin:15,tempMax:30,chuvaMax:0.2}, f=[];
-    if(h.vento>L.ventoMax) f.push('vento '+h.vento+' km/h');
-    if(h.ur<L.urMin||h.ur>L.urMax) f.push('UR '+h.ur+' %');
-    if(h.temp<L.tempMin||h.temp>L.tempMax) f.push('temp '+h.temp+' °C');
-    if(h.chuva!=null&&h.chuva>L.chuvaMax) f.push('chuva '+h.chuva+' mm');
+    if(h.vento>L.ventoMax) f.push('vento '+_climaNum(h.vento)+' km/h');
+    if(h.ur<L.urMin||h.ur>L.urMax) f.push('UR '+_climaNum(h.ur)+' %');
+    if(h.temp<L.tempMin||h.temp>L.tempMax) f.push('temp '+_climaNum(h.temp)+' °C');
+    if(h.chuva!=null&&h.chuva>L.chuvaMax) f.push('chuva '+_climaNum(h.chuva)+' mm');
     r={ok:!f.length,falhas:f}; }
   r.manual=manual; return r;
 }
@@ -294,11 +296,11 @@ function carimboHtml(c,recDate,recHora,ap,study){
   var _ev=_carimboQuando(c,recDate,recHora);
   if(_ev) p.push(ic('calendar',12)+' '+esc(_ev)+(c.data?('<span style="color:var(--gp-text-3,#8a948e)"> · registrado '+esc(c.data)+'</span>'):''));
   else if(c.data) p.push(ic('calendar',12)+' registrado '+esc(c.data));
-  if(c.clima){ var cl=c.clima, s=ic('thermo',12)+' '+(cl.temp!=null?(Math.round(cl.temp*10)/10)+'°C':'—');
+  if(c.clima){ var cl=c.clima, s=ic('thermo',12)+' '+(cl.temp!=null?_climaNum(cl.temp)+' °C':'—');
     if(cl.umidade!=null)s+=' · '+ic('droplet',12)+Math.round(cl.umidade)+'%';
-    if(cl.vpd!=null)s+=' · '+ic('gauge',12)+'VPD '+(Math.round(cl.vpd*100)/100);
-    if(cl.vento!=null)s+=' · '+ic('wind',12)+(Math.round(cl.vento*10)/10)+'km/h';
-    if(cl.chuva!=null)s+=' · '+ic('rain',12)+(Math.round(cl.chuva*10)/10)+'mm';
+    if(cl.vpd!=null)s+=' · '+ic('gauge',12)+'VPD '+_climaNum(cl.vpd,2);
+    if(cl.vento!=null)s+=' · '+ic('wind',12)+_climaNum(cl.vento)+' km/h';
+    if(cl.chuva!=null)s+=' · '+ic('rain',12)+_climaNum(cl.chuva)+' mm';
     
     var _jn=_carimboJanela(cl,ap,study);
     var bplBadge = _jn
@@ -323,7 +325,7 @@ function carimboHtml(c,recDate,recHora,ap,study){
     }
     p.push(s+' ('+_src+')'+_diaTxt+bplBadge); }
   else if(c.climaPendente) p.push(ic('thermo',12)+' Clima pendente');
-  if(c.ndvi&&c.ndvi.ndvi!=null) p.push(ic('sat',12)+' NDVI '+(Math.round(c.ndvi.ndvi*100)/100)+(c.ndvi.ndre!=null?' · NDRE '+(Math.round(c.ndvi.ndre*100)/100):'')+(c.ndvi.data?' ('+esc(c.ndvi.data)+')':''));
+  if(c.ndvi&&c.ndvi.ndvi!=null) p.push(ic('sat',12)+' NDVI '+_climaNum(c.ndvi.ndvi,2)+(c.ndvi.ndre!=null?' · NDRE '+_climaNum(c.ndvi.ndre,2):'')+(c.ndvi.data?' ('+esc(c.ndvi.data)+')':''));
   /* DUAS coordenadas, e elas respondem perguntas diferentes:
        centro  = onde o ENSAIO está — o centro da quadra desenhada no mapa;
        gps     = onde o AVALIADOR estava quando registrou, lido do aparelho.
@@ -362,6 +364,15 @@ function saveAplicacao(_pre){
   try{ var _cp=(typeof _aplCondProblemas==='function')?_aplCondProblemas():[]; if(_cp.length){ alert('Condições da aplicação não gravadas:\n\n• '+_cp.join('\n• ')+'\n\nCorrija e salve de novo.'); return; } }catch(e){}
   var _base=(_aplBase && _aplBase.id===ap.id)?_aplBase:JSON.parse(JSON.stringify(ap));
   var _cor=!!(!isNew && _aplReopen && _aplReopen.id===ap.id), _motivo=_cor?_aplReopen.motivo:'';
+  /* Equipamento Pendente, fora de uso ou em manutenção: o aviso ficava só na
+     linha da ficha e a aplicação gravava calada (testadores 26/12, B11). */
+  if(!(_pre&&_pre.equipOk) && typeof equipEstadoEscolhido==='function'){
+    var _eqE=equipEstadoEscolhido();
+    if(_eqE && _eqE.geral!=='apto' && _eqE.geral!=='atencao'){
+      if(!confirm('Equipamento '+_eqE.nome+': '+_eqE.rotulo+' ('+(_eqE.motivos||[]).join('; ')+'). Registrar a aplicação com ele assim mesmo? O estado fica gravado na aplicação.')) return;
+      _pre=Object.assign({},_pre||{},{equipOk:true});
+    }
+  }
   /* Aplicação REGISTRADA com data no futuro é digitação errada (o planejado é a
      agenda). Avisa antes de gravar; quem confirma segue — o forense ainda aponta. */
   var _novaData=document.getElementById("aeData").value;

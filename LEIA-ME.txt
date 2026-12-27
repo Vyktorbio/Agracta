@@ -1,3 +1,59 @@
+AGRACTA — CADASTRO, MOTIVOS E CROQUI NOVO (644)     27/12/2026
+
+O QUE MUDOU
+- Cadastro: código de estudo repetido não salva, nem pela planilha. Aplicação antes do plantio, avaliação antes da aplicação, uma repetição só e dose vazia pedem confirmação, uma vez.
+- Recuperar parcela perdida pede o motivo, que vai para a trilha.
+- Refazer o cálculo gravado na aplicação mostra o antes e o depois e pede o motivo. O anterior continua no histórico.
+- Croqui novo nasce num lugar livre da quadra. Sem lugar, nasce no meio, com o aviso "Sobreposto a …".
+- Carimbo do clima com vírgula decimal. Resumo da calculadora mostra 450,5 mL, sem arredondar. Calibração sem dados não mostra meta de 0 mL. Limite do serviço de clima em português.
+- Sorteio, desenho das parcelas, modelos da Plantec, regras do banco e gráficos exportados: sem mudança. Estudos já gravados não mudam.
+
+AGRACTA — NOTA CORRIGIDA DEPOIS DA ASSINATURA (643 · agente 1.2.16)     27/12/2026
+
+O QUE MUDOU
+- Avaliação assinada sem sinal e corrigida em outro aparelho: vale a nota mais nova, e a assinatura cai. A trilha guarda quem tinha assinado e cada valor, de e para.
+- Quem assinou é avisado. A ficha mostra "nota corrigida depois da assinatura — assinar de novo", e a avaliação diz quem assinou e quando.
+- Nota, leitura, data, tipo, estádio ou variável diferente derruba a assinatura. Observação e foto, não.
+- Estudo finalizado não reabre nem perde assinatura.
+- Sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança. Dados gravados não são migrados.
+
+AGRACTA — BUSCAR, ESTUDOS E ACABAMENTO (642 · agente 1.2.16)     27/12/2026
+
+O QUE MUDOU
+- Buscar: "usuário 1" acha TESTE-USUARIO-1; traço, barra, ponto e espaço valem o mesmo. Quadra e estudo dizem o local (A1 e Labin existem em mais de um). A contagem de resultados tem fundo próprio sobre o mapa.
+- Estudos: "Em execução" conta só o que já teve aplicação ou avaliação; os planejados saem ao lado. O filtro Situação ganhou "Aplicação atrasada" e "Avaliação atrasada"; estudo atrasado nas duas aparece nos dois.
+- Cadastro: no tema escuro o botão do banco de itens não fica mais branco. O código sugerido aparece apagado, para não parecer preenchido. Volume de calda abre o teclado de números no celular.
+- Folha de coleta: o nome da variável não parte mais no meio da palavra ("Fitotoxicid/ade"). Conteúdo igual.
+- Números, fórmulas, sorteio, modelos da Plantec, trilha e gráficos exportados: sem mudança.
+
+AGRACTA — O MESMO NÚMERO EM TODA TELA (641 · motor auditoria-30)     27/12/2026
+
+O QUE MUDOU
+- Arredondamento: 68,75 aparece como 68,8 no gráfico, na tabela e na eficácia. Antes a tabela podia dizer 68,7.
+- Notas que faltam: ficha, folha de gráficos, dossiê e triagem contam separado a nota que falta e a parcela perdida.
+- Dados individuais do dossiê: "— (sem nota)" e "— (perdida ou não avaliada)" no lugar de um traço igual para as duas.
+- Finalização: "Estatística ainda não calculada" com o nome da variável, no lugar do número de cálculos.
+- Parcela perdida com dado transformado: a média das parcelas lidas não sai mais com o rótulo "ajustada".
+- Triagem forense e conferência dos registros: só no dossiê interno. Não saem no relatório (Word, PDF, Markdown) nem no pacote para R.
+- AACPD em todas as telas em português; "p<0,001" no lugar de "p=<0,001"; vírgula decimal na triagem forense.
+
+AGRACTA — LABORATÓRIO EM PPM, TRILHA E INTEGRIDADE (640 · agente 1.2.16)     26/12/2026
+
+O QUE MUDOU
+- Laboratório em ppm: o tratamento oferece ppm, mg/L, g/L, mL/L e % m/v, e a unidade gravada não troca ao editar. A escada de diluição mostra ppm, e dose "/ha" em estudo de ppm é recusada. A conta já estava certa; a tela é que mostrava L/ha.
+- Cadastro: o ×, o Cancelar, o toque fora e o Voltar perguntam antes de descartar o que foi digitado.
+- Mudar delineamento, método, teste de médias, covariável, fatores da subdividida, tamanho da parcela, volume de calda ou janela com notas lançadas pede motivo e vai à trilha. Com o protocolo aprovado, viram emenda.
+- Trilha: correção de mais de 80 notas entra inteira. Assinar avaliação deixa linha ("AV de dd/mm: … SHA-256"). Excluir aplicação, avaliação ou estudo pede motivo, que vai à trilha e vira evento do estudo.
+- Verificação de integridade confere as assinaturas da finalização, da aprovação do protocolo e da declaração da GQ, e compara as parcelas perdidas com a trilha.
+- Trilha formal: linha de correção apagada ou reescrita na trilha do estudo derruba o "Íntegra".
+- Parcela perdida desfeita numa avaliação posterior volta a partir dela; nas anteriores (inclusive assinadas) continua perdida.
+- Triagem imediata compara cada parcela com as outras repetições do mesmo tratamento. Menos falso alarme em insetos e com testemunha alta; 15 zeros e um 90 aparece.
+- "Equivalente … g i.a./ha" acompanha a dose enquanto se digita.
+- Calculadora: tratamento com volume de calda próprio diz que usa o dele.
+- Aplicação com equipamento Pendente, fora de uso ou em manutenção pergunta antes de gravar.
+- Assinar avaliação sem aplicação registrada pergunta antes.
+- Randomização, modelos da Plantec, regras do banco e gráficos exportados: sem mudança.
+
 AGRACTA — REVISÃO DO CÓDIGO: APLICAÇÃO, ESTOQUE, CLIMA E PLANILHAS (639)     26/12/2026
 
 O QUE MUDOU
