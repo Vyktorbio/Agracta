@@ -637,7 +637,7 @@ function avParcelaPerdida(key){
   /* Na bancada a unidade é o pote, e trator e estande não têm o que fazer lá. */
   var _lab=false; try{ _lab=isQuadraLab(curV); }catch(e){}
   var _un=_ueNome(st,(typeof curV!=='undefined'?curV:'')), _fem=(_un!=='pote'), _Un=_un.charAt(0).toUpperCase()+_un.slice(1);
-  var nome=(row.parcela?(_un+' '+row.parcela+' · '):'')+row.tratId+' · rep '+(row.repDisplay||_repDisplay(row.rep));
+  var nome=row.nome||_parcelaNome(row);
   _formulario({titulo:_Un+(_fem?' perdida':' perdido'), sub:nome+'. A partir da data abaixo '+(_fem?'ela':'ele')+' sai das pendências e entra na análise como dado ausente. As leituras de antes continuam valendo.', ok:_fem?'Marcar como perdida':'Marcar como perdido',
     campos:[{id:'motivo',rotulo:'Motivo',obrigatorio:true,placeholder:_lab?(_un==='placa'?'ex.: placa contaminada, trincada':'ex.: pote tombado, fuga dos insetos, contaminação'):'ex.: pisoteada pelo trator, alagamento, falha de estande'},
             {id:'desde',rotulo:_fem?'Perdida desde':'Perdido desde',tipo:'date',obrigatorio:true,valor:ref,dica:'Normalmente a data desta avaliação.'}]},
@@ -702,9 +702,9 @@ function avCroquiHtml(st, rows, vars){
     var set=byRep[rep], cols=Math.min(Math.max(set.length,1),6);
     h+='<div class="av-croqui-rep"><div class="av-croqui-rep-label">Bloco / repetição '+esc(_repDisplay(rep))+'</div><div class="av-croqui-grid" style="--croqui-cols:'+cols+';--croqui-cel:'+Math.min(cols,5)+'">';
     set.forEach(function(row){
-      var state=_avCroquiStatus(row,vars), label=row.campo||row.label||row.key;
+      var state=_avCroquiStatus(row,vars), label=row.campo||row.label||row.key, _nmC=String(row.tratId||'')+_repDisplay(row.rep);
       h+='<button type="button" class="av-croqui-parcela '+state+(_avCroquiKey===row.key?' selected':'')+'" onclick="avCroquiSelect(\''+_avCroquiEscJs(row.key)+'\')" title="'+esc((row.produto?row.produto+' · ':'')+label)+'">'+
-        '<span class="n">'+esc(label)+'</span><span class="p">'+esc(row.tratId||'')+'</span></button>';
+        '<span class="n">'+esc(_nmC)+'</span><span class="p">'+esc(label!==_nmC?label:'')+'</span></button>';
     });
     h+='</div></div>';
   });
@@ -780,7 +780,7 @@ function _avFichaHtml(rows,vs){
   if(_avAuto.on||!_avCroquiOpen||!_avCroquiKey||!rows||!rows.length) return '';
   var i=-1; rows.some(function(r,j){ if(r.key===_avCroquiKey){i=j;return true;} return false; });
   if(i<0) return '';
-  var rw=rows[i], prev=rows[i-1], next=rows[i+1], nome=function(r){ return esc(r.campo||r.label||r.key); };
+  var rw=rows[i], prev=rows[i-1], next=rows[i+1], nome=function(r){ return esc(r.nome||r.campo||r.label||r.key); };
   var h='<div class="av-ficha" id="avFicha" data-ficha="'+esc(rw.key)+'"><div class="av-ficha-head"><div><span class="av-ficha-k">Parcela</span><b>'+nome(rw)+'</b><span class="av-ficha-pos">'+(i+1)+' de '+rows.length+'</span>'+
     '<div class="av-ficha-sub">'+esc(rw.tratId+(rw.produto?' · '+rw.produto:'')+' · repetição '+(rw.repDisplay||rw.rep))+'</div></div>'+
     '<button type="button" class="av-ficha-x" onclick="avFichaFechar()" aria-label="Fechar a ficha da parcela">×</button></div>';
@@ -874,7 +874,7 @@ function renderAvGrid(){
   });
   html+='<th><button type="button" class="av-addcol" onclick="avAddCol()">+ coluna</button></th></tr></thead><tbody>';
   rows.forEach(function(rw){
-    html+='<tr data-av-row="'+esc(rw.key)+'"'+((typeof _avPerdida==='function'&&_avPerdida(rw))?' class="av-row-perdida"':'')+'><td class="av-tname" title="'+esc((rw.produto||'')+(rw.parcela?' · parcela '+rw.parcela:''))+'">'+esc(rw.label)+'</td>';
+    html+='<tr data-av-row="'+esc(rw.key)+'"'+((typeof _avPerdida==='function'&&_avPerdida(rw))?' class="av-row-perdida"':'')+'><td class="av-tname" title="'+esc((rw.produto||'')+(rw.parcela?' · parcela '+rw.parcela:''))+'">'+esc(rw.nome||rw.label)+'</td>';
     vs.forEach(function(v){ html+='<td>'+_avCellHtml(rw,v)+'</td>'; });
     var _pdr=(typeof _avPerdida==='function')?_avPerdida(rw):null, _kjs=_jsArg(rw.key);
     html+='<td style="white-space:nowrap"><button type="button" class="av-photo-btn" data-av-photo="'+esc(rw.key)+'">Foto</button><button type="button" class="av-foto-n" data-av-fotos="'+esc(rw.key)+'" hidden></button>'+
@@ -1015,7 +1015,7 @@ function _avSubRender(){
   /* diâmetro da colônia numa placa: os campos são os dois EIXOS da cruz */
   var _pl=(typeof _avBioPlaca==='function')?_avBioPlaca(v):null, _cruz=!!(_pl&&cfg.sub===2);
   var h='<div class="av-sub-box"><div class="av-sub-title">'+esc(v)+'</div>'+
-    '<div class="av-sub-sub">'+esc(rw.label||key)+(rw.produto?' · '+esc(rw.produto):'')+' — '+(_cruz?'diâmetro em cruz, placa de '+_pl.placaMm+' mm':(cfg.sub+' amostras'))+(cfg.tipo==='escala'?(' · escala '+(cfg.escalaMin||0)+'–'+cfg.escalaMax):'')+'</div>'+
+    '<div class="av-sub-sub">'+esc(rw.nome||rw.label||key)+(rw.produto?' · '+esc(rw.produto):'')+' — '+(_cruz?'diâmetro em cruz, placa de '+_pl.placaMm+' mm':(cfg.sub+' amostras'))+(cfg.tipo==='escala'?(' · escala '+(cfg.escalaMin||0)+'–'+cfg.escalaMax):'')+'</div>'+
     '<div class="av-sub-grid">';
   vals.slice(0,cfg.sub).forEach(function(x,i){
     h+='<div class="av-sub-f"><label>'+(_cruz?(i===0?'Eixo 1':'Eixo 2 ⟂'):(i+1))+'</label><input class="av-sub-inp" data-i="'+i+'" value="'+esc(x==null?'':x)+'" inputmode="'+((cfg.tipo==='pct'||cfg.tipo==='numero')?'decimal':'numeric')+'" oninput="avSubWrite(this)" onblur="avSubConfere(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();avSubNext(this);}"></div>';
@@ -1362,7 +1362,7 @@ function renderAvAutoBox(){
   var val=_avStepVal(a);
   var prod=a.row.produto?(' · '+a.row.produto):'';
   var _unA=_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:'')), locLabel=(a.row.parcela?(_unA.charAt(0).toUpperCase()+_unA.slice(1)+' '+a.row.parcela):(a.row.campo||a.row.label||a.row.tratId+_repDisplay(a.row.rep)));
-  var rowInfo=a.row.tratId+' · rep '+(a.row.repDisplay||_repDisplay(a.row.rep));
+  var rowInfo=a.row.nome||(a.row.tratId+_repDisplay(a.row.rep));
   var enterK='onkeydown="if(event.key===\'Enter\'){event.preventDefault();avAutoStep(1);}"';
   /* O campo leva a célula DELE. Sem isto, o blur que chega depois de "Salvar e
      próximo" (o campo some da tela com o foco dentro) conferia e gravava o valor

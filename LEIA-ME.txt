@@ -1,3 +1,13 @@
+AGRACTA — ESCOLHAS DO VICTOR: RELATÓRIO, PARCELA, PRODUTO CEGO E CONTROLE (641 · agente 1.2.16)     27/12/2026
+
+O QUE MUDOU
+- Relatório exportado: o momento sai em DAA, igual à tela ("7 DAA (APL 2)"). Estudo já finalizado continua como foi entregue.
+- Avaliação lançada 2 dias ou mais depois da data dela pede o motivo do registro tardio, que vai à trilha. Só na primeira leitura.
+- Parcela com um nome só na tela: "T3d", com o número do campo ao lado ("T3d (3D)", "T3d (104)"). A chave gravada, o croqui e as planilhas não mudam.
+- Produto com código cego: o código também sai na planilha Modelo Agracta, no ARM, no resumo do estudo e nos gráficos, sem ingrediente ativo nem concentração. No gráfico só o nome do produto muda. Estudo finalizado sai como foi entregue.
+- Estudo de Eficácia com testemunha: variável nova do protocolo nasce com % de controle (Abbott) contra a testemunha. Escala em notas e medida, não.
+- Randomização, modelos da Plantec, regras do banco e aparência dos gráficos exportados: sem mudança.
+
 AGRACTA — LABORATÓRIO EM PPM, TRILHA E INTEGRIDADE (640 · agente 1.2.16)     26/12/2026
 
 O QUE MUDOU

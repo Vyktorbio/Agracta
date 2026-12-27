@@ -280,7 +280,7 @@ function buildStudyRecord(qid,s){
   if(ctr) add('Coordenadas (lat, lng)', ctr[0].toFixed(6)+', '+ctr[1].toFixed(6));
   function byData(a,b){ return (a.data||'').localeCompare(b.data||''); }
   if(s.tratamentos.length){ L.push(''); L.push('TRATAMENTOS'); L.push('#\tProduto\tDose\tV.Calda\tTestemunha\tObs');
-    s.tratamentos.forEach(function(t){ L.push((t.id||'')+'\t'+(t.produto||'')+'\t'+(t.dose||'')+'\t'+(t.volume||'')+'\t'+(isTestemunha(s,t.id)?(studyTestemunha(s)===t.id?'sim (ref)':'sim'):'')+'\t'+(t.obs||'')); }); }
+    s.tratamentos.forEach(function(t){ L.push((t.id||'')+'\t'+(typeof tratNomeExportado==='function'?tratNomeExportado(s,t):(t.produto||''))+'\t'+(t.dose||'')+'\t'+(t.volume||'')+'\t'+(isTestemunha(s,t.id)?(studyTestemunha(s)===t.id?'sim (ref)':'sim'):'')+'\t'+(t.obs||'')); }); }
   if(s.aplicacoes.length){ L.push(''); L.push('APLICAÇÕES'); L.push('Data\tBBCH\tObs');
     s.aplicacoes.slice().sort(byData).forEach(function(a){ L.push((isoToBR(a.data)||'')+'\t'+(a.bbch||'')+'\t'+(a.obs||'')); var ct=_carimboTSV(a.carimbo,a.data,a.hora); if(ct)L.push(ct); }); }
   /* AVALIAÇÕES: só as datas/metadados + carimbo (os valores por parcela vão na MATRIZ — sem duplicar) */
@@ -367,7 +367,7 @@ function buildStudyRecord(qid,s){
         if(be){
           L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\t'+(be.metodo||'comparação')+(be.p!=null?'\t'+(be.pTexto||_pTxt(_pNum(be.p))):'')+(be.tipo?'\t'+be.tipo:'')+(be.transform?'\ttransf: '+be.transform:'')+'\t(motor BioEstat)'+(_pvT?'\t'+_statPreviaTxt(be.p):''));
           L.push('Trat\tProduto\tMédia\tGrupo');
-          (be.order||[]).forEach(function(tid){ var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{}; var mv=be.vals&&be.vals[tid]; L.push(tid+_papelMarca(s,tid)+'\t'+(t.produto||'')+'\t'+(mv!=null?_r1t(mv):'')+'\t'+(_pvT?'':(be.letras[tid]||''))); });
+          (be.order||[]).forEach(function(tid){ var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{}; var mv=be.vals&&be.vals[tid]; L.push(tid+_papelMarca(s,tid)+'\t'+(typeof tratNomeExportado==='function'?tratNomeExportado(s,t):(t.produto||''))+'\t'+(mv!=null?_r1t(mv):'')+'\t'+(_pvT?'':(be.letras[tid]||''))); });
           return;
         }
         var st=(typeof statDBC==='function')?statDBC(s,a,v):null;
@@ -377,7 +377,7 @@ function buildStudyRecord(qid,s){
         L.push('Trat\tProduto\tMédia\tLetra');
         (st.order||(s.tratamentos||[]).map(function(t){return t.id;})).forEach(function(tid){
           var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{};
-          L.push(tid+_papelMarca(s,tid)+'\t'+(t.produto||'')+'\t'+_r1t(st.tMean[tid])+'\t'+(_pvT?'':(st.letras[tid]||'')));
+          L.push(tid+_papelMarca(s,tid)+'\t'+(typeof tratNomeExportado==='function'?tratNomeExportado(s,t):(t.produto||''))+'\t'+_r1t(st.tMean[tid])+'\t'+(_pvT?'':(st.letras[tid]||'')));
         });
       });
     });
@@ -2902,7 +2902,7 @@ function studyChartsHtml(study,qid){
         /* Drone e costal no mesmo estudo: "T2 · 0,5 L/ha" e "T3 · 0,5 L/ha"
            não diziam qual é qual. O método entra no rótulo. */
         var _mt=''; try{ if(studyMetodosVariam(study,qid)) _mt=APLIC_METODOS_CURTO[tratMetodo(study,qid,t)]||''; }catch(e){}
-        bars.push({label:t.id, nome:[(_dc||t.produto||''),_mt].filter(Boolean).join(' · '), cor:_chartPal(ti), val:_avEficacia(study,lastAv,v,t.id,tm,mv,_metR)}); });
+        bars.push({label:t.id, nome:[(_dc||(typeof tratNomeExportado==='function'?tratNomeExportado(study,t):t.produto)||''),_mt].filter(Boolean).join(' · '), cor:_chartPal(ti), val:_avEficacia(study,lastAv,v,t.id,tm,mv,_metR)}); });
       /* Do melhor para o pior. É a leitura que o bioensaio pede primeiro, e a
          ordem de cadastro não a responde. Sem valor vai para o fim. */
       /* "Diferença sobre a testemunha" com menor = melhor: o melhor é o mais negativo. */
