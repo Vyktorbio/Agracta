@@ -1,3 +1,12 @@
+AGRACTA — NOTA CORRIGIDA DEPOIS DA ASSINATURA (643 · agente 1.2.16)     27/12/2026
+
+O QUE MUDOU
+- Avaliação assinada sem sinal e corrigida em outro aparelho: vale a nota mais nova, e a assinatura cai. A trilha guarda quem tinha assinado e cada valor, de e para.
+- Quem assinou é avisado. A ficha mostra "nota corrigida depois da assinatura — assinar de novo", e a avaliação diz quem assinou e quando.
+- Nota, leitura, data, tipo, estádio ou variável diferente derruba a assinatura. Observação e foto, não.
+- Estudo finalizado não reabre nem perde assinatura.
+- Sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança. Dados gravados não são migrados.
+
 AGRACTA — BUSCAR, ESTUDOS E ACABAMENTO (642 · agente 1.2.16)     27/12/2026
 
 O QUE MUDOU
