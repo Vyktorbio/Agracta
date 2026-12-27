@@ -152,4 +152,8 @@ ok(!/ag-so-celular/.test(vis+ler('ui-campo.js')),'Menu: Clima fica no mesmo grup
   ok(/#sePnl \.se-banco\{[^}]*height:44px!important/.test(vis)&&/class="btn-sm se-banco"/.test(cad),'cadastro: o botão do banco de itens tem 44 px de toque');
 }
 
+ok(/:where\(html:not\(\.light\)\) \.btn-sm\{[^}]*background:var\(--surface-3\)!important;color:var\(--text\)!important/.test(vis),'tema escuro: botão pequeno não fica branco');
+ok(/#sePnl \.se-codigo-input::placeholder\{color:var\(--gp-text-3\)!important/.test(vis),'cadastro: o código sugerido não parece já preenchido');
+ok(/:is\(\.search-count,\.search-empty\)\{[^}]*background:var\(--surface\);color:var\(--text\)/.test(vis),'Buscar: a contagem tem fundo próprio sobre o mapa');
+
 console.log('Visual consolidado: contraste nos dois temas, rótulo que cabe na quadra, legenda, tela limpa e uma regra por peça ('+n+' verificações) OK.');
