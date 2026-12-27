@@ -221,6 +221,8 @@ function _impCriar(){
   var f=_impParsed.fields, tr=_impParsed.tratamentos;
   /* Sem tratamento lido, o estudo nascia vazio e o aviso só vinha depois (uso 7). */
   if(!tr.length){ alert('Não li nenhum tratamento da planilha, então o estudo não foi criado. Confira se há uma linha de cabeçalho com "Tratamentos" e "Dose" e, abaixo dela, uma linha por tratamento (T1, T2… ou 1, 2…).'); return; }
+  var _rep=f.codigo?codigoDeEstudoRepetido(f.codigo,null):null;
+  if(_rep){ alert('O código "'+f.codigo+'" já é de outro estudo, na quadra '+quadraNome(_rep.qid)+'. Troque o código na planilha, ou abra esse estudo e importe nele. Nada foi criado.'); return; }
   var qsel=(document.getElementById('impQuadra')||{}).value||'';
   var novo=((document.getElementById('impNovaQuadra')||{}).value||'').trim();
   var qid;

@@ -140,9 +140,11 @@ function _notasFinalizacao(qid,s,review,naTela){
     e.n++; if(!e.vars.some(function(x){ return x.toLowerCase()===v.toLowerCase(); })) e.vars.push(v);
   });
   var atRes=[];
-  if(porEstado.pendente.n) atRes.push(porEstado.pendente.n+' '+_nP(porEstado.pendente.n,'análise estatística não calculada','análises estatísticas não calculadas')+' — '+porEstado.pendente.vars.join(', ')+
+  if(porEstado.pendente.n) /* Estatística e triagem da mesma nota são dois cálculos: "2 análises" com uma
+     variável só confundia. O que a pessoa reconhece é a variável. */
+  atRes.push('Estatística ainda não calculada — '+porEstado.pendente.vars.join(', ')+
     (naTela?'. Calcule em Análise estatística, acima.':'. Para calcular antes de fechar: Cancelar → Estatística → Iniciar cálculos estatísticos.'));
-  if(porEstado.erro.n) atRes.push(porEstado.erro.n+' '+_nP(porEstado.erro.n,'análise','análises')+' com erro de cálculo — '+porEstado.erro.vars.join(', '));
+  if(porEstado.erro.n) atRes.push('Estatística com erro de cálculo — '+porEstado.erro.vars.join(', '));
   return atRes.concat(review.notes.slice(nEst));
 }
 function _resumoFinalizacao(qid,s,prev,review){
@@ -478,7 +480,9 @@ function _seloAssinatura(ass,conteudo,rubricaAntiga,alt){
       (c.ok?'background:#e8f4ec;color:var(--marca-tinta,#1d5a34);border:1px solid var(--ag-ok-line,#b9dcc5)':'background:var(--ag-err-line,#fdecea);color:var(--ag-err,#8a2a1f);border:1px solid var(--ag-err-line,#efb9b1)')+'">'+
       (c.ok?'✓ Assinatura eletrônica':'⚠ '+(c.motivo==='conteudo'?'Conteúdo alterado depois da assinatura':'Assinatura não confere'))+
       ' · SHA-256 <code>'+esc(AssinaturaCore.curto(ass.hash))+'…</code>'+
-      (ass.v===1&&ass.escopo==='estudo.finalizacao'?'<br>Escopo da versão anterior: avaliações, tratamentos e estatística.':'')+'</div>';
+      (ass.v===1&&ass.escopo==='estudo.finalizacao'?'<br>Escopo da versão anterior: avaliações, tratamentos e estatística.':
+       ass.v===2&&ass.escopo==='estudo.finalizacao'?'<br>Escopo da versão anterior: não cobre parcela perdida, teste de médias nem hora e observação das avaliações.':
+       ass.v===1&&ass.escopo==='avaliacao'?'<br>Escopo da versão anterior: não cobre hora, observação nem as leituras A e B.':'')+'</div>';
   }
   if(rubricaAntiga&&!(window.AssinaturaCore&&AssinaturaCore.ehEletronica(rubricaAntiga)))
     return '<div style="margin-top:8px"><img src="'+esc(rubricaAntiga)+'" alt="'+esc(alt||'Rubrica')+'" style="max-height:56px;background:var(--gp-s1,#fff);border-radius:6px;padding:3px"></div>';

@@ -5,6 +5,7 @@
 const fs=require('fs'),vm=require('vm'),crypto=require('crypto');
 const {createContext}=require('./state-harness.cjs');
 const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
+const ordena=v=>Array.isArray(v)?v.map(ordena):(v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>(o[k]=ordena(v[k]),o),{}):v);
 const ROOT='workspaces/agracta';
 const DEL=Object.freeze({__deleteField:true}),TS=Object.freeze({__ts:true});
 class Mundo{
@@ -60,9 +61,13 @@ class Nuvem{
      if(Object.keys(lidos).some(p=>lidos[p]!==JSON.stringify(N.docs[p]))){N.c.colisoes=(N.c.colisoes||0)+1;continue;}
      const dep=new Set([ROOT]);if(!adm())dep.add('membro');w.forEach(x=>{const c=x.p.split('/')[2];if(['estudos','estudos_arquivo','aplicacoes','avaliacoes','lancamentos','randomizacoes'].includes(c))dep.add('h'+x.p);if(c==='estudos')dep.add('pol');});
      N.cobra('regras',dep.size,'commit');
+     const antes={};w.forEach(x=>{if(x.p.split('/')[2]==='estudos'&&!x.del&&N.docs[x.p])antes[x.p]=clone(N.docs[x.p]);});const copia=Object.keys(antes).length?clone(N.docs):null;
      w.forEach(x=>{const q=x.p.split('/')[2]||'raiz';if(x.del){delete N.docs[x.p];N.cobra('exclusoes',1,q);}else{N.cobra('gravacoes',1,q);
        if(x.fs){const d=N.docs[x.p];if(!d)throw Object.assign(Error('nf'),{code:'not-found'});x.fs.forEach(f=>{let o=d;f.c.slice(0,-1).forEach(k=>o=o[k]||(o[k]={}));if(f.v===DEL)delete o[f.c.at(-1)];else o[f.c.at(-1)]=clone(f.v);});}
        else N.docs[x.p]=x.merge?{...N.docs[x.p],...x.d}:x.d;}});
+     /* A mesma exigência da regra do banco (trilhaSoCresce): linha gravada da trilha continua, igual. */
+     const enc=N.semRegraDaTrilha?null:Object.keys(antes).find(p=>{const l=d=>Object.values(((d.data||{}).audit||{})._agractaItems||{}).map(e=>JSON.stringify(ordena(e))),d=new Set(l(N.docs[p]));return l(antes[p]).some(e=>!d.has(e));});
+     if(enc){N.docs=copia;N.trilhaRecusada=(N.trilhaRecusada||0)+1;console.log('  TRILHA ENCOLHEU: '+ap.nome+' '+enc);process.exitCode=1;throw Object.assign(Error('trilha'),{code:'permission-denied'});}
      N.c.commits++;(N.log=N.log||[]).push({t:N.m.t,ap:ap.nome,docs:w.filter(x=>x.p!==ROOT&&!x.p.includes('/historico/')).map(x=>x.p.split('/')[2]),bytes:JSON.stringify(w).length});
      N.avisa(new Set(w.map(x=>x.p)));if(N.depoisDoCommit)await N.depoisDoCommit(ap,w);return v;}
     throw Object.assign(Error('contention'),{code:'aborted'});

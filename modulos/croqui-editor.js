@@ -75,6 +75,9 @@ function croquiEditPanel(g){
   if(_croquiEdit.draft) falta=falta.filter(function(x){ return !/randomiza/i.test(x); }).map(function(x){ return /tamanho da parcela/i.test(x)?'Informe o tamanho da parcela.':x; });
   else if(falta.some(function(x){ return /tamanho da parcela/i.test(x); }))
     falta.push('Preencha em: ficha do ensaio → Editar planejamento → etapa Protocolo → Tamanho da parcela.');
+  /* O planejamento tem a sua própria leitura de sobreposição. */
+  var sobre=(!_croquiEdit.draft&&g&&g.parcelas.length)?croquiSobre(g,_croquiEdit.qid,pos,_croquiEdit.sid):[];
+  if(sobre.length) falta.unshift('Sobreposto a '+sobre.join(', ')+'. Arraste para o lugar certo.');
   var corpo=(g&&g.parcelas.length&&g.livre)
     ? '<b>'+g.parcelas.length+' '+_nP(g.parcelas.length,'parcela marcada','parcelas marcadas')+' no mapa</b>'+(g.faltam?' · <span style="color:var(--ag-warn,#e8c37a)">'+g.faltam+' sem lugar</span>':' · todas com lugar')
       +'<br>Área ocupada: '+_croquiNum(g.largura-(g.x0||0))+' × '+_croquiNum(g.comprimento-(g.y0||0))+' m'
@@ -120,6 +123,67 @@ function croquiToggleAjustes(){
   b.setAttribute('aria-expanded',String(!collapsed));b.textContent=collapsed?'Ajustes':'Recolher';
   croquiEnquadrar();
 }
+/* LUGAR DO CROQUI NOVO (escolha 12 do Victor, 27/12). Nascia no meio da quadra,
+   em cima do croqui que já estava lá. Continua no meio quando o meio está livre;
+   ocupado, vai para o lugar livre mais perto. O sorteio e o desenho das parcelas
+   não mudam, só o canto. Contas em metros, no eixo do croqui novo. */
+function _croquiCruza(a,b){
+  var dentro=function(p,q){ var d=false;
+    for(var i=0,j=q.length-1;i<q.length;j=i++){ if(((q[i][1]>p[1])!==(q[j][1]>p[1])) && (p[0]<(q[j][0]-q[i][0])*(p[1]-q[i][1])/(q[j][1]-q[i][1])+q[i][0])) d=!d; }
+    return d; };
+  var lado=function(p,q,r){ return (q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]); };
+  for(var i=0;i<a.length;i++){ var p=a[i], q=a[(i+1)%a.length];
+    for(var j=0;j<b.length;j++){ var r=b[j], s=b[(j+1)%b.length];
+      if(lado(p,q,r)*lado(p,q,s)<0 && lado(r,s,p)*lado(r,s,q)<0) return {bate:true,borda:true}; } }
+  return {bate:dentro(a[0],b)||dentro(b[0],a), borda:false, dentro:dentro(a[0],b)};
+}
+/* Moldura dos outros croquis em andamento na quadra, em metros a partir de `pos`. */
+function _croquiVizinhos(qid,pos,sid){
+  var out=[];
+  estudosAtivos(qid).forEach(function(st){
+    if(!st || st.id===sid) return;
+    var op=croquiPos(st); if(!op) return;
+    var og=croquiGrade(st,op); if(!og.parcelas.length) return;
+    out.push({nome:st.codigo||st.nome||st.id, m:CroquiCore.cantosDoConjunto(og,op).map(function(c){ var l=CroquiCore.metrosLocais(c[0],c[1],pos); return [l.x,l.y]; })});
+  });
+  return out;
+}
+/* A caixa do croqui deslocada de (dx,dy), com folga (negativa encolhe). */
+function _croquiCaixa(g,dx,dy,f){
+  var x0=(g.x0||0)+dx-f, y0=(g.y0||0)+dy-f, x1=g.largura+dx+f, y1=g.comprimento+dy+f;
+  return [[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+}
+function croquiSobre(g,qid,pos,sid){
+  /* 5 cm de tolerância: encostado não é sobreposto. */
+  var cx=_croquiCaixa(g,0,0,-0.05);
+  return _croquiVizinhos(qid,pos,sid).filter(function(v){ return _croquiCruza(cx,v.m).bate; }).map(function(v){ return v.nome; });
+}
+/* Põe `pos` no lugar livre mais perto do atual. Sem lugar, não mexe e devolve false. */
+function croquiLugarLivre(g,qid,pos,sid){
+  if(!g||!g.parcelas.length) return false;
+  if(!croquiSobre(g,qid,pos,sid).length) return true;
+  ensureQGEO();
+  var poly=QGEO&&QGEO[qid]; if(!poly||poly.length<3) return false;
+  var P=poly.map(function(c){ var l=CroquiCore.metrosLocais(c[0],c[1],pos); return [l.x,l.y]; }), viz=_croquiVizinhos(qid,pos,sid);
+  var min=function(k){ return Math.min.apply(null,P.map(function(p){ return p[k]; })); }, max=function(k){ return Math.max.apply(null,P.map(function(p){ return p[k]; })); };
+  var ax=min(0)-(g.x0||0), bx=max(0)-g.largura, ay=min(1)-(g.y0||0), by=max(1)-g.comprimento;
+  if(bx<ax||by<ay) return false;
+  /* No máximo 80 posições por lado: uma quadra grande não trava o celular. */
+  var px=Math.max(1,(bx-ax)/80), py=Math.max(1,(by-ay)/80), cand=[];
+  for(var x=ax;x<=bx+1e-6;x+=px) for(var y=ay;y<=by+1e-6;y+=py) cand.push([x,y,x*x+y*y]);
+  cand.sort(function(a,b){ return a[2]-b[2]||a[0]-b[0]||a[1]-b[1]; });
+  /* Primeiro com 2 m de folga para o vizinho; sem isso, encostado. */
+  return [2,-0.05].some(function(f){
+    return cand.some(function(c){
+      var na=_croquiCruza(_croquiCaixa(g,c[0],c[1],-0.05),P);
+      if(na.borda||!na.dentro) return false;
+      var cx=_croquiCaixa(g,c[0],c[1],f);
+      if(viz.some(function(v){ return _croquiCruza(cx,v.m).bate; })) return false;
+      var n=CroquiCore.pontoLatLng(c[0],c[1],pos); pos.lat=n[0]; pos.lng=n[1];
+      return true;
+    });
+  });
+}
 function abrirCroquiEditor(qid,sid,draft){
   if(!_map) initMap();
   croquiCss(); haCss();
@@ -144,6 +208,7 @@ function abrirCroquiEditor(qid,sid,draft){
     var g0=croquiGrade(st,pos);
     var canto=CroquiCore.pontoLatLng(-CroquiCore.centroLocal(g0)[0],-CroquiCore.centroLocal(g0)[1],{lat:ctr[0],lng:ctr[1],ang:ang});
     pos.lat=canto[0]; pos.lng=canto[1];
+    if(!draft) croquiLugarLivre(g0,qid,pos,sid); /* o planejamento procura depois, com o arranjo dele */
   }
   _croquiEdit={qid:qid,sid:sid,pos:pos,tinha:!draft&&!!croquiPos(st),draft:draft||null};
   if(!_croquiEditLayer) _croquiEditLayer=LF.layerGroup().addTo(_map);

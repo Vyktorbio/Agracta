@@ -226,6 +226,7 @@ function cloudApply(st){
     if(QGEO){ Object.keys(QGEO).forEach(function(id){ if(!data[id]) data[id]={cultura:'',cultivar:'',plantio:'',area:null,estudos:[]}; }); }
     ensureLocais(); if(typeof buildLocalChip==='function') buildLocalChip();
     render(); try{ enquadrarLocalInicial(); }catch(e){}
+    _avisaAssinaturaCaida();
     if(typeof updateAgendaBadge==='function') updateAgendaBadge();
     enforceAccess();
   }catch(e){
@@ -420,6 +421,7 @@ function _mergeAval(la,ca){
   /* campos escalares (data/tipo/bbch/obs): a edição mais NOVA vence; empate/sem carimbo: nuvem, sem apagar valor */
   var _lt=la._ts||0, _ct=ca._ts||0;
   var m=_mescla2(la,ca,_lt,_ct);
+  _avTcMescla(m,la,ca);
   var vars=(ca.variaveis||[]).slice();
   (la.variaveis||[]).forEach(function(v){ if(vars.indexOf(v)<0) vars.push(v); });
   m.variaveis=vars;
@@ -627,21 +629,25 @@ function _mergeMemorias(novo, velho){
    nao e trilha.
 
    A identidade da entrada e carimbo + acao + texto: iguais nos tres, e a MESMA
-   entrada vista de dois aparelhos, nao duas. */
+   entrada vista de dois aparelhos, nao duas.
+
+   Linha que ja esta na nuvem (`ca`) sai como esta la, sem trocar nem tirar: o banco
+   recusa o estudo em que uma linha antiga da trilha mudou ou sumiu (27/12). */
 function _mergeTrilha(la,ca){
   var out=[], vistos={};
-  function junta(lista){
+  function junta(lista,daNuvem){
     /* Trilha corrompida (texto, numero, objeto) nao derruba a sincronizacao
        inteira: ignora-se o que nao e lista e o resto passa. */
     if(!Array.isArray(lista)) return;
     lista.forEach(function(e){
       if(e==null || typeof e!=='object') return;
-      var k=(e.ts||0)+'|'+(e.iso||'')+'|'+(e.action||'')+'|'+(e.details||'');
-      if(vistos[k]) return;
-      vistos[k]=1; out.push(e);
+      var k=(e.ts||0)+'|'+(e.iso||'')+'|'+(e.action||'')+'|'+(e.details||''), t;
+      if(vistos[k]){ if(!daNuvem) return; t=JSON.stringify(e); if(vistos[k].indexOf(t)>=0) return; vistos[k].push(t); }
+      else vistos[k]=[daNuvem?JSON.stringify(e):''];
+      out.push(e);
     });
   }
-  junta(la); junta(ca);
+  junta(ca,true); junta(la);
   out.sort(function(x,y){ return (x.ts||0)-(y.ts||0); });
   return out;
 }
@@ -806,16 +812,66 @@ function _tcMudou(a,b){
   for(k in ks) if(!_TC_FORA[k] && _tcTexto(a[k])!==_tcTexto(b[k])) g[_tcGrupo(k)]=1;
   return g;
 }
+/* O MESMO NA AVALIAÇÃO (27/12). Quem lançava uma nota com a cópia anterior vencia por
+   inteiro, e a observação, o tipo ou a data que o colega tinha escrito sumia. Notas têm a
+   própria hora (notasMeta); estes campos ganham a deles.
+   Dois escreveram a observação sem ver um ao outro: vale a mais nova, e a outra fica em
+   `obsConflito` {txt,em}, à vista, até alguém juntar ou descartar. `o` guarda o que quem
+   escreveu já tinha visto: {v:[horas substituídas], de:texto substituído}. */
+var _TCA={data:['data'],tipo:['tipo'],bbch:['bbch'],obs:['obs','obsConflito'],hora:['hora','horaAuto'],momento:['momento'],grausDia:['grausDia']};
+function _tcaLeve(a){ var o={}; Object.keys(_TCA).forEach(function(g){ _TCA[g].forEach(function(f){ if(a[f]!==undefined) o[f]=a[f]; }); }); return o; }
+function _tcaRetrato(a){ return {ts:Number(a._ts)||0,tc:a._tc,j:JSON.stringify(_tcaLeve(a))}; }
+function _tcaCarimba(a,r){
+  var ts=Number(a._ts)||0;
+  if(!r || ts<=r.ts || (a._tc && Number(a._tc._)===ts)) return;
+  var t=_tcDe({_ts:r.ts,_tc:r.tc}), c=Object.assign({},t.c), ant=JSON.parse(r.j), o=(r.tc&&Number(r.tc._)===r.ts&&r.tc.o)||null;
+  Object.keys(_TCA).forEach(function(g){
+    if(_TCA[g].every(function(f){ return _tcTexto(ant[f])===_tcTexto(a[f]); })) return;
+    if(g==='obs'){ var v=((o&&o.v)||[]).concat(_tcHora(t,g),(ant.obsConflito&&ant.obsConflito.em)||[]);
+      o={v:v.filter(function(x,i){ return v.indexOf(x)===i; }).slice(-12),de:ant.obs||''}; }
+    c[g]=ts;
+  });
+  if(!Object.keys(c).length && t.b===ts) { delete a._tc; return; }
+  a._tc={_:ts,b:t.b,c:c}; if(o) a._tc.o=o;
+}
+function _avTcMescla(m,la,ca){
+  var L=_tcDe(la), C=_tcDe(ca), APAGA={momento:1,hora:1,horaAuto:1,grausDia:1,obsConflito:1}, base=Math.max(L.b,C.b), c={}, ts=Number(m._ts)||0, o=null;
+  Object.keys(_TCA).forEach(function(g){
+    var a=_tcHora(L,g), b=_tcHora(C,g), v=a>b?la:ca, p=a>b?ca:la, T=a>b?L:C, h=Math.max(a,b);
+    if(h>base) c[g]=h;
+    if(g==='obs') o=(T.c.obs&&v._tc.o)||null;
+    if(a===b) return;
+    _TCA[g].forEach(function(f){ if(f in v) m[f]=v[f]; else if(APAGA[f]) delete m[f]; else if(f in p) m[f]=p[f]; });
+    if(g!=='obs' || !T.c.obs) return;
+    var pt=String(p.obs||'').trim(), hp=Math.min(a,b);
+    if(pt && pt!==String(v.obs||'').trim() && !(o&&(o.v.indexOf(hp)>=0||pt===String(o.de||'').trim())) && !(m.obsConflito&&m.obsConflito.txt)) m.obsConflito={txt:pt,em:hp};
+  });
+  if(!Object.keys(c).length && base===ts) delete m._tc;
+  else { m._tc={_:ts,b:base,c:c}; if(o) m._tc.o=o; }
+}
+/* O conflito que nasceu nesta mescla entra na trilha com os dois textos, igual nos dois aparelhos. */
+function _obsEmConflito(m,ls,cs){
+  (m.avaliacoes||[]).forEach(function(a){
+    var q=a&&a.obsConflito; if(!q||!q.txt) return;
+    var tinha=[ls,cs].some(function(s){ var x=(s.avaliacoes||[]).find(function(y){ return y&&y.id===a.id; }); return x&&x.obsConflito&&x.obsConflito.em===q.em; });
+    if(tinha) return;
+    var ts=_tcHora(_tcDe(a),'obs');
+    m.audit=_mergeTrilha(m.audit,[{ts:ts,iso:new Date(ts).toISOString(),user:'Agracta (sincronização)',por:null,autenticado:false,action:'Observação em conflito',
+      details:'Avaliação de '+(a.data||'sem data')+': duas pessoas escreveram a observação sem ver uma à outra. Vale "'+(a.obs||'(vazia)')+'"; a outra, "'+q.txt+'", espera na avaliação.',avid:a.id}]);
+  });
+}
 /* Retrato de cada estudo como estava na última gravação ou chegada da nuvem. */
 var _TC_RET=null;
 function _tcCada(d,fn){ Object.keys(d||{}).forEach(function(q){ if(q==='__config') return; (((d[q]||{}).estudos)||[]).forEach(function(s){ if(s&&s.id) fn(s); }); }); }
-function _tcRetrato(d){ var r={}; _tcCada(d,function(s){ r[s.id]={ts:Number(s._ts)||0,tc:s._tc,j:JSON.stringify(_tcLeve(s))}; }); _TC_RET=r; }
+function _tcRetrato(d){ var r={}; _tcCada(d,function(s){ (s.avaliacoes||[]).forEach(function(a){ if(a&&a.id) r[s.id+'|'+a.id]=_tcaRetrato(a); }); r[s.id]={ts:Number(s._ts)||0,tc:s._tc,j:JSON.stringify(_tcLeve(s))}; }); _TC_RET=r; }
 /* Antes de gravar ou enviar: estudo com carimbo novo ganha a hora só nos grupos que mudaram. */
 function _tcCarimba(){
   try{
     if(typeof data==='undefined'||!data) return;
     if(!_TC_RET){ var ant=null; try{ ant=JSON.parse(localStorage.getItem('iracema-v7')||'null'); }catch(e){} _tcRetrato(ant||data); }
     _tcCada(data,function(s){
+      (s.avaliacoes||[]).forEach(function(a){ if(!a||!a.id) return; var k=s.id+'|'+a.id, x=_TC_RET[k];
+        if(x && x.ts===(Number(a._ts)||0)) return; _tcaCarimba(a,x); _TC_RET[k]=_tcaRetrato(a); });
       var ts=Number(s._ts)||0, r=_TC_RET[s.id];
       if(r && r.ts===ts) return;
       if(r && ts>r.ts && !(s._tc && Number(s._tc._)===ts)){
@@ -834,6 +890,71 @@ function _tcCarimba(){
 var _TC_PROTO={tipoEstudo:1,cultura:1,variedade:1,alvo:1,alvoSci:1,dataInicio:1,numAplicacoes:1,intervaloDias:1,metodoAplicacao:1,metodoPorTratamento:1,janela:1,avalInicio:1,avalIntervalo:1,avalNum:1,avalMomentos:1,avalHora0:1,avalUnidade:1,avaliacaoProtocolo:1};
 function _tcVersao(s){ var p=s&&s.protocoloVivo; return (p&&p.status==='aprovado')?(Number(p.versao)||1):0; }
 function _tcEmenda(s){ var e=((s&&s.emendas)||[]).slice(-1)[0]; return e?(e.em||'')+'|'+(e.motivo||''):''; }
+/* ASSINATURA DE UM CONTEÚDO QUE NÃO É MAIS ESTE (Victor, 27/12: "Vale a nota nova").
+   Alguém assina sem sinal, e um colega já tinha corrigido (ou corrige) uma nota da mesma
+   avaliação. Vale a nota mais nova; a assinatura cobria outro valor e cai. A trilha guarda
+   quem tinha assinado e cada valor, de e para, e a avaliação volta para "sem assinatura".
+   Em estudo finalizado nada cai: ele não reabre sozinho, e o selo diz que o conteúdo mudou. */
+function _avAssId(c){ return !c?'':((c.assinatura&&c.assinatura.hash)||(c.rubrica?(c.rubricaEm||'')+'|'+(c.rubricaPor||''):'')); }
+function _avMudouAssinada(de,para,v){
+  var out=[], cheio=function(v){ return v!=null&&(typeof v==='object'?Object.keys(v).some(function(k){ return cheio(v[k]); }):String(v).trim()!==''); },
+      tx=function(v){ return !cheio(v)?'':(typeof v==='object'?_tcTexto(v):String(v).trim()); };
+  [['notas',''],['bruto',' (leituras)']].forEach(function(g){
+    var o=de[g[0]]||{}, n=para[g[0]]||{}, ps={}, p;
+    for(p in o) ps[p]=1; for(p in n) ps[p]=1;
+    Object.keys(ps).sort().forEach(function(p){
+      var a=o[p]||{}, b=n[p]||{}, vs={}, v; for(v in a) vs[v]=1; for(v in b) vs[v]=1;
+      Object.keys(vs).sort().forEach(function(v){ if(tx(a[v])!==tx(b[v])) out.push({parcela:p,variavel:v+g[1],de:tx(a[v]),para:tx(b[v])}); });
+    });
+  });
+  [['data','data'],['tipo','tipo'],['bbch','estádio']].concat(v>=2?[['hora','hora'],['obs','observação'],['momento','momento']]:[]).forEach(function(c){ if(tx(de[c[0]])!==tx(para[c[0]])) out.push({parcela:'',variavel:c[1],de:tx(de[c[0]]),para:tx(para[c[0]])}); });
+  if(v>=2){ var L=function(x){ var o={}; Object.keys(x.avaliadores||{}).forEach(function(k){ var q=Object.assign({},x.avaliadores[k]); delete q._ts; o[k]=q; }); return o; }, ld=L(de), lp=L(para);
+    ['A','B'].forEach(function(k){ if(tx(ld[k])!==tx(lp[k])) out.push({parcela:'',variavel:'leitura '+k,de:ld[k]?'como assinada':'',para:lp[k]?'mudou':''}); }); }
+  var ord=function(x){ return (x.variaveis||[]).slice().sort().join(', '); };
+  if(ord(de)!==ord(para)) out.push({parcela:'',variavel:'variáveis',de:ord(de),para:ord(para)});
+  return out;
+}
+function _assinaturaQueCai(m,ls,cs){
+  if(m.finalizacao&&m.finalizacao.em) return;
+  (m.avaliacoes||[]).forEach(function(a){
+    var id=a&&_avAssId(a.carimbo); if(!id) return;
+    var acha=function(s){ return (s.avaliacoes||[]).find(function(x){ return x&&x.id===a.id; }); }, l=acha(ls), c=acha(cs);
+    if(!l||!c) return;
+    var jaCaiu=[l,c].some(function(x){ return x.carimbo&&x.carimbo.assinaturaCaida&&x.carimbo.assinaturaCaida.id===id; });
+    var ass=[l,c].filter(function(x){ return _avAssId(x.carimbo)===id; }).map(function(x){ return {x:x,d:_avMudouAssinada(x,a,Number(((a.carimbo||{}).assinatura||{}).v)||1)}; });
+    if(!jaCaiu && !ass.some(function(q){ return q.d.length; })) return;
+    var confere=function(x){ try{ return AssinaturaCore.conferir(a.carimbo.assinatura,AssinaturaCore.conteudoAvaliacao(x)).ok; }catch(e){ return false; } };
+    /* O que foi assinado é o lado em que a assinatura confere. */
+    var s=ass.find(function(q){ return confere(q.x); })||ass.slice().sort(function(p,q){ return q.d.length-p.d.length; })[0];
+    if(!jaCaiu && !s.d.length) return;
+    var k=a.carimbo, quem=k.rubricaNome||(k.assinatura&&k.assinatura.nome)||'', por=k.rubricaPor||(k.assinatura&&k.assinatura.por)||'', em=k.rubricaEm||(k.assinatura&&k.assinatura.em)||'';
+    /* O mesmo carimbo nos dois aparelhos, acima do que cada um tem. */
+    var ts=Math.max(Number(l._ts)||0,Number(c._ts)||0)+1;
+    a.carimbo=Object.assign({},k,{rubrica:null,rubricaEm:null,rubricaPor:null,rubricaNome:null,rubricaSignificado:null,assinatura:null,
+      assinaturaCaida:{id:id,por:por,nome:quem,em:em,mudancas:s.d.length}});
+    var _t=_tcDe(a); a._tc=Object.assign({},a._tc,{_:ts,b:_t.b,c:_t.c}); a._ts=ts;
+    if(jaCaiu) return;
+    if(!Array.isArray(m.audit)) m.audit=[];
+    m.audit=_mergeTrilha(m.audit,[{ts:ts,iso:new Date(ts).toISOString(),user:'Agracta (sincronização)',por:null,autenticado:false,
+      action:'Assinatura anulada',details:'Avaliação de '+(a.data||'sem data')+': assinada por '+(quem||por||'não identificado')+(em?' em '+em:'')+', com nota corrigida em outro aparelho. Vale a nota mais nova; falta assinar de novo. '+
+        s.d.slice(0,10).map(function(x){ return (x.parcela?x.parcela+' · ':'')+x.variavel+': '+(x.de||'(vazio)')+' → '+(x.para||'(vazio)'); }).join('; ')+(s.d.length>10?'; e mais '+(s.d.length-10):''),
+      avid:a.id,mudancas:s.d,total_mudancas:s.d.length,assinatura:id}]);
+  });
+}
+/* Quem teve a assinatura anulada fica sabendo no aparelho dele, uma vez. */
+function _avisaAssinaturaCaida(){
+  try{
+    var eu=String((_authUser&&_authUser.email)||'').toLowerCase(); if(!eu) return;
+    var K='agracta-assinatura-caida', vistos=JSON.parse(localStorage.getItem(K)||'{}'), novos=[];
+    _tcCada(data,function(s){ if(s.finalizacao&&s.finalizacao.em) return; (s.avaliacoes||[]).forEach(function(a){
+      var c=a&&a.carimbo, q=c&&c.assinaturaCaida; if(!q||_avAssId(c)||String(q.por||'').toLowerCase()!==eu||vistos[q.id]) return;
+      vistos[q.id]=1; novos.push((s.codigo||'estudo')+(a.data?' ('+isoToBR(a.data)+')':''));
+    }); });
+    if(!novos.length) return;
+    localStorage.setItem(K,JSON.stringify(vistos));
+    _stxToast('Nota corrigida em outro aparelho: a sua assinatura caiu em '+novos.slice(0,3).join(', ')+(novos.length>3?' e mais '+(novos.length-3):'')+'. Confira e assine de novo.',9000);
+  }catch(e){}
+}
 /* Campos do estudo na mescla: em cada grupo vence o lado mais novo; empate: nuvem. */
 function _tcMescla(m,ls,cs){
   var L=_tcDe(ls), C=_tcDe(cs), ks={}, gs={}, k;
@@ -930,6 +1051,8 @@ function _mergeStudyIgual(ls,cs){
   }
   if(!(ls.tratamentos&&ls.tratamentos.length)&&(cs.tratamentos&&cs.tratamentos.length)) m.tratamentos=cs.tratamentos;
   _mergeRegistrosDoEstudo(m,ls,cs,lt>ct);
+  _assinaturaQueCai(m,ls,cs);
+  _obsEmConflito(m,ls,cs);
   return m;
 }
 /* REGISTROS DO ESTUDO QUE SÃO LISTAS (603). A mescla campo a campo levava a
@@ -1067,7 +1190,15 @@ function cloudMerge(local,cloud){
   var lr=_restoreGeneration(local), cr=_restoreGeneration(cloud);
   /* Restaurar foi uma substituição explícita. Uma cópia anterior à restauração
      não pode reintroduzir nem apagar registros quando o aparelho reconectar. */
-  if(lr!==cr)return JSON.parse(JSON.stringify(lr>cr?local:cloud));
+  if(lr!==cr){
+    var _ven=JSON.parse(JSON.stringify(lr>cr?local:cloud));
+    /* A trilha não volta no tempo: a linha que um colega gravou enquanto a cópia
+       era restaurada continua. */
+    if(lr>cr){ var _tn={};
+      _tcCada(cloud.data,function(s){ if(s&&s.id&&Array.isArray(s.audit)) _tn[s.id]=s.audit; });
+      _tcCada(_ven.data,function(s){ if(s&&_tn[s.id]) s.audit=_mergeTrilha(s.audit,_tn[s.id]); }); }
+    return _ven;
+  }
   var out={};
   var delQ=_mergeTombs(local._deletedQuadras,cloud._deletedQuadras)||{};
   var delL=_mergeTombs(local._deletedLocais,cloud._deletedLocais)||{};

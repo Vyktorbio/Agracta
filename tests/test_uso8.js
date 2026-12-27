@@ -20,7 +20,7 @@ let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};
   ok(/'AV registrada para a data '\+\(isoToBR\(av\.data\)\|\|av\.data\)/.test(app),'registro de avaliação já grava dd/mm/aaaa');
   ok(/'Início: ' \+ \(isoToBR\(old\.dataInicio\)/.test(app),'edição do início em dd/mm/aaaa');
   ok(!/changes\.push\('Data: '\+base\.data\+' -> '/.test(app),'sem "Data: ISO -> ISO"');
-  ok(/'Cálculo de calda gravado na aplicação '\+\(\(ap\.data&&isoToBR\(ap\.data\)\)/.test(app),'memória de cálculo com data BR');
+  ok(/quando=\(\(ap\.data&&isoToBR\(ap\.data\)\)/.test(app)&&/'Cálculo de calda gravado na aplicação '\+quando/.test(app),'memória de cálculo com data BR');
   ok(/'Data: ' \+ \(isoToBR\(ap\.data\)\|\|ap\.data\)/.test(app)&&/'Data: ' \+ \(isoToBR\(av\.data\)\|\|av\.data\)/.test(app),'exclusões com data BR');
 }
 

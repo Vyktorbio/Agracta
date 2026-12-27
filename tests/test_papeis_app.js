@@ -129,6 +129,10 @@ const M = e => 'workspaces/agracta/members/' + e, POL = 'workspaces/agracta/poli
   ok(!d.getElementById('pp_0'), 'administrador não tem seletor de papel');
   eq(d.getElementById('pp_1').value, 'supervisor', 'seletor mostra o papel gravado');
   eq(d.getElementById('pp_2').value, 'tecnico', 'sem papel aparece como técnico');
+  /* GQ: papel à parte, que só o administrador marca (até para si). */
+  ok(d.getElementById('pg_0') && !d.getElementById('pg_0').checked && !d.getElementById('pg_1').checked, 'ninguém nasce GQ, nem o administrador');
+  d.getElementById('pg_1').checked = true; t.w.AgractaPapeis._salvarGq(1);
+  { const g = t.F.gravados[t.F.gravados.length - 1]; ok(g.data.gq === true && g.opt.merge === true && !('papel' in g.data), 'marcar GQ grava só o campo gq'); }
   d.getElementById('pp_2').value = 'diretor';
   t.w.AgractaPapeis._salvarPapel(2);
   await new Promise(r => setTimeout(r, 0));

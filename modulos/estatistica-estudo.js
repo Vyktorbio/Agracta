@@ -334,8 +334,8 @@ function buildStudyRecord(qid,s){
       return false;
     }
     function _audpc(v,tr){ var pts=_bv[v]; if(!pts||pts.length<2)return null; var t0=new Date(pts[0].date), days=pts.map(function(p){return Math.max(0,Math.round((new Date(p.date)-t0)/864e5));}); var ss=0,prev=null,pt=null; for(var i=0;i<pts.length;i++){ var mm=pts[i].m, y=mm&&mm[tr]&&mm[tr][v]; if(y==null)return null; if(prev!=null)ss+=(prev+y)/2*(days[i]-pt); prev=y; pt=days[i]; } return ss; }
-    L.push(''); L.push('RESUMO — média por avaliação · (% controle vs testemunha '+_test+'; em medida como altura ou produtividade, ± % sobre a testemunha) · AUDPC');
-    var _rh='Variável\tTrat'; _avsR.forEach(function(a){ _rh+='\t'+(isoToBR(a.data)||''); }); _rh+='\tAUDPC';
+    L.push(''); L.push('RESUMO — média por avaliação · (% controle vs testemunha '+_test+'; em medida como altura ou produtividade, ± % sobre a testemunha) · AACPD');
+    var _rh='Variável\tTrat'; _avsR.forEach(function(a){ _rh+='\t'+(isoToBR(a.data)||''); }); _rh+='\tAACPD';
     L.push(_rh);
     _vars.forEach(function(v){
       s.tratamentos.forEach(function(t){
@@ -818,6 +818,14 @@ function _pranchaDatas(s, variavel, trats, reps, base){
           descartadasPreAplicacao:(pos.length?todas.length-pos.length:0), degenerado:degenerado,
           trats:trats, semAvaliar:semAvaliar};
 }
+/* "falta 1 nota e 1 parcela perdida": a folha somava as duas e dizia "faltam 2
+   notas" onde a ficha dizia "falta 1". */
+function _pranchaFaltaTxt(total,fora){
+  var n=Math.max(0,(total||0)-(fora||0)), f=fora||0, p=[];
+  if(n) p.push((n===1?'falta ':'faltam ')+n+' '+_nP(n,'nota','notas'));
+  if(f) p.push(f+' '+_nP(f,'parcela perdida ou não avaliada','parcelas perdidas ou não avaliadas'));
+  return p.join(' e ');
+}
 /* Situação de cada variável (alvo) do estudo: o que dá pra gerar e, quando não dá, por quê. */
 function _pranchaDiag(qid, sid){
   var q=data[qid]||{}, s=(q.estudos||[]).find(function(x){ return x && x.id===sid; });
@@ -845,7 +853,7 @@ function _pranchaDiag(qid, sid){
             ? ('nenhuma data com trecho lido em todos os tratamentos ('+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+' com tratamento sem trecho)')
             : (_fora && _fora===_falt
                 ? ('parcela perdida ou tratamento que não se avalia sem estimativa possível em '+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas'))
-                : ('grade incompleta em '+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+(_falt===1?' — falta 1 nota':' — faltam '+_falt+' notas'))))
+                : ('grade incompleta em '+dd.parciais.length+' '+_nP(dd.parciais.length,'data','datas')+' — '+_pranchaFaltaTxt(_falt,_fora))))
         : 'sem avaliação com data utilizável';
       return o;
     }
@@ -1084,7 +1092,7 @@ var MOTOR_VERSAO='agracta-30'; /* 30: razão n/N sem par completo vai como % (n�
    A versão 20 devolve o tamanho do efeito ao lado do p (ω² parcial, CV%, % contra
    a testemunha com IC de Fieller) e a interação tratamento × local.
    Resultados em cache precisam ser recalculados; fechamentos permanecem preservados. */
-var MOTOR_CALCULO='agracta-39'; /* 39: triagem forense 2.1 (uma parcela conta uma vez entre datas, cópia de data e de repetição); SNK na subdividida; testemunha do estudo na sobrevivência; CL extrapolada avisada. 38: Tukey no dado transformado em contagem e x de n (era GLM) e no DIC (era Dunn); tratamento sem variação fora do erro; homogeneidade não testada com 2 repetições. 37: notas todas iguais sem teste F; letras na mesma ordem em toda abertura; o p é o do teste que decidiu. 36: covariável planejada também na série de doses quando a variável vai para ANOVA; letras do Tukey-Kramer por insere-e-absorve. 35: série de doses — padrão positivo e referência sem alvo fora só da curva; na comparação de médias (ANOVA + Tukey) entram. 34: tempo de DAT/HAT conta da aplicação certa com várias aplicações. 33: parcela perdida compara por Tukey-Kramer (era t com Holm). 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
+var MOTOR_CALCULO='agracta-40'; /* 40: textos da triagem com vírgula decimal e parcelas perdidas ditas. 39: triagem forense 2.1 (uma parcela conta uma vez entre datas, cópia de data e de repetição); SNK na subdividida; testemunha do estudo na sobrevivência; CL extrapolada avisada. 38: Tukey no dado transformado em contagem e x de n (era GLM) e no DIC (era Dunn); tratamento sem variação fora do erro; homogeneidade não testada com 2 repetições. 37: notas todas iguais sem teste F; letras na mesma ordem em toda abertura; o p é o do teste que decidiu. 36: covariável planejada também na série de doses quando a variável vai para ANOVA; letras do Tukey-Kramer por insere-e-absorve. 35: série de doses — padrão positivo e referência sem alvo fora só da curva; na comparação de médias (ANOVA + Tukey) entram. 34: tempo de DAT/HAT conta da aplicação certa com várias aplicações. 33: parcela perdida compara por Tukey-Kramer (era t com Holm). 32: densidade por área (pústulas/cm²) com % de controle; seletividade sem controle. 31: razão n/N nunca vai como contagem (Poisson). 30: triagem forense em DIC sem papel de bloco (sem efeito de bloco nem ordem das repetições). 29: estrato sem variação (prévia T0 em zero) fica fora também dos testes de dígito, arredondamento, variância e extremos. 28: triagem forense não conta estrato sem variação (T0) como duplicidade. 27: Tukey é o teste de médias padrão; Scott-Knott só quando escolhido. 26: avisos da dose-resposta sem citação. 25: heterogeneidade como o PoloPlus (h > 1). 24: probit com covariância observada (EP e limites do PoloPlus). 22: contagem por média de subamostras vai como contínua; unidade da dose pelo estudo. 23: Scott-Knott com sigma0 por subgrupo, Henderson-Tilton com T0 da parcela, escala % declarada, parcela perdida fora */
 /* O pedido de cálculo vale para ESTES dados (assinatura) e sobrevive a fechar o
    app: sem isto, reabrir escondia a estatística já calculada e guardada até
    alguém apertar o botão de novo. Mudou o dado, muda a assinatura e o pedido
@@ -1933,7 +1941,7 @@ function _bioestatResumoCard(job,rel,qid,sid){
      relatório traz só essa chave, então Dunnett/Dunn saía calculado e o cartão
      caía no ramo "sem comparação". */
   var cmp=cm.controle||(typeof _bioCmpEscolhido==='function'&&_bioCmpEscolhido(cm))||cm.ajustadas||cm.tukey||cm.scott_knott||cm.dunn||null;
-  var nf=function(x,d){ d=(d==null?1:d); /* -0,0001 saía "-0" no cartão (Desfolha, 23/12) */ return (x==null||isNaN(x))?'—':(Math.round(Math.abs(Number(x))*Math.pow(10,d))===0?0:Number(x)).toLocaleString('pt-BR',{maximumFractionDigits:d}); };
+  var nf=function(x,d){ d=(d==null?1:d); /* -0,0001 saía "-0" no cartão (Desfolha, 23/12) */ return (x==null||isNaN(x))?'—':(Math.round(Math.abs(Number(x))*Math.pow(10,d))===0?0:Number(Number(x).toPrecision(12))).toLocaleString('pt-BR',{maximumFractionDigits:d}); };
   var pf=function(x){ return x==null?'—':(x<0.001?'<0,001':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:3})); };
   var ok=function(b){ return b?'<span style="color:var(--marca-tinta,#1f6f43)">✓</span>':'<span style="color:var(--ag-warn,#b07d18)">✗</span>'; };
   var metodoCmp=cmp&&cmp.metodo||'—';
@@ -2051,7 +2059,7 @@ function _bioestatTempoCard(job,rel,qid,sid){
   if(!rel||!rel.ok) return '<div style="padding:10px;border:1px solid var(--ag-err-line,#edc8c8);background:var(--ag-err-bg,#fff7f7);border-radius:9px;margin-top:7px">'+
     '<b style="color:var(--ag-err,#a33)">'+esc(job.variavel)+' · sobrevivência no tempo</b>'+
     '<div style="font-size:11px;color:var(--ag-err,#8a4a4a);margin-top:3px">'+esc((rel&&rel.erro)||'Não foi possível analisar.')+'</div></div>';
-  var nf=function(x,d){ d=(d==null?1:d); /* -0,0001 saía "-0" no cartão (Desfolha, 23/12) */ return (x==null||isNaN(x))?'—':(Math.round(Math.abs(Number(x))*Math.pow(10,d))===0?0:Number(x)).toLocaleString('pt-BR',{maximumFractionDigits:d}); };
+  var nf=function(x,d){ d=(d==null?1:d); /* -0,0001 saía "-0" no cartão (Desfolha, 23/12) */ return (x==null||isNaN(x))?'—':(Math.round(Math.abs(Number(x))*Math.pow(10,d))===0?0:Number(Number(x).toPrecision(12))).toLocaleString('pt-BR',{maximumFractionDigits:d}); };
   var pf=function(x){ return x==null?'—':(x<0.001?'<0,001':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:3})); };
   var km=rel.kaplan_meier||{}, curvas=km.curvas||[], lr=km.logrank||null;
   /* letras do ÚLTIMO tempo: é a leitura que fecha o ensaio */
@@ -2110,7 +2118,7 @@ function _bioestatRapidoCard(job,study){
   /* Nulo não é mais vazio. Sumir o cartão deixava a pessoa sem saber se faltava
      dado, se o app falhou, ou se aquela avaliação não rendia análise mesmo. */
   if(!st) return _bioestatPendenteCard(job,study,av);
-  var nf=function(x,d){d=(d==null?2:d);return (x==null||!isFinite(x))?'—':(Math.round(Math.abs(Number(x))*Math.pow(10,d))===0?0:Number(x)).toLocaleString('pt-BR',{maximumFractionDigits:d});};
+  var nf=function(x,d){d=(d==null?2:d);return (x==null||!isFinite(x))?'—':(Math.round(Math.abs(Number(x))*Math.pow(10,d))===0?0:Number(Number(x).toPrecision(12))).toLocaleString('pt-BR',{maximumFractionDigits:d});};
   var pf=function(x){return x<.001?'&lt;0,001':nf(x,3);};
   var _pv=false; try{ _pv=!!(av&&_avEhPrevia(study,av)); }catch(e){}
   var rows=(st.order||[]).map(function(tid){return '<tr><td class="av-tname">'+esc(tid)+'</td><td>'+nf(st.tMean[tid],2)+'</td>'+(_pv?'':'<td><b style="color:var(--marca-tinta,#1f6f43)">'+esc((st.letras||{})[tid]||'—')+'</b></td>')+'</tr>';}).join('');
@@ -2119,7 +2127,7 @@ function _bioestatRapidoCard(job,study){
      p-valor e as letras nao aparecem, e o motivo ocupa o lugar deles. */
   var _meta = st.semResiduo
     ? '<div class="bio-fast-meta" style="color:var(--ag-warn,#fbbf24)">⚠ '+esc(st.semResiduo)+'</div>'
-    : '<div class="bio-fast-meta">'+(st.rotuloAnova||'ANOVA-DBC')+' · F='+nf(st.F,2)+' · p='+pf(st.p)+' · CV '+nf(st.cv,1)+'%'+(_pv?'':' · Tukey 5% · DMS '+nf(st.hsd,2))+'</div>';
+    : '<div class="bio-fast-meta">'+(st.rotuloAnova||'ANOVA-DBC')+' · F='+nf(st.F,2)+' · '+_pTxt(pf(st.p))+' · CV '+nf(st.cv,1)+'%'+(_pv?'':' · Tukey 5% · DMS '+nf(st.hsd,2))+'</div>';
   if(_pv) _meta+=_statPreviaLeitura(st.semResiduo?null:st.p);
   else _meta+=_statPreviaPergunta(study,av);
   if(_cvA) _meta+='<div class="bio-fast-meta stat-cv-alerta" style="color:var(--ag-warn,#b07d18)">⚠ '+esc(_cvA)+'</div>';
@@ -2143,19 +2151,23 @@ function _bioestatPendenteCard(job,study,av){
      (perdida, não se aplica) deixando o DBC desbalanceado, ou delineamento que
      só a estatística completa calcula. Dizia "a grade não fecha" com 16 de 16
      notas (rodada de 21/12, B40). */
+  /* A parcela perdida não é nota lançada nem nota faltando: contava como lançada
+     quando também faltava nota ("11 de 12" com 10 valores). */
   var fora=0;
-  if(p&&p.ok){
+  if(p){
     try{
       var _av=av||(study.avaliacoes||[]).find(function(x){return x&&x.id===job.avId;});
       (study.tratamentos||[]).forEach(function(t){ for(var r=1;r<=Math.max(1,parseInt(study.numRepeticoes)||1);r++){
         if(typeof _avCelulaFora==='function'&&_avCelulaFora(study,_av,{key:_avRowKey(t.id,r),tratId:t.id,rep:r},job.variavel)) fora++; } });
     }catch(e){ fora=0; }
+  }
+  if(p&&p.ok){
     txt=fora?('Grade completa, com '+fora+' parcela'+(fora>1?'s':'')+' fora da análise. Resultado na estatística completa.')
             :'Grade completa. Resultado na estatística completa.';
   }
   if(!txt) txt='a grade desta avaliação ainda não fecha para análise.';
   var _cel=p&&p.celulas?(p.celulas-fora):0;
-  var grade=(p&&p.celulas)?('<span style="color:var(--gp-text-3,#8a948e)"> · '+(_cel-p.total)+' de '+_cel+' notas lançadas</span>'):'';
+  var grade=(p&&p.celulas)?('<span style="color:var(--gp-text-3,#8a948e)"> · '+(_cel-p.total)+' de '+_cel+' notas lançadas'+(fora?' · '+fora+' '+_nP(fora,'parcela fora','parcelas fora'):'')+'</span>'):'';
   return '<div style="padding:9px 11px;border:1px solid var(--ag-warn-line,#6b531b);background:var(--ag-warn-bg,#2a210c);border-radius:9px;margin-top:7px;color:var(--ag-warn,#ffd98a)">'+
     '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'+
       '<b>'+esc(job.variavel)+' · '+esc(isoToBR(job.date)||job.date)+'</b>'+
@@ -2465,7 +2477,9 @@ function _avMeans(study, av){
   rows.forEach(function(rw){ vars.forEach(function(v){ var n=parseFloat(String(_avNota(av,rw,v,study)).replace(',','.')); if(!isNaN(n)){ var k=rw.tratId; (sum[k]=sum[k]||{}); (cnt[k]=cnt[k]||{}); sum[k][v]=(sum[k][v]||0)+n; cnt[k][v]=(cnt[k][v]||0)+1; } }); });
   var m={}; Object.keys(sum).forEach(function(k){ m[k]={}; vars.forEach(function(v){ if(cnt[k]&&cnt[k][v]) m[k][v]=sum[k][v]/cnt[k][v]; }); }); return m;
 }
-function _r1(x){ return Math.round(x*10)/10; }
+/* Mesmo valor, mesmo número em toda tela: 68,75 é 68,8 e -68,75 é -68,8 (o
+   Math.round puro dava -68,7), e 68,7499999999 da conta também é 68,8. */
+function _r1(x){ return (x<0?-1:1)*Math.round(Number((Math.abs(x)*10).toPrecision(12)))/10; }
 /* O mesmo arredondamento, escrito para gente: vírgula decimal ("45,3", não "45.3"). */
 /* Valor DERIVADO na grade (média das subamostras, n/N): só exibição, com vírgula. */
 function _vBR(v){ return /^-?\d+\.\d+$/.test(String(v))?String(v).replace('.',','):String(v); }
@@ -2749,7 +2763,7 @@ function studyAudpcHtml(study){
        A conta é a redução de Abbott sobre a AACPD, que é o que ela sempre foi. */
     var _fora=foraVar[v]||0;
     h+='<div class="res-title">'+esc(v)+' · '+pts.length+' datas, '+days[days.length-1]+' dias'+(_audPrev?' (sem a prévia)':'')+'</div>'+
-      (_fora?'<div class="e-hint" style="margin:0 0 6px">'+_fora+' '+_nP(_fora,'avaliação incompleta ficou','avaliações incompletas ficaram')+' fora da AACPD. Complete as notas para ela entrar.</div>':'')+'<div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>AUDPC</th><th>% ctrl</th></tr></thead><tbody>';
+      (_fora?'<div class="e-hint" style="margin:0 0 6px">'+_fora+' '+_nP(_fora,'avaliação incompleta ficou','avaliações incompletas ficaram')+' fora da AACPD. Complete as notas para ela entrar.</div>':'')+'<div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>AACPD</th><th>% ctrl</th></tr></thead><tbody>';
     ts.forEach(function(t){ var a=audpc(t.id), ctrl;
       if(t.id===test) ctrl='<b>test.</b>';
       else if(t.papelControle==='sem_alvo')ctrl='—';
@@ -2760,7 +2774,7 @@ function studyAudpcHtml(study){
     h+='</tbody></table></div>';
   });
   if(!h) return '';
-  return '<div class="sd-section"><div class="sd-section-title">AUDPC / progresso no tempo <span style="font-weight:400;color:var(--gp-text-3,#8a948e)">(● testemunha)</span></div>'+h+'</div>';
+  return '<div class="sd-section"><div class="sd-section-title">AACPD / progresso no tempo <span style="font-weight:400;color:var(--gp-text-3,#8a948e)">(● testemunha)</span></div>'+h+'</div>';
 }
 function _chartPal(i){ var p=['#1f8a52','#2f85c9','#d69431','#9b59b6','#e0566b','#16a085','#c0392b','#5b7fa6','#f39c12','#27ae60','#8e44ad','#d35400']; return p[i%p.length]; }
 /* Ranking do melhor para o pior, barra horizontal de 0 a 100% — o formato do

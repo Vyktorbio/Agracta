@@ -43,7 +43,7 @@
     const avaliacoes=evaluations.map(a=>({id:a.id,data:a.data,completa:AvaliacaoCore.avaliacao(s,a).complete}));
     const atualizadoEm=w.agConhecimento?.ultimaMudanca?.(s);
     return {qid,id:s.id,code:s.codigo||s.nome||s.id,crop,target:s.alvo||s.alvoSci||s.descricao||'',
-      avaliacoes,finalizado:done,atualizadoEm:atualizadoEm?new Date(atualizadoEm).getTime():0};
+      avaliacoes,finalizado:done,iniciado:!!(s.aplicacoes?.length||avaliacoes.some(a=>a.completa)),atualizadoEm:atualizadoEm?new Date(atualizadoEm).getTime():0};
   }
   function record(qid,s){
     const base=panelRecord(qid,s);
@@ -59,7 +59,9 @@
        parecia contradizer o Resumo ("nenhum atrasado"), que conta avaliações. */
     const lApl=late.some(e=>e.type!=='eval'), lAv=late.some(e=>e.type==='eval');
     const statusTexto=status!=='Atrasado'?status:(lApl&&!lAv?'Aplicação atrasada':(lAv&&!lApl?'Avaliação atrasada':'Atrasado'));
-    return {...base,field,year,status,statusTexto,completed,total:avaliacoes.length,
+    /* Atrasado nos dois aparece nos dois filtros. */
+    const situacoes=[status,...(lApl?['Aplicação atrasada']:[]),...(lAv?['Avaliação atrasada']:[])];
+    return {...base,field,year,status,statusTexto,situacoes,completed,total:avaliacoes.length,
       upcoming:events.filter(e=>e.type==='eval'&&daysBetween(today0(),e.date)>=0),
       search:norm([code,crop,field,target,s.variedade].join(' '))};
   }
@@ -91,7 +93,7 @@
   }
   function panel(items){
     const studies=items.map((r,i)=>({
-        key:String(i),codigo:r.code,cultura:r.crop,alvo:r.target,finalizado:r.finalizado,
+        key:String(i),codigo:r.code,cultura:r.crop,alvo:r.target,finalizado:r.finalizado,iniciado:r.iniciado,
         avaliacoes:r.avaliacoes,atualizadoEm:r.atualizadoEm?new Date(r.atualizadoEm).toISOString():''
       }));
       return w.agConhecimento.painelEstudos(studies);
@@ -115,7 +117,7 @@
   function paint(){
     const query=norm(byId('ec-search').value);
     const selects=Array.from(root.querySelectorAll('select'));
-    filtered=rows.filter(r=>r.search.includes(query)&&selects.every(el=>!el.value||r[el.name]===el.value));
+    filtered=rows.filter(r=>r.search.includes(query)&&selects.every(el=>!el.value||(el.name==='status'&&r.situacoes?r.situacoes.includes(el.value):r[el.name]===el.value)));
     byId('ec-grid').innerHTML=filtered.map(card).join('')||'<div class="ec-empty">'+
       (rows.length?'Nenhum estudo corresponde aos filtros.':'Ainda não há estudos neste local.')+'</div>';
     byId('ec-count').textContent=filtered.length+(filtered.length===1?' estudo':' estudos');
@@ -252,7 +254,7 @@
       '<div class="ec-body"><div class="ec-content"><div class="ec-title"><div><h1>Estudos</h1><span>'+html(LOCAIS[local]?.nome||'Local ativo')+'</span></div>'+
       '<button data-action="new">'+ic('plus',18)+' Novo estudo</button></div>'+
       '<div class="ec-filters">'+filters.map(([key,name])=>'<label>'+name+'<select name="'+key+'"><option value="">'+(key==='year'?'Todos':'Todas')+'</option>'+
-        Array.from(new Set(rows.map(r=>r[key]))).sort().map(x=>'<option>'+html(x)+'</option>').join('')+'</select></label>').join('')+
+        Array.from(new Set(rows.flatMap(r=>key==='status'&&r.situacoes||[r[key]]))).sort().map(x=>'<option>'+html(x)+'</option>').join('')+'</select></label>').join('')+
       '</div><div class="ec-meta"><span id="ec-count" aria-live="polite"></span><button id="ec-clear" data-action="clear">Limpar filtros</button></div>'+
       '<div id="ec-grid"></div></div><aside id="ec-side"></aside></div></div><dialog id="ec-picker"></dialog>';
     document.body.appendChild(root);

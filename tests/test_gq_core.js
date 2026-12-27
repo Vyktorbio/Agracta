@@ -76,6 +76,9 @@ assert.equal(cont.inspecoes.length, 2); assert.equal(cont.codigo, 'TESTE-GQ-01')
 const doDiretor = G.planejar({ tipo: 'processo', escopo: 'Preparo de calda' }, autor('diretor'));
 G.realizar(doDiretor, { data: '2026-12-05', relatoDE: '2026-12-05', relatoGerencia: '2026-12-06' }, autor('diretor'), '2026-12-19');
 assert.equal(G.semIndependencia(estudo, doDiretor.realizada.registradaPor), true);
+for (const [x, re] of [[{ equipe: { responsavel: { email: 'P@x.com' } } }, /responsável/], [{ autorEmail: 'p@x.com' }, /criou/], [{ protocoloVivo: { aprovadoPor: 'p@x.com' } }, /aprovou/],
+  [{ finalizacao: { por: 'p@x.com' } }, /finalizou/], [{ avaliacoes: [{ carimbo: { assinatura: { por: 'p@x.com' } } }] }, /assinou avaliação/]]) assert.match(G.conduz(x, 'p@X.com'), re);
+assert.equal(G.conduz({ autorEmail: 'q@x.com', avaliacoes: [null, {}] }, 'p@x.com'), ''); assert.equal(G.conduz({ autorEmail: '' }, ''), '');
 assert.ok(G.conferirDeclaracao(estudo, { inspecoes: [rel, doDiretor] }, '2026-12-19').avisos.some(a => /independente/.test(a)));
 assert.equal(G.rotuloFase(doDiretor), 'Preparo de calda');
 

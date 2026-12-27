@@ -92,11 +92,12 @@ const AC=w.AvaliacaoCore;
 w.eval(`data.Q1.estudos[0].parcelasPerdidas=[{key:'T1R2',desde:'2026-12-10',motivo:'trator'}];
   data.Q1.estudos[0].avaliacoes=[{id:'b1',data:'2026-12-10',variaveis:['Sev'],notas:{},carimbo:{rubrica:{hash:'x'}}},{id:'b2',data:'2026-12-20',variaveis:['Sev'],notas:{}}];
   editingAvId='b2'; curV='Q1'; curSid='S1';`);
-w._avRefPerda=()=>({data:'2026-12-20'}); w.renderAvGrid=()=>{}; w.save=()=>{}; let _cf=''; w.confirm=t=>{_cf=t;return true;};
+w._avRefPerda=()=>({data:'2026-12-20'}); w.renderAvGrid=()=>{}; w.save=()=>{}; let _cf=''; let _fc=null; w._formulario=(o,ok)=>{_cf=o.sub;_fc=o.campos;ok({motivo:'estande recuperado'});};
 w._avStudy=()=>w.eval('data.Q1.estudos[0]');
 w.avParcelaRecuperar('T1R2');
 const stP=w.eval('data.Q1.estudos[0]');
 ok(AC.perdida(stP,{key:'T1R2'},{data:'2026-12-10'})&&!AC.perdida(stP,{key:'T1R2'},{data:'2026-12-20'}),'perdida em 10/12 (assinada), de volta em 20/12');
+ok(_fc[0].obrigatorio&&stP.audit.slice(-1)[0].motivo==='estande recuperado','recuperar pede o motivo, e ele vai para a trilha');
 ok(/10\/12\/2026 \(assinada\)/.test(_cf)&&/a partir de 20\/12\/2026/.test(_cf),'a pergunta diz onde continua perdida: '+_cf.slice(0,90));
 w.confirm=()=>true;
 

@@ -128,7 +128,12 @@ def _inconclusivo(nome, stat, leitura, chave=None):
 def _fmt_p(p):
     if p is None:
         return "—"
-    return "<0,001" if p < 0.001 else f"{p:.3f}".replace(".", ",")
+    return "<0,001" if p < 0.001 else f"{_br(p, 3)}".replace(".", ",")
+
+
+def _br(x, casas, sinal=False):
+    """Número em texto com vírgula decimal, como no resto do app."""
+    return f"{x:{'+' if sinal else ''}.{casas}f}".replace(".", ",")
 
 
 def _casas(vals):
@@ -480,20 +485,20 @@ def teste_subdispersao(estratos, tipo):
                  f"(variância zero): {', '.join(zero_var[:4])}"
                  + ("…" if len(zero_var) > 4 else "") + ".")
     if p_sub < 0.05:
-        leitura = (f"Índice de dispersão φ = {phi:.2f} (esperado ≈ 1 sob Poisson, "
+        leitura = (f"Índice de dispersão φ = {_br(phi, 2)} (esperado ≈ 1 sob Poisson, "
                    f"≥ 1 em campo). As contagens variam MENOS entre repetições do "
                    f"que a própria natureza da contagem permitiria (p={_fmt_p(p_sub)} "
-                   f"na cauda inferior, χ²={D:.1f} com {gl} gl)." + extra)
+                   f"na cauda inferior, χ²={_br(D, 1)} com {gl} gl)." + extra)
     elif p_sobre < 0.05:
-        leitura = (f"Índice de dispersão φ = {phi:.2f} — sobredispersão, o padrão "
+        leitura = (f"Índice de dispersão φ = {_br(phi, 2)} — sobredispersão, o padrão "
                    "normal de contagem de campo (agregação espacial). Nada a "
                    "sinalizar aqui." + extra)
     else:
-        leitura = (f"Índice de dispersão φ = {phi:.2f} — compatível com contagem "
+        leitura = (f"Índice de dispersão φ = {_br(phi, 2)} — compatível com contagem "
                    "de Poisson honesta." + extra)
     return _achado(
         "Subdispersão das contagens (índice de Poisson)", "clear",
-        f"φ={phi:.2f} · χ²={D:.1f} · gl={gl} · p={_fmt_p(p_sub)}",
+        f"φ={_br(phi, 2)} · χ²={_br(D, 1)} · gl={gl} · p={_fmt_p(p_sub)}",
         leitura,
         "Pseudo-replicação (repetições da mesma parcela em vez de parcelas "
         "casualizadas independentes) colapsa a variância por construção. Pressão "
@@ -673,9 +678,9 @@ def teste_homogeneidade_var(estratos, rng, N, mats=None):
     esperado = float(np.median(nulos))
     return _achado(
         "Homogeneidade anômala de variância", "clear",
-        f"CV das variâncias {cv_obs:.2f} (nulo ≈ {esperado:.2f}){ajuste} · p={_fmt_p(p)}",
-        (f"CV das variâncias = {cv_obs:.2f}; sob variação honesta com este mesmo "
-         f"desenho esperava-se ≈ {esperado:.2f} (p={_fmt_p(p)}, {N} reamostras)"
+        f"CV das variâncias {_br(cv_obs, 2)} (nulo ≈ {_br(esperado, 2)}){ajuste} · p={_fmt_p(p)}",
+        (f"CV das variâncias = {_br(cv_obs, 2)}; sob variação honesta com este mesmo "
+         f"desenho esperava-se ≈ {_br(esperado, 2)} (p={_fmt_p(p)}, {N} reamostras)"
          + (", medido nos resíduos depois de remover tratamento e bloco. "
             if mats else ". ")
          + ("As dispersões dos grupos são parecidas demais entre si."
@@ -764,9 +769,9 @@ def teste_extremos(estratos, rng, N, mats=None):
     esperado = float(np.median(nulos))
     return _achado(
         "Ausência de valores extremos", "clear",
-        f"maior resíduo {z_obs:.2f}σ (nulo ≈ {esperado:.2f}σ){ajuste} · p={_fmt_p(p)}",
-        (f"Maior resíduo = {z_obs:.2f}σ; o esperado neste desenho é "
-         f"≈ {esperado:.2f}σ (p={_fmt_p(p)})"
+        f"maior resíduo {_br(z_obs, 2)}σ (nulo ≈ {_br(esperado, 2)}σ){ajuste} · p={_fmt_p(p)}",
+        (f"Maior resíduo = {_br(z_obs, 2)}σ; o esperado neste desenho é "
+         f"≈ {_br(esperado, 2)}σ (p={_fmt_p(p)})"
          + (", depois de descontar tratamento e bloco. " if mats else ". ")
          + ("Nenhuma repetição se afasta das demais tanto quanto o acaso produziria."
             if p < 0.05 else
@@ -812,9 +817,9 @@ def teste_ultimo_digito(estratos, nulo, valores):
     top = int(np.argmax(cont))
     return _achado(
         "Preferência por dígito final", "clear",
-        f"χ²={obs:.1f} · n={intn.size} · p={_fmt_p(p)}",
+        f"χ²={_br(obs, 1)} · n={intn.size} · p={_fmt_p(p)}",
         (f"Dígito final mais frequente: {top} ({cont[top]/intn.size*100:.0f}% dos "
-         f"{intn.size} valores inteiros). χ²={obs:.1f} contra o nulo reamostrado "
+         f"{intn.size} valores inteiros). χ²={_br(obs, 1)} contra o nulo reamostrado "
          f"com a mesma dispersão (p={_fmt_p(p)}). "
          + ("A desigualdade excede o que a distribuição dos valores explica — "
             "compatível com preferência de quem anotou."
@@ -978,11 +983,11 @@ def teste_duplicatas(estratos, nulo, valores, rng):
                if not obs else
                f"{obs} {_pl(obs, 'par', 'pares')} de grupos com o mesmo conjunto de repetições: "
                + "; ".join(rotulos[:4]) + ("…" if len(rotulos) > 4 else "")
-               + f". Sob reamostragem honesta esperava-se {esp:.2f} pares "
+               + f". Sob reamostragem honesta esperava-se {_br(esp, 2)} pares "
                  f"(p={_fmt_p(p)}).") + nota_sem_var
     return _achado(
         "Tratamentos com as mesmas notas", "clear",
-        f"{obs} {_pl(obs, 'par', 'pares')} (nulo {esp:.2f}) · p={_fmt_p(p)}",
+        f"{obs} {_pl(obs, 'par', 'pares')} (nulo {_br(esp, 2)}) · p={_fmt_p(p)}",
         leitura,
         "Com contagens pequenas e poucas repetições, coincidência é comum — por "
         "isso a comparação é contra o nulo, não contra zero. Conjuntos longos e "
@@ -1069,7 +1074,7 @@ def teste_gradiente_campo(estratos, tipo="cont", escala=None):
     varias = len(datas) > 1
     return _achado(
         nome, "clear",
-        f"F={F:.2f} ({rr - 1}; {gl} gl)" + (f" · média de {len(datas)} avaliações por parcela" if varias else "")
+        f"F={_br(F, 2)} ({rr - 1}; {gl} gl)" + (f" · média de {len(datas)} avaliações por parcela" if varias else "")
         + f" · p={_fmt_p(p)}",
         (f"As médias dos blocos variam menos do que o acaso entre parcelas produziria "
          f"(p={_fmt_p(p)}). Confira se cada nota foi anotada na parcela certa."
@@ -1162,11 +1167,11 @@ def confer_gradiente_numeracao(estratos, tipo, escala=None):
     rho = float(np.mean(rs))
     return _achado(
         "Gradiente entre repetições (contexto)", "clear",
-        f"ρ médio {rho:+.2f} · {len(rs)} {_pl(len(rs), 'estrato', 'estratos')}",
+        f"ρ médio {_br(rho, 2, True)} · {len(rs)} {_pl(len(rs), 'estrato', 'estratos')}",
         (f"As médias por repetição {'sobem' if rho > 0 else 'descem'} de forma "
-         f"monotônica com o número da repetição (ρ = {rho:+.2f})."
+         f"monotônica com o número da repetição (ρ = {_br(rho, 2, True)})."
          if abs(rho) > 0.6 else
-         f"Sem tendência monotônica marcante entre as repetições (ρ = {rho:+.2f}).")
+         f"Sem tendência monotônica marcante entre as repetições (ρ = {_br(rho, 2, True)}).")
         + " Informativo apenas: se as repetições foram numeradas na ordem "
           "espacial do campo, é o gradiente do terreno; se não foram, vale "
           "perguntar por que a ordem importa. As duas causas são "
@@ -1217,9 +1222,9 @@ def teste_ordem_repeticao(estratos, rng, N, tipo, escala=None):
     esp = float(np.mean(nulos))
     return _achado(
         "Ordenação das repetições por tratamento", "clear",
-        f"|ρ| residual {obs:.2f} (nulo {esp:.2f}) · {len(pares)} grupos · p={_fmt_p(p)}",
+        f"|ρ| residual {_br(obs, 2)} (nulo {_br(esp, 2)}) · {len(pares)} grupos · p={_fmt_p(p)}",
         (f"Depois de remover tratamento e gradiente comum entre repetições, sobra "
-         f"|ρ| = {obs:.2f} contra {esp:.2f} esperado (p={_fmt_p(p)}). "
+         f"|ρ| = {_br(obs, 2)} contra {_br(esp, 2)} esperado (p={_fmt_p(p)}). "
          + ("Os tratamentos sobem ou descem com o número da repetição, cada um "
             "do seu jeito. Confira a ordem de anotação das parcelas."
             if p < 0.05 else
@@ -1401,9 +1406,9 @@ def teste_acoplamento(grupos_a, grupos_b, rng, N=5000):
     nm, ns = float(np.mean(nulos)), float(np.std(nulos))
     return _achado(
         "Acoplamento entre as duas avaliações", "clear",
-        f"r={r_obs:.2f} · nulo {nm:.2f}±{ns:.2f} · {N} permutações · p={_fmt_p(p)}",
-        (f"Correspondência repetição-a-repetição r = {r_obs:.2f} (nulo "
-         f"{nm:.2f}±{ns:.2f}, p={_fmt_p(p)}). "
+        f"r={_br(r_obs, 2)} · nulo {_br(nm, 2)}±{_br(ns, 2)} · {N} permutações · p={_fmt_p(p)}",
+        (f"Correspondência repetição-a-repetição r = {_br(r_obs, 2)} (nulo "
+         f"{_br(nm, 2)}±{_br(ns, 2)}, p={_fmt_p(p)}). "
          + ("As repetições das duas avaliações casam posição-a-posição mais do "
             "que o efeito de tratamento explicaria — compatível com tabelas "
             "alinhadas ou copiadas."
@@ -1462,7 +1467,7 @@ def confer_estrutura(estratos):
     return _achado(
         "Estrutura dos dados", "watch" if grave else "clear",
         f"{faltam} {_pl(faltam, 'parcela faltando', 'parcelas faltando')} de {esperado} ({frac*100:.0f}%)",
-        (f"{'Falta' if faltam == 1 else 'Faltam'} {faltam} de {esperado} valores esperados ({frac*100:.0f}%)"
+        (f"{'Falta' if faltam == 1 else 'Faltam'} {faltam} de {esperado} valores ({frac*100:.0f}%), contando parcelas perdidas"
          + (" — mais do que perdas usuais de campo; confirme se a importação "
             "não cortou valores." if grave else
             ". Perda pequena, compatível com parcelas perdidas em campo; os "
@@ -1484,12 +1489,12 @@ def confer_eficacia(estratos, controle):
     neg = sorted(set(neg))
     return _achado(
         "Reconciliação de %eficácia", "watch" if neg else "clear",
-        f"controle={controle:.2f}",
-        (f"Eficácia recalculada contra controle = {controle:.2f}. Grupos com "
+        f"controle={_br(controle, 2)}",
+        (f"Eficácia recalculada contra controle = {_br(controle, 2)}. Grupos com "
          f"eficácia negativa (>5%): {', '.join(neg)} — incidência acima do "
          "controle. Pode ser real (fitotoxicidade/antagonismo) ou erro."
          if neg else
-         f"Eficácia recalculada contra controle = {controle:.2f}. Todas as "
+         f"Eficácia recalculada contra controle = {_br(controle, 2)}. Todas as "
          "eficácias derivam coerentemente do controle informado."),
         "Eficácia negativa real ocorre por fitotoxicidade, antagonismo de "
         "mistura ou variação espacial — não é, por si, sinal de fraude.",
@@ -1548,7 +1553,7 @@ def _pontuar(achados, testes, modo):
         nivel, classe = "INVESTIGAR", "flag"
         resumo = (
             f"{flags} {_pl(flags, 'teste sinalizando', 'testes sinalizando')} após correção de multiplicidade "
-            f"(Benjamini-Hochberg, q ≤ {reg['flag']:.2f} em {executados} testes "
+            f"(Benjamini-Hochberg, q ≤ {_br(reg['flag'], 2)} em {executados} testes "
             "executados). Confira o caderno de campo e a trilha dos pontos marcados. "
             "Não é prova de fraude nem de erro.")
     elif not suficiente:
@@ -1564,7 +1569,7 @@ def _pontuar(achados, testes, modo):
     elif watches:
         nivel, classe = "OBSERVAR", "watch"
         resumo = (
-            f"{watches} {_pl(watches, 'sinal', 'sinais')} de atenção (q ≤ {reg['watch']:.2f}), nenhum "
+            f"{watches} {_pl(watches, 'sinal', 'sinais')} de atenção (q ≤ {_br(reg['watch'], 2)}), nenhum "
             f"forte, em {executados} testes executados. Nesta faixa a explicação "
             "legítima é frequente: confira a origem dos dados apontados."
             + (f" Não rodaram: {', '.join(nao_rodaram)}." if nao_rodaram else ""))

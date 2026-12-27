@@ -7,7 +7,8 @@ let n=0; const ok=(c,m)=>{ assert.ok(c,m); n++; console.log('  ok   '+m); };
 const SEV=[[40,44,48,60],[20,25,28,39],[15,21,26,33],[10,16,19,30]];
 const val=(i,r,v)=>v==='Massa'?[1.571,0.125,12.875,2.5][r-1]+i:SEV[i-1][r-1];
 const vaiVolta=async(o,colar)=>{ const s=P.estudo(Object.assign({vars:['Severidade','Massa'],val},o)),c=P.novo([s]); let r;
-  if(colar){ c.copyStudyModelo('Q1','S1'); r=P.importar(c,null,c.copiado); } else r=P.importar(c,await P.baixar(c));
+  const nova=()=>{ c.__d.Q1.estudos[0].codigo='EST-1 (origem)'; }; /* código repetido não cria estudo (27/12) */
+  if(colar){ c.copyStudyModelo('Q1','S1'); nova(); r=P.importar(c,null,c.copiado); } else { const arq=await P.baixar(c); nova(); r=P.importar(c,arq); }
   return {c,s:c.normalizeStudy(P.J(s)),v:c.normalizeStudy(r.estudo),r}; };
 (async()=>{
   console.log('Delineamento');
