@@ -478,7 +478,9 @@ function _seloAssinatura(ass,conteudo,rubricaAntiga,alt){
       (c.ok?'background:#e8f4ec;color:var(--marca-tinta,#1d5a34);border:1px solid var(--ag-ok-line,#b9dcc5)':'background:var(--ag-err-line,#fdecea);color:var(--ag-err,#8a2a1f);border:1px solid var(--ag-err-line,#efb9b1)')+'">'+
       (c.ok?'✓ Assinatura eletrônica':'⚠ '+(c.motivo==='conteudo'?'Conteúdo alterado depois da assinatura':'Assinatura não confere'))+
       ' · SHA-256 <code>'+esc(AssinaturaCore.curto(ass.hash))+'…</code>'+
-      (ass.v===1&&ass.escopo==='estudo.finalizacao'?'<br>Escopo da versão anterior: avaliações, tratamentos e estatística.':'')+'</div>';
+      (ass.v===1&&ass.escopo==='estudo.finalizacao'?'<br>Escopo da versão anterior: avaliações, tratamentos e estatística.':
+       ass.v===2&&ass.escopo==='estudo.finalizacao'?'<br>Escopo da versão anterior: não cobre parcela perdida, teste de médias nem hora e observação das avaliações.':
+       ass.v===1&&ass.escopo==='avaliacao'?'<br>Escopo da versão anterior: não cobre hora, observação nem as leituras A e B.':'')+'</div>';
   }
   if(rubricaAntiga&&!(window.AssinaturaCore&&AssinaturaCore.ehEletronica(rubricaAntiga)))
     return '<div style="margin-top:8px"><img src="'+esc(rubricaAntiga)+'" alt="'+esc(alt||'Rubrica')+'" style="max-height:56px;background:var(--gp-s1,#fff);border-radius:6px;padding:3px"></div>';

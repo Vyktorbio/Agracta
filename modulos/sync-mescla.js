@@ -845,7 +845,7 @@ function _tcEmenda(s){ var e=((s&&s.emendas)||[]).slice(-1)[0]; return e?(e.em||
    quem tinha assinado e cada valor, de e para, e a avaliação volta para "sem assinatura".
    Em estudo finalizado nada cai: ele não reabre sozinho, e o selo diz que o conteúdo mudou. */
 function _avAssId(c){ return !c?'':((c.assinatura&&c.assinatura.hash)||(c.rubrica?(c.rubricaEm||'')+'|'+(c.rubricaPor||''):'')); }
-function _avMudouAssinada(de,para){
+function _avMudouAssinada(de,para,v){
   var out=[], cheio=function(v){ return v!=null&&(typeof v==='object'?Object.keys(v).some(function(k){ return cheio(v[k]); }):String(v).trim()!==''); },
       tx=function(v){ return !cheio(v)?'':(typeof v==='object'?_tcTexto(v):String(v).trim()); };
   [['notas',''],['bruto',' (leituras)']].forEach(function(g){
@@ -856,7 +856,9 @@ function _avMudouAssinada(de,para){
       Object.keys(vs).sort().forEach(function(v){ if(tx(a[v])!==tx(b[v])) out.push({parcela:p,variavel:v+g[1],de:tx(a[v]),para:tx(b[v])}); });
     });
   });
-  [['data','data'],['tipo','tipo'],['bbch','estádio']].forEach(function(c){ if(tx(de[c[0]])!==tx(para[c[0]])) out.push({parcela:'',variavel:c[1],de:tx(de[c[0]]),para:tx(para[c[0]])}); });
+  [['data','data'],['tipo','tipo'],['bbch','estádio']].concat(v>=2?[['hora','hora'],['obs','observação'],['momento','momento']]:[]).forEach(function(c){ if(tx(de[c[0]])!==tx(para[c[0]])) out.push({parcela:'',variavel:c[1],de:tx(de[c[0]]),para:tx(para[c[0]])}); });
+  if(v>=2){ var L=function(x){ var o={}; Object.keys(x.avaliadores||{}).forEach(function(k){ var q=Object.assign({},x.avaliadores[k]); delete q._ts; o[k]=q; }); return o; }, ld=L(de), lp=L(para);
+    ['A','B'].forEach(function(k){ if(tx(ld[k])!==tx(lp[k])) out.push({parcela:'',variavel:'leitura '+k,de:ld[k]?'como assinada':'',para:lp[k]?'mudou':''}); }); }
   var ord=function(x){ return (x.variaveis||[]).slice().sort().join(', '); };
   if(ord(de)!==ord(para)) out.push({parcela:'',variavel:'variáveis',de:ord(de),para:ord(para)});
   return out;
@@ -868,7 +870,7 @@ function _assinaturaQueCai(m,ls,cs){
     var acha=function(s){ return (s.avaliacoes||[]).find(function(x){ return x&&x.id===a.id; }); }, l=acha(ls), c=acha(cs);
     if(!l||!c) return;
     var jaCaiu=[l,c].some(function(x){ return x.carimbo&&x.carimbo.assinaturaCaida&&x.carimbo.assinaturaCaida.id===id; });
-    var ass=[l,c].filter(function(x){ return _avAssId(x.carimbo)===id; }).map(function(x){ return {x:x,d:_avMudouAssinada(x,a)}; });
+    var ass=[l,c].filter(function(x){ return _avAssId(x.carimbo)===id; }).map(function(x){ return {x:x,d:_avMudouAssinada(x,a,Number(((a.carimbo||{}).assinatura||{}).v)||1)}; });
     if(!jaCaiu && !ass.some(function(q){ return q.d.length; })) return;
     var confere=function(x){ try{ return AssinaturaCore.conferir(a.carimbo.assinatura,AssinaturaCore.conteudoAvaliacao(x)).ok; }catch(e){ return false; } };
     /* O que foi assinado é o lado em que a assinatura confere. */
