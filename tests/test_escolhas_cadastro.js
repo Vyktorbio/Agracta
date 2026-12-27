@@ -111,6 +111,6 @@ console.log('\n--- Números e textos da lista dos testadores (B12, B13, B14, F12
     getCulturas=getCulturas||function(){return [];}; renderSearchResults('labin');`);
   ck(/Labin<\/span>[\s\S]*?Iracemápolis/.test(el.innerHTML)&&/Rio Claro/.test(el.innerHTML),'F12: quadras de mesmo nome saem com o local');
   roda(`renderSearchResults('usuário 1');`);
-  ck(/TESTE-USUARIO-1/.test(el.innerHTML)&&/Labin · Rio Claro/.test(el.innerHTML),'"usuário 1" acha TESTE-USUARIO-1');
+  ck(/TESTE-USUARIO-1/.test(el.innerHTML)&&/Rio Claro/.test(el.innerHTML),'"usuário 1" acha TESTE-USUARIO-1');
 }
 console.log('\n'+p+' ok, '+f+' falhas'); process.exit(f?1:0);

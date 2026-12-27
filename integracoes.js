@@ -21,7 +21,7 @@ function _unNome(v,tipo){
   function viewLimpa(){return {aba:'estudos',busca:'',filtro:{},selecionado:'',estudo:'',estadoEstudo:'todos',fEstudo:{ordem:'recente'}};}
   function e(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   /* casas: 3 por padrão; médias e DP com 2, porcentagens de controle com 1 (a exportação leva o valor inteiro) */
-  function n(x,d){return x==null?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:(d==null?3:d)});}
+  function n(x,d){return x==null?'—':Number(Number(x).toPrecision(12)).toLocaleString('pt-BR',{maximumFractionDigits:(d==null?3:d)});}
   function dataBR(x){return /^\d{4}-\d{2}-\d{2}$/.test(String(x))?x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(0,4):e(x||'Sem data');}
   function lista(x){return C.lista(x);}
   function dinheiro(x){return x==null?'Sem preço':Number(x).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
@@ -367,8 +367,11 @@ function _unNome(v,tipo){
         if(av.completa)return;var d=diasDe(av.data);
         if(d!==null&&d>=0&&d<=7)proximas++;});
     });
+    /* Planejado (nada aplicado nem avaliado) não está em execução. */
+    var planejados=emAndamento.filter(function(s){
+      return s.iniciado===undefined?!lista(s.aplicacoes).length&&!lista(s.avaliacoes).some(function(av){return av.completa;}):!s.iniciado;}).length;
     var cartoes=[
-      ['Em execução',emAndamento.length,'de '+todos.length+' estudos'],
+      ['Em execução',emAndamento.length-planejados,'de '+todos.length+(todos.length===1?' estudo':' estudos')+(planejados?', '+planejados+(planejados===1?' planejado':' planejados'):'')],
       ['Com avaliação atrasada',atrasados,atrasados?'precisam de campo':'nenhum atrasado'],
       ['Avaliações em 7 dias',proximas,'já cadastradas'],
       ['Finalizados',todos.length-emAndamento.length,'estatística congelada']
