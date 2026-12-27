@@ -628,21 +628,25 @@ function _mergeMemorias(novo, velho){
    nao e trilha.
 
    A identidade da entrada e carimbo + acao + texto: iguais nos tres, e a MESMA
-   entrada vista de dois aparelhos, nao duas. */
+   entrada vista de dois aparelhos, nao duas.
+
+   Linha que ja esta na nuvem (`ca`) sai como esta la, sem trocar nem tirar: o banco
+   recusa o estudo em que uma linha antiga da trilha mudou ou sumiu (27/12). */
 function _mergeTrilha(la,ca){
   var out=[], vistos={};
-  function junta(lista){
+  function junta(lista,daNuvem){
     /* Trilha corrompida (texto, numero, objeto) nao derruba a sincronizacao
        inteira: ignora-se o que nao e lista e o resto passa. */
     if(!Array.isArray(lista)) return;
     lista.forEach(function(e){
       if(e==null || typeof e!=='object') return;
-      var k=(e.ts||0)+'|'+(e.iso||'')+'|'+(e.action||'')+'|'+(e.details||'');
-      if(vistos[k]) return;
-      vistos[k]=1; out.push(e);
+      var k=(e.ts||0)+'|'+(e.iso||'')+'|'+(e.action||'')+'|'+(e.details||''), t;
+      if(vistos[k]){ if(!daNuvem) return; t=JSON.stringify(e); if(vistos[k].indexOf(t)>=0) return; vistos[k].push(t); }
+      else vistos[k]=[daNuvem?JSON.stringify(e):''];
+      out.push(e);
     });
   }
-  junta(la); junta(ca);
+  junta(ca,true); junta(la);
   out.sort(function(x,y){ return (x.ts||0)-(y.ts||0); });
   return out;
 }
@@ -1131,7 +1135,15 @@ function cloudMerge(local,cloud){
   var lr=_restoreGeneration(local), cr=_restoreGeneration(cloud);
   /* Restaurar foi uma substituição explícita. Uma cópia anterior à restauração
      não pode reintroduzir nem apagar registros quando o aparelho reconectar. */
-  if(lr!==cr)return JSON.parse(JSON.stringify(lr>cr?local:cloud));
+  if(lr!==cr){
+    var _ven=JSON.parse(JSON.stringify(lr>cr?local:cloud));
+    /* A trilha não volta no tempo: a linha que um colega gravou enquanto a cópia
+       era restaurada continua. */
+    if(lr>cr){ var _tn={};
+      _tcCada(cloud.data,function(s){ if(s&&s.id&&Array.isArray(s.audit)) _tn[s.id]=s.audit; });
+      _tcCada(_ven.data,function(s){ if(s&&_tn[s.id]) s.audit=_mergeTrilha(s.audit,_tn[s.id]); }); }
+    return _ven;
+  }
   var out={};
   var delQ=_mergeTombs(local._deletedQuadras,cloud._deletedQuadras)||{};
   var delL=_mergeTombs(local._deletedLocais,cloud._deletedLocais)||{};
