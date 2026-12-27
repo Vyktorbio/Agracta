@@ -156,4 +156,14 @@ ok(/:where\(html:not\(\.light\)\) \.btn-sm\{[^}]*background:var\(--surface-3\)!i
 ok(/#sePnl \.se-codigo-input::placeholder\{color:var\(--gp-text-3\)!important/.test(vis),'cadastro: o código sugerido não parece já preenchido');
 ok(/:is\(\.search-count,\.search-empty\)\{[^}]*background:var\(--surface\);color:var\(--text\)/.test(vis),'Buscar: a contagem tem fundo próprio sobre o mapa');
 
+{ /* Buscar: traço, barra e espaço valem o mesmo; quadra repetida diz o local */
+  const b=ler('modulos/hoje-busca.js'), el={innerHTML:''};
+  const c=vm.createContext({document:{getElementById:()=>el},normStr:s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),esc:String,_jsArg:String,_cortaPalavra:String,isoToBR:String,
+    LOCAIS:{l1:{nome:'Sítio 1'},l2:{nome:'Sítio 2'}},QLOCAL:{q1:'l1',q2:'l2'},quadraNome:()=>'A1',getCulturas:()=>[],isQuadraLab:()=>false,normalizeStudy:s=>s,
+    data:{q1:{estudos:[{id:'s1',codigo:'TESTE-USUARIO-1'}]},q2:{estudos:[]}}});
+  vm.runInContext(b.slice(b.indexOf('function renderSearchResults('),b.indexOf('function jumpToQuadra(')),c);
+  c.renderSearchResults('usuário 1'); ok(/TESTE-USUARIO-1/.test(el.innerHTML),'Buscar: "usuário 1" acha TESTE-USUARIO-1');
+  c.renderSearchResults('A1'); ok(/Sítio 1/.test(el.innerHTML)&&/Sítio 2/.test(el.innerHTML),'Buscar: a quadra diz o local');
+}
+
 console.log('Visual consolidado: contraste nos dois temas, rótulo que cabe na quadra, legenda, tela limpa e uma regra por peça ('+n+' verificações) OK.');

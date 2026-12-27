@@ -105,7 +105,8 @@ w.data.Q.estudos=[
 w.quickRegisterAvaliacao=(...args)=>opened=args;
 open();
 const resumo=()=>Array.from(d.querySelectorAll('#ec-side .con-resumo strong'),el=>el.textContent);
-assert.deepEqual(resumo(),['2','1','1','0']);
+assert.deepEqual(resumo(),['1','1','1','0'],'planejado não conta como em execução');
+assert.match($('#ec-side .con-resumo').textContent,/de 2 estudos, 1 planejado/);
 input('#ec-search','Segundo');
 assert.deepEqual(resumo(),['1','0','1','0']);
 assert.equal($('#ec-side [data-con=estudo] b').textContent,'Segundo');
@@ -117,6 +118,16 @@ $('#ec-side [data-av=v1]').click();
 assert.equal($('#ec-side [data-av=v1]'),null);
 assert.deepEqual(opened,['Q','b','','v2']);
 w.fecharEstudosCampo();
+{ /* atrasado na aplicação e na avaliação aparece nos dois filtros */
+  const antes=w.studyEventsV2, velho=new Date(Date.now()-9*864e5);
+  w.studyEventsV2=s=>s.id==='b'?[{type:'eval',date:velho,realizada:false},{type:'app',date:velho,realizada:false}]:[];
+  open();
+  const st=$('select[name=status]');
+  assert.ok(['Aplicação atrasada','Avaliação atrasada','Atrasado'].every(v=>Array.from(st.options).some(o=>o.value===v)));
+  input('select[name=status]','Avaliação atrasada');
+  assert.equal(d.querySelectorAll('.ec-card').length,1);
+  w.fecharEstudosCampo(); w.studyEventsV2=antes;
+}
 // Agenda: reabrir não duplica a barra. A sincronização invalida atalhos antigos.
 const host=$('#todayOvl');
 w.openToday();
