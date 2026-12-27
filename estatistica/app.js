@@ -5,7 +5,7 @@ const ARQ_ENGINE = ["__init__.py","detect.py","diagnostics.py","doseresponse.py"
                     "posthoc.py","anova.py","glmcount.py","contrastes.py","mistos.py","equivalencia.py",
                     "dosecontinua.py","poder.py","decide.py","tempo.py",
                     "validacao.py","forense.py","efeito.py","subdividida.py"];
-const APP_VERSION = "bioensaio-auditoria-30";
+const APP_VERSION = "bioensaio-auditoria-31";
 const ENGINE_VERSION = APP_VERSION;
 const SW_CACHE_VERSION = "bioensaio-v65-interface";
 const AUDIT_FORMAT = "BioEnsaio audit package v2";
@@ -3960,7 +3960,7 @@ function renderRelatorioTempo(rel){
     let kh=`<div class="tab-rolavel"><table><thead><tr><th>Tratamento</th><th>LT50</th><th>LT90</th><th>n</th><th>mortes</th></tr></thead><tbody>`;
     km.curvas.forEach(c=> kh+=`<tr><td>${esc(c.tratamento)}</td><td>${c.LT50!=null?fmt(c.LT50,2):"—"}</td><td>${c.LT90!=null?fmt(c.LT90,2):"—"}</td><td>${c.n}</td><td>${c.mortes}</td></tr>`);
     kh+=`</tbody></table></div>`;
-    if(km.logrank) kh+=`<p class="dica">Log-rank: χ²=${fmt(km.logrank.qui2,2)} (gl=${km.logrank.gl}), `+
+    if(km.logrank) kh+=`<p class="dica">${km.logrank.por_arena?`Log-rank por arena: F=${fmt(km.logrank.F,2)} (gl=${km.logrank.gl}; ${km.logrank.gl_erro})`:`Log-rank: χ²=${fmt(km.logrank.qui2,2)} (gl=${km.logrank.gl})`}, `+
       `${km.logrank.significativo?chip("p="+fmt(km.logrank.p,4)+" — diferem","chip-ok"):chip("p="+fmt(km.logrank.p,4)+" — não diferem","chip-info")}</p>`;
     kh+=`<p class="dica">LT50/LT90 = tempo para 50%/90% de mortalidade (interpolado; "—" = não atingido no período).</p>`;
     const b=secao("Kaplan-Meier (sobrevivência) + LT50/LT90", kh);

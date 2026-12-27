@@ -123,9 +123,9 @@ def compact_letters(ordem, difere):
     colunas.sort(key=lambda c: sorted(idx[t] for t in c))
 
     letras_de = {t: "" for t in ordem}
-    abc = "abcdefghijklmnopqrstuvwxyz"
+    abc = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
     for j, col in enumerate(colunas):
-        letra = abc[j] if j < 26 else f"({j+1})"
+        letra = abc[j] if j < 52 else f"({j+1})"
         for t in ordem:
             if t in col:
                 letras_de[t] += letra
@@ -380,10 +380,10 @@ def scott_knott(medias, reps, mse, df_erro, alfa=0.05, maior_melhor=True):
 
     # 'a' para o grupo do MELHOR tratamento — o lado depende da variável
     grupos.sort(key=lambda g: (-1 if maior_melhor else 1) * np.mean([vals[j] for j in g]))
-    abc = "abcdefghijklmnopqrstuvwxyz"
+    abc = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
     letras = {}
     for j, g in enumerate(grupos):
-        L = abc[j] if j < 26 else f"({j+1})"
+        L = abc[j] if j < 52 else f"({j+1})"
         for idx in g:
             letras[nomes[idx]] = L
 
