@@ -2919,6 +2919,14 @@ function studyChartsHtml(study,qid){
       if(_avNotasFaltando(study,avsR[i],v)>0){ if(!_pulada) _pulada=avsR[i]; continue; }
       lastAv=avsR[i]; break; } }
     if(!lastAv && _pulada){ lastAv=_pulada; _soIncompleta=true; _pulada=null; }
+    /* Com parcela perdida o ranking usa a média das parcelas lidas e o quadro
+       da análise a média ajustada: diz isso, para os dois números não
+       parecerem conflitantes (rodada de confirmação 6.4.8, N3). */
+    var _notaPerd='';
+    try{ var _Cp=(typeof window!=='undefined'&&window.AvaliacaoCore)||null;
+      if(_Cp && _Cp.perdida && (study.parcelasPerdidas||[]).some(function(p){ return p && _Cp.perdida(study,p.key,lastAv); }))
+        _notaPerd='<div class="e-hint" style="margin:0 0 6px">Ranking pela média das parcelas lidas. Com parcela perdida, o quadro da análise usa a média ajustada, e a % pode diferir na casa decimal.</div>';
+    }catch(_e){}
     var _notaInc=_soIncompleta?'<div class="e-hint" style="margin:0 0 6px">Leitura incompleta: '+(_avNotasFaltando(study,lastAv,v)===1?'falta ':'faltam ')+_avNotasFaltando(study,lastAv,v)+' '+_nP(_avNotasFaltando(study,lastAv,v),'nota','notas')+'. O ranking pode mudar quando ela for completada.</div>'
       :(_pulada?'<div class="e-hint" style="margin:0 0 6px">A leitura de '+esc(_momentoRotulo(_pulada,study))+' está incompleta ('+(_avNotasFaltando(study,_pulada,v)===1?'falta ':'faltam ')+_avNotasFaltando(study,_pulada,v)+' '+_nP(_avNotasFaltando(study,_pulada,v),'nota','notas')+') e ficou fora do ranking.</div>':'');
     if(lastAv){ test=((lastAv.varcfg||{})[v]||{}).referencia||studyTestemunha(study);var _mai=(_avSentido(lastAv,v)==='maior'), _metR=_avMetodoEficacia(study,lastAv,v);
@@ -2939,7 +2947,7 @@ function studyChartsHtml(study,qid){
       if(_placaVar && v===_placaVar){}
       else if(bars.length && _invAv[lastAv.id+'|'+v]) H+='<div class="res-title">'+esc(v)+' — ranking em '+esc(_momentoRotulo(lastAv,study))+'</div><div class="e-hint" style="margin:0 0 6px">Sem ranking: a testemunha passou do limite e a leitura precisa ser repetida.</div>';
       else if(bars.length && _metR.metodo!=='previa' && _metR.metodo!=='nenhum') H+='<div class="res-title">'+esc(v)+' · '+(_metR.metodo==='ganho'?'diferença sobre a testemunha (%)':_metR.metodo==='ht'?'eficácia de Henderson & Tilton':(_mai?(_avTipo(lastAv,v)==='numero'?'ganho sobre a testemunha':'eficácia de Abbott'):'% de controle'))+
-        ' — ranking em '+esc(_momentoRotulo(lastAv,study))+(_soIncompleta?' (incompleta)':'')+'</div>'+_notaInc+_barsSvg(bars,_metR.metodo==='ganho');
+        ' — ranking em '+esc(_momentoRotulo(lastAv,study))+(_soIncompleta?' (incompleta)':'')+'</div>'+_notaInc+_notaPerd+_barsSvg(bars,_metR.metodo==='ganho');
     }
     var pts=avsR.filter(function(a){return (a.variaveis||[]).indexOf(v)>=0 && _temV(a);});
     /* "severidade × tempo" era cravado: numa mortalidade o título dizia a coisa

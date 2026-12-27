@@ -655,7 +655,7 @@ function avParcelaPerdida(key){
       if(!Array.isArray(st.parcelasPerdidas)) st.parcelasPerdidas=[];
       var quem=(typeof _authUser!=='undefined'&&_authUser&&(_authUser.displayName||_authUser.email))||'';
       st.parcelasPerdidas.push({key:key,tratId:row.tratId,rep:row.rep,parcela:row.parcela||row.campo||null,desde:v.desde,motivo:v.motivo,por:quem,em:new Date().toISOString()});
-      try{ logStudyAuditInObject(st,'parcela_perdida','Parcela '+(row.parcela||key)+' ('+row.tratId+' rep '+(row.repDisplay||_repDisplay(row.rep))+') perdida desde '+isoToBR(v.desde)+': '+v.motivo); }catch(e){}
+      try{ logStudyAuditInObject(st,'parcela_perdida','Parcela '+nome+' perdida desde '+isoToBR(v.desde)+': '+v.motivo); }catch(e){}
       try{ save(); }catch(e){}
       if(_avAuto.on){ var stp=_avAutoSteps(); if(_avAuto.pos>=stp.length) _avAuto.pos=Math.max(0,stp.length-1); }
       renderAvGrid();
@@ -665,6 +665,9 @@ function avParcelaPerdida(key){
 function avParcelaRecuperar(key){
   var st=_avStudy(); if(!st) return;
   var p=AvaliacaoCore.perdida(st,{key:key},_avRefPerda()); if(!p) return;
+  /* Mesmo nome da grade ("T4d (4D)") na trilha e no pedido de motivo (N6). */
+  var _rw=null; try{ _rw=_avRowsForStudy(st,false).find(function(r){ return r&&r.key===key; })||null; }catch(e){}
+  var _nmP=(_rw&&(_rw.nome||(typeof _parcelaNome==='function'?_parcelaNome(_rw):'')))||p.parcela||key;
   /* Outras avaliações desde a perda já a contam como perdida (e podem estar
      assinadas). Desfazer de vez deixava essas avaliações incompletas com selo
      ok (testes de estatística 26/12, item 34): a parcela volta a partir desta. */
@@ -672,17 +675,17 @@ function avParcelaRecuperar(key){
   var _ls=antes.map(function(a){ return isoToBR(a.data)+((a.carimbo&&(a.carimbo.rubrica||a.carimbo.assinatura))?' (assinada)':''); }).join(', ');
   /* Como a perda, a volta pede o motivo (escolha 9 do Victor, 27/12). */
   _formulario({titulo:'Recuperar parcela', ok:'Recuperar',
-    sub:'Parcela '+(p.parcela||key)+', perdida desde '+isoToBR(p.desde)+': '+p.motivo+'. '+(antes.length
+    sub:'Parcela '+_nmP+', perdida desde '+isoToBR(p.desde)+': '+p.motivo+'. '+(antes.length
       ?('Volta ao ensaio a partir de '+isoToBR(R)+'. Em '+_ls+' continua perdida.')
       :'A perda é desfeita e ela volta às pendências.'),
     campos:[{id:'motivo',rotulo:'Motivo',tipo:'textarea',obrigatorio:true,placeholder:'ex.: marcada por engano, estande recuperado'}]},
     function(v){
       if(antes.length){
         p.ate=R;
-        try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+(p.parcela||key)+' voltou ao ensaio em '+isoToBR(R)+' (perdida de '+isoToBR(p.desde)+' a '+isoToBR(R)+'; continua perdida em '+_ls+'): '+v.motivo,{motivo:v.motivo}); }catch(e){}
+        try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+_nmP+' voltou ao ensaio em '+isoToBR(R)+' (perdida de '+isoToBR(p.desde)+' a '+isoToBR(R)+'; continua perdida em '+_ls+'): '+v.motivo,{motivo:v.motivo}); }catch(e){}
       } else {
         p.desfeitaEm=new Date().toISOString();
-        try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+(p.parcela||key)+' voltou ao ensaio (perda de '+isoToBR(p.desde)+' desfeita): '+v.motivo,{motivo:v.motivo}); }catch(e){}
+        try{ logStudyAuditInObject(st,'parcela_recuperada','Parcela '+_nmP+' voltou ao ensaio (perda de '+isoToBR(p.desde)+' desfeita): '+v.motivo,{motivo:v.motivo}); }catch(e){}
       }
       try{ save(); }catch(e){}
       renderAvGrid();
@@ -1369,7 +1372,11 @@ function renderAvAutoBox(){
   var val=_avStepVal(a);
   var prod=a.row.produto?(' · '+a.row.produto):'';
   var _unA=_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:'')), locLabel=(a.row.parcela?(_unA.charAt(0).toUpperCase()+_unA.slice(1)+' '+a.row.parcela):(a.row.campo||a.row.label||a.row.tratId+_repDisplay(a.row.rep)));
-  var rowInfo=a.row.nome||(a.row.tratId+(typeof _repDisplay==='function'?_repDisplay(a.row.rep):String(a.row.rep||'')));
+  /* Nome da parcela em destaque ("T1a") e o rótulo do campo ao lado, como no
+     resto do app (escolha 3 do Victor; rodada de confirmação 6.4.8, N6). */
+  var _nmBase=a.row.tratId+(typeof _repDisplay==='function'?_repDisplay(a.row.rep):String(a.row.rep||''));
+  var _campoRot=String(a.row.campo||a.row.parcela||'');
+  var rowInfo=(_campoRot&&_campoRot.toLowerCase()!==_nmBase.toLowerCase())?('Parcela '+_campoRot):'';
   var enterK='onkeydown="if(event.key===\'Enter\'){event.preventDefault();avAutoStep(1);}"';
   /* O campo leva a célula DELE. Sem isto, o blur que chega depois de "Salvar e
      próximo" (o campo some da tela com o foco dentro) conferia e gravava o valor
@@ -1413,7 +1420,7 @@ function renderAvAutoBox(){
     return '<div'+(x===a.v?' class="on"':'')+'>'+esc(x)+'<b>'+(x===a.v?'agora':(nv==null||nv===''?'–':esc(nv)+(cf.tipo==='pct'&&(typeof _avTetoPct!=='function'||_avTetoPct(x))?' %':'')))+'</b></div>'; }).join('')+'</div>':'';
   var unTx=_unA.charAt(0).toUpperCase()+_unA.slice(1), kjs=_jsArg(a.row.key);
   return '<div class="av-auto-box">'+
-    '<div class="av-auto-top"><div><span class="av-auto-parc">'+esc(a.row.campo||locLabel)+'</span><div class="av-auto-sub">'+esc(rowInfo+prod)+'</div><small>'+esc((a.row.campo&&a.row.parcela&&String(a.row.parcela)!==String(a.ri+1))?locLabel+', ':'')+(a.ri+1)+' de '+rows.length+' '+esc(_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:''),true))+'</small></div>'+_avMini(rows,vars,a.row.key)+'</div>'+
+    '<div class="av-auto-top"><div><span class="av-auto-parc">'+esc(_nmBase||a.row.campo||locLabel)+'</span><div class="av-auto-sub">'+esc((rowInfo+prod).replace(/^ · /,''))+'</div><small>'+esc((a.row.campo&&a.row.parcela&&String(a.row.parcela)!==String(a.ri+1))?locLabel+', ':'')+(a.ri+1)+' de '+rows.length+' '+esc(_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:''),true))+'</small></div>'+_avMini(rows,vars,a.row.key)+'</div>'+
     faixaV+
     '<div class="av-auto-card'+(conta?' conta':'')+'"><div><div class="av-auto-main">'+passo+'</div>'+_avLegendaHtml(_avGrid,a.v)+der+'</div>'+input+'</div>'+
     /* leitura abaixo da anterior: dito aqui, embaixo do campo, por _avMarcarQuedas */

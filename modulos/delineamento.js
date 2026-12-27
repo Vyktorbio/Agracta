@@ -56,7 +56,9 @@ function _campoCode(tratNum,rep){ return String(tratNum)+_repLetter(rep); }
    A chave gravada (T3R4), o croqui e as planilhas não mudam. */
 function _parcelaNome(r){
   if(!r) return '';
-  var t=String(r.tratId||'')+_repDisplay(r.rep), f=String(r.parcela||r.campo||'');
+  /* O número ao lado é o rótulo do campo, o mesmo do croqui e da estaca
+     ("T1a (1A)"); sem ele, o número da parcela (N6). */
+  var t=String(r.tratId||'')+_repDisplay(r.rep), f=String(r.campo||r.parcela||'');
   return (f && f.toLowerCase()!==t.toLowerCase())?(t+' ('+f+')'):t;
 }
 function _studyProtocolKey(s){

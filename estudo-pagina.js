@@ -587,6 +587,16 @@ function eficacia(s,atual,id,pa,quando){
 }
 function destaques(st,s,reps){
  var rows=selected(), evs=evaluations(rows), ultima=evs.length?evs[evs.length-1]:null;
+ /* Os cartões do topo usam a avaliação mais nova com média em todos os
+    tratamentos. Uma leitura em andamento (só a testemunha lida, por exemplo)
+    dizia "Menor valor: a testemunha" (rodada de confirmação 6.4.8, N2). */
+ try{
+  var nTr=((s&&s.tratamentos)||[]).length;
+  if(nTr>1) for(var _i=evs.length-1;_i>=0;_i--){
+   var _ev=evs[_i], _n=rows.filter(function(r){return r.avaliacao===_ev.avaliacao&&Number.isFinite(r.media);}).length;
+   if(_n>=nTr){ ultima=_ev; break; }
+  }
+ }catch(_e){}
  var h='',efic='';
  if(ultima){
   var atual=rows.filter(function(r){return r.avaliacao===ultima.avaliacao;});

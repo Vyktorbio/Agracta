@@ -26,6 +26,8 @@ function aba(email, nome) {
     'openStudyDetail', 'openRubrica', '_stxToast', 'journalAval', 'updateTodayBadge', 'updateAgendaBadge', 'cloudSave'])
     c[f] = () => {};
   c._bloqueadoPorFinalizacao = () => false;
+  /* Lançada no dia: o registro tardio (2 dias ou mais) tem teste próprio (test_rodada_650). */
+  c.todayISO = () => '2026-12-07';
   c._authUser = email ? { email, displayName: nome, name: nome } : null;
   c._perfisCache = email ? [{ email, nome, active: true }] : [];
   c.campos = campos;

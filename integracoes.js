@@ -368,10 +368,17 @@ function _unNome(v,tipo){
         if(d!==null&&d>=0&&d<=7)proximas++;});
     });
     /* Planejado (nada aplicado nem avaliado) não está em execução. */
-    var planejados=emAndamento.filter(function(s){
-      return s.iniciado===undefined?!lista(s.aplicacoes).length&&!lista(s.avaliacoes).some(function(av){return av.completa;}):!s.iniciado;}).length;
+    var semInicio=emAndamento.filter(function(s){
+      return s.iniciado===undefined?!lista(s.aplicacoes).length&&!lista(s.avaliacoes).some(function(av){return av.completa;}):!s.iniciado;});
+    /* Sem início e já atrasado não é "planejado": a lista o chama de Atrasado
+       (rodada de confirmação 6.4.8, N8). */
+    var atrSI=semInicio.filter(function(s){ try{ return !!pendencia(s).atrasadas; }catch(e){ return false; } }).length;
+    var planejados=semInicio.length, soPlan=planejados-atrSI;
+    var _resto=[];
+    if(soPlan) _resto.push(soPlan+(soPlan===1?' planejado':' planejados'));
+    if(atrSI) _resto.push(atrSI+(atrSI===1?' atrasado sem início':' atrasados sem início'));
     var cartoes=[
-      ['Em execução',emAndamento.length-planejados,'de '+todos.length+(todos.length===1?' estudo':' estudos')+(planejados?', '+planejados+(planejados===1?' planejado':' planejados'):'')],
+      ['Em execução',emAndamento.length-planejados,'de '+todos.length+(todos.length===1?' estudo':' estudos')+(_resto.length?', '+_resto.join(', '):'')],
       ['Com avaliação atrasada',atrasados,atrasados?'precisam de campo':'nenhum atrasado'],
       ['Avaliações em 7 dias',proximas,'já cadastradas'],
       ['Finalizados',todos.length-emAndamento.length,'estatística congelada']
