@@ -605,6 +605,17 @@ function gestaoAgendaFiltroHtml(){
   if(_gtPodeAtribuir()) h+=pessoas.map(function(p){ return '<option value="'+esc(p.email)+'"'+(agFiltroPessoa===p.email?' selected':'')+'>'+esc(p.nome||p.email)+'</option>'; }).join('');
   return h+'</select></div>';
 }
+/* Filtrando por outra pessoa ou "Sem dono", as tarefas de quem olha não entram. */
+function agFiltroPessoaDeOutro(){ return !!agFiltroPessoa && agFiltroPessoa!=='__eu' && agFiltroPessoa!==_gtEu(); }
+/* As tarefas avulsas abertas e com prazo desta pessoa, no formato de agCalItens. */
+function gestaoTarefasDaAgenda(){
+  var C=window.GestaoCore, eu=_gtEu(); if(!C||!eu||!window.AgendaCore) return [];
+  var hoje=_gtHoje();
+  return tarefasLista().filter(function(t){
+    return t.situacao==='aberta' && t.para===eu && /^\d{4}-\d{2}-\d{2}$/.test(String(t.prazo||''));
+  }).map(function(t){ return {iso:t.prazo, tipo:'tarefa', feito:false, tarefa:t, diff:AgendaCore.diasEntre(hoje,t.prazo)}; })
+    .sort(function(a,b){ return a.iso<b.iso?-1:(a.iso>b.iso?1:0); });
+}
 function gestaoAgendaPassa(e){
   if(!agFiltroPessoa || !window.GestaoCore || !e || !e.study) return true;
   var ev=e.event||e.ev, d=GestaoCore.donoDoEvento(e.study,_agEvKey(ev));

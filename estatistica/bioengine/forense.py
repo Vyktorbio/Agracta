@@ -757,8 +757,11 @@ def teste_extremos(estratos, rng, N, mats=None):
     if s == 0:
         return _achado(
             "Ausência de valores extremos", "flag", "desvio residual zero",
-            "Todas as repetições de todos os grupos são idênticas — variância "
-            "residual exatamente nula. Praticamente impossível em medição real.",
+            ("Descontados tratamento e bloco, não sobra variação nenhuma entre as "
+             "parcelas — variância residual exatamente nula. " if mats else
+             "Todas as repetições de todos os grupos são idênticas — variância "
+             "residual exatamente nula. ")
+            + "Praticamente impossível em medição real.",
             "Só ocorre legitimamente se a variável for constante por definição "
             "(ex.: contagem sempre 0 em ausência total da praga).",
             p=0.0, chave="extremos")

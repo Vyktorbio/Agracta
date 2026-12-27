@@ -113,12 +113,16 @@ function agCalItens(incluirDispensados){
     var px=acompProximaVisita(qid);
     if(px) out.push({iso:px, tipo:'acomp', feito:false, qid:qid, diff:_AC.dias(todayISO(),px)});
   });
+  /* Tarefa avulsa com prazo (modulos/gestao-trabalho.js): só a da própria pessoa,
+     como no bloco "Minhas tarefas". */
+  if(typeof gestaoTarefasDaAgenda==='function'){ try{ out=out.concat(gestaoTarefasDaAgenda()); }catch(e){} }
   return out;
 }
 /* Como um item se diz numa linha: "Aplicação 2/3", "Avaliação 1 — Severidade",
    "Aplicação 1 registrada às 08:10". */
 function _agCalRotulo(it, comQuadra){
   var t;
+  if(it.tipo==='tarefa') return 'Tarefa: '+(it.tarefa.titulo||'sem título');
   if(it.tipo==='acomp'){
     t=it.feito?('BBCH '+((it.reg&&it.reg.bbch)||'')+' registrado'):'Acompanhamento da cultura (BBCH)';
   }else if(it.tipo==='apl'){
@@ -189,6 +193,16 @@ function _agAcompHtml(it){
     '<div class="ag-item-tx"><div class="ag-item-type">'+esc(_agCalRotulo(it))+(it.feito&&it.reg&&it.reg.user?' · '+esc(it.reg.user):'')+'</div>'+
     '<div class="ag-item-name">'+esc([d.cultura,d.cultivar].filter(Boolean).join(' · ')||'Cultura da quadra')+'</div><div class="ag-item-qid">'+esc(quadraNome(it.qid))+'</div></div>'+quando+'</div>';
 }
+function _agTarefaHtml(it){
+  var cls=it.diff<0?' overdue':(it.diff===0?' today':(it.diff<=3?' soon':''));
+  var quando=it.diff<0?('atrasada '+(-it.diff)+'d'):(it.diff===0?'hoje':(it.diff===1?'amanhã':('em '+it.diff+'d')));
+  return '<div class="ag-item'+cls+'" onclick="agAbrirTarefas()"><div class="ag-item-tx"><div class="ag-item-type">Tarefa</div>'+
+    '<div class="ag-item-name">'+esc(it.tarefa.titulo||'sem título')+'</div></div><span class="ag-item-date">'+quando+'</span></div>';
+}
+function agAbrirTarefas(){
+  agO=false; var p=document.getElementById("agendaPanel"); if(p) p.classList.remove("open");
+  abrirMinhasTarefas();
+}
 function agAbrirAcomp(qid){
   agO=false; var p=document.getElementById("agendaPanel"); if(p) p.classList.remove("open");
   try{ closeToday(); }catch(e){}
@@ -202,6 +216,7 @@ function _agFeitoHtml(it){
     '<div class="ag-item-name">'+esc(it.study.nome||it.study.codigo||'')+'</div><div class="ag-item-qid">'+esc(quadraNome(it.qid))+'</div></div><span class="ag-item-date ag-feito-sel">✓ feito</span></div>';
 }
 function _agCalItemHtml(it){
+  if(it.tipo==='tarefa') return _agTarefaHtml(it);
   if(it.tipo==='acomp') return _agAcompHtml(it);
   if(it.feito) return _agFeitoHtml(it);
   var cls=it.diff<0?'overdue':(it.diff===0?'today':(it.diff<=3?'soon':''));
@@ -242,12 +257,16 @@ function _agListaHtml(){
     arr.forEach(function(e){ gh+=_agItemHtml(e,cls); });
     return gh+'</div>';
   }
+  /* Tarefas avulsas com prazo até 30 dias: a Lista mostra o mesmo que o calendário. */
+  var _tar=[];
+  if(typeof gestaoTarefasDaAgenda==='function' && !agFiltroPessoaDeOutro()){ try{ _tar=gestaoTarefasDaAgenda().filter(function(t){ return t.diff<=30; }); }catch(err){} }
+  if(_tar.length) h+='<div class="ag-group"><div class="today-section-title">Minhas tarefas ('+_tar.length+')</div>'+_tar.map(_agTarefaHtml).join('')+'</div>';
   h+=renderGroup('Atrasados',groups.overdue,'overdue');
   h+=renderGroup('Hoje',groups.today,'today');
   h+=renderGroup('Próximos 3 dias',groups.soon,'soon');
   h+=renderGroup('Esta semana',groups.week,'');
   h+=renderGroup('Próximos 30 dias',groups.month,'');
-  if(!events.length)h+='<div class="ag-empty">'+(_nDisp&&!agVerDispensados?'Nenhum lembrete ativo.<br>Há '+_nDisp+' dispensado'+(_nDisp>1?'s':'')+' — use o botão acima para ver.':'Nenhum evento programado.<br>Adicione estudos nas quadras para visualizar aqui.')+'</div>';
+  if(!events.length&&!_tar.length)h+='<div class="ag-empty">'+(_nDisp&&!agVerDispensados?'Nenhum lembrete ativo.<br>Há '+_nDisp+' dispensado'+(_nDisp>1?'s':'')+' — use o botão acima para ver.':'Nenhum evento programado.<br>Adicione estudos nas quadras para visualizar aqui.')+'</div>';
   return h;
 }
 /* O mês na folhinha. Embaixo da grade, o que cai no dia escolhido — ou, sem dia
@@ -287,7 +306,7 @@ function _agMesHtml(){
     h+='</div>';
   });
   h+='</div>';
-  h+='<div class="agc-leg" aria-hidden="true"><span><i class="agc-pt apl"></i>aplicação</span><span><i class="agc-pt av"></i>avaliação</span>'+(itens.some(function(x){return x.tipo==='acomp';})?'<span><i class="agc-pt acomp"></i>BBCH da quadra</span>':'')+
+  h+='<div class="agc-leg" aria-hidden="true"><span><i class="agc-pt apl"></i>aplicação</span><span><i class="agc-pt av"></i>avaliação</span>'+(itens.some(function(x){return x.tipo==='acomp';})?'<span><i class="agc-pt acomp"></i>BBCH da quadra</span>':'')+(itens.some(function(x){return x.tipo==='tarefa';})?'<span><i class="agc-pt tarefa"></i>tarefa</span>':'')+
      '<span><i class="agc-pt atrasado"></i>atrasado</span><span><i class="agc-pt feito"></i>feito</span></div>';
   h+=_agDetalheHtml(itens,dias,atr,hoje);
   h+='</div>';
