@@ -450,6 +450,11 @@ function saveAplicacao(_pre){
   var bbchEl=document.getElementById("aeBBCH");
   ap.bbch=bbchEl?bbchEl.value:"";
   ap.obs=document.getElementById("aeObs").value.trim();
+  if(_aplObsResolvida&&_aplObsResolvida.id===ap.id&&ap.obsConflito){
+    delete ap.obsConflito;
+    logStudyAuditInObject(study,'Observação em conflito',(_aplObsResolvida.junta?'Observações juntadas: "'+ap.obs+'"':'Observação descartada: "'+_aplObsResolvida.txt+'"')+' (aplicação de '+(isoToBR(ap.data)||ap.data||'')+').',{aplicacao:ap.id});
+  }
+  _aplObsResolvida=null;
   try{ var _cond=_aplCondLer(); if(_cond) ap.condicoes=_cond; else delete ap.condicoes; }catch(e){}
   /* A CONFERÊNCIA VIRA REGISTRO. Não basta ter avisado na tela: quem audita
      depois precisa ver qual janela valia, o que de fato ocorreu, e o motivo do

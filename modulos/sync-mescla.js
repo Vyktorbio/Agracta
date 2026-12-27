@@ -421,7 +421,7 @@ function _mergeAval(la,ca){
   /* campos escalares (data/tipo/bbch/obs): a edição mais NOVA vence; empate/sem carimbo: nuvem, sem apagar valor */
   var _lt=la._ts||0, _ct=ca._ts||0;
   var m=_mescla2(la,ca,_lt,_ct);
-  _avTcMescla(m,la,ca);
+  _avTcMescla(m,la,ca,_TCA);
   var vars=(ca.variaveis||[]).slice();
   (la.variaveis||[]).forEach(function(v){ if(vars.indexOf(v)<0) vars.push(v); });
   m.variaveis=vars;
@@ -674,6 +674,7 @@ function _mergeAplicacao(la,ca){
      próximo salvar descontava o lote de novo. União pela chave, sem repetir. */
   var cons=_mergeConsumos(novo.consumos, velho.consumos);
   if(cons) m.consumos=cons;
+  _avTcMescla(m,la,ca,_TCP,true);
   return m;
 }
 /* LOTES E EVENTOS DO ITEM SÓ ENTRAM. O catálogo se mescla por item, o mais
@@ -812,21 +813,24 @@ function _tcMudou(a,b){
   for(k in ks) if(!_TC_FORA[k] && _tcTexto(a[k])!==_tcTexto(b[k])) g[_tcGrupo(k)]=1;
   return g;
 }
-/* O MESMO NA AVALIAÇÃO (27/12). Quem lançava uma nota com a cópia anterior vencia por
+/* O MESMO NA AVALIAÇÃO E NA APLICAÇÃO (27/12). Quem lançava uma nota com a cópia anterior vencia por
    inteiro, e a observação, o tipo ou a data que o colega tinha escrito sumia. Notas têm a
    própria hora (notasMeta); estes campos ganham a deles.
    Dois escreveram a observação sem ver um ao outro: vale a mais nova, e a outra fica em
    `obsConflito` {txt,em}, à vista, até alguém juntar ou descartar. `o` guarda o que quem
    escreveu já tinha visto: {v:[horas substituídas], de:texto substituído}. */
 var _TCA={data:['data'],tipo:['tipo'],bbch:['bbch'],obs:['obs','obsConflito'],hora:['hora','horaAuto'],momento:['momento'],grausDia:['grausDia']};
-function _tcaLeve(a){ var o={}; Object.keys(_TCA).forEach(function(g){ _TCA[g].forEach(function(f){ if(a[f]!==undefined) o[f]=a[f]; }); }); return o; }
-function _tcaRetrato(a){ return {ts:Number(a._ts)||0,tc:a._tc,j:JSON.stringify(_tcaLeve(a))}; }
-function _tcaCarimba(a,r){
+/* Aplicação: data, hora, início e fim são um registro só; a janela sai das condições. */
+var _TCP={quando:['data','hora','inicio','fim'],bbch:['bbch'],obs:['obs','obsConflito'],condicoes:['condicoes','janela']};
+function _tcaLeve(a,T){ var o={}; Object.keys(T).forEach(function(g){ T[g].forEach(function(f){ if(a[f]!==undefined) o[f]=a[f]; }); }); return o; }
+function _tcaRetrato(a,T){ return {ts:Number(a._ts)||0,tc:a._tc,j:JSON.stringify(_tcaLeve(a,T))}; }
+function _tcaCada(s,fn){ [['avaliacoes','|',_TCA],['aplicacoes','|p|',_TCP]].forEach(function(l){ (Array.isArray(s[l[0]])?s[l[0]]:[]).forEach(function(a){ if(a&&a.id) fn(a,s.id+l[1]+a.id,l[2]); }); }); }
+function _tcaCarimba(a,r,T){
   var ts=Number(a._ts)||0;
   if(!r || ts<=r.ts || (a._tc && Number(a._tc._)===ts)) return;
   var t=_tcDe({_ts:r.ts,_tc:r.tc}), c=Object.assign({},t.c), ant=JSON.parse(r.j), o=(r.tc&&Number(r.tc._)===r.ts&&r.tc.o)||null;
-  Object.keys(_TCA).forEach(function(g){
-    if(_TCA[g].every(function(f){ return _tcTexto(ant[f])===_tcTexto(a[f]); })) return;
+  Object.keys(T).forEach(function(g){
+    if(T[g].every(function(f){ return _tcTexto(ant[f])===_tcTexto(a[f]); })) return;
     if(g==='obs'){ var v=((o&&o.v)||[]).concat(_tcHora(t,g),(ant.obsConflito&&ant.obsConflito.em)||[]);
       o={v:v.filter(function(x,i){ return v.indexOf(x)===i; }).slice(-12),de:ant.obs||''}; }
     c[g]=ts;
@@ -834,15 +838,19 @@ function _tcaCarimba(a,r){
   if(!Object.keys(c).length && t.b===ts) { delete a._tc; return; }
   a._tc={_:ts,b:t.b,c:c}; if(o) a._tc.o=o;
 }
-function _avTcMescla(m,la,ca){
+/* `tudo`: na aplicação o lado que mudou o campo vale também quando o apagou. */
+function _avTcMescla(m,la,ca,T,tudo){
   var L=_tcDe(la), C=_tcDe(ca), APAGA={momento:1,hora:1,horaAuto:1,grausDia:1,obsConflito:1}, base=Math.max(L.b,C.b), c={}, ts=Number(m._ts)||0, o=null;
-  Object.keys(_TCA).forEach(function(g){
-    var a=_tcHora(L,g), b=_tcHora(C,g), v=a>b?la:ca, p=a>b?ca:la, T=a>b?L:C, h=Math.max(a,b);
+  Object.keys(T).forEach(function(g){
+    var a=_tcHora(L,g), b=_tcHora(C,g), v=a>b?la:ca, p=a>b?ca:la, X=a>b?L:C, h=Math.max(a,b);
     if(h>base) c[g]=h;
-    if(g==='obs') o=(T.c.obs&&v._tc.o)||null;
+    if(g==='obs') o=(X.c.obs&&v._tc.o)||null;
     if(a===b) return;
-    _TCA[g].forEach(function(f){ if(f in v) m[f]=v[f]; else if(APAGA[f]) delete m[f]; else if(f in p) m[f]=p[f]; });
-    if(g!=='obs' || !T.c.obs) return;
+    T[g].forEach(function(f){
+      /* ▶/⏹ só entram, nunca saem (APL_REGISTROS). */
+      if(tudo && APL_REGISTROS.indexOf(f)>=0 && v[f]==null){ if(p[f]!=null) m[f]=p[f]; return; }
+      if(f in v) m[f]=v[f]; else if(tudo||APAGA[f]) delete m[f]; else if(f in p) m[f]=p[f]; });
+    if(g!=='obs' || !X.c.obs) return;
     var pt=String(p.obs||'').trim(), hp=Math.min(a,b);
     if(pt && pt!==String(v.obs||'').trim() && !(o&&(o.v.indexOf(hp)>=0||pt===String(o.de||'').trim())) && !(m.obsConflito&&m.obsConflito.txt)) m.obsConflito={txt:pt,em:hp};
   });
@@ -851,27 +859,28 @@ function _avTcMescla(m,la,ca){
 }
 /* O conflito que nasceu nesta mescla entra na trilha com os dois textos, igual nos dois aparelhos. */
 function _obsEmConflito(m,ls,cs){
-  (m.avaliacoes||[]).forEach(function(a){
+  [['avaliacoes','Avaliação','avid'],['aplicacoes','Aplicação','aplicacao']].forEach(function(l){ (m[l[0]]||[]).forEach(function(a){
     var q=a&&a.obsConflito; if(!q||!q.txt) return;
-    var tinha=[ls,cs].some(function(s){ var x=(s.avaliacoes||[]).find(function(y){ return y&&y.id===a.id; }); return x&&x.obsConflito&&x.obsConflito.em===q.em; });
+    var tinha=[ls,cs].some(function(s){ var x=(s[l[0]]||[]).find(function(y){ return y&&y.id===a.id; }); return x&&x.obsConflito&&x.obsConflito.em===q.em; });
     if(tinha) return;
     var ts=_tcHora(_tcDe(a),'obs');
-    m.audit=_mergeTrilha(m.audit,[{ts:ts,iso:new Date(ts).toISOString(),user:'Agracta (sincronização)',por:null,autenticado:false,action:'Observação em conflito',
-      details:'Avaliação de '+(a.data||'sem data')+': duas pessoas escreveram a observação sem ver uma à outra. Vale "'+(a.obs||'(vazia)')+'"; a outra, "'+q.txt+'", espera na avaliação.',avid:a.id}]);
-  });
+    var lin={ts:ts,iso:new Date(ts).toISOString(),user:'Agracta (sincronização)',por:null,autenticado:false,action:'Observação em conflito',
+      details:l[1]+' de '+(a.data||'sem data')+': duas pessoas escreveram a observação sem ver uma à outra. Vale "'+(a.obs||'(vazia)')+'"; a outra, "'+q.txt+'", espera na '+l[1].toLowerCase()+'.'}; lin[l[2]]=a.id;
+    m.audit=_mergeTrilha(m.audit,[lin]);
+  }); });
 }
 /* Retrato de cada estudo como estava na última gravação ou chegada da nuvem. */
 var _TC_RET=null;
 function _tcCada(d,fn){ Object.keys(d||{}).forEach(function(q){ if(q==='__config') return; (((d[q]||{}).estudos)||[]).forEach(function(s){ if(s&&s.id) fn(s); }); }); }
-function _tcRetrato(d){ var r={}; _tcCada(d,function(s){ (s.avaliacoes||[]).forEach(function(a){ if(a&&a.id) r[s.id+'|'+a.id]=_tcaRetrato(a); }); r[s.id]={ts:Number(s._ts)||0,tc:s._tc,j:JSON.stringify(_tcLeve(s))}; }); _TC_RET=r; }
+function _tcRetrato(d){ var r={}; _tcCada(d,function(s){ _tcaCada(s,function(a,k,T){ r[k]=_tcaRetrato(a,T); }); r[s.id]={ts:Number(s._ts)||0,tc:s._tc,j:JSON.stringify(_tcLeve(s))}; }); _TC_RET=r; }
 /* Antes de gravar ou enviar: estudo com carimbo novo ganha a hora só nos grupos que mudaram. */
 function _tcCarimba(){
   try{
     if(typeof data==='undefined'||!data) return;
     if(!_TC_RET){ var ant=null; try{ ant=JSON.parse(localStorage.getItem('iracema-v7')||'null'); }catch(e){} _tcRetrato(ant||data); }
     _tcCada(data,function(s){
-      (s.avaliacoes||[]).forEach(function(a){ if(!a||!a.id) return; var k=s.id+'|'+a.id, x=_TC_RET[k];
-        if(x && x.ts===(Number(a._ts)||0)) return; _tcaCarimba(a,x); _TC_RET[k]=_tcaRetrato(a); });
+      _tcaCada(s,function(a,k,T){ var x=_TC_RET[k];
+        if(x && x.ts===(Number(a._ts)||0)) return; _tcaCarimba(a,x,T); _TC_RET[k]=_tcaRetrato(a,T); });
       var ts=Number(s._ts)||0, r=_TC_RET[s.id];
       if(r && r.ts===ts) return;
       if(r && ts>r.ts && !(s._tc && Number(s._tc._)===ts)){

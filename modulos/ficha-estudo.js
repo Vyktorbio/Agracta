@@ -218,6 +218,7 @@ function openStudyDetail(qid,sid,origem){
       }
       try{ var _cTx=_aplCondTexto(a.condicoes); if(_cTx) h+='<div class="evento-obs">'+(a.hora?('Início '+esc(a.hora)+' · '):'')+esc(_cTx)+'</div>'; }catch(e){}
       if(a.obs)h+='<div class="evento-obs">'+esc(a.obs)+'</div>';
+      if(a.obsConflito&&a.obsConflito.txt)h+='<div class="evento-obs"><b>Outra observação, de outro aparelho:</b> '+esc(a.obsConflito.txt)+' (corrija a aplicação para juntar ou descartar)</div>';
       h+=carimboHtml(a.carimbo,a.data,a.hora,a,study);
       /* O que saiu do lote e o que caiu do céu depois: as duas coisas que uma
          aplicação registrada não sabia dizer sobre si mesma. */
