@@ -75,7 +75,7 @@
   function rotuloParcela(c,key){
     try{
       var r=(w._avRowsForStudy(c.st,false)||[]).find(function(x){ return x.key===key; });
-      if(r) return (r.parcela?('Parcela '+r.parcela+' · '):'')+(r.label||key);
+      if(r) return r.nome||((r.parcela?('Parcela '+r.parcela+' · '):'')+(r.label||key));
     }catch(e){}
     return key;
   }

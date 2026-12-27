@@ -282,7 +282,7 @@ function _avFormPrevia(){
   var fs=_avFormulasDe(_avGrid); fs[r.nome]={formula:r.formula, casas:r.casas};
   for(var i=0;i<rows.length&&!ex;i++){
     var rw=rows[i], res=FormulasCore.calcularParcela(fs,function(n){ return _avNota(_avGrid,rw,n); })[r.nome];
-    if(res&&res.valor!=='') ex='Parcela '+esc(rw.label||rw.key)+': <b>'+esc(_vBR(res.valor))+'</b>';
+    if(res&&res.valor!=='') ex='Parcela '+esc(rw.nome||rw.label||rw.key)+': <b>'+esc(_vBR(res.valor))+'</b>';
   }
   el.innerHTML='<div><b>'+esc(r.nome)+'</b> = <code>'+esc(r.formula)+'</code></div>'+
     (r.descricao?'<div class="avcol-note" style="margin-top:4px">'+esc(r.descricao)+'</div>':'')+
