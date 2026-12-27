@@ -21,6 +21,7 @@ const {loadPyodide}=require('../estatistica/pyodide/pyodide.js');
   await py.runPythonAsync(fs.readFileSync('tests/motor_forense.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_forense_copias.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_ajustes_medios.py','utf8'));
+  await py.runPythonAsync(fs.readFileSync('tests/motor_logrank_arenas.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_doseresposta.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_micelial.py','utf8'));
   await py.runPythonAsync(fs.readFileSync('tests/motor_efeito_ambiente.py','utf8'));

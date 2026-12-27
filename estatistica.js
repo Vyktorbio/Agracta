@@ -305,6 +305,11 @@ function pAmplitudeStudentizada(q, k, nu){
   return Math.min(1, acc * h / 3);
 }
 
+/* a–z, depois A–Z: antes a 27ª letra saía "{" */
+function letraGrupo(i){ return i < 26 ? String.fromCharCode(97 + i) : i < 52 ? String.fromCharCode(39 + i) : "(" + (i + 1) + ")"; }
+/* q a 5% com 1 GL no erro, k de 2 a 20 (R/SciPy). A busca abaixo parava em 30,
+   e o certo passa disso a partir de 4 tratamentos. */
+const Q5_1GL = [17.9693,26.9755,32.8187,37.0815,40.4076,43.1186,45.3973,47.3566,49.0710,50.5922,51.9574,53.1939,54.3230,55.3607,56.3202,57.2119,58.0441,58.8241,59.5576];
 const _cacheQ = new Map();
 function qTukey(k, gl, alfa){
   if(k < 2) throw new Error("qTukey: k precisa ser ≥ 2");
@@ -312,6 +317,7 @@ function qTukey(k, gl, alfa){
   alfa = alfa === undefined ? 0.05 : alfa;
   const chave = k + ":" + gl + ":" + alfa;
   if(_cacheQ.has(chave)) return _cacheQ.get(chave);
+  if(gl === 1 && alfa === 0.05 && k <= 20) return Q5_1GL[k - 2];
   const alvo = 1 - alfa;
   let lo = 0.5, hi = 30;
   for(let i = 0; i < 60 && hi - lo > 1e-5; i++){
@@ -409,7 +415,7 @@ function letrasTukey(medias, dms, crescente) {
     }
     cols.sort((x, y) => (x[0] - y[0]) || (x[x.length - 1] - y[y.length - 1]));
     const L2 = Array(n).fill("");
-    cols.forEach((c, gi) => { const L = String.fromCharCode(97 + gi); c.forEach(p => { L2[ordem[p].i] += L; }); });
+    cols.forEach((c, gi) => { const L = letraGrupo(gi); c.forEach(p => { L2[ordem[p].i] += L; }); });
     return L2;
   }
   /* grupos maximais sobre a sequência ordenada */
@@ -429,7 +435,7 @@ function letrasTukey(medias, dms, crescente) {
 
   const letras = Array(n).fill("");
   finais.forEach(([a, b], gi) => {
-    const L = String.fromCharCode(97 + gi);
+    const L = letraGrupo(gi);
     for (let p = a; p <= b; p++) letras[ordem[p].i] += L;
   });
   return letras;

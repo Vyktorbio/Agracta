@@ -174,11 +174,54 @@ def _lt_interpolado(times, surv, target):
     return None  # não atingiu o alvo no período observado
 
 
+def _logrank_arenas(ev, alfa=0.05):
+    """Log-rank de Mantel (1966) com a variação entre arenas (repetições) no erro.
+
+    Os insetos da mesma arena não são independentes: com diferença entre arenas,
+    o log-rank comum acusava tratamentos iguais em 28 a 80% das simulações.
+    Dentro de cada tratamento, compara as mortes de cada arena com as esperadas
+    pela curva do próprio tratamento; a razão média entre a variação vista e a
+    do acaso (nunca menor que 1) divide o qui-quadrado, e o teste vira
+    F(k-1; arenas-k). Com uma arena por tratamento não há como medir isso.
+    """
+    from statsmodels.duration.survfunc import survdiff
+    trat = ev["Tratamento"].astype("category").cat.codes.values
+    chi2, p = survdiff(ev["time"].values, ev["status"].values, trat)
+    k = len(np.unique(trat))
+    out = {"qui2": float(chi2), "gl": int(k - 1), "p": float(p), "por_arena": False,
+           "significativo": bool(p < alfa)}
+    t = ev["time"].values.astype(float); morto = ev["status"].values == 1
+    arena = (ev["Tratamento"] + "\x00" + ev["Repeticao"].astype(str)).astype("category").cat.codes.values
+    nomes = np.unique(arena)
+    dif, var = np.zeros(len(nomes)), np.zeros(len(nomes))
+    grupo = np.array([trat[arena == c][0] for c in nomes])
+    for tj in np.unique(t[morto]):
+        risco, mortes = t >= tj, morto & (t == tj)
+        for g in range(k):
+            ng = int(np.sum(risco & (trat == g))); dg = int(np.sum(mortes & (trat == g)))
+            if ng < 2:
+                continue
+            h = dg / ng
+            for i in np.where(grupo == g)[0]:
+                yc = int(np.sum(risco & (arena == nomes[i])))
+                dif[i] += np.sum(mortes & (arena == nomes[i])) - yc * h
+                var[i] += yc * h * (1 - h) * (ng - yc) / (ng - 1)
+    usa = var > 1e-12
+    gl_erro = int(usa.sum() - len(np.unique(grupo[usa])))
+    if gl_erro >= 1:
+        disp = max(1.0, float(np.mean(dif[usa] ** 2 / var[usa])))
+        F = float(chi2) / (k - 1) / disp
+        pf = float(stats.f.sf(F, k - 1, gl_erro))
+        out.update({"F": F, "gl_erro": gl_erro, "dispersao_arenas": disp, "p": pf,
+                    "p_sem_arena": float(p), "por_arena": True, "significativo": bool(pf < alfa)})
+    return out
+
+
 def _kaplan_meier(df, alfa=0.05):
     """df com colunas: Tratamento, Repeticao, Tempo, N_total, N_vivos."""
-    from statsmodels.duration.survfunc import SurvfuncRight, survdiff
+    from statsmodels.duration.survfunc import SurvfuncRight
 
-    eventos = []   # (trat, time, status)
+    eventos = []   # (trat, repetição, time, status)
     for (trat, rep), g in df.groupby(["Tratamento", "Repeticao"]):
         g = g.sort_values("Tempo")
         n_total0 = g["N_total"].iloc[0]
@@ -197,16 +240,16 @@ def _kaplan_meier(df, alfa=0.05):
             cur_ef = min(float(cur), base_ant)
             mortes = int(round(max(base_ant - cur_ef, 0.0)))
             for _ in range(mortes):
-                eventos.append((str(trat), float(tv), 1))
+                eventos.append((str(trat), str(rep), float(tv), 1))
             n_ant = cur_ef
         # sobreviventes no último tempo -> censurados (monotonicamente consistente com as mortes)
         if not np.isnan(n_ant) and n_ant > 0:
             for _ in range(int(round(n_ant))):
-                eventos.append((str(trat), float(tempos.max()), 0))
+                eventos.append((str(trat), str(rep), float(tempos.max()), 0))
 
     if not eventos:
         return None
-    ev = pd.DataFrame(eventos, columns=["Tratamento", "time", "status"])
+    ev = pd.DataFrame(eventos, columns=["Tratamento", "Repeticao", "time", "status"])
 
     curvas = []
     for trat, g in ev.groupby("Tratamento"):
@@ -225,11 +268,8 @@ def _kaplan_meier(df, alfa=0.05):
 
     logrank = None
     try:
-        codes = ev["Tratamento"].astype("category").cat.codes.values
-        if len(np.unique(codes)) >= 2:
-            chi2, p = survdiff(ev["time"].values, ev["status"].values, codes)
-            logrank = {"qui2": float(chi2), "gl": int(len(np.unique(codes)) - 1),
-                       "p": float(p), "significativo": bool(p < alfa)}
+        if ev["Tratamento"].nunique() >= 2:
+            logrank = _logrank_arenas(ev, alfa)
     except Exception:
         pass
 

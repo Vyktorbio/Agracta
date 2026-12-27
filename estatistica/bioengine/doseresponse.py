@@ -297,6 +297,13 @@ def analisar_dose_resposta(dose, y, n, controle_mort=None, log_dose=True,
     if len(d) == 0:
         raise ValueError("Não há dose positiva: sem doses, não existe curva.")
     x = np.log10(d) if log_dose else d
+    # A causa certa no lugar do erro numérico que ela provocava adiante.
+    if (c_obs is not None and c_obs >= 1) or (controle_mort is not None and controle_mort >= 1):
+        raise ValueError("Testemunha com 100% de resposta: não sobra efeito do produto para estimar a dose letal.")
+    if yt.sum() <= 0:
+        raise ValueError("Nenhuma resposta em nenhuma dose: a curva não pode ser estimada. Inclua doses maiores.")
+    if np.all(yt >= nt):
+        raise ValueError("100% de resposta em todas as doses: a curva não pode ser estimada. Inclua doses menores.")
 
     # como a resposta natural entra
     if controle_mort is not None and controle_mort > 0:

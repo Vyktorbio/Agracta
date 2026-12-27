@@ -969,7 +969,7 @@ function _bioPainelPotter(qid, sid, study, ds, R, refs){
     if(tl && tl.linhas){
       H+='<div class="res-title">TL50 e TL90 </div><div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>TL50</th><th>TL90</th><th>mortos/N</th></tr></thead><tbody>'+
         tl.linhas.map(function(l){ return '<tr><td class="av-tname">'+esc(l.tratId)+(l.tratId===test?' ●':'')+'</td><td>'+(l.lt50==null?'não chegou':_bioBR(l.lt50,1)+' '+tl.un)+'</td><td>'+(l.lt90==null?'não chegou':_bioBR(l.lt90,1)+' '+tl.un)+'</td><td style="color:var(--gp-text-2,#7a877f)">'+(l.mortes==null?'—':(l.mortes+'/'+l.n))+'</td></tr>'; }).join('')+
-        '</tbody></table></div>'+(tl.logrank?'<div class="e-hint" style="margin:3px 0 0">Log-rank χ²('+tl.logrank.gl+') = '+_bioBR(tl.logrank.qui2,2)+', p '+(tl.logrank.p<0.001?'< 0,001':'= '+_bioBR(tl.logrank.p,3))+(tl.logrank.significativo?' — as curvas diferem':' — sem diferença entre as curvas')+' (Mantel, 1966). "Não chegou": o tratamento não atingiu a mortalidade no período lido.</div>':'');
+        '</tbody></table></div>'+(tl.logrank?'<div class="e-hint" style="margin:3px 0 0">'+(tl.logrank.por_arena?'Log-rank por arena F('+tl.logrank.gl+'; '+tl.logrank.gl_erro+') = '+_bioBR(tl.logrank.F,2):'Log-rank χ²('+tl.logrank.gl+') = '+_bioBR(tl.logrank.qui2,2))+', p '+(tl.logrank.p<0.001?'< 0,001':'= '+_bioBR(tl.logrank.p,3))+(tl.logrank.significativo?' — as curvas diferem':' — sem diferença entre as curvas')+' (Mantel, 1966). "Não chegou": o tratamento não atingiu a mortalidade no período lido.</div>':'');
       refs.push('kaplanMeier1958','mantel1966');
     }else if(tl && tl.pendente){
       H+='<div class="e-hint" style="margin:6px 0 0">TL50: '+_bioPendTxt(qid,sid)+'</div>';
@@ -1182,7 +1182,7 @@ function bioensaioRelatorio(qid, study, analise, finalizado){
         var tl=_bioTL50(motor(kT), study);
         if(tl && tl.linhas){
           secoes.push({title:tit+' · TL50 e TL90', text:'Tempo até 50% e 90% de mortalidade, da curva de sobrevivência de Kaplan & Meier (1958), interpolado entre leituras. "Não atingiu": o tratamento não chegou a essa mortalidade no período lido.'+
-            (tl.logrank?(' Log-rank (Mantel, 1966): χ²('+tl.logrank.gl+') = '+n(tl.logrank.qui2,2)+', p '+(tl.logrank.p<0.001?'< 0,001':'= '+n(tl.logrank.p,3))+(tl.logrank.significativo?' — as curvas de sobrevivência diferem.':' — sem diferença entre as curvas.')):''),
+            (tl.logrank?(' Log-rank (Mantel, 1966)'+(tl.logrank.por_arena?', com a variação entre arenas no erro: F('+tl.logrank.gl+'; '+tl.logrank.gl_erro+') = '+n(tl.logrank.F,2):': χ²('+tl.logrank.gl+') = '+n(tl.logrank.qui2,2))+', p '+(tl.logrank.p<0.001?'< 0,001':'= '+n(tl.logrank.p,3))+(tl.logrank.significativo?' — as curvas de sobrevivência diferem.':' — sem diferença entre as curvas.')):''),
             headers:['Tratamento','TL50','TL90','Mortos / N'],
             rows:tl.linhas.map(function(l){ return [nomeT(l.tratId), l.lt50==null?'Não atingiu':n(l.lt50,1)+' '+tl.un, l.lt90==null?'Não atingiu':n(l.lt90,1)+' '+tl.un, l.mortes==null?'—':(l.mortes+' / '+l.n)]; })});
           refs.push('kaplanMeier1958','mantel1966');

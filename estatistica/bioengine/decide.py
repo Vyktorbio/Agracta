@@ -29,6 +29,8 @@ opcoes : dict  {"alfa":0.05, "log_dose":True, "controle_mort":None,
 
 from __future__ import annotations
 
+import re
+
 import numpy as np
 
 from . import detect, diagnostics as diag, doseresponse, anova as anova_mod, glmcount
@@ -61,11 +63,20 @@ def _col(dados, nome):
     return dados[nome] if nome and nome in dados else None
 
 
+def _ordem_natural(c):
+    """25, 50, 100 e T2, T10 na ordem de quem lê, e não de texto (100, 25, 50)."""
+    s = str(c)
+    try:
+        return (1, [(0, float(s.replace(",", ".")), "")])
+    except ValueError:
+        return (0, [(0, float(x), "") if x.isdigit() else (1, 0.0, x) for x in re.split(r"(\d+)", s) if x])
+
+
 def _descritiva(valores, chaves):
     """Estatística descritiva por tratamento."""
     valores = np.asarray(valores, float)
     out = []
-    for grp in sorted(set(chaves)):
+    for grp in sorted(set(chaves), key=_ordem_natural):
         v = valores[np.array([c == grp for c in chaves])]
         v = v[~np.isnan(v)]
         if v.size == 0:

@@ -1,3 +1,13 @@
+AGRACTA — ÚLTIMOS PONTOS DA ESTATÍSTICA (649 · motor auditoria-31)     27/12/2026
+
+O QUE MUDOU
+- Mortalidade no tempo: o log-rank considera a variação entre arenas (repetições) e sai como F. Antes, com arenas diferentes, acusava diferença entre tratamentos iguais. Com uma repetição por tratamento, segue o log-rank comum, com aviso.
+- Tukey com 1 grau de liberdade no erro: o valor de q não para mais em 30.
+- Folha de gráficos: a ficha avisa que as letras da folha podem diferir das da análise, porque a escala é outra. O relatório diz o mesmo do cálculo guardado ao finalizar.
+- Tabelas: tratamento sem nenhuma parcela avaliada é citado; doses em ordem de número; depois da letra z vem A.
+- Dose-resposta: a mensagem de erro diz a causa (testemunha com 100%, nenhuma ou todas as respostas). A classe de fungitoxicidade só sai em placa, com unidade.
+- Ranking do dossiê: ganho sobre a testemunha não sai mais como "Controle".
+
 AGRACTA — PLANILHA SEM TRIAGEM E χ² EXPLICADO (648 · motor auditoria-30)     27/12/2026
 
 O QUE MUDOU
