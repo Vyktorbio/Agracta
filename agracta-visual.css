@@ -1233,3 +1233,12 @@ html body .calc-met{display:inline-block;white-space:nowrap;font-size:12px;line-
 html body #sePnl .se-add-trat{margin-bottom:8px;background:var(--surface)!important;color:var(--campo-icone)!important;border-color:var(--linha-campo)!important}
 html body #sePnl .se-add-trat:hover{background:var(--surface-3)!important}
 html body #sePnl .se-banco{flex:0 0 44px;height:44px!important;display:grid;place-items:center;padding:0!important}
+
+/* Botão pequeno no tema escuro: a base dele é clara. O :where não ganha das
+   telas que já pintam o próprio botão. */
+:where(html:not(.light)) .btn-sm{border-color:var(--linha-campo)!important;background:var(--surface-3)!important;color:var(--text)!important}
+html body #sePnl .se-codigo-input::placeholder{color:var(--gp-text-3)!important;font-weight:400}
+/* Contagem e "nenhum resultado" ficam sobre o mapa: levam fundo próprio. */
+html body :is(.search-count,.search-empty){box-sizing:border-box;width:fit-content;max-width:100%;border-radius:8px;background:var(--surface);color:var(--text)}
+html body .search-count{padding:4px 10px;font-size:13px}
+html body .search-empty{margin:24px auto;padding:14px 18px}

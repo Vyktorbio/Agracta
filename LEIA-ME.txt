@@ -1,3 +1,12 @@
+AGRACTA — BUSCAR, ESTUDOS E ACABAMENTO (642 · agente 1.2.16)     27/12/2026
+
+O QUE MUDOU
+- Buscar: "usuário 1" acha TESTE-USUARIO-1; traço, barra, ponto e espaço valem o mesmo. Quadra e estudo dizem o local (A1 e Labin existem em mais de um). A contagem de resultados tem fundo próprio sobre o mapa.
+- Estudos: "Em execução" conta só o que já teve aplicação ou avaliação; os planejados saem ao lado. O filtro Situação ganhou "Aplicação atrasada" e "Avaliação atrasada"; estudo atrasado nas duas aparece nos dois.
+- Cadastro: no tema escuro o botão do banco de itens não fica mais branco. O código sugerido aparece apagado, para não parecer preenchido. Volume de calda abre o teclado de números no celular.
+- Folha de coleta: o nome da variável não parte mais no meio da palavra ("Fitotoxicid/ade"). Conteúdo igual.
+- Números, fórmulas, sorteio, modelos da Plantec, trilha e gráficos exportados: sem mudança.
+
 AGRACTA — O MESMO NÚMERO EM TODA TELA (641 · motor auditoria-30)     27/12/2026
 
 O QUE MUDOU
