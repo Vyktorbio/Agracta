@@ -31,12 +31,19 @@ function addTrat(){
    apagado continuam com a chave antiga e COLIDEM com as do que assumiu aquele
    número — e quem vence depende da ordem de iteração.
 
-   Chame ANTES de trocar os ids no array; a função lê o id atual. */
-function _remapTratIds(study, mapa){
+   Chame ANTES de trocar os ids no array; a função lê o id atual.
+   A troca fica em study._renum, com a hora: outro aparelho e as fotos guardadas
+   com o número antigo a aplicam ao chegar (sync-mescla.js, fotos-store.js).
+   `emDaTroca` só vem da mescla: a mesma troca no lado que ainda não a tinha, sem
+   hora nova nas notas. */
+function _remapTratIds(study, mapa, emDaTroca){
   if(!study || !mapa) return;
   var temMudanca=false;
   for(var k in mapa){ if(mapa[k]!==k){ temMudanca=true; break; } }
   if(!temMudanca) return;
+  var _mud={}; Object.keys(mapa).forEach(function(k){ if(mapa[k]!==k) _mud[k]=mapa[k]; });
+  var _emR=emDaTroca||_agoraTS(((study._renum||[]).slice(-1)[0]||{}).em);
+  study._renum=(Array.isArray(study._renum)?study._renum:[]).concat({em:_emR,mapa:_mud});
   var tem=function(id){ return Object.prototype.hasOwnProperty.call(mapa,id); };
   var novo=function(id){ return tem(id)?mapa[id]:id; };
   /* grades chaveadas por id+"R"+rep — reconstrói num objeto novo (sem colisão) */
@@ -83,7 +90,7 @@ function _remapTratIds(study, mapa){
         if(x.bruto) x.bruto=rechavear(x.bruto);
       });
     }
-    if(Object.keys(troca).length){
+    if(!emDaTroca && Object.keys(troca).length){
       var agora=_agoraTS(ult), alvos=leitores.concat(a.duplaLeitura&&leitores.length?[]:[a]);
       if(!a.notasMeta) a.notasMeta={};
       Object.keys(troca).forEach(function(p){ Object.keys(troca[p]).forEach(function(v){
@@ -108,7 +115,7 @@ function _remapTratIds(study, mapa){
     study.parcelasPerdidas.forEach(function(p){
       var m=p&&/^(.*)R(\d+)$/.exec(String(p.key||'')), k=m&&(novo(m[1])+'R'+m[2]);
       /* A chave nova vence a antiga de outro aparelho pela hora da troca. */
-      if(m && k!==p.key){ p.key=k; if(p.em) p._ts=_agoraTS(p._ts); }
+      if(m && k!==p.key){ p.key=k; if(p.em && !emDaTroca) p._ts=_agoraTS(p._ts); }
     });
   }
   if(study.testemunha){
@@ -127,6 +134,18 @@ function _remapTratIds(study, mapa){
       return !(p && p.tratId && novo(p.tratId)===null);
     });
     study.randomizacao.ordem.forEach(function(p){ if(p && p.tratId) p.tratId=novo(p.tratId); });
+  }
+  /* Contagem inicial e arranjo da bancada também são por parcela. */
+  if(study.condicaoInicial){
+    study.condicaoInicial.valores=rechavear(study.condicaoInicial.valores);
+    study.condicaoInicial.meta=rechavear(study.condicaoInicial.meta);
+  }
+  if(study.bancada && Array.isArray(study.bancada.rotacoes)){
+    study.bancada.rotacoes.forEach(function(r){
+      if(!r || !Array.isArray(r.ordem)) return;
+      r.ordem=r.ordem.map(function(k){ var m=/^(.*)R(\d+)$/.exec(k), n=m?novo(m[1]):null; return !m?k:(n===null?null:n+'R'+m[2]); }).filter(function(k){ return k!==null; });
+    });
+    if(!emDaTroca) study.bancada.ts=_agoraTS(study.bancada.ts);
   }
 }
 /* Quantas notas de campo estão presas a este tratamento (todas as repetições). */
@@ -343,6 +362,56 @@ function syncTratInputs(){
    misturados, o instante de cada momento, gerar as avaliações) e o de→para dos
    tratamentos para a trilha moram em modulos/avaliacoes-programadas.js. */
 
+/* CADASTRO ABERTO ENQUANTO O ESTUDO MUDA EM OUTRO APARELHO (26/12). O cadastro
+   guarda uma cópia do estudo, e salvar trocava o estudo inteiro por ela: o desvio
+   que o colega registrou sumia e a dose que ele corrigiu voltava. Agora entra só o
+   que a pessoa mudou desde que abriu; o resto fica como está. Campo mudado pelos
+   dois: pergunta, e a trilha registra o valor do colega e o novo.
+   Devolve o estudo a gravar, ou null se a pessoa preferiu não salvar. */
+function _seJuntarColega(s,jaPerguntou){
+  var b=_seBase; if(!b || b.id!==s.id) return s;
+  var at=((data[curV]||{}).estudos||[]).find(function(x){ return x&&x.id===s.id; });
+  if(!at) return s;
+  var cru=JSON.stringify(at); if(cru===b.cru||cru===b.cru2) return s;
+  var cl=function(x){ return JSON.parse(JSON.stringify(x)); };
+  var meu=cl(s), base=cl(b.s), cur=normalizeStudy(cl(at));
+  /* Tratamento removido aqui ou lá: os três com os mesmos números. */
+  var fm=_renumFalta(meu,base), fc=_renumFalta(cur,base);
+  if(fm){ _renumAplica(base,fm); _renumSemTm(meu,fm[0].em); if(!fc) _renumAplica(cur,fm); }
+  else if(fc){ _renumAplica(base,fc); _renumAplica(meu,fc); _renumSemTm(cur,fc[0].em); }
+  var ig=function(x,y){ return _tcTexto(x)===_tcTexto(y); }, dois=[], ks={}, k;
+  /* Tratamento a tratamento, quando a lista é a mesma (ou só ganhou linhas aqui). */
+  var ids=function(x){ return (x.tratamentos||[]).map(function(t){ return t&&t.id; }).join('|'); };
+  var nB=(base.tratamentos||[]).length, porTrat=ids({tratamentos:(meu.tratamentos||[]).slice(0,nB)})===ids(base)&&ids(cur)===ids(base);
+  if(porTrat) meu.tratamentos=meu.tratamentos.map(function(t,i){
+    if(i>=nB) return t;
+    var tb=base.tratamentos[i], tc=cur.tratamentos[i];
+    if(ig(t,tb)) return tc;
+    if(!ig(tc,tb) && !ig(tc,t)) dois.push('tratamento '+t.id);
+    return t;
+  });
+  for(k in base) ks[k]=1; for(k in meu) ks[k]=1; for(k in cur) ks[k]=1;
+  var mudei={}, desenhoMeu=false, desenhoDele=false;
+  Object.keys(ks).forEach(function(k){
+    if(_TC_FORA[k]) return;
+    var eu=!ig(meu[k],base[k]), ele=!ig(cur[k],base[k]);
+    if(k==='tratamentos' && porTrat){ if(!ig(meu[k],cur[k])) mudei[_tcGrupo(k)]=1; return; }
+    if(!eu){ if(k in cur) meu[k]=cur[k]; else delete meu[k]; if(ele&&_TC_DESENHO[k]&&k!=='_renum'&&k!=='testemunha') desenhoDele=true; return; }
+    if(ig(meu[k],cur[k])) return;
+    mudei[_tcGrupo(k)]=1;
+    if(k==='_renum'||k==='testemunha') return;
+    if(ele) dois.push(({codigo:'código',descricao:'descrição',tratamentos:'tratamentos',numRepeticoes:'repetições',dataInicio:'data de início',intervaloDias:'intervalo',numAplicacoes:'número de aplicações',randomizacao:'ordem das parcelas',protocolo:'protocolo',desenho:'delineamento'})[k]||'configuração do estudo');
+    if(_TC_DESENHO[k]) desenhoMeu=true;
+  });
+  if(desenhoMeu && desenhoDele && !dois.length) dois.push('desenho do ensaio');
+  dois=dois.filter(function(x,i){ return dois.indexOf(x)===i; });
+  if(dois.length && !jaPerguntou && !confirm('Este estudo mudou em outro aparelho com o cadastro aberto: '+dois.join(', ')+'.\n\nSalvar fica com o que está nesta tela. O outro valor vai para a trilha.\n\nSalvar?')) return null;
+  var t=_tcDe(cur), ts=_agoraTS(Math.max(Number(cur._ts)||0,Number(s._ts)||0)), c=Object.assign({},t.c);
+  Object.keys(mudei).forEach(function(g){ c[g]=ts; });
+  meu._ts=ts; meu._tc={_:ts,b:t.b,c:c};
+  return normalizeStudy(_mergeStudyIgual(meu,cur));
+}
+
 function saveStudyV2(_pre){
   /* _pre: motivos já digitados no formulário do app (prompt() do navegador não
      aceita digitação pelo controle no celular). Na volta, as confirmações já
@@ -415,6 +484,8 @@ function saveStudyV2(_pre){
     if(pAntes!==t.produto || dAntes!==t.dose)
       _dessinc.push((t.id||'?')+': "'+(dAntes||'')+'" → "'+(t.dose||'')+'"');
   });
+
+  s=_seJuntarColega(s,!!_pre); if(!s) return;
 
   gerarAvaliacoesAuto(s);
   if(s.randomizado) ensureStudyRandomizacao(s);
@@ -547,5 +618,5 @@ function closeStudyEditV2(){
   var _orNovo=window._origemNovoEstudo; window._origemNovoEstudo=null;
   if(_orNovo && typeof window.abrirEstudosCampo==='function') window.abrirEstudosCampo(_orNovo);
   _seCompNovoIdx=null; _seCompItemNovoIdx=null;
-  workingStudy=null;
+  workingStudy=null; _seBase=null;
 }

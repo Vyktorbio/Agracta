@@ -150,7 +150,7 @@ window.addEventListener('message',async function(ev){
  if(!c||typeof c.owner!=='string'||!c.owner||!c.qid||!c.sid||!Array.isArray(c.tratamentos)||!c.tratamentos.length)return;
  context=c;context.reps=Math.max(1,Math.min(1000,parseInt(c.reps)||1));
  try{
-  storage=FotosStore.create(indexedDB,JSON.stringify([c.owner,c.qid,c.sid]));
+  storage=FotosStore.create(indexedDB,JSON.stringify([c.owner,c.qid,c.sid]),c.renum);
   $('study-title').textContent=c.codigo;
   c.tratamentos.forEach(t=>{$('treatment').add(new Option(t.id+' · '+t.produto,t.id));});
   for(let r=1;r<=context.reps;r++)$('rep').add(new Option('R'+r,String(r)));

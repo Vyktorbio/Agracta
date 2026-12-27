@@ -1,3 +1,13 @@
+AGRACTA — O ESTUDO MUDADO POR DUAS PESSOAS (638 · agente 1.2.16)     26/12/2026
+
+O QUE MUDOU
+- Dose corrigida não volta mais quando um colega grava outra coisa no estudo com a cópia anterior. Cada campo do estudo tem a própria hora (campo novo `_tc`); no mesmo campo, vale o mais novo.
+- Cadastro aberto: salvar grava só o que a pessoa mudou. Se os dois mudaram o mesmo campo, o app pergunta. A trilha guarda o valor do colega e o novo.
+- Tirar um tratamento: fotos, contagem inicial e bancada acompanham o número novo. Nota lançada sem sinal com o número antigo vai para a parcela certa. A foto do tratamento que saiu aparece como "T2 (removido)".
+- Protocolo aprovado: edição feita sem sinal sobre o rascunho não troca mais o aprovado, e a emenda não volta atrás. O selo diz quando o estudo está diferente do aprovado, e a revisão antes de finalizar também.
+- Duas quadras com o mesmo nome criadas sem sinal em fazendas diferentes ficam as duas.
+- Sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança. Dados gravados não são migrados.
+
 AGRACTA — NOTAS QUE NÃO SOMEM, RELATÓRIO E TRILHA (637 · agente 1.2.16)     26/12/2026
 
 O QUE MUDOU

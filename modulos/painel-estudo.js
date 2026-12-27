@@ -48,7 +48,7 @@ function _studyRandomOk(study){
    "Protocolo não foi aprovado no app". Completo é uma coisa; aprovado é outra. */
 function _protocoloStatusCurto(study){
   var pv=null; try{ pv=window.ProtocoloVivoCore?ProtocoloVivoCore.info(study):null; }catch(e){}
-  return (pv&&pv.aprovado)?('Aprovado · v'+pv.versao):'Completo · não aprovado';
+  return (pv&&pv.aprovado)?('Aprovado · v'+pv.versao+((typeof _pvDiverge==='function'&&_pvDiverge(study).length)?' · estudo diferente':'')):'Completo · não aprovado';
 }
 /* O painel do estudo é uma jornada, não uma pilha de cartões. Estes estados são
    derivados do próprio registro e nunca criam uma segunda fonte de verdade. */
