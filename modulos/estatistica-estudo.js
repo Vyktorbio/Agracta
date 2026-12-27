@@ -183,7 +183,7 @@ function statDBC(s, av, v){
   if(SStot<=0)
     _semResiduo='Todas as parcelas deram o mesmo valor. Sem nenhuma variação não há o que comparar.';
   else if(SSe<=SStot*1e-9)
-    _semResiduo='As repetições concordam perfeitamente dentro de cada tratamento: não há variação residual, '+
+    _semResiduo='Descontado '+(_dic?'o tratamento':'tratamento e bloco')+', as parcelas não variam: não há variação residual, '+
                 'e sem ela o teste F não pode ser calculado. As médias abaixo estão certas; a comparação '+
                 'estatística é que não existe com este dado.';
   if(_semResiduo){
@@ -1916,7 +1916,7 @@ function _bioestatBaixarJson(qid,sid,jobKey){
    experimentação agrícola no Brasil: < 10% baixo; 10–20% médio; 20–30% alto;
    > 30% muito alto. Dá ao número a leitura que quem revisa o laudo faz de cabeça. */
 /* "p=0,656", "p<0,001": o sinal entre o p e o número nunca some */
-function _pTxt(t){ t=String(t==null?'—':t); return /^[<>≤≥]/.test(t)?('p'+t):('p='+t); }
+function _pTxt(t){ t=String(t==null?'—':t); return /^([<>≤≥]|&[lg]t;)/.test(t)?('p'+t):('p='+t); }
 function _cvClassePG(cv){
   if(cv==null||!isFinite(cv)) return '';
   return cv<10?'baixo':(cv<=20?'médio':(cv<=30?'alto':'muito alto'));
@@ -2133,7 +2133,7 @@ function _bioestatRapidoCard(job,study){
      dado, se o app falhou, ou se aquela avaliação não rendia análise mesmo. */
   if(!st) return _bioestatPendenteCard(job,study,av);
   var nf=function(x,d){d=(d==null?2:d);return (x==null||!isFinite(x))?'—':(Math.round(Math.abs(Number(x))*Math.pow(10,d))===0?0:Number(Number(x).toPrecision(12))).toLocaleString('pt-BR',{maximumFractionDigits:d});};
-  var pf=function(x){return x<.001?'&lt;0,001':nf(x,3);};
+  var pf=function(x){return x<.001?'<0,001':nf(x,3);};
   var _pv=false; try{ _pv=!!(av&&_avEhPrevia(study,av)); }catch(e){}
   var rows=(st.order||[]).map(function(tid){return '<tr><td class="av-tname">'+esc(tid)+'</td><td>'+nf(st.tMean[tid],2)+'</td>'+(_pv?'':'<td><b style="color:var(--marca-tinta,#1f6f43)">'+esc((st.letras||{})[tid]||'—')+'</b></td>')+'</tr>';}).join('');
   var _cvA=_statCvAlerta(study,st);
@@ -2141,7 +2141,7 @@ function _bioestatRapidoCard(job,study){
      p-valor e as letras nao aparecem, e o motivo ocupa o lugar deles. */
   var _meta = st.semResiduo
     ? '<div class="bio-fast-meta" style="color:var(--ag-warn,#fbbf24)">⚠ '+esc(st.semResiduo)+'</div>'
-    : '<div class="bio-fast-meta">'+(st.rotuloAnova||'ANOVA-DBC')+' · F='+nf(st.F,2)+' · '+_pTxt(pf(st.p))+' · CV '+nf(st.cv,1)+'%'+(_pv?'':' · Tukey 5% · DMS '+nf(st.hsd,2))+'</div>';
+    : '<div class="bio-fast-meta">'+(st.rotuloAnova||'ANOVA-DBC')+' · F='+nf(st.F,2)+' · '+esc(_pTxt(pf(st.p)))+' · CV '+nf(st.cv,1)+'%'+(_pv?'':' · Tukey 5% · DMS '+nf(st.hsd,2))+'</div>';
   if(_pv) _meta+=_statPreviaLeitura(st.semResiduo?null:st.p);
   else _meta+=_statPreviaPergunta(study,av);
   if(_cvA) _meta+='<div class="bio-fast-meta stat-cv-alerta" style="color:var(--ag-warn,#b07d18)">⚠ '+esc(_cvA)+'</div>';

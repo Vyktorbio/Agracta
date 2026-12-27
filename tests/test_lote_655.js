@@ -66,5 +66,23 @@ w.openStudyEditAvaliacao('a1');await new Promise(r=>setTimeout(r,60));
 ok(topo===0,'rolagem de antes não volta');delete ov.scrollTop;
 ok(doc.getElementById('avForenseLive').classList.contains('av-tri-calma'),'sem alerta: sem a cor de aviso');
 
+console.log('\n[configuração] dois aparelhos do administrador com perfis de equipamento diferentes');
+const adm=w.isAdmin,cfgDe=(perfil,nome)=>({data:{__config:{adminEmail:'x',meuNome:nome,allowedUsers:[],delUsers:{},nomesPorEmail:{},perfisEquip:perfil}}});
+for(const ehAdm of [true,false]){
+  w.isAdmin=()=>ehAdm;
+  const ap=[cfgDe({drone:{speed:'20',em:9},barra:{bicos:4,em:2}},'Ana'),cfgDe({drone:{speed:'18',em:5},trator:{bicos:8,em:3}},'Bia')];
+  let nuvem=clone(ap[0]),grava=0;
+  for(let v=0;v<20;v++){const a=v%2?0:1,m=clone(w.cloudMerge(clone(ap[a]),clone(nuvem)));ap[a]=m;if(JSON.stringify(m.data.__config.perfisEquip)!==JSON.stringify(nuvem.data.__config.perfisEquip)||m.data.__config.meuNome!==nuvem.data.__config.meuNome){grava++;nuvem=clone(m);}}
+  const f=nuvem.data.__config.perfisEquip;
+  ok(grava<=1,(ehAdm?'administrador':'técnico')+': para de regravar ('+grava+' gravação)');
+  ok(f.drone.speed==='20'&&f.barra&&f.trator,(ehAdm?'administrador':'técnico')+': vale o perfil mais novo de cada máquina e nenhum some');
+}
+w.isAdmin=()=>true;ok(w.cloudMerge(cfgDe({},''),cfgDe({},'Ana')).data.__config.meuNome==='','nome antigo limpo pelo administrador continua limpo');w.isAdmin=adm;
+
+console.log('\n[estatística] texto do p e do caso sem resíduo');
+ok(w.eval("_pTxt('<0,001')")==='p<0,001'&&w.eval("_pTxt('&lt;0,001')")==='p&lt;0,001'&&w.eval("_pTxt('0,032')")==='p=0,032','p<0,001 sai sem o sinal de igual');
+const semR=d=>{const x=base();x.desenho=d;x.avaliacoes[0].notas={T1R1:{Sev:'40'},T1R2:{Sev:d==='dic'?'40':'45'},T2R1:{Sev:'10'},T2R2:{Sev:d==='dic'?'10':'15'}};return w.statDBC(x,x.avaliacoes[0],'Sev').semResiduo;};
+ok(/tratamento e bloco/.test(semR('dbc'))&&/Descontado o tratamento,/.test(semR('dic')),'com bloco diferente, o texto não diz que as repetições são iguais');
+
 console.log('\nLote 6.5.5: '+n+' verificações, '+falhas+' falhas.');process.exit(falhas?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});
