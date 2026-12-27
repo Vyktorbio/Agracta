@@ -367,8 +367,11 @@ function _unNome(v,tipo){
         if(av.completa)return;var d=diasDe(av.data);
         if(d!==null&&d>=0&&d<=7)proximas++;});
     });
+    /* Planejado (nada aplicado nem avaliado) não está em execução. */
+    var planejados=emAndamento.filter(function(s){
+      return s.iniciado===undefined?!lista(s.aplicacoes).length&&!lista(s.avaliacoes).some(function(av){return av.completa;}):!s.iniciado;}).length;
     var cartoes=[
-      ['Em execução',emAndamento.length,'de '+todos.length+' estudos'],
+      ['Em execução',emAndamento.length-planejados,'de '+todos.length+(todos.length===1?' estudo':' estudos')+(planejados?', '+planejados+(planejados===1?' planejado':' planejados'):'')],
       ['Com avaliação atrasada',atrasados,atrasados?'precisam de campo':'nenhum atrasado'],
       ['Avaliações em 7 dias',proximas,'já cadastradas'],
       ['Finalizados',todos.length-emAndamento.length,'estatística congelada']

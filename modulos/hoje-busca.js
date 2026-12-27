@@ -361,7 +361,10 @@ function onSearchInput(){
 }
 
 function renderSearchResults(query){
-  var q=normStr((query||"").trim());
+  /* Traço, barra e espaço valem o mesmo: "usuário 1" acha TESTE-USUARIO-1. */
+  var junta=function(t){ return normStr(t).replace(/[\s\-_\/.]+/g,' ').trim(); };
+  var nomeLocal=function(qid){ try{ var l=LOCAIS&&QLOCAL&&LOCAIS[QLOCAL[qid]]; return (l&&l.nome)||''; }catch(e){ return ''; } };
+  var q=junta(query);
   var results=[];
   Object.keys(data).sort().forEach(function(qid){
     /* Chaves internas guardam configuração, auditoria e ISMS — nunca são quadras. */
@@ -370,12 +373,12 @@ function renderSearchResults(query){
     var score=0;
     var matches=[];
     if(!q) score=1;
-    if(q&&normStr(quadraNome(qid)).indexOf(q)>=0){score+=10;matches.push("quadra")}
-    if(q&&normStr(getCulturas(d).map(function(c){return c.cultura;}).join(" ")).indexOf(q)>=0){score+=5;matches.push("cultura")}
+    if(q&&junta(quadraNome(qid)).indexOf(q)>=0){score+=10;matches.push("quadra")}
+    if(q&&junta(getCulturas(d).map(function(c){return c.cultura;}).join(" ")).indexOf(q)>=0){score+=5;matches.push("cultura")}
     /* Especialidade do laboratório: "fitopatologia" achava só o lab que tinha
        a palavra no nome; o misto e os estudos dele ficavam de fora. */
-    var _labHit=false; try{ _labHit=!!(q&&isQuadraLab(qid)&&normStr(quadraLabRotulo(qid)).indexOf(q)>=0); }catch(e){}
-    if(q&&normStr(getCulturas(d).map(function(c){return c.cultivar;}).join(" ")).indexOf(q)>=0){score+=3;matches.push("cultivar")}
+    var _labHit=false; try{ _labHit=!!(q&&isQuadraLab(qid)&&junta(quadraLabRotulo(qid)).indexOf(q)>=0); }catch(e){}
+    if(q&&junta(getCulturas(d).map(function(c){return c.cultivar;}).join(" ")).indexOf(q)>=0){score+=3;matches.push("cultivar")}
     /* o lab aparece; os estudos dele entram só pela área de cada um (abaixo) */
     if(score>0||_labHit) results.push({qid:qid,d:d,matches:_labHit?matches.concat("laboratório"):matches,score:score+(_labHit?4:0),type:"quadra"});
     (d.estudos||[]).forEach(function(s){
@@ -383,14 +386,14 @@ function renderSearchResults(query){
       var trat=(s.tratamentos||[]).map(function(t){return [t.id,t.produto,t.dose,t.volume,t.obs].join(' ');}).join(' ');
       /* Também alvo, local, pessoas e datas (dd/mm): "lagarta", "rio claro",
          "Souza" e "09/12" não achavam nada (uso 2, #60). */
-      var _loc=''; try{ var _l=LOCAIS&&QLOCAL&&LOCAIS[QLOCAL[qid]]; _loc=(_l&&_l.nome)||''; }catch(e){}
+      var _loc=nomeLocal(qid);
       var _pes=[]; try{ (s.aplicacoes||[]).forEach(function(a){ var c=a&&a.condicoes; if(c&&c.aplicador) _pes.push(c.aplicador); }); (s.audit||[]).forEach(function(e){ if(e&&e.user) _pes.push(e.user); }); if(s.responsavel) _pes.push(s.responsavel); if(s.protocolo&&s.protocolo.diretor) _pes.push(s.protocolo.diretor); }catch(e){}
       var _datas=[]; try{ [s.dataInicio].concat((s.aplicacoes||[]).map(function(a){return a&&a.data;}),(s.avaliacoes||[]).map(function(a){return a&&a.data;})).forEach(function(d){ if(d){ _datas.push(isoToBR(d)); } }); }catch(e){}
       var _area=''; try{ if(isQuadraLab(qid)) _area='Laboratório'; }catch(e){}
-      var stxt=[s.codigo,s.nome,s.descricao,s.tipo,s.tipoEstudo,_area,s.alvo,s.alvoSci,(s.protocolo||{}).alvo,quadraNome(qid),_loc,trat,_pes.join(' '),_datas.join(' ')].join(' ');
-      var hit=!q || normStr(stxt).indexOf(q)>=0 || score>0;
+      var stxt=[s.codigo,s.nome,s.descricao,s.tipo,s.tipoEstudo,_area,s.alvo,s.alvoSci,(s.protocolo||{}).alvo,quadraNome(qid),_loc,trat,_pes.join(' '),_datas.join(' ')].join(' '), acha=!!q&&junta(stxt).indexOf(q)>=0;
+      var hit=!q || acha || score>0;
       if(hit){
-        results.push({qid:qid,d:d,s:s,matches:["estudo"],score:score+(q&&normStr(stxt).indexOf(q)>=0?8:0),type:"estudo"});
+        results.push({qid:qid,d:d,s:s,matches:["estudo"],score:score+(acha?8:0),type:"estudo"});
       }
     });
   });
@@ -408,6 +411,8 @@ function renderSearchResults(query){
         h+='<span class="search-item-id">'+esc(quadraNome(r.qid))+'</span>';
         var _tg=r.d.cultura||((typeof isQuadraLab==='function'&&isQuadraLab(r.qid))?'Laboratório':''); if(_tg)h+='<span class="search-item-tag">'+esc(_tg)+'</span>';
         h+='</div>';
+        /* A1 e Labin existem em mais de um local. */
+        var _lq=nomeLocal(r.qid); if(_lq)h+='<div class="search-item-sub">'+esc(_lq)+'</div>';
         if(r.d.cultivar)h+='<div class="search-item-sub">'+esc(r.d.cultivar)+'</div>';
         var nEst=(r.d.estudos||[]).length;
         if(nEst>0)h+='<div class="search-item-meta">'+nEst+' estudo'+(nEst!==1?'s':'')+'</div>';
@@ -418,6 +423,7 @@ function renderSearchResults(query){
         h+='<span class="search-item-id">'+esc(r.s.codigo||"(sem código)")+'</span>';
         h+='<span class="search-item-tag">'+esc(quadraNome(r.qid))+'</span>';
         h+='</div>';
+        var _le=nomeLocal(r.qid); if(_le)h+='<div class="search-item-meta">'+esc(_le)+'</div>';
         if(r.s.descricao)h+='<div class="search-item-sub">'+esc(_cortaPalavra(r.s.descricao,70))+'</div>';
         h+='</div>';
       }
