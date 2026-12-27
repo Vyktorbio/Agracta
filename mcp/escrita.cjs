@@ -370,6 +370,11 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
             if (modo === 'lancar' && temAntes) throw new ErroAgracta(rotulo + ' · ' + v + ' já tem valor (' + (antes || 'sub-amostras') + '). Para trocar, use corrigir_nota com motivo.', 'pedido');
             if (modo === 'corrigir' && !temAntes) throw new ErroAgracta(rotulo + ' · ' + v + ' está vazia; use lancar_notas.', 'pedido');
             const n0 = avisos.length;
+            /* "avaliados" = N: há cliente que recusa n e N no mesmo objeto (só muda a caixa). */
+            if (it.avaliados != null) {
+              if (it.N != null && texto(it.N) !== texto(it.avaliados)) throw new ErroAgracta(onde + 'N e avaliados diferentes; mande um só.', 'pedido');
+              it = Object.assign({}, it, { N: it.avaliados });
+            }
             if (cfg.tipo === 'razao') {
               if (it.n == null) throw new ErroAgracta(v + ' é razão n/N: mande n (e N, se não for o padrão).', 'pedido');
               /* N novo menor que o n antigo (15/20 para 5/10): o n sai antes. */

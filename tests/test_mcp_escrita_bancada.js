@@ -75,6 +75,8 @@ async function estudo(vars, nt, extra) {
   r = await b.l({ parcela: 'T1R1', variavel: 'Incidência', n: 15 });
   r = await b.c({ parcela: 'T1R1', variavel: 'Incidência', n: 5, N: 10 });
   check(gravou(r) && b.av().bruto.T1R1['Incidência'].n === '5' && b.av().bruto.T1R1['Incidência'].N === '10', 'correção de 15/20 para 5/10 grava');
+  r = await b.l({ parcela: 'T2R1', variavel: 'Incidência', n: 3, avaliados: 12 });
+  check(gravou(r) && b.av().bruto.T2R1['Incidência'].N === '12', 'avaliados vale como N');
   await b.fechar();
 
   console.log('[7] coluna calculada refeita');
