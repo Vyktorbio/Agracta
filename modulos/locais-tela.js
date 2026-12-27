@@ -117,7 +117,7 @@ function openLocalMenu(){
   _localidadesBlocos().forEach(function(b){
     if(b.nome) html+='<div class="loc-grp">'+esc(b.nome)+'</div>';
     b.ids.forEach(function(id){ var Lc=LOCAIS[id], n=quadrasDoLocal(id).length, on=(id===localAtivo);
-      html+='<div class="loc-mi'+(on?' on':'')+(b.nome?' loc-in':'')+'" data-go="'+id+'"><span>'+(on?'✓ ':'')+esc(Lc.nome)+'</span><span class="sub">'+n+'q</span></div>';
+      html+='<div class="loc-mi'+(on?' on':'')+(b.nome?' loc-in':'')+'" data-go="'+esc(id)+'"><span>'+(on?'✓ ':'')+esc(Lc.nome)+'</span><span class="sub">'+n+'q</span></div>';
     });
   });
   var _dup=diagnosticarLugares().duplicados;
@@ -270,9 +270,9 @@ function gerenciarLocais(){
   function linha(id, dentro){ var Lc=LOCAIS[id], n=quadrasDoLocal(id).length;
     return '<div class="lm-row'+(dentro?' lm-in':'')+'"><div class="lm-info"><b>'+esc(Lc.nome)+'</b><span>'+n+' quadra'+(n===1?'':'s')+'</span></div>'+
       '<div class="lm-acts" style="display:flex;gap:6px">'+
-      '<button class="lm-sec" onclick="renomearLocal(\''+id+'\')">Renomear</button>'+
-      (dentro?'<button class="lm-sec" onclick="separarDaLocalidade(\''+id+'\')">Separar</button>':'')+
-      '<button class="lm-del" onclick="excluirLocal(\''+id+'\')">Excluir</button></div></div>';
+      '<button class="lm-sec" onclick="renomearLocal(\''+_jsArg(id)+'\')">Renomear</button>'+
+      (dentro?'<button class="lm-sec" onclick="separarDaLocalidade(\''+_jsArg(id)+'\')">Separar</button>':'')+
+      '<button class="lm-del" onclick="excluirLocal(\''+_jsArg(id)+'\')">Excluir</button></div></div>';
   }
   var rows=_localidadesBlocos().map(function(b){
     if(!b.nome) return linha(b.ids[0], false);
@@ -350,7 +350,7 @@ function renomearLocal(id){
   if(!m){ m=document.createElement('div'); m.id='locModal'; m.className='loc-modal'; m.onclick=function(e){ if(e.target===m) m.style.display='none'; }; document.body.appendChild(m); }
   m.innerHTML='<div class="loc-box"><h3>Renomear local</h3>'+
     '<label>Novo nome</label><input id="locRenInp" autocomplete="off" value="'+esc(LOCAIS[id].nome||'')+'">'+
-    '<div class="row" style="margin-top:10px"><button class="loc-btn loc-ok" onclick="salvarRenomearLocal(\''+id+'\')">Salvar</button><button class="loc-btn loc-cancel" onclick="document.getElementById(\'locModal\').style.display=\'none\'">Cancelar</button></div></div>';
+    '<div class="row" style="margin-top:10px"><button class="loc-btn loc-ok" onclick="salvarRenomearLocal(\''+_jsArg(id)+'\')">Salvar</button><button class="loc-btn loc-cancel" onclick="document.getElementById(\'locModal\').style.display=\'none\'">Cancelar</button></div></div>';
   m.style.display='flex';
   setTimeout(function(){ var i=document.getElementById('locRenInp'); if(i){ i.focus(); try{i.select();}catch(e){} i.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); salvarRenomearLocal(id); } }; } },60);
 }

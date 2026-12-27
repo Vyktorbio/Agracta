@@ -54,7 +54,8 @@ function _rzExecucaoRegistrada(study){
    Devolve o motivo, ou null quando não pode/foi cancelado. */
 function _rzMotivoParaMudar(qid,sid,study,acao,cb){
   if(_bloqueadoPorFinalizacao(qid,sid)) return null;
-  if(_rzExecucaoRegistrada(study)){
+  /* Importado sem a ordem do campo: colar a verdadeira é o que falta. */
+  if(_rzExecucaoRegistrada(study) && !(study.randomizacao&&study.randomizacao.semCroqui)){
     alert('A ordem das parcelas já está no campo: há aplicação ou leitura registrada neste estudo.\n\nMudar a randomização agora mudaria o croqui e a identificação das parcelas. Se o campo foi instalado em outra ordem, registre um desvio.');
     return null;
   }
@@ -167,6 +168,7 @@ function resetRandomizacaoAuto(){
   var q=data[_rzCtx.qid]||{}, study=(q.estudos||[]).find(function(s){return s.id===_rzCtx.sid});
   if(!study)return;
   study=normalizeStudy(study);
+  if(study.randomizacao&&study.randomizacao.semCroqui){ var _e=document.getElementById('rzErr'); if(_e)_e.textContent='O estudo já tem notas. Cole a ordem instalada no campo.'; return; }
   var qid=_rzCtx.qid, sid=_rzCtx.sid, nova=buildRandomizacao(study);
   if(study.randomizado && _rzMesmaOrdem(study.randomizacao,nova)){ closeRandomizacaoModal(); return; }
   _rzMotivoParaMudar(qid,sid,study,'Gerar a randomização automática',function(motivo){ _rzGravar(qid,sid,study,nova,'Ordem das parcelas alterada (automática)',motivo); });
@@ -204,17 +206,20 @@ function removeAplicacao(id){
     (_nCons?(' Atenção: '+_nCons+' '+_nP(_nCons,'baixa em lote já registrada NÃO é desfeita','baixas em lote já registradas NÃO são desfeitas')+' — '+
              'o estorno é um ajuste com motivo, na tela do item.'):'');
   if(!_papelPermite('excluir')) return;
-  requireDeletePassword(_msgDel, function(){
+  /* Excluir pede motivo, que vai à trilha (testes de estatística 26/12, item 30). */
+  requireDeletePassword(_msgDel, function(motivo){
+    motivo=String(motivo||'').trim(); if(!motivo) return;
     safetyBackup('antes de excluir aplicação');
     var q=data[qid],study=(q.estudos||[]).find(function(s){return s.id===sid});
     var ap=study.aplicacoes.find(function(a){return a.id===id});
     var details = ap ? ('Data: ' + (isoToBR(ap.data)||ap.data) + (ap.bbch ? ' (BBCH ' + ap.bbch + ')' : '')) : 'ID: ' + id;
     _markDeleted(study,'_deletedAplicacoes',id);
     study.aplicacoes=study.aplicacoes.filter(function(a){return a.id!==id});
-    logStudyAuditInObject(study, 'Remoção de Aplicação', details);
+    study._ts=_agoraTS(study._ts);
+    logStudyAuditInObject(study, 'Remoção de Aplicação', details+'. Motivo: "'+motivo+'"', {motivo:motivo, alvo:id});
     save();
     openStudyDetail(qid,sid);
-  });
+  }, {title:'Excluir aplicação', ok:'Excluir', motivo:{rotulo:'Motivo da exclusão'}});
 }
 
 function removeAvaliacaoV2(id){
@@ -228,7 +233,7 @@ function removeAvaliacaoV2(id){
   var _assQuem=''; try{ var _ca=_avA.carimbo.assinatura||{}; _assQuem=_identidadeBPL(_ca.nome,_ca.por).nome; }catch(e){}
   requireDeletePassword(_ass?('Avaliação assinada'+(_assQuem&&_assQuem!=='Não identificado'?(' por '+_assQuem):'')+'. Remover a avaliação, os resultados e a assinatura. O motivo fica na trilha de auditoria.'):'Remover esta avaliação e os resultados preenchidos nela.', function(motivo){
     motivo=String(motivo||'').trim();
-    if(_ass&&!motivo) return;
+    if(!motivo) return;
     safetyBackup('antes de excluir avaliação');
     var q=data[qid],study=(q.estudos||[]).find(function(s){return s.id===sid});
     var av=study.avaliacoes.find(function(a){return a.id===id});
@@ -237,10 +242,11 @@ function removeAvaliacaoV2(id){
     if(motivo) details+='. Motivo: "'+motivo+'"';
     _markDeleted(study,'_deletedAvaliacoes',id);
     study.avaliacoes=study.avaliacoes.filter(function(a){return a.id!==id});
-    logStudyAuditInObject(study, 'Remoção de Avaliação', details);
+    study._ts=_agoraTS(study._ts);
+    logStudyAuditInObject(study, 'Remoção de Avaliação', details, {motivo:motivo, alvo:id});
     save();
     openStudyDetail(qid,sid);
-  }, _ass?{title:'Excluir avaliação assinada', ok:'Excluir', motivo:{rotulo:'Motivo da exclusão'}}:undefined);
+  }, {title:_ass?'Excluir avaliação assinada':'Excluir avaliação', ok:'Excluir', motivo:{rotulo:'Motivo da exclusão'}});
 }
 
 function confirmDeleteStudy(qid,sid){
@@ -248,13 +254,15 @@ function confirmDeleteStudy(qid,sid){
      passar por Reabrir deixaria a trilha sem o motivo da baixa. */
   if(_bloqueadoPorFinalizacao(qid,sid)) return;
   if(!_papelPermite('excluir')) return;
-  requireDeletePassword('Excluir este estudo e seus resultados.', function(){
+  requireDeletePassword('Excluir este estudo e seus resultados. O motivo fica registrado como evento do estudo.', function(motivo){
+    motivo=String(motivo||'').trim(); if(!motivo) return;
     safetyBackup('antes de excluir estudo');
     var q=data[qid];
+    try{ var _sE=(q.estudos||[]).find(function(s){return s.id===sid;}); if(_sE) logStudyAuditInObject(_sE,'Remoção de Estudo','Estudo '+(_sE.codigo||sid)+' excluído. Motivo: "'+motivo+'"',{motivo:motivo}); }catch(e){}
     _markDeleted(q,'_deletedStudies',sid);
     q.estudos=(q.estudos||[]).filter(function(s){return s.id!==sid});
     save();
     closeStudyDetail();
     showD(qid);
-  });
+  }, {title:'Excluir estudo', ok:'Excluir', motivo:{rotulo:'Motivo da exclusão'}});
 }

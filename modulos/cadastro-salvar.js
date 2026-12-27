@@ -131,7 +131,13 @@ function _remapTratIds(study, mapa, emDaTroca){
   }
   if(study.randomizacao && Array.isArray(study.randomizacao.ordem)){
     study.randomizacao.ordem=study.randomizacao.ordem.filter(function(p){
-      return !(p && p.tratId && novo(p.tratId)===null);
+      if(!(p && p.tratId && novo(p.tratId)===null)) return true;
+      /* O número da parcela que saiu continua na estaca: fica anotado, para a
+         parcela nova não o repetir (_rzAjustarAposExecucao). */
+      var rz=study.randomizacao;
+      rz.maiorCampo=Math.max(rz.maiorCampo||0, parseInt(p.campo,10)||p.tratNum||0);
+      rz.maiorParcela=Math.max(rz.maiorParcela||0, parseInt(p.parcela,10)||0);
+      return false;
     });
     study.randomizacao.ordem.forEach(function(p){ if(p && p.tratId) p.tratId=novo(p.tratId); });
   }
@@ -488,7 +494,7 @@ function saveStudyV2(_pre){
   s=_seJuntarColega(s,!!_pre); if(!s) return;
 
   gerarAvaliacoesAuto(s);
-  if(s.randomizado) ensureStudyRandomizacao(s);
+  if(s.randomizado) ensureStudyRandomizacao(s,true);
   else s.randomizacao=null;
 
   var q=data[curV];
@@ -538,19 +544,50 @@ function saveStudyV2(_pre){
       _tdif=_tratDiferencas(old.tratamentos, s.tratamentos);
       changes.push(_tdif.length ? ('Tratamentos: '+_tdif.join('; ')) : 'Tratamentos/Protocolo modificados (detalhes internos)');
     }
+    /* Desenho, método, análise, parcela, calda e janela também mudam o ensaio:
+       não entravam na trilha nem pediam motivo com o estudo em andamento
+       (testes de estatística 26/12, item 10). */
+    /* Vazio, {} e objeto só com campos vazios são a mesma coisa: o editor
+       completa o registro e isso não é mudança. */
+    var _tx=function(v){
+      if(v!=null&&typeof v==='object'){ var o={}; Object.keys(v).sort().forEach(function(k){ var x=v[k]; if(x!=null&&x!==''&&!(typeof x==='object'&&!Object.keys(x).length)) o[k]=x; }); v=Object.keys(o).length?JSON.stringify(o):''; }
+      return (v==null||v==='')?'—':String(v).replace(',','.');
+    };
+    var _cmp=function(rot,a,b){ if(_tx(a)!==_tx(b)) changes.push(rot+': '+_tx(a)+' -> '+_tx(b)); return _tx(a)!==_tx(b); };
+    var _ep0=old.estatisticaPlanejada||{}, _ep1=s.estatisticaPlanejada||{}, _p0=old.protocolo||{}, _p1=s.protocolo||{};
+    var _anal=[
+      _cmp('Delineamento',old.desenho||'dbc',s.desenho||'dbc'),
+      /* Método vazio antes é o padrão que o editor preenche, não mudança. */
+      (old.metodoAplicacao?_cmp('Método de aplicação',old.metodoAplicacao,s.metodoAplicacao):false),
+      _cmp('Método por tratamento',!!old.metodoPorTratamento,!!s.metodoPorTratamento),
+      _cmp('Teste de médias',_ep0.posteste,_ep1.posteste),
+      _cmp('Covariável',_ep0.covariavel,_ep1.covariavel),
+      _cmp('Fatores da subdividida',old.fatoresSub,s.fatoresSub),
+      _cmp('Tamanho da parcela',_p0.tamanhoParcela,_p1.tamanhoParcela),
+      _cmp('Volume de calda (L/ha)',_p0.volumeCalda,_p1.volumeCalda),
+      _cmp('Janela de aplicação',old.janela,s.janela)
+    ].some(Boolean);
     details = changes.length ? changes.join(', ') : 'Nenhuma alteração nos campos principais';
     /* Estudo já em execução: mudar tratamento, dose, repetições ou calendário
        depois da 1ª aplicação muda o que o campo recebeu. Não se proíbe (pode ser
        correção de digitação), mas se pergunta e se pede o motivo para a trilha. */
     var _execAntes=(old.aplicacoes||[]).length;
     var _estrut=_tdif.length || old.numRepeticoes!==s.numRepeticoes || old.numAplicacoes!==s.numAplicacoes ||
-                old.intervaloDias!==s.intervaloDias || old.dataInicio!==s.dataInicio || _duAntes!==_duDepois;
+                old.intervaloDias!==s.intervaloDias || old.dataInicio!==s.dataInicio || _duAntes!==_duDepois || _anal;
+    /* Avaliação lançada também conta como estudo em andamento para a análise. */
+    var _avLanc=(old.avaliacoes||[]).some(function(a){ var n=a&&a.notas||{}; return Object.keys(n).some(function(k){ var r=n[k]||{}; return Object.keys(r).some(function(v){ return r[v]!=null&&String(r[v])!==''; }); }); });
+    if(!_execAntes && _avLanc && _anal) _execAntes=-1;
     var _motExec='';
+    /* Com o campo instalado, incluir ou tirar tratamento ou repetição refaz o
+       desenho do croqui: a pessoa sabe antes de confirmar. */
+    var _mudaCroqui=false;
+    try{ _mudaCroqui=_rzExecucaoRegistrada(old) && croquiMudaDeLugar(old,s); }catch(e){}
+    var _avisoCroqui='O desenho do croqui muda: parcelas já instaladas passam a aparecer em outro lugar. No campo, vale a estaca.';
     if(_execAntes && _estrut && !(window.ProtocoloVivoCore && window.ProtocoloVivoCore.info(s).aprovado)){
       _motExec=String((_pre&&_pre.exec)||'').trim();
       if(!_motExec){
         _formulario({titulo:'Estudo em execução', ok:'Salvar',
-          sub:_execAntes+' '+_nP(_execAntes,'aplicação registrada','aplicações registradas')+'. O que já foi aplicado não muda. Se foi o campo que saiu diferente do planejado, cancele e use "Registrar desvio".',
+          sub:(_execAntes>0?(_execAntes+' '+_nP(_execAntes,'aplicação registrada','aplicações registradas')+'. '+(_mudaCroqui?_avisoCroqui:'O que já foi aplicado não muda.')):('Há notas lançadas.'+(_mudaCroqui?' '+_avisoCroqui:'')))+' Se foi o campo que saiu diferente do planejado, cancele e use "Registrar desvio".',
           texto:'Mudanças:\n• '+changes.slice(0,8).join('\n• ')+(changes.length>8?'\n• …':''),
           campos:[{id:'m', rotulo:'Motivo da alteração', tipo:'textarea', obrigatorio:true}]},
           function(v){ var p=Object.assign({},_pre||{},{exec:v.m}); setTimeout(function(){ saveStudyV2(p); },0); return ''; });
@@ -570,7 +607,7 @@ function saveStudyV2(_pre){
         var _mot=String((_pre&&_pre.emenda)||'').trim();
         if(!_mot){
           _formulario({titulo:'Emenda '+((s.emendas||[]).length+1)+' ao protocolo', ok:'Registrar emenda',
-            sub:'Protocolo aprovado (versão '+_vAt+'): passa à versão '+(_vAt+1)+'. Se mudou só a execução, cancele e use "Registrar desvio".',
+            sub:'Protocolo aprovado (versão '+_vAt+'): passa à versão '+(_vAt+1)+'. Se mudou só a execução, cancele e use "Registrar desvio".'+(_mudaCroqui?(' '+_avisoCroqui):''),
             texto:'Mudanças:\n• '+_dif.slice(0,10).map(_PV.textoDiferenca).join('\n• ')+(_dif.length>10?('\n• … e mais '+(_dif.length-10)):''),
             campos:[{id:'m', rotulo:'Motivo da emenda', tipo:'textarea', obrigatorio:true}]},
             function(v){ var p=Object.assign({},_pre||{},{emenda:v.m}); setTimeout(function(){ saveStudyV2(p); },0); return ''; });
@@ -586,6 +623,10 @@ function saveStudyV2(_pre){
   } else {
     action = 'Criação do Estudo';
     details = 'Código: "' + s.codigo + '", ' + s.tratamentos.length + ' tratamentos, ' + s.numRepeticoes + ' repetições.';
+  }
+  if(typeof _mudaCroqui!=='undefined' && _mudaCroqui){
+    s.croquiMudouEm=todayISO();
+    details+=', desenho do croqui mudou de lugar com o campo já instalado';
   }
   logStudyAuditInObject(s, action, details, (typeof _motExec!=='undefined'&&_motExec)?{motivo:_motExec}:undefined);
   /* Correção de dado gravado nunca é silenciosa: quem ler a trilha precisa saber
@@ -605,7 +646,7 @@ function saveStudyV2(_pre){
   else q.estudos.push(s);
 
   save();
-  _stxToast('✓ Estudo salvo!');
+  _stxToast('✓ Estudo salvo!'+((typeof _mudaCroqui!=='undefined'&&_mudaCroqui)?' O desenho do croqui mudou de lugar.':''));
   /* Criado a partir do catálogo: a ficha nova volta para o catálogo ("‹ Estudos"). */
   var _orNovo=window._origemNovoEstudo; window._origemNovoEstudo=null;
   closeStudyEditV2();

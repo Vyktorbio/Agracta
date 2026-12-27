@@ -390,9 +390,27 @@ function avTriagemImediata(inp){
   var xs=rows.filter(function(r){return !AvaliacaoCore.naoAplicavel(_avGrid,r,v);}).map(function(r){return {row:r,n:AvaliacaoCore.numero(_avNota(_avGrid,r,v))};}).filter(function(x){return x.n!==null;});
   if(xs.length<5)return;
   var sorted=xs.map(function(x){return x.n;}).sort(function(a,b){return a-b;}),med=sorted[Math.floor(sorted.length/2)],dev=sorted.map(function(n){return Math.abs(n-med);}).sort(function(a,b){return a-b;}),mad=dev[Math.floor(dev.length/2)];
-  if(mad>0){var fora=xs.filter(function(x){return Math.abs(x.n-med)>6*mad;}).map(function(x){return (x.row.label||x.row.key)+' '+(typeof _avFmtNum==='function'?_avFmtNum(x.n):x.n);});
-   /* Uma frase por variável, não uma por parcela: com a testemunha inteira fora do conjunto eram quatro frases iguais. */
-   if(fora.length)alerts.push(v+': '+fora.join(', ')+(fora.length===1?' destoa':' destoam')+' do conjunto. Confira; pode ser efeito do tratamento.');}
+  /* Dentro do MESMO tratamento, cada parcela contra as outras repetições dele.
+     Contra o conjunto todo, a testemunha de um ensaio bom "destoava" em 3 de
+     cada 4 grades de insetos; e com a maioria igual (15 zeros e um 90) o MAD
+     era zero e nada saía (testes de estatística 26/12, item 35). Sem variação
+     entre as outras repetições, vale um piso pelo tipo da nota. */
+  var _cfgT=_avCfg(_avGrid,v)||{}, _tp=_cfgT.tipo||((_avGrid.tipos||{})[v])||'pct';
+  var porT={}; xs.forEach(function(x){ var t=x.row.tratId||'?'; (porT[t]=porT[t]||[]).push(x); });
+  var fora=[];
+  Object.keys(porT).forEach(function(t){ var g=porT[t]; if(g.length<3) return;
+   g.forEach(function(x,i){
+    /* contagem varia em proporção da média: compara na escala do log */
+    var tr=_tp==='contagem'?function(n){return Math.log(1+Math.max(0,n));}:function(n){return n;}, xv=tr(x.n);
+    var ou=g.filter(function(_,k){return k!==i;}).map(function(y){return tr(y.n);}).sort(function(a,b){return a-b;});
+    var h=Math.floor(ou.length/2), m=ou.length%2?ou[h]:(ou[h-1]+ou[h])/2;
+    var dv=ou.map(function(n){return Math.abs(n-m);}).sort(function(a,b){return a-b;}), md=dv.length%2?dv[h]:(dv[h-1]+dv[h])/2;
+    var piso=_tp==='escala'?1:(_tp==='contagem'?0.6:(_tp==='pct'?10:Math.max(Math.abs(m)*0.1,1e-9)));
+    var esc_=Math.max(1.4826*md,piso);
+    if(Math.abs(xv-m)>5*esc_) fora.push((x.row.label||x.row.key)+' '+(typeof _avFmtNum==='function'?_avFmtNum(x.n):x.n));
+   });
+  });
+  if(fora.length)alerts.push(v+': '+fora.join(', ')+(fora.length===1?' destoa':' destoam')+' das outras repetições do mesmo tratamento. Confira.');
  });
  /* As quedas vão primeiro: são o erro mais provável de digitação no campo. */
  var qs=[];try{qs=_avMarcarQuedas();}catch(e){}

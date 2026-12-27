@@ -63,15 +63,17 @@ CORPO=$(mktemp)
 } > "$CORPO"
 
 printf "Rodando o portão (conferir.sh --pull-request)...\n"
-SAIDA=$(bash conferir.sh --pull-request 2>&1 | sem_cor)
-if printf "%s" "$SAIDA" | grep -q "PODE SUBIR"; then COD_PORTAO=0; else COD_PORTAO=1; fi
+# pipefail: sem ele o código lido é o do filtro de cores, que nunca falha, e o
+# registro saía APROVADO com o teste reprovado.
+SAIDA=$(set -o pipefail; bash conferir.sh --pull-request 2>&1 | sem_cor)
+if [ $? -eq 0 ] && printf "%s" "$SAIDA" | grep -q "PODE SUBIR"; then COD_PORTAO=0; else COD_PORTAO=1; fi
 N_OK=$(printf "%s\n" "$SAIDA" | grep -c "^   ok ")
 N_PULADO=$(printf "%s\n" "$SAIDA" | grep -c "^   pulado ")
 
 COD_REGRAS=0; RES_REGRAS="NÃO EXECUTADO (rode com --com-regras)"
 if [ "$COM_REGRAS" -eq 1 ]; then
   printf "Rodando as regras do Firestore no emulador (npm run test:regras)...\n"
-  SAIDA_REGRAS=$(npm run --silent test:regras 2>&1 | sem_cor)
+  SAIDA_REGRAS=$(set -o pipefail; npm run --silent test:regras 2>&1 | sem_cor)
   COD_REGRAS=$?
   if printf "%s" "$SAIDA_REGRAS" | grep -qi "download failed\|java.*not found\|could not spawn"; then
     RES_REGRAS="NÃO EXECUTADO (emulador não subiu — ver saída)"; COD_REGRAS=1

@@ -66,6 +66,10 @@ function valorRotulo(campo,v,st){const t=txt(v);
  if(ISO_T.test(t))return brDataHora(t);if(ISO_D.test(t))return brData(t);
  if(/\/codigo$/.test(campo)&&/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(t)){const f=t.replace(/-/g,' ');return f.charAt(0).toUpperCase()+f.slice(1);}
  if(/\/(action|acao)$/.test(campo)&&ACOES[t])return ACOES[t];
+ /* Identificação não é número: o lote "25E12" saía 25000000000000 e "24.10", 24,1. */
+ if(/\/(\w*id|lote|codigo|registro|serie|versao|nome|produto|patrimonio|proposta|ret|quadra)$/i.test(campo))return t;
+ /* Dose escrita no protocolo: "1.000" é mil, como a calculadora lê. */
+ if(/\/tratamentos\/\d+\/(dose|volume)$/.test(campo)&&/^[1-9]\d{0,2}(?:\.\d{3})+$/.test(t))return t;
  /* Número com ponto (0.25, 1779.555, 1.42e-14) sai com vírgula, como no resto do relatório. */
  if(/^-?\d+(?:\.\d+)?(?:e[-+]?\d+)?$/i.test(t)&&/[.e]/i.test(t))return brNum(Number(t),4);return t;}
 function legivel(st,value){return flatten(value).map(r=>[campoRotulo(st,r.campo),valorRotulo(r.campo,r.valor,st)]);}
@@ -91,7 +95,7 @@ function data(c){
  /* Parcela perdida desde esta data: estado "perdida", sem valor. Uma nota
     antiga que ficou na célula não conta, como no mapa e na grade; o texto
     gravado segue em valor_original (2ª rodada do Antigravity, QA-16). */
- const perd=A(st.parcelasPerdidas).some(q=>q&&String(q.key)===p.chave&&!q.desfeitaEm&&(!q.desde||!av.data||String(q.desde)<=String(av.data)));
+ const perd=A(st.parcelasPerdidas).some(q=>q&&String(q.key)===p.chave&&!q.desfeitaEm&&(!q.desde||!av.data||String(q.desde)<=String(av.data))&&(!q.ate||!av.data||String(av.data)<String(q.ate)));
  /* Variável não prevista nesta data ou neste tratamento não é nota que falta
     (testadores 26/12, D3): sai "Não prevista", não "Ausente". */
  const naoPrev=naoPrevista(st,av,v,p.tratamento);

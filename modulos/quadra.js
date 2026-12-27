@@ -106,7 +106,7 @@ function showD(id){
   }else{
   h='<div class="panel-header" style="position:relative;border-bottom:1px solid '+ac+'22"><button class="panel-x-tr" onclick="closeDetail()" aria-label="Fechar" title="Fechar">✕</button><div><div class="panel-qlbl" style="color:'+ac+'">Quadra</div><div class="panel-qid">'+esc(quadraNome(id))+'</div></div><div class="panel-sbox" title="Estádio BBCH '+esc(_acompFonteTexto(st))+'" style="background:'+st.c+'15;border:1px solid '+st.c+'55;margin-right:36px"><div class="panel-scode" style="color:'+st.c+'">'+esc(st.s)+'</div><div class="panel-slbl" style="color:'+st.c+'">'+esc(st.l)+'</div>'+(st.fonte&&st.fonte!=='tabela'?'<div class="panel-sobs">campo</div>':'')+'</div></div>';
 
-  h+='<div class="panel-body"><div class="info-grid"><div><div class="info-l">Cultura</div><div class="info-v" style="color:'+ac+'">'+esc(d.cultura||"\u2014")+'</div></div><div><div class="info-l">Cultivar</div><div class="info-v">'+esc(d.cultivar||"\u2014")+'</div></div><div><div class="info-l">Plantio</div><div class="info-v">'+(pd?pd.toLocaleDateString("pt-BR"):"\u2014")+'</div></div><div><div class="info-l">DAP</div><div class="info-v" style="color:'+st.c+'">'+(dap!==null?(dap>=0?dap+" dias":"em "+Math.abs(dap)+"d"):"\u2014")+'</div></div><div><div class="info-l">\u00c1rea</div><div class="info-v">'+(aHa!=null?aHa.toFixed(2).replace('.',',')+" ha":d.area?String(d.area).replace('.',',')+" ha":"\u2014")+'</div></div><div><div class="info-l">Est\u00e1gio</div><div class="info-v" style="color:'+st.c+'">'+esc(st.l)+'</div></div></div>';
+  h+='<div class="panel-body"><div class="info-grid"><div><div class="info-l">Cultura</div><div class="info-v" style="color:'+ac+'">'+esc(d.cultura||"\u2014")+'</div></div><div><div class="info-l">Cultivar</div><div class="info-v">'+esc(d.cultivar||"\u2014")+'</div></div><div><div class="info-l">Plantio</div><div class="info-v">'+(pd?pd.toLocaleDateString("pt-BR"):"\u2014")+'</div></div><div><div class="info-l">DAP</div><div class="info-v" style="color:'+st.c+'">'+(dap!==null?(dap>=0?dap+" dias":"em "+Math.abs(dap)+"d"):"\u2014")+'</div></div><div><div class="info-l">\u00c1rea</div><div class="info-v">'+(aHa!=null?aHa.toFixed(2).replace('.',',')+" ha":d.area?esc(String(d.area).replace('.',','))+" ha":"\u2014")+'</div></div><div><div class="info-l">Est\u00e1gio</div><div class="info-v" style="color:'+st.c+'">'+esc(st.l)+'</div></div></div>';
 
   h+='<div style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--gp-text-3,#727c75);border-top:1px solid var(--gp-line,rgba(255,255,255,.09));padding-top:10px">'+
      '<span title="Área calculada do polígono">'+ic('ruler',12)+' <b style="color:var(--gp-text,#e9ede9)">'+(aHa!=null?aHa.toFixed(2).replace('.',',')+' ha':'—')+'</b> <span style="color:var(--gp-text-3,#727c75)">medida</span></span>'+
@@ -146,7 +146,7 @@ function showD(id){
   var _fim=_todos.filter(function(x){ return typeof estudoFinalizado==='function'&&estudoFinalizado(x); });
   var _vivos=_todos.filter(function(x){ return _fim.indexOf(x)<0; });
 
-  h+='<div class="studies-wrap"><div class="studies-head"><div class="studies-title">Estudos ('+_vivos.length+')</div><span class="studies-adds"><button class="studies-add" onclick="openImportProtocolo(\''+id+'\')" title="Criar o estudo a partir das células copiadas de uma planilha de protocolo">Planilha</button>'+(isQuadraLab(id)?'':'<button class="studies-add" onclick="planejarEnsaio(\''+id+'\')" title="Desenhar as parcelas no mapa e calcular o drone antes de cadastrar o estudo">Planejar</button>')+'<button class="studies-add" onclick="openStudyEdit(\''+id+'\',null)">+ Adicionar</button></span></div>';
+  h+='<div class="studies-wrap"><div class="studies-head"><div class="studies-title">Estudos ('+_vivos.length+')</div><span class="studies-adds"><button class="studies-add" onclick="openImportProtocolo(\''+_jsArg(id)+'\')" title="Criar o estudo a partir das células copiadas de uma planilha de protocolo">Planilha</button>'+(isQuadraLab(id)?'':'<button class="studies-add" onclick="planejarEnsaio(\''+_jsArg(id)+'\')" title="Desenhar as parcelas no mapa e calcular o drone antes de cadastrar o estudo">Planejar</button>')+'<button class="studies-add" onclick="openStudyEdit(\''+_jsArg(id)+'\',null)">+ Adicionar</button></span></div>';
 
   if(!_todos.length){
     h+='<div class="q-noest" style="font-size:10px;text-align:center;padding:14px;font-style:italic;border-radius:6px">Nenhum estudo cadastrado '+(isQuadraLab(id)?'neste laboratório':'nesta quadra')+'</div>';
@@ -173,10 +173,10 @@ function showD(id){
   h+='</div><div class="panel-btns">'+
      /* No laboratório o lugar do NDVI fica com a análise probit: uma ferramenta
         a mais, que não depende de estudo nenhum (cola os dados, sai a DL50). */
-     (_lab?('<button class="p-btn" style="background:var(--gp-s2,#f0f1f3);color:var(--gp-text,#2b3138);border:1px solid var(--gp-line,#d7dbe0)" onclick="abrirProbit(\''+id+'\')" title="Curva dose-resposta, DL50 e comparação de populações">'+ic('curve',14)+' Probit</button>')
-         :'<button class="p-btn" style="background:var(--gp-s2,#f0f1f3);color:var(--gp-text,#2b3138);border:1px solid var(--gp-line,#d7dbe0)" onclick="ndviSerie(\''+id+'\')">'+ic('sat',14)+' NDVI</button>')+
-     '<button class="p-btn" style="background:var(--gp-s2,#f0f1f3);color:var(--gp-text,#2b3138);border:1px solid var(--gp-line,#d7dbe0)" onclick="navStartQuadra(\''+id+'\')">'+ic('pin',14)+' Ir até</button>'+
-     '<button class="p-btn p-btn-edit" onclick="openE(\''+id+'\')">'+(_lab?'Editar laborat&oacute;rio':'Editar quadra')+'</button></div>';
+     (_lab?('<button class="p-btn" style="background:var(--gp-s2,#f0f1f3);color:var(--gp-text,#2b3138);border:1px solid var(--gp-line,#d7dbe0)" onclick="abrirProbit(\''+_jsArg(id)+'\')" title="Curva dose-resposta, DL50 e comparação de populações">'+ic('curve',14)+' Probit</button>')
+         :'<button class="p-btn" style="background:var(--gp-s2,#f0f1f3);color:var(--gp-text,#2b3138);border:1px solid var(--gp-line,#d7dbe0)" onclick="ndviSerie(\''+_jsArg(id)+'\')">'+ic('sat',14)+' NDVI</button>')+
+     '<button class="p-btn" style="background:var(--gp-s2,#f0f1f3);color:var(--gp-text,#2b3138);border:1px solid var(--gp-line,#d7dbe0)" onclick="navStartQuadra(\''+_jsArg(id)+'\')">'+ic('pin',14)+' Ir até</button>'+
+     '<button class="p-btn p-btn-edit" onclick="openE(\''+_jsArg(id)+'\')">'+(_lab?'Editar laborat&oacute;rio':'Editar quadra')+'</button></div>';
   document.getElementById("dPnl").innerHTML=h;
   document.getElementById("dOvl").classList.add("open");
 }
@@ -205,8 +205,8 @@ function renderStudyCard(qid,study){
     nextHtml='<div class="study-card-v2-next '+cls+'"><span>'+esc(tname)+'</span><span>'+label+'</span></div>';
   }
   var code=study.codigo||study.nome||'(sem código)';
-  var h='<div class="study-card-v2'+(fim?' finalizada':'')+'" onclick="openStudyDetail(\''+qid+'\',\''+study.id+'\')">';
-  h+='<button onclick="event.stopPropagation();studyExport(\''+qid+'\',\''+study.id+'\')" title="Copiar dados do estudo + NDVI para a planilha" aria-label="Copiar estudo '+esc(code)+'" style="float:right;background:rgba(31,36,42,.05);border:1px solid var(--gp-line,#d7dbe0);color:var(--gp-text,#3a4149);border-radius:9px;padding:0;min-width:40px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;margin:-6px -4px 0 6px">'+ic('copy',14)+'</button>';
+  var h='<div class="study-card-v2'+(fim?' finalizada':'')+'" onclick="openStudyDetail(\''+_jsArg(qid)+'\',\''+_jsArg(study.id)+'\')">';
+  h+='<button onclick="event.stopPropagation();studyExport(\''+_jsArg(qid)+'\',\''+_jsArg(study.id)+'\')" title="Copiar dados do estudo + NDVI para a planilha" aria-label="Copiar estudo '+esc(code)+'" style="float:right;background:rgba(31,36,42,.05);border:1px solid var(--gp-line,#d7dbe0);color:var(--gp-text,#3a4149);border-radius:9px;padding:0;min-width:40px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;margin:-6px -4px 0 6px">'+ic('copy',14)+'</button>';
   h+='<div class="study-card-v2-codigo">'+(fim?'<span class="study-lock" aria-hidden="true">'+ic('lock',12)+'</span> ':'')+esc(code)+'</div>';
   if(study.descricao)h+='<div class="study-card-v2-desc">'+esc(study.descricao.slice(0,100))+(study.descricao.length>100?'…':'')+'</div>';
   h+='<div class="study-card-v2-meta">';
@@ -273,7 +273,7 @@ function openE(id){
   if(!_ecRows.length)_ecRows=[{cultura:'',cultivar:'',plantio:''}];
   var dl='<datalist id="clOpts">'+CL.map(function(c){return '<option value="'+esc(c)+'">';}).join('')+'</datalist>';
   var curLoc=(QLOCAL[id]||HOME_LOCAL);
-  var locOpts=Object.keys(LOCAIS).map(function(lid){ return '<option value="'+lid+'"'+(curLoc===lid?' selected':'')+'>'+esc(LOCAIS[lid].nome)+'</option>'; }).join('');
+  var locOpts=Object.keys(LOCAIS).map(function(lid){ return '<option value="'+esc(lid)+'"'+(curLoc===lid?' selected':'')+'>'+esc(LOCAIS[lid].nome)+'</option>'; }).join('');
   /* Laborat\u00f3rio: nome, local e especialidade. Cultura, cultivar, plantio e \u00e1rea
      n\u00e3o existem aqui \u2014 pedir isso \u00e9 o que fazia a tela parecer de outro app. */
   var _lab=isQuadraLab(id);
@@ -287,7 +287,7 @@ function openE(id){
       ? ''
       : '<label class="e-lbl">Culturas</label><div id="ecRows"></div>'+
         '<button type="button" class="e-add-cult" onclick="ecAddRow()">+ Adicionar cultura</button>'+
-        '<label class="e-lbl">\u00c1rea (ha)'+(_medHa!=null?' <span style="color:var(--gp-text-3,#8aa88a);font-weight:400">\u00b7 medida do mapa: '+_medHa.toFixed(2).replace('.',',')+'</span>':'')+'</label><input id="ea" class="e-inp" value="'+(_medHa!=null?_medHa.toFixed(2).replace('.',','):(d.area!=null?String(d.area).replace('.',','):""))+'" placeholder="'+(_medHa!=null?_medHa.toFixed(2).replace('.',','):"1,0")+'" type="text" inputmode="decimal">'
+        '<label class="e-lbl">\u00c1rea (ha)'+(_medHa!=null?' <span style="color:var(--gp-text-3,#8aa88a);font-weight:400">\u00b7 medida do mapa: '+_medHa.toFixed(2).replace('.',',')+'</span>':'')+'</label><input id="ea" class="e-inp" value="'+(_medHa!=null?_medHa.toFixed(2).replace('.',','):(d.area!=null?esc(String(d.area).replace('.',',')):""))+'" placeholder="'+(_medHa!=null?_medHa.toFixed(2).replace('.',','):"1,0")+'" type="text" inputmode="decimal">'
     )+
     '<div class="e-btns"><button class="e-btn e-save" onclick="saveE()">Salvar</button><button class="e-btn e-cancel" onclick="closeEdit()">Cancelar</button></div>'+
     '<button type="button" class="e-btn-del" onclick="deleteQuadraFromEdit()">'+(_lab?'Excluir laborat\u00f3rio':'Excluir quadra')+'</button>';
@@ -354,13 +354,15 @@ function deleteStudy(qid,sid,skipConfirm){
      passar por Reabrir deixaria a trilha sem o motivo da baixa. */
   if(_bloqueadoPorFinalizacao(qid,sid)) return;
   if(!_papelPermite('excluir')) return;
-  requireDeletePassword('Excluir este estudo e seus resultados.', function(){
+  requireDeletePassword('Excluir este estudo e seus resultados. O motivo fica registrado como evento do estudo.', function(motivo){
+    motivo=String(motivo||'').trim(); if(!motivo) return;
     safetyBackup('antes de excluir estudo');
     var q=data[qid];if(!q||!q.estudos)return;
+    try{ var _sE=q.estudos.find(function(s){return s.id===sid;}); if(_sE) logStudyAuditInObject(_sE,'Remoção de Estudo','Estudo '+(_sE.codigo||sid)+' excluído. Motivo: "'+motivo+'"',{motivo:motivo}); }catch(e){}
     _markDeleted(q,'_deletedStudies',sid);
     q.estudos=q.estudos.filter(function(s){return s.id!==sid});
     save();
     render();updateAgendaBadge();
     showD(qid);
-  });
+  }, {title:'Excluir estudo', ok:'Excluir', motivo:{rotulo:'Motivo da exclusão'}});
 }

@@ -12,6 +12,16 @@
  * aparelho.
  */
 
+/* A coluna do modelo diz "Dose (g/ha) (ml/ha)": sem a unidade na célula, 0,5 L/ha
+   era lido como 0,5 g/ha. O adjuvante em "%" já traz a dele. */
+function _dosePlanilha(s,raw){ return doseTextoDe(s,raw).replace(/%\s+(?:[mk]?g|m?L)\/ha/g,'%'); }
+/* O delineamento que a análise usa, escrito para a planilha. O texto livre do
+   estudo só vale quando diz o mesmo que ele. */
+function _delineamentoPlanilha(s){
+  var txt=s.delineamento||(s.protocolo||{}).delineamento||'', d=s.desenho||'dbc';
+  if(d==='dbc'||_protoDesenho(txt)===d) return txt||'DBC';
+  return {dic:'DIC',dql:'DQL',subdividida:'Parcelas subdivididas (DBC)',faixas:'Faixas'}[d];
+}
 /* ===== EXPORT NO LAYOUT DA PLANILHA DO USUÁRIO (modelo.xls) — colável em A1 ===== */
 function buildStudyModelo(qid, s, opts){
   opts=opts||{}; var soDados=!!opts.soDados, paraColar=soDados||!!opts.paraColar;
@@ -48,14 +58,14 @@ function buildStudyModelo(qid, s, opts){
   lbl(5,0,'UF:'); put(5,1,lx.uf||''); lbl(5,2,'Cultura:'); put(5,3,studyCultura(s,q)); lbl(5,4,'Espaçamento de plantio:'); put(5,5,q.espacamento||''); lbl(5,6,'Ponta de pulverização:');
   lbl(6,0,'Latitude (S):'); put(6,1,ctr?ctr[0].toFixed(6):''); lbl(6,2,'Alvo:'); put(6,3,s.alvo||q.alvo||''); lbl(6,4,'Tamanho da Parcela'); put(6,5,parc?(parc.comprimento+'x'+parc.largura+' m'):''); lbl(6,6,'Nº de Bicos:');
   lbl(7,0,'Longitude (O):'); put(7,1,ctr?ctr[1].toFixed(6):''); lbl(7,2,'Data de Início (1ª aplicação):'); put(7,3,BR(s.dataInicio)); lbl(7,4,'População:'); lbl(7,6,'Distância bico-cultura:');
-  lbl(8,0,'Altitude:'); lbl(8,2,'Data de Término:'); lbl(8,4,'Quadra:'); put(8,5,(typeof quadraNome==='function'?quadraNome(qid):qid)); lbl(8,6,'Delineamento estatístico'); put(8,7,s.delineamento||'DBC');
+  lbl(8,0,'Altitude:'); lbl(8,2,'Data de Término:'); lbl(8,4,'Quadra:'); put(8,5,(typeof quadraNome==='function'?quadraNome(qid):qid)); lbl(8,6,'Delineamento estatístico'); put(8,7,_delineamentoPlanilha(s));
   lbl(9,0,'Estação Experimental:'); put(9,1,loc.nome||''); lbl(9,2,'Número de Tratamentos:'); put(9,3,trats.length); lbl(9,4,'Adjuvante Utilizado:');
   lbl(10,0,'Endereço:'); put(10,1,lx.endereco||''); lbl(10,2,'Número de Repetições:'); put(10,3,reps); lbl(10,4,'Classe de Solo:'); put(10,5,soloClasseRelatorio(qid,s.protocolo));
   lbl(12,0,'PROTOCOLO');
   /* TRATAMENTOS — DESCRIÇÃO linha 13, cabeçalho 14, dados 15+ (igual ao modelo.xls) */
   lbl(13,0,'DESCRIÇÃO DOS TRATAMENTOS');
   ['Nº','Tratamentos','Ingrediente Ativo','Concentração (g/kg) (g/l)','Dose (g/ha) (ml/ha)','Concentração de g i.a./ha','Nº de Aplicações','Intervalo de Aplicação (Dias)','Volume de Calda','Adjuvante'].forEach(function(h,c){ lbl(14,c,h); });
-  trats.forEach(function(t,i){ var r=15+i; var nm=(t.produto||'').trim(); if(test===t.id) nm=nm?(/test|untreat|controle|check/i.test(nm)?nm:(nm+' (testemunha)')):'Testemunha'; put(r,0,i+1); put(r,1,nm); put(r,2,t.ia||''); put(r,4,t.dose||''); put(r,6,s.numAplicacoes||''); put(r,7,s.intervaloDias||''); put(r,8,t.volume||''); });
+  trats.forEach(function(t,i){ var r=15+i; var nm=(t.produto||'').trim(); if(test===t.id) nm=nm?(/test|untreat|controle|check/i.test(nm)?nm:(nm+' (testemunha)')):'Testemunha'; put(r,0,i+1); put(r,1,nm); put(r,2,t.ia||''); put(r,4,_dosePlanilha(s,t.dose)); put(r,6,s.numAplicacoes||''); put(r,7,s.intervaloDias||''); put(r,8,t.volume||''); });
   /* CLIMA (rótulos col 11 ; aplicações cols 12+) — linhas 0–12, igual ao modelo.xls */
   lbl(0,11,'Dados climáticos relativos à aplicação');
   [[1,'Aplicação'],[2,'Data da aplicação'],[3,'Horário inicial'],[4,'Horário final'],[5,'T °C inicial'],[6,'T °C final'],[7,'UR (%) inicial'],[8,'UR (%) final'],[9,'Vento (km/h) inicial'],[10,'Vento (km/h) final'],[11,'Nebulosidade (%)'],[12,'Estádio fenológico']].forEach(function(p){ lbl(p[0],11,p[1]); });
@@ -444,7 +454,7 @@ function showStudyWorkbookFormats(qid,sid){
     '<button class="ndvi-ix"'+((semBaixar||semTudo)?dis:' style="flex:1 1 30%"')+' onclick="'+download+'">'+ic('download',13)+' Baixar</button>'+
     '<button class="ndvi-ix"'+(semTudo?dis:' style="flex:1 1 30%"')+' onclick="'+modelo+'">Copiar modelo</button>'+
     '<button class="ndvi-ix"'+(semTudo?dis:' style="flex:1 1 30%"')+' onclick="'+dados+'">Só dados</button></div>';}
-  var qa="'"+qid+"','"+sid+"'";
+  var qa="'"+_jsArg(qid)+"','"+_jsArg(sid)+"'";
   m.innerHTML='<div class="ndvi-modal-box" style="max-width:620px">'+
    '<div class="ndvi-modal-top"><b>Planilhas — '+esc(s.codigo||'(sem código)')+'</b><button onclick="document.getElementById(\'stxWorkbookModal\').style.display=\'none\'">✕</button></div>'+
    '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:8px"><b>Modelo Agracta</b><div class="ndvi-status">Planilha completa com protocolo, clima, avaliações, Estatística e Forense. Até 7 tratamentos e 4 repetições.</div>'+(_agrNaoCabe?_aviso('Este estudo tem '+_nT+' '+_nP(_nT,'tratamento','tratamentos')+' e '+_nR+' '+_nP(_nR,'repetição','repetições')+': não cabe no arquivo. “Copiar modelo” e “Só dados” levam tudo.'):'')+botoes('downloadStudyWorkbook('+qa+')','copyStudyModelo('+qa+')','copyStudyDados('+qa+')',_agrNaoCabe,false)+'</div>'+
@@ -454,10 +464,14 @@ function showStudyWorkbookFormats(qid,sid){
    '<div class="gr-btns" style="margin-top:10px"><button class="gr-cancel" style="flex:1" onclick="document.getElementById(\'stxWorkbookModal\').style.display=\'none\'">Fechar</button></div></div>';
   m.style.display='flex';
 }
-function _xlsPut(ws,r,c,v){
+/* modo: 'medida' = nota ou coordenada, em que o ponto é sempre decimal (é assim
+   que o app grava: "1.571"); 'texto' = identificação, que não vira número
+   ("24.10", "007"). Sem modo, "1.000" digitado por alguém é ambíguo e sai como
+   está escrito, em vez de virar 1 ou 1000. */
+function _xlsPut(ws,r,c,v,modo){
   if(v==null||String(v).trim()==='')return;
-  var addr=XLSX.utils.encode_cell({r:r,c:c}), old=ws[addr]||{}, n=_protoNum(v), numeric=(typeof v==='number'||(n!=null&&String(v).trim().match(/^[+-]?\d+(?:[.,]\d+)?$/)));
-  ws[addr]=Object.assign({},old,{t:numeric?'n':'s',v:numeric?n:String(v)});
+  var addr=XLSX.utils.encode_cell({r:r,c:c}), old=ws[addr]||{}, t=String(v).trim(), numeric=typeof v==='number'||(modo!=='texto'&&/^[+-]?\d+(?:[.,]\d+)?$/.test(t)&&(modo==='medida'||!/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(t)));
+  ws[addr]=Object.assign({},old,{t:numeric?'n':'s',v:numeric?(typeof v==='number'?v:Number(t.replace(',','.'))):String(v)});
   delete ws[addr].f; delete ws[addr].w;
 }
 /* Apaga somente o conteúdo, preservando bordas, preenchimento e demais estilos
@@ -697,23 +711,23 @@ async function downloadStudyWorkbook(qid,sid){
     _xlsPut(ws,4,4,'Data de Plantio:');
     _xlsPut(ws,9,6,'Delineamento estatístico');
     _xlsPut(ws,15,0,'DESCRIÇÃO DOS TRATAMENTOS');
-    [[1,1,status],[2,1,s.objetivo||s.descricao],[3,1,p.proposta],[3,3,p.ret],[3,5,p.cultivar||studyVariedade(s,q)],[3,7,p.equipamento],
-      [4,1,s.codigo],[4,3,p.diretor],[4,5,isoToBR(p.plantio||studyPlantio(s,q))],[4,7,p.pressao],
+    [[1,1,status],[2,1,s.objetivo||s.descricao],[3,1,p.proposta,'texto'],[3,3,p.ret,'texto'],[3,5,p.cultivar||studyVariedade(s,q)],[3,7,p.equipamento],
+      [4,1,s.codigo,'texto'],[4,3,p.diretor],[4,5,isoToBR(p.plantio||studyPlantio(s,q))],[4,7,p.pressao],
       [5,1,p.municipio||lx.municipio],[5,3,protoTech],[5,5,isoToBR(p.emergencia)],[5,7,p.volumeCalda],
       [6,1,p.uf||lx.uf],[6,3,p.cultura||studyCultura(s,q)],[6,5,p.espacamento||q.espacamento],[6,7,p.ponta],
-      [7,1,p.latitude||(ctr&&ctr[0].toFixed(6))],[7,3,s.alvo||p.alvo],[7,5,p.tamanhoParcela||(parc&&(parc.comprimento+'x'+parc.largura+' m'))],[7,7,p.bicos],
-      [8,1,p.longitude||(ctr&&ctr[1].toFixed(6))],[8,3,isoToBR(s.dataInicio)],[8,5,p.populacao],[8,7,p.distanciaBico],
-      [9,1,p.altitude],[9,3,isoToBR(p.termino)],[9,5,p.quadra||quadraNome(qid)],[9,7,s.delineamento||p.delineamento||'DBC'],
+      [7,1,p.latitude||(ctr&&ctr[0].toFixed(6)),'medida'],[7,3,s.alvo||p.alvo],[7,5,p.tamanhoParcela||(parc&&(parc.comprimento+'x'+parc.largura+' m'))],[7,7,p.bicos],
+      [8,1,p.longitude||(ctr&&ctr[1].toFixed(6)),'medida'],[8,3,isoToBR(s.dataInicio)],[8,5,p.populacao],[8,7,p.distanciaBico],
+      [9,1,p.altitude],[9,3,isoToBR(p.termino)],[9,5,p.quadra||quadraNome(qid),'texto'],[9,7,_delineamentoPlanilha(s)],
       [10,1,p.estacao||loc.nome],[10,3,s.tratamentos.length],[10,5,p.adjuvante],
       [11,1,p.endereco||lx.endereco],[11,3,s.numRepeticoes],[11,5,soloClasseRelatorio(qid,p)]
-    ].forEach(function(x){_xlsPut(ws,x[0],x[1],x[2]);});
+    ].forEach(function(x){_xlsPut(ws,x[0],x[1],x[2],x[3]);});
     var test=studyTestemunha(s);
     (s.tratamentos||[]).forEach(function(t,i){var r=17+i,nm=t.produto||'';if(t.id===test)nm+=(nm?' (testemunha)':'Testemunha');
-      [[0,i+1],[1,nm],[2,t.ingredienteAtivo],[3,t.concentracao],[4,t.dose],[5,t.concentracaoAtivo],[6,s.numAplicacoes],[7,s.intervaloDias],[8,t.volume],[9,t.adjuvante]].forEach(function(x){_xlsPut(ws,r,x[0],x[1]);});
+      [[0,i+1],[1,nm],[2,t.ingredienteAtivo],[3,t.concentracao],[4,_dosePlanilha(s,t.dose)],[5,t.concentracaoAtivo],[6,s.numAplicacoes],[7,s.intervaloDias],[8,t.volume],[9,t.adjuvante]].forEach(function(x){_xlsPut(ws,r,x[0],x[1]);});
     });
     (s.aplicacoes||[]).slice().sort(function(a,b){return (a.data||'').localeCompare(b.data||'');}).slice(0,8).forEach(function(a,i){
       var c=12+i, ini=_aplClimaIni(a), fim=(a.fim&&a.fim.clima)||{};
-      [[2,i+1],[3,isoToBR(a.data)],[4,(a.inicio&&a.inicio.hora)||''],[5,(a.fim&&a.fim.hora)||''],[6,ini.temp],[7,fim.temp],[8,ini.umidade],[9,fim.umidade],[10,ini.vento],[11,fim.vento],[12,ini.nebulosidade],[13,a.bbch]].forEach(function(x){_xlsPut(ws,x[0],c,x[1]);});
+      [[2,i+1],[3,isoToBR(a.data)],[4,(a.inicio&&a.inicio.hora)||''],[5,(a.fim&&a.fim.hora)||''],[6,ini.temp],[7,fim.temp],[8,ini.umidade],[9,fim.umidade],[10,ini.vento],[11,fim.vento],[12,ini.nebulosidade],[13,a.bbch]].forEach(function(x){_xlsPut(ws,x[0],c,x[1],x[0]>=6&&x[0]<=12?'medida':'');});
     });
     /* O arquivo-base traz fórmulas prontas em 21 blocos. Limpa primeiro todas
        as linhas de dados; em seguida escreve apenas avaliações/tratamentos que
@@ -733,7 +747,7 @@ async function downloadStudyWorkbook(qid,sid){
       var mediaTest=test?media(test):null, _metX=_avMetodoEficacia(s,a,v);
       if(_metX.metodo==='nenhum') _xlsPut(ws,16,c0+6,'sem controle'); else if(_metX.metodo==='ht') _xlsPut(ws,16,c0+6,'E% (H-T)'); else if(_metX.metodo==='previa') _xlsPut(ws,16,c0+6,'prévia'); else if(_metX.metodo==='ganho') _xlsPut(ws,16,c0+6,'± % test.'); else if(_metX.metodo==='inibicao') _xlsPut(ws,16,c0+6,'Inib. %');
       (s.tratamentos||[]).forEach(function(t,ti){var r=17+ti;_xlsPut(ws,r,c0,ti+1);
-        for(var rp=1;rp<=Math.min(4,reps);rp++){var raw=_avNota(a,{key:_avRowKey(t.id,rp),tratId:t.id,rep:rp},v,s);_xlsPut(ws,r,c0+rp,raw);}
+        for(var rp=1;rp<=Math.min(4,reps);rp++){var raw=_avNota(a,{key:_avRowKey(t.id,rp),tratId:t.id,rep:rp},v,s);_xlsPut(ws,r,c0+rp,raw,'medida');}
         var med=media(t.id);if(med!=null)_xlsPut(ws,r,c0+5,Math.round(med*100)/100);
         if(test&&t.id!==test){var ef=_avEficacia(s,a,v,t.id,mediaTest,med,_metX);if(ef!=null)_xlsPut(ws,r,c0+6,Math.round(ef*10)/10);}
         if(letras[t.id])_xlsPut(ws,r,c0+7,letras[t.id]);
@@ -848,8 +862,8 @@ function showStudyExportModal(qid,s,from,to){
     '<div class="ndvi-status"><b>Para a sua planilha (modelo.xls):</b> cabeçalho, tratamentos, clima e grade (a/b/c/d/média/E%/grupo) nas células certas — <b>sem rótulos nem seções extras</b>.<br>• <b>Modelo limpo</b>: cole em <b>A1</b> de uma cópia <b>em branco</b> do modelo (Excel ou Sheets).<br>• <b>Só dados</b>: no <b>Excel</b>, sobre o seu arquivo já preenchido — <b>Colar Especial → Ignorar em branco</b> em A1 (preenche só os dados, não apaga nada).</div>'+
     '<textarea id="stxText" readonly style="width:100%;height:148px;box-sizing:border-box;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:8px;font:11px/1.45 ui-monospace,Menlo,monospace;padding:8px;white-space:pre;overflow:auto">'+esc(_stxText)+'</textarea>'+
     '<div id="stxNdvi" style="margin-top:8px"></div>'+
-    '<div class="gr-btns" style="margin-top:10px;flex-wrap:wrap"><button class="ndvi-ix" style="flex:1 1 46%;background:var(--acao-bg);color:var(--acao-ink);border-color:var(--acao-bg)" onclick="copyStudyModelo(\''+qid+'\',\''+s.id+'\')">Copiar modelo Agracta</button><button class="ndvi-ix" style="flex:1 1 46%;background:var(--acao-bg);color:var(--acao-ink);border-color:var(--acao-bg)" onclick="copyStudyDados(\''+qid+'\',\''+s.id+'\')">Só dados Agracta</button><button class="ndvi-ix" style="flex:1 1 46%" onclick="showStudyWorkbookFormats(\''+qid+'\',\''+s.id+'\')">'+ic('download',13)+' Escolher planilha</button><button class="ndvi-ix" style="flex:1 1 46%" onclick="_stxCopy(document.getElementById(\'stxText\').value).then(function(ok){_stxToast(ok?\'✓ Copiado (registro + NDVI)\':\'Selecione e copie\');})">Copiar tudo (livre)</button></div>'+
-    '<div style="margin-top:10px;padding:9px;border:1px solid var(--ag-ok-line,#31513a);border-radius:9px"><b style="font-size:12px">Protocolo Sinergista</b><div class="ndvi-status">Segundo formato, em inglês, sem substituir o modelo Agracta.</div><div class="gr-btns" style="margin-top:7px;flex-wrap:wrap"><button class="ndvi-ix" style="flex:1 1 30%" onclick="copyStudySinergistaModelo(\''+qid+'\',\''+s.id+'\')">Copiar modelo</button><button class="ndvi-ix" style="flex:1 1 30%" onclick="copyStudySinergistaDados(\''+qid+'\',\''+s.id+'\')">Só dados</button><button class="ndvi-ix" style="flex:1 1 30%" onclick="downloadStudySinergista(\''+qid+'\',\''+s.id+'\')">'+ic('download',13)+' Baixar</button></div></div>'+
+    '<div class="gr-btns" style="margin-top:10px;flex-wrap:wrap"><button class="ndvi-ix" style="flex:1 1 46%;background:var(--acao-bg);color:var(--acao-ink);border-color:var(--acao-bg)" onclick="copyStudyModelo(\''+_jsArg(qid)+'\',\''+_jsArg(s.id)+'\')">Copiar modelo Agracta</button><button class="ndvi-ix" style="flex:1 1 46%;background:var(--acao-bg);color:var(--acao-ink);border-color:var(--acao-bg)" onclick="copyStudyDados(\''+_jsArg(qid)+'\',\''+_jsArg(s.id)+'\')">Só dados Agracta</button><button class="ndvi-ix" style="flex:1 1 46%" onclick="showStudyWorkbookFormats(\''+_jsArg(qid)+'\',\''+_jsArg(s.id)+'\')">'+ic('download',13)+' Escolher planilha</button><button class="ndvi-ix" style="flex:1 1 46%" onclick="_stxCopy(document.getElementById(\'stxText\').value).then(function(ok){_stxToast(ok?\'✓ Copiado (registro + NDVI)\':\'Selecione e copie\');})">Copiar tudo (livre)</button></div>'+
+    '<div style="margin-top:10px;padding:9px;border:1px solid var(--ag-ok-line,#31513a);border-radius:9px"><b style="font-size:12px">Protocolo Sinergista</b><div class="ndvi-status">Segundo formato, em inglês, sem substituir o modelo Agracta.</div><div class="gr-btns" style="margin-top:7px;flex-wrap:wrap"><button class="ndvi-ix" style="flex:1 1 30%" onclick="copyStudySinergistaModelo(\''+_jsArg(qid)+'\',\''+_jsArg(s.id)+'\')">Copiar modelo</button><button class="ndvi-ix" style="flex:1 1 30%" onclick="copyStudySinergistaDados(\''+_jsArg(qid)+'\',\''+_jsArg(s.id)+'\')">Só dados</button><button class="ndvi-ix" style="flex:1 1 30%" onclick="downloadStudySinergista(\''+_jsArg(qid)+'\',\''+_jsArg(s.id)+'\')">'+ic('download',13)+' Baixar</button></div></div>'+
     '<div class="gr-btns" style="margin-top:10px"><button class="gr-cancel" style="flex:1" onclick="document.getElementById(\'stxModal\').style.display=\'none\'">Fechar</button></div>'+
   '</div>';
   m.style.display='flex';

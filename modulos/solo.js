@@ -202,14 +202,14 @@ function soloBlocoHtml(id){
   _soloCss();
   var est=_soloEstado[id], s=soloDaQuadra(id);
   var h='<div class="solo-box"><div class="solo-h"><b>Solo</b>';
-  if(!est || !est.erro) h+='<button class="solo-rf" onclick="soloAtualizar(\''+esc(id)+'\')">'+(s?'Reconsultar':'Consultar')+'</button>';
+  if(!est || !est.erro) h+='<button class="solo-rf" onclick="soloAtualizar(\''+_jsArg(id)+'\')">'+(s?'Reconsultar':'Consultar')+'</button>';
   h+='</div>';
 
   /* Estados explicam o que está acontecendo em vez de sumir — o chip do clima
      ensinou que sumir vira "o app está quebrado" na cabeça de quem usa. */
   if(est==='buscando') return h+'<div class="solo-est">Consultando solo…</div></div>';
   if(est&&est.erro) return h+'<div class="solo-est">Solo indisponível — '+esc(est.erro)+
-    ' <button class="solo-rf" onclick="soloAtualizar(\''+esc(id)+'\')">Tentar de novo</button></div></div>';
+    ' <button class="solo-rf" onclick="soloAtualizar(\''+_jsArg(id)+'\')">Tentar de novo</button></div></div>';
   if(!s) return h+'<div class="solo-est">Ainda não consultado.</div>'+soloObsHtml(id)+soloAnaliseHtml(id)+soloCalagemHtml(id)+soloRecomendacaoHtml(id)+'</div>';
   if(s.semCobertura) return h+'<div class="solo-est">Sem cobertura pedológica mapeada para esta coordenada.</div>'+
     '<div class="solo-meta"><span>Consultado em <b>'+esc(_soloQuando(s))+'</b></span></div>'+
@@ -348,7 +348,7 @@ function soloPropAtualizar(id){ consultarSoloPropriedades(id, null, true); }
 function soloPropHtml(id){
   var est=_soloPropEstado[id], pr=soloPropriedades(id);
   var h='<div class="solo-sub"><div class="solo-h"><b>Propriedades estimadas</b>';
-  if(est!=='buscando') h+='<button class="solo-rf" onclick="soloPropAtualizar(\''+esc(id)+'\')">'+(pr?'Reconsultar':'Consultar')+'</button>';
+  if(est!=='buscando') h+='<button class="solo-rf" onclick="soloPropAtualizar(\''+_jsArg(id)+'\')">'+(pr?'Reconsultar':'Consultar')+'</button>';
   h+='</div>';
   if(est==='buscando') return h+'<div class="solo-est">Consultando propriedades…</div></div>';
   if(est&&est.erro) return h+'<div class="solo-est">Propriedades indisponíveis — '+esc(est.erro)+'</div></div>';
@@ -393,9 +393,9 @@ function soloEditarObservado(id){
     '<input id="soloObsData" type="date" value="'+esc(ob.data||'')+'"></div>'+
     '<div class="solo-f"><label>Observação</label>'+
     '<input id="soloObsNota" type="text" placeholder="trincheira, tradagem, laudo…" value="'+esc(ob.nota||'')+'"></div>'+
-    '<div class="solo-fb"><button class="solo-ok" onclick="soloSalvarObservado(\''+esc(id)+'\')">Salvar</button>'+
+    '<div class="solo-fb"><button class="solo-ok" onclick="soloSalvarObservado(\''+_jsArg(id)+'\')">Salvar</button>'+
     '<button class="solo-rf" onclick="soloCancelarObservado()">Cancelar</button>'+
-    (ob.classe?'<button class="solo-rf" onclick="soloApagarObservado(\''+esc(id)+'\')">Apagar</button>':'')+'</div>';
+    (ob.classe?'<button class="solo-rf" onclick="soloApagarObservado(\''+_jsArg(id)+'\')">Apagar</button>':'')+'</div>';
   alvo.style.display='block';
 }
 function soloCancelarObservado(){
@@ -430,7 +430,7 @@ function soloApagarObservado(id){
 function soloObsHtml(id){
   var ob=soloObservado(id);
   var h='<div class="solo-sub"><div class="solo-h"><b>Observado em campo</b>'+
-        '<button class="solo-rf" onclick="soloEditarObservado(\''+esc(id)+'\')">'+(ob&&ob.classe?'Editar':'Registrar')+'</button></div>';
+        '<button class="solo-rf" onclick="soloEditarObservado(\''+_jsArg(id)+'\')">'+(ob&&ob.classe?'Editar':'Registrar')+'</button></div>';
   if(ob&&ob.classe){
     h+='<div class="solo-cl" style="font-size:12.5px"><span class="solo-dot" style="background:'+soloCor(_soloOrdemDe(ob.classe))+'"></span>'+esc(ob.classe)+'</div>';
     h+='<div class="solo-meta">';
@@ -573,7 +573,7 @@ var _soloAnEdit=null;   /* id da análise em edição, ou 'nova' */
 function soloAnaliseHtml(id){
   var lista=soloAnalises(id), atual=lista[0]||null;
   var h='<div class="solo-sub"><div class="solo-h"><b>Análise de solo</b>'+
-        '<button class="solo-rf" onclick="soloNovaAnalise(\''+esc(id)+'\')">+ Lançar</button></div>';
+        '<button class="solo-rf" onclick="soloNovaAnalise(\''+_jsArg(id)+'\')">+ Lançar</button></div>';
 
   if(!lista.length){
     h+='<div class="solo-est">Nenhuma análise de solo lançada.</div>';
@@ -603,8 +603,8 @@ function soloAnaliseHtml(id){
   h+='</div>';
 
   h+='<div class="solo-fb" style="margin-top:8px">'+
-     '<button class="solo-rf" onclick="soloEditarAnalise(\''+esc(id)+'\',\''+esc(atual.id)+'\')">Editar</button>';
-  if(lista.length>1) h+='<button class="solo-rf" onclick="soloHistoricoAnalises(\''+esc(id)+'\')">Histórico ('+lista.length+')</button>';
+     '<button class="solo-rf" onclick="soloEditarAnalise(\''+_jsArg(id)+'\',\''+_jsArg(atual.id)+'\')">Editar</button>';
+  if(lista.length>1) h+='<button class="solo-rf" onclick="soloHistoricoAnalises(\''+_jsArg(id)+'\')">Histórico ('+lista.length+')</button>';
   h+='</div>';
   h+='<div id="soloAnHist"></div>';
   h+='<div id="soloAnForm" class="solo-form" style="display:none"></div>';
@@ -634,9 +634,9 @@ function _soloAnFormPinta(id, a){
     h+='<div class="solo-f" style="margin:0"><label>'+esc(c.rot)+(c.un?' ('+esc(c.un)+')':'')+'</label>'+
        '<input id="soloAn_'+esc(c.k)+'" type="text" inputmode="decimal" value="'+esc(r[c.k]!=null?r[c.k]:'')+'"></div>';
   });
-  h+='</div><div class="solo-fb"><button class="solo-ok" onclick="soloSalvarAnalise(\''+esc(id)+'\')">Salvar</button>'+
+  h+='</div><div class="solo-fb"><button class="solo-ok" onclick="soloSalvarAnalise(\''+_jsArg(id)+'\')">Salvar</button>'+
      '<button class="solo-rf" onclick="soloCancelarAnalise()">Cancelar</button>';
-  if(a.id) h+='<button class="solo-rf" onclick="soloApagarAnalise(\''+esc(id)+'\',\''+esc(a.id)+'\')">Apagar</button>';
+  if(a.id) h+='<button class="solo-rf" onclick="soloApagarAnalise(\''+_jsArg(id)+'\',\''+_jsArg(a.id)+'\')">Apagar</button>';
   h+='</div>';
   alvo.innerHTML=h; alvo.style.display='block';
 }
@@ -733,8 +733,8 @@ function soloCalagemHtml(id){
   }
   var cfg=(data[id].solo&&data[id].solo.calagem)||{};
   h+='<div class="solo-grid">'+
-     '<div class="solo-f" style="margin:0"><label>V% DESEJADA</label><input id="soloCalV2" type="number" step="1" inputmode="numeric" value="'+esc(cfg.V2!=null?cfg.V2:'')+'" oninput="soloCalcular(\''+esc(id)+'\')"></div>'+
-     '<div class="solo-f" style="margin:0"><label>PRNT (%)</label><input id="soloCalPrnt" type="number" step="1" inputmode="numeric" value="'+esc(cfg.PRNT!=null?cfg.PRNT:'')+'" oninput="soloCalcular(\''+esc(id)+'\')"></div>'+
+     '<div class="solo-f" style="margin:0"><label>V% DESEJADA</label><input id="soloCalV2" type="number" step="1" inputmode="numeric" value="'+esc(cfg.V2!=null?cfg.V2:'')+'" oninput="soloCalcular(\''+_jsArg(id)+'\')"></div>'+
+     '<div class="solo-f" style="margin:0"><label>PRNT (%)</label><input id="soloCalPrnt" type="number" step="1" inputmode="numeric" value="'+esc(cfg.PRNT!=null?cfg.PRNT:'')+'" oninput="soloCalcular(\''+_jsArg(id)+'\')"></div>'+
      '</div>';
   h+='<div id="soloCalOut">'+soloCalagemSaidaHtml(id)+'</div>';
   /* O V2 vem da tabela da cultura, que é conteúdo de publicação. Pedir em vez de
@@ -753,7 +753,7 @@ function soloCalagemSaidaHtml(id){
   var h='<div class="solo-cl" style="margin-top:6px"><span class="solo-dot" style="background:#8a7f6a"></span>'+
         (c.nc>0?('Calcário: <b>'+String(c.nc).replace('.',',')+' t/ha</b>'):'Sem necessidade de calagem')+'</div>';
   if(c.nota) h+='<div class="solo-est">'+esc(c.nota)+'</div>';
-  h+='<div class="solo-fb" style="margin-top:6px"><button class="solo-rf" onclick="soloToggleCalculo(\''+esc(id)+'\')">'+
+  h+='<div class="solo-fb" style="margin-top:6px"><button class="solo-rf" onclick="soloToggleCalculo(\''+_jsArg(id)+'\')">'+
      (_soloCalMostra[id]?'Ocultar cálculo':'Mostrar cálculo')+'</button></div>';
   if(_soloCalMostra[id]){
     h+='<div class="solo-av mix" style="font-family:ui-monospace,monospace;font-size:10.5px;line-height:1.6">'+
@@ -968,8 +968,8 @@ function soloRecomendacaoHtml(id){
   }).join('');
 
   h+='<div class="solo-grid">'+
-     '<div class="solo-f" style="margin:0"><label>Cultura</label><select id="soloRecCult" onchange="soloRecalcular(\''+esc(id)+'\')">'+opts+'</select></div>'+
-     '<div class="solo-f" style="margin:0"><label>Produtividade esperada</label><input id="soloRecProd" type="text" inputmode="decimal" value="'+esc(cfg.produtividade!=null?cfg.produtividade:'')+'" oninput="soloRecalcular(\''+esc(id)+'\')"></div>'+
+     '<div class="solo-f" style="margin:0"><label>Cultura</label><select id="soloRecCult" onchange="soloRecalcular(\''+_jsArg(id)+'\')">'+opts+'</select></div>'+
+     '<div class="solo-f" style="margin:0"><label>Produtividade esperada</label><input id="soloRecProd" type="text" inputmode="decimal" value="'+esc(cfg.produtividade!=null?cfg.produtividade:'')+'" oninput="soloRecalcular(\''+_jsArg(id)+'\')"></div>'+
      '</div>';
   h+='<div id="soloRecOut">'+soloRecSaidaHtml(id)+'</div>';
   h+='<div class="solo-meta" style="margin-top:6px"><span>Tabelas <b>'+esc(soloPacoteNome())+'</b></span></div>';
@@ -996,7 +996,7 @@ function soloRecSaidaHtml(id){
   }else{
     h+='<div class="solo-est">A tabela não devolveu dose para esta combinação.</div>';
   }
-  h+='<div class="solo-fb" style="margin-top:6px"><button class="solo-rf" onclick="soloToggleRec(\''+esc(id)+'\')">'+
+  h+='<div class="solo-fb" style="margin-top:6px"><button class="solo-rf" onclick="soloToggleRec(\''+_jsArg(id)+'\')">'+
      (_soloRecMostra[id]?'Ocultar cálculo':'Mostrar cálculo')+'</button></div>';
   if(_soloRecMostra[id]){
     h+='<div class="solo-av mix" style="font-family:ui-monospace,monospace;font-size:10.5px;line-height:1.6">'+

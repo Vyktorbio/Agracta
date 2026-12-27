@@ -320,6 +320,10 @@ function _mergeCarimbo(vence, perde){
     });
   }
   for(k in vence) if(vence[k]!=null) o[k]=vence[k];
+  /* O clima é o da data e da hora do evento. Corrigida a data sem rede, o clima
+     fica pendente: o do dia antigo, ainda na nuvem, não volta para o lugar. */
+  if(vence.climaPendente && (String(vence.dataEvento||'')!==String(perde.dataEvento||'') || String(vence.horaEvento||'')!==String(perde.horaEvento||''))) o.clima=null;
+  if(o.clima) delete o.climaPendente;
   return o;
 }
 /* EMPATE DE _ts com conteúdo diferente: cada aparelho escolhia o SEU lado
@@ -953,6 +957,7 @@ function _mergePerdidas(ven,per,fora){
     var novo=(Number(b._ts)||0)>(Number(a._ts)||0)?b:a, outro=novo===a?b:a;
     /* Recuperar é definitivo para aquele registro: perder de novo cria outro. */
     if(outro.desfeitaEm&&!novo.desfeitaEm) novo=Object.assign({},novo,{desfeitaEm:outro.desfeitaEm});
+    if(outro.ate&&(!novo.ate||String(outro.ate)<String(novo.ate))) novo=Object.assign({},novo,{ate:outro.ate});
     return novo;
   });
   if(!lista) return null;

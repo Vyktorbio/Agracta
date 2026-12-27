@@ -122,7 +122,7 @@ const sessao = { email: 't@exemplo.com', escrita: true };
   /* 6. exclusão de avaliação assinada, finalização com pendência, papel no servidor */
   {
     const sor = ler('modulos/sorteio-acoes.js'), bpl = ler('modulos/registro-bpl.js'), pap = ler('papeis-app.js');
-    ok(/Avaliação assinada'\+[\s\S]*motivo:\{rotulo:'Motivo da exclusão'\}/.test(sor) && /if\(_ass&&!motivo\) return;/.test(sor), 'excluir avaliação assinada avisa e pede motivo');
+    ok(/Avaliação assinada'\+[\s\S]*motivo:\{rotulo:'Motivo da exclusão'\}/.test(sor) && /if\(!motivo\) return;/.test(sor), 'excluir avaliação assinada avisa e pede motivo');
     ok(/Motivo: "'\+motivo\+'"/.test(sor), 'o motivo da exclusão vai para a trilha');
     ok(/motivo:_comPend\?\{rotulo:'Justificativa para finalizar com pendências'\}/.test(bpl) && /if\(_comPend&&!justificativa\) return;/.test(bpl), 'finalizar com pendência pede justificativa');
     ok(/Finalizado com pendências\. Justificativa/.test(bpl), 'a justificativa vai para a trilha');
