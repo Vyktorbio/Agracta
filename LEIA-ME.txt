@@ -8,6 +8,7 @@ O QUE MUDOU
 - Calculadora: gravar o cálculo atualiza a ficha aberta atrás, com o aviso de baixa diferente.
 - Variáveis do protocolo: "Confirmar e salvar" rola para a vista depois de "Revisar alterações".
 - Croqui: posição girada no mapa é dita no texto. Forense: texto próprio quando não sobra resíduo depois de descontar o bloco.
+- Agente (1.2.20): data de variável que não cai na agenda de avaliações é recusada ao criar o estudo.
 - Sorteio, modelos da Plantec e regras do banco: sem mudança. Estudo finalizado não muda.
 
 AGRACTA — MAPA, CLIMA, SINCRONIZAÇÃO E CONFERÊNCIAS (653)     27/12/2026

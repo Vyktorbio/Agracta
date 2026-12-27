@@ -265,6 +265,12 @@ async function estudo(vars, nt, extra) {
   check(t2p && t2p.ingredienteAtivo === 'Azoxistrobina' && t2p.obs === 'lote piloto' && r.dados.detalhes.plantio === '2026-11-01' && r.dados.cultura === 'Soja', 'prévia mostra ingrediente ativo, obs e plantio; cultura vem da quadra');
   r = await b.chamar('criar_estudo', { quadra: 'V2 Ensaios', codigo: 'LAB-01', metodoAplicacao: 'lab', tratamentos: [{ produto: 'Testemunha', papel: 'testemunha' }, { produto: 'A', dose: '1 L/ha' }] });
   check(r.erro && /laboratório/.test(r.texto), 'método lab em quadra de campo recusado');
+  const comData = (d) => b.chamar('criar_estudo', { quadra: 'V2 Ensaios', codigo: 'DAT-01', dataInicio: '2026-12-10', numAplicacoes: 1, avaliacoes: { inicio: D, intervaloDias: 7, numero: 2 },
+    tratamentos: [{ produto: 'Testemunha', papel: 'testemunha' }, { produto: 'A', dose: '1 L/ha' }], variaveis: [{ nome: S }, { nome: 'Estande', datas: [d] }] });
+  r = await comData('2027-02-01');
+  check(r.erro && /Estande: 01\/02\/2027 não está na agenda/.test(r.texto), 'data de variável fora da agenda recusada, com a agenda na mensagem');
+  r = await comData('2026-12-24');
+  check(!r.erro, 'data de variável na agenda aceita');
   console.log('[32] rede caindo na gravação');
   b.falhar = (url) => { if (/:commit$/.test(url)) throw new Error('rede caiu'); return null; };
   r = await b.c({ parcela: 'T1R1', variavel: S, valor: 41 });

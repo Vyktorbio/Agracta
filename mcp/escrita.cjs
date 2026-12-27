@@ -1018,6 +1018,13 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         s.avaliacaoProtocolo = p;
       }
       app.gerarAvaliacoesAuto(s);
+      /* Data de variável que não cai em nenhuma avaliação da agenda nunca seria
+         avaliada, e a avaliação sem variável nenhuma aparecia como concluída. */
+      const agenda = lista(s.avaliacoes).map((v) => v.data).filter(Boolean);
+      lista((s.avaliacaoProtocolo || {}).variaveis).forEach((r) => {
+        const fora = lista(r.datas).filter((d) => agenda.indexOf(d) < 0);
+        if (fora.length) throw new ErroAgracta(r.nome + ': ' + fora.map((d) => app.isoToBR(d)).join(', ') + ' não está na agenda de avaliações (' + (agenda.map((d) => app.isoToBR(d)).join(', ') || 'vazia') + ').', 'pedido');
+      });
       if (s.randomizado) app.ensureStudyRandomizacao(s);
       else s.randomizacao = null;
       app.logStudyAuditInObject(s, 'Criação do Estudo', 'Pelo agente: código "' + s.codigo + '", ' + s.tratamentos.length + ' tratamentos, ' +
