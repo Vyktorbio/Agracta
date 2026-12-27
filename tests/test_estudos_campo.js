@@ -119,14 +119,14 @@ assert.equal($('#ec-side [data-av=v1]'),null);
 assert.deepEqual(opened,['Q','b','','v2']);
 w.fecharEstudosCampo();
 { /* atrasado na aplicação e na avaliação aparece nos dois filtros */
-  const antes=w.studyEventsV2, velho=new Date(Date.now()-9*864e5);
-  w.studyEventsV2=s=>s.id==='b'?[{type:'eval',date:velho,realizada:false},{type:'app',date:velho,realizada:false}]:[];
+  const antes=w.studyEventsV2, dias=w.daysBetween, velho=new Date(Date.now()-9*864e5);
+  w.daysBetween=(a,b)=>Math.round((b-a)/864e5); w.studyEventsV2=s=>s.id==='b'?[{type:'eval',date:velho,realizada:false},{type:'app',date:velho,realizada:false}]:[];
   open();
   const st=$('select[name=status]');
   assert.ok(['Aplicação atrasada','Avaliação atrasada','Atrasado'].every(v=>Array.from(st.options).some(o=>o.value===v)));
   input('select[name=status]','Avaliação atrasada');
   assert.equal(d.querySelectorAll('.ec-card').length,1);
-  w.fecharEstudosCampo(); w.studyEventsV2=antes;
+  w.fecharEstudosCampo(); w.studyEventsV2=antes; w.daysBetween=dias;
 }
 // Agenda: reabrir não duplica a barra. A sincronização invalida atalhos antigos.
 const host=$('#todayOvl');
