@@ -234,7 +234,9 @@ function gqDeclaracao(qid,sid){
     '<div class="calc-sub">O app prepara a declaração. Quem responde pela GQ confere e assina: aqui, com a assinatura eletrônica, ou no papel, pelo arquivo para imprimir.</div>';
   var imp=c.pronta?_gqImpede(s):'';
   if(imp) h+='<div class="study-close-check attention" data-gq-impede="1" style="margin-top:8px"><b>Assinatura no app</b><div>'+esc(imp)+'</div><div id="gqSemGente"></div></div>';
-  if(c.bloqueios.length) h+='<div class="study-close-check attention" style="margin-top:8px"><b>Falta antes de assinar</b><ul>'+c.bloqueios.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></div>';
+  /* Sem ninguém com o papel de GQ, a lista do que falta diz isso também, e não
+     só quando o resto já está pronto (rodada de confirmação 6.4.8, N7). */
+  if(c.bloqueios.length) h+='<div class="study-close-check attention" style="margin-top:8px"><b>Falta antes de assinar</b><ul>'+c.bloqueios.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'<li id="gqSemGenteLi" style="display:none"></li></ul></div>';
   if(c.avisos.length) h+='<div class="study-close-check" style="margin-top:8px"><b>Confira</b><ul>'+c.avisos.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></div>';
   h+='<div class="calc-sub" data-gq-texto="1" style="white-space:pre-line;line-height:1.45;margin-top:10px;border:1px solid var(--border,#26322b);border-radius:10px;padding:10px">'+esc(G.textoDeclaracao(s,gq))+'</div>';
   if(gq.declaracao&&gq.declaracao.assinatura) h+=_seloAssinatura(gq.declaracao.assinatura,G.conteudoDeclaracao(s,gq));
@@ -243,9 +245,12 @@ function gqDeclaracao(qid,sid){
      (c.pronta&&!imp?'<button class="calc-copy" onclick="gqAssinarDeclaracao(\''+_jsArg(qid)+'\',\''+_jsArg(sid)+'\')">Assinar como GQ</button>':'')+
      '<button class="calc-close" onclick="'+fechar+'">Fechar</button></div></div>';
   ov.innerHTML=h; ov.style.display='flex';
-  if(imp&&window.AgractaPapeis&&AgractaPapeis.haGq) AgractaPapeis.haGq().then(function(ha){
-    var x=document.getElementById('gqSemGente'); if(x&&ha===false) x.textContent='Ninguém tem o papel de GQ ainda: o administrador marca a pessoa no Painel Admin.';
-  });
+  if(window.AgractaPapeis&&AgractaPapeis.haGq) AgractaPapeis.haGq().then(function(ha){
+    if(ha!==false) return;
+    var t='Ninguém tem o papel de GQ ainda: o administrador marca a pessoa no Painel Admin.';
+    var x=document.getElementById('gqSemGente'); if(x) x.textContent=t;
+    var li=document.getElementById('gqSemGenteLi'); if(li&&!x){ li.textContent=t; li.style.display=''; }
+  }).catch(function(){});
 }
 /* Por que quem está logado não assina esta declaração; '' quando pode. */
 function _gqImpede(s){

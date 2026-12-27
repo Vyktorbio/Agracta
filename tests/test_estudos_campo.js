@@ -106,7 +106,8 @@ w.quickRegisterAvaliacao=(...args)=>opened=args;
 open();
 const resumo=()=>Array.from(d.querySelectorAll('#ec-side .con-resumo strong'),el=>el.textContent);
 assert.deepEqual(resumo(),['1','1','1','0'],'planejado não conta como em execução');
-assert.match($('#ec-side .con-resumo').textContent,/de 2 estudos, 1 planejado/);
+/* O Primeiro não teve aplicação e a avaliação dele já passou: atrasado sem início (6.5.0, N8). */
+assert.match($('#ec-side .con-resumo').textContent,/de 2 estudos, 1 atrasado sem início/);
 input('#ec-search','Segundo');
 assert.deepEqual(resumo(),['1','0','1','0']);
 assert.equal($('#ec-side [data-con=estudo] b').textContent,'Segundo');

@@ -193,6 +193,19 @@ function _avDiffColunas(base, av){
   return out;
 }
 /* O que a trilha diz de uma avaliação, comparada com a base. Puro: não grava. */
+/* Dias de atraso da primeira leitura: avaliação com leitura agora, sem leitura na
+   base e sem motivo de registro tardio. 0 quando não se aplica. */
+function _avTardioPendente(base, av){
+  try{
+    if(!av || (av.registroTardio && av.registroTardio.motivo)) return 0;
+    var tem=function(n){ return !!n && Object.keys(n).some(function(r){ var row=n[r]||{}; return Object.keys(row).some(function(v){ return row[v]!=null && String(row[v]).trim()!==''; }); }); };
+    if(!tem(av.notas) || (base && !base.nova && tem(base.notas))) return 0;
+    var d=String(av.data||''), h=(typeof todayISO==='function')?todayISO():'';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{4}-\d{2}-\d{2}/.test(h)) return 0;
+    var n=Math.round((Date.UTC(+h.slice(0,4),+h.slice(5,7)-1,+h.slice(8,10))-Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)))/864e5);
+    return n>=2?n:0;
+  }catch(e){ return 0; }
+}
 function _avTrilhaResumo(base, av){
   var nova=!!(base&&base.nova);
   var mud, brutoN;
@@ -303,6 +316,27 @@ function _avTrilhaPendente(baseExt, pend){
       if(typeof window==='undefined' || window._agractaLocalSaveOk!==false) _solta();
       try{ if(typeof cloudSaveSoon==='function') cloudSaveSoon(); }catch(e){} };
     if(reab && !pend) _avReopen=null;
+    /* Registro tardio (escolha 2 do Victor, 27/12): a primeira leitura de uma
+       avaliação de 2 dias ou mais atrás pede o motivo também quando a
+       avaliação fecha sem Salvar. Antes, o × gravava a leitura sem motivo
+       (rodada de confirmação 6.4.8, N1). App caído registra a falta. */
+    var _tard=_avTardioPendente(b, av);
+    if(_tard){
+      var _regTard=function(m){
+        var stV=((data[b.qid]||{}).estudos||[]).find(function(s){return s&&s.id===b.sid;})||study;
+        var avV=(stV.avaliacoes||[]).find(function(a){return a&&a.id===b.avid;})||av;
+        avV.registroTardio={motivo:m, em:new Date().toISOString(), dias:_tard, por:(typeof _currentUserName==='function'?_currentUserName():'')};
+        try{ logStudyAuditInObject(stV,'Registro tardio de avaliação','AV de '+((typeof isoToBR==='function'&&isoToBR(avV.data))||avV.data)+' lançada '+_tard+' dias depois. Motivo: "'+m+'"',{motivo:m, avid:avV.id}); }catch(e){}
+      };
+      if(pend || typeof _formulario!=='function') _regTard('motivo não informado'+(pend?' (edição interrompida)':''));
+      else if(!_motPend){
+        _formulario({titulo:'Registro tardio', sub:'A avaliação é de '+((typeof isoToBR==='function'&&isoToBR(av.data))||av.data)+', '+_tard+' dias atrás. A BPL pede o motivo.',
+          ok:'Registrar motivo', semCancelar:true, campos:[{id:'m', rotulo:'Motivo do registro tardio', tipo:'textarea', obrigatorio:true}],
+          aoCancelar:function(){ _regTard('motivo não informado'); _grava(); }},
+          function(v){ _regTard(String(v.m||'').trim()); _grava(); return ''; });
+        return true;
+      }
+    }
     if(_motPend && typeof _formulario==='function'){
       /* Enquanto o campo espera, a base continua no aparelho: se a página
          recarregar (pagehide marca a aba como fechada), a próxima abertura

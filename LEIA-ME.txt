@@ -1,3 +1,16 @@
+AGRACTA — RODADA DE CONFIRMAÇÃO: REGISTRO TARDIO, DOSSIÊ E TEXTOS (650)     27/12/2026
+
+O QUE MUDOU
+- Avaliação de 2 dias ou mais atrás: o motivo do registro tardio é pedido também ao fechar sem Salvar (×). Sem resposta, a trilha registra "motivo não informado"; com o app caído, "motivo não informado (edição interrompida)".
+- Dossiê: os cartões do topo usam a avaliação mais nova com média em todos os tratamentos. Uma leitura em andamento não vira mais "Menor valor: a testemunha".
+- Ficha: com parcela perdida, o ranking diz que usa a média das parcelas lidas e que o quadro da análise usa a média ajustada.
+- Relatório: avaliações e resultados pela data, não pela ordem em que foram criadas. "(ajustada)" só no tratamento em que a média ajustada difere da lida.
+- Parcela: o nome leva o rótulo do campo ao lado ("T1a (1A)"). No modo automático o destaque é "T1a". Perda e volta da parcela entram na trilha com esse nome.
+- Declaração da GQ: sem ninguém com o papel de GQ, a lista do que falta diz isso.
+- Modo automático no celular: o botão + da contagem (n de N) ficava fora do cartão. Agora cabe.
+- Estudos: estudo atrasado sem início aparece como "atrasado sem início", não como planejado.
+- Números de resultado, sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança. Estudo finalizado não muda.
+
 AGRACTA — ÚLTIMOS PONTOS DA ESTATÍSTICA (649 · motor auditoria-31)     27/12/2026
 
 O QUE MUDOU
