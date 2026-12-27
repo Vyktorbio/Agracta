@@ -226,6 +226,7 @@ function cloudApply(st){
     if(QGEO){ Object.keys(QGEO).forEach(function(id){ if(!data[id]) data[id]={cultura:'',cultivar:'',plantio:'',area:null,estudos:[]}; }); }
     ensureLocais(); if(typeof buildLocalChip==='function') buildLocalChip();
     render(); try{ enquadrarLocalInicial(); }catch(e){}
+    _avisaAssinaturaCaida();
     if(typeof updateAgendaBadge==='function') updateAgendaBadge();
     enforceAccess();
   }catch(e){
@@ -834,6 +835,69 @@ function _tcCarimba(){
 var _TC_PROTO={tipoEstudo:1,cultura:1,variedade:1,alvo:1,alvoSci:1,dataInicio:1,numAplicacoes:1,intervaloDias:1,metodoAplicacao:1,metodoPorTratamento:1,janela:1,avalInicio:1,avalIntervalo:1,avalNum:1,avalMomentos:1,avalHora0:1,avalUnidade:1,avaliacaoProtocolo:1};
 function _tcVersao(s){ var p=s&&s.protocoloVivo; return (p&&p.status==='aprovado')?(Number(p.versao)||1):0; }
 function _tcEmenda(s){ var e=((s&&s.emendas)||[]).slice(-1)[0]; return e?(e.em||'')+'|'+(e.motivo||''):''; }
+/* ASSINATURA DE UM CONTEÚDO QUE NÃO É MAIS ESTE (Victor, 27/12: "Vale a nota nova").
+   Alguém assina sem sinal, e um colega já tinha corrigido (ou corrige) uma nota da mesma
+   avaliação. Vale a nota mais nova; a assinatura cobria outro valor e cai. A trilha guarda
+   quem tinha assinado e cada valor, de e para, e a avaliação volta para "sem assinatura".
+   Em estudo finalizado nada cai: ele não reabre sozinho, e o selo diz que o conteúdo mudou. */
+function _avAssId(c){ return !c?'':((c.assinatura&&c.assinatura.hash)||(c.rubrica?(c.rubricaEm||'')+'|'+(c.rubricaPor||''):'')); }
+function _avMudouAssinada(de,para){
+  var out=[], cheio=function(v){ return v!=null&&(typeof v==='object'?Object.keys(v).some(function(k){ return cheio(v[k]); }):String(v).trim()!==''); },
+      tx=function(v){ return !cheio(v)?'':(typeof v==='object'?_tcTexto(v):String(v).trim()); };
+  [['notas',''],['bruto',' (leituras)']].forEach(function(g){
+    var o=de[g[0]]||{}, n=para[g[0]]||{}, ps={}, p;
+    for(p in o) ps[p]=1; for(p in n) ps[p]=1;
+    Object.keys(ps).sort().forEach(function(p){
+      var a=o[p]||{}, b=n[p]||{}, vs={}, v; for(v in a) vs[v]=1; for(v in b) vs[v]=1;
+      Object.keys(vs).sort().forEach(function(v){ if(tx(a[v])!==tx(b[v])) out.push({parcela:p,variavel:v+g[1],de:tx(a[v]),para:tx(b[v])}); });
+    });
+  });
+  [['data','data'],['tipo','tipo'],['bbch','estádio']].forEach(function(c){ if(tx(de[c[0]])!==tx(para[c[0]])) out.push({parcela:'',variavel:c[1],de:tx(de[c[0]]),para:tx(para[c[0]])}); });
+  var ord=function(x){ return (x.variaveis||[]).slice().sort().join(', '); };
+  if(ord(de)!==ord(para)) out.push({parcela:'',variavel:'variáveis',de:ord(de),para:ord(para)});
+  return out;
+}
+function _assinaturaQueCai(m,ls,cs){
+  if(m.finalizacao&&m.finalizacao.em) return;
+  (m.avaliacoes||[]).forEach(function(a){
+    var id=a&&_avAssId(a.carimbo); if(!id) return;
+    var acha=function(s){ return (s.avaliacoes||[]).find(function(x){ return x&&x.id===a.id; }); }, l=acha(ls), c=acha(cs);
+    if(!l||!c) return;
+    var jaCaiu=[l,c].some(function(x){ return x.carimbo&&x.carimbo.assinaturaCaida&&x.carimbo.assinaturaCaida.id===id; });
+    var ass=[l,c].filter(function(x){ return _avAssId(x.carimbo)===id; }).map(function(x){ return {x:x,d:_avMudouAssinada(x,a)}; });
+    if(!jaCaiu && !ass.some(function(q){ return q.d.length; })) return;
+    var confere=function(x){ try{ return AssinaturaCore.conferir(a.carimbo.assinatura,AssinaturaCore.conteudoAvaliacao(x)).ok; }catch(e){ return false; } };
+    /* O que foi assinado é o lado em que a assinatura confere. */
+    var s=ass.find(function(q){ return confere(q.x); })||ass.slice().sort(function(p,q){ return q.d.length-p.d.length; })[0];
+    if(!jaCaiu && !s.d.length) return;
+    var k=a.carimbo, quem=k.rubricaNome||(k.assinatura&&k.assinatura.nome)||'', por=k.rubricaPor||(k.assinatura&&k.assinatura.por)||'', em=k.rubricaEm||(k.assinatura&&k.assinatura.em)||'';
+    /* O mesmo carimbo nos dois aparelhos, acima do que cada um tem. */
+    var ts=Math.max(Number(l._ts)||0,Number(c._ts)||0)+1;
+    a.carimbo=Object.assign({},k,{rubrica:null,rubricaEm:null,rubricaPor:null,rubricaNome:null,rubricaSignificado:null,assinatura:null,
+      assinaturaCaida:{id:id,por:por,nome:quem,em:em,mudancas:s.d.length}});
+    a._ts=ts;
+    if(jaCaiu) return;
+    if(!Array.isArray(m.audit)) m.audit=[];
+    m.audit=_mergeTrilha(m.audit,[{ts:ts,iso:new Date(ts).toISOString(),user:'Agracta (sincronização)',por:null,autenticado:false,
+      action:'Assinatura anulada',details:'Avaliação de '+(a.data||'sem data')+': assinada por '+(quem||por||'não identificado')+(em?' em '+em:'')+', com nota corrigida em outro aparelho. Vale a nota mais nova; falta assinar de novo. '+
+        s.d.slice(0,10).map(function(x){ return (x.parcela?x.parcela+' · ':'')+x.variavel+': '+(x.de||'(vazio)')+' → '+(x.para||'(vazio)'); }).join('; ')+(s.d.length>10?'; e mais '+(s.d.length-10):''),
+      avid:a.id,mudancas:s.d,total_mudancas:s.d.length,assinatura:id}]);
+  });
+}
+/* Quem teve a assinatura anulada fica sabendo no aparelho dele, uma vez. */
+function _avisaAssinaturaCaida(){
+  try{
+    var eu=String((_authUser&&_authUser.email)||'').toLowerCase(); if(!eu) return;
+    var K='agracta-assinatura-caida', vistos=JSON.parse(localStorage.getItem(K)||'{}'), novos=[];
+    _tcCada(data,function(s){ if(s.finalizacao&&s.finalizacao.em) return; (s.avaliacoes||[]).forEach(function(a){
+      var c=a&&a.carimbo, q=c&&c.assinaturaCaida; if(!q||_avAssId(c)||String(q.por||'').toLowerCase()!==eu||vistos[q.id]) return;
+      vistos[q.id]=1; novos.push((s.codigo||'estudo')+(a.data?' ('+isoToBR(a.data)+')':''));
+    }); });
+    if(!novos.length) return;
+    localStorage.setItem(K,JSON.stringify(vistos));
+    _stxToast('Nota corrigida em outro aparelho: a sua assinatura caiu em '+novos.slice(0,3).join(', ')+(novos.length>3?' e mais '+(novos.length-3):'')+'. Confira e assine de novo.',9000);
+  }catch(e){}
+}
 /* Campos do estudo na mescla: em cada grupo vence o lado mais novo; empate: nuvem. */
 function _tcMescla(m,ls,cs){
   var L=_tcDe(ls), C=_tcDe(cs), ks={}, gs={}, k;
@@ -930,6 +994,7 @@ function _mergeStudyIgual(ls,cs){
   }
   if(!(ls.tratamentos&&ls.tratamentos.length)&&(cs.tratamentos&&cs.tratamentos.length)) m.tratamentos=cs.tratamentos;
   _mergeRegistrosDoEstudo(m,ls,cs,lt>ct);
+  _assinaturaQueCai(m,ls,cs);
   return m;
 }
 /* REGISTROS DO ESTUDO QUE SÃO LISTAS (603). A mescla campo a campo levava a
