@@ -75,7 +75,7 @@ function quadraDims(id){
    (statDBC, _ptukey, _tukeyLetters...) moram em modulos/estatistica-estudo.js. */
 
 /* O exportar do estudo para planilha (modelo Agracta, modelo Sinergista, pasta .xlsx com
-   Estatística e Forense e a planilha do ARM) e a janela de exportar moram em
+   Estatística e a planilha do ARM) e a janela de exportar moram em
    modulos/exportar-estudo.js. */
 
 function showD(id){

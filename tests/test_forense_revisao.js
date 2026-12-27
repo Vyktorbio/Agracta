@@ -18,7 +18,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const engine=fs.readFileSync('estatistica/app.js','utf8');
 const est=fs.readFileSync('modulos/estatistica-estudo.js','utf8');
-const exp=fs.readFileSync('modulos/exportar-estudo.js','utf8');
 const pag=fs.readFileSync('estudo-pagina.js','utf8');
 const fn=(src,n)=>src.match(new RegExp('function '+n+'\\([^]*?\\n}'))[0];
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
@@ -85,24 +84,4 @@ let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
 ok(/f\.severidade==='flag'\?'Sinal forte'/.test(pag) && /f\.severidade==='watch'\?'Atenção'/.test(pag),'dossiê: "Sinal forte" e "Atenção", não o código');
 ok(/Resultado da triagem:/.test(pag),'dossiê mostra o resultado da triagem');
 
-/* ---- 4. triagem rápida da planilha ---- */
-{
-  const c={console,_bioestatJobsForense:()=>c.jobs,_bioAutoCache:{},studyTestemunha:()=>'T1',
-    _bioestatExportBase:(q,s,j)=>({local:'',quadra:'',estudo:'',avaliacao:'',data:'',variavel:j?j.variavel:''}),
-    _bioestatForenseTipo:j=>j.ft,_bioestatExcelJson:d=>JSON.stringify(d)};
-  vm.createContext(c);vm.runInContext(fn(exp,'_bioestatForensicSheet'),c);
-  const linha=(data,t,v)=>['','','','',data,'','','T'+t,'','','',String(v)];
-  const zeros=[],rows=[];for(let t=1;t<=4;t++)for(let r=1;r<=4;r++){zeros.push(linha('01/12',t,0));rows.push(linha('08/12',t,t*10+r*3+(t*r)%4));}
-  c.jobs=[{jobKey:'__forense__|Lagartas',variavel:'Lagartas',tipo:'contagem',ft:'count',aoa:[['h']].concat(zeros,rows)}];
-  let out=c._bioestatForensicSheet('Q',{id:'S'});
-  const achados=out.slice(1).filter(r=>r[7]==='Achado').map(r=>r[22]);
-  ok(achados.indexOf('Repetição exata elevada')<0 && achados.indexOf('Concentração em múltiplos de 5')<0,'prévia T0 em zero não acusa repetição nem múltiplos de 5 ('+achados+')');
-  ok(out.some(r=>/1 data com todos os valores iguais ficou fora/.test(String(r[29]))),'e diz que a data ficou fora');
-  const vis=[];for(let t=1;t<=4;t++)for(let r=1;r<=4;r++)vis.push(linha('08/12',t,[5,10,15,20,25,30,40][(t*r)%7]));
-  c.jobs=[{jobKey:'__forense__|Ferrugem',variavel:'Ferrugem',tipo:'pct',ft:'pct',aoa:[['h']].concat(vis)}];
-  out=c._bioestatForensicSheet('Q',{id:'S'});
-  ok(!out.slice(1).some(r=>r[22]==='Concentração em múltiplos de 5'),'estimativa visual em passos de 5 não acusa');
-  c.jobs[0].ft='cont';out=c._bioestatForensicSheet('Q',{id:'S'});
-  ok(out.slice(1).some(r=>r[22]==='Concentração em múltiplos de 5'),'a mesma grade numa medida contínua continua acusando');
-}
-console.log('Triagem forense revisada: DIC sem bloco, cartão, dossiê e triagem rápida — '+n+' verificações OK.');
+console.log('Triagem forense revisada: DIC sem bloco, cartão e dossiê — '+n+' verificações OK.');
