@@ -30,7 +30,7 @@ const { criarAgracta } = require('./agracta.cjs');
 const { criarEscrita } = require('./escrita.cjs');
 
 const RAIZ = path.join(__dirname, '..');
-const VERSAO = '1.2.16';
+const VERSAO = '1.2.17';
 const LOTE_MAX = 20;
 const PROTOCOLOS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
@@ -109,7 +109,8 @@ const NOTA = { type: 'object', properties: {
   valor: { type: ['number', 'string'], description: 'Nota de variável simples (%, número, contagem).' },
   subamostras: { type: 'array', items: { type: ['number', 'string', 'null'] }, description: 'Valores das sub-amostras, na ordem.' },
   n: { type: ['integer', 'string'], description: 'Razão n/N: afetados.' },
-  N: { type: ['integer', 'string'], description: 'Razão n/N: avaliados (se não for o padrão da variável).' }
+  N: { type: ['integer', 'string'], description: 'Razão n/N: avaliados (se não for o padrão da variável).' },
+  avaliados: { type: ['integer', 'string'], description: 'O mesmo que N, para o cliente que não aceita n e N juntos.' }
 }, required: ['parcela', 'variavel'], additionalProperties: false };
 const TRAT = { type: 'object', properties: {
   produto: { type: 'string', description: 'Nome do produto (na testemunha, "Testemunha").' },
