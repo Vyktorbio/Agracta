@@ -183,7 +183,7 @@ function gqResponder(qid,sid,iid,aid){
             {id:'acao', rotulo:'Ação corretiva', tipo:'textarea', valor:r.acao||''}]},
     function(v){
       var s=_estudoDe(qid,sid), a=s?G.achar(_gqDe(s),iid,aid):null; if(!a) return 'Achado não encontrado.';
-      var antes=a.resposta?(' (antes: '+a.resposta.texto+')'):'';
+      var antes=a.resposta?(' (antes: '+a.resposta.texto+(a.resposta.acao?(' · ação: '+a.resposta.acao):'')+')'):'';
       try{ G.responder(a,v,_gqAutor()); }catch(e){ return e.message; }
       var i=G.achar(s.gq,iid); if(i) i._ts=_agoraTS(i._ts);
       return _gqGravar(qid,sid,s,'Garantia da qualidade','Resposta ao achado '+a.n+': '+v.texto+(v.acao?(' · ação: '+v.acao):'')+antes,'✓ Resposta registrada');

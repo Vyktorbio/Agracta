@@ -155,6 +155,25 @@ function cloudBadge(kind,txt){
 var _cloudPendingParked=false;
 /* Campo do app (_formulario) na tela. Escondido por outro caminho não segura nada. */
 function _campoAberto(){ var o=window._agFormAberto; return !!(o&&o.style&&o.style.display!=='none'); }
+/* A exclusão feita em outro aparelho vence, mas o que estava aqui sem subir ia
+   embora sem ninguém saber. Guarda uma cópia e diz o que saiu. */
+function _avisaExcluidoFora(aqui, junto){
+  try{
+    var sairam=[], ids=function(l){ var o={}; (l||[]).forEach(function(x){ if(x&&x.id) o[x.id]=1; }); return o; }, vivos={};
+    Object.keys(junto||{}).forEach(function(q){ ((junto[q]||{}).estudos||[]).forEach(function(s){ if(s&&s.id) vivos[s.id]=s; }); });
+    Object.keys(aqui||{}).forEach(function(q){ ((aqui[q]||{}).estudos||[]).forEach(function(s){
+      if(!s||!s.id) return;
+      var nome=s.codigo||s.nome||'estudo', m=vivos[s.id];
+      if(!m){ if((s.avaliacoes||[]).length||(s.aplicacoes||[]).length) sairam.push(nome); return; }
+      var va=ids(m.avaliacoes), vp=ids(m.aplicacoes);
+      (s.avaliacoes||[]).forEach(function(a){ if(a&&a.id&&!va[a.id]&&Object.keys(a.notas||{}).length) sairam.push(nome+', avaliação de '+isoToBR(a.data)); });
+      (s.aplicacoes||[]).forEach(function(a){ if(a&&a.id&&!vp[a.id]) sairam.push(nome+', aplicação de '+isoToBR(a.data)); });
+    }); });
+    if(!sairam.length) return;
+    safetyBackup('antes de aceitar exclusão de outro aparelho');
+    if(typeof _stxToast==='function') _stxToast('Excluído em outro aparelho: '+sairam.slice(0,3).join('; ')+(sairam.length>3?' e mais '+(sairam.length-3):'')+'. A versão deste aparelho ficou em Cópias de segurança.');
+  }catch(e){}
+}
 function cloudApply(st){
   if(!st) return;
   /* Um retorno atrasado não pode desfazer uma restauração já feita aqui. */
@@ -175,6 +194,7 @@ function cloudApply(st){
   var _soAqui=!(typeof window!=='undefined'&&window._cloudSemUniao) && !_unsavedChanges && !_parked && _restoreGeneration(st)===_restoreGeneration(cloudState()) && _temSoNesteAparelho(cloudState(), st);
   if(_unsavedChanges || _parked || _soAqui){
     st=cloudMerge(cloudState(), st);
+    _avisaExcluidoFora(data, st.data);
     if(_soAqui){ try{ setUnsavedChanges(true); }catch(e){} }
     setTimeout(cloudSaveSoon, 50);
   }
@@ -189,7 +209,9 @@ function cloudApply(st){
       if(typeof _delEquip!=='undefined') _delEquip={};
     }
     if(st.rev!=null) _cloudRev=st.rev;
-    if(st.data && typeof st.data==='object'){ data=st.data; _tcRetrato(data); try{ localStorage.setItem("iracema-v7", JSON.stringify(data)); }catch(e){} }
+    if(st.data && typeof st.data==='object'){ data=st.data; _tcRetrato(data);
+      /* Sem espaço, o carimbo do cofre não avança e a próxima abertura usa o cofre. */
+      try{ localStorage.setItem("iracema-v7", JSON.stringify(data)); window._agractaLocalSaveOk=true; }catch(e){ window._agractaLocalSaveOk=false; } }
     if(st.qgeo && typeof st.qgeo==='object'){ QGEO=st.qgeo; saveQGEO(); }
     if(st.qgeots && typeof st.qgeots==='object'){ QGEO_TS=st.qgeots; saveQGEOTS(); }
     if(Object.prototype.hasOwnProperty.call(st,'georef')){ _geo=st.georef; saveGeoref(_geo); }

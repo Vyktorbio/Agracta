@@ -197,6 +197,9 @@ function gestaoConcluirTarefa(id){
   _formulario({titulo:'Concluir tarefa', sub:t.titulo, ok:'Concluir', campos:[{id:'obs', rotulo:'Observação', tipo:'textarea'}]},
     function(v){
       var obs=v.obs||'';
+      t=_gtTarefa(id)||t; /* pode ter mudado em outro aparelho com o formulário aberto */
+      if(t.situacao!=='aberta') return 'Esta tarefa já foi '+(t.situacao==='concluida'?'concluída':'cancelada')+'.';
+      if(!C.podeConcluir(t,_gtEu(),_gtPapel())) return 'A tarefa mudou de dono. Só quem tem a tarefa, ou supervisor ou acima, conclui.';
       C.concluirTarefa(t,_gtAutor(),_gtAgora(),obs);
       _gtLogTarefaNoEstudo(t,'Tarefa concluída: '+t.titulo+(obs?(' ('+obs+')'):'')+'.');
       _gtGuardarTarefa(t); _gtRepintar(t);
@@ -216,6 +219,8 @@ function gestaoCancelarTarefa(id){
   _formulario({titulo:'Cancelar tarefa', sub:t.titulo, ok:'Cancelar tarefa', campos:[{id:'m', rotulo:'Motivo do cancelamento', tipo:'textarea', obrigatorio:true}]},
     function(v){
       var m=v.m;
+      t=_gtTarefa(id)||t;
+      if(t.situacao!=='aberta') return 'Esta tarefa já foi '+(t.situacao==='concluida'?'concluída':'cancelada')+'.';
       C.cancelarTarefa(t,_gtAutor(),_gtAgora(),m);
       _gtLogTarefaNoEstudo(t,'Tarefa cancelada: '+t.titulo+' ('+m+').');
       _gtGuardarTarefa(t); _gtRepintar(t);

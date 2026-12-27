@@ -2246,7 +2246,10 @@
            (uma vez por dia) confere a nuvem, e um pacote de colega não é ela. */
         FB.remoteToken=null;window._cloudRev=rev;
       }
-      setUnsavedChanges(false);cloudApply(merged);setUnsavedChanges(changed||FB.pushing||(local&&incomingDiffers));
+      /* Pacote de colega sem internet não é a nuvem: o pendente daqui continua pendente,
+         mesmo quando os dois aparelhos já têm o mesmo rascunho. */
+      var pendente=!!window._unsavedChanges;
+      setUnsavedChanges(false);cloudApply(merged);setUnsavedChanges(changed||FB.pushing||(local&&(incomingDiffers||pendente)));
       checkpointPut(merged).catch(checkpointFalhou);
       if(!local)salvarCacheRemoto();
       if(local)return incomingDiffers?Promise.resolve(window.cloudSaveSoon?window.cloudSaveSoon():false).then(function(){return true;}):Promise.resolve(true);

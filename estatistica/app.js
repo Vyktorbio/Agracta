@@ -579,12 +579,25 @@ function detectarSeparador(texto){
   if ((l.match(/;/g)||[]).length >= (l.match(/,/g)||[]).length) return ";";
   return ",";
 }
+/* Campo entre aspas pode ter o separador dentro ("1,5" num CSV de vírgula). */
+function separarLinha(l, sep){
+  if (l.indexOf('"') < 0) return l.split(sep).map(c=>c.trim());
+  const out = []; let c = "", asp = false;
+  for (let i = 0; i < l.length; i++){
+    const ch = l[i];
+    if (asp){ if (ch === '"'){ if (l[i+1] === '"'){ c += '"'; i++; } else asp = false; } else c += ch; }
+    else if (ch === '"' && c.trim() === "") { asp = true; c = ""; }
+    else if (ch === sep){ out.push(c.trim()); c = ""; }
+    else c += ch;
+  }
+  out.push(c.trim());
+  return out;
+}
 function parseTexto(texto){
   const sep = detectarSeparador(texto);
   const linhas = texto.split(/\r?\n/).filter(x=>x.trim()!=="");
   if (!linhas.length) throw new Error("Sem dados.");
-  const matriz = linhas.map(l => l.split(sep).map(c=>c.trim()));
-  return matriz;
+  return linhas.map(l => separarLinha(l, sep));
 }
 function matrizParaColunas(matriz){
   const headers = matriz[0].map((h,i)=> h==="" ? `col${i+1}` : h);
