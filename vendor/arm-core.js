@@ -127,6 +127,8 @@
     if(typeof raw!=='number') t=t.replace(/^([+-]?[1-9]\d{0,2}(?:\.\d{3})+)(?=,|[^\d.]|$)/,function(n){ return n.replace(/\./g,''); });
     var m=/^([+-]?\d+(?:[.,]\d+)?)\s*(.*)$/.exec(t);
     if(!m) return {valor:null, unidade:t};
+    /* Mistura ("0,5 + 0,3 L/ha"): não há um número só. A dose inteira fica no texto. */
+    if(/\+\s*\d/.test(m[2])) return {valor:null, unidade:txt(raw)+(/[a-z%]/i.test(t)?'':(txt(unidadePadrao)?' '+txt(unidadePadrao):'')), mistura:true};
     return {valor:num(m[1]), unidade:txt(m[2])||txt(unidadePadrao)};
   }
 
@@ -207,6 +209,7 @@
     var tr=[['Trt No.','Type','Treatment Name','Form Conc','Form Conc Unit','Rate','Rate Unit','Ingrediente ativo'].concat(sub?[txt(est.fatorA)||'Fator A (parcela principal)',txt(est.fatorB)||'Fator B (subparcela)']:[])];
     trats.forEach(function(t){
       var cc=separarValorUnidade(t.concentracao,''), dd=separarValorUnidade(t.dose,est.doseUnidade);
+      if(cc.mistura||dd.mistura) avisos.push('Tratamento '+t.num+': '+[dd.mistura?'dose de mistura ('+dd.unidade+')':'',cc.mistura?'concentração de mistura ('+cc.unidade+')':''].filter(Boolean).join(' e ')+'. Rate e Form Conc ficam em branco: no ARM, lance um componente por linha.');
       tr.push([t.num, t.testemunha?'CHK':null, txt(t.produto)||(t.testemunha?'Testemunha':null), cc.valor, cc.unidade||null,
                t.testemunha&&dd.valor==null?null:dd.valor, dd.unidade||null, txt(t.ingredienteAtivo)||null]
         .concat(sub?[txt(t.nivelA)||null,txt(t.nivelB)||null]:[]));

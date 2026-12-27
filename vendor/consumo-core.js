@@ -105,10 +105,14 @@
      com total em mL ou g; a de BANCADA traz o que se pipetou (mL) ou o que se
      pesou (mg) por tratamento. Um "quantidade/unidade" só, para o resto do motor
      não precisar saber de qual bancada veio. */
+  function fonteMae(mem){ return !!(mem&&mem.contexto==='laboratorio'&&mem.entradas&&mem.entradas.fonteTipo==='mae'); }
   function consumosDaMemoria(mem){
     var out=[];
     if(!mem || !Array.isArray(mem.tratamentos)) return out;
     var lab=(mem.contexto==='laboratorio');
+    /* Solução-mãe: o que se pipeta é a solução, não o produto. Os mL dela saíam
+       do lote do produto; a baixa do produto é no preparo da solução. */
+    if(fonteMae(mem)) return out;
 
     mem.tratamentos.forEach(function(t){
       if(!t || t.semPreparo || t.erro || t.impossivel) return;
@@ -335,12 +339,19 @@
        registrada" e o lote do outro tratamento ficava cheio, sem aviso nenhum
        (rodada de 22/12). Quando o tratamento aponta um lote, a falta é dita.
        Não é recusa DE LOTE (o lote está bem): vai em `semPreparo`. */
+    var mae=fonteMae(mem);
     (mem.tratamentos||[]).forEach(function(mt){
-      if(!mt || !(mt.liberado===false || mt.erro || mt.impossivel)) return;
+      var recusado=!!mt && (mt.liberado===false || mt.erro || mt.impossivel);
+      if(!mt || !(recusado || (mae && !mt.semPreparo))) return;
       var tt=porId[mt.id]||null;
       var temLote=!!(tt && ((tt.loteRef&&tt.loteRef.loteId) ||
         (tt.componentes||[]).some(function(c){ return c&&c.loteRef&&c.loteRef.loteId; })));
       if(!temLote) return;
+      if(!recusado){
+        plano.semPreparo.push({chave:chaveBaixa(mt.id,'-','preparo'), tratamentoId:mt.id, nome:(mt.produto||mt.id||''),
+          causa:'preparo', motivo:mt.id+': aplicado a partir da solução-mãe. A baixa do produto é no preparo da solução. Nada foi baixado.'});
+        return;
+      }
       var porque=String(mt.erro||((mt.avisos||[])[0])||'').trim();
       plano.semPreparo.push({chave:chaveBaixa(mt.id,'-','preparo'), tratamentoId:mt.id, nome:(mt.produto||mt.id||''),
         causa:'preparo', motivo:'Preparo do '+mt.id+' recusado na memória de cálculo'+(porque?(': '+porque):'')+'. Nada foi baixado.'});

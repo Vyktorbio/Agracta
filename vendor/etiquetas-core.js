@@ -250,7 +250,7 @@
   /* CSV para quem imprime pelo programa da impressora térmica (Zebra, Brother):
      o texto do QR vai numa coluna e o programa monta o código. */
   function csv(etqs){
-    var q=function(x){ x=s(x); return /[";\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x; };
+    var q=function(x){ x=s(x); if(/^[=+@-]/.test(x)&&!/^[+-]?\d*[.,]?\d+$/.test(x)) x="'"+x; /* no Excel viraria fórmula */ return /[";\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x; };
     var linhas=['tipo;codigo;linha1;linha2;linha3;linha4;qr'];
     (etqs||[]).forEach(function(e){
       var l=e.linhas||[];

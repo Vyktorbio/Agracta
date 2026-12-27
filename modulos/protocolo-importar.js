@@ -29,12 +29,27 @@ function _protoNum(v){
 function _protoCelula(v){ return typeof v==='number'?String(v).replace('.',','):String(v==null?'':v).trim(); }
 /* Nota colada como "1.234,5" é 1234,5; com o ponto ela virava 1,234 na conta. */
 function _protoNota(v){ return (typeof v==='string' && /^\s*[+-]?[1-9]\d{0,2}(?:\.\d{3})+,\d+\s*$/.test(v))?_protoNum(v):v; }
+/* Dia que existe no calendário: 31/02 e 12/25 (mês 25) entravam como data. */
+function _protoDiaReal(iso){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); if(!m) return '';
+  var d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+  return (d.getUTCFullYear()===+m[1]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[3])?iso:'';
+}
+/* As datas escritas na planilha que não existem, para o aviso. */
+function _protoDatasRuins(rows){
+  var out=[];
+  (rows||[]).slice(0,80).forEach(function(r){ (r||[]).forEach(function(c){
+    var s=String(c==null?'':c).trim();
+    if(/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}$/.test(s) && !_protoIso(s) && out.indexOf(s)<0) out.push(s);
+  }); });
+  return out;
+}
 function _protoIso(v){
   if(v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
   if(typeof v==='number' && v>20000 && v<90000){ var d0=new Date(Date.UTC(1899,11,30)+Math.round(v)*86400000); return d0.toISOString().slice(0,10); }
   var s=String(v==null?'':v).trim(), m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
-  if(m){ var y=+m[3]; if(y<100)y+=2000; return String(y).padStart(4,'0')+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0'); }
-  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+  if(m){ var y=+m[3]; if(y<100)y+=2000; return _protoDiaReal(String(y).padStart(4,'0')+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0')); }
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return _protoDiaReal(s.slice(0,10));
   return '';
 }
 function _protoAddDays(iso,n){ if(!iso)return ''; var d=new Date(iso+'T12:00:00'); if(isNaN(d))return ''; d.setDate(d.getDate()+(parseInt(n)||0)); return d.toISOString().slice(0,10); }
@@ -83,28 +98,41 @@ function _protoValue(rows,labels){
   }
   return '';
 }
-function _protoSchedule(rows,start,intervalo){
+/* "14 DAB" conta da aplicação B; DAT, da primeira; DAE e DAP, da emergência e do
+   plantio. A letra só é aplicação até o número de aplicações do estudo: antes o
+   T de DAT virava a 20ª aplicação e a avaliação caía meses depois. Sem a data de
+   base, não há data. */
+function _protoDataDA(n,letra,start,intervalo,base){
+  base=base||{}; letra=String(letra||'').toUpperCase(); n=parseInt(n)||0;
+  var i=letra.charCodeAt(0)-65, nAp=Math.max(1,parseInt(base.numAplicacoes)||1);
+  if(i<nAp) return _protoAddDays(start,i*(parseInt(intervalo)||0)+n);
+  if(letra==='T') return _protoAddDays(start,n);
+  if(letra==='E') return _protoAddDays(base.emergencia,n);
+  if(letra==='P') return _protoAddDays(base.plantio,n);
+  return '';
+}
+function _protoSchedule(rows,start,intervalo,base){
   var txt='', limit=Math.min(rows.length,80);
   for(var r=0;r<limit;r++) for(var c=0;c<(rows[r]||[]).length;c++){
     var s=String(rows[r][c]||''); if(/\b\d+\s*DA[A-Z]\b/i.test(s)) txt+=' '+s;
   }
   var out=[], seen={}, re=/\b(\d+)\s*DA([A-Z])\b/gi, m;
   while((m=re.exec(txt))){
-    var app=Math.max(0,m[2].toUpperCase().charCodeAt(0)-65), d=_protoAddDays(start,app*(parseInt(intervalo)||0)+parseInt(m[1]));
+    var d=_protoDataDA(m[1],m[2],start,intervalo,base);
     if(d&&!seen[d]){seen[d]=1;out.push(d);}
   }
   return out.sort();
 }
 function _protoVariableTitle(title,idx){
-  var s=String(title||'').replace(/AVALIA[CÇ][AÃ]O/ig,'').replace(/[—–]/g,'-').replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g,'').replace(/\b\d+\s*DA[A-Z](?:\s*-\s*[A-Za-z0-9]+)?\b/ig,'').replace(/m[eé]todo de avalia[cç][aã]o/ig,'').replace(/[\/·:]+/g,' ').replace(/\s*-\s*-\s*/g,' ').replace(/\s+/g,' ').trim().replace(/^[-\s]+|[-\s]+$/g,'');
+  var s=String(title||'').replace(/AVALIA[CÇ][AÃ]O/ig,'').replace(/[—–]/g,'-').replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/g,'').replace(/\b\d+\s*DA[A-Z](?:\s*-\s*[A-Za-z0-9]+)?\b/ig,'').replace(/m[eé]todo de avalia[cç][aã]o/ig,'').replace(/[·:]+/g,' ').replace(/(^|\s)\/+(?=\s|$)/g,' ').replace(/\s*-\s*-\s*/g,' ').replace(/\s+/g,' ').trim().replace(/^[-\s]+|[-\s]+$/g,'');
   if(!s || /^x$/i.test(s) || /-\s*x/i.test(s)) return 'Avaliação '+(idx+1);
   return s.replace(/^[-\s]+|[-\s]+$/g,'') || ('Avaliação '+(idx+1));
 }
-function _protoDateTitle(title,start,intervalo,fallback){
+function _protoDateTitle(title,start,intervalo,fallback,base){
   var s=String(title||''), d=_protoIso((s.match(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/)||[])[0]||'');
   if(d)return d;
   var m=s.match(/\b(\d+)\s*DA([A-Z])\b/i);
-  if(m) return _protoAddDays(start,(m[2].toUpperCase().charCodeAt(0)-65)*(parseInt(intervalo)||0)+parseInt(m[1]));
+  if(m){ var dd=_protoDataDA(m[1],m[2],start,intervalo,base); if(dd) return dd; }
   return fallback||'';
 }
 function _protoClima(rows){
@@ -179,11 +207,32 @@ function _protoLinhaAval(rows){
     for(var ec=11;ec<(rows[er]||[]).length;ec++) if(_protoNorm(rows[er][ec]).indexOf('avaliacao')===0) return er;
   return -1;
 }
+/* A grade vem em blocos: Trat | a b c d | média | E% | letra. O modelo tem 21
+   blocos de 4 repetições; a cópia do app alarga o bloco quando há mais (a, b, c,
+   d, e, f). A largura sai do cabeçalho, não de um número fixo: com 6 repetições,
+   a média e a E% entravam como nota de outra avaliação. */
+function _protoBlocos(rows,erow){
+  var h=(rows[erow+1]||[]), t=(rows[erow]||[]), c0=11, reps=0;
+  while(_protoNorm(h[c0+1+reps])===String.fromCharCode(97+reps)) reps++;
+  if(reps<4) reps=4;
+  var larg=reps+4, n=21;
+  for(var c=c0;c<Math.max(t.length,h.length);c+=larg) if(!_protoEmpty(t[c])) n=Math.max(n,Math.floor((c-c0)/larg)+1);
+  return {n:n, reps:reps, larg:larg};
+}
+/* Nota da planilha pela mesma leitura da grade: texto ("NA", "-"), negativo e
+   porcentagem acima de 100 não são nota. null = recusada. */
+function _protoNotaLida(raw,variavel){
+  var v=_protoNota(raw), n;
+  if(typeof v==='number') n=v;
+  else { var l=_avLerDigitado(v,false,[String(v).trim()]); if(l.erro||l.vazio) return null; n=l.n; }
+  if(!isFinite(n)||n<0||(n>100&&_avEhPercentual(variavel)&&_avTetoPct(variavel))) return null;
+  return v;
+}
 /* A linha tem alguma nota diferente de zero? O modelo em branco vem com zeros. */
-function _protoTemNota(rows,erow,n,linha){ return erow>=0 && _protoNotasLinha(rows[_protoLinhaGrade(rows,erow,n,linha)]); }
-function _protoNotasLinha(row){
+function _protoTemNota(rows,erow,n,linha){ return erow>=0 && _protoNotasLinha(rows[_protoLinhaGrade(rows,erow,n,linha)],_protoBlocos(rows,erow)); }
+function _protoNotasLinha(row,blc){
   row=row||[];
-  for(var b=0;b<21;b++) for(var rp=1;rp<=4;rp++){ var x=_protoNum(row[11+b*8+rp]); if(x!=null && Math.abs(x)>1e-12) return true; }
+  for(var b=0;b<blc.n;b++) for(var rp=1;rp<=blc.reps;rp++){ var x=_protoNum(row[11+b*blc.larg+rp]); if(x!=null && Math.abs(x)>1e-12) return true; }
   return false;
 }
 /* O NÚMERO DA PLANILHA É O DO TRATAMENTO. Renumerar por ordem punha as notas do
@@ -289,7 +338,8 @@ function parseStudyProtocolRows(rows,nomeArquivo){
   }
   if(!trats.length && maxTrat) for(var ti=1;ti<=maxTrat;ti++)trats.push(newTratamento(ti));
   var numAplicacoes=Math.max(1,parseInt(numAp)||1), intervalo=Math.max(0,parseInt(intAp)||0);
-  var schedule=_protoSchedule(rows,meta.inicio,intervalo), avals=[], byDate={};
+  var baseDA={numAplicacoes:numAplicacoes,plantio:meta.plantio,emergencia:meta.emergencia}, recusadas=[], semData=[];
+  var schedule=_protoSchedule(rows,meta.inicio,intervalo,baseDA), avals=[], byDate={};
   schedule.forEach(function(d){ var a={id:'auto_'+d,data:d,tipo:'',bbch:'',obs:'',variaveis:[],tipos:{},notas:{},auto:true,_ts:_agoraTS()}; avals.push(a);byDate[d]=a; }); /* _ts: lápide de exclusão antiga não engole a avaliação importada agora */
   if(erow>=0){
     /* Cada tratamento lê a sua linha da grade: a posição na lista não serve
@@ -298,27 +348,34 @@ function parseStudyProtocolRows(rows,nomeArquivo){
       return (x.linha<0 || (x.semDado && !_protoTemNota(rows,erow,x.n,x.linha)))?-1:_protoLinhaGrade(rows,erow,x.n,x.linha); });
     /* Linha da grade com nota e sem tratamento correspondente: não entra calada. */
     var sobra=[], fimG=Math.min(rows.length,erow+2+trats.length+6);
-    for(var rg=erow+2;rg<fimG;rg++) if(lg.indexOf(rg)<0 && _protoNotasLinha(rows[rg])) sobra.push(rg-erow-1);
+    for(var rg=erow+2;rg<fimG;rg++) if(lg.indexOf(rg)<0 && _protoNotasLinha(rows[rg],_protoBlocos(rows,erow))) sobra.push(rg-erow-1);
     if(sobra.length) avisoGrade='Há notas em linha sem tratamento na planilha ('+_nP(sobra.length,'linha ','linhas ')+sobra.join(', ')+' da grade). Não entraram.';
-    for(var b=0;b<21;b++){
-      var c0=11+b*8, title=(rows[erow]||[])[c0], vals=[], hasNonZero=false, hasAny=false;
-      for(var tix=0;tix<trats.length;tix++) for(var rp=1;rp<=4;rp++){
+    var blc=_protoBlocos(rows,erow);
+    for(var b=0;b<blc.n;b++){
+      var c0=11+b*blc.larg, title=(rows[erow]||[])[c0], vals=[], hasNonZero=false, hasAny=false;
+      for(var tix=0;tix<trats.length;tix++) for(var rp=1;rp<=blc.reps;rp++){
         var raw=(rows[lg[tix]]||[])[c0+rp]; vals.push(raw);
         if(!_protoEmpty(raw)){hasAny=true;var nn=_protoNum(raw);if(nn!=null&&Math.abs(nn)>1e-12)hasNonZero=true;}
       }
       var customTitle=title && !/x daa-x|m[eé]todo de avalia[cç][aã]o\s*-\s*x/i.test(String(title));
       if(!hasAny || (!hasNonZero&&!customTitle))continue;
-      var date=_protoDateTitle(title,meta.inicio,intervalo,schedule[b]||''), variable=_protoVariableTitle(title,b);
-      if(!date)date=_protoAddDays(meta.inicio,b*7);
+      var date=_protoDateTitle(title,meta.inicio,intervalo,schedule[b]||'',baseDA), variable=_protoVariableTitle(title,b);
+      if(!date){ date=_protoAddDays(meta.inicio,b*7); semData.push(variable+' ('+((typeof isoToBR==='function'&&isoToBR(date))||date||'sem data')+')'); }
       var av=byDate[date]; if(!av){av={id:'xls_'+date,data:date,tipo:variable,bbch:'',obs:'',variaveis:[],tipos:{},notas:{},auto:false};byDate[date]=av;avals.push(av);}
       if(av.variaveis.indexOf(variable)<0)av.variaveis.push(variable);
-      for(var tj=0;tj<trats.length;tj++) for(var rep=1;rep<=4;rep++){
+      for(var tj=0;tj<trats.length;tj++) for(var rep=1;rep<=blc.reps;rep++){
         var rawv=(rows[lg[tj]]||[])[c0+rep]; if(_protoEmpty(rawv))continue;
-        var key=trats[tj].id+'R'+rep; (av.notas[key]=av.notas[key]||{})[variable]=_protoNota(rawv);
+        var key=trats[tj].id+'R'+rep, lida=_protoNotaLida(rawv,variable);
+        if(lida===null){ recusadas.push(variable+' '+trats[tj].id+' R'+rep+': "'+String(rawv).trim()+'"'); continue; }
+        (av.notas[key]=av.notas[key]||{})[variable]=lida;
       }
     }
   }
   avals.sort(function(a,b){return (a.data||'').localeCompare(b.data||'');});
+  var ruins=_protoDatasRuins(rows), lista=function(x){ return x.slice(0,6).join('; ')+(x.length>6?'; e mais '+(x.length-6):''); };
+  if(ruins.length) avisos.push(_nP(ruins.length,'Data que não existe','Datas que não existem')+' na planilha: '+lista(ruins)+'. Ficou sem data.');
+  if(semData.length) avisos.push('Avaliação sem data na planilha, posta por semana: '+lista(semData)+'. Confira.');
+  if(recusadas.length) avisoGrade=(avisoGrade?avisoGrade+' ':'')+_nP(recusadas.length,'Valor que não é nota','Valores que não são nota')+' ('+recusadas.length+'), fora da importação: '+lista(recusadas)+'.';
   return {meta:meta,tratamentos:trats,numAplicacoes:numAplicacoes,intervaloDias:intervalo,
     numRepeticoes:Math.max(1,parseInt(meta.repeticoes)||4),avaliacoes:avals,clima:_protoClima(rows),avisos:avisos.concat(avisoGrade||[]),avisoGrade:avisoGrade,
     origem:{nome:nomeArquivo||'conteúdo colado',importadoEm:new Date().toISOString(),formato:'modelo.xls Agracta'}};

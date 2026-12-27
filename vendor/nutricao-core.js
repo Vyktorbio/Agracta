@@ -54,15 +54,18 @@
     if(ind.T==null||ind.V==null) return {erro:'Faltam Ca, Mg, K ou H+Al para calcular a CTC.'};
     if(!isFinite(V2)||V2<=0||V2>100) return {erro:'Informe a saturação por bases desejada (V2), de 1 a 100%.'};
     if(!isFinite(PRNT)||PRNT<=0||PRNT>100) return {erro:'Informe o PRNT do calcário, de 1 a 100%.'};
-    if(V2<=ind.V) return {nc:0, V1:ind.V, V2:V2, T:ind.T, PRNT:PRNT,
+    /* A conta usa V e T sem arredondar; os inteiros são só da tela (0,11 t/ha
+       no lugar de 0,056 em dose pequena). */
+    var SB=Number(res.Ca)+Number(res.Mg)+Number(res.K), T=SB+Number(res.HAl), V=100*SB/T;
+    if(V2<=V) return {nc:0, V1:ind.V, V2:V2, T:ind.T, PRNT:PRNT,
                           nota:'A saturação atual já está em ou acima da desejada — não há necessidade de calagem.'};
-    var nc=(V2-ind.V)*ind.T/(10*PRNT);
+    var nc=(V2-V)*T/(10*PRNT);
     /* A fórmula é para 0-20 cm. Outra profundidade escala proporcionalmente — e o
        ajuste vai dito na trilha, para ninguém aplicar dose de 40 cm achando que é padrão. */
     var prof=Number(profundidadeCm);
     var fator=(isFinite(prof)&&prof>0)?(prof/20):1;
     return {nc:Math.round(nc*fator*100)/100, ncBase:Math.round(nc*100)/100,
-            V1:ind.V, V2:V2, T:ind.T, PRNT:PRNT,
+            V1:Math.round(V*100)/100, V2:V2, T:Math.round(T*100)/100, PRNT:PRNT,
             profundidade:(isFinite(prof)&&prof>0)?prof:20, fator:fator};
   }
 
@@ -183,7 +186,7 @@
     (c.micro||[]).forEach(function(mi){
       var crit=mi.criterio||mi.nutriente;
       var valor=(r[crit]!=null&&r[crit]!=='')?Number(r[crit]):null;
-      if(valor==null) return;
+      if(valor==null||!isFinite(valor)) return; /* sem número não é "suficiente" */
       if(valor<Number(mi.abaixoDe)){
         out.itens.push({nutriente:mi.nutriente, dose:Number(mi.dose), unidade:(mi.unidade||'kg/ha'), micro:true});
         out.trilha.push(mi.nutriente+' — teor '+valor+' abaixo de '+mi.abaixoDe+' → '+mi.dose+' '+(mi.unidade||'kg/ha'));

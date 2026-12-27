@@ -20,7 +20,7 @@
   var CAMPOS=['trat','reps','larg','comp','rate','width','speed','minFlow','maxFlow','tankCapacity','minimumOperatingMl'];
   var plano=null;
 
-  function num(v){ var n=parseFloat(String(v==null?'':v).replace(',','.')); return isFinite(n)?n:null; }
+  function num(v){ var n=parseFloat(String(v==null?'':(typeof _numMilhar==='function'&&typeof v!=='number'?_numMilhar(v):v)).replace(',','.')); return isFinite(n)?n:null; }
   function br(v,c){ if(v==null||!isFinite(v)) return '—'; var k=Math.pow(10,c==null?1:c); return String(Math.round(v*k)/k).replace('.',','); }
   function e(s){ return (typeof esc==='function')?esc(s):String(s); }
 

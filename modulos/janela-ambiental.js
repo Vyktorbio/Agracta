@@ -189,7 +189,10 @@ function posManual(qid, sid, apid){
       if(pr!=null&&(!isFinite(pr)||pr<0||pr>hs)) return 'A primeira chuva tem de cair dentro da janela (0 a '+hs+' h).';
       if(mm>0&&pr==null) return 'Choveu: informe quantas horas depois começou.';
       var quem=(typeof _authUser!=='undefined'&&_authUser&&(_authUser.displayName||_authUser.email))||'';
-      var p={data:ap.data,hora:(ap.hora||null),horas:hs,horaConhecida:!!ap.hora,completa:true,dias:null,diasComLeitura:null,coberturaPct:100,
+      /* A janela só fecha quando o tempo passa: anotar 0 mm no dia da aplicação
+         dizia "não choveu nas 48 h seguintes". Sem hora, conta do fim do dia. */
+      var ini=_agLocalEpoch(ap.data,ap.hora||'23:59'), fechou=isFinite(ini)?Date.now()>=ini+hs*3600000:false;
+      var p={data:ap.data,hora:(ap.hora||null),horas:hs,horaConhecida:!!ap.hora,completa:fechou,dias:null,diasComLeitura:null,coberturaPct:100,
              chuvaMm:mm,choveu:mm>0,primeiraChuvaHoras:(mm>0?pr:null),fonte:'pluviometro',manual:true,obs:v.obs||'',por:quem,
              ts:Date.now(),iso:new Date().toISOString(),app:(typeof APP_VER!=='undefined'?APP_VER:null)};
       if(ap.pos){ ap.posAnteriores=(ap.posAnteriores||[]); ap.posAnteriores.push(ap.pos); }
@@ -238,9 +241,15 @@ var _janelaSeq=0, _janelaEstado={};   /* chave -> 'buscando' | 'erro' | null */
    interessa é o que o tratamento passou exposto, não o calendário inteiro do estudo. */
 function janelaAplicacaoAnterior(study, av){
   if(!study||!av||!av.data) return null;
-  var antes=(study.aplicacoes||[]).filter(function(a){ return a.data && a.data<=av.data; })
-    .sort(function(a,b){ return String(a.data).localeCompare(String(b.data)); });
-  return antes.length?antes[antes.length-1]:null;
+  var ord=function(l){ return l.sort(function(a,b){ return (String(a.data)+String(a.hora||'')).localeCompare(String(b.data)+String(b.hora||'')); }); };
+  var antes=ord((study.aplicacoes||[]).filter(function(a){ return a.data && a.data<av.data; }));
+  /* No mesmo dia, só a aplicação feita antes da leitura; sem as duas horas, vale a
+     de dia anterior. A aplicação da tarde escondia o intervalo desde a anterior. */
+  var noDia=ord((study.aplicacoes||[]).filter(function(a){ return a.data===av.data; }));
+  var antesNoDia=noDia.filter(function(a){ return a.hora && av.hora && String(a.hora)<=String(av.hora); });
+  if(antesNoDia.length) return antesNoDia[antesNoDia.length-1];
+  if(antes.length) return antes[antes.length-1];
+  return noDia.length?noDia[noDia.length-1]:null;
 }
 
 function janelaDaAvaliacao(av){ return (av&&av.janela)||null; }

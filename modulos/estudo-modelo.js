@@ -215,6 +215,13 @@ function _dedupeAvaliacoes(s){
   if(dup) s.avaliacoes=order.map(function(k){return byKey[k];});
 }
 /* Número vindo de input/legado: aceita vírgula decimal; vazio/inválido => fallback. */
+/* Número DIGITADO com ponto de milhar: "1.500" é mil e quinhentos, "0.125" segue
+   decimal. Só para o que a pessoa escreveu; valor já gravado como número não passa
+   por aqui (3.456 é decimal). */
+function _numMilhar(v){
+  var t=String(v==null?'':v).trim().replace(/\s+/g,'');
+  return /^[+-]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(t)?t.replace(/\./g,''):t;
+}
 function _numBR(v,fallback){
   if(typeof v==='number') return isFinite(v)?v:fallback;
   var t=String(v==null?'':v).trim().replace(',','.');

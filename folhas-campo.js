@@ -171,7 +171,7 @@ function abrirFolhasCampo(qid,sid){
         '<label class="fc-chk"><input type="checkbox" id="fcCroqui"> Croqui</label>'+
       '</fieldset>'+
       '<label>Avaliação<select id="fcAv">'+avs.map(function(a,i){ return '<option value="'+escH(a.id)+'"'+(prox&&a.id===prox.id?' selected':'')+'>'+escH(rotuloAv(a,i))+'</option>'; }).join('')+'<option value=""'+(avs.length?'':' selected')+'>Sem avaliação (só as colunas abaixo)</option></select></label>'+
-      '<label>Variáveis (separe por vírgula)<input type="text" id="fcVars" autocomplete="off"></label>'+
+      '<label>Variáveis (separe por ponto e vírgula)<input type="text" id="fcVars" autocomplete="off"></label>'+
       '<label>Aplicação nº<input type="text" id="fcNApl" inputmode="numeric" value="'+nApl+'"></label>'+
       '<label class="fc-chk"><input type="checkbox" id="fcCego"> Às cegas: sem tratamento nem produto na coleta e no croqui</label>'+
     '</div>'+
@@ -187,12 +187,12 @@ function abrirFolhasCampo(qid,sid){
   function preencherVars(){
     var av=avEscolhida(), vs=[];
     try{ var e=av?w.AvaliacaoCore.esquema(st,av):null; vs=(e&&e.variaveis)||[]; }catch(err){ vs=(av&&av.variaveis)||[]; }
-    $('fcVars').value=vs.join(', ');
+    $('fcVars').value=vs.join('; ');
   }
   function documento(){
     var cego=$('fcCego').checked, partes=[];
     if($('fcColeta').checked){
-      var nomes=$('fcVars').value.split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+      var nomes=$('fcVars').value.split(/;|,\s+(?![^()]*\))/).map(function(x){ return x.trim(); }).filter(Boolean);
       partes.push(montarColeta(qid,st,avEscolhida(),nomes,cego));
     }
     if($('fcApl').checked) partes.push(montarAplicacao(qid,st,String($('fcNApl').value||nApl).trim()||nApl));
