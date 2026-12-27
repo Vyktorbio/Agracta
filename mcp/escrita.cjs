@@ -232,7 +232,14 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
        (baixa de 1,8 mL no lugar de 0,2 mL). */
     const dataAntes = app.data;
     app.data = (c.st && c.st.data) || {};
-    try { comoPessoa(sessao, nome, (avisos) => { saida = mudar(c, avisos); }); } finally { app.data = dataAntes; }
+    /* Hora por campo (app 6.4.5 e 6.4.7): retrato antes, carimbo depois, como o app
+       ao salvar. Sem isso a avaliação e a aplicação gravadas pelo agente tinham uma
+       hora só, e o texto de um colega sem sinal (obs, tipo, BBCH, data, hora) se perdia. */
+    try {
+      if (typeof app._tcRetrato === 'function') app._tcRetrato(app.data);
+      comoPessoa(sessao, nome, (avisos) => { saida = mudar(c, avisos); });
+      if (typeof app._tcCarimba === 'function') app._tcCarimba();
+    } finally { app.data = dataAntes; }
     const depois = manterOrdem(c.banco, app.AgractaFirebase.splitState(c.st));
     if (ajustar) ajustar(depois);
     const docs = planoDe(c, depois);
