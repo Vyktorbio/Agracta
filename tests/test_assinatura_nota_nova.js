@@ -40,7 +40,7 @@ const CENAS={
   ck(a.avisos.some(t=>/assinatura caiu/.test(t)),'[antes falhava] quem assinou é avisado');},
  async semMudanca(){const {m,N,aps:[a,b]}=await inicia(['ana','bia']);
   a.rede(false);await m.corre(1000);
-  roda(b,"(function(){var v=data.Q0.estudos[0].avaliacoes[0];v.obs='só observação';v._ts=_agoraTS(v._ts);save();})();");await m.corre(MIN);
+  roda(b,"(function(){var v=data.Q0.estudos[0].avaliacoes[0];v.grausDia={base:10};v._ts=_agoraTS(v._ts);save();})();");await m.corre(MIN);
   assina(a,'ana');await m.corre(MIN);a.rede(true);a.c.cloudSave();await m.corre(5*MIN);
   ck([a,b].every(z=>ass(z)&&confere(z)&&!linhas(z).length),'nenhuma nota mudou: a assinatura fica e confere',[a,b].map(z=>ass(z)+'/'+confere(z)).join(' '));
   const w=N.c.commits;await m.corre(20*MIN);ck(N.c.commits===w,'nada é regravado depois',N.c.commits-w);},

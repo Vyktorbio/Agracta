@@ -313,6 +313,7 @@ function openStudyDetail(qid,sid,origem){
         h+='<div class="evento-bbch">'+esc(bbchRotulo(studyCrop,a.bbch))+'</div>';
       }
       if(a.obs)h+='<div class="evento-obs">'+esc(a.obs)+'</div>';
+      if(a.obsConflito&&a.obsConflito.txt)h+='<div class="evento-obs"><b>Outra observação, de outro aparelho:</b> '+esc(a.obsConflito.txt)+' (abra a avaliação para juntar ou descartar)</div>';
       /* §9 — o que aconteceu entre a aplicação e esta leitura. */
       try{ h+=janelaBlocoHtml(qid, sid, a); }catch(e){}
       h+=avGridHtml(a);

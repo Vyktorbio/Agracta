@@ -421,6 +421,7 @@ function _mergeAval(la,ca){
   /* campos escalares (data/tipo/bbch/obs): a edição mais NOVA vence; empate/sem carimbo: nuvem, sem apagar valor */
   var _lt=la._ts||0, _ct=ca._ts||0;
   var m=_mescla2(la,ca,_lt,_ct);
+  _avTcMescla(m,la,ca);
   var vars=(ca.variaveis||[]).slice();
   (la.variaveis||[]).forEach(function(v){ if(vars.indexOf(v)<0) vars.push(v); });
   m.variaveis=vars;
@@ -811,16 +812,66 @@ function _tcMudou(a,b){
   for(k in ks) if(!_TC_FORA[k] && _tcTexto(a[k])!==_tcTexto(b[k])) g[_tcGrupo(k)]=1;
   return g;
 }
+/* O MESMO NA AVALIAÇÃO (27/12). Quem lançava uma nota com a cópia anterior vencia por
+   inteiro, e a observação, o tipo ou a data que o colega tinha escrito sumia. Notas têm a
+   própria hora (notasMeta); estes campos ganham a deles.
+   Dois escreveram a observação sem ver um ao outro: vale a mais nova, e a outra fica em
+   `obsConflito` {txt,em}, à vista, até alguém juntar ou descartar. `o` guarda o que quem
+   escreveu já tinha visto: {v:[horas substituídas], de:texto substituído}. */
+var _TCA={data:['data'],tipo:['tipo'],bbch:['bbch'],obs:['obs','obsConflito'],hora:['hora','horaAuto'],momento:['momento'],grausDia:['grausDia']};
+function _tcaLeve(a){ var o={}; Object.keys(_TCA).forEach(function(g){ _TCA[g].forEach(function(f){ if(a[f]!==undefined) o[f]=a[f]; }); }); return o; }
+function _tcaRetrato(a){ return {ts:Number(a._ts)||0,tc:a._tc,j:JSON.stringify(_tcaLeve(a))}; }
+function _tcaCarimba(a,r){
+  var ts=Number(a._ts)||0;
+  if(!r || ts<=r.ts || (a._tc && Number(a._tc._)===ts)) return;
+  var t=_tcDe({_ts:r.ts,_tc:r.tc}), c=Object.assign({},t.c), ant=JSON.parse(r.j), o=(r.tc&&Number(r.tc._)===r.ts&&r.tc.o)||null;
+  Object.keys(_TCA).forEach(function(g){
+    if(_TCA[g].every(function(f){ return _tcTexto(ant[f])===_tcTexto(a[f]); })) return;
+    if(g==='obs'){ var v=((o&&o.v)||[]).concat(_tcHora(t,g),(ant.obsConflito&&ant.obsConflito.em)||[]);
+      o={v:v.filter(function(x,i){ return v.indexOf(x)===i; }).slice(-12),de:ant.obs||''}; }
+    c[g]=ts;
+  });
+  if(!Object.keys(c).length && t.b===ts) { delete a._tc; return; }
+  a._tc={_:ts,b:t.b,c:c}; if(o) a._tc.o=o;
+}
+function _avTcMescla(m,la,ca){
+  var L=_tcDe(la), C=_tcDe(ca), APAGA={momento:1,hora:1,horaAuto:1,grausDia:1,obsConflito:1}, base=Math.max(L.b,C.b), c={}, ts=Number(m._ts)||0, o=null;
+  Object.keys(_TCA).forEach(function(g){
+    var a=_tcHora(L,g), b=_tcHora(C,g), v=a>b?la:ca, p=a>b?ca:la, T=a>b?L:C, h=Math.max(a,b);
+    if(h>base) c[g]=h;
+    if(g==='obs') o=(T.c.obs&&v._tc.o)||null;
+    if(a===b) return;
+    _TCA[g].forEach(function(f){ if(f in v) m[f]=v[f]; else if(APAGA[f]) delete m[f]; else if(f in p) m[f]=p[f]; });
+    if(g!=='obs' || !T.c.obs) return;
+    var pt=String(p.obs||'').trim(), hp=Math.min(a,b);
+    if(pt && pt!==String(v.obs||'').trim() && !(o&&(o.v.indexOf(hp)>=0||pt===String(o.de||'').trim())) && !(m.obsConflito&&m.obsConflito.txt)) m.obsConflito={txt:pt,em:hp};
+  });
+  if(!Object.keys(c).length && base===ts) delete m._tc;
+  else { m._tc={_:ts,b:base,c:c}; if(o) m._tc.o=o; }
+}
+/* O conflito que nasceu nesta mescla entra na trilha com os dois textos, igual nos dois aparelhos. */
+function _obsEmConflito(m,ls,cs){
+  (m.avaliacoes||[]).forEach(function(a){
+    var q=a&&a.obsConflito; if(!q||!q.txt) return;
+    var tinha=[ls,cs].some(function(s){ var x=(s.avaliacoes||[]).find(function(y){ return y&&y.id===a.id; }); return x&&x.obsConflito&&x.obsConflito.em===q.em; });
+    if(tinha) return;
+    var ts=_tcHora(_tcDe(a),'obs');
+    m.audit=_mergeTrilha(m.audit,[{ts:ts,iso:new Date(ts).toISOString(),user:'Agracta (sincronização)',por:null,autenticado:false,action:'Observação em conflito',
+      details:'Avaliação de '+(a.data||'sem data')+': duas pessoas escreveram a observação sem ver uma à outra. Vale "'+(a.obs||'(vazia)')+'"; a outra, "'+q.txt+'", espera na avaliação.',avid:a.id}]);
+  });
+}
 /* Retrato de cada estudo como estava na última gravação ou chegada da nuvem. */
 var _TC_RET=null;
 function _tcCada(d,fn){ Object.keys(d||{}).forEach(function(q){ if(q==='__config') return; (((d[q]||{}).estudos)||[]).forEach(function(s){ if(s&&s.id) fn(s); }); }); }
-function _tcRetrato(d){ var r={}; _tcCada(d,function(s){ r[s.id]={ts:Number(s._ts)||0,tc:s._tc,j:JSON.stringify(_tcLeve(s))}; }); _TC_RET=r; }
+function _tcRetrato(d){ var r={}; _tcCada(d,function(s){ (s.avaliacoes||[]).forEach(function(a){ if(a&&a.id) r[s.id+'|'+a.id]=_tcaRetrato(a); }); r[s.id]={ts:Number(s._ts)||0,tc:s._tc,j:JSON.stringify(_tcLeve(s))}; }); _TC_RET=r; }
 /* Antes de gravar ou enviar: estudo com carimbo novo ganha a hora só nos grupos que mudaram. */
 function _tcCarimba(){
   try{
     if(typeof data==='undefined'||!data) return;
     if(!_TC_RET){ var ant=null; try{ ant=JSON.parse(localStorage.getItem('iracema-v7')||'null'); }catch(e){} _tcRetrato(ant||data); }
     _tcCada(data,function(s){
+      (s.avaliacoes||[]).forEach(function(a){ if(!a||!a.id) return; var k=s.id+'|'+a.id, x=_TC_RET[k];
+        if(x && x.ts===(Number(a._ts)||0)) return; _tcaCarimba(a,x); _TC_RET[k]=_tcaRetrato(a); });
       var ts=Number(s._ts)||0, r=_TC_RET[s.id];
       if(r && r.ts===ts) return;
       if(r && ts>r.ts && !(s._tc && Number(s._tc._)===ts)){
@@ -881,7 +932,7 @@ function _assinaturaQueCai(m,ls,cs){
     var ts=Math.max(Number(l._ts)||0,Number(c._ts)||0)+1;
     a.carimbo=Object.assign({},k,{rubrica:null,rubricaEm:null,rubricaPor:null,rubricaNome:null,rubricaSignificado:null,assinatura:null,
       assinaturaCaida:{id:id,por:por,nome:quem,em:em,mudancas:s.d.length}});
-    a._ts=ts;
+    var _t=_tcDe(a); a._tc=Object.assign({},a._tc,{_:ts,b:_t.b,c:_t.c}); a._ts=ts;
     if(jaCaiu) return;
     if(!Array.isArray(m.audit)) m.audit=[];
     m.audit=_mergeTrilha(m.audit,[{ts:ts,iso:new Date(ts).toISOString(),user:'Agracta (sincronização)',por:null,autenticado:false,
@@ -1001,6 +1052,7 @@ function _mergeStudyIgual(ls,cs){
   if(!(ls.tratamentos&&ls.tratamentos.length)&&(cs.tratamentos&&cs.tratamentos.length)) m.tratamentos=cs.tratamentos;
   _mergeRegistrosDoEstudo(m,ls,cs,lt>ct);
   _assinaturaQueCai(m,ls,cs);
+  _obsEmConflito(m,ls,cs);
   return m;
 }
 /* REGISTROS DO ESTUDO QUE SÃO LISTAS (603). A mescla campo a campo levava a
