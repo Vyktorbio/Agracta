@@ -1,0 +1,44 @@
+/* 6.5.5: itens da revisão que tocam nota, assinatura, trilha ou estoque e só tinham sido lidos no código.
+ * Rodar: node tests/test_lote_655.js  (precisa de jsdom; sem ele, PULADO)
+ */
+'use strict';
+const fs=require('fs'),path=require('path'),vm=require('vm');
+let n=0,falhas=0;const ok=(c,m)=>{n++;if(c)console.log('  ok    '+m);else{falhas++;console.log('  FALHA '+m);}};
+const w=require('./_app_jsdom.cjs')();if(!w){console.log('PULADO: jsdom não está instalado.');process.exit(0);}
+let avisos=[],form=null;w._stxToast=t=>avisos.push(t);w.alert=t=>avisos.push(String(t));w.confirm=()=>true;w._formulario=(o,cb)=>{form=cb;};
+const clone=x=>JSON.parse(JSON.stringify(x));
+const base=()=>{w.eval(`QLOCAL={Q1:'l'};LOCAIS={l:{nome:'Agracta Vitrine'}};QNOME={Q1:'Q1'};localAtivo='l';_authUser={email:'v@x.com',displayName:'V'};
+ data={Q1:{cultura:'soja',estudos:[{id:'S1',codigo:'TESTE-655',tipoEstudo:'Eficácia',numRepeticoes:2,desenho:'dbc',dataInicio:'2026-12-01',tratamentos:[{id:'T1',produto:'Testemunha',testemunha:true},{id:'T2',produto:'A',dose:'1 L/ha'}],
+ aplicacoes:[],avaliacoes:[{id:'a1',data:'2026-12-10',variaveis:['Sev'],tipos:{Sev:'pct'},notas:{T1R1:{Sev:'40'},T2R1:{Sev:'10'}}}],audit:[]}]}};`);return w.eval('data.Q1.estudos[0]');};
+
+(async()=>{
+console.log('\n[backup] importar que falha no meio');
+base();w._papelPermite=()=>true;w._papelPermiteMudanca=()=>true;w.safetyBackup=()=>true;avisos=[];
+const novo={_iracema:1,locais:{z:{nome:'Outro local'}},data:{Q1:{cultura:'milho',estudos:[{id:'S9',codigo:'OUTRO',tratamentos:[],avaliacoes:[],aplicacoes:[]}]}}};
+w.FileReader=function(){this.readAsText=function(){this.onload({target:{result:JSON.stringify(novo)}});};};
+const real=w.saveLocais;let vez=0;w.saveLocais=function(){if(++vez===1)throw new Error('falha no meio');return real.apply(this,arguments);};
+await w.importData({target:{files:[{name:'b.json'}],value:'x'}});
+ok(vez>=1&&w.eval("data.Q1.cultura")==='soja'&&w.eval("LOCAIS.l.nome")==='Agracta Vitrine'&&!w.eval("LOCAIS.z")&&w.eval("data.Q1.estudos[0].avaliacoes[0].notas.T1R1.Sev")==='40','estudo e notas voltam ao que eram');
+ok(/falha no meio/.test(avisos.join())&&/Nada foi alterado/.test(avisos.join()),'o aviso diz que nada mudou');
+w.saveLocais=real;
+
+console.log('\n[garantia da qualidade] trocar a resposta guarda a ação anterior');
+let s=base();s.gq={inspecoes:[{id:'i1',fase:'campo',data:'2026-12-10',achados:[{id:'h1',n:1,gravidade:'menor',descricao:'Falta rubrica',resposta:{texto:'Texto velho',acao:'Ação velha',em:'2026-12-11',por:'v@x.com'}}]}]};
+w.gqResponder('Q1','S1','i1','h1');const e=form&&form({texto:'Texto novo',acao:'Ação nova'});
+const linha=JSON.stringify(w.eval("data.Q1.estudos[0].audit"));
+ok(!e&&/Texto novo/.test(linha)&&/antes: Texto velho/.test(linha)&&/Ação velha/.test(linha),'a trilha tem a resposta e a ação de antes ('+(e||'')+')');
+
+console.log('\n[aparelhos ligados sem internet] o que não subiu continua pendente');
+const fonte=fs.readFileSync(path.join(__dirname,'../firebase-sync.js'),'utf8');
+const i=fonte.indexOf('receiveRemoteP2PBundle:function'),j=fonte.indexOf('{',i);let d=0,k=j;for(;;k++){if(fonte[k]==='{')d++;else if(fonte[k]==='}'&&!--d)break;}
+const recebe=(pend,igual)=>{let p=pend;const st={v:1};
+  const g={CFG:{projectId:'p'},FB:{user:{uid:'u'},lastRev:5,ready:true},COLLECTIONS:['estudos'],_p2pSeenSeq:{},clone,_p2pSemPapel(){},buildState:()=>st,stateForCommit:()=>null,localState:()=>st,
+   splitState:()=>({estudos:{}}),sameWritable:()=>igual,cloudMerge:a=>a,_ordemEstavel:a=>a,setUnsavedChanges:v=>{p=v;},cloudApply(){p=false;},checkpointPut:()=>Promise.resolve(),checkpointFalhou(){},salvarCacheRemoto(){},commitState:()=>Promise.resolve(),cloudBadge(){},Promise,Number,String,Object,Array,isFinite};
+  g.window={get _unsavedChanges(){return p;},cloudSaveSoon:()=>Promise.resolve(true)};vm.createContext(g);
+  const f=vm.runInContext('('+'function(bundle)'+fonte.slice(j,k+1)+')',g);f({projectId:'p',rev:5,writeId:'w',local:true,sender:'a',seq:1,flat:{estudos:{}}});return p;};
+ok(recebe(true,true)===true,'mesmo rascunho nos dois aparelhos: segue pendente');
+ok(recebe(false,true)===false,'nada pendente antes: continua sem pendência');
+ok(recebe(false,false)===true,'rascunho novo do colega: passa a pendente aqui');
+
+console.log('\nLote 6.5.5: '+n+' verificações, '+falhas+' falhas.');process.exit(falhas?1:0);
+})().catch(e=>{console.error(e);process.exit(1);});
