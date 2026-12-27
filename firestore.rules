@@ -181,7 +181,10 @@ service cloud.firestore {
            da sessão (o app grava finalizacao.por = e-mail do login). Sem isto
            um diretor gravava uma finalização "assinada" por outra pessoa. */
         && (finalizado(antes) || !finalizado(depois)
-               || ehDaSessao(depois.get('finalizacao', {}).get('por', null)))
+               || ehDaSessao(depois.get('finalizacao', {}).get('por', null))
+               /* Restaurar estudo finalizado por outra pessoa: só o administrador;
+                  o histórico guarda quem repôs. */
+               || isAdmin())
         /* Fechado antes e depois: a assinatura não muda sem papel (trocar quem
            assinou, ou a hora, é refazer a finalização). Refazer é FINALIZAR:
            o papel de reabrir não basta (o supervisor reassinava o estudo). */
@@ -190,6 +193,19 @@ service cloud.firestore {
                || pode('finalizar'))
         && (protocoloAprovado(antes) == protocoloAprovado(depois)
                || pode('aprovar'))
+        /* Aprovar é assinar em nome próprio, como finalizar. */
+        && (protocoloAprovado(antes) || !protocoloAprovado(depois)
+               || ehDaSessao(depois.get('protocoloVivo', {}).get('aprovadoPor', null))
+               /* O administrador repõe o aprovado por outra pessoa ao restaurar;
+                  o histórico guarda quem repôs. */
+               || isAdmin())
+        /* Aprovado antes e depois, na mesma versão: quem aprovou e quando não
+           mudam sem o papel de emendar. Compara campos simples, não o mapa. */
+        && (!protocoloAprovado(antes) || !protocoloAprovado(depois)
+               || (antes.get('protocoloVivo', {}).get('aprovadoPor', null) == depois.get('protocoloVivo', {}).get('aprovadoPor', null)
+                   && antes.get('protocoloVivo', {}).get('aprovadoEm', null) == depois.get('protocoloVivo', {}).get('aprovadoEm', null)
+                   && antes.get('protocoloVivo', {}).get('aprovadoNome', null) == depois.get('protocoloVivo', {}).get('aprovadoNome', null))
+               || pode('emendar'))
         && (!protocoloAprovado(antes) || !protocoloAprovado(depois)
                || versaoProtocolo(antes) == versaoProtocolo(depois)
                || pode('emendar'));
@@ -197,11 +213,11 @@ service cloud.firestore {
     /* Lápide nova é exclusão. Ela mora no documento do pai (estudo ou quadra),
        que qualquer membro grava; sem isto o técnico punha a lápide e o aparelho
        do supervisor, ao mesclar, apagava o registro com a credencial dele.
-       Só na ATUALIZAÇÃO: o documento novo não tem filhos a apagar. */
+       Documento novo com lápide também pede o papel: a quadra recriada pode
+       ter estudo na nuvem, e a lápide o apagava com a credencial de outro. */
     function semLapideNova(chave) {
-      return resource == null
-        || request.resource.data.get('data', {}).get(chave, {})
-             .diff(resource.data.get('data', {}).get(chave, {})).addedKeys().size() == 0
+      return request.resource.data.get('data', {}).get(chave, {})
+             .diff(resource == null ? {} : resource.data.get('data', {}).get(chave, {})).addedKeys().size() == 0
         || pode('excluir');
     }
     /* A TRILHA DO ESTUDO SÓ CRESCE. As linhas que já estão gravadas continuam,
