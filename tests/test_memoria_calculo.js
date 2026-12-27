@@ -86,7 +86,7 @@ vm.runInContext([
   pega('_nP'), pega('_calcNum'), pega('_calcVal'), pega('_calcCapAtualL'), pega('_calcDoseUnit'),
   pega('doseUnidades'), pega('doseUnidadeDeclarada'), pega('doseSemUnidade'), pega('doseUnidadePendente'), pega('doseUnidadeDe'),
   pega('_calcConfigAtual'), pega('calcMemoria'), pega('calcMemoriaTexto'),
-  pega('calcAplicacoesDoEstudo'), pega('calcGravarMemoria'), pega('calcMemoriaDiferencas'), pega('_calcGravarMemoriaEm'),
+  pega('calcAplicacoesDoEstudo'), pega('calcGravarMemoria'), pega('calcMemoriaDiferencas'), pega('_calcGravarMemoriaEm'), pega('_calcRefazFicha'),
   pega('_calcMemSync'), pega('calcMemoriaBoxHtml'), pega('aplicacaoMemoriaResumo')
 ].join('\n'), ctx);
 
