@@ -386,9 +386,10 @@
     }catch(e){window._agractaLocalSaveOk=false;return false;}
   }
   try{
-    if(sessionStorage.getItem('agracta-idb-restored')!=='1'){
+    if(!window._agAbaInativa&&sessionStorage.getItem('agracta-idb-restored')!=='1'){
       checkpointGet().then(function(snap){
-        if(snap&&snap.state&&meaningful(snap.state)){
+        /* Segunda aba não grava nada no aparelho: restaurar aqui recarregava a página sem parar. */
+        if(!window._agAbaInativa&&snap&&snap.state&&meaningful(snap.state)){
           var temLocal=!!localStorage.getItem('iracema-v7');
           var localTs=parseInt(localStorage.getItem(LOCAL_STATE_TS_KEY)||'0',10)||0;
           var atual=localState(),iguais=false;
@@ -741,7 +742,9 @@
       if(!enviar){
         FB.descartarAlheio=de;
         try{if(typeof window.safetyBackup==='function')window.safetyBackup('alterações de '+de+' não enviadas');}catch(_e){}
-      }else if(typeof _stxToast==='function')_stxToast('As alterações de '+de+' vão subir em seu nome.');
+        return; /* a marca só sai depois da leitura que descartou */
+      }
+      if(typeof _stxToast==='function')_stxToast('As alterações de '+de+' vão subir em seu nome.');
       localStorage.removeItem(PENDENTE_DE_KEY);
     }catch(_e){}
   }
@@ -1640,6 +1643,10 @@
   }
   function commitState(st){
     if(window._agAbaInativa)return Promise.resolve(false);
+    /* Quem entrou recusou enviar o que era de outra pessoa: nada sobe até a leitura
+       que troca o aparelho pelo que está na nuvem (rede ruim adiava a leitura, e o
+       envio saía em nome de quem recusou). */
+    if(FB.descartarAlheio){try{if(typeof cloudPull==='function')setTimeout(function(){cloudPull();},0);}catch(_e){}return Promise.resolve(false);}
     if(!firebaseInit()||!FB.user){
       cloudBadge('offline','=↻ salvando neste aparelho…');
       return checkpointPut(st,true).then(function(){cloudBadge('offline','=⌁ sessão local · sem sincronização');return false;},function(e){
@@ -2332,6 +2339,7 @@
       var tinhaEdicao=!!window._unsavedChanges;
       /* Quem entrou recusou enviar a pendência de outra pessoa: vale a nuvem. */
       var semAlheio=!!FB.descartarAlheio;FB.descartarAlheio=null;
+      if(semAlheio)try{localStorage.removeItem(PENDENTE_DE_KEY);}catch(_e){}
       var merged=(!semAlheio&&typeof cloudMerge==='function')?cloudMerge(current,r.state):r.state;
       merged.rev=r.meta.rev||0;
       var changed=!sameWritable(_ordemEstavel(splitState(merged),r.flat),r.flat);

@@ -202,7 +202,7 @@ function _impRun(aoa){
   var box=document.getElementById('impPreview'); if(!box) return;
   var f=_impParsed.fields, tr=_impParsed.tratamentos;
   var qopts=_calcAllStudies?'' :''; /* placeholder */
-  var quadrasHtml=Object.keys(data||{}).filter(function(q){return q!=='__config';}).map(function(q){ return '<option value="'+esc(q)+'">'+esc(quadraNome(q))+'</option>'; }).join('');
+  var quadrasHtml=Object.keys(data||{}).filter(function(q){return q.indexOf('__')!==0;}).map(function(q){ return '<option value="'+esc(q)+'">'+esc(quadraNome(q))+'</option>'; }).join('');
   var rowf=function(k,v){ return '<div class="calc-kv" style="grid-template-columns:130px 1fr"><span>'+k+'</span><b>'+esc(v||'—')+'</b></div>'; };
   var h='<div style="margin-top:10px;border-top:1px solid var(--border,#26322b);padding-top:10px">';
   if(_impParsed.warnings.length) h+='<div class="calc-warn" style="margin-bottom:8px">⚠ '+_impParsed.warnings.map(esc).join('<br>⚠ ')+'</div>';

@@ -685,6 +685,11 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         String(av.data) > String(dataAp) && (!primAnt || quando(av.data, av.hora || '00:00') < primAnt));
       if (!Array.isArray(s.aplicacoes)) s.aplicacoes = [];
       s.aplicacoes.push(ap);
+      /* Janela declarada no protocolo: conferida e guardada na aplicação, como no app
+         (modulos/janela-protocolo.js). Aponta, não impede. */
+      let foraJanela = [];
+      const jan = app.janelaRegistro(s, ap, { fonte: 'registro', temp: cond.temp, umidade: cond.umidade, vento: cond.vento });
+      if (jan) { ap.janela = jan; foraJanela = lista(jan.desvios).map((d) => d.texto); }
       let memoria = false;
       try {
         const mem = app.aplicacaoMemoriaAuto(s, c.qid, ap);
@@ -697,6 +702,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       ap._ts = carimbo(app, ap._ts);
       let det = 'APL registrada para a data ' + app.isoToBR(ap.data) + (ap.hora ? ' às ' + ap.hora : '') + (ap.bbch ? ' (BBCH ' + ap.bbch + ')' : '');
       try { const ct = app._aplCondTexto(ap.condicoes); if (ct) det += ' · ' + ct; } catch (e) { /* sem condições */ }
+      if (foraJanela.length) det += ' · Fora da janela do protocolo: ' + foraJanela.join(' ');
       app.logStudyAuditInObject(s, 'Registro de Aplicação', 'Pelo agente: ' + det, { motivo: motivo || null, origem: ORIGEM });
       if (viraPrevia.length) {
         app.logStudyAuditInObject(s, 'Leitura prévia', viraPrevia.length + (viraPrevia.length === 1 ? ' avaliação com notas ficou' : ' avaliações com notas ficaram') +
@@ -721,6 +727,8 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
           ? ('modelo meteorológico: ' + modelo.erro + (disse ? '; ficou o que foi dito' : ''))
           : (modelo ? ('modelo meteorológico (Open-Meteo), leitura das ' + modelo.hora + ' de ' + app.isoToBR(dataAp) + (disse ? '; o que foi dito vale como medição manual' : '')) : 'medição manual (o que foi dito)')),
         memoriaDeCalculo: memoria ? 'derivada do estudo, como o app faz' : 'não derivada (falta dado no estudo); confira no app',
+        janelaDoProtocolo: jan ? (foraJanela.length ? { fora: foraJanela, aviso: 'A aplicação fica registrada fora da janela, sem justificativa. A justificativa é escrita no app, na aplicação. Repita isso para a pessoa antes do OK.' }
+          : 'dentro da janela' + (lista(jan.lacunas).length ? '; sem dado para conferir: ' + jan.lacunas.map((l) => l.campo).join(', ') : '')) : undefined,
         leituraPrevia: viraPrevia.length ? viraPrevia.map((av) => av.data) : undefined,
         deixaDeSerPrevia: deixaPrevia.length ? { avaliacoes: deixaPrevia.map((av) => av.data),
           aviso: 'Marcada Prévia, fica depois desta aplicação: passa a ter % de controle e letras. Repita isso para a pessoa antes do OK.' } : undefined,
