@@ -61,5 +61,7 @@ ok(/gqSemGenteLi/.test(gq)&&!/if\(imp&&window\.AgractaPapeis/.test(gq),'declara�
 const ig=fs.readFileSync(path.join(__dirname,'..','integracoes.js'),'utf8');
 ok(/atrasado sem início/.test(ig),'resumo de Estudos separa o atrasado sem início');
 
+const css=fs.readFileSync(path.join(__dirname,'..','agracta-visual.css'),'utf8');
+ok(/\.av-auto-count\{[^}]*min-width:0/.test(css)&&/\.av-auto-count \.av-auto-input\{[^}]*width:0;/.test(css),'C5: o + da contagem cabe no cartão no celular');
 console.log('\nRodada 6.5.0: '+(n-falhas)+' de '+n+(falhas?' — FALHOU':' ok'));
 process.exit(falhas?1:0);

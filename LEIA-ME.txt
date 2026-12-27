@@ -7,6 +7,7 @@ O QUE MUDOU
 - Relatório: avaliações e resultados pela data, não pela ordem em que foram criadas. "(ajustada)" só no tratamento em que a média ajustada difere da lida.
 - Parcela: o nome leva o rótulo do campo ao lado ("T1a (1A)"). No modo automático o destaque é "T1a". Perda e volta da parcela entram na trilha com esse nome.
 - Declaração da GQ: sem ninguém com o papel de GQ, a lista do que falta diz isso.
+- Modo automático no celular: o botão + da contagem (n de N) ficava fora do cartão. Agora cabe.
 - Estudos: estudo atrasado sem início aparece como "atrasado sem início", não como planejado.
 - Números de resultado, sorteio, modelos da Plantec, regras do banco e gráficos exportados: sem mudança. Estudo finalizado não muda.
 
