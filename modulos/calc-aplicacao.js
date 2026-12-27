@@ -517,7 +517,7 @@ function calcCfgResumo(c){
   if(c.len>0 && c.wid>0) p.push(n(c.len)+'×'+n(c.wid)+' m');
   if(c.plots>0) p.push(c.plots+' parcela'+(c.plots===1?'':'s'));
   if(c.vol>0) p.push(n(c.vol)+' L/ha');
-  if(c.dead>0) p.push('morto '+n(c.dead,0)+' mL');
+  if(c.dead>0) p.push('morto '+n(c.dead)+' mL');
   if(c.bottles>1) p.push(c.bottles+' frascos');
   if(c.capL>0) p.push('frasco '+(c.capL<1?(n(c.capL*1000,0)+' mL'):(n(c.capL,2)+' L')));
   return p.join(' · ');

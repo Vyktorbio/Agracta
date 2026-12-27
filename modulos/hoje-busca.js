@@ -219,7 +219,7 @@ function _hojeClimaHtml(){
   var p=[];
   if(c.temp!=null) p.push(String(c.temp).replace('.',',')+' °C');
   if(c.umidade!=null) p.push('UR '+c.umidade+' %');
-  if(c.vento!=null) p.push('vento '+c.vento+' km/h');
+  if(c.vento!=null) p.push('vento '+String(c.vento).replace('.',',')+' km/h');
   if(!p.length) return '';
   var fonte=c.estacao?('estação'+(c.lugar?(' '+c.lugar):'')):'previsão para o centro do mapa';
   return '<div class="hj-clima">'+(typeof ic==='function'?ic('weather',14):'')+

@@ -444,8 +444,8 @@ function calcBarraSaidaHtml(){
   var h='<div class="calc-kv">'+
     '<span>Largura de trabalho</span><b>'+ou(op.width, f(op.width,2)+' m')+'</b>'+
     '<span>Vazão requerida</span><b>'+(op.requiredFlow>0?f(op.requiredFlow,3)+' L/min':'—')+'</b>'+
-    '<span>Coleta esperada / bico</span><b>'+ou(op.requiredCollectionPerNozzleMl, a(op.requiredCollectionPerNozzleMl,'mL'))+'</b>'+
-    '<span>Coleta esperada / barra</span><b>'+ou(op.requiredCollectionTotalMl, a(op.requiredCollectionTotalMl,'mL'))+'</b>'+
+    '<span>Coleta esperada / bico</span><b>'+ou(op.requiredCollectionPerNozzleMl||null, a(op.requiredCollectionPerNozzleMl,'mL'))+'</b>'+
+    '<span>Coleta esperada / barra</span><b>'+ou(op.requiredCollectionTotalMl||null, a(op.requiredCollectionTotalMl,'mL'))+'</b>'+
     '<span>Vazão medida</span><b>'+(op.measuredFlow>0?f(op.measuredFlow,3)+' L/min':'—')+'</b>'+
     '<span>Vazão por bico</span><b>'+(cal.perNozzleFlow>0?f(cal.perNozzleFlow,3)+' L/min':'—')+'</b>'+
     '<span>Taxa real</span><b>'+ou(op.actualRate, f(op.actualRate,1)+' L/ha')+'</b>'+
@@ -537,7 +537,7 @@ function calcBarraHtml(){
   try{ h+=perfilEquipOfertaHtml(b); }catch(e){}
   if(pr.naoSuportado) h+='<div class="calc-warn">• O protocolo diz '+esc(pr.naoSuportado)+'. Estes números são para barra ou costal: não use para esse equipamento.</div>';
 
-  var alvo=(op&&op.requiredCollectionPerNozzleMl!=null&&isFinite(op.requiredCollectionPerNozzleMl))
+  var alvo=(op&&op.requiredCollectionPerNozzleMl>0&&isFinite(op.requiredCollectionPerNozzleMl))
     ? ('Meta por bico: '+f(op.requiredCollectionPerNozzleMl,1)+' mL em '+f(_calcNum(b.tempoS),0)+' s.')
     : 'Preencha bicos, espaçamento, velocidade e taxa-alvo para saber quanto cada bico deveria coletar.';
   h+='<div class="calc-barrahint">'+esc(alvo)+' Anote o que cada bico realmente coletou — inclusive o zero.</div>';

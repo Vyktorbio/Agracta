@@ -1,3 +1,13 @@
+AGRACTA — CADASTRO, MOTIVOS E CROQUI NOVO (644)     27/12/2026
+
+O QUE MUDOU
+- Cadastro: código de estudo repetido não salva, nem pela planilha. Aplicação antes do plantio, avaliação antes da aplicação, uma repetição só e dose vazia pedem confirmação, uma vez.
+- Recuperar parcela perdida pede o motivo, que vai para a trilha.
+- Refazer o cálculo gravado na aplicação mostra o antes e o depois e pede o motivo. O anterior continua no histórico.
+- Croqui novo nasce num lugar livre da quadra. Sem lugar, nasce no meio, com o aviso "Sobreposto a …".
+- Carimbo do clima com vírgula decimal. Resumo da calculadora mostra 450,5 mL, sem arredondar. Calibração sem dados não mostra meta de 0 mL. Limite do serviço de clima em português.
+- Sorteio, desenho das parcelas, modelos da Plantec, regras do banco e gráficos exportados: sem mudança. Estudos já gravados não mudam.
+
 AGRACTA — NOTA CORRIGIDA DEPOIS DA ASSINATURA (643 · agente 1.2.16)     27/12/2026
 
 O QUE MUDOU
