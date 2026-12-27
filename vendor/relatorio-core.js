@@ -166,7 +166,7 @@ function estatLegivel(st,an){
  }
  const probit=jobs.filter(j=>{const r=res[j.jobKey];return r&&r.ok&&r.analise&&A(r.analise.doses_letais).length;});
  if(probit.length){probit.forEach(j=>usados[j.jobKey]=1);
-  out.push({title:'Dose-resposta (probit)',text:'Doses letais com intervalo de 95%. Heterogeneidade alarga o intervalo.',headers:['Avaliação','Dose letal','Estimativa','IC 95%','Inclinação ± EP','χ² (p)'],
+  out.push({title:'Dose-resposta (probit)',text:'Doses letais com intervalo de 95%. Heterogeneidade alarga o intervalo.',headers:['Avaliação','Dose letal','Estimativa','IC 95%','Inclinação ± EP','χ² por repetição (p)'],
    rows:[].concat(...probit.map(j=>{const a=res[j.jobKey].analise,u=a.unidade?' '+a.unidade:'';
     return A(a.doses_letais).filter(d=>d.p===0.5||d.p===0.9).map(d=>[jobRotulo(st,j),'CL'+Math.round(d.p*100),brNum(d.dose,2)+u,
      d.ic_inf==null?'—':brNum(d.ic_inf,2)+' – '+brNum(d.ic_sup,2)+u,brNum(a.slope,2)+' ± '+brNum(a.slope_se,2),brNum(a.qui_quadrado,2)+' ('+pTxt(a.p_qui_quadrado)+')']);}))});}
