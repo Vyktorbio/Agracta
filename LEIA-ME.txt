@@ -1,3 +1,9 @@
+AGRACTA — PLANILHA SEM TRIAGEM E χ² EXPLICADO (648 · motor auditoria-30)     27/12/2026
+
+O QUE MUDOU
+- Planilha completa (.xlsx): sai sem a aba Forense. A triagem fica só no dossiê interno.
+- Dose-resposta: o χ² diz a que se refere, "por dose" na tela probit e "por repetição" na ficha, no laboratório e no relatório.
+
 AGRACTA — APLICAÇÃO MUDADA POR DUAS PESSOAS (647)     27/12/2026
 
 O QUE MUDOU

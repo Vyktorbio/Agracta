@@ -105,14 +105,14 @@
     var o = R.options, h = '';
     h += '<div class="meta"><span>Modelo <b>' + (o.model === 'probit' ? 'Probit' : 'Logit') + '</b></span><span>Dose <b>' + (o.logDose ? 'log₁₀' : 'linear') + '</b></span><span>Preparações <b>' + R.preps.length + '</b></span><span>Grupos de dose <b>' + R.nDoseGroups + '</b></span>' + (R.title ? '<span>' + esc(R.title) + '</span>' : '') + '</div>';
 
-    h += '<div><h2>Resumo</h2><div class="tbl"><table><thead><tr><th>Preparação</th><th>Testados</th><th>Inclinação ± EP</th><th>Resp. natural</th><th>χ² (GL)</th><th>Heterog.</th>' +
+    h += '<div><h2>Resumo</h2><div class="tbl"><table><thead><tr><th>Preparação</th><th>Testados</th><th>Inclinação ± EP</th><th>Resp. natural</th><th>χ² por dose (GL)</th><th>Heterog.</th>' +
       o.lds.map(function (L) { return '<th>' + ldLabel(L) + ' (IC 95%)</th>'; }).join('') + '</tr></thead><tbody>';
     R.preps.forEach(function (p, i) {
       h += '<tr' + (p.slopeSignificant ? '' : ' class="flag"') + '><td class="txt"><span class="sw ' + cls(i) + '"></span>' + esc(p.name) + '</td><td>' + p.subjects + '</td><td>' + fmt(p.beta) + ' ± ' + fmt(p.se[1]) + '</td><td>' +
         (p.estNatural ? fmt(p.C) + ' ± ' + fmt(p.se[2]) : '<span class="na">0</span>') + '</td><td>' + (p.df > 0 ? fmt(p.chi2, 2) + ' (' + p.df + ')' : '—') + '</td><td>' + fmt(p.het, 2) + '</td>' +
         p.ld.map(function (L) { return '<td>' + fmtDose(L.dose) + ' <span class="na">(' + fmtDose(L.limits[0.95].lower) + '–' + fmtDose(L.limits[0.95].upper) + ')</span></td>'; }).join('') + '</tr>';
     });
-    h += '</tbody></table></div></div>';
+    h += '</tbody></table></div><p class="hint">χ² por dose: compara cada linha de dose com a curva. A ficha do estudo faz a conta por repetição, com mais GL; os dois valores são corretos.</p></div>';
 
     if (R.tests) {
       var caixa = function (titulo, t, txt) {
@@ -149,7 +149,7 @@
         lev.map(function (l) { return '<th>' + Math.round(l * 100) + '% inf.</th><th>' + Math.round(l * 100) + '% sup.</th>'; }).join('') + '</tr></thead><tbody>';
       p.ld.forEach(function (L) { h += '<tr><td class="txt">' + ldLabel(L.level) + '</td><td>' + fmtDose(L.dose) + '</td>' + lev.map(function (l) { return '<td>' + fmtDose(L.limits[l].lower) + '</td><td>' + fmtDose(L.limits[l].upper) + '</td>'; }).join('') + '</tr>'; });
       h += '</tbody></table></div>';
-      h += '<h3>Qui-quadrado de aderência</h3><div class="tbl"><table><thead><tr><th>Dose</th><th>n</th><th>r</th><th>Esperado</th><th>Resíduo</th><th>Probab.</th><th>Resíduo padr.</th></tr></thead><tbody>';
+      h += '<h3>Qui-quadrado de aderência, por dose</h3><div class="tbl"><table><thead><tr><th>Dose</th><th>n</th><th>r</th><th>Esperado</th><th>Resíduo</th><th>Probab.</th><th>Resíduo padr.</th></tr></thead><tbody>';
       p.table.forEach(function (r) {
         h += '<tr' + (Math.abs(r.stdResid) > 2 ? ' class="flag"' : '') + '><td' + (r.isCtrl ? ' class="txt"' : '') + '>' + (r.isCtrl ? 'Testemunha' : fmtDose(r.dose)) + '</td><td>' + r.n + '</td><td>' + r.r + '</td><td>' + fmt(r.expected, 2) + '</td><td>' + fmt(r.residual) + '</td><td>' + fmt(r.p) + '</td><td>' + fmt(r.stdResid) + '</td></tr>';
       });

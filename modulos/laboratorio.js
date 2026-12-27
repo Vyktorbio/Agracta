@@ -985,7 +985,7 @@ function _bioPainelPotter(qid, sid, study, ds, R, refs){
         return _bioBR(d.dose,3)+' <small style="color:var(--gp-text-2,#7a877f)">('+(d.ic_inf!=null?_bioBR(d.ic_inf,3)+'–'+_bioBR(d.ic_sup,3):'IC não estimável')+')</small>'; }
       var rn=a.resposta_natural||{};
       linhas+='<tr><td class="av-tname">'+esc(L.rotulo)+'</td><td>'+cl(0.5)+'</td><td>'+cl(0.9)+'</td><td>'+_bioBR(a.slope,2)+' ± '+_bioBR(a.slope_se,2)+'</td><td>'+
-        (a.p_qui_quadrado==null?'—':('χ² p='+_bioBR(a.p_qui_quadrado,3)))+(rn.metodo==='estimada'?(' · C='+_bioBR(100*rn.C,1)+'%'):'')+'</td></tr>';
+        (a.p_qui_quadrado==null?'—':('χ² por repetição p='+_bioBR(a.p_qui_quadrado,3)))+(rn.metodo==='estimada'?(' · C='+_bioBR(100*rn.C,1)+'%'):'')+'</td></tr>';
       ultimoRel=rel; ultimoRot=L.rotulo;
     });
     H+='<div class="res-title">CL50 e CL90 <small style="opacity:.7">('+esc(ds.serie.unidade||'dose')+')</small></div>'+
@@ -1199,7 +1199,7 @@ function bioensaioRelatorio(qid, study, analise, finalizado){
         function cl(p){ var d=_bioDL(a,p); return d?(n(d.dose,3)+' ('+(d.ic_inf!=null?n(d.ic_inf,3)+'–'+n(d.ic_sup,3):'IC não estimável')+')'):'—'; }
         var rn=a.resposta_natural||{};
         linhasCL.push([L.rotulo, cl(0.5), cl(0.9), n(a.slope,2)+' ± '+n(a.slope_se,2),
-          (a.p_qui_quadrado==null?'—':'χ² p = '+n(a.p_qui_quadrado,3))+(rn.metodo==='estimada'?' · C = '+n(100*rn.C,1)+'%':'')]);
+          (a.p_qui_quadrado==null?'—':'χ² por repetição p = '+n(a.p_qui_quadrado,3))+(rn.metodo==='estimada'?' · C = '+n(100*rn.C,1)+'%':'')]);
         ultimo={rel:rel, L:L};
       });
       secoes.push({title:tit+' · CL50 e CL90', text:'Concentração letal em '+(ds.serie.unidade||'dose')+', com intervalo de confiança de 95% (Fieller), por máxima verossimilhança com a mortalidade natural da testemunha dentro do modelo (Robertson et al., 2007; Finney, 1971). C = resposta natural estimada.',

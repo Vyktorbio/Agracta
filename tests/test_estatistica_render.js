@@ -65,7 +65,7 @@ ck(/12,34/.test(c1),'a estimativa da CL50 aparece');
 ck(/9,8 – 15,6/.test(c1),'o intervalo de Fieller aparece');
 ck(/CL90/.test(c1)&&/não estimável/.test(c1),'CL90 sem IC diz que não é estimável, não fica em branco');
 ck(/inclinação 2,145/.test(c1)&&/±0,312/.test(c1),'inclinação e erro-padrão aparecem');
-ck(/aderência/.test(c1),'o qui-quadrado de aderência aparece');
+ck(/aderência por repetição χ²\(2\)/.test(c1),'o qui-quadrado de aderência aparece');
 ck(/Abbott/.test(c1),'a correção de Abbott fica registrada na tela');
 ck(!/Pressupostos:/.test(c1),'não inventa pressuposto reprovado onde nenhum teste rodou');
 ck(!/<tbody><\/tbody>/.test(c1),'não sobra tabela de médias vazia');

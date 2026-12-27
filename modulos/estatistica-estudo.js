@@ -1824,7 +1824,7 @@ function _bioestatDoseHtml(a,nf,pf){
     var meta=[];
     if(c.slope!=null) meta.push('inclinação '+nf(c.slope,3)+(c.slope_se!=null?(' ±'+nf(c.slope_se,3)):''));
     if(c.link) meta.push('ligação '+c.link);
-    if(c.p_qui_quadrado!=null) meta.push('aderência χ²'+(c.gl!=null?('('+c.gl+')'):'')+'='+nf(c.qui_quadrado,2)+' '+_pTxt(pf(c.p_qui_quadrado)));
+    if(c.p_qui_quadrado!=null) meta.push('aderência por repetição χ²'+(c.gl!=null?('('+c.gl+')'):'')+'='+nf(c.qui_quadrado,2)+' '+_pTxt(pf(c.p_qui_quadrado)));
     if(c.heterogeneo) meta.push('heterogênea (h='+nf(c.heterogeneidade_h,2)+') — IC alargado por '+(c.criterio_ic||'t de Student'));
     var rn=c.resposta_natural||null;
     if(rn && rn.metodo==='estimada') meta.push('resposta natural estimada C='+nf((rn.C||0)*100,1)+'%'+(rn.C_ep!=null?(' ±'+nf(rn.C_ep*100,1)):'')+' (testemunha no modelo)');

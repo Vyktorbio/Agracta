@@ -3,7 +3,7 @@
  * Tirado do app.js na versão 496, sem mudar o corpo de nenhuma função.
  * Aqui mora o que tira o estudo do aplicativo em forma de planilha: o modelo
  * Agracta colável em A1 (modelo.xls), o segundo modelo de protocolo
- * (Sinergista), a pasta .xlsx com as abas de Estatística e Forense, a
+ * (Sinergista), a pasta .xlsx com a aba de Estatística, a
  * planilha para colar no ARM (GDM Solutions) e a janela que oferece os
  * formatos.
  *
@@ -188,7 +188,7 @@ function copyStudyDados(qid,sid){
 
 /* ===== SEGUNDO MODELO DE PROTOCOLO — SINERGISTA ==========================
    O modelo Agracta acima continua sendo a saída completa (clima, avaliações,
-   Estatística e Forense). Este é OUTRO documento: o protocolo enxuto, em
+   Estatística). Este é OUTRO documento: o protocolo enxuto, em
    inglês, recebido do usuário. Os dois leem o mesmo estudo, mas não dividem
    posições de célula nem limites — mudar um não pode deslocar o outro. */
 function _sinergistaStaticCells(){
@@ -457,7 +457,7 @@ function showStudyWorkbookFormats(qid,sid){
   var qa="'"+_jsArg(qid)+"','"+_jsArg(sid)+"'";
   m.innerHTML='<div class="ndvi-modal-box" style="max-width:620px">'+
    '<div class="ndvi-modal-top"><b>Planilhas — '+esc(s.codigo||'(sem código)')+'</b><button onclick="document.getElementById(\'stxWorkbookModal\').style.display=\'none\'">✕</button></div>'+
-   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:8px"><b>Modelo Agracta</b><div class="ndvi-status">Planilha completa com protocolo, clima, avaliações, Estatística e Forense. Até 7 tratamentos e 4 repetições.</div>'+(_agrNaoCabe?_aviso('Este estudo tem '+_nT+' '+_nP(_nT,'tratamento','tratamentos')+' e '+_nR+' '+_nP(_nR,'repetição','repetições')+': não cabe no arquivo. “Copiar modelo” e “Só dados” levam tudo.'):'')+botoes('downloadStudyWorkbook('+qa+')','copyStudyModelo('+qa+')','copyStudyDados('+qa+')',_agrNaoCabe,false)+'</div>'+
+   '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:8px"><b>Modelo Agracta</b><div class="ndvi-status">Planilha completa com protocolo, clima, avaliações e Estatística. Até 7 tratamentos e 4 repetições.</div>'+(_agrNaoCabe?_aviso('Este estudo tem '+_nT+' '+_nP(_nT,'tratamento','tratamentos')+' e '+_nR+' '+_nP(_nR,'repetição','repetições')+': não cabe no arquivo. “Copiar modelo” e “Só dados” levam tudo.'):'')+botoes('downloadStudyWorkbook('+qa+')','copyStudyModelo('+qa+')','copyStudyDados('+qa+')',_agrNaoCabe,false)+'</div>'+
    '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:10px"><b>Protocolo Sinergista</b><div class="ndvi-status">Layout original do protocolo Sinergista, em inglês, com a formatação e a logo. Até 9 tratamentos e 10 avaliações.</div>'+(_sinNaoCabe?_aviso('Este estudo tem '+_nT+' tratamentos: não cabe no protocolo Sinergista. Use o Modelo Agracta (“Copiar modelo”).'):'')+botoes('downloadStudySinergista('+qa+')','copyStudySinergistaModelo('+qa+')','copyStudySinergistaDados('+qa+')',false,_sinNaoCabe)+'</div>'+
    '<div style="padding:11px;border:1px solid var(--ag-ok-line,#31513a);border-radius:10px;margin-top:10px"><b>ARM (GDM) <span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">Novo</span></b><div class="ndvi-status">Planilha para colar no ARM pela coluna Plot: notas, cabeçalhos, randomização, tratamentos e aplicações. Sem limite de tratamentos.</div>'+
    '<div class="gr-btns" style="margin-top:8px"><button class="ndvi-ix" style="flex:1" onclick="downloadStudyARM('+qa+')">'+ic('download',13)+' Baixar para o ARM</button></div></div>'+
@@ -618,56 +618,6 @@ function _bioestatStatSheet(qid,s){
   });
   return out;
 }
-function _bioestatForensicSheet(qid,s){
-  var H=['Local','Quadra','Estudo','Avaliacao_ID','Data','Variavel','Status','Linha','Veredito','Classe','Modo','Flags','Alertas','Testes_previstos','Testes_executados','Inconclusivos','Cobertura_pct','Cobertura_suficiente','Tipo_dado','Controle','N_grupos','Segundo_conjunto','Achado','Severidade','Executado','Estatistica','Leitura','Explicacao_inocente','Resumo','Aviso','Detalhes_JSON','Exportado_em','Exportado_por','Exportado_por_email'];
-  var out=[H],jobs=(typeof _bioestatJobsForense==='function'?_bioestatJobsForense(qid,s):[]),cache=_bioAutoCache[qid+'|'+s.id],res=cache&&cache.results||{};
-  function add(job,status,linha,v,p,a,det){
-    v=v||{};p=p||{};a=a||{};var b=_bioestatExportBase(qid,s,job);
-    if(job&&job.datasTexto) b.data=job.datasTexto;   /* triagem por variável: o período, não uma data */
-    out.push([b.local,b.quadra,b.estudo,b.avaliacao,b.data,b.variavel,status,linha,v.nivel||'',v.classe||'',v.modo||p.modo||'',v.flags==null?'':v.flags,v.watches==null?'':v.watches,v.testes_previstos==null?'':v.testes_previstos,v.testes_executados==null?'':v.testes_executados,v.testes_inconclusivos==null?'':v.testes_inconclusivos,v.cobertura==null?'':Math.round(v.cobertura*10000)/100,v.cobertura_suficiente==null?'':(v.cobertura_suficiente?'sim':'não'),p.tipo_dado||'',p.controle==null?'':p.controle,p.n_grupos==null?'':p.n_grupos,p.tem_segundo_conjunto==null?'':(p.tem_segundo_conjunto?'sim':'não'),a.nome||'',a.severidade||'',a.executado==null?'':(a.executado?'sim':'não'),a.estatistica||'',a.leitura||'',a.explicacao_inocente||'',v.resumo||'',det&&det.aviso||'',_bioestatExcelJson(det),b.exportadoEm,b.exportadoPor,b.exportadoPorEmail]);
-  }
-  /* Triagem local de contingência: entrega indicadores descritivos auditáveis
-     mesmo no primeiro uso offline. Não substitui a forense avançada e não faz
-     acusação; apenas torna explícitos repetição exata e arredondamento. */
-  function addRapida(job,erro){
-    /* As mesmas duas regras do motor (revisão da triagem): data em que todas as
-       parcelas têm o mesmo valor (prévia T0 em zero) fica fora — dezesseis
-       zeros SÃO repetição exata e múltiplos de 5 por construção —, e estimativa
-       visual (%, escala de notas) não conta múltiplos de 5, que é o jeito normal
-       de estimar a olho. */
-    var porData={};(job&&job.aoa||[]).slice(1).forEach(function(r){var k=String(r[4]);(porData[k]=porData[k]||[]).push(r);});
-    var rows=[],semVar=0;Object.keys(porData).forEach(function(k){var vs=porData[k].map(function(r){return parseFloat(String(r[11]).replace(',','.'));}).filter(isFinite);
-      if(vs.length>1&&vs.every(function(x){return x===vs[0];})){semVar++;return;} rows=rows.concat(porData[k]);});
-    var visual=false;try{visual=(typeof _bioestatForenseTipo==='function'&&_bioestatForenseTipo(job)==='pct');}catch(e){}
-    var vals=rows.map(function(r){return parseFloat(String(r[11]).replace(',','.'));}).filter(isFinite),n=vals.length;
-    if(!n){add(job,'SEM_DADOS','Resumo',{}, {}, {}, {aviso:'Sem valores numéricos para triagem.'});return;}
-    var freq={},sum=0,inteiros=0,mult5=0,digitos={};
-    vals.forEach(function(x){var k=String(Math.round(x*1000000)/1000000);freq[k]=(freq[k]||0)+1;sum+=x;if(Math.abs(x-Math.round(x))<1e-9)inteiros++;if(Math.abs(x/5-Math.round(x/5))<1e-9)mult5++;var d=Math.abs(Math.round(x))%10;digitos[d]=(digitos[d]||0)+1;});
-    var distintos=Object.keys(freq).length,dup=n-distintos,media=sum/n,ss=0;vals.forEach(function(x){ss+=Math.pow(x-media,2);});var dp=n>1?Math.sqrt(ss/(n-1)):0;
-    var ach=[];
-    /* Nota inteira, em %, escala ou contagem repete valor em qualquer estudo honesto
-       (a triagem marcava ATENÇÃO em 68 a 100% deles). Só conta em medida com casas
-       decimais. Múltiplo de 5: de 10 para cima, senão zero e contagem baixa contam. */
-    var _med=vals.filter(function(x){return x>=10;}),_m5=_med.filter(function(x){return Math.abs(x/5-Math.round(x/5))<1e-9;}).length;
-    if(n>=12&&!visual&&inteiros/n<.5&&dup/n>=.5)ach.push({nome:'Repetição exata elevada',severidade:'watch',executado:true,estatistica:Math.round(dup/n*1000)/10+'%',leitura:dup+' de '+n+' observações repetem um valor já usado.',explicacao_inocente:'Escalas discretas, baixa incidência e limites 0/100 podem produzir muitas repetições legítimas.'});
-    if(_med.length>=12&&!visual&&_m5/_med.length>=.7)ach.push({nome:'Concentração em múltiplos de 5',severidade:'watch',executado:true,estatistica:Math.round(_m5/_med.length*1000)/10+'%',leitura:'Muitos valores de 10 para cima terminam em 0 ou 5.',explicacao_inocente:'A escala de avaliação ou o treinamento do avaliador pode trabalhar naturalmente em passos de 5.'});
-    var v={nivel:ach.length?'ATENÇÃO':'SEM SINAL FORTE',classe:'preliminar',modo:'local-rapido',flags:0,watches:ach.length,testes_previstos:2,testes_executados:2,testes_inconclusivos:0,cobertura:1,cobertura_suficiente:true,resumo:n+' observações · '+distintos+' valores distintos · média '+(Math.round(media*100)/100)+' · DP '+(Math.round(dp*100)/100)};
-    var p={modo:'local-rapido',tipo_dado:'numérico',controle:studyTestemunha(s)||'',n_grupos:Object.keys(rows.reduce(function(o,r){o[r[7]]=1;return o;},{})).length,tem_segundo_conjunto:false};
-    var det={aviso:(erro?('Motor avançado indisponível: '+erro+'. '):'')+'Triagem rápida incluída; baixe a planilha de novo após o motor avançado concluir para os testes completos.'+(semVar?(' '+semVar+' '+(semVar>1?'datas com todos os valores iguais ficaram':'data com todos os valores iguais ficou')+' fora (ex.: prévia T0 em zero).'):''),n:n,distintos:distintos,duplicados:dup,duplicados_pct:dup/n*100,inteiros_pct:inteiros/n*100,multiplos_5_pct:mult5/n*100,min:Math.min.apply(null,vals),max:Math.max.apply(null,vals),media:media,dp:dp,digito_final:digitos};
-    add(job,'TRIAGEM_RAPIDA','Resumo',v,p,{},det);
-    ach.forEach(function(a){add(job,'TRIAGEM_RAPIDA','Achado',v,p,a,{aviso:det.aviso,achado:a,indicadores:det});});
-  }
-  if(!jobs.length){add(null,'SEM_DADOS','Resumo',{}, {}, {}, {aviso:'Sem avaliação com dados suficientes para triagem.'});return out;}
-  jobs.forEach(function(job){
-    var rel=res[job.jobKey];
-    if(!rel){addRapida(job,'');return;}
-    if(!rel.ok){addRapida(job,rel.erro||'triagem não concluída');return;}
-    var v=rel.veredito||{},p=rel.parametros||{};
-    add(job,'CONCLUIDO','Veredito',v,p,{},rel);
-    (rel.achados||[]).forEach(function(a){add(job,'CONCLUIDO','Achado',v,p,a,{aviso:rel.aviso,achado:a});});
-  });
-  return out;
-}
 function _bioestatAppendSheet(wb,nome,aoa){
   if(!window.XLSX||!wb||!aoa||!aoa.length)return;
   var ws=XLSX.utils.aoa_to_sheet(aoa), ncol=aoa[0].length;
@@ -690,10 +640,10 @@ async function downloadStudyWorkbook(qid,sid){
     if((parseInt(s.numRepeticoes)||0)>4)throw new Error('Este modelo possui espaço para até 4 repetições (o estudo tem '+parseInt(s.numRepeticoes)+'). Use “Copiar modelo” ou “Só dados”, que levam todas.');
     _stxToast('Montando planilha; a análise avançada continua em segundo plano…');
     _bioestatEnsureStudy(qid,sid);
-    /* A planilha agora é também o dossiê de análise: espera análise + forense.
-       Se o limite for atingido, as abas ainda saem e marcam cada linha pendente. */
-    var _aJobs=_bioestatManifesto(qid,s), _dossieOk=function(c){ return !!c && c.sig===_bioestatSignature(s) && _aJobs.length>0 && _aJobs.every(function(j){ return (typeof _bioestatConclusivo==='function')?_bioestatConclusivo(c.results&&c.results[j.jobKey]):_bioestatEstadoResultado(c.results&&c.results[j.jobKey])==='calculado'; }); };
-    /* Exportar não pode prender o usuário por até 90 s esperando a triagem. O
+    /* A planilha leva a análise estatística e espera por ela. A triagem forense
+       fica só no dossiê interno (Victor, 27/12). Se o limite for atingido, as abas ainda saem e marcam cada linha pendente. */
+    var _aJobs=_bioestatManifesto(qid,s).filter(function(j){return j.modo!=='forense';}), _dossieOk=function(c){ return !!c && c.sig===_bioestatSignature(s) && _aJobs.length>0 && _aJobs.every(function(j){ return (typeof _bioestatConclusivo==='function')?_bioestatConclusivo(c.results&&c.results[j.jobKey]):_bioestatEstadoResultado(c.results&&c.results[j.jobKey])==='calculado'; }); };
+    /* Exportar não pode prender o usuário por até 90 s esperando o cálculo. O
        motor continua em segundo plano e a planilha já sabe marcar PENDENTE ou
        ERRO nas abas correspondentes. Quatro segundos preservam a resposta
        rápida; a ANOVA-DBC local já preenche a aba enquanto o motor avança. */
@@ -754,12 +704,11 @@ async function downloadStudyWorkbook(qid,sid){
       });
     });});
     _bioestatAppendSheet(wb,'Estatistica',_bioestatStatSheet(qid,s));
-    _bioestatAppendSheet(wb,'Forense',_bioestatForensicSheet(qid,s));
     var nome=(s.codigo||'estudo').replace(/[^\w.-]+/g,'_')+'-Agracta.xlsx';
     XLSX.writeFile(wb,nome,{bookType:'xlsx',cellStyles:true});
     var _pend=_aJobs.filter(function(j){return !(cache&&cache.results&&cache.results[j.jobKey]);}).length;
-    var _errs=0; if(cache&&cache.results)Object.keys(cache.results).forEach(function(k){if(cache.results[k]&&cache.results[k].ok===false&&!(typeof _bioestatSemVariacao==='function'&&_bioestatSemVariacao(cache.results[k])))_errs++;});
-    _stxToast(_pend?'✓ Planilha baixada; estatística rápida incluída e '+_pend+' '+_nP(_pend,'triagem avançada identificada','triagens avançadas identificadas')+'':(_errs?'✓ Planilha baixada; revise '+_errs+' '+_nP(_errs,'resultado','resultados')+' com alerta':'✓ Planilha completa: dados + estatística + forense'));
+    var _errs=0; if(cache&&cache.results)Object.keys(cache.results).forEach(function(k){if(k.indexOf('__forense__')!==0&&cache.results[k]&&cache.results[k].ok===false&&!(typeof _bioestatSemVariacao==='function'&&_bioestatSemVariacao(cache.results[k])))_errs++;});
+    _stxToast(_pend?'✓ Planilha baixada; estatística rápida incluída e '+_pend+' '+_nP(_pend,'análise ainda em cálculo','análises ainda em cálculo')+'':(_errs?'✓ Planilha baixada; revise '+_errs+' '+_nP(_errs,'resultado','resultados')+' com alerta':'✓ Planilha completa: dados + estatística'));
   }catch(e){console.error(e);alert('Não foi possível gerar a planilha: '+e.message);}
 }
 /* ============ EXPORTAR PARA O ARM (GDM Solutions) ============

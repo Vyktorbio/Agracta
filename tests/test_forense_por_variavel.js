@@ -8,7 +8,7 @@
  *  3. Fila: uma triagem por variável, com a matriz de todas as datas e o tipo de
  *     dado vindo do tipo declarado da coluna.
  *  4. O fluxo do estudo só dá a triagem por concluída com todas as variáveis.
- *  5. A planilha "Forense" traz uma linha de veredito por variável, com o período.
+ *  5. A planilha completa sai sem a triagem: ela fica no dossiê interno.
  *
  * Rodar: node tests/test_forense_por_variavel.js
  */
@@ -98,12 +98,8 @@ setTimeout(function(){
   var pronto1=vm.runInContext("(function(){ var s=normalizeStudy(data.Q1.estudos[0]), jf=_bioestatJobsForense('Q1',s), rr=_bioAutoCache['Q1|S'].results; return jf.every(function(j){return !!rr[j.jobKey];}); })()",A);
   ok(pronto1===false,'com uma variável triada de duas, a triagem não está completa');
   vm.runInContext("_bioAutoCache['Q1|S'].results['__forense__|Lagartas']={ok:true,veredito:{nivel:'OBSERVAR',classe:'watch'},parametros:{modo:'conservador'},achados:[]};",A);
-  var planilha=js("_bioestatForensicSheet('Q1', normalizeStudy(data.Q1.estudos[0]))");
-  var cab=planilha[0], iVar=cab.indexOf('Variavel'), iData=cab.indexOf('Data'), iStat=cab.indexOf('Status');
-  var veredictos=planilha.slice(1).filter(function(r){return r[iStat]==='CONCLUIDO';});
-  ok(veredictos.length===2,'planilha: um veredito por variável');
-  var lSev=veredictos.filter(function(r){return r[iVar]==='Severidade';})[0];
-  ok(lSev && lSev[iData]==='05/03/2026 a 19/03/2026','planilha: a coluna Data traz o período da variável');
+  var exp=require('fs').readFileSync(require('path').join(__dirname,'..','modulos/exportar-estudo.js'),'utf8');
+  ok(!/'Forense'/.test(exp)&&/_bioestatManifesto\(qid,s\)\.filter\(function\(j\)\{return j\.modo!=='forense';\}\)/.test(exp),'planilha completa sem a aba Forense, e sem esperar a triagem');
 
   // A autorização é para os dados atuais: uma nova assinatura volta ao modo forense.
   vm.runInContext("iniciarCalculosEstatisticos('Q1','S');",A);
