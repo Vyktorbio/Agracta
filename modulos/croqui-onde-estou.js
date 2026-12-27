@@ -195,6 +195,6 @@ function croquiEuHud(r){
   else titulo='fora do croqui';
   h.className='croqui-eu '+r.nivel;
   if(nome) nome.textContent=titulo;
-  if(txt) txt.textContent=r.texto;
+  if(txt) txt.textContent=r.texto+((r.alvo&&r.alvo.g&&r.alvo.g.avisoLugar)?(' '+r.alvo.g.avisoLugar):'');
   if(pe&&r.alvo) pe.textContent=(r.alvo.st.codigo||r.alvo.st.nome||r.alvo.st.id)+' · '+quadraNome(r.alvo.qid);
 }

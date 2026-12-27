@@ -106,13 +106,40 @@ function croquiGrade(st,pos){
   var dim=(typeof _parseParcelaDim==='function')?_parseParcelaDim((st.protocolo||{}).tamanhoParcela):null;
   var ordem=null;
   try{ if(st.randomizado) ordem=ensureStudyRandomizacao(st).ordem; }catch(e){ ordem=null; }
-  return CroquiCore.grade({
+  var g=CroquiCore.grade({
     tratamentos:(st.tratamentos||[]).length, repeticoes:st.numRepeticoes,
     comprimento:dim?dim.comprimento:0, largura:dim?dim.largura:0,
     colunas:pos.colunas, serpentina:pos.serpentina,
     espacamento:pos.espacamento, carreador:pos.carreador,
     livre:pos.livre||null,
     ordem:ordem });
+  if(g.parcelas.length && st.croquiMudouEm && _rzExecucaoRegistrada(st)){
+    g.avisoLugar='O desenho mudou de lugar em '+isoToBR(st.croquiMudouEm)+', depois de o campo instalado: entrou ou saiu tratamento ou repetição. No campo, vale a estaca.';
+    g.problemas.push(g.avisoLugar);
+  }
+  return g;
+}
+/* O desenho sai da fila das parcelas dividida pelas colunas: incluir ou tirar
+   tratamento (ou repetição) empurra parcelas já instaladas para outro lugar do
+   croqui, embora o número delas não mude. Diz se isso acontece entre o estudo
+   de antes e o de depois; não corrige o desenho. */
+function croquiMudaDeLugar(antes,depois){
+  var pos=croquiPos(depois)||croquiPos(antes)||{lat:0,lng:0,ang:0,colunas:0,serpentina:true,espacamento:0,carreador:0,livre:null};
+  var a=JSON.parse(JSON.stringify(antes)), d=JSON.parse(JSON.stringify(depois));
+  /* O lugar não depende do tamanho da parcela; sem ele o motor não desenha. */
+  [a,d].forEach(function(x){ x.protocolo=Object.assign({},x.protocolo,{tamanhoParcela:'2x1 m'}); });
+  /* Com sorteio, a parcela é o seu número. Sem sorteio, é tratamento e
+     repetição, e o tratamento pode ter sido renumerado: acha pelo conteúdo. */
+  var cont=function(t){ return JSON.stringify([t.produto||'',t.dose||'',t.itemId||'']); };
+  var num={}, at=(a.tratamentos||[]).map(cont), dt=(d.tratamentos||[]).map(cont);
+  at.forEach(function(c,i){ num[i+1]=(dt[i]===c?i:dt.indexOf(c))+1||(at.indexOf(dt[i])<0?i+1:0); });
+  var sorteio=!!(a.randomizado&&d.randomizado);
+  var lugares=function(st,mapa){ var o={};
+    croquiGrade(st,pos).parcelas.forEach(function(p){
+      o[sorteio?p.pos:((mapa?mapa[p.tratNum]:p.tratNum)+'R'+p.rep)]=p.livre?(p.x+','+p.y):(p.col+','+p.lin); });
+    return o; };
+  var la=lugares(a,num), ld=lugares(d,null);
+  return Object.keys(la).some(function(k){ return ld[k]!==undefined && ld[k]!==la[k]; });
 }
 
 /* Metros por pixel na tela, na latitude e no zoom dados. É a conta padrão do

@@ -748,7 +748,7 @@ function _avCellHtml(rw,v){
       '</div><div class="av-der'+(val===''?' vazio':'')+'" data-dt="'+k+'" data-dv="'+ev+'">'+(val===''?'—':esc(_vBR(val))+_avDerSuf(cfg))+'</div>';
   } else if(cfg.sub>1){
     var celS=(_avGrid.bruto[rw.key]||{})[v]||{}, ch=_avSubCheias(celS);
-    return '<button type="button" class="av-subbtn'+(ch>=cfg.sub?' cheia':'')+'" data-dt="'+k+'" data-dv="'+ev+'" onclick="avOpenSub(\''+k+'\',\''+ev.replace(/\\/g,"\\\\").replace(/'/g,"\\'")+'\')">'+
+    return '<button type="button" class="av-subbtn'+(ch>=cfg.sub?' cheia':'')+'" data-dt="'+k+'" data-dv="'+ev+'" onclick="avOpenSub(\''+_jsArg(rw.key)+'\',\''+_jsArg(v)+'\')">'+
       (val===''?'—':esc(_vBR(val)))+'<small>'+ch+'/'+cfg.sub+'</small></button>';
   } else if(cfg.tipo==='escala'){
     var celE=(_avGrid.bruto[rw.key]||{})[v]||{}, e0=((celE.sub||[])[0]);
@@ -847,7 +847,7 @@ function renderAvGrid(){
     if(cfg.sub>1) suf+=' <small style="opacity:.6">×'+cfg.sub+'</small>';
     var _fx=(typeof _avEhFormula==='function')&&_avEhFormula(_avGrid,v);
     if(_fx) suf+=' <small style="opacity:.6" title="'+esc('Calculada: '+_avGrid.varcfg[v].formula)+'">ƒ</small>';
-    var _vjs=esc(v).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+    var _vjs=_jsArg(v);
     /* ↗ = "não diminui": avisa quando a leitura fica menor que a da avaliação
        anterior na mesma parcela. Nasce ligado pelo nome (mortos, severidade…). */
     var _ac=(typeof _avAcumula==='function')?_avAcumula(v):false;
@@ -865,7 +865,7 @@ function renderAvGrid(){
   rows.forEach(function(rw){
     html+='<tr data-av-row="'+esc(rw.key)+'"'+((typeof _avPerdida==='function'&&_avPerdida(rw))?' class="av-row-perdida"':'')+'><td class="av-tname" title="'+esc((rw.produto||'')+(rw.parcela?' · parcela '+rw.parcela:''))+'">'+esc(rw.label)+'</td>';
     vs.forEach(function(v){ html+='<td>'+_avCellHtml(rw,v)+'</td>'; });
-    var _pdr=(typeof _avPerdida==='function')?_avPerdida(rw):null, _kjs=esc(String(rw.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
+    var _pdr=(typeof _avPerdida==='function')?_avPerdida(rw):null, _kjs=_jsArg(rw.key);
     html+='<td style="white-space:nowrap"><button type="button" class="av-photo-btn" data-av-photo="'+esc(rw.key)+'">Foto</button><button type="button" class="av-foto-n" data-av-fotos="'+esc(rw.key)+'" hidden></button>'+
       (_pdr?'<button type="button" class="av-perda-btn" title="Desfazer a perda" onclick="avParcelaRecuperar(\''+_kjs+'\')">Recuperar</button>'
            :'<button type="button" class="av-perda-btn" title="Parcela perdida (trator, gado, alagamento…)" onclick="avParcelaPerdida(\''+_kjs+'\')">Perdida…</button>')+'</td></tr>';
@@ -1393,7 +1393,7 @@ function renderAvAutoBox(){
   var faixaV=vv.length>1?'<div class="av-auto-vars" style="--n:'+Math.min(vv.length,3)+'">'+vv.map(function(x){
     var nv=(_avGrid.notas[a.row.key]||{})[x], cf=_avCfg(_avGrid,x);
     return '<div'+(x===a.v?' class="on"':'')+'>'+esc(x)+'<b>'+(x===a.v?'agora':(nv==null||nv===''?'–':esc(nv)+(cf.tipo==='pct'&&(typeof _avTetoPct!=='function'||_avTetoPct(x))?' %':'')))+'</b></div>'; }).join('')+'</div>':'';
-  var unTx=_unA.charAt(0).toUpperCase()+_unA.slice(1), kjs=esc(String(a.row.key).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
+  var unTx=_unA.charAt(0).toUpperCase()+_unA.slice(1), kjs=_jsArg(a.row.key);
   return '<div class="av-auto-box">'+
     '<div class="av-auto-top"><div><span class="av-auto-parc">'+esc(a.row.campo||locLabel)+'</span><div class="av-auto-sub">'+esc(rowInfo+prod)+'</div><small>'+esc((a.row.campo&&a.row.parcela&&String(a.row.parcela)!==String(a.ri+1))?locLabel+', ':'')+(a.ri+1)+' de '+rows.length+' '+esc(_ueNome(_avStudy(),(typeof curV!=='undefined'?curV:''),true))+'</small></div>'+_avMini(rows,vars,a.row.key)+'</div>'+
     faixaV+
@@ -2185,7 +2185,7 @@ function openStudyEditAvaliacao(aid,tipoSugerido,forceUnlock,irParaParcela){
   h+='<div class="se-field"><label>Observações / Resultados</label><textarea id="vObs" rows="4" placeholder="Dados coletados, notas de campo...">'+esc(av.obs||"")+'</textarea></div>';
   h+='</fieldset>';
   if(locked && finalizado){ h+='<p style="margin:8px 0 0;font-size:12px;color:var(--text-2,#9fb1a5)">Estudo finalizado: as avaliações ficam só para leitura. Para corrigir, reabra o estudo.</p><div class="se-actions"><button class="btn-cancel" onclick="closeEventEdit()">Fechar</button></div>'; }
-  else if(locked){ h+='<div class="se-actions"><button class="btn-save" onclick="reabrirAvaliacao(\''+av.id+'\')">Reabrir para editar</button><button class="btn-cancel" onclick="closeEventEdit()">Fechar</button></div>'; }
+  else if(locked){ h+='<div class="se-actions"><button class="btn-save" onclick="reabrirAvaliacao(\''+_jsArg(av.id)+'\')">Reabrir para editar</button><button class="btn-cancel" onclick="closeEventEdit()">Fechar</button></div>'; }
   else { h+='<div class="se-actions"><button class="btn-save" onclick="saveAvaliacao()">Salvar avaliação</button><button class="btn-cancel" onclick="closeEventEdit()">Cancelar</button></div>'; }
 
   document.getElementById("eePnl").innerHTML=h;

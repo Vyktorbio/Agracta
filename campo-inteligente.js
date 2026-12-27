@@ -39,6 +39,8 @@ function fila(){
 }
 function cicloClima(){
   if(_rodando||(typeof navigator!=='undefined'&&navigator.onLine===false)) return;
+  /* clima do registro que ficou pendente (sem rede na hora de salvar) */
+  try{ if(typeof w.climaBuscarPendentes==='function') w.climaBuscarPendentes(); }catch(e){}
   if(typeof w.consultarPos!=='function'||typeof w.consultarJanela!=='function') return;
   var itens=fila(); if(!itens.length) return;
   _rodando=true; var mudou={};
@@ -178,7 +180,7 @@ function cartao(qid,s){
   try{ b=C.previsaoBBCH(s,h); }catch(e){}
   if(!r&&!(b&&b.proxima)) return '';
   var out='<div class="ci-card" id="ciAgenda"><div class="jan-t">Agenda do campo</div>';
-  if(r) out+='<p>'+esc(r.texto)+'</p><button type="button" onclick="campoReancorar(\''+esc(qid)+'\',\''+esc(s.id)+'\')">Ajustar as avaliações previstas</button>';
+  if(r) out+='<p>'+esc(r.texto)+'</p><button type="button" onclick="campoReancorar(\''+_jsArg(qid)+'\',\''+_jsArg(s.id)+'\')">Ajustar as avaliações previstas</button>';
   if(b&&b.proxima) out+='<p class="'+(b.alerta?'ci-alerta':'')+'">'+(b.alerta?'⚠ ':'')+esc(b.texto)+'</p>';
   return out+'</div>';
 }

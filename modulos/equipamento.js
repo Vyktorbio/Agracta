@@ -247,7 +247,8 @@ function _calcBarraPadrao(){
           espacamento:(pr.espacamento==null?'':pr.espacamento),
           larguraManual:'', velocidade:'', tempoS:30,
           metodo:'individual', taxaAlvo:'',
-          tolerancia:5, cvLimite:10, leiturasBico:[], leiturasBarra:['','','']};
+          tolerancia:5, cvLimite:10, leiturasBico:[], leiturasBarra:['','',''],
+          dia:'', antigas:''};   /* dia da coleta; dia das leituras deixadas de fora */
 }
 
 /* Chave por estudo: calibração é da máquina naquele ensaio. Misturar a coleta de um
@@ -257,6 +258,21 @@ function _calcBarraChave(){
   return 'agracta-calc-barra-'+((s&&s.id)||'geral');
 }
 
+/* CONFIGURAÇÃO VOLTA; LEITURA DE OUTRO DIA NÃO, como no drone. A coleta ficava
+   no aparelho sem data, e semanas depois a aplicação nova nascia "✓ calibrada"
+   com ela, também na memória de cálculo (revisão 26/12). Pontas, espaçamento,
+   velocidade e limites continuam; as leituras são do dia em que foram feitas. */
+function _calcBarraHoje(){
+  try{ if(typeof todayISO==='function') return todayISO(); }catch(e){}
+  var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function _calcBarraLeiturasDoDia(b){
+  if(b.dia===_calcBarraHoje()) return b;
+  var tem=[].concat.apply([],(Array.isArray(b.leiturasBico)?b.leiturasBico:[]).concat(b.leiturasBarra||[])).some(function(v){ return String(v==null?'':v).trim()!==''; });
+  b.antigas=tem?(b.dia||'sem data'):'';
+  b.leiturasBico=[]; b.leiturasBarra=['','','']; b.dia='';
+  return b;
+}
 function _calcBarraEstado(){
   if(_calcBarra) return _calcBarra;
   var b=_calcBarraPadrao();
@@ -264,8 +280,8 @@ function _calcBarraEstado(){
     var raw=localStorage.getItem(_calcBarraChave());
     if(raw){ var o=JSON.parse(raw)||{}; for(var k in b){ if(o[k]!==undefined && o[k]!==null) b[k]=o[k]; } }
   }catch(e){}
-  _calcBarra=b;
-  return b;
+  _calcBarra=_calcBarraLeiturasDoDia(b);
+  return _calcBarra;
 }
 function _calcBarraSalvar(){
   try{ localStorage.setItem(_calcBarraChave(), JSON.stringify(_calcBarraEstado())); }catch(e){}
@@ -525,6 +541,7 @@ function calcBarraHtml(){
     ? ('Meta por bico: '+f(op.requiredCollectionPerNozzleMl,1)+' mL em '+f(_calcNum(b.tempoS),0)+' s.')
     : 'Preencha bicos, espaçamento, velocidade e taxa-alvo para saber quanto cada bico deveria coletar.';
   h+='<div class="calc-barrahint">'+esc(alvo)+' Anote o que cada bico realmente coletou — inclusive o zero.</div>';
+  if(b.antigas) h+='<div class="calc-warn">• Leituras '+esc(b.antigas==='sem data'?b.antigas:('de '+isoToBR(b.antigas)))+' não entram: a coleta vale para o dia em que foi feita.</div>';
 
   /* Sem nº de bicos declarado não se desenha a matriz. Uma linha solta convidaria a
      medir "o bico", e a coleta entraria como se a barra tivesse um bico só. */
@@ -596,6 +613,7 @@ function _calcBarraLeitura(i, j, valor){
     if(!Array.isArray(b.leiturasBico[i])) b.leiturasBico[i]=['','',''];
     b.leiturasBico[i][j]=valor;
   }
+  b.dia=_calcBarraHoje(); b.antigas='';
   _calcBarraSalvar();
   _calcBarraOutSync();
   /* A média do bico fica na mesma linha da leitura: recalcular sem repintá-la
@@ -635,6 +653,7 @@ function calcBarraCfg(){
     pressao:(_calcBarraProto().pressao||null),
     taxaAlvoLHa:calcBarraTaxa(b),
     toleranciaPct:_calcBarraTol(b), cvLimitePct:_calcBarraCv(b),
+    coletaEm:(b.dia||null),
     leituras:(_calcBarraMetodo(b)==='barra')?{barra:(b.leiturasBarra||[]).slice(0,3)}:{bicos:_calcBarraLinhas(b)},
     resultado:{
       larguraM:op.width, velocidadeKmH:op.speed,
