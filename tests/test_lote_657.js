@@ -19,7 +19,7 @@ const estudo=(o)=>Object.assign({id:'S1',codigo:'TESTE-657',numRepeticoes:2,dese
  avaliacoes:[{id:'auto_2026-12-09',data:'2026-12-09',momento:{valor:7,unidade:'DAT'},variaveis:['Severidade'],tipos:{Severidade:'pct'},notas:{T1R1:{Severidade:10},T1R2:{Severidade:12}}}],
  estatisticaFinal:{pendencias:[{jobKey:'auto_2026-12-09|Severidade',estado:'sem_variacao'}]}},o);
 const contexto=st=>({schema:'agracta-relatorio-1',owner:'u',generated:'2026-12-28T02:00:00Z',study:st,projection:{qid:'Q',sid:'S1',codigo:'TESTE-657',local:'L',quadra:'Q',tratamentos:[{id:'T1',produto:'A'}],
- avaliacoes:[],resultados:[{avaliacao:'auto_2026-12-09',data:'2026-12-09',variavel:'Severidade',unidade:'%',tratamento:'T1',n:2,media:11,dp:1}]}});
+ avaliacoes:[],resultados:[{avaliacao:'auto_2026-12-09',data:'2026-12-09',variavel:'Severidade',unidade:'%',tratamento:'T1',n:2,media:11,dp:1},{avaliacao:'auto_2026-12-09',data:'2026-12-09',variavel:'Severidade',unidade:'%',tratamento:'T2',n:4,media:15.75,dp:1}]}});
 const secoes=st=>{const c=contexto(st);return C.sections(c,C.data(c));};
 const objetivo=st=>secoes(st)[0].rows.find(r=>r[0]==='Objetivo')[1];
 const html=C.html(secoes(estudo({descricao:'x'})));
@@ -55,6 +55,8 @@ ok(textos[0]==='Severidade · AV 1 · 7 DAA (09/12/2026)','título: '+textos[0])
 ok(/^Severidade por tratamento · AV 1 · 7 DAA \(09\/12\/2026\)\. /.test(legenda),'legenda: '+legenda);
 ok(!textos.concat(legenda).some(t=>/\d{4}-\d{2}-\d{2}/.test(t)),'nenhuma data crua no gráfico');
 ok(textos.includes('11 % (n=2)'),'valores do gráfico iguais');
+ok(textos.includes('15,75 % (n=4)')&&!textos.some(t=>/\d\.\d/.test(t)),'[6.5.8] decimal com vírgula, mesmas casas');
+{const p=ler('prancha.html');ok(/estado\.idioma *=== *"en"\) \? s : s\.replace\("\.", ","\)/.test(p)&&/return estado\.idioma==="pt" \? s\.replace\("\.", ","\) : s;/.test(p),'[6.5.8] folha de gráficos: vírgula em PT, ponto em EN');}
 ok(C.avTitulo({avaliacoes:[{data:'2026-12-09'}]},'av-0','2026-12-09')==='09/12/2026','avaliação antiga sem id: a data');
 console.log('\n'+n+' verificações, '+falhas+' falha(s)');process.exit(falhas?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

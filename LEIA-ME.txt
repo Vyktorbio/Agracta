@@ -1,3 +1,9 @@
+AGRACTA — VÍRGULA NO GRÁFICO DO RELATÓRIO (658)     28/12/2026
+
+O QUE MUDOU
+- Gráfico do relatório: médias com vírgula decimal ("30,5 %"). Valores e casas iguais.
+- Folha de gráficos: sem mudança. Já usa vírgula em PT e ponto em EN.
+
 AGRACTA — TRÊS TEXTOS DO RELATÓRIO (657)     28/12/2026
 
 O QUE MUDOU
