@@ -211,7 +211,10 @@ function syncStudyInputs(){
   function intVal(id,fallback){ var x=el(id), n=x?parseInt(x.value):NaN; return isNaN(n)?fallback:n; }
   var x;
   x=el("seCodigo"); if(x) workingStudy.codigo=x.value.trim();
-  x=el("seDescricao"); if(x) workingStudy.descricao=x.value.trim();
+  x=el("seDescricao"); if(x){ var _dsc=x.value.trim();
+    /* Descrição apagada pela pessoa: o objetivo que veio da planilha não volta no lugar. */
+    if(!_dsc && workingStudy.descricao && workingStudy.objetivo) workingStudy.objetivo='';
+    workingStudy.descricao=_dsc; }
   /* identificação do estudo — o que a prancha imprime no rodapé das figuras */
   x=el("seAlvo");      if(x) workingStudy.alvo=x.value.trim();
   x=el("seAlvoSci");   if(x) workingStudy.alvoSci=x.value.trim();
