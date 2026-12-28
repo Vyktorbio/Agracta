@@ -74,7 +74,7 @@
     if (!vars.length) { var vv = {}; (st.avaliacoes || []).forEach(function (a) { (a.variaveis || []).forEach(function (n) { vv[n] = 1; }); }); vars = Object.keys(vv); }
     var pos = null; try { pos = w.croquiPos ? w.croquiPos(st) : null; } catch (e) {}
     return {
-      codigo: txt(st.codigo || st.nome, st.id), tipo: txt(st.tipoEstudo, '—'), objetivo: txt(st.objetivo || st.descricao, ''),
+      codigo: txt(st.codigo || st.nome, st.id), tipo: txt(st.tipoEstudo, '—'), objetivo: txt(st.descricao || st.objetivo, ''),
       cultura: txt(st.cultura, ''), alvo: txt(st.alvo, ''), parcela: txt((st.protocolo || {}).tamanhoParcela, ''),
       tratamentos: tr.map(function (t) {
         return { id: t.id, produto: txt(t.produto, '—'), dose: (t.testemunha && /^0([.,]0+)?$/.test(String(t.dose == null ? '' : t.dose).trim())) ? '—' : txt((typeof w.doseTextoDe === 'function' && t.dose) ? w.doseTextoDe(st, t.dose) : t.dose, t.testemunha ? '—' : ''), testemunha: !!t.testemunha,
