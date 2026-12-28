@@ -51,7 +51,7 @@ function buildStudyModelo(qid, s, opts){
   function lbl(r,c,v){ if(soDados)return; r=_mr(r); cells[r+'_'+c]=v; if(r>maxR)maxR=r; if(c>maxC)maxC=c; }
   /* CABEÇALHO (rótulos cols 0/2/4/6 ; valores 1/3/5/7) — linhas 0–10, igual ao modelo.xls */
   lbl(0,0,'STATUS DO ESTUDO'); put(0,1,(s.aplicacoes&&s.aplicacoes.length)?'INSTALADO':'AGUARDANDO APLICAÇÃO');
-  lbl(1,0,'OBJETIVO DO ESTUDO:'); put(1,1,s.objetivo||s.descricao||'');
+  lbl(1,0,'OBJETIVO DO ESTUDO:'); put(1,1,s.descricao||s.objetivo||'');
   lbl(2,0,'Proposta Comercial:'); lbl(2,2,'RET ou Dispensa:'); lbl(2,4,'Cultivar:'); put(2,5,studyVariedade(s,q)); lbl(2,6,'Equipamento:');
   lbl(3,0,'Número de Estudo:'); put(3,1,s.codigo||s.nome||''); lbl(3,2,'Diretor de Estudo:'); lbl(3,4,'Data de Plantio:'); put(3,5,BR(studyPlantio(s,q))); lbl(3,6,'Pressão de trabalho:');
   lbl(4,0,'Município:'); put(4,1,lx.municipio||''); lbl(4,2,'Técnico de Campo:'); put(4,3,(typeof _currentUserName==='function'?_currentUserName():'')); lbl(4,4,'Data de Emergência:'); lbl(4,6,'Volume de calda:');
@@ -346,7 +346,7 @@ function _sinergistaDynamicCells(qid,s){
   c.I5=it.nome||it.codigo||tlead.produto||''; c.K5=it.registro||p.ret||'';
   c.K6=p.val||''; c.C7=p.executadoPor||p.empresa||'Plantec Laboratories';
   c.I7=it.formulacao||p.classe||''; c.K7=p.retFase||p.retPhase||'';
-  _sinergistaObjectiveLines(s.objetivo||s.descricao||'').forEach(function(v,ix){c['C'+(9+ix)]=v;});
+  _sinergistaObjectiveLines(s.descricao||s.objetivo||'').forEach(function(v,ix){c['C'+(9+ix)]=v;});
 
   var tr=s.tratamentos||[],test=(typeof studyTestemunha==='function')?studyTestemunha(s):s.testemunha;
   if(tr.length>9)throw new Error('O protocolo Sinergista possui espaço para até 9 tratamentos. Use “Copiar modelo” do Modelo Agracta, que leva todos os tratamentos.');
@@ -677,7 +677,7 @@ async function downloadStudyWorkbook(qid,sid){
     _xlsPut(ws,4,4,'Data de Plantio:');
     _xlsPut(ws,9,6,'Delineamento estatístico');
     _xlsPut(ws,15,0,'DESCRIÇÃO DOS TRATAMENTOS');
-    [[1,1,status],[2,1,s.objetivo||s.descricao],[3,1,p.proposta,'texto'],[3,3,p.ret,'texto'],[3,5,p.cultivar||studyVariedade(s,q)],[3,7,p.equipamento],
+    [[1,1,status],[2,1,s.descricao||s.objetivo],[3,1,p.proposta,'texto'],[3,3,p.ret,'texto'],[3,5,p.cultivar||studyVariedade(s,q)],[3,7,p.equipamento],
       [4,1,s.codigo,'texto'],[4,3,p.diretor],[4,5,isoToBR(p.plantio||studyPlantio(s,q))],[4,7,p.pressao],
       [5,1,p.municipio||lx.municipio],[5,3,protoTech],[5,5,isoToBR(p.emergencia)],[5,7,p.volumeCalda],
       [6,1,p.uf||lx.uf],[6,3,p.cultura||studyCultura(s,q)],[6,5,p.espacamento||q.espacamento],[6,7,p.ponta],
@@ -742,7 +742,7 @@ function _armEntrada(qid,s,eppo){
   var resp=String(p.tecnico||p.diretor||'').trim();
   if(resp && typeof _identidadeEhEmail==='function' && _identidadeEhEmail(resp)) resp='';
   return {
-    estudo:{codigo:s.codigo||'', titulo:s.objetivo||s.descricao||'', cultura:cultura, culturaEppo:ef(cultura,'cultura'),
+    estudo:{codigo:s.codigo||'', titulo:s.descricao||s.objetivo||'', cultura:cultura, culturaEppo:ef(cultura,'cultura'),
       variedade:studyVariedade(s,q)||p.cultivar||'', alvo:alvo, alvoSci:alvoSci, alvoEppo:ef(alvoSci,'alvo')||ef(alvo,'alvo'),
       desenho:s.desenho, reps:s.numRepeticoes, plantio:studyPlantio(s,q)||p.plantio||'', local:p.estacao||loc.nome||quadraNome(qid),
       municipio:p.municipio||lx.municipio||'', uf:p.uf||lx.uf||'', latitude:p.latitude||(ctr&&ctr[0]), longitude:p.longitude||(ctr&&ctr[1]),

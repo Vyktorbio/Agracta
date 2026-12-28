@@ -1,3 +1,11 @@
+AGRACTA — TRÊS TEXTOS DO RELATÓRIO (657)     28/12/2026
+
+O QUE MUDOU
+- Relatório: análise sem variação sai "Sem variação", e a situação do equipamento na aplicação sai com o nome da ficha, não com o código.
+- Gráfico do relatório: título e legenda com a avaliação e a data em dd/mm/aaaa.
+- Objetivo do estudo: vale a descrição editada no cadastro, no relatório, nas planilhas e no protocolo. O objetivo da planilha importada só sai quando não há descrição.
+- Cálculos, valores dos gráficos e regras do banco: sem mudança.
+
 AGRACTA — TEXTO DA LEITURA SEM VARIAÇÃO (656)     27/12/2026
 
 O QUE MUDOU
