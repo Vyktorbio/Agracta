@@ -464,7 +464,9 @@ não faz nada.
 documentos antes de ler (para nunca passar da cota grátis de 50 mil leituras por
 dia; o limite padrão é 15 mil), lê tudo, cifra com a senha (PBKDF2 + AES-256-GCM)
 e guarda por 90 dias. O histórico é lido inteiro no dia 1º de cada mês e, nos
-outros dias, só o que é novo desde a cópia anterior. A cada cópia, a rotina
+outros dias, só o que é novo desde a cópia anterior. Se o histórico inteiro não
+couber no limite, a primeira cópia leva todos os documentos e os registros mais
+recentes que cabem, e o resumo avisa quantos ficaram só no banco. A cada cópia, a rotina
 reconstrói o estado anterior a partir do histórico e confere com a cópia de
 ontem: se alguma mudança não estiver no histórico, a rotina fica vermelha (o
 arquivo é guardado mesmo assim).
