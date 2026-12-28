@@ -12,7 +12,9 @@ concurrency:
 jobs:
   conferir:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # npm test leva 21 min; motores e regras vêm depois. Com 25, a checagem do
+    # PR 486 foi cortada no meio dos motores (28/12).
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

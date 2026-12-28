@@ -98,7 +98,10 @@ function b64url(x) {
    deste processo e o script não depende do node_modules. */
 async function tokenDaChave(chaveJson, fetchFn, agora) {
   let chave;
-  try { chave = typeof chaveJson === 'string' ? JSON.parse(chaveJson) : chaveJson; }
+  /* Leitores de texto do celular quebram linhas no meio dos valores. Quebra crua
+     dentro de valor não existe em JSON (a da chave privada vem escrita \n), então
+     tirar todas devolve o arquivo original. */
+  try { chave = typeof chaveJson === 'string' ? JSON.parse(chaveJson.replace(/[\r\n]+/g, '')) : chaveJson; }
   catch (e) { throw new Error('FIREBASE_CHAVE_SA não é um JSON válido de chave de conta de serviço.'); }
   if (!chave || !chave.client_email || !chave.private_key)
     throw new Error('A chave da conta de serviço não tem client_email e private_key.');

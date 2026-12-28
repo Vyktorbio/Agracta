@@ -21,7 +21,9 @@
  *   - antes de ler, o script CONTA os documentos (a contagem custa 1 leitura
  *     a cada 1 000 documentos) e não começa se passar do limite;
  *   - o histórico, que só cresce, vai inteiro no dia 1º de cada mês (ou no
- *     primeiro backup); nos outros dias vai só o que entrou desde o anterior.
+ *     primeiro backup); nos outros dias vai só o que entrou desde o anterior;
+ *   - se no primeiro backup o histórico inteiro não couber no limite, vão os
+ *     documentos todos e os registros mais recentes que cabem, com aviso.
  *
  * CONFERÊNCIA DO HISTÓRICO (lacuna L2). As regras do banco exigem o registro
  * do histórico em toda mudança de estudo, aplicação e avaliação, e conferem
@@ -174,6 +176,29 @@ function banco(fetchFn, token, projeto, baseUrl) {
       }
       return out;
     },
+    /* Os `quantos` registros mais recentes do histórico, do mais novo para trás. */
+    async historicoRecente(rel, quantos) {
+      const out = {};
+      let cursor = null, falta = quantos;
+      while (falta > 0) {
+        const pedido = Math.min(PAGINA, falta);
+        const q = {
+          from: [{ collectionId: 'historico' }],
+          orderBy: [{ field: { fieldPath: 'rev' }, direction: 'DESCENDING' }, { field: { fieldPath: '__name__' }, direction: 'DESCENDING' }],
+          limit: pedido,
+        };
+        if (cursor) q.startAt = { values: cursor, before: false };
+        const j = await chamar('POST', raizDocs + '/' + rel + ':runQuery', { structuredQuery: q }, 'ler o histórico');
+        const docs = (Array.isArray(j) ? j : []).filter(x => x.document).map(x => x.document);
+        docs.forEach(d => { out[idDoNome(d.name)] = campos(d.fields); });
+        leituras += Math.max(1, docs.length);
+        falta -= docs.length;
+        if (docs.length < pedido) break;
+        const ult = docs[docs.length - 1];
+        cursor = [ult.fields.rev, { referenceValue: ult.name }];
+      }
+      return out;
+    },
   };
 }
 
@@ -233,7 +258,7 @@ async function copiar(db, opcoes) {
   let modo = opcoes.historico || 'auto';
   if (modo === 'auto') modo = (!anterior || String(opcoes.agora || new Date().toISOString()).slice(8, 10) === '01') ? 'completo' : 'novo';
   if (modo === 'novo' && !anterior) modo = 'completo';
-  let nHist = 0;
+  let nHist = 0, cabem = 0;
   if (nomes.indexOf('historico') >= 0) {
     if (modo === 'completo') {
       nHist = await db.contar(WORKSPACE, 'historico');
@@ -242,8 +267,10 @@ async function copiar(db, opcoes) {
           avisos.push('Histórico completo (' + nHist + ' registros) passaria do limite de leituras: foi só o que entrou desde o backup anterior.');
           modo = 'novo';
         } else {
-          throw new Error('O histórico tem ' + nHist + ' registros e o banco ' + total + ' documentos: o primeiro backup passaria do limite de ' +
-            limite + ' leituras. Rode com AGRACTA_BACKUP_LIMITE maior num dia de pouco uso.');
+          /* margem: a raiz é lida de novo no fim */
+          cabem = limite - total - db.leituras - 10;
+          if (cabem < 1) throw new Error('Não sobram leituras para o histórico dentro do limite de ' + limite + '.');
+          modo = 'recente';
         }
       }
     }
@@ -255,6 +282,13 @@ async function copiar(db, opcoes) {
   let registros = {};
   if (modo === 'completo') registros = await db.listar(WORKSPACE, 'historico');
   else if (modo === 'novo') registros = await db.historicoDesde(WORKSPACE, anterior.rev);
+  let desdeRev = modo === 'novo' ? anterior.rev : null;
+  if (modo === 'recente') {
+    registros = await db.historicoRecente(WORKSPACE, cabem);
+    desdeRev = Object.values(registros).reduce((m, r) => (typeof r.rev === 'number' && r.rev < m ? r.rev : m), raiz1.rev || 0);
+    avisos.push('O histórico tem ' + nHist + ' registros e não cabe no limite de ' + limite + ' leituras: foram os ' +
+      Object.keys(registros).length + ' mais recentes. Os anteriores à revisão ' + desdeRev + ' seguem só no banco.');
+  }
   const raiz2 = await db.lerDoc(WORKSPACE);
   const consistente = (raiz1.rev || 0) === ((raiz2 && raiz2.rev) || 0);
   if (!consistente) avisos.push('O banco recebeu gravações durante a cópia (revisão ' + raiz1.rev + ' → ' + (raiz2 && raiz2.rev) +
@@ -264,7 +298,7 @@ async function copiar(db, opcoes) {
   const conteudo = {
     formato: 1, projeto: opcoes.projeto, criadoEm, rev: raiz1.rev || 0, consistente, raiz: raiz1,
     colecoes,
-    historico: { modo, desdeRev: modo === 'novo' ? anterior.rev : null, registros },
+    historico: { modo, desdeRev, registros },
     avisos,
   };
 
@@ -290,7 +324,7 @@ function resumoMarkdown(r, arquivo, bytes) {
     '| | |', '|---|---|',
     '| Revisão do banco | ' + r.rev + ' |',
     '| Documentos | ' + r.documentos + ' em ' + r.colecoes + ' coleções |',
-    '| Histórico | ' + ({ completo: 'completo', novo: 'só o novo desde o backup anterior', vazio: 'vazio' }[r.historico] || r.historico) +
+    '| Histórico | ' + ({ completo: 'completo', novo: 'só o novo desde o backup anterior', recente: 'só a parte recente', vazio: 'vazio' }[r.historico] || r.historico) +
       ' (' + r.registrosHistorico + ' registros) |',
     '| Leituras gastas | ' + r.leituras + ' |',
     '| Arquivo | ' + arquivo + ' (' + Math.round(bytes / 1024) + ' KB, cifrado) |'];

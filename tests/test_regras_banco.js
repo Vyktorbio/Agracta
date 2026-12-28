@@ -211,6 +211,15 @@ teste('a chave da conta de serviço vira um JWT RS256 assinado de verdade', asyn
   assert.equal(r.conta, chave.client_email);
   assert.equal(visto.url, 'https://oauth2.googleapis.com/token');
   assert.match(visto.init.body, /grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer/);
+  const corpoInteiro = visto.init.body;
+  /* colada pelo celular: quebras de linha cruas no meio dos valores */
+  const texto = JSON.stringify(chave, null, 2);
+  const corta = (t, em) => { const i = t.indexOf(em) + Math.ceil(em.length / 2); return t.slice(0, i) + '\r\n' + t.slice(i); };
+  const quebrado = corta(corta(texto, chave.private_key.split('\n')[2]), chave.client_email);
+  assert.throws(() => JSON.parse(quebrado));
+  const c = await R.tokenDaChave(quebrado, fetchFn, Date.parse('2026-10-18T12:00:00Z'));
+  assert.equal(c.conta, chave.client_email);
+  assert.equal(visto.init.body, corpoInteiro);
   await assert.rejects(R.tokenDaChave('não é json', fetchFn), /JSON válido/);
   await assert.rejects(R.tokenDaChave('{}', fetchFn), /client_email/);
   const recusa = async () => ({ ok: false, status: 400, json: async () => ({ error: 'invalid_grant', error_description: 'Invalid JWT Signature.' }) });
