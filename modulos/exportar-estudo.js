@@ -646,6 +646,19 @@ function _bioestatAppendSheet(wb,nome,aoa){
   var ix=wb.SheetNames.indexOf(nome);if(ix>=0){wb.SheetNames.splice(ix,1);delete wb.Sheets[nome];}
   XLSX.utils.book_append_sheet(wb,ws,nome);
 }
+/* SheetJS 0.20.3 emite `level="0"` ao lado de `outlineLevel="0"` em `<col>`
+   quando lê o modelo .xls legado (257 colunas), atributo que não existe em
+   CT_Col do OOXML e faz o openpyxl recusar abrir o arquivo. */
+function _xlsLimparCols(wb){
+  if(!wb||!wb.Sheets) return wb;
+  Object.keys(wb.Sheets).forEach(function(nm){
+    var cols=wb.Sheets[nm]&&wb.Sheets[nm]['!cols'];
+    if(Array.isArray(cols)) cols.forEach(function(c){
+      if(c && Object.prototype.hasOwnProperty.call(c,'level')) delete c.level;
+    });
+  });
+  return wb;
+}
 async function downloadStudyWorkbook(qid,sid){
   try{
     await _libXLSX();
@@ -721,6 +734,7 @@ async function downloadStudyWorkbook(qid,sid){
     });});
     _bioestatAppendSheet(wb,'Estatistica',_bioestatStatSheet(qid,s));
     var nome=(s.codigo||'estudo').replace(/[^\w.-]+/g,'_')+'-Agracta.xlsx';
+    _xlsLimparCols(wb);
     XLSX.writeFile(wb,nome,{bookType:'xlsx',cellStyles:true});
     var _pend=_aJobs.filter(function(j){return !(cache&&cache.results&&cache.results[j.jobKey]);}).length;
     var _errs=0; if(cache&&cache.results)Object.keys(cache.results).forEach(function(k){if(k.indexOf('__forense__')!==0&&cache.results[k]&&cache.results[k].ok===false&&!(typeof _bioestatSemVariacao==='function'&&_bioestatSemVariacao(cache.results[k])))_errs++;});
@@ -795,7 +809,7 @@ async function downloadStudyARM(qid,sid){
     var eppo=null; try{ if(window.EppoCore) eppo=await EppoCore.carregar(); }catch(e){}
     var res=ArmCore.montar(_armEntrada(qid,s,eppo));
     var nome=(s.codigo||'estudo').replace(/[^\w.-]+/g,'_')+'-ARM.xlsx';
-    XLSX.writeFile(_armWorkbook(res),nome,{bookType:'xlsx'});
+    XLSX.writeFile(_xlsLimparCols(_armWorkbook(res)),nome,{bookType:'xlsx'});
     _stxToast('Planilha para o ARM baixada: '+res.colunas+' '+_nP(res.colunas,'coluna de avaliação','colunas de avaliação')+(res.avisos.length?'; veja os avisos no Leia-me':''));
   }catch(e){console.error(e);alert('Não foi possível gerar a planilha do ARM: '+e.message);}
 }

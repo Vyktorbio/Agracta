@@ -1931,8 +1931,10 @@ function secRanking(x, y, w, alt){
   const linhas = TRAT.map((tr,g)=>({ tr, g, v:valor(g), letra:LETRAS[g],
                                      erro: efic ? null : meiaBarra(g, ult) }))
     .filter(o => Number.isFinite(o.v));
-  /* melhor primeiro. Em dano o melhor é o MENOR; em mortalidade, o MAIOR. */
-  linhas.sort((a,b)=> MENOS_MELHOR ? (a.v - b.v) : (b.v - a.v));
+  /* melhor primeiro. Na eficácia o maior % é sempre o melhor; na leitura,
+     em dano o melhor é o MENOR e em mortalidade/medida, o MAIOR. */
+  const asc = !efic && MENOS_MELHOR;
+  linhas.sort((a,b)=> asc ? (a.v - b.v) : (b.v - a.v));
 
   const rotW = Math.min(210, Math.max(90, Math.round(w*0.24)));
   const esq = x + rotW, dir = x + w - 54, larg = dir - esq;
@@ -3239,8 +3241,9 @@ function visiveis(){
 function ordenaIdx(v){
   const modo = estado.sel.ordem, j = avalIdx();
   const num = x => Number.isFinite(x) ? x : (MENOS_MELHOR ? Infinity : -Infinity);
+  const numEf = x => Number.isFinite(x) ? x : -Infinity;
   if(modo === "efic")
-    return v.slice().sort((a,b)=> (num(EFIC[b]) - num(EFIC[a])));
+    return v.slice().sort((a,b)=> (numEf(EFIC[b]) - numEf(EFIC[a])));
   if(modo === "medida")
     return v.slice().sort((a,b)=> MENOS_MELHOR
       ? (num(mSEV[a] && mSEV[a][j]) - num(mSEV[b] && mSEV[b][j]))
