@@ -71,6 +71,14 @@ function criarOAuth(op) {
      conexão feita quando o agente só lia continua só lendo até reconectar. */
   const contasEscrita = () => String((op.escrita && op.escrita()) || '').split(/[,;\s]+/).map((e) => e.trim().toLowerCase()).filter(Boolean);
   function podeGravar(email) { return permitida(email) && contasEscrita().indexOf(String(email || '').toLowerCase()) >= 0; }
+  const ESCOPOS_VALIDOS = ['agracta.leitura', 'agracta.escrita'];
+  function lerEscopos(bruto) {
+    const txt = bruto == null ? '' : String(bruto).trim();
+    if (!txt) return { ok: true, escrita: true };
+    const partes = txt.split(/\s+/);
+    if (!partes.every((x) => ESCOPOS_VALIDOS.indexOf(x) >= 0)) return { ok: false, escrita: false };
+    return { ok: true, escrita: partes.indexOf('agracta.escrita') >= 0 };
+  }
 
   function metadados(base) {
     return {
@@ -116,10 +124,12 @@ function criarOAuth(op) {
       new URLSearchParams(Object.assign({ error: err, error_description: desc }, q.state ? { state: q.state } : {})).toString() });
     if (q.response_type !== 'code') return volta('unsupported_response_type', 'Só response_type=code.');
     if (!q.code_challenge || q.code_challenge_method !== 'S256') return volta('invalid_request', 'PKCE S256 obrigatório.');
-    const pedido = cofre.fechar('pedido', { c: idCurto(q.client_id), r: q.redirect_uri, cc: q.code_challenge, s: q.state || '' }, DURACAO.pedido, agora());
+    const esc = lerEscopos(q.scope);
+    if (!esc.ok) return volta('invalid_scope', 'Escopo desconhecido. Use agracta.leitura e/ou agracta.escrita.');
+    const pedido = cofre.fechar('pedido', { c: idCurto(q.client_id), r: q.redirect_uri, cc: q.code_challenge, s: q.state || '', w: esc.escrita ? 1 : 0 }, DURACAO.pedido, agora());
     let destino = '';
     try { destino = new URL(q.redirect_uri).host; } catch (e) { destino = ''; }
-    return { pedido, agente: c.n, destino };
+    return { pedido, agente: c.n, destino, escrita: esc.escrita };
   }
 
   /* POST /autorizar/concluir: a página manda o token de login e o refresh token. */
@@ -143,7 +153,8 @@ function criarOAuth(op) {
     if (!pode) {
       return { erro: 'As regras do Agracta não deixaram a conta ' + conta.email + ' ler agora. Elas pedem membro ativo, dentro da janela de horário, com a conta vinculada ao cadastro.' };
     }
-    const codigo = cofre.fechar('codigo', { c: p.c, r: p.r, cc: p.cc, e: conta.email, u: conta.uid, rt: f.refreshToken, w: 1,
+    const querEscrita = p.w !== 0;
+    const codigo = cofre.fechar('codigo', { c: p.c, r: p.r, cc: p.cc, e: conta.email, u: conta.uid, rt: f.refreshToken, w: (querEscrita && podeGravar(conta.email)) ? 1 : 0,
       j: crypto.randomBytes(12).toString('base64url') }, DURACAO.codigo, agora());
     return { redirecionar: p.r + (p.r.indexOf('?') >= 0 ? '&' : '?') + new URLSearchParams(Object.assign({ code: codigo }, p.s ? { state: p.s } : {})).toString() };
   }
@@ -177,7 +188,14 @@ function criarOAuth(op) {
       const r = cofre.abrir('renovar', f.refresh_token, t);
       if (!r || r.c !== cid) return erroToken('invalid_grant', 'Permissão inválida ou vencida. Conecte de novo.');
       if (!permitida(r.e)) return erroToken('invalid_grant', 'Conta não liberada.');
-      return { status: 200, json: emitir({ email: r.e, uid: r.u, rt: r.rt, w: r.w }, cid) };
+      let querEscrita = !!r.w;
+      if (f.scope != null && String(f.scope).trim() !== '') {
+        const esc = lerEscopos(f.scope);
+        if (!esc.ok) return erroToken('invalid_scope', 'Escopo desconhecido. Use agracta.leitura e/ou agracta.escrita.');
+        if (esc.escrita && !r.w) return erroToken('invalid_scope', 'A permissão original é somente leitura; reconecte para pedir escrita.');
+        querEscrita = esc.escrita;
+      }
+      return { status: 200, json: emitir({ email: r.e, uid: r.u, rt: r.rt, w: querEscrita && r.w && podeGravar(r.e) ? 1 : 0 }, cid) };
     }
     return erroToken('unsupported_grant_type', 'Só authorization_code e refresh_token.');
   }

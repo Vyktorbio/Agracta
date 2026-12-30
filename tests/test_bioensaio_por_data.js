@@ -43,6 +43,7 @@ function monta(sentido, SEV, DAA){
     'var DIC = false;\n' +
     'var OUTRO_DEL = null;\n' +
     'var TRAT = ' + JSON.stringify(SEV.map(function(_,i){ return {id:'T'+(i+1), testemunha:i===0}; })) + ';\n' +
+    'var _TRAT0 = TRAT;\n' +
     'var SENT = "' + sentido + '";\n' +
     'var MENOS_MELHOR = (SENT !== "maior");\n' +
     'var UMA = DAA.length < 2;\n' +

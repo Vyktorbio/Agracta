@@ -196,8 +196,11 @@ async function conectar(srv, rt, opcoes) {
     body: JSON.stringify({ client_name: 'Claude', redirect_uris: [VOLTA] }) })).json();
   const verificador = crypto.randomBytes(32).toString('base64url');
   const desafio = crypto.createHash('sha256').update(verificador).digest('base64url');
-  const q = new URLSearchParams({ response_type: 'code', client_id: reg.client_id, redirect_uri: VOLTA, code_challenge: desafio,
-    code_challenge_method: 'S256', state: 'st-123', scope: 'agracta.leitura' });
+  const params = { response_type: 'code', client_id: reg.client_id, redirect_uri: VOLTA, code_challenge: desafio,
+    code_challenge_method: 'S256', state: 'st-123' };
+  const escopoPedido = opcoes.scope !== undefined ? opcoes.scope : 'agracta.leitura';
+  if (escopoPedido !== null) params.scope = escopoPedido;
+  const q = new URLSearchParams(params);
   const pag = await fetch(srv.base + '/autorizar?' + q);
   const html = await pag.text();
   const pedido = /name="pedido" value="([^"]+)"/.exec(html);
@@ -249,6 +252,7 @@ async function ferramenta(srv, acesso, nome, args) {
   const tr = await c.tok(c.verificador);
   const tokens = await tr.json();
   check(tr.status === 200 && tokens.token_type === 'Bearer' && tokens.refresh_token, 'código troca por permissão e renovação');
+  check(tokens.scope === 'agracta.leitura', 'conta só de leitura recebe apenas escopo agracta.leitura');
   check(!/rt-victor|victor@/.test(tokens.access_token + tokens.refresh_token), 'a permissão é fechada (não mostra e-mail nem refresh token)');
   const reuso = await c.tok(c.verificador);
   check(reuso.status === 400, 'código de uso único: a segunda troca é recusada');
@@ -418,28 +422,47 @@ async function ferramenta(srv, acesso, nome, args) {
   const semEsc = await ferramenta(srv, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', leitor: 'B', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 40 }] });
   check(semEsc.erro && /só lê/.test(semEsc.texto), 'sem MCP_ESCRITA, gravar diz que a conexão só lê');
   const srvEsc = await iniciar({ MCP_CONTAS: 'victor@exemplo.com', MCP_ESCRITA: 'victor@exemplo.com' });
-  const ferramentasEsc = await nomesDe(srvEsc, A);
+  const sem401Leit = await mcp(srv, null, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
+  const sem401Esc = await mcp(srvEsc, null, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
+  check(/scope="agracta\.leitura"/.test(sem401Leit.headers.get('www-authenticate') || ''), '401 /mcp sem MCP_ESCRITA anuncia scope="agracta.leitura"');
+  check(/scope="agracta\.leitura agracta\.escrita"/.test(sem401Esc.headers.get('www-authenticate') || ''), '401 /mcp com MCP_ESCRITA anuncia scope="agracta.leitura agracta.escrita"');
+  check((await nomesDe(srvEsc, A)).indexOf('lancar_notas') < 0, 'permissão emitida enquanto a conta só lia continua só lendo mesmo após entrar em MCP_ESCRITA');
+  const cSoLeit = await conectar(srvEsc, 'rt-victor', { scope: 'agracta.leitura' });
+  check(/somente leitura/.test(cSoLeit.pagina), 'página de login avisa somente leitura quando o agente não pede escrita');
+  const tSoLeit = await (await cSoLeit.tok(cSoLeit.verificador)).json();
+  check(tSoLeit.scope === 'agracta.leitura', 'conta em MCP_ESCRITA pedindo agracta.leitura recebe apenas agracta.leitura');
+  check((await nomesDe(srvEsc, tSoLeit.access_token)).indexOf('lancar_notas') < 0, 'token somente leitura de conta em MCP_ESCRITA não vê ferramentas de escrita');
+  const tentaEsc = await ferramenta(srvEsc, tSoLeit.access_token, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', leitor: 'B', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 40 }] });
+  check(tentaEsc.erro && /só lê/.test(tentaEsc.texto), 'token somente leitura de conta em MCP_ESCRITA não grava');
+  const escRefresh = await fetch(srvEsc.base + '/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: tSoLeit.refresh_token, client_id: cSoLeit.reg.client_id, scope: 'agracta.leitura agracta.escrita' }).toString() });
+  check(escRefresh.status === 400 && (await escRefresh.json()).error === 'invalid_scope', 'refresh tentando escalonar token somente leitura para escrita é recusado com invalid_scope');
+  const cEsc = await conectar(srvEsc, 'rt-victor', { scope: 'agracta.leitura agracta.escrita' });
+  const tEsc = await (await cEsc.tok(cEsc.verificador)).json();
+  check(tEsc.scope === 'agracta.leitura agracta.escrita', 'nova conexão de conta em MCP_ESCRITA pedindo escrita recebe escopo de escrita');
+  const AEsc = tEsc.access_token;
+  const ferramentasEsc = await nomesDe(srvEsc, AEsc);
   check(['lancar_notas', 'corrigir_nota', 'registrar_desvio', 'declarar_parcela_perdida', 'nova_avaliacao', 'registrar_aplicacao'].every((n) => ferramentasEsc.indexOf(n) >= 0), 'com MCP_ESCRITA e consentimento novo, as ferramentas de gravação aparecem');
   const { criarCofre } = require(path.join(RAIZ, 'mcp/oauth.cjs'));
   const antigo = criarCofre('segredo-de-teste-com-mais-de-32-caracteres!!').fechar('acesso', { e: 'victor@exemplo.com', u: 'uid-victor', rt: 'rt-victor' }, 3600, Date.now());
   check((await nomesDe(srvEsc, antigo)).indexOf('lancar_notas') < 0, 'permissão emitida antes (consentimento só de leitura) continua só lendo');
   const antes = chamadas.length;
-  const pv = await ferramenta(srvEsc, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', leitor: 'B', notas: [{ parcela: 'T1R1', variavel: 'sever', valor: '40' }] });
+  const pv = await ferramenta(srvEsc, AEsc, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', leitor: 'B', notas: [{ parcela: 'T1R1', variavel: 'sever', valor: '40' }] });
   check(!pv.erro && pv.dados.previa === true && pv.dados.gravado === false && pv.dados.conferencia &&
     pv.dados.notas[0].parcela === 'T1a' && pv.dados.notas[0].de === null && pv.dados.notas[0].para === '40' && pv.dados.notas[0].leitor === 'B',
     'prévia: T1R1 vira o rótulo do app (T1a), com de → para, o leitor e a conferência');
   check(!chamadas.slice(antes).some((x) => /:commit|:beginTransaction/.test(x.url)), 'prévia não abre transação nem grava');
-  const ja = await ferramenta(srvEsc, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av1', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 41 }] });
+  const ja = await ferramenta(srvEsc, AEsc, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av1', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 41 }] });
   check(ja.erro && /já tem valor/.test(ja.texto) && /corrigir_nota/.test(ja.texto), 'lançar em célula já lançada é recusado e aponta corrigir_nota');
-  const ass = await ferramenta(srvEsc, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av2', notas: [{ parcela: 'T3R1', variavel: VAR, valor: 20 }] });
+  const ass = await ferramenta(srvEsc, AEsc, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av2', notas: [{ parcela: 'T3R1', variavel: VAR, valor: 20 }] });
   check(ass.erro && /assinada/.test(ass.texto), 'avaliação assinada recusa gravação');
-  const fora = await ferramenta(srvEsc, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', leitor: 'B', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 140 }] });
+  const fora = await ferramenta(srvEsc, AEsc, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', leitor: 'B', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 140 }] });
   check(fora.erro && /passa de 100%/.test(fora.texto), 'valor fora da faixa é recusado');
-  const semLeitor = await ferramenta(srvEsc, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 40 }] });
+  const semLeitor = await ferramenta(srvEsc, AEsc, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 40 }] });
   check(semLeitor.erro && /leitura dupla/.test(semLeitor.texto), 'leitura dupla pede o leitor');
-  const semMotivo = await ferramenta(srvEsc, A, 'corrigir_nota', { estudo: 'DEMO-MCP-01', avaliacao: 'av1', motivo: '', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 41 }] });
+  const semMotivo = await ferramenta(srvEsc, AEsc, 'corrigir_nota', { estudo: 'DEMO-MCP-01', avaliacao: 'av1', motivo: '', notas: [{ parcela: 'T1R1', variavel: VAR, valor: 41 }] });
   check(semMotivo.erro && /motivo/.test(semMotivo.texto), 'correção sem motivo é recusada');
-  const errada = await ferramenta(srvEsc, A, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', leitor: 'B', confirmar: true, conferencia: 'inventada',
+  const errada = await ferramenta(srvEsc, AEsc, 'lancar_notas', { estudo: 'DEMO-MCP-01', avaliacao: 'av3', leitor: 'B', confirmar: true, conferencia: 'inventada',
     notas: [{ parcela: 'T1R1', variavel: VAR, valor: 40 }] });
   check(!errada.erro && errada.dados.gravado === false && errada.dados.previa === true, 'confirmar com conferência que não confere devolve prévia, sem gravar');
 
@@ -451,7 +474,7 @@ async function ferramenta(srv, acesso, nome, args) {
     avaliacoes: { inicio: '2027-01-10', intervaloDias: 7, numero: 4 },
     variaveis: [{ nome: 'Severidade (%)' }, { nome: 'Fitotoxicidade (nota 0-5)', legenda: '0 sem sintoma\n5 morte' }] };
   const antesNovo = chamadas.length;
-  const cri = await ferramenta(srvEsc, A, 'criar_estudo', pedidoNovo);
+  const cri = await ferramenta(srvEsc, AEsc, 'criar_estudo', pedidoNovo);
   check(!cri.erro && cri.dados.previa === true && cri.dados.gravado === false && cri.dados.conferencia, 'prévia sem gravar, com conferência');
   check(!cri.erro && cri.dados.tratamentos.length === 4 && cri.dados.tratamentos[3].papel === 'padrão (positivo)' && cri.dados.tratamentos[0].papel === 'testemunha',
     'tratamentos com papel (testemunha e padrão), no nome que a pessoa usa');
@@ -463,19 +486,19 @@ async function ferramenta(srv, acesso, nome, args) {
     'severidade com controle contra a testemunha; fito em nota sem controle');
   check(!cri.erro && /rascunho/.test(cri.dados.protocolo), 'protocolo fica em rascunho');
   check(!chamadas.slice(antesNovo).some((x) => /:commit|:beginTransaction/.test(x.url)), 'prévia de criar_estudo não grava');
-  const novo2 = await ferramenta(srvEsc, A, 'criar_estudo', pedidoNovo);
+  const novo2 = await ferramenta(srvEsc, AEsc, 'criar_estudo', pedidoNovo);
   check(!novo2.erro && novo2.dados.conferencia === cri.dados.conferencia && estavelJ(novo2.dados.croqui) === estavelJ(cri.dados.croqui),
     'a mesma prévia sai igual (sorteio pela semente do estudo)');
-  const repetido = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { codigo: 'DEMO-MCP-01' }));
+  const repetido = await ferramenta(srvEsc, AEsc, 'criar_estudo', Object.assign({}, pedidoNovo, { codigo: 'DEMO-MCP-01' }));
   check(repetido.erro && /Já existe/.test(repetido.texto), 'código repetido é recusado');
-  const semQuadra = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { quadra: 'nao-existe' }));
+  const semQuadra = await ferramenta(srvEsc, AEsc, 'criar_estudo', Object.assign({}, pedidoNovo, { quadra: 'nao-existe' }));
   check(semQuadra.erro && /quadra/i.test(semQuadra.texto) && /V1 Drone/.test(semQuadra.texto), 'quadra desconhecida lista as quadras');
-  const listaQ = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { quadra: '' }));
+  const listaQ = await ferramenta(srvEsc, AEsc, 'criar_estudo', Object.assign({}, pedidoNovo, { quadra: '' }));
   check(!listaQ.erro && listaQ.dados.gravado === false && listaQ.dados.quadras.some((q) => q.nome === 'V1 Drone' && q.local),
     'sem quadra: lista as quadras como resposta normal (não erro), sem gravar');
-  const umTrat = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { tratamentos: [{ produto: 'A' }] }));
+  const umTrat = await ferramenta(srvEsc, AEsc, 'criar_estudo', Object.assign({}, pedidoNovo, { tratamentos: [{ produto: 'A' }] }));
   check(umTrat.erro, 'menos de 2 tratamentos é recusado');
-  const semLegenda = await ferramenta(srvEsc, A, 'criar_estudo', Object.assign({}, pedidoNovo, { variaveis: [{ nome: 'Fito (nota 0-5)' }] }));
+  const semLegenda = await ferramenta(srvEsc, AEsc, 'criar_estudo', Object.assign({}, pedidoNovo, { variaveis: [{ nome: 'Fito (nota 0-5)' }] }));
   check(semLegenda.erro && /legenda/.test(semLegenda.texto), 'escala sem legenda é recusada');
 
   [srv, srvSemCache, srv3, srvSemVictor, srvEsc].forEach((s) => s.servidor.close());

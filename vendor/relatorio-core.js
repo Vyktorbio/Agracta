@@ -64,7 +64,7 @@ function campoRotulo(st,path){return txt(path).split('/').filter(Boolean).map(k=
 /* Anexo sem chave crua (testadores 26/12): "papelControle", "co2", "dbc" e
    datas em milissegundos saíam como gravados. */
 const DESENHOS={dbc:'Blocos ao acaso (DBC)',dic:'Inteiramente casualizado (DIC)',dql:'Quadrado latino (DQL)',faixas:'Faixas',subdividida:'Parcelas subdivididas'};
-const PAPEIS={positivo:'Padrão (controle positivo)',negativo:'Testemunha (controle negativo)',testemunha:'Testemunha',tratamento:'Tratamento'};
+const PAPEIS={positivo:'Padrão (controle positivo)',negativo:'Testemunha (controle negativo)',sem_intervencao:'Testemunha (sem intervenção)',sem_alvo:'Testemunha não infestada',experimental:'Experimental',testemunha:'Testemunha',tratamento:'Tratamento'};
 function chaveLegivel(k){k=String(k);if(!/^_?[a-z]{2,}[A-Z][a-z]/.test(k))return k.replace(/_/g,' ');const f=k.replace(/^_+/,'').replace(/_/g,' ').replace(/([a-zà-ú0-9])([A-Z])/g,'$1 $2').toLowerCase().trim();return f?f.charAt(0).toUpperCase()+f.slice(1):k;}
 function valorRotulo(campo,v,st){const t=txt(v);
  if(/\/(?:_?ts|timestamp|[a-z]+Em|em)$/.test(campo)&&/^1\d{12}$/.test(t))return brDataHora(new Date(Number(t)).toISOString());

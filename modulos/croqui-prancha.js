@@ -45,9 +45,18 @@ function _croquiPayload(){
   }).sort();
   if(!ids.length) return null;
 
+  function _ativos(id){
+    if(typeof estudosAtivos==='function') return estudosAtivos(id);
+    return ((data[id]||{}).estudos||[]).filter(function(s){
+      if(!s) return false;
+      if(typeof estudoFinalizado==='function') return !estudoFinalizado(s);
+      return !(s.finalizado||s.finalizacao);
+    });
+  }
+
   var quadras = ids.map(function(id){
     var q = data[id]||{};
-    var est = (q.estudos||[]).find(function(s){ return s && (s.codigo||s.nome); });
+    var est = _ativos(id).find(function(s){ return s && (s.codigo||s.nome); });
     var rot = est ? (est.codigo||est.nome) : (q.cultura||'');
     /* Quadra sem lugar resolvido pertence a onde se está trabalhando — inventar
        um "Sem lugar" fazia a folha exibir uma segunda localidade que não existe.
@@ -73,7 +82,7 @@ function _croquiPayload(){
   /* metadados do cabeçalho: o primeiro estudo encontrado dá o tom da folha */
   var estudo=null, qEst=null;
   ids.some(function(id){
-    var e=((data[id]||{}).estudos||[]).find(function(s){ return s && (s.codigo||s.nome); });
+    var e=_ativos(id).find(function(s){ return s && (s.codigo||s.nome); });
     if(e){ estudo=e; qEst=id; return true; } return false;
   });
   var loc = (typeof LOCAIS!=='undefined' && typeof QLOCAL!=='undefined' && LOCAIS[QLOCAL[qEst||ids[0]]]) || {};

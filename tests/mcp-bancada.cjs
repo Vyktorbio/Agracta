@@ -95,10 +95,10 @@ async function criarBancada(op) {
   await new Promise((r) => srv.servidor.listen(0, '127.0.0.1', r)); srv.servidor.unref();
   b.base = 'http://127.0.0.1:' + srv.servidor.address().port; b.srv = srv;
   const VOLTA = 'https://claude.ai/api/mcp/auth_callback';
-  b.conectar = async (rt) => {
+  b.conectar = async (rt, escopo) => {
     const reg = await (await fetch(b.base + '/registrar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'Claude', redirect_uris: [VOLTA] }) })).json();
     const ver = crypto.randomBytes(32).toString('base64url');
-    const q = new URLSearchParams({ response_type: 'code', client_id: reg.client_id, redirect_uri: VOLTA, code_challenge: crypto.createHash('sha256').update(ver).digest('base64url'), code_challenge_method: 'S256', state: 's', scope: 'agracta.leitura' });
+    const q = new URLSearchParams({ response_type: 'code', client_id: reg.client_id, redirect_uri: VOLTA, code_challenge: crypto.createHash('sha256').update(ver).digest('base64url'), code_challenge_method: 'S256', state: 's', scope: escopo || (op.escrita === false ? 'agracta.leitura' : 'agracta.leitura agracta.escrita') });
     const html = await (await fetch(b.base + '/autorizar?' + q)).text(), ped = /name="pedido" value="([^"]+)"/.exec(html);
     const fim = await fetch(b.base + '/autorizar/concluir', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ pedido: ped[1], idToken: idTok(rt), refreshToken: rt }).toString() });
     const loc = fim.headers.get('location'); if (!loc) throw new Error('login recusado ' + fim.status);

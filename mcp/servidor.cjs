@@ -266,9 +266,11 @@ function paginaLogin(op) {
        "Claude" e outro endereço (testadores, 26/12). */
     '<p class="destino">A permissão vai para <b>' + e(op.destino || 'endereço desconhecido') + '</b>.' +
     (/(^|\.)claude\.(ai|com)$/i.test(String(op.destino || '')) ? '' : ' <span class="erro">Não é um endereço do Claude: só continue se você reconhece esse endereço.</span>') + '</p>' +
-    '<p>O agente vai poder ler estudos, avaliações, resultados, agenda e estoque, com a sua conta. Se a sua conta estiver liberada para escrita, ' +
-    'ele também cria estudos em rascunho, lança e corrige notas e registra desvios, sempre mostrando antes e gravando só com a sua confirmação, com a trilha do estudo. ' +
-    'Ele <b>não</b> assina, não aprova protocolo, não finaliza, não reabre e não apaga.</p>' +
+    (op.escrita === false
+      ? '<p>O agente pediu <b>somente leitura</b>: vai poder ler estudos, avaliações, resultados, agenda e estoque, com a sua conta, sem gravar nada.</p>'
+      : '<p>O agente vai poder ler estudos, avaliações, resultados, agenda e estoque, com a sua conta. Se a sua conta estiver liberada para escrita, ' +
+        'ele também cria estudos em rascunho, lança e corrige notas e registra desvios, sempre mostrando antes e gravando só com a sua confirmação, com a trilha do estudo. ' +
+        'Ele <b>não</b> assina, não aprova protocolo, não finaliza, não reabre e não apaga.</p>') +
     (op.erro ? '<p class="erro">' + e(op.erro) + '</p>' : '') +
     '<button id="google" type="button">Entrar com Google</button>' +
     '<p class="nota">ou com e-mail e senha do Agracta:</p>' +
@@ -489,7 +491,7 @@ function criarServidor(op) {
       if (r.erro) return enviar(res, 400, paginaErro(r.erro));
       if (r.redirecionar) { res.writeHead(302, { location: r.redirecionar, 'cache-control': 'no-store' }); return res.end(); }
       const nonce = crypto.randomBytes(16).toString('base64');
-      return enviar(res, 200, paginaLogin({ pedido: r.pedido, agente: r.agente, destino: r.destino, nonce, fb: cfg }), {
+      return enviar(res, 200, paginaLogin({ pedido: r.pedido, agente: r.agente, destino: r.destino, escrita: r.escrita, nonce, fb: cfg }), {
         'content-security-policy': "default-src 'self'; script-src 'self' 'nonce-" + nonce + "' https://apis.google.com https://www.gstatic.com; " +
           "connect-src https://*.googleapis.com; frame-src https://" + cfg.authDomain + " https://accounts.google.com; img-src 'self' data:; style-src 'unsafe-inline'; base-uri 'none'; object-src 'none'",
         'x-frame-options': 'DENY'
@@ -519,8 +521,9 @@ function criarServidor(op) {
     if (rota === '/mcp') {
       const sessao = oauth.sessaoDe(req.headers.authorization);
       if (!sessao) {
+        const escopo401 = String(env.MCP_ESCRITA || '').trim() ? 'agracta.leitura agracta.escrita' : 'agracta.leitura';
         return enviar(res, 401, { error: 'invalid_token', error_description: 'Conecte o agente ao Agracta.' }, Object.assign({
-          'www-authenticate': 'Bearer resource_metadata="' + base + '/.well-known/oauth-protected-resource", scope="agracta.leitura"' }, CORS));
+          'www-authenticate': 'Bearer resource_metadata="' + base + '/.well-known/oauth-protected-resource", scope="' + escopo401 + '"' }, CORS));
       }
       if (req.method !== 'POST') return enviar(res, 405, { error: 'Só POST.' }, Object.assign({ allow: 'POST' }, CORS));
       let msg;
