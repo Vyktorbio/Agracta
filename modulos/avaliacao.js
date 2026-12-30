@@ -1257,8 +1257,14 @@ function _avGravaLocalJa(){
    quando a avaliação abre (_avSigBase): sair do campo sem mudar nada não
    carimba, nem na primeira vez (achados do Antigravity, 23/12). */
 var _avSigCarimbo={};
-function _avSigIgual(k,o,sig){ var c=_avSigCarimbo[k]; return !!(c && c.o===o && c.s===sig); }
-function _avSigGuarda(k,o,sig){ _avSigCarimbo[k]={o:o,s:sig}; }
+function _avSigTs(k,o){
+  if(!o) return 0;
+  var i=String(k||'').indexOf('|');
+  if(i>=0){ var q=String(k).slice(i+1); return (o.avaliadores&&o.avaliadores[q]&&o.avaliadores[q]._ts)||0; }
+  return o._ts||0;
+}
+function _avSigIgual(k,o,sig){ var c=_avSigCarimbo[k]; return !!(c && c.o===o && c.s===sig && c.t===_avSigTs(k,o)); }
+function _avSigGuarda(k,o,sig){ _avSigCarimbo[k]={o:o,s:sig,t:_avSigTs(k,o)}; }
 function _avSigBase(av){
   if(!av||!av.id) return;
   try{
@@ -1343,8 +1349,8 @@ function _avPersistNow(){
     if(typeof avForenseCompletaAgendar==='function')avForenseCompletaAgendar();
     var _sAv=_avSigPersist(av);
     if(_avSigIgual(av.id,av,_sAv) && av._ts) return; /* nada mudou desde o último carimbo neste objeto: sem carimbo, sem gravação */
-    _avSigGuarda(av.id,av,_sAv);
     av._ts=_agoraTS(av._ts); /* carimbo: no merge, a edição mais nova vence */
+    _avSigGuarda(av.id,av,_sAv);
     /* A GRAVAÇÃO NO APARELHO ESPERA A PESSOA PARAR DE DIGITAR. Antes era aqui,
        síncrona, a CADA TECLA do lançamento rápido (oninput) e a cada célula:
        JSON.stringify do `data` INTEIRO — todos os estudos, e as notas de campo

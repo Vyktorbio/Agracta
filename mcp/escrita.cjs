@@ -319,7 +319,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
       if (modo === 'corrigir' && motivo.length < 5) throw new ErroAgracta('Correção pede motivo (BPL): diga por que a nota muda.', 'pedido');
       return executar(sessao, a, a.estudo, (c, avisos) => {
         const s = c.s, av = acharAv(s, a.avaliacao);
-        if (av.carimbo && av.carimbo.rubrica) {
+        if (av.carimbo && (av.carimbo.rubrica || (av.carimbo.assinatura && typeof av.carimbo.assinatura === 'object' && Object.keys(av.carimbo.assinatura).length > 0))) {
           throw new ErroAgracta('A avaliação de ' + texto(av.data).slice(0, 10) + ' está assinada. Mudança em avaliação assinada só no app: reabrir com motivo e assinar de novo.', 'travado');
         }
         /* Nota é leitura feita: avaliação com data depois de hoje é agenda. */

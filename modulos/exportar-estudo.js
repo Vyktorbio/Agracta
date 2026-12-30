@@ -352,7 +352,7 @@ function _sinergistaDynamicCells(qid,s){
   if(tr.length>9)throw new Error('O protocolo Sinergista possui espaço para até 9 tratamentos. Use “Copiar modelo” do Modelo Agracta, que leva todos os tratamentos.');
   tr.forEach(function(t,ix){
     var row=14+ix,tits=_sinergistaTreatmentItems(t);
-    var witness=t.testemunha||t.id===test,nm='';
+    var witness=(t.papelControle!=='positivo'&&(t.testemunha||t.id===test)),nm='';
     if(witness)nm='UNTREATED';
     else try{nm=(typeof tratProdutoNome==='function'?tratProdutoNome(t,true):t.produto)||'';}catch(e){nm=t.produto||'';}
     if(!nm)nm=tits.map(function(x){return x.nome||x.codigo||'';}).filter(Boolean).join(' + ');
@@ -677,10 +677,10 @@ async function downloadStudyWorkbook(qid,sid){
     _xlsPut(ws,4,4,'Data de Plantio:');
     _xlsPut(ws,9,6,'Delineamento estatístico');
     _xlsPut(ws,15,0,'DESCRIÇÃO DOS TRATAMENTOS');
-    [[1,1,status],[2,1,s.descricao||s.objetivo],[3,1,p.proposta,'texto'],[3,3,p.ret,'texto'],[3,5,p.cultivar||studyVariedade(s,q)],[3,7,p.equipamento],
-      [4,1,s.codigo,'texto'],[4,3,p.diretor],[4,5,isoToBR(p.plantio||studyPlantio(s,q))],[4,7,p.pressao],
+    [[1,1,status],[2,1,s.descricao||s.objetivo],[3,1,p.proposta,'texto'],[3,3,p.ret,'texto'],[3,5,studyVariedade(s,q)||p.cultivar],[3,7,p.equipamento],
+      [4,1,s.codigo,'texto'],[4,3,p.diretor],[4,5,isoToBR(studyPlantio(s,q)||p.plantio)],[4,7,p.pressao],
       [5,1,p.municipio||lx.municipio],[5,3,protoTech],[5,5,isoToBR(p.emergencia)],[5,7,p.volumeCalda],
-      [6,1,p.uf||lx.uf],[6,3,p.cultura||studyCultura(s,q)],[6,5,p.espacamento||q.espacamento],[6,7,p.ponta],
+      [6,1,p.uf||lx.uf],[6,3,studyCultura(s,q)||p.cultura],[6,5,p.espacamento||q.espacamento],[6,7,p.ponta],
       [7,1,p.latitude||(ctr&&ctr[0].toFixed(6)),'medida'],[7,3,s.alvo||p.alvo],[7,5,p.tamanhoParcela||(parc&&(parc.comprimento+'x'+parc.largura+' m'))],[7,7,p.bicos],
       [8,1,p.longitude||(ctr&&ctr[1].toFixed(6)),'medida'],[8,3,isoToBR(s.dataInicio)],[8,5,p.populacao],[8,7,p.distanciaBico],
       [9,1,p.altitude],[9,3,isoToBR(p.termino)],[9,5,p.quadra||quadraNome(qid),'texto'],[9,7,_delineamentoPlanilha(s)],
@@ -737,7 +737,7 @@ function _armEntrada(qid,s,eppo){
   var cultura=studyCultura(s,q)||p.cultura||'', alvoSci=String(s.alvoSci||'').trim(), alvo=String(s.alvo||p.alvo||'').trim();
   var ef=function(n,t){ try{ return (eppo&&n)?(eppo(n,t)||''):''; }catch(e){ return ''; } };
   var rows=_avRowsForStudy(s,true), testIds={};
-  (s.tratamentos||[]).forEach(function(t){ if(t&&t.testemunha) testIds[t.id]=1; });
+  (s.tratamentos||[]).forEach(function(t){ if(t&&t.testemunha&&t.papelControle!=='positivo'&&t.papelControle!=='sem_alvo') testIds[t.id]=1; });
   var tst=studyTestemunha(s); if(tst) testIds[tst]=1;
   var resp=String(p.tecnico||p.diretor||'').trim();
   if(resp && typeof _identidadeEhEmail==='function' && _identidadeEhEmail(resp)) resp='';

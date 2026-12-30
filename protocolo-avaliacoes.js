@@ -11,6 +11,7 @@ function estudo(){return data[ctx.qid].estudos.find(function(s){return s.id===ct
    revisão listava "2026-12-09, 2026-12-16…" (uso 2, #24). */
 function br(d){d=String(d||'');return /^\d{4}-\d{2}-\d{2}/.test(d)?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):d;}
 function iso(t){t=String(t||'').trim();var m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);return t;}
+function normVar(n){var s=String(n==null?'':n).trim();return (s.normalize?s.normalize('NFD').replace(/[\u0300-\u036f]/g,''):s).toLowerCase().replace(/\s+/g,' ');}
 /* Tipo pelo nome: "(%)" começava como "número" e a pessoa precisava lembrar de trocar. */
 function tipoPeloNome(n){n=String(n||'');
  if(/n\s*\/\s*N|mortos\s*\/|raz[aã]o/i.test(n))return 'razao';
@@ -154,7 +155,7 @@ function salvar(){
 }
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-action]'),d=document.getElementById('paModal');if(!b||!d||!d.contains(b))return;
  try{if(b.dataset.action==='close')d.close();
- else if(b.dataset.action==='add'){ler();var _in=d.querySelector('#paNovaVar'),nome=_in?_in.value:'';if(!nome||!nome.trim()){var _e=d.querySelector('#paErro');if(_e)_e.textContent='Escreva o nome da variável ao lado do botão.';if(_in)_in.focus();}else{ctx.p.variaveis.push({nome:nome.trim(),tipo:tipoPeloNome(nome),cfg:_paCfgNova(estudo(),tipoPeloNome(nome))});render();}}
+ else if(b.dataset.action==='add'){ler();var _in=d.querySelector('#paNovaVar'),nome=_in?_in.value:'',_e=d.querySelector('#paErro');if(!nome||!nome.trim()){if(_e)_e.textContent='Escreva o nome da variável ao lado do botão.';if(_in)_in.focus();}else{var _ja=(ctx.p.variaveis||[]).find(function(x){return x&&normVar(x.nome)===normVar(nome);});if(_ja){if(_e)_e.textContent='Já existe a variável "'+_ja.nome+'".';if(_in)_in.focus();}else{ctx.p.variaveis.push({nome:nome.trim(),tipo:tipoPeloNome(nome),cfg:_paCfgNova(estudo(),tipoPeloNome(nome))});render();}}}
  else if(b.dataset.action==='review'){var x=preparar();d.querySelector('#paReview').textContent='Serão atualizadas '+x.ids.length+' avaliações existentes ('+x.mudancas.map(function(m){return br(m.av.data);}).join(', ')+') e as regras para novas avaliações. Nenhuma leitura será alterada.';var btn=document.createElement('button');btn.textContent='Confirmar e salvar protocolo';btn.dataset.action='save';d.querySelector('#paReview').appendChild(btn);/* O botão nascia abaixo da dobra e parecia que nada tinha acontecido. */if(btn.scrollIntoView)btn.scrollIntoView({block:'nearest'});}
  else if(b.dataset.action==='save')salvar();
  }catch(e){d.querySelector('#paErro').textContent=e.message;}
