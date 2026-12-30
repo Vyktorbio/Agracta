@@ -128,7 +128,7 @@ function montarAplicacao(qid,st,numero){
     var dose=''; try{ dose=typeof doseTextoDe==='function'?doseTextoDe(st,t.dose):String(t.dose||''); }catch(e){ dose=String(t.dose||''); }
     var vol=''; try{ vol=typeof _volumeCaldaTexto==='function'?_volumeCaldaTexto(t.volume):String(t.volume||''); }catch(e){ vol=String(t.volume||''); }
     return {id:t.id, produto:t.produto||'', dose:dose||'', volume:vol||'', veiculo:t.veiculo||'',
-            testemunha:!!(t.testemunha||t.id===st.testemunha),
+            testemunha:!!(t.papelControle!=='positivo'&&(t.testemunha||t.id===st.testemunha)),
             parcelas:rows.map(function(r,i){ return r.tratId===t.id?codigoDe(r,i,false):null; }).filter(Boolean)};
   });
   return F().aplicacao({estudo:dadosEstudo(qid,st), aplicacao:{rotulo:'APL '+numero}, tratamentos:ts});

@@ -511,13 +511,13 @@ const _perdData = j => PERDIDAS.filter(c => c[2] === j).map(c => [c[0], c[1]]);
 DAA.forEach((_, j) => {
   const pj = _perdData(j);
   if(!pj.length) return;
-  const Y = TRAT.map((_, i) => BLOCOS.map((_, b) => SEV[i][b][j]));
-  Est.anovaDBC(Y, {perdidas:pj, dic:DIC}).estimativas.forEach(e => { SEV[e.i][e.j][j] = e.valor; });
+  const Y = _TRAT0.map((_, i) => BLOCOS.map((_, b) => SEV[i][b][j]));
+  try{ Est.anovaDBC(Y, {perdidas:pj, dic:DIC}).estimativas.forEach(e => { SEV[e.i][e.j][j] = e.valor; }); }catch(e){}
 });
 /* parcela com alguma data perdida: a AACPD dela não existe */
 const _perdAACPD = () => {
   const vistos = new Set(), out = [];
-  PERDIDAS.forEach(([i,b]) => { const ch = i+":"+b; if(!vistos.has(ch)){ vistos.add(ch); out.push({trat:TRAT[i].id, bloco:BLOCOS[b]}); } });
+  PERDIDAS.forEach(([i,b]) => { const ch = i+":"+b; if(!vistos.has(ch)){ vistos.add(ch); out.push({trat:_TRAT0[i].id, bloco:BLOCOS[b]}); } });
   return out;
 };
 
@@ -774,40 +774,49 @@ function baseEficacia(){ return (SENT === 'maior' || MEDIDA) ? 'data' : baseAnal
 const fmtEf = (v, dec) => (MEDIDA && v > 0 ? "+" : "") + fmt(v, dec);
 function porData(){ return baseAnalise() === 'data'; }
 function analiseNaData(j){
-  const Y  = TRAT.map((_,i)=> BLOCOS.map((_,b)=> SEV[i][b][j]));
+  const Y  = _TRAT0.map((_,i)=> BLOCOS.map((_,b)=> SEV[i][b][j]));
   /* Um bloco só (SEM_REP): a leitura da data e a eficácia de Abbott sobre ela,
      sem ANOVA — o anovaDBC recusa um bloco, e recusa certo. */
   if(BLOCOS.length < 2){
     const m1 = Y.map(_md);
     return { aacpdParcela:Y, mediaAACPD:m1, mediaSeveridade:_mSEV0,
-             anova:null, dms:null, letras:TRAT.map(()=>""), q:null, semTeste:"sem-repeticao",
+             anova:null, dms:null, letras:_TRAT0.map(()=>""), q:null, semTeste:"sem-repeticao",
              eficacia: m1.map((m,i)=> i===_iT0 ? null : _efic1(m, m1[_iT0])) };
   }
-  const A  = Est.anovaDBC(Y.map(l=>l.map(x=>Math.sqrt(x+0.5))), {dic:DIC, perdidas:_perdData(j)});
-  const dm = A.semResiduo ? null : Est.dmsTukey(A.QMerro, A.r, A.k, A.glErro);
-  const mY = Y.map(_md);
-  return { aacpdParcela:Y, mediaAACPD:mY, mediaSeveridade:_mSEV0,
-           anova:A, dms:dm, dmsFaixa:Est.dmsFaixaKramer(A),
-           /* MENOS_MELHOR, não `true` cravado: com a letra "a" indo para a MENOR
-              média, um bioensaio de uma data só premiava quem menos matou. */
-           letras:Est.letrasDaAnova(A, MENOS_MELHOR),
-           q:Est.qTukey(A.k, A.glErro),
-           eficacia: mY.map((m,i)=> i===_iT0 ? null : _efic1(m, mY[_iT0])) };
+  try{
+    const A  = Est.anovaDBC(Y.map(l=>l.map(x=>Math.sqrt(x+0.5))), {dic:DIC, perdidas:_perdData(j)});
+    const dm = A.semResiduo ? null : Est.dmsTukey(A.QMerro, A.r, A.k, A.glErro);
+    const mY = Y.map(_md);
+    return { aacpdParcela:Y, mediaAACPD:mY, mediaSeveridade:_mSEV0,
+             anova:A, dms:dm, dmsFaixa:Est.dmsFaixaKramer(A),
+             /* MENOS_MELHOR, não `true` cravado: com a letra "a" indo para a MENOR
+                média, um bioensaio de uma data só premiava quem menos matou. */
+             letras:Est.letrasDaAnova(A, MENOS_MELHOR),
+             q:Est.qTukey(A.k, A.glErro),
+             eficacia: mY.map((m,i)=> i===_iT0 ? null : _efic1(m, mY[_iT0])) };
+  }catch(e){
+    const mY = Y.map(_md);
+    return { aacpdParcela:Y, mediaAACPD:mY, mediaSeveridade:_mSEV0,
+             anova:null, dms:null, dmsFaixa:null, letras:_TRAT0.map(()=>""), q:null, semTeste:"parcela-perdida",
+             eficacia: mY.map((m,i)=> i===_iT0 ? null : _efic1(m, mY[_iT0])) };
+  }
 }
 function analiseAACPD(){
   const cfg = {
-    tratamentos: TRAT.map(t=>t.id),
+    tratamentos: _TRAT0.map(t=>t.id),
     blocos: BLOCOS,
     tempos: DAA,
     lancamentos: _lanc,
-    testemunha: (TRAT.find(t=>t.testemunha)||TRAT[0]).id,
+    testemunha: (_TRAT0.find(t=>t.testemunha)||_TRAT0[0]).id,
     transformacao: "sqrt",
     dic: DIC,
     perdidas: _perdAACPD(),
     menosEhMelhor: MENOS_MELHOR   /* segue o sentido da variável, não mais cravado */
   };
   /* um bloco só: a AACPD de cada parcela e Abbott, na mesma forma, sem o teste */
-  return (BLOCOS.length < 2 || OUTRO_DEL) ? Est.descrever(cfg) : Est.analisar(cfg);
+  if(BLOCOS.length < 2 || OUTRO_DEL) return Est.descrever(cfg);
+  try{ return Est.analisar(cfg); }
+  catch(e){ return Object.assign(Est.descrever(cfg), { semTeste:"parcela-perdida", semTesteErro:e && e.message ? e.message : "" }); }
 }
 /* `let` em tudo o que depende da análise: em POR_DATA ela é refeita quando o
    autor troca a avaliação em foco. E as séries por tratamento ainda são
@@ -1170,6 +1179,7 @@ const pTexto = () => !Number.isFinite(P) ? "—"
 function semTeste(){
   if(SEM_REP) return "sem-repeticao";
   if(OUTRO_DEL) return "outro-delineamento";
+  if(R && R.semTeste === "parcela-perdida") return "parcela-perdida";
   if(!R || !R.anova || R.anova.semResiduo) return "sem-residuo";
   return null;
 }
@@ -1188,6 +1198,9 @@ function motivoSemTeste(){
     : (OUTRO_DEL === "dql"
         ? "Latin square: the ANOVA with rows and columns and the means test are in the study's full statistics. This sheet shows means, without letters."
         : "Split-plot: the ANOVA with error a and error b and the interaction breakdown are in the study's full statistics. This sheet shows means, without letters.");
+  if(m === "parcela-perdida") return pt
+    ? "Parcelas perdidas em diferentes datas impediram o cálculo do resíduo (sem graus de liberdade ou conectividade). Valores descritivos, sem ANOVA nem letras."
+    : "Missing plots across dates left no estimable residual (insufficient degrees of freedom or disconnected blocks). Descriptive values, without ANOVA or letters.";
   if(m === "sem-residuo") return pt
     ? "Sem variação residual: as repetições não variam além do efeito de tratamento e bloco, e sem termo de erro não há teste F, CV, DMS nem letras. Valores descritivos."
     : "No residual variation: replicates do not vary beyond treatment and block effects, so there is no error term — no F test, CV, HSD or letters. Descriptive values.";
