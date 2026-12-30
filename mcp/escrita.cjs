@@ -18,7 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { ErroAgracta } = require('./firebase.cjs');
+const { ErroAgracta, desembrulhar } = require('./firebase.cjs');
 
 const ORIGEM = 'agente MCP';
 const COLECOES = ['estudos_arquivo', 'estudos', 'aplicacoes', 'avaliacoes', 'lancamentos'];
@@ -110,25 +110,84 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     return ids;
   }
 
-  /* ---------- carregar o estudo direto do banco (sem cópia curta) ---------- */
-  async function carregar(sessao, chave) {
-    const ac = await interno.acervo(sessao);
-    const ref = interno.acharDoc(ac, chave);
-    const [docs, aps, avs, lancs, arqs] = await Promise.all([
-      fb.consultar(sessao, 'estudos', [['id', 'EQUAL', ref.id]]),
-      fb.consultar(sessao, 'aplicacoes', [['estudoId', 'EQUAL', ref.id]]),
-      fb.consultar(sessao, 'avaliacoes', [['estudoId', 'EQUAL', ref.id]]),
-      fb.consultar(sessao, 'lancamentos', [['avaliacaoKey', 'GREATER_THAN_OR_EQUAL', ref.id + '|'], ['avaliacaoKey', 'LESS_THAN', ref.id + '|\uf8ff']]),
-      fb.consultar(sessao, 'estudos_arquivo', [['estudoId', 'EQUAL', ref.id]])
-    ]);
-    const doc = docs.find((d) => d._nome === ref._nome) || docs[0];
-    if (!doc) throw new ErroAgracta('O estudo ' + chave + ' não está mais no banco.', 'nao_encontrado');
+  /* ---------- caches locais validados pela revisão da raiz ---------- */
+  const CACHE_MS = 5 * 60 * 1000, CACHE_MAX = 50;
+  const previas = new Map();
+  const estudosRecentes = new Map();
+  function anexarMeta(obj, nome, atualizado) {
+    Object.defineProperty(obj, '_nome', { value: nome, enumerable: false, configurable: true });
+    Object.defineProperty(obj, '_atualizado', { value: atualizado || '', enumerable: false, configurable: true });
+    return obj;
+  }
+  function clonarBanco(banco) {
+    const out = {};
+    COLECOES.forEach((col) => {
+      out[col] = {};
+      Object.keys((banco && banco[col]) || {}).forEach((nome) => {
+        const d = banco[col][nome];
+        out[col][nome] = anexarMeta(JSON.parse(JSON.stringify(d)), d._nome || nome, d._atualizado || '');
+      });
+    });
+    return out;
+  }
+  function guardarMapa(mapa, chave, valor) {
+    const agoraMs = agora();
+    for (const [k, v] of mapa) if (!v || agoraMs >= v.ate) mapa.delete(k);
+    if (mapa.size >= CACHE_MAX && !mapa.has(chave)) mapa.delete(mapa.keys().next().value);
+    mapa.set(chave, valor);
+  }
+  function montarContexto(ac, docNome, banco, raiz) {
+    const doc = banco.estudos && banco.estudos[docNome];
+    if (!doc) return null;
+    const aps = Object.keys(banco.aplicacoes || {}).map((k) => banco.aplicacoes[k]);
+    const avs = Object.keys(banco.avaliacoes || {}).map((k) => banco.avaliacoes[k]);
+    const lancs = Object.keys(banco.lancamentos || {}).map((k) => banco.lancamentos[k]);
     const r = interno.remontar(ac, doc, aps, avs, lancs);
     const st = r.st;
     const qd = st.data[r.qid];
     const i = lista(qd.estudos).findIndex((x) => x && x.id === doc.id);
     const s = app.normalizeStudy(qd.estudos[i]);
     qd.estudos[i] = s;
+    const antes = manterOrdem(banco, app.AgractaFirebase.splitState(st));
+    return { ac, st, qid: r.qid, s, banco, antes, docNome, raiz };
+  }
+
+  /* ---------- carregar o estudo direto do banco (reaproveita só se rev bater) ---------- */
+  async function carregar(sessao, chave, op) {
+    const ac = await interno.acervo(sessao);
+    const ref = interno.acharDoc(ac, chave);
+    const raiz = typeof fb.lerRaiz === 'function' ? await fb.lerRaiz(sessao) : null;
+    const conf = op && op.conferencia ? texto(op.conferencia) : '';
+    const agoraMs = agora();
+    if (raiz && conf) {
+      const snap = previas.get(sessao.email + '|' + conf);
+      if (snap && agoraMs < snap.ate && snap.studyId === ref.id && snap.rev === raiz.rev) {
+        const ctx = montarContexto(ac, snap.docNome, clonarBanco(snap.banco), raiz);
+        if (ctx) return ctx;
+      }
+    }
+    if (raiz) {
+      const rec = estudosRecentes.get(sessao.email + '|' + ref.id);
+      if (rec && agoraMs < rec.ate && rec.rev === raiz.rev) {
+        const ctx = montarContexto(ac, rec.docNome, clonarBanco(rec.banco), raiz);
+        if (ctx) return ctx;
+      }
+    }
+    let doc = null;
+    const [docDireto, aps, avs, lancs] = await Promise.all([
+      typeof fb.lerDoc === 'function' ? fb.lerDoc(sessao, 'estudos/' + ref._nome) : Promise.resolve(null),
+      fb.consultar(sessao, 'aplicacoes', [['estudoId', 'EQUAL', ref.id]]),
+      fb.consultar(sessao, 'avaliacoes', [['estudoId', 'EQUAL', ref.id]]),
+      fb.consultar(sessao, 'lancamentos', [['avaliacaoKey', 'GREATER_THAN_OR_EQUAL', ref.id + '|'], ['avaliacaoKey', 'LESS_THAN', ref.id + '|\uf8ff']])
+    ]);
+    doc = docDireto;
+    if (!doc) {
+      const docs = await fb.consultar(sessao, 'estudos', [['id', 'EQUAL', ref.id]]);
+      doc = docs.find((d) => d._nome === ref._nome) || docs[0];
+    }
+    if (!doc) throw new ErroAgracta('O estudo ' + chave + ' não está mais no banco.', 'nao_encontrado');
+    const temFinEmb = !!(doc.data && Array.isArray(doc.data.finalizacoesAnteriores) && doc.data.finalizacoesAnteriores.length > 0);
+    const arqs = temFinEmb ? await fb.consultar(sessao, 'estudos_arquivo', [['estudoId', 'EQUAL', ref.id]]) : [];
     /* Documento do banco por nome, com o updateTime da leitura (precondição). */
     const banco = {};
     COLECOES.forEach((c) => { banco[c] = {}; });
@@ -137,8 +196,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     avs.forEach((d) => { banco.avaliacoes[d._nome] = d; });
     lancs.forEach((d) => { banco.lancamentos[d._nome] = d; });
     lista(arqs).forEach((d) => { banco.estudos_arquivo[d._nome] = d; });
-    const antes = manterOrdem(banco, app.AgractaFirebase.splitState(st));
-    return { ac, st, qid: r.qid, s, banco, antes };
+    return montarContexto(ac, doc._nome, banco, raiz);
   }
   /* A caixa remonta SÓ este estudo: na quadra dela ele é o único, e o
      splitState o grava como order 0. No banco ele tem a posição dele entre os
@@ -193,7 +251,18 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
           if (noBanco) return;
         } else if (a[id] && estavel(a[id]) === estavel(d[id])) return;
         const anterior = noBanco ? interno.embrulhar(noBanco) : null;
-        const reg = app.VersoesCore.registro({ colecao: col, docId: id, acao: noBanco ? 'alterar' : 'criar', anterior }, 0);
+        const acao = noBanco ? 'alterar' : 'criar';
+        let reg = null;
+        if (noBanco && typeof app.VersoesCore.campos === 'function') {
+          const cs = app.VersoesCore.campos(anterior, d[id]);
+          if (cs.length) {
+            const cand = app.VersoesCore.registro({ colecao: col, docId: id, acao, anterior, campos: cs }, 0);
+            if (!cand.grande && cand.anterior && app.VersoesCore.bytes(cand.anterior) < app.VersoesCore.bytes(anterior) * 0.8) {
+              reg = cand;
+            }
+          }
+        }
+        if (!reg) reg = app.VersoesCore.registro({ colecao: col, docId: id, acao, anterior }, 0);
         docs.push({ colecao: col, id, dados: d[id], atualizado: noBanco ? noBanco._atualizado : '',
           anterior: reg.anterior == null ? null : reg.anterior, grande: !!reg.grande });
       });
@@ -218,7 +287,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
      {resumo, celulas}. */
   async function executar(sessao, a, chaveEstudo, mudar) {
     exigirEscrita(sessao);
-    const c = await carregar(sessao, chaveEstudo);
+    const c = await carregar(sessao, chaveEstudo, { conferencia: a && a.confirmar ? texto(a.conferencia) : '' });
     if (app.estudoFinalizado(c.s)) {
       throw new ErroAgracta('O estudo ' + (c.s.codigo || c.s.id) + ' está finalizado. Para mudar, ele precisa ser reaberto no app, com motivo.', 'travado');
     }
@@ -246,6 +315,11 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     if (!docs.length) return Object.assign({ gravado: false, mudou: false }, saida.resumo, { aviso: 'Nada a mudar.' });
     const cod = conferencia(docs, saida.resumo, sessao.email, pedidoDe(a));
     if (!a.confirmar || texto(a.conferencia) !== cod) {
+      if (c.raiz && c.docNome && c.s && c.s.id && (!c.colecoes || c.colecoes.indexOf('itens') < 0)) {
+        guardarMapa(previas, sessao.email + '|' + cod, {
+          rev: c.raiz.rev, studyId: c.s.id, docNome: c.docNome, banco: clonarBanco(c.banco), ate: agora() + CACHE_MS
+        });
+      }
       return Object.assign({ gravado: false, previa: true }, saida.resumo, {
         conferencia: cod,
         aviso: (a.confirmar && texto(a.conferencia) !== cod
@@ -255,7 +329,24 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     }
     const devolver = contar(sessao.email, Math.max(1, saida.celulas || 1));
     let r;
-    try { r = await fb.gravar(sessao, async () => ({ docs, porNome: nome, appVersion: VERSAO })); } catch (e) { devolver(); throw e; }
+    try { r = await fb.gravar(sessao, async () => ({ docs, porNome: nome, appVersion: VERSAO }), c.raiz); } catch (e) {
+      devolver();
+      previas.delete(sessao.email + '|' + texto(a.conferencia));
+      if (c.s && c.s.id) estudosRecentes.delete(sessao.email + '|' + c.s.id);
+      throw e;
+    }
+    previas.delete(sessao.email + '|' + cod);
+    if (r.commitTime && c.docNome && c.s && c.s.id && (!c.colecoes || c.colecoes.indexOf('itens') < 0)) {
+      const bancoNovo = clonarBanco(c.banco);
+      docs.forEach((d) => {
+        if (!bancoNovo[d.colecao]) return;
+        const tsDoc = (r.tempos && r.tempos[d.colecao + '/' + d.id]) || r.commitTime;
+        bancoNovo[d.colecao][d.id] = anexarMeta(desembrulhar(d.dados), d.id, tsDoc);
+      });
+      guardarMapa(estudosRecentes, sessao.email + '|' + c.s.id, {
+        rev: r.rev, studyId: c.s.id, docNome: c.docNome, banco: bancoNovo, ate: agora() + CACHE_MS
+      });
+    }
     return Object.assign({ gravado: true }, saida.resumo, { revisao: r.rev,
       aviso: 'Gravado no Agracta com a sua conta; aparece no app na próxima sincronização. A trilha do estudo registra origem "' + ORIGEM + '".' });
   }

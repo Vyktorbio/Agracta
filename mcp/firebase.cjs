@@ -354,23 +354,32 @@ function criarFirebase(op) {
     if (r.status === 429) throw new ErroAgracta('O banco está limitando gravações agora (cota). Tente mais tarde.', 'cota');
     throw new ErroAgracta('O banco respondeu com erro ' + r.status + ' na gravação.', 'banco');
   }
-  async function gravar(sessao, preparar) {
+  async function lerRaiz(sessao) {
+    let raiz = {}, raizAtualizada = null;
+    const lido = await pedirGravacao(sessao, baseFirestore + ':batchGet', { documents: [nomeBase] });
+    const achado = (Array.isArray(lido) ? lido : []).find((x) => x && x.found);
+    if (achado) { raiz = desembrulhar(campos(achado.found.fields || {})); raizAtualizada = achado.found.updateTime || null; }
+    gastar(sessao.email, 1);
+    return { rev: Number(raiz.rev) || 0, atualizado: raizAtualizada };
+  }
+  async function gravar(sessao, preparar, raizJaLida) {
     /* Igual ao runTransaction do SDK web do app: lê a raiz sem abrir transação e
        grava tudo num commit só, com precondição no updateTime da raiz. Em
        produção o beginTransaction da API REST é recusado (403) para o login da
        pessoa, mesmo com as leituras liberadas (22/12); o SDK do app nunca o usa.
        Se outro aparelho gravou depois da leitura, a raiz mudou e o commit é
        recusado inteiro. */
-    let raiz = {}, raizAtualizada = null;
-    const lido = await pedirGravacao(sessao, baseFirestore + ':batchGet', { documents: [nomeBase] });
-    const achado = (Array.isArray(lido) ? lido : []).find((x) => x && x.found);
-    if (achado) { raiz = desembrulhar(campos(achado.found.fields || {})); raizAtualizada = achado.found.updateTime || null; }
-    gastar(sessao.email, 1);
-    const rev = (Number(raiz.rev) || 0) + 1;
+    const r0 = (raizJaLida && typeof raizJaLida === 'object' && raizJaLida.rev != null)
+      ? { rev: Number(raizJaLida.rev) || 0, atualizado: raizJaLida.atualizado || null }
+      : await lerRaiz(sessao);
+    const raizAtualizada = r0.atualizado;
+    const rev = r0.rev + 1;
     const writeId = agora().toString(36) + '-' + crypto.randomBytes(6).toString('hex');
-    const plano = await preparar({ rev, revAnterior: Number(raiz.rev) || 0 });
+    const plano = await preparar({ rev, revAnterior: r0.rev });
     const writes = [];
+    const docWriteIdx = [];
     plano.docs.forEach((d) => {
+      docWriteIdx.push({ d, wi: writes.length });
       const w = { update: { name: nomeBase + '/' + d.colecao + '/' + d.id, fields: camposFs(d.dados) } };
       w.currentDocument = d.atualizado ? { updateTime: d.atualizado } : { exists: false };
       writes.push(w);
@@ -385,8 +394,9 @@ function criarFirebase(op) {
     writes.push({ update: { name: nomeBase, fields: camposFs(meta) }, updateMask: { fieldPaths: Object.keys(meta) },
       currentDocument: raizAtualizada ? { updateTime: raizAtualizada } : { exists: false },
       updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }] });
+    let resCommit;
     try {
-      await pedirGravacao(sessao, baseFirestore + ':commit', { writes });
+      resCommit = await pedirGravacao(sessao, baseFirestore + ':commit', { writes });
     } catch (e) {
       /* As regras podem recusar antes da precondição quando outro aparelho já
          passou a raiz para a revisão seguinte. Se a raiz mudou, é conflito. */
@@ -403,12 +413,49 @@ function criarFirebase(op) {
       }
       throw e;
     }
-    /* O que estava em cópia curta para esta conta já não vale. */
-    Array.from(cache.keys()).forEach((k) => { if (k.indexOf('|' + sessao.email) >= 0) cache.delete(k); });
-    return { rev, writeId, documentos: plano.docs.length };
+    const commitTime = (resCommit && resCommit.commitTime) || '';
+    const tempos = {};
+    docWriteIdx.forEach(({ d, wi }) => {
+      const wr = resCommit && Array.isArray(resCommit.writeResults) ? resCommit.writeResults[wi] : null;
+      tempos[d.colecao + '/' + d.id] = (wr && wr.updateTime) || commitTime;
+    });
+    /* Atualiza só o que mudou no cache da conta, mantendo cadastro|<email>
+       e reaproveitando quadras/locais/estudos não tocados no acervo. */
+    const email = sessao.email;
+    const tocouItens = plano.docs.some((d) => d.colecao === 'itens');
+    const invalidaAcervo = plano.docs.some((d) => d.colecao === 'quadras' || d.colecao === 'locais' || (d.colecao === 'estudos' && !d.atualizado));
+    Array.from(cache.keys()).forEach((k) => {
+      if (k === 'cadastro|' + email) return;
+      if (k === 'acervo|' + email) return;
+      if (k === 'estoque|' + email && !tocouItens) return;
+      if (k.indexOf('|' + email) >= 0) cache.delete(k);
+    });
+    const chAcervo = 'acervo|' + email;
+    if (invalidaAcervo) {
+      cache.delete(chAcervo);
+    } else if (cache.has(chAcervo)) {
+      const cAc = cache.get(chAcervo);
+      const ests = cAc && cAc.valor && Array.isArray(cAc.valor.estudos) ? cAc.valor.estudos : null;
+      if (ests) {
+        plano.docs.forEach((d) => {
+          if (d.colecao !== 'estudos') return;
+          const idx = ests.findIndex((x) => x && x._nome === d.id);
+          if (idx < 0) return;
+          const novo = desembrulhar(d.dados);
+          Object.defineProperty(novo, '_nome', { value: d.id, enumerable: false });
+          Object.defineProperty(novo, '_atualizado', { value: tempos['estudos/' + d.id] || commitTime, enumerable: false });
+          ests[idx] = novo;
+        });
+        cAc.rev = rev;
+        cAc.em = agora();
+      } else {
+        cache.delete(chAcervo);
+      }
+    }
+    return { rev, writeId, documentos: plano.docs.length, commitTime, tempos };
   }
 
-  return { conferirToken, tokenDe, lerDoc, listar, consultar, cadastro, podeUsar, comCache, gastoHoje, teto, gravar };
+  return { conferirToken, tokenDe, lerDoc, listar, consultar, cadastro, podeUsar, comCache, gastoHoje, teto, lerRaiz, gravar };
 }
 
 module.exports = { criarFirebase, decodificar, desembrulhar, docJs, ErroAgracta, hojeSP, codificar };
