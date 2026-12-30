@@ -159,8 +159,8 @@ console.log('\n5. Cartão, planilha e relatório');
   const c = { console, esc: s => String(s), _pTxt: t => 'p=' + t };
   vm.createContext(c); vm.runInContext(fn(est, '_bioestatCovariavelHtml'), c);
   const nf = (x, d) => Number(x).toFixed(d).replace('.', ','), pf = x => String(x);
-  const h = c._bioestatCovariavelHtml({ covariavel: { nome: 'Severidade (prévia)', inclinacao: 0.72, p_inclinacao: 0.001, cv_sem: 29.4, cv_com: 5.6 } }, nf, pf);
-  ok(/Covariável Severidade \(prévia\): inclinação 0,720 \(p=0.001\) · CV sem ela 29,4%, com ela 5,6%/.test(h), 'linha da covariável no cartão');
+  const h = c._bioestatCovariavelHtml({ covariavel: { nome: 'Severidade (prévia)', inclinacao: 0.72, p_inclinacao: 0.001, cv_sem: 29.46, cv_com: 5.62 } }, nf, pf);
+  ok(/Covariável Severidade \(prévia\): inclinação 0,720 \(p=0.001\) · CV sem ela 29,46%, com ela 5,62%/.test(h), 'linha da covariável no cartão');
   ok(c._bioestatCovariavelHtml({}, nf, pf) === '', 'sem covariável, nada');
 }
 {

@@ -49,7 +49,7 @@ function e(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){
 var LG='pt',MES_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function n(v,dec){
   if(v==null||v===''||!isFinite(Number(v)))return '—';
-  var s=Number(v).toFixed(dec==null?1:dec);return LG==='en'?s:s.replace('.',',');
+  return AgractaDecimais.formatar(v,dec==null?1:dec,LG,true,false);
 }
 function dia(iso){ if(!/^\d{4}-\d{2}-\d{2}/.test(iso||''))return '—'; return LG==='en'?MES_EN[+iso.slice(5,7)-1]+' '+(+iso.slice(8,10)):iso.slice(8,10)+'/'+iso.slice(5,7); }
 function hora(iso){ var t=String(iso||'').split('T')[1]||''; return t.slice(0,5); }

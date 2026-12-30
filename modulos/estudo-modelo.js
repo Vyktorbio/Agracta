@@ -224,9 +224,12 @@ function _numMilhar(v){
 }
 function _numBR(v,fallback){
   if(typeof v==='number') return isFinite(v)?v:fallback;
-  var t=String(v==null?'':v).trim().replace(',','.');
-  if(t==='') return fallback;
-  var n=parseFloat(t);
+  // Um único separador continua decimal. Só remover agrupamentos completos.
+  var t=String(v==null?'':v).trim();
+  if(/^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/.test(t))t=t.replace(/\./g,'');
+  else if(/^[+-]?\d{1,3}(?:,\d{3})+\.\d+$/.test(t))t=t.replace(/,/g,'');
+  if(!/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(t))return fallback;
+  var n=Number(t.replace(',','.'));
   return isFinite(n)?n:fallback;
 }
 function normalizeStudy(s){

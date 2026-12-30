@@ -350,9 +350,8 @@ let MOM = null;
 let BPL = {autor:"", finalizado:false, finalizadoEm:null, registros:[], achadosEstudo:[], trilha:[]};
 /* Número curto para rótulo: sem casa decimal quando é inteiro, e vírgula em PT. */
 const numRot = v => {
-  const n = Math.round(v*10)/10;
-  const s = (n % 1 === 0) ? String(n) : String(n);
-  return (typeof estado !== "undefined" && estado.idioma === "en") ? s : s.replace(".", ",");
+  const en = typeof estado !== "undefined" && estado.idioma === "en";
+  return Number(v).toLocaleString(en ? "en-US" : "pt-BR", {useGrouping:false, maximumFractionDigits:1, signDisplay:"exceptZero"}).replace(/^\+/, "");
 };
 /* Rótulo do momento. 'auto' respeita o que a avaliação declarou (2 HAT, 7 DAA);
    escolhida uma unidade, o rótulo é recalculado a partir dos DIAS — que é o
@@ -991,7 +990,7 @@ const L = {
      anova:"Análise de variância — √(AACPD)", fv:"Fonte de variação", gl:"GL", sq:"SQ", qm:"QM", f:"F", p:"p",
      blocos:"Blocos", residuo:"Resíduo", total:"Total",
      rodapeStat:(cv,dms)=>`Tukey (α = 0,05) sobre √(AACPD); médias na escala original. CV = ${cv}% · DMS = ${dms} · ${DIC ? `inteiramente casualizado, ${NB} repetições` : `${NB} blocos ao acaso`}`,
-     patamar:"patamar comercial", testemNota:m=>`Testemunha: AACPD ${m} · ${MEDl.pt} final ${fmt(mSEV[iTest][ULTAV],1)}${PCT_VAR?"%":""}`,
+     patamar:"patamar comercial", testemNota:m=>`Testemunha: AACPD ${m} · ${MEDl.pt} final ${fmt(mSEV[iTest][ULTAV],2)}${PCT_VAR?"%":""}`,
      medias:"Médias seguidas da mesma letra não diferem entre si.",
      anovaAusente:"Análise de variância — não calculada", semRep:"uma parcela por tratamento, sem repetição",
      semGrupo:"Sem agrupamento de médias: não há teste estatístico (o motivo está abaixo).",
@@ -1036,8 +1035,8 @@ const L = {
      /* Sem teste (uma repetição, ou resíduo zero), o lugar das letras e do CV
         diz por que eles não existem. */
      legEfic:()=>(SENT==='maior'
-       ? `Mortalidade corrigida de Abbott aos ${rotUlt()}, em relação à testemunha, estudo ${ESTUDO.codigo}. ` + (semTeste() ? motivoSemTeste() : `Barras seguidas da mesma letra não diferem pelo teste de Tukey (α = 0,05) aplicado a √(AACPD). CV = ${fmt(AN.CV,1)}%.`)
-       : `Eficácia de controle (Abbott) calculada sobre a área abaixo da curva de progresso da doença, estudo ${ESTUDO.codigo}. ` + (semTeste() ? motivoSemTeste() : `Barras seguidas da mesma letra não diferem pelo teste de Tukey (α = 0,05) aplicado a √(AACPD). CV = ${fmt(AN.CV,1)}%.`)),
+       ? `Mortalidade corrigida de Abbott aos ${rotUlt()}, em relação à testemunha, estudo ${ESTUDO.codigo}. ` + (semTeste() ? motivoSemTeste() : `Barras seguidas da mesma letra não diferem pelo teste de Tukey (α = 0,05) aplicado a √(AACPD). CV = ${fmt(AN.CV,2)}%.`)
+       : `Eficácia de controle (Abbott) calculada sobre a área abaixo da curva de progresso da doença, estudo ${ESTUDO.codigo}. ` + (semTeste() ? motivoSemTeste() : `Barras seguidas da mesma letra não diferem pelo teste de Tukey (α = 0,05) aplicado a √(AACPD). CV = ${fmt(AN.CV,2)}%.`)),
      legTab:()=>(semTeste()
        ? `${MED.pt}${SEM_REP?'':' média'}, AACPD e eficácia de controle por tratamento, estudo ${ESTUDO.codigo}. ${motivoSemTeste()}`
        : `${MED.pt} média, AACPD, eficácia de controle e agrupamento de médias por tratamento, estudo ${ESTUDO.codigo}.`),
@@ -1053,7 +1052,7 @@ const L = {
      anova:"Analysis of variance — √(AUDPC)", fv:"Source of variation", gl:"df", sq:"SS", qm:"MS", f:"F", p:"p",
      blocos:"Blocks", residuo:"Residual", total:"Total",
      rodapeStat:(cv,dms)=>`Tukey (α = 0.05) on √(AUDPC); means on the original scale. CV = ${cv}% · HSD = ${dms} · ${DIC ? `completely randomised, ${NB} replicates` : `randomised complete block, ${NB} blocks`}`,
-     patamar:"commercial threshold", testemNota:m=>`Untreated check: AUDPC ${m} · final ${MEDl.en} ${fmt(mSEV[iTest][ULTAV],1)}${PCT_VAR?"%":""}`,
+     patamar:"commercial threshold", testemNota:m=>`Untreated check: AUDPC ${m} · final ${MEDl.en} ${fmt(mSEV[iTest][ULTAV],2)}${PCT_VAR?"%":""}`,
      medias:"Means followed by the same letter do not differ.",
      anovaAusente:"Analysis of variance — not computed", semRep:"one plot per treatment, unreplicated",
      semGrupo:"No mean grouping: there is no statistical test (the reason is below).",
@@ -1091,8 +1090,8 @@ const L = {
        : `Mean ${MEDl.en} by treatment over time, study ${ESTUDO.codigo}. Points are means of ${NB} ${LAB?'replicates':'blocks'} and bars indicate the standard error of the mean.${ESCALA.en}`),
      figura:"Figure", tabela:"Table",
      legEfic:()=>(SENT==='maior'
-       ? `Abbott's corrected mortality at ${rotUlt()}, relative to the untreated check, study ${ESTUDO.codigo}. ` + (semTeste() ? motivoSemTeste() : `Bars followed by the same letter do not differ by Tukey's test (α = 0.05) applied to √(AUDPC). CV = ${fmt(AN.CV,1)}%.`)
-       : `Control efficacy (Abbott) calculated on the area under the disease progress curve, study ${ESTUDO.codigo}. ` + (semTeste() ? motivoSemTeste() : `Bars followed by the same letter do not differ by Tukey's test (α = 0.05) applied to √(AUDPC). CV = ${fmt(AN.CV,1)}%.`)),
+       ? `Abbott's corrected mortality at ${rotUlt()}, relative to the untreated check, study ${ESTUDO.codigo}. ` + (semTeste() ? motivoSemTeste() : `Bars followed by the same letter do not differ by Tukey's test (α = 0.05) applied to √(AUDPC). CV = ${fmt(AN.CV,2)}%.`)
+       : `Control efficacy (Abbott) calculated on the area under the disease progress curve, study ${ESTUDO.codigo}. ` + (semTeste() ? motivoSemTeste() : `Bars followed by the same letter do not differ by Tukey's test (α = 0.05) applied to √(AUDPC). CV = ${fmt(AN.CV,2)}%.`)),
      legTab:()=>(semTeste()
        ? `${SEM_REP?_cap1(MEDl.en):'Mean '+MEDl.en}, AUDPC and control efficacy by treatment, study ${ESTUDO.codigo}. ${motivoSemTeste()}`
        : `Mean ${MEDl.en}, AUDPC, control efficacy and mean grouping by treatment, study ${ESTUDO.codigo}.`),
@@ -1164,8 +1163,11 @@ function tituloDaVista(){
   return String(E().titulo || ESTUDO.codigo);
 }
 function fmt(v,c=2){
-  const s = Number(v).toFixed(c);
-  return estado.idioma==="pt" ? s.replace(".", ",") : s;
+  if(v==null || !Number.isFinite(Number(v))) return "—";
+  const n = Number(v);
+  return (Math.abs(n) < 0.5 / Math.pow(10,c) ? 0 : n).toLocaleString(
+    estado.idioma==="pt" ? "pt-BR" : "en-US",
+    {useGrouping:false, minimumFractionDigits:c, maximumFractionDigits:c});
 }
 /* p nulo é "não há teste", e não "p < 0,001": `null < 0.001` é verdadeiro em
    JS, e a folha imprimia significância onde ninguém tinha calculado nada. */
@@ -1399,7 +1401,7 @@ function secEficacia(x, y, w){
     s += txt(x, cy2, d.testemNota(fmt(mAACPD[iTest],0)), {t:11.5, c:GRAF});
     return {svg:s, h:cy2-y+8};
   }
-  s += txt(x, cy2, d.rodapeStat(fmt(AN.CV,1), fmtDMS(2)), {t:11.5, c:GRAF});
+  s += txt(x, cy2, d.rodapeStat(fmt(AN.CV,2), fmtDMS(2)), {t:11.5, c:GRAF});
   cy2 += 16;
   s += txt(x, cy2, `F(${AN.glT}, ${AN.glE}) = ${fmt(AN.F,1)}; p ${pTexto()} · ${d.testemNota(fmt(mAACPD[iTest],0))}`, {t:11.5, c:GRAF});
   return {svg:s, h:cy2-y+8};
@@ -1490,7 +1492,7 @@ function secSeveridade(x, y, w, h){
         if(ry > gy + gh + 2) ry = gy + gh + 2;
         usados.push(ry);
         s += txt(px(DAA[DAA.length-1])+12, ry, TRAT[ti].id, {t:14, w:600, c:TRAT[ti].cor});
-        s += txt(px(DAA[DAA.length-1])+38, ry, `${fmt(mSEV[ti][DAA.length-1],1)}%`, {t:12, c:GRAF});
+        s += txt(px(DAA[DAA.length-1])+38, ry, `${fmt(mSEV[ti][DAA.length-1],2)}%`, {t:12, c:GRAF});
       });
     }
     return s;
@@ -1537,7 +1539,7 @@ function secSeveridade(x, y, w, h){
       /* O número embaixo de cada painel é o da resposta ANALISADA. Chamá-lo de
          AACPD quando a análise foi da avaliação em foco — sempre, na bancada —
          era o último lugar onde a sigla sobrevivia numa folha de bioensaio. */
-      const _rotResp = porData() ? `${MED[estado.idioma]} ${fmt(mAACPD[ti],1)}${PCT_VAR?"%":""}`
+      const _rotResp = porData() ? `${MED[estado.idioma]} ${fmt(mAACPD[ti],2)}${PCT_VAR?"%":""}`
                                  : `AACPD ${fmt(mAACPD[ti],0)}`;
       /* sem letra (sem teste) a linha não termina num " · " solto */
       const info = tr.testemunha
@@ -1662,7 +1664,7 @@ function secResultados(x,y,w){
     nome(tr),
     (tr.testemunha ? "—" : (String(tr.doseTxt || "").trim() || "—")),
     ...mSEV[i].map(v=>fmt(v,1)),
-    ...(semAacpd ? [] : [fmt(mAACPD[i],1)]),
+    ...(semAacpd ? [] : [fmt(mAACPD[i],2)]),
     (tr.testemunha || !Number.isFinite(EFIC[i])) ? "—" : fmtEf(EFIC[i],1),
     ...(comGrupo ? [{v:LETRAS[i], w:600}] : [])
   ]);
@@ -1670,7 +1672,7 @@ function secResultados(x,y,w){
   let s = tb.svg;
   /* o porquê inteiro está no quadro de ANOVA logo abaixo (tabela e A4 sempre o
      trazem); aqui basta não deixar o leitor procurando a coluna de letras */
-  s += txt(x, y+tb.h+17, comGrupo ? `${d.medias} ${d.rodapeStat(fmt(AN.CV,1), fmtDMS(2))}` : d.semGrupo, {t:11, c:GRAF});
+  s += txt(x, y+tb.h+17, comGrupo ? `${d.medias} ${d.rodapeStat(fmt(AN.CV,2), fmtDMS(2))}` : d.semGrupo, {t:11, c:GRAF});
   s += txt(x, y+tb.h+32, `${E().escala} · ${AVALIACOES.map(a=>a.data[estado.idioma]).join(" · ")}`, {t:11, c:GRAF});
   return {svg:s, h:tb.h+42};
 }

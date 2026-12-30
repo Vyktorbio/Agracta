@@ -90,8 +90,7 @@
   /* ----------------------------------------------------------- números --- */
   function num(v, casas, lang) {
     if (v == null || !isFinite(v)) return '—';
-    var n = Math.round(v * Math.pow(10, casas)) / Math.pow(10, casas);
-    return n.toLocaleString(lang === 'en' ? 'en-US' : 'pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+    return AgractaDecimais.formatar(v, casas, lang, true, true);
   }
   function dataTxt(iso, lang) {
     var t = Date.parse(String(iso || '') + 'T00:00:00Z');

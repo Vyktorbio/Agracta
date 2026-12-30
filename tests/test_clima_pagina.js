@@ -16,7 +16,7 @@
 const assert=require('node:assert/strict'), fs=require('fs');
 let JSDOM;try{({JSDOM}=require('jsdom'));}catch{console.log('PULADO: jsdom não está instalado.');process.exit(0);}
 
-const fonte=fs.readFileSync('clima-pagina.js','utf8');
+const fonte=fs.readFileSync('modulos/decimais.js','utf8')+'\n'+fs.readFileSync('clima-pagina.js','utf8');
 
 /* ------------------------------------------------------- 1. a janela ------ */
 {
