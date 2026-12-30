@@ -264,7 +264,7 @@ function avDuplaHtml(study, av){
   /* Concordância: só quando há as duas leituras. Antes disso não há o que comparar,
      e mostrar o quadro vazio sugeriria que faltou calcular. */
   var temA=Object.keys(ad.A.notas||{}).length, temB=Object.keys(ad.B.notas||{}).length;
-  if(temA && temB){
+  if(temA && temB && !AvaliacaoCore.emCegamento(study,av)){
     h+='<div class="av-conc"><div class="av-conc-t">Concordância entre os avaliadores</div>';
     (av.variaveis||[]).forEach(function(v){
       var r=avConcordancia(study, av, v);
@@ -280,6 +280,7 @@ function avDuplaHtml(study, av){
 }
 
 function avConcordancia(study, av, v){
+  if(AvaliacaoCore.emCegamento(study,av))return {erro:'Aguardando o fim da leitura dupla.'};
   var C=(typeof window!=='undefined')?window.ConcordanciaCore:null;
   if(!C) return {erro:'O motor de concordância não carregou. Recarregue o app.'};
   if(!avDupla(av)) return {erro:'Esta avaliação não está em leitura dupla.'};

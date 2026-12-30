@@ -148,7 +148,7 @@ function anterior(st,ref,row,v){
     if(!a||!a.data||(id&&a.id===id))return;
     var da=String(a.data);
     if(da>d||(da===d&&idx>=0&&i>idx))return;
-    if(lista(a.variaveis).indexOf(v)<0||naoAplicavel(a,row,v))return;
+    if(lista(a.variaveis).indexOf(v)<0||naoAplicavel(a,row,v)||emCegamento(st,a))return;
     var n=numero(valor(a.notas,row,v));
     if(n===null)return;
     if(!melhor||da>melhor.data||(da===melhor.data&&i>melhor.i))melhor={data:da,n:n,avId:a.id,i:i};
@@ -166,6 +166,7 @@ function queda(st,ref,av,row,v,agora){
 }
 /* Todas as quedas de uma avaliação — a caixa de triagem e o dossiê contam por aqui. */
 function quedas(st,av,ref){
+  if(emCegamento(st,av))return [];
   var out=[];av=av||{};ref=ref||{id:av.id,data:av.data};
   linhas(st||{}).forEach(function(row){
     if(perdida(st,row,ref.data?ref:av))return;
@@ -217,7 +218,17 @@ function pendentes(st,av){
   });});
   return out;
 }
-var api={naoAplicavel:naoAplicavel,duplaVale:duplaVale,perdida:perdida,pendentes:pendentes,numero:numero,valor:valor,linhas:linhas,esquema:esquema,parcela:parcela,avaliacao:avaliacao,estudo:estudo,
+/* A consolidação preserva uma leitura isolada. Não a expor, nem por
+   diferença entre agregados, enquanto houver pares obrigatórios em aberto.
+   Conferir a avaliação inteira antes de aplicar filtros de consulta. */
+function emCegamento(st,av){
+  if(!av || !av.duplaLeitura)return false;
+  var src=esquema(st,av), vars=lista(src.variaveis).filter(function(v){return duplaVale(src,v);});
+  return linhas(st).some(function(row){
+    return !perdida(st,row,src) && vars.some(function(v){return !celula(src,row,v).completa;});
+  });
+}
+var api={emCegamento:emCegamento,naoAplicavel:naoAplicavel,duplaVale:duplaVale,perdida:perdida,pendentes:pendentes,numero:numero,valor:valor,linhas:linhas,esquema:esquema,parcela:parcela,avaliacao:avaliacao,estudo:estudo,
   acumula:acumula,acumulaPorNome:acumulaPorNome,anterior:anterior,queda:queda,quedas:quedas};
 if(typeof module==='object'&&module.exports)module.exports=api;
 root.AvaliacaoCore=api;

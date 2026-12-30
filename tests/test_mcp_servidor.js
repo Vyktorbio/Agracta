@@ -82,6 +82,16 @@ const estudo = {
 };
 const outro = { id: 's-mcp-2', codigo: 'LAB-02', descricao: 'Outro', cultura: 'Milho', dataInicio: '2026-01-10',
   numRepeticoes: 4, tratamentos: [{ id: 'T1', produto: 'X', testemunha: true }], finalizacao: { em: '2026-03-01T10:00:00Z', por: 'victor@exemplo.com' } };
+// A mesma variável, agora sem esquema próprio, e uma avaliação sem fonte.
+estudo.avaliacoes.push({ id: 'herda', data: '2026-12-22', variaveis: [] });
+outro.avaliacaoProtocolo = { variaveis: [{ nome: VAR, tipo: 'pct' }] };
+const pares = (v) => Object.fromEntries([1,2,3,4].map(i => ['T1R' + i, { [VAR]: v }]));
+outro.avaliacoes = [
+  { id: 'vazia', data: '2026-02-01', variaveis: [], protocoloIgnorar: true },
+  { id: 'protocolo', data: '2026-02-02', variaveis: [] },
+  { id: 'fechada', data: '2026-02-03', variaveis: [VAR], duplaLeitura: true,
+    notas: pares(12), avaliadores: { A: { notas: pares(10) }, B: { notas: pares(14) } } }
+];
 const estado = {
   data: { q1: { cultura: 'Soja', estudos: [JSON.parse(JSON.stringify(estudo))] }, q2: { estudos: [outro] } },
   qlocal: { q1: 'loc1', q2: 'loc1' }, qlocalts: {}, qnome: { q1: 'V1 Drone', q2: 'Bancada' }, qnomets: {},
@@ -320,7 +330,7 @@ async function ferramenta(srv, acesso, nome, args) {
   const ve = await ferramenta(srv, A, 'ver_estudo', { estudo: 'demo-mcp-01' });
   check(!ve.erro && ve.dados.tratamentos.length === 3 && ve.dados.testemunhaBase === 'T1', 'ver_estudo: tratamentos e testemunha usada');
   check(ve.dados.aplicacoes.length === 1 && ve.dados.aplicacoes[0].temperatura === 24.5, 'ver_estudo: aplicação com clima');
-  check(ve.dados.avaliacoes.length === 3 && ve.dados.avaliacoes[0].assinada === false && !ve.dados.avaliacoes[0].alerta, 'ver_estudo: avaliação e assinatura');
+  check(ve.dados.avaliacoes.length === 4 && ve.dados.avaliacoes[0].assinada === false && !ve.dados.avaliacoes[0].alerta, 'ver_estudo: avaliação e assinatura');
   const v2 = ve.dados.avaliacoes.find((x) => x.id === 'av2');
   check(v2 && v2.assinada && v2.situacao === 'parcial' && v2.camposPendentes === 9 && /Assinada com 9 campos pendentes/.test(v2.alerta || ''),
     'ver_estudo: avaliação assinada com campos pendentes vem com alerta');
@@ -361,10 +371,73 @@ async function ferramenta(srv, acesso, nome, args) {
   check(r3.n === 3 && r3.media === 20, 'parcela perdida fica fora da média (T3 com 3 parcelas, média 20)');
   check(linha.baseDoControle === 'T1' && /Abbott/.test(linha.metodo), 'base e método do controle informados');
 
+  check(va3.dados.emCegamento && va3.dados.provisorio &&
+    va3.dados.parcelas.every(p => p.notas[VAR] === null && !p.leitores && !p.leituras),
+    'detalhe cego não entrega notas, brutos ou leitores de nenhum par');
+  const filtrado = await ferramenta(srv, A, 'resumo_resultados',
+    { estudo: estudo.codigo, avaliacao: '2026-12-20', variavel: VAR });
+  for (const resposta of [rr, filtrado]) {
+    const cego = resposta.dados.resultados.find(x => x.avaliacao === 'av3');
+    check(cego.emCegamento && cego.provisorio && cego.tratamentos.length === 0,
+      'resumo inteiro e filtrado ocultam médias, n e controle durante o cegamento');
+  }
+  check(!linha.provisorio && rr.dados.resultados.find(x => x.avaliacao === 'av2').provisorio,
+    'somente resultados incompletos são provisórios');
+  for (const [codigo, id, nomes] of [[estudo.codigo, 'av1', [VAR]], [estudo.codigo, 'herda', [VAR]], [outro.codigo, 'protocolo', [VAR]], [outro.codigo, 'vazia', []]]) {
+    const ficha = await ferramenta(srv, A, 'ver_estudo', { estudo: codigo });
+    const args = { estudo: codigo, avaliacao: id };
+    const detalhe = await ferramenta(srv, A, 'ver_avaliacao', args);
+    const resumo = await ferramenta(srv, A, 'resumo_resultados', args);
+    const item = ficha.dados.avaliacoes.find(x => x.id === id);
+    check([item.variaveis, detalhe.dados.variaveis, resumo.dados.resultados.map(x => x.variavel)]
+      .every(xs => JSON.stringify(xs) === JSON.stringify(nomes)) &&
+      item.camposPendentes === detalhe.dados.pendentes.length, 'mesmo esquema e pendências: ' + id);
+  }
+
+  const fechada = { estudo: outro.codigo, avaliacao: 'fechada' };
+  const fim = (await ferramenta(srv, A, 'resumo_resultados', fechada)).dados.resultados[0];
+  const par = (await ferramenta(srv, A, 'ver_avaliacao', fechada)).dados.parcelas[0];
+  check(!fim.emCegamento && !fim.provisorio && fim.tratamentos[0].media === 12 &&
+    par.leitores.A[VAR] === 10 && par.leitores.B[VAR] === 14, 'MCP libera médias e pares completos após o cegamento');
+
+  // Exercita os geradores HTML reais com dados locais, sem gravar na bancada.
+  const duplaUI = sOrig.avaliacoes.find(a => a.id === 'av3');
+  const estudoAnterior = app._avStudy;
+  app._avStudy = () => sOrig;
+  try {
+    const antes = JSON.stringify([duplaUI.notas, duplaUI.avaliadores]);
+    const html = app.avResultHtml(sOrig, duplaUI);
+    check(/provisório/.test(html) && !html.includes('<table') && !app.avGridHtml(duplaUI) &&
+      !Object.keys(app._avMeans(sOrig, duplaUI)).length &&
+      app._avNota(duplaUI, {key:'T1R1',tratId:'T1',rep:1}, VAR, sOrig) === '',
+      'interface oculta grade de consulta, médias e controle');
+    check(antes === JSON.stringify([duplaUI.notas, duplaUI.avaliadores]), 'consultas preservam as leituras');
+    duplaUI.avaliadores.B.notas.T1R1 = { [VAR]: 44 };
+    app.avConsolidar(duplaUI);
+    check(duplaUI.notas.T1R1[VAR] === 42 && app.avResultHtml(sOrig, duplaUI).includes('<table') &&
+      app.avGridHtml(duplaUI).includes('<table'), 'par completo libera resultado e mantém a média de A e B');
+    delete duplaUI.avaliadores.B.notas.T1R1;
+    app.avConsolidar(duplaUI);
+    check(duplaUI.notas.T1R1[VAR] === 40 && !app.avGridHtml(duplaUI),
+      'uma leitura continua consolidada, mas fica oculta');
+  } finally { app._avStudy = estudoAnterior; }
+
+  const caso = { duplaLeitura: true, variaveis: ['V'], avaliadores: {
+    A: { notas: { T1R1: { V: 0 } } }, B: { notas: {} }
+  } };
+  const pequeno = { tratamentos: [{id:'T1'}], numRepeticoes: 1, avaliacoes: [caso] };
+  const cego = (extra) => app.AvaliacaoCore.emCegamento(pequeno, { ...caso, ...extra });
+  check(cego({}) && !cego({tipos:{V:'numero'}}) && !cego({varcfg:{V:{leituraUnica:true}}}) &&
+    !cego({varcfg:{V:{naTratamentos:['T1']}}}), 'zero conta e só pares obrigatórios mantêm cegamento');
+  pequeno.parcelasPerdidas = [{ key: 'T1R1' }];
+  check(!cego({}), 'parcela perdida não impede liberação');
+  check(/provisório/.test(app.avResultHtml(sOrig, sOrig.avaliacoes[1])),
+    'interface sinaliza resultado parcial de leitura simples');
+
   const ag = await ferramenta(srv, A, 'agenda', { dias: 30 });
   check(!ag.erro && ag.dados.eventos.every((e) => e.estudo === 'DEMO-MCP-01'), 'agenda só com estudos em andamento');
-  check(ag.dados.eventos.filter((e) => e.tipo === 'avaliação').every((e) => e.situacao === 'parcial' && e.camposPendentes > 0),
-    'agenda: as avaliações listadas existem e estão parciais, e a agenda diz isso');
+  check(ag.dados.eventos.filter((e) => e.tipo === 'avaliação').every((e) => e.avaliacao === 'herda' ? e.situacao === 'sem registro' : e.situacao === 'parcial' && e.camposPendentes > 0),
+    'agenda: distingue a avaliação herdada vazia das parciais');
   check(!ag.dados.eventos.some((e) => e.avaliacao === 'av1'), 'agenda: avaliação concluída não aparece');
   const es = await ferramenta(srv, A, 'estoque');
   check(es.dados.itens[0].lotes[0].saldo === 1500, 'estoque: saldo do lote pelo histórico (2000 − 500)');

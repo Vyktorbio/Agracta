@@ -2036,6 +2036,7 @@ function avDelCol(name){
    a linha com o olho e ver bloco fora do padrão, que é como se pega problema de
    bordadura ou de avaliador. Com mais de uma variável, cada uma ganha a sua. */
 function avGridHtml(a){
+  if(a.duplaLeitura && AvaliacaoCore.emCegamento(_avStudy(),a))return '';
   if(!a.variaveis||!a.variaveis.length) return '';
   var st=_avStudy(), rows=_avRowsForStudy(st,false); if(!rows.length) return '';
   _avCss();

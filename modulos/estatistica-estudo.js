@@ -1276,7 +1276,7 @@ function _bioestatSignature(study){
     /* A unidade da dose sai escrita no resultado ("CE50 … L/ha") e a data da
        aplicação decide o que é prévia: mudou uma delas, o guardado não vale. */
     du:(typeof _doseUnidadeMotor==='function'?_doseUnidadeMotor(study):''),ap:(study.aplicacoes||[]).map(function(x){return [x&&x.id,x&&x.data,x&&x.hora,x&&x.horaInicio];}),
-    a:(study.avaliacoes||[]).map(function(a){return [a.id,a.data,a.tipo,a.tipos,a.varcfg,a.momento,a.variaveis,a.notas,a.bruto];})};
+    a:(study.avaliacoes||[]).map(function(a){return [a.id,a.data,a.tipo,a.tipos,a.varcfg,a.momento,a.variaveis,a.notas,a.bruto].concat(a.duplaLeitura ? [AvaliacaoCore.emCegamento(study,a)] : []);})};
   return String(_hashSeed(JSON.stringify(slim)));
 }
 function _bioestatEnsureFrame(){
@@ -2492,6 +2492,7 @@ function _papelMarca(s,id){
   return ' ('+((t&&t.testemunha)?papelControleCurto(t):'test.')+')';
 }
 function _avMeans(study, av){
+  if(av.duplaLeitura && AvaliacaoCore.emCegamento(study,av))return {};
   var rows=_avRowsForStudy(study,false), vars=(av.variaveis||[]), sum={}, cnt={};
   rows.forEach(function(rw){ vars.forEach(function(v){ var n=parseFloat(String(_avNota(av,rw,v,study)).replace(',','.')); if(!isNaN(n)){ var k=rw.tratId; (sum[k]=sum[k]||{}); (cnt[k]=cnt[k]||{}); sum[k][v]=(sum[k][v]||0)+n; cnt[k][v]=(cnt[k][v]||0)+1; } }); });
   var m={}; Object.keys(sum).forEach(function(k){ m[k]={}; vars.forEach(function(v){ if(cnt[k]&&cnt[k][v]) m[k][v]=sum[k][v]/cnt[k][v]; }); }); return m;
@@ -2713,9 +2714,13 @@ function _avCfgDoEstudo(study,v){
   return out;
 }
 function avResultHtml(study, av){
+  if(av.duplaLeitura && AvaliacaoCore.emCegamento(study,av)){
+    return '<div class="e-hint">Resultado provisório. Notas e médias ocultas até o fim da leitura dupla.</div>';
+  }
   var vars=(av.variaveis||[]); if(!vars.length) return '';
   var means=_avMeans(study,av); if(!Object.keys(means).length) return '';
   _avCss(); var test=studyTestemunha(study), ts=(study.tratamentos||[]), h='';
+  if(typeof AvaliacaoCore!=='undefined' && !AvaliacaoCore.avaliacao(study,av).complete)h='<div class="e-hint">Resultado provisório. Avaliação incompleta.</div>';
   vars.forEach(function(v){
     var cfg=(av.varcfg||{})[v]||{};if(cfg.naoAvaliar||cfg.calculoControle==='nenhum')return;
     test=cfg.referencia||studyTestemunha(study);
