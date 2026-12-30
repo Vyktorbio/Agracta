@@ -343,7 +343,7 @@ function buildStudyRecord(qid,s){
         var isT=(t.id===_test), line=v+'\t'+t.id+_papelMarca(s,t.id);
         _avsR.forEach(function(a,ai){
           var mm=_meansAv[ai], mv=mm[t.id]&&mm[t.id][v], _rf=((a.varcfg||{})[v]||{}).referencia||_test, tm=mm[_rf]&&mm[_rf][v];
-          var cell=(mv!=null?String(_r1t(mv)):'');
+          var cell=(mv!=null?String(_avMediaTxt(mv)):'');
           if(t.id!==_rf){ var _c=_avEficacia(s,a,v,t.id,tm,mv); if(_c!=null) cell+=' ('+(_avEhMedida(a,v)&&_c>0?'+':'')+_r1t(_c)+'%)'; }
           line+='\t'+cell;
         });
@@ -368,17 +368,17 @@ function buildStudyRecord(qid,s){
         if(be){
           L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\t'+(be.metodo||'comparação')+(be.p!=null?'\t'+(be.pTexto||_pTxt(_pNum(be.p))):'')+(be.tipo?'\t'+be.tipo:'')+(be.transform?'\ttransf: '+be.transform:'')+'\t(motor BioEstat)'+(_pvT?'\t'+_statPreviaTxt(be.p):''));
           L.push('Trat\tProduto\tMédia\tGrupo');
-          (be.order||[]).forEach(function(tid){ var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{}; var mv=be.vals&&be.vals[tid]; L.push(tid+_papelMarca(s,tid)+'\t'+(typeof tratNomeExportado==='function'?tratNomeExportado(s,t):(t.produto||''))+'\t'+(mv!=null?_r1t(mv):'')+'\t'+(_pvT?'':(be.letras[tid]||''))); });
+          (be.order||[]).forEach(function(tid){ var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{}; var mv=be.vals&&be.vals[tid]; L.push(tid+_papelMarca(s,tid)+'\t'+(typeof tratNomeExportado==='function'?tratNomeExportado(s,t):(t.produto||''))+'\t'+(mv!=null?_avMediaTxt(mv):'')+'\t'+(_pvT?'':(be.letras[tid]||''))); });
           return;
         }
         var st=(typeof statDBC==='function')?statDBC(s,a,v):null;
         if(!st){ L.push(v+' — '+(isoToBR(a.data)||'')+'\t(insuficiente ou desbalanceado para ANOVA)'); return; }
         if(st.semResiduo){ L.push(v+' — '+(isoToBR(a.data)||'')+'\tsem variação residual: teste F não calculável'); }
-        else L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\tF='+_r1t(st.F)+'\t'+_pTxt(_pNum(st.p))+'\tCV='+_r1t(st.cv)+'%\t'+(_pvT?_statPreviaTxt(st.p):(st.sig?'significativo':'ns'))+'\t('+(st.rotuloAnova||'ANOVA-DBC')+' rápida — motor não rodou)');
+        else L.push(v+' — '+(isoToBR(a.data)||'')+(_pvT?' (prévia)':'')+'\tF='+_r1t(st.F)+'\t'+_pTxt(_pNum(st.p))+'\tCV='+_avMediaTxt(st.cv)+'%\t'+(_pvT?_statPreviaTxt(st.p):(st.sig?'significativo':'ns'))+'\t('+(st.rotuloAnova||'ANOVA-DBC')+' rápida — motor não rodou)');
         L.push('Trat\tProduto\tMédia\tLetra');
         (st.order||(s.tratamentos||[]).map(function(t){return t.id;})).forEach(function(tid){
           var t=(s.tratamentos||[]).find(function(x){return x.id===tid;})||{};
-          L.push(tid+_papelMarca(s,tid)+'\t'+(typeof tratNomeExportado==='function'?tratNomeExportado(s,t):(t.produto||''))+'\t'+_r1t(st.tMean[tid])+'\t'+(_pvT?'':(st.letras[tid]||'')));
+          L.push(tid+_papelMarca(s,tid)+'\t'+(typeof tratNomeExportado==='function'?tratNomeExportado(s,t):(t.produto||''))+'\t'+_avMediaTxt(st.tMean[tid])+'\t'+(_pvT?'':(st.letras[tid]||'')));
         });
       });
     });
@@ -996,7 +996,7 @@ function _bioCmpEscolhido(cm){
 function _bioestatCovariavelHtml(a,nf,pf){
   var c=a&&a.covariavel; if(!c) return '';
   var h='Covariável '+esc(c.nome||'')+': inclinação '+nf(c.inclinacao,3)+' ('+_pTxt(pf(c.p_inclinacao))+')';
-  if(c.cv_sem!=null&&c.cv_com!=null) h+=' · CV sem ela '+nf(c.cv_sem,1)+'%, com ela '+nf(c.cv_com,1)+'%';
+  if(c.cv_sem!=null&&c.cv_com!=null) h+=' · CV sem ela '+nf(c.cv_sem,2)+'%, com ela '+nf(c.cv_com,2)+'%';
   return '<div style="font-size:10px;color:var(--gp-text-2,#728078);margin-top:1px">'+h+'</div>';
 }
 /* Série de doses: a dose só vai ao motor quando a análise desta variável É a
@@ -2012,11 +2012,9 @@ function _bioestatResumoCard(job,rel,qid,sid){
      número brasileiro, e a dose zero é a testemunha. */
   var _keysDose=order.length>1 && order.every(function(k){ return /^\d+(\.\d+)?$/.test(String(k)); });
   var _tLbl=function(t){ if(!_keysDose) return String(t); var v=parseFloat(t); return v===0?'Testemunha':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:4}); };
-  /* Nota de 0 a 1 com uma casa saía "0,8" para todos e erro "±0": a casa
-     decimal acompanha a escala da variável, como na prévia imediata. */
-  var _maxM=0; order.forEach(function(t){ var d=desc[t]||{}, v=(valsObj&&valsObj[t]!=null)?valsObj[t]:d.media; if(v!=null&&isFinite(v)) _maxM=Math.max(_maxM,Math.abs(v)); });
-  var _casasM=_maxM<10?2:1;
-  var _casasE=function(e){ var a=Math.abs(e); return a>0&&a<0.1?3:(a<10?2:1); };
+  // DP e erro muito pequenos mantêm uma casa extra para evitar ±0.
+  var _casasM=2;
+  var _casasE=function(e){ return e!==0 && Math.abs(e)<0.1?3:2; };
   var rows=''; order.forEach(function(t){ var d=desc[t]||{}, val=(valsObj&&valsObj[t]!=null)?valsObj[t]:d.media;
     var erro=glm?null:ajustada?(cmp.erros_padrao||{})[t]:d.dp;
     rows+='<tr><td class="av-tname">'+esc(_tLbl(t))+'</td><td>'+nf(val,_casasM)+'</td><td style="color:var(--gp-text-2,#7a877f)">'+(erro!=null?('±'+nf(erro,_casasE(erro))):'—')+'</td>'+(_pvR?'':'<td><b style="color:var(--marca-tinta,#1f6f43)">'+esc(letras[t]||'—')+'</b></td>')+(comRel?'<td>'+relCel(t)+'</td>':'')+'</tr>'; });
@@ -2041,7 +2039,7 @@ function _bioestatResumoCard(job,rel,qid,sid){
   var jsonBtn=(qid&&sid&&job&&job.jobKey)?('<button type="button" onclick="_bioestatBaixarJson('+esc(JSON.stringify(qid))+','+esc(JSON.stringify(sid))+','+esc(JSON.stringify(job.jobKey))+')" style="margin-top:6px;padding:4px 8px;border:1px solid var(--gp-line,#cfdfd5);background:var(--gp-s1,#fff);color:var(--gp-text-2,#486053);border-radius:7px;font:600 10px system-ui;cursor:pointer">Baixar relatório completo (JSON)</button>'):'';
   return '<div style="padding:10px;border:1px solid var(--gp-line,#d9e5dc);background:var(--gp-s1,#fbfdfb);border-radius:9px;margin-top:7px">'+
     '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="color:var(--gp-text,#26352c)">'+esc(job.variavel)+' · '+esc(isoToBR(job.date)||job.date)+(_pvR?' · prévia':'')+'</b><span style="font-size:9px;padding:3px 6px;border-radius:999px;background:'+(p!=null&&p<.05&&!_pvR?'var(--ag-ok-bg,#e1f3e8)':'var(--gp-s2,#edf0ee)')+';color:var(--gp-text-2,#486053);white-space:nowrap">'+esc(statTxt)+'</span></div>'+
-    '<div style="font-size:10px;color:var(--gp-text-2,#5f6f66);margin-top:5px;line-height:1.5"><b>'+esc(a.tipo_analise||'Análise')+'</b>'+(cv!=null?' · <span title="Pimentel-Gomes (2009): &lt; 10% baixo; 10–20% médio; 20–30% alto; &gt; 30% muito alto">CV residual '+nf(cv,1)+'%'+((typeof _cvClassePG==='function')?(' ('+_cvClassePG(cv)+')'):'')+'</span>':'')+(cmp?' · comparação <b>'+esc(metodoCmp)+'</b>':'')+(transf?' · transf. '+esc(transf):'')+'</div>'+
+    '<div style="font-size:10px;color:var(--gp-text-2,#5f6f66);margin-top:5px;line-height:1.5"><b>'+esc(a.tipo_analise||'Análise')+'</b>'+(cv!=null?' · <span title="Pimentel-Gomes (2009): &lt; 10% baixo; 10–20% médio; 20–30% alto; &gt; 30% muito alto">CV residual '+nf(cv,2)+'%'+((typeof _cvClassePG==='function')?(' ('+_cvClassePG(cv)+')'):'')+'</span>':'')+(cmp?' · comparação <b>'+esc(metodoCmp)+'</b>':'')+(transf?' · transf. '+esc(transf):'')+'</div>'+
     pressHtml+
     (typeof _bioestatCovariavelHtml==='function'?_bioestatCovariavelHtml(a,nf,pf):'')+
     (_pvR?_statPreviaLeitura(p):(_avR?_statPreviaPergunta(_stR,_avR):''))+
@@ -2116,12 +2114,12 @@ function _bioestatTempoCard(job,rel,qid,sid){
 function _statCvAlerta(study, st){
   if(!st||st.cv==null||!isFinite(st.cv)||st.cv<=30) return '';
   var mr=st.maiorResiduo, nf=function(x){ return Number(x).toLocaleString('pt-BR',{maximumFractionDigits:2}); };
-  var h='CV de '+nf(Math.round(st.cv*10)/10)+'% (muito alto).';
+  var h='CV de '+nf(st.cv)+'% (muito alto).';
   if(mr){
     var bl=mr.rep, cod=''; try{ bl=_repLetter(mr.rep); }catch(e){}
     try{ var ti=(study.tratamentos||[]).findIndex(function(t){ return t&&t.id===mr.tratId; }); if(ti>=0) cod=_campoCode(ti+1,mr.rep); }catch(e){}
     var rot=mr.tratId; try{ rot=mr.tratId+_repDisplay(mr.rep); }catch(e){}
-    h+=' A parcela que mais pesa é '+rot+' (bloco '+bl+(cod?', campo '+cod:'')+'): '+nf(mr.valor)+' contra média '+nf(Math.round(mr.mediaTrat*100)/100)+' do tratamento'+
+    h+=' A parcela que mais pesa é '+rot+' (bloco '+bl+(cod?', campo '+cod:'')+'): '+nf(mr.valor)+' contra média '+nf(mr.mediaTrat)+' do tratamento'+
       (mr.pctErro!=null?(' — '+Math.round(mr.pctErro)+'% do erro'):'')+'. Confira a leitura e as subamostras dela.';
   }
   return h;
@@ -2142,7 +2140,7 @@ function _bioestatRapidoCard(job,study,pronto){
      p-valor e as letras nao aparecem, e o motivo ocupa o lugar deles. */
   var _meta = st.semResiduo
     ? '<div class="bio-fast-meta" style="color:var(--ag-warn,#fbbf24)">⚠ '+esc(st.semResiduo)+'</div>'
-    : '<div class="bio-fast-meta">'+(st.rotuloAnova||'ANOVA-DBC')+' · F='+nf(st.F,2)+' · '+esc(_pTxt(pf(st.p)))+' · CV '+nf(st.cv,1)+'%'+(_pv?'':' · Tukey 5% · DMS '+nf(st.hsd,2))+'</div>';
+    : '<div class="bio-fast-meta">'+(st.rotuloAnova||'ANOVA-DBC')+' · F='+nf(st.F,2)+' · '+esc(_pTxt(pf(st.p)))+' · CV '+nf(st.cv,2)+'%'+(_pv?'':' · Tukey 5% · DMS '+nf(st.hsd,2))+'</div>';
   if(_pv) _meta+=_statPreviaLeitura(st.semResiduo?null:st.p);
   else _meta+=_statPreviaPergunta(study,av);
   if(_cvA) _meta+='<div class="bio-fast-meta stat-cv-alerta" style="color:var(--ag-warn,#b07d18)">⚠ '+esc(_cvA)+'</div>';
@@ -2499,11 +2497,12 @@ function _avMeans(study, av){
 }
 /* Mesmo valor, mesmo número em toda tela: 68,75 é 68,8 e -68,75 é -68,8 (o
    Math.round puro dava -68,7), e 68,7499999999 da conta também é 68,8. */
-function _r1(x){ return (x<0?-1:1)*Math.round(Number((Math.abs(x)*10).toPrecision(12)))/10; }
+function _r1(x){ return AgractaDecimais.arredondar(x,1); }
 /* O mesmo arredondamento, escrito para gente: vírgula decimal ("45,3", não "45.3"). */
 /* Valor DERIVADO na grade (média das subamostras, n/N): só exibição, com vírgula. */
 function _vBR(v){ return /^-?\d+\.\d+$/.test(String(v))?String(v).replace('.',','):String(v); }
-function _r1t(x){ return String(_r1(x)).replace('.',','); }
+function _r1t(x){ return AgractaDecimais.formatar(x,1,'pt'); }
+function _avMediaTxt(x){ return AgractaDecimais.formatar(x,2,'pt'); }
 function _pctCtrl(ref, val, sentido, tipo){
   /* % de controle vs testemunha, em duas famílias:
 
@@ -2740,7 +2739,7 @@ function avResultHtml(study, av){
       else { var _c=_avEficacia(study,av,v,t.id,tm,mv,_met); ctrl=(_c!=null)?((_gan&&_c>0?'+':'')+_r1t(_c)+'%'):'—'; }
       /* Mesmo produto em dois tratamentos: só a dose os separa (rodada de 21/12). */
       var _dz=''; try{ if(t.produto&&ts.filter(function(x){ return x&&x.produto===t.produto; }).length>1) _dz=_tratDoseCurta(study,t.id)||''; }catch(e){ _dz=''; }
-      h+='<tr><td class="av-tname">'+esc(t.id)+(_dz?' <span style="font-weight:400;color:var(--gp-text-3,#8a948e)">'+esc(_dz)+'</span>':'')+(t.id===test?' ●':'')+'</td><td>'+(mv!=null?_r1t(mv):'—')+'</td><td>'+ctrl+'</td></tr>'; });
+      h+='<tr><td class="av-tname">'+esc(t.id)+(_dz?' <span style="font-weight:400;color:var(--gp-text-3,#8a948e)">'+esc(_dz)+'</span>':'')+(t.id===test?' ●':'')+'</td><td>'+(mv!=null?_avMediaTxt(mv):'—')+'</td><td>'+ctrl+'</td></tr>'; });
     h+='</tbody></table></div>';
     if(_met.metodo==='previa') h+='<div class="e-hint" style="margin:2px 0 6px">Leitura prévia: base de comparação, sem eficácia.</div>';
     else if(_gan) h+='<div class="e-hint" style="margin:2px 0 6px">Medida, não dano: não há eficácia nem % de controle. A coluna diz quanto cada tratamento ficou acima (+) ou abaixo (−) da testemunha: (tratado − testemunha) ÷ testemunha × 100.</div>';
@@ -2834,7 +2833,7 @@ function _barsSvg(bars, livre){
     var rot=_rot(b);
     h+='<text x="'+lblW+'" y="'+(y+rowH/2+4)+'" text-anchor="end" font-size="10.5" font-weight="700" fill="#26312b">'+esc(rot)+'</text>';
     h+='<rect x="'+barX+'" y="'+(y+4)+'" width="'+Math.max(0.5,w).toFixed(1)+'" height="'+(rowH-11)+'" rx="3" fill="'+(b.cor||'#1f8a52')+'"/>';
-    h+='<text x="'+(barX+barW+4)+'" y="'+(y+rowH/2+4)+'" font-size="11" fill="#26312b">'+(b.val==null?'—':String(Math.round(b.val*10)/10).replace('.',',')+'%')+'</text>'; });
+    h+='<text x="'+(barX+barW+4)+'" y="'+(y+rowH/2+4)+'" font-size="11" fill="#26312b">'+(b.val==null?'—':_r1t(b.val)+'%')+'</text>'; });
   return h+'</svg>';
 }
 /* Barras com sinal (diferença sobre a testemunha em medida): a escala sai dos
@@ -2848,7 +2847,7 @@ function _barsSvgLivre(bars){
   var lo=Math.min(0,Math.min.apply(null,vals.concat([0]))), hi=Math.max(0,Math.max.apply(null,vals.concat([0])));
   var passo=[1,2,5,10,20,25,50,100,200,500].find(function(p){ return (hi-lo)/p<=5; })||1000;
   lo=Math.floor(lo/passo)*passo; hi=Math.ceil(hi/passo)*passo; if(hi===lo) hi=lo+passo;
-  var X=function(v){ return barX+barW*(v-lo)/(hi-lo); }, f=function(v){ return (v>0?'+':'')+String(Math.round(v*10)/10).replace('.',','); };
+  var X=function(v){ return barX+barW*(v-lo)/(hi-lo); }, f=function(v){ return (v>0?'+':'')+_r1t(v); };
   var h='<svg class="ag-chart" width="100%" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="xMinYMin meet" style="background:var(--gp-s1,#fff);border:1px solid var(--gp-line,#e2e8e3);border-radius:8px;max-width:420px;margin-top:2px">';
   for(var t=lo;t<=hi+1e-9;t+=passo){ var gx=X(t);
     h+='<line x1="'+gx.toFixed(1)+'" y1="'+pad+'" x2="'+gx.toFixed(1)+'" y2="'+(pad+n*rowH)+'" stroke="'+(Math.abs(t)<1e-9?'#9aa8a0':'#eef2ee')+'" stroke-width="1"/>'+

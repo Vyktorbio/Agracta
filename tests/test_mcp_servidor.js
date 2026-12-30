@@ -74,7 +74,7 @@ const estudo = {
   avaliacoes: [{ id: 'av1', data: '2026-12-11', tipo: 'Severidade', bbch: '65', variaveis: [VAR], tipos: { [VAR]: 'pct' }, notas },
     /* lançada pela metade e assinada (o app hoje deixa) */
     { id: 'av2', data: '2026-12-18', tipo: 'Eficácia', variaveis: [VAR], tipos: { [VAR]: 'pct' },
-      notas: { T1R1: { [VAR]: '30' }, T2R1: { [VAR]: 7.5 } }, carimbo: { rubrica: 'assinatura-teste' } },
+      notas: { T1R1: { [VAR]: '8' }, T2R1: { [VAR]: 13.5 } }, carimbo: { rubrica: 'assinatura-teste' } },
     /* leitura dupla: o avaliador B não leu o T1R1 */
     { id: 'av3', data: '2026-12-20', tipo: 'Eficácia', variaveis: [VAR], tipos: { [VAR]: 'pct' }, duplaLeitura: true,
       notas: dupla('A'), avaliadores: { A: { notas: dupla('A') }, B: { notas: dupla('B') } } }],
@@ -347,7 +347,7 @@ async function ferramenta(srv, acesso, nome, args) {
   check(t2a && t2a.notas[VAR] === 10, 'ver_avaliacao: nota da parcela, como número');
   check(Array.isArray(va.dados.pendentes) && va.dados.pendentes.length === 0, 'ver_avaliacao: concluída sem campos pendentes');
   const va2 = await ferramenta(srv, A, 'ver_avaliacao', { estudo: 'DEMO-MCP-01', avaliacao: 'av2' });
-  check(va2.dados.parcelas.find((p) => p.chave === 'T1R1').notas[VAR] === 30 && va2.dados.parcelas.find((p) => p.chave === 'T2R1').notas[VAR] === 7.5,
+  check(va2.dados.parcelas.find((p) => p.chave === 'T1R1').notas[VAR] === 8 && va2.dados.parcelas.find((p) => p.chave === 'T2R1').notas[VAR] === 13.5,
     'ver_avaliacao: nota gravada como texto ou número sai igual (número)');
   check(va2.dados.pendentes.length === 9 && va2.dados.pendentes.every((x) => x.motivo === 'vazio'), 'ver_avaliacao: lista os 9 campos pendentes com o motivo');
   const va3 = await ferramenta(srv, A, 'ver_avaliacao', { estudo: 'DEMO-MCP-01', avaliacao: 'av3' });
@@ -364,6 +364,7 @@ async function ferramenta(srv, acesso, nome, args) {
   const ctrlT2 = app._avEficacia(sOrig, avOrig, VAR, 'T2', medias.T1[VAR], medias.T2[VAR], metodo);
   const rr = await ferramenta(srv, A, 'resumo_resultados', { estudo: 'DEMO-MCP-01' });
   const linha = rr.dados.resultados[0];
+  check(rr.dados.resultados[1].tratamentos.find(t => t.tratamento === 'T2').controle === -68.8, 'Abbott com 8 e 13,5 retorna -68,75% arredondado para -68,8% como número');
   const r2 = linha.tratamentos.find((t) => t.tratamento === 'T2');
   const r3 = linha.tratamentos.find((t) => t.tratamento === 'T3');
   check(Math.abs(r2.controle - Math.round(ctrlT2 * 10) / 10) < 1e-9, '% de controle do T2 igual ao da tela (' + r2.controle + '%)');

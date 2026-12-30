@@ -40,6 +40,7 @@ function carregar(extra) {
   const ctx = Object.assign({ console, document: doc, Promise, Blob: class { constructor(p, o) { this.parts = p; this.type = o.type; } },
     URL: { createObjectURL: () => { const u = 'blob:' + reg.urls.length; reg.urls.push(u); return u; }, revokeObjectURL: (u) => reg.revogados.push(u) },
     setTimeout: (f, t) => { if (t > 100) return 0; return setTimeout(f, t); }, requestAnimationFrame: () => 0, _repLetter: (r) => 'ABCDEFGH'[r - 1] }, extra || {});
+  ctx.AgractaDecimais = require('../modulos/decimais.js');
   ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync('campo-3d.js', 'utf8'), ctx);
   vm.runInContext(fs.readFileSync('campo-3d-exportar.js', 'utf8'), ctx);

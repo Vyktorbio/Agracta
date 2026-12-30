@@ -58,8 +58,8 @@ function lineChart(rows){
   var path='',previous=false;points.forEach(function(r){if(!r){previous=false;return;}path+=(previous?' L ':' M ')+x(stamp(r))+' '+y(r.media);previous=true;});
   svg+='<path d="'+path+'" fill="none" style="stroke:'+color(s,t.id)+'" stroke-width="3"'+(t.testemunha?' stroke-dasharray="7 5"':'')+'/>';
   points=points.filter(Boolean);
-  points.forEach(function(r){var title=t.id+' · '+prodRot(t)+' · '+label(r)+' · média '+num(r.media)+' '+unit(r)+' · n='+r.n;svg+='<circle cx="'+x(stamp(r))+'" cy="'+y(r.media)+'" r="5" style="fill:'+color(s,t.id)+'" stroke="var(--surface,#fff)" stroke-width="2" tabindex="0" aria-label="'+e(title)+'"><title>'+e(title)+'</title></circle>';});
-  var fim=points[points.length-1];if(fim)pontas.push({y:y(fim.media),x:x(stamp(fim)),txt:t.id+' '+num(fim.media)});
+  points.forEach(function(r){var title=t.id+' · '+prodRot(t)+' · '+label(r)+' · média '+num(r.media,2)+' '+unit(r)+' · n='+r.n;svg+='<circle cx="'+x(stamp(r))+'" cy="'+y(r.media)+'" r="5" style="fill:'+color(s,t.id)+'" stroke="var(--surface,#fff)" stroke-width="2" tabindex="0" aria-label="'+e(title)+'"><title>'+e(title)+'</title></circle>';});
+  var fim=points[points.length-1];if(fim)pontas.push({y:y(fim.media),x:x(stamp(fim)),txt:t.id+' '+num(fim.media,2)});
  });
  pontas.sort(function(a,b){return a.y-b.y;});var ant=-99;pontas.forEach(function(p){p.ly=Math.max(p.y,ant+15);ant=p.ly;});
  var sobra=ant-(y1+4);if(sobra>0){for(var k=pontas.length-1,lim=y1+4;k>=0;k--){pontas[k].ly=Math.min(pontas[k].ly,lim);lim=pontas[k].ly-15;}}
@@ -247,8 +247,8 @@ function climaCard(rows){
   '<div class="ep-controls"><label>Série da correlação<select data-ep="climaSerie">'+state.s.tratamentos.map(function(t){return '<option value="'+e(t.id)+'"'+(t.id===sid?' selected':'')+'>'+e(t.id+' · '+prodRot(t))+(t.testemunha&&!/testemunha/i.test(t.produto||'')?' (testemunha)':'')+'</option>';}).join('')+'</select></label></div>'+
   '<div id="ep-clima-body" aria-live="polite"><p class="con-empty">Buscando o clima do período…</p></div>'+figureActions('clima')+'</article>';
 }
-function fmtR(v){return v==null?'—':v.toFixed(2).replace('-','−').replace('.',',');}
-function fmtP(v){return v==null?'—':v<0.001?'< 0,001':v.toFixed(3).replace('.',',');}
+function fmtR(v){return v==null?'—':AgractaDecimais.formatar(v,2,'pt',true).replace('-','−');}
+function fmtP(v){return v==null?'—':v<0.001?'< 0,001':AgractaDecimais.formatar(v,3,'pt',true);}
 function climaSvg(rows,dias,per){
  var s=state.s,ini=Date.parse(per.ini+'T12:00:00Z'),fim=Date.parse(per.fim+'T12:00:00Z'),span=Math.max(864e5,fim-ini);
  var x=function(iso){return 62+(Date.parse(String(iso).slice(0,10)+'T12:00:00Z')-ini)/span*586;};
@@ -278,7 +278,7 @@ function climaSvg(rows,dias,per){
   var p='';pts.forEach(function(r,k){p+=(k?' L ':' M ')+x(r.data)+' '+yB(r.media);});
   var sel=t.id===sid;
   svg+='<path d="'+p+'" fill="none" stroke="'+color(s,t.id)+'" stroke-width="'+(sel?4:2)+'"'+(t.testemunha?' stroke-dasharray="7 5"':'')+(sel?'':' opacity=".55"')+'/>';
-  pts.forEach(function(r){svg+='<circle cx="'+x(r.data)+'" cy="'+yB(r.media)+'" r="'+(sel?5:3.5)+'" fill="'+color(s,t.id)+'"><title>'+e(t.id+' · '+label(r)+' · '+num(r.media)+' '+unit(r))+'</title></circle>';});
+  pts.forEach(function(r){svg+='<circle cx="'+x(r.data)+'" cy="'+yB(r.media)+'" r="'+(sel?5:3.5)+'" fill="'+color(s,t.id)+'"><title>'+e(t.id+' · '+label(r)+' · '+num(r.media,2)+' '+unit(r))+'</title></circle>';});
  });
  var nt=Math.min(6,nd),k2;for(k2=0;k2<nt;k2++){var di=isoMais(per.ini,Math.round(k2*(nd-1)/Math.max(1,nt-1)));svg+='<text x="'+x(di)+'" y="346" text-anchor="middle">'+e(date(di).slice(0,5))+'</text>';}
  svg+='<text x="355" y="366" text-anchor="middle">Data</text></svg>';
@@ -364,7 +364,7 @@ function storedStats(st,s){
  if(leituraEmAberto(st))return '';
  var snap=st.estatisticaFinal;if(!snap)return '';
  return '<h4>Estatística preservada na finalização</h4><p class="con-note">'+e(snap.motor||'Motor registrado')+' · '+e(snap.gerado||'')+'. Valores do fechamento, sem recalcular o estudo.</p>'+arr(snap.itens).map(function(item){var r=item.stat||{};
- return '<h4>'+e(item.variavel)+' · '+e(date(item.data))+' '+e(item.momento||'')+(item.previa?' · prévia':'')+'</h4>'+(item.previa?'<p class="con-note">Prévia (antes da 1ª aplicação): espera-se igualdade entre os tratamentos; sem letras de comparação.</p>':'')+'<dl class="ep-facts">'+fact('p-valor',r.p==null?'Não disponível':(r.p<0.0001?'< 0,0001':String(+(+r.p).toFixed(4)).replace('.',',')))+fact('CV (%)',num(r.cv))+fact('DMS de Tukey',num(r.hsd))+'</dl>'+(item.previa?table(['Tratamento','Média'],arr(r.order).map(function(id){return [e(id)+' · '+e(tr(s,id).produto),num((r.tMean||{})[id])];})):table(['Tratamento','Média','Grupo'],arr(r.order).map(function(id){return [e(id)+' · '+e(tr(s,id).produto),num((r.tMean||{})[id]),e((r.letras||{})[id]||'—')];})));
+ return '<h4>'+e(item.variavel)+' · '+e(date(item.data))+' '+e(item.momento||'')+(item.previa?' · prévia':'')+'</h4>'+(item.previa?'<p class="con-note">Prévia (antes da 1ª aplicação): espera-se igualdade entre os tratamentos; sem letras de comparação.</p>':'')+'<dl class="ep-facts">'+fact('p-valor',r.p==null?'Não disponível':fmtP(r.p))+fact('CV (%)',num(r.cv,2))+fact('DMS de Tukey',num(r.hsd))+'</dl>'+(item.previa?table(['Tratamento','Média'],arr(r.order).map(function(id){return [e(id)+' · '+e(tr(s,id).produto),num((r.tMean||{})[id])];})):table(['Tratamento','Média','Grupo'],arr(r.order).map(function(id){return [e(id)+' · '+e(tr(s,id).produto),num((r.tMean||{})[id]),e((r.letras||{})[id]||'—')];})));
  }).join('')+arr(snap.semAnalise).map(function(item){return '<p class="con-note">'+e(item.variavel)+' · '+e(date(item.data))+': '+e(item.porque||'Sem análise registrada')+'</p>';}).join('');
 }
 function fieldNotes(st,s){
@@ -593,7 +593,7 @@ function eficacia(s,atual,id,pa,quando){
  var linha=function(r){var t=tr(s,r.tratamento),tem=com.indexOf(r)>=0,l=pa&&pa.letras[r.tratamento]||'';
   return '<li><div><b>'+e(t.id)+'</b><span>'+e([t.produto,t.dose].filter(Boolean).join(' · '))+'</span><strong>'+(tem?sinal(r.controle):r.testemunha?'referência':'—')+'</strong></div>'+(tem?'<div class="ep-barra"><i style="width:'+Math.max(0,Math.min(100,r.controle/teto*100))+'%;background:'+color(s,t.id)+'"></i>'+(l?'<em>'+e(l)+'</em>':'')+'</div>':'')+'</li>';};
  var titulo=pa?(pa.grupo.length>1?'Melhor grupo: ':'Melhor tratamento: ')+pa.grupo.join(', ').replace(/, ([^,]*)$/,' e $1'):'Melhor tratamento: '+id;
- return '<section class="ep-efic" aria-label="Eficácia"><div class="ep-efic-r"><p>'+e(rb.variavel)+' · '+quando+'</p><h3>'+e(titulo)+'</h3><p class="ep-efic-n"><strong>'+sinal(rb.controle)+'</strong><span><b>'+nome+' do '+e(id)+'</b>'+e(prodRot(tr(s,id)))+'</span></p><p>Média '+num(rb.media)+' '+e(unit(rb))+(ref?', contra '+num(ref.media)+' '+e(unit(ref))+' na testemunha':'')+(pa?' · letra '+e(pa.letra):' · sem teste estatístico')+'.</p></div><div class="ep-efic-b"><ol>'+com.concat(sem).map(linha).join('')+'</ol><p class="con-note">'+(ganho?'Diferença em % sobre a testemunha.':rb.eficacia==='inibicao'?'Inibição do crescimento sobre a testemunha.':'Eficácia por '+(rb.eficacia==='ht'?'Henderson & Tilton':'Abbott')+'.')+(pa?' Letras iguais não diferem'+(pa.metodo?': '+e(pa.metodo):'')+'.':'')+'</p></div></section>';
+ return '<section class="ep-efic" aria-label="Eficácia"><div class="ep-efic-r"><p>'+e(rb.variavel)+' · '+quando+'</p><h3>'+e(titulo)+'</h3><p class="ep-efic-n"><strong>'+sinal(rb.controle)+'</strong><span><b>'+nome+' do '+e(id)+'</b>'+e(prodRot(tr(s,id)))+'</span></p><p>Média '+num(rb.media,2)+' '+e(unit(rb))+(ref?', contra '+num(ref.media,2)+' '+e(unit(ref))+' na testemunha':'')+(pa?' · letra '+e(pa.letra):' · sem teste estatístico')+'.</p></div><div class="ep-efic-b"><ol>'+com.concat(sem).map(linha).join('')+'</ol><p class="con-note">'+(ganho?'Diferença em % sobre a testemunha.':rb.eficacia==='inibicao'?'Inibição do crescimento sobre a testemunha.':'Eficácia por '+(rb.eficacia==='ht'?'Henderson & Tilton':'Abbott')+'.')+(pa?' Letras iguais não diferem'+(pa.metodo?': '+e(pa.metodo):'')+'.':'')+'</p></div></section>';
 }
 function destaques(st,s,reps){
  var rows=selected(), evs=evaluations(rows), ultima=evs.length?evs[evs.length-1]:null;
@@ -614,7 +614,7 @@ function destaques(st,s,reps){
   var d=daa(baseDAA(st,s),ultima.data), quando=date(ultima.data)+(ultima.rotuloMomento?' · '+ultima.rotuloMomento:d===null?'':' · '+d+' DAA');
   if(vals.length){
    var media=vals.reduce(function(a,b){return a+b;},0)/vals.length;
-   h+=destaque(num(media,1)+'<small> '+e(unit(ultima))+'</small>','Média de '+ultima.variavel,quando+' · média dos tratamentos');
+   h+=destaque(num(media,2)+'<small> '+e(unit(ultima))+'</small>','Média de '+ultima.variavel,quando+' · média dos tratamentos');
   }
   var maior=ultima.sentido==='maior';
   var melhor=atual.filter(function(r){return Number.isFinite(r.media);})
@@ -634,10 +634,10 @@ function destaques(st,s,reps){
    else if(pa && !tr(s,pa.melhor).testemunha){
     var tb=tr(s,pa.melhor);
     h+=destaque(e(pa.grupo.join(', ')),(pa.grupo.length>1?'Melhor grupo':'Melhor tratamento')+' · letra '+pa.letra,
-      pa.melhor+' · '+prodRot(tb)+' · '+num(pa.media)+' '+unit(melhor)+(pa.ajustada?' (média ajustada)':'')+(pa.metodo?' · '+pa.metodo:'')+' · '+quando);
+      pa.melhor+' · '+prodRot(tb)+' · '+num(pa.media,2)+' '+unit(melhor)+(pa.ajustada?' (média ajustada)':'')+(pa.metodo?' · '+pa.metodo:'')+' · '+quando);
    }else
    h+=destaque(e(melhor.tratamento),t.testemunha?'Menor valor: a testemunha':(prev?ext:(inv?'Maior valor':'Melhor tratamento')),
-     prodRot(t)+' · '+num(melhor.media)+' '+unit(melhor)+' · '+quando+(prev?' · leitura prévia, antes da aplicação':(inv?' · leitura inválida (testemunha acima do limite)':' · sem teste estatístico')));
+     prodRot(t)+' · '+num(melhor.media,2)+' '+unit(melhor)+' · '+quando+(prev?' · leitura prévia, antes da aplicação':(inv?' · leitura inválida (testemunha acima do limite)':' · sem teste estatístico')));
   }
  }
  var avs=arr(st.avaliacoes);
