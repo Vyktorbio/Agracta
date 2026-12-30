@@ -449,6 +449,8 @@ function _parcelaRotulo(st,key,mapa){
    grade a escondia, e a leitura de uma data intermediária continuava nas
    médias, na AACPD, no Abbott e na prancha (revisão, item 8). */
 function _avNota(a,row,v,st){
+  // Consultas do estudo. A grade de entrada trabalha com a cópia do leitor ativo.
+  if(st && a && a.duplaLeitura && AvaliacaoCore.emCegamento(st,a))return '';
   if(typeof AvaliacaoCore!=='undefined'&&AvaliacaoCore.naoAplicavel(a,row,v))return '';
   if(st&&typeof AvaliacaoCore!=='undefined'&&AvaliacaoCore.perdida&&AvaliacaoCore.perdida(st,row,a))return '';
   var notas=(a&&a.notas)||{}, rr=notas[row.key]||{}, val=rr[v];

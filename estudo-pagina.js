@@ -344,7 +344,11 @@ function rawTable(st,s){
 }
 /* Uma dobra por variável e um quadro por avaliação: média, DP, n e controle cabem
    no celular, sem coluna cortada e sem repetir o código do estudo em cada linha. */
+function leituraEmAberto(st){
+ return arr(st.avaliacoes).some(function(a){return a && a.duplaLeitura && w.AvaliacaoCore.emCegamento(st,a);});
+}
 function resultados(st,s){
+ if(leituraEmAberto(st))return empty('Resultados provisórios. Aguardando o fim da leitura dupla.');
  var gs=groups(s);if(!gs.length)return empty('Nenhum resultado lançado neste estudo.');
  return gs.map(function(g,i){
   var rows=s.resultados.filter(function(r){return signature(r)===g.key;}),evs=evaluations(rows),un=unit(g.r),gan=ehGanho(rows);
@@ -357,6 +361,7 @@ function resultados(st,s){
  }).join('')+'<p class="con-note">n = unidades com valor. DP = desvio-padrão. Controle calculado contra a testemunha do estudo, na mesma avaliação.</p>';
 }
 function storedStats(st,s){
+ if(leituraEmAberto(st))return '';
  var snap=st.estatisticaFinal;if(!snap)return '';
  return '<h4>Estatística preservada na finalização</h4><p class="con-note">'+e(snap.motor||'Motor registrado')+' · '+e(snap.gerado||'')+'. Valores do fechamento, sem recalcular o estudo.</p>'+arr(snap.itens).map(function(item){var r=item.stat||{};
  return '<h4>'+e(item.variavel)+' · '+e(date(item.data))+' '+e(item.momento||'')+(item.previa?' · prévia':'')+'</h4>'+(item.previa?'<p class="con-note">Prévia (antes da 1ª aplicação): espera-se igualdade entre os tratamentos; sem letras de comparação.</p>':'')+'<dl class="ep-facts">'+fact('p-valor',r.p==null?'Não disponível':(r.p<0.0001?'< 0,0001':String(+(+r.p).toFixed(4)).replace('.',',')))+fact('CV (%)',num(r.cv))+fact('DMS de Tukey',num(r.hsd))+'</dl>'+(item.previa?table(['Tratamento','Média'],arr(r.order).map(function(id){return [e(id)+' · '+e(tr(s,id).produto),num((r.tMean||{})[id])];})):table(['Tratamento','Média','Grupo'],arr(r.order).map(function(id){return [e(id)+' · '+e(tr(s,id).produto),num((r.tMean||{})[id]),e((r.letras||{})[id]||'—')];})));
@@ -445,6 +450,7 @@ function quadroAnalises(a){
  return h?h+'<h4>Resultado de cada análise</h4>':'';
 }
 function analyses(st,s){
+ if(leituraEmAberto(st))return empty('Análises ocultas durante a leitura dupla.');
  var a=analysisData(st,s), html='', falta=!a||arr(a.jobs).some(function(j){return !a.results[j.jobKey];});
  if(!s.finalizado&&typeof w._bioBotaoCalcular==='function')html+='<div class="ep-calcular'+(falta?' pri':'')+'">'+w._bioBotaoCalcular(s.qid,s.sid)+'</div>';
  if(!s.finalizado&&typeof w._bioestatEnsureStudy==='function')setTimeout(function(){if(state&&state.s.key===s.key)w._bioestatEnsureStudy(s.qid,s.sid);},0);
@@ -488,6 +494,7 @@ function analyses(st,s){
  return html;
 }
 function localForensics(st,s){
+ if(leituraEmAberto(st))return empty('Conferência disponível após a leitura dupla.');
  var out=[], globalFindings=typeof w._forenseAchadosEstudo==='function'?w._forenseAchadosEstudo(st,s.qid):[];
  arr(globalFindings).forEach(function(f){out.push({title:'Condução do estudo',f:f});});
  if(typeof w._forenseAchados==='function')arr(st.avaliacoes).concat(arr(st.aplicacoes)).forEach(function(av){arr(w._forenseAchados(av)).forEach(function(f){out.push({title:date(av.data),avId:arr(st.avaliacoes).includes(av)?av.id:null,f:f});});});
@@ -707,8 +714,11 @@ function render(s,parts){
  h+=section('ambiente','Ambiente e condução',parts.contexto+fieldNotes(st,s));
  h+=section('contexto','Identificação e vínculos',parts.integracoes);
  h+=section('custos','Consumo e custos',parts.custos);
+ if(leituraEmAberto(st))h+=section('historico','Histórico do estudo',empty('Histórico oculto durante a leitura dupla.'));
+ else {
  var audits=arr(st.audit||st.auditLog).slice().sort(function(a,b){return Number(b.ts||0)-Number(a.ts||0);});
  h+=section('historico','Histórico do estudo',(s.finalizado?'<p>Finalizado em '+e(s.finalizadoEm)+' · '+e(s.finalizadoPor||'Responsável não informado')+'</p>':'')+(audits.length?table(['Quando','Responsável','Ação','Detalhes'],audits.map(function(a){var dt=new Date(a.iso||a.ts),dx=a.details||a.detalhes||'',mo=a.meta&&a.meta.motivo||a.motivo||'';return [e(Number.isFinite(dt.getTime())?dt.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Sem data'),e(a.user||a.nome||'Não identificado'),e((typeof w._trilhaAcaoRotulo==='function'?w._trilhaAcaoRotulo(a.action||a.acao):(a.action||a.acao))||'Registro'),e(protectedReport(String(typeof dx==='string'?dx:'')+(mo&&String(dx).indexOf(mo)<0?' · Motivo: '+mo:''),st,s))];})):empty('Nenhum evento de auditoria disponível neste estudo.')));
+ }
  /* O HTML ainda não está na página quando render() devolve: quem monta a
     vista espera o próximo instante, e desiste calado se o dossiê já mudou. */
  if(larga)w.setTimeout(montarCampo,0);
@@ -729,6 +739,10 @@ function render(s,parts){
  if(b.dataset.epAction==='charts'&&typeof w.openPranchaEstudo==='function'){
   var rows=selected();w.openPranchaEstudo(s.qid,s.sid,rows.length?rows[0].variavel:undefined,b.dataset.epVista||undefined);
   var ov=document.getElementById('prOvl');if(ov)ov.style.zIndex='4001';
+ }
+ // O relatório integral inclui as notas individuais e a trilha.
+ if((b.dataset.epAction==='report'||b.dataset.epAction==='download') && leituraEmAberto(st)){
+  alert('Aguarde o fim da leitura dupla para exportar o relatório.');return;
  }
  if(b.dataset.epAction==='report'&&typeof w.abrirRelatorioEstudo==='function')w.abrirRelatorioEstudo(exportContext(st,w.agConhecimento.projetar(s.qid,st,w.data[s.qid])));
  if(b.dataset.epAction==='photos'&&typeof w.abrirGaleriaFotos==='function')w.abrirGaleriaFotos(s);

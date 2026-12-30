@@ -67,5 +67,20 @@ let bioArgs=null;w.bioensaioRelatorio=(qid,st,an,fin)=>{bioArgs={qid,sid:st.id,f
 const unchanged=JSON.stringify(w.data);q('[data-ep-action="report"]').click();
 assert.deepEqual(bioArgs,{qid:'Q1',sid:'S1',fin:false});assert.match(exportado.bioensaio.secoes[0].text,/SC CEGO a 10 ppm/);assert.match(exportado.bioensaio.figuras[0].svg,/<text>SC CEGO<\/text>/);
 const serialized=JSON.stringify(exportado);assert(!serialized.includes('SEGREDO'));assert(!serialized.includes('NAO_EXPORTAR_TOKEN'));assert(!serialized.includes('DADOS OUTRO ESTUDO'));assert(serialized.includes('SC CEGO'));assert.equal(JSON.stringify(w.data),unchanged);
+// O dossiê também não deve permitir reconstruir a nota via bruto ou relatório.
+const cega={id:'cega',data:'2026-12-01',variaveis:['Severidade'],duplaLeitura:true,
+ notas:{T2R1:{Severidade:87.654}},avaliadores:{A:{notas:{T2R1:{Severidade:87.654}}},B:{notas:{}}}};
+s.avaliacoes.push(cega);
+const congelado=JSON.stringify(w.data);
+let alerta='';
+w.alert=msg=>{alerta=msg;};
+w.abrirRelatorioEstudo=()=>{throw Error('relatório não deve ser montado');};
+w.abrirConhecimento({qid:'Q1',sid:'S1'});
+assert.match(q('.ep-page').textContent,/Resultados provisórios/);
+assert.doesNotMatch(q('.ep-page').innerHTML,/87[.,]654/);
+assert(!w.agConhecimento.projetar('Q1',s,w.data.Q1).resultados.some(r=>r.avaliacao==='cega'));
+q('[data-ep-action="report"]').click();
+assert.match(alerta,/leitura dupla/);
+assert.equal(JSON.stringify(w.data),congelado);
 w.close();console.log('Barras agrupadas: uma repetição, zero, Abbott, grade parcial e estudos separados OK.');console.log('Página do estudo: abertura, médias, última data, empates, sentido, valores zero, ausência de data, XSS e leitura sem mutação OK.');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -398,7 +398,7 @@ function _dataRegistroValida(s){
    leituras pelo momento declarado (HAT/DAT) e, sem ele, pela data e hora. */
 function _mortalidadeQuedas(st){
   var out=[]; if(!st) return out;
-  var avs=(st.avaliacoes||[]).filter(function(a){ return a && a.notas; }).slice();
+  var avs=(st.avaliacoes||[]).filter(function(a){ return a && a.notas && !(a.duplaLeitura && AvaliacaoCore.emCegamento(st,a)); }).slice();
   if(avs.length<2) return out;
   function ordem(a){ var m=avMomento(a,null); return m.explicito?('0|'+String(1e6+m.dias*24).padStart(12,'0')):('1|'+String(a.data||'')+' '+String(a.hora||'')); }
   avs.sort(function(a,b){ return ordem(a)<ordem(b)?-1:(ordem(a)>ordem(b)?1:0); });

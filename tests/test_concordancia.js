@@ -142,7 +142,7 @@ eq(comVazio.soB,1,'e conta como leitura só de B');
 
 /* ============================ camada do app ================================= */
 console.log('\n--- LEITURA CEGA: os valores do outro não chegam à tela ---');
-var ctx={ console:console, String:String, Number:Number, Math:Math, JSON:JSON, Object:Object,
+var ctx={ AvaliacaoCore:require('../vendor/avaliacao-core.js'), console:console, String:String, Number:Number, Math:Math, JSON:JSON, Object:Object,
   Array:Array, isFinite:isFinite, Date:Date, parseInt:parseInt, ConcordanciaCore:C,
   normalizeStudy:function(s){ return s; },
   /* Rotulos de parcela: so a CHAVE importa para a concordancia. */
@@ -159,7 +159,7 @@ vm.runInContext([
   pega('_avRowKey'), pega('_avRowsForStudy')
 ].join('\n'), ctx);
 
-var AV={id:'av1', duplaLeitura:true, tipos:{sev:'pct'}, avaliadores:{
+var AV={id:'av1', variaveis:['sev'], duplaLeitura:true, tipos:{sev:'pct'}, avaliadores:{
   A:{nome:'Ana', notas:{T1R1:{sev:'10'},T1R2:{sev:'20'},T2R1:{sev:'30'},T2R2:{sev:'40'}}},
   B:{nome:'Bruno', notas:{T1R1:{sev:'12'},T1R2:{sev:'22'},T2R1:{sev:'28'},T2R2:{sev:'42'}}}
 }};
@@ -201,6 +201,9 @@ eq(ctx.avEscalaDaVariavel({tipos:{x:'escala'}},'x'),'ordinal','nota de classe é
 
 console.log('\n--- A concordância da avaliação junta tudo ---');
 var STUDY={id:'s1', numRepeticoes:2, tratamentos:[{id:'T1'},{id:'T2'}]};
+var parcial=JSON.parse(JSON.stringify(AV));
+delete parcial.avaliadores.A.notas.T1R1;
+ck(!!ctx.avConcordancia(STUDY,parcial,'sev').erro,'concordância oculta enquanto falta A');
 var r=ctx.avConcordancia(STUDY, AV, 'sev');
 eq(r.n,4,'quatro parcelas com as duas leituras');
 perto(r.icc,320/324,1e-9,'e o ICC é o mesmo do golden test');

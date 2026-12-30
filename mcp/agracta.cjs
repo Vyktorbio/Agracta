@@ -191,12 +191,17 @@ function criarAgracta({ fb, app }) {
     if (t.papelControle === 'sem_alvo') return 'Testemunha não infestada';
     return 'Testemunha';
   }
+  // A mesma herança da grade. Nunca preencher o documento em cache.
+  function esquema(s, av) {
+    return app.AvaliacaoCore.esquema(s, av);
+  }
+
   /* Situação de uma avaliação como o app conta. Assinada com campo pendente é
      possível no app hoje (a assinatura é pedida ao salvar, sem checar se está
      completa); o alerta deixa isso visível para quem consulta. */
   function situacaoDe(av, p) {
     const assinada = !!(av.carimbo && av.carimbo.rubrica);
-    const o = { situacao: p ? (p.complete ? 'concluída' : p.started ? 'parcial' : 'pendente') : '',
+    const o = { provisorio: !p || !p.complete, situacao: p ? (p.complete ? 'concluída' : p.started ? 'parcial' : 'pendente') : '',
       camposPendentes: p ? p.pending : null, assinada };
     if (assinada && p && !p.complete) {
       o.alerta = 'Assinada com ' + p.pending + ' campo' + (p.pending === 1 ? '' : 's') + ' pendente' + (p.pending === 1 ? '' : 's') + '.';
@@ -272,10 +277,11 @@ function criarAgracta({ fb, app }) {
           temperatura: c.temp == null ? null : c.temp, umidade: c.umidade == null ? null : c.umidade, vento: c.vento == null ? null : c.vento,
           obs: texto(ap.obs) };
       }),
-      avaliacoes: lista(s.avaliacoes).map((av) => {
+      avaliacoes: lista(s.avaliacoes).map((original) => {
+        const av = esquema(s, original);
         let p = null; try { p = app.AvaliacaoCore.avaliacao(s, av); } catch (e) { p = null; }
         return Object.assign({ id: av.id, data: texto(av.data).slice(0, 10), hora: texto(av.hora), tipo: texto(av.tipo), bbch: texto(av.bbch),
-          variaveis: lista(av.variaveis) }, situacaoDe(av, p));
+          variaveis: lista(av.variaveis), emCegamento: app.AvaliacaoCore.emCegamento(s, av) }, situacaoDe(av, p));
       }),
       parcelasPerdidas: lista(s.parcelasPerdidas).filter((p) => p && !p.desfeitaEm).map((p) => ({ parcela: (rotulosDe(s)[p.key] || p.key), chave: p.key, desde: p.desde || '', motivo: texto(p.motivo) })),
       /* Desvios registrados (o que o agente grava também volta na leitura). */
@@ -308,16 +314,8 @@ function criarAgracta({ fb, app }) {
       throw new ErroAgracta('Diga qual avaliação (id ou data). O estudo tem: ' +
         avs.map((x) => texto(x.data).slice(0, 10) + ' (' + x.id + ')').join(', ') + '.', 'pedido');
     }
-    let av = avs[0];
-    /* Avaliação da agenda ainda sem nota: as variáveis vêm do esquema herdado,
-       como no app (antes saía sem variáveis e com pendentes de uma que "não tinha").
-       Cópia: o estudo pode estar na cópia curta. */
-    if (!lista(av.variaveis).length) {
-      try {
-        const h = app.AvaliacaoCore.esquema(s, av) || {};
-        if (lista(h.variaveis).length) av = Object.assign({}, av, { variaveis: h.variaveis.slice(), tipos: Object.assign({}, h.tipos || {}, av.tipos || {}), varcfg: Object.assign({}, h.varcfg || {}, av.varcfg || {}) });
-      } catch (e) { /* sem esquema */ }
-    }
+    const av = esquema(s, avs[0]);
+    const emCegamento = app.AvaliacaoCore.emCegamento(s, av);
     const linhas = app._avRowsForStudy(s, false);
     const rot = app._parcelaRotulos(s);
     const vars = variaveisPedidas(lista(av.variaveis), a && a.variavel);
@@ -325,16 +323,21 @@ function criarAgracta({ fb, app }) {
     /* Leitura dupla: av.bruto guarda só o último avaliador. A e B saem cada um
        com a nota e a leitura de campo dele; a nota da parcela é a média. */
     let dupla = false; try { dupla = !!app.avDupla(av); } catch (e) { dupla = !!av.duplaLeitura; }
-    const leitores = dupla ? (() => { try { return app.avAvaliadores(av) || {}; } catch (e) { return {}; } })() : {};
+    const leitores = dupla && !emCegamento ? (av.avaliadores || {}) : {};
     const parcelas = linhas.map((row) => {
       const perd = app.AvaliacaoCore.perdida(s, row, av);
       const notas = {}, leituras = {}, naoAplica = [], porLeitor = {};
       vars.forEach((v) => {
+        if (emCegamento) {
+          notas[v] = null;
+          if (app.AvaliacaoCore.naoAplicavel(av, row, v)) naoAplica.push(v);
+          return;
+        }
         notas[v] = notaDe(app._avNota(av, row, v, s));
         /* Escala e razão guardam o resultado derivado (índice %, n/N em %); a
            leitura de campo (as notas, o "3/20") vai ao lado, para não parecer
            que a nota 1 virou 20. */
-        if (!dupla) {
+        if (!app.AvaliacaoCore.duplaVale(av, v)) {
           let b = ''; try { b = texto(app._avBrutoTxt(av, row.key, v)); } catch (e) { b = ''; }
           if (b) leituras[v] = b;
         } else {
@@ -374,10 +377,10 @@ function criarAgracta({ fb, app }) {
       estudo: texto(s.codigo) || s.id, avaliacao: av.id, data: texto(av.data).slice(0, 10), hora: texto(av.hora),
       tipo: texto(av.tipo), bbch: texto(av.bbch), variaveis: vars, unidades: unidadesDe(av, vars)
     }, situacaoDe(av, p), {
-      leituraDupla: dupla,
+      leituraDupla: dupla, emCegamento,
       pendentes: pend.slice(0, 100).map((x) => ({ parcela: rot[x.key] || x.key, variavel: x.variavel, motivo: texto(x.motivo) })),
       pendentesTotal: pend.length > 100 ? pend.length : undefined,
-      obs: texto(av.obs) || undefined,
+      obs: emCegamento ? undefined : texto(av.obs) || undefined,
       parcelas, aviso: AVISO
     });
   }
@@ -401,11 +404,12 @@ function criarAgracta({ fb, app }) {
 
   async function resumoResultados(sessao, a) {
     const { estudo: s } = await estudoCompleto(sessao, a && a.estudo);
-    const avs = acharAvaliacao(s, a && a.avaliacao);
+    const avs = acharAvaliacao(s, a && a.avaliacao).map((av) => esquema(s, av));
     const ts = lista(s.tratamentos);
     const saida = [];
     avs.forEach((av) => {
-      const medias = app._avMeans(s, av);
+      const emCegamento = app.AvaliacaoCore.emCegamento(s, av);
+      const medias = emCegamento ? {} : app._avMeans(s, av);
       const _pedidas = variaveisPedidas(lista(av.variaveis), a && a.variavel);
       lista(av.variaveis).forEach((v) => {
         if (_pedidas.indexOf(v) < 0) return;
@@ -414,7 +418,7 @@ function criarAgracta({ fb, app }) {
         const ref = cfg.referencia || app.studyTestemunha(s);
         let met = null; try { met = app._avMetodoEficacia(s, av, v); } catch (e) { met = null; }
         const tm = medias[ref] && medias[ref][v];
-        const linhas = ts.map((t) => {
+        const linhas = emCegamento ? [] : ts.map((t) => {
           const m = medias[t.id] && medias[t.id][v];
           let n = 0;
           app._avRowsForStudy(s, false).forEach((row) => {
@@ -434,6 +438,7 @@ function criarAgracta({ fb, app }) {
         });
         let pS = null; try { pS = app.AvaliacaoCore.avaliacao(s, av); } catch (e) { pS = null; }
         saida.push(Object.assign({ avaliacao: av.id, data: texto(av.data).slice(0, 10), variavel: v, unidade: unidadeDe(av, v) }, situacaoDe(av, pS), {
+          emCegamento, motivo: emCegamento ? 'Resultado provisório. Aguardando o fim da leitura dupla.' : undefined,
           metodo: met ? met.rotulo : '', baseDoControle: ref || null, tratamentos: linhas }));
       });
     });

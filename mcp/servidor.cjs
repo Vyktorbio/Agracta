@@ -63,7 +63,7 @@ const FERRAMENTAS = [
   {
     name: 'ver_avaliacao',
     title: 'Ver notas de uma avaliação',
-    description: 'Notas de uma avaliação por parcela e variável (o valor derivado que a análise usa), com parcelas perdidas, situação, assinatura e a lista dos campos pendentes com o motivo de cada um.',
+    description: 'Notas de uma avaliação por parcela e variável (o valor derivado que a análise usa), com parcelas perdidas, situação, assinatura e a lista dos campos pendentes com o motivo de cada um. Durante o cegamento as notas ficam ocultas.',
     inputSchema: { type: 'object', properties: {
       estudo: { type: 'string', description: 'Código ou id do estudo.' },
       avaliacao: { type: 'string', description: 'Id da avaliação ou data AAAA-MM-DD (ver_estudo lista as duas).' },
@@ -73,7 +73,7 @@ const FERRAMENTAS = [
   {
     name: 'resumo_resultados',
     title: 'Resumo dos resultados',
-    description: 'Média de cada tratamento e % de controle contra a testemunha, por avaliação e variável, com as mesmas fórmulas da tela do app (Abbott, Henderson & Tilton, diferença sobre a testemunha). Não é a análise estatística nem o relatório assinado.',
+    description: 'Média de cada tratamento e % de controle contra a testemunha, por avaliação e variável, com as mesmas fórmulas da tela do app (Abbott, Henderson & Tilton, diferença sobre a testemunha). Resultados incompletos são provisórios. Durante o cegamento a lista de tratamentos fica vazia. Não é a análise estatística nem o relatório assinado.',
     inputSchema: { type: 'object', properties: {
       estudo: { type: 'string', description: 'Código ou id do estudo.' },
       avaliacao: { type: 'string', description: 'Opcional: id ou data AAAA-MM-DD. Sem ela, todas.' },
