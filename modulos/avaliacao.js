@@ -505,6 +505,10 @@ function _avLerDigitado(val, inteiro, aceitos){
     s=s.replace(/\./g,'');
   }
   if(/^-/.test(s)) return {erro:'Valor negativo não existe aqui: "'+String(val).trim()+'".'};
+  if(s.includes('.') && s.includes(',')){
+    var misto=_numBR(s,NaN);
+    if(isFinite(misto)) s=String(misto);
+  }
   if(!/^(\d+([.,]\d+)?|[.,]\d+)$/.test(s)) return {erro:'"'+String(val).trim()+'" não é um número.'};
   var n=Number(s.replace(',','.'));
   if(!isFinite(n)) return {erro:'Número inválido.'};
@@ -2062,7 +2066,8 @@ function avGridHtml(a){
     reps.forEach(function(r){ h+='<th style="text-align:center">'+esc(_repDisplay(r))+'</th>'; });
     h+='<th style="text-align:center">Média</th></tr></thead><tbody>';
     ordemTrat.forEach(function(tid){
-      var t=porTrat[tid], soma=0, n=0, casas=1;
+      // Na grade preservar a terceira casa de medições de alta precisão.
+      var t=porTrat[tid], soma=0, n=0, casas=2;
       h+='<tr><td class="av-tname" title="'+esc(t.produto||'')+'">'+esc(tid)+'</td>';
       reps.forEach(function(r){
         var rw=t.cel[r];
@@ -2073,9 +2078,9 @@ function avGridHtml(a){
         var br=rw?_avBrutoTxt(a,rw.key,v):'';
         var num=parseFloat(String(val==null?'':val).replace(',','.'));
         if(isFinite(num)){ soma+=num; n++; casas=Math.max(casas,Math.min(3,(String(val).split(/[.,]/)[1]||'').length)); }
-        h+='<td style="text-align:center"'+(br?' title="'+esc(br)+'"':'')+'>'+(rw&&AvaliacaoCore.naoAplicavel(a,rw,v)?'<span title="Não se aplica">—</span>':esc(val==null||val===''?'':val))+'</td>';
+        h+='<td style="text-align:center"'+(br?' title="'+esc(br)+'"':'')+'>'+(rw&&AvaliacaoCore.naoAplicavel(a,rw,v)?'<span title="Não se aplica">—</span>':esc(val==null||val===''?'':_vBR(val)))+'</td>';
       });
-      h+='<td style="text-align:center;font-weight:700">'+(n?esc(_fmtBR(Math.round(Number((soma/n*Math.pow(10,casas)).toPrecision(12)))/Math.pow(10,casas))):'—')+'</td></tr>';
+      h+='<td style="text-align:center;font-weight:700">'+(n?esc(AgractaDecimais.formatar(soma/n,casas,'pt')):'—')+'</td></tr>';
     });
     h+='</tbody></table></div>';
   });

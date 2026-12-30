@@ -17,6 +17,7 @@ console.log('\n1. Janela de aplicação');
 const ctx = { console, document: { addEventListener() {}, getElementById() { return null; }, querySelector() { return null; } } };
 ctx.window = ctx; ctx.globalThis = ctx; ctx.addEventListener = () => {};
 vm.createContext(ctx);
+ctx.AgractaDecimais = require("../modulos/decimais.js");
 vm.runInContext(cp, ctx, { filename: 'clima-pagina.js' });
 const J = ctx.agClimaJanelas, A = ctx.agClimaAvaliarHora;
 ok(typeof J === 'function' && typeof A === 'function' && ctx.agClimaLimites.ventoMax === 10, 'janela, avaliação e limites expostos');

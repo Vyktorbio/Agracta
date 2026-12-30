@@ -34,6 +34,6 @@ const dcu = new Function('doseTextoDe', pega('_doseComUnidade') + '; return _dos
 ok(dcu({}, '0,5') === '0,5 L/ha' && dcu({}, '') === '—', '"0,5" vira "0,5 L/ha"; vazio, "—"');
 
 console.log('\n3. Médias com a casa da escala');
-ok(/var _casasM=_maxM<10\?2:1;/.test(app) && /nf\(val,_casasM\)/.test(app) && /nf\(erro,_casasE\(erro\)\)/.test(app), 'nota de 0 a 1 não vira "0,8" para todos nem erro "±0"');
+ok(/var _casasM=2;/.test(app) && /nf\(val,_casasM\)/.test(app) && /nf\(erro,_casasE\(erro\)\)/.test(app), 'nota de 0 a 1 não vira "0,8" para todos nem erro "±0"');
 
 console.log('\n' + n + ' ok');

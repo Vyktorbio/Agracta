@@ -56,7 +56,12 @@ ok(/^Severidade por tratamento · AV 1 · 7 DAA \(09\/12\/2026\)\. /.test(legend
 ok(!textos.concat(legenda).some(t=>/\d{4}-\d{2}-\d{2}/.test(t)),'nenhuma data crua no gráfico');
 ok(textos.includes('11 % (n=2)'),'valores do gráfico iguais');
 ok(textos.includes('15,75 % (n=4)')&&!textos.some(t=>/\d\.\d/.test(t)),'[6.5.8] decimal com vírgula, mesmas casas');
-{const p=ler('prancha.html');ok(/estado\.idioma *=== *"en"\) \? s : s\.replace\("\.", ","\)/.test(p)&&/return estado\.idioma==="pt" \? s\.replace\("\.", ","\) : s;/.test(p),'[6.5.8] folha de gráficos: vírgula em PT, ponto em EN');}
+{
+ const p=ler('prancha.html');
+ const testar=new Function('estado',p.slice(p.indexOf('const numRot ='),p.indexOf('};',p.indexOf('const numRot ='))+2)
+   +p.slice(p.indexOf('function fmt('),p.indexOf('/* p nulo'))+';return [numRot(-68.75),fmt(2.675),fmt(-0.001)].join("|")');
+ ok(testar({idioma:'pt'})==='-68,8|2,68|0,00' && testar({idioma:'en'})==='-68.8|2.68|0.00','folha de gráficos: vírgula em PT, ponto em EN');
+}
 ok(C.avTitulo({avaliacoes:[{data:'2026-12-09'}]},'av-0','2026-12-09')==='09/12/2026','avaliação antiga sem id: a data');
 console.log('\n'+n+' verificações, '+falhas+' falha(s)');process.exit(falhas?1:0);
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -12,7 +12,8 @@ function flatten(value,path='',out=[]){
 const ISO_D=/^(\d{4})-(\d{2})-(\d{2})$/,ISO_T=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/;
 function brData(v){const t=txt(v),m=ISO_D.exec(t);return m?m[3]+'/'+m[2]+'/'+m[1]:t;}
 function brDataHora(v){const t=txt(v);if(!ISO_T.test(t))return brData(t);const d=new Date(t);if(isNaN(d))return t;/* fuso da operação, como a trilha: o do aparelho mudava a hora do registro */try{const o={};new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).forEach(x=>{o[x.type]=x.value;});return o.day+'/'+o.month+'/'+o.year+' '+o.hour+':'+o.minute;}catch(_e){}const z=n=>String(n).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear()+' '+z(d.getHours())+':'+z(d.getMinutes());}
-function brNum(v,casas){if(v==null||v==='')return '';const n=typeof v==='number'?v:number(v);if(n==null)return txt(v);const k=casas==null?2:casas,f=Math.pow(10,k);let r=(n<0?-1:1)*Math.round(Number((Math.abs(n)*f).toPrecision(12)))/f;if(Object.is(r,-0))r=0;return (k>0?r.toFixed(k).replace(/\.?0+$/,''):r.toFixed(0)).replace('.',',');}
+const decimais=typeof module==='object' && module.exports ? require('../modulos/decimais.js') : root.AgractaDecimais;
+function brNum(v,casas){if(v==null||v==='')return '';const n=number(v);return n==null?txt(v):decimais.formatar(n,casas==null?2:casas,'pt');}
 function pSinal(p){const t=pTxt(p);return /^[<>≤≥]/.test(t)?'p'+t:'p='+t;}
 /* "Plantas com dano (%)" + "%" não vira "(%) (%)"; sem unidade não vira "()". */
 function varRotulo(v,u){v=txt(v);u=txt(u).trim();if(!u)return v;const low=v.toLowerCase();return low.indexOf('('+u.toLowerCase()+')')>=0||low.endsWith(' '+u.toLowerCase())?v:v+' ('+u+')';}
@@ -137,7 +138,7 @@ function estatLegivel(st,an,proj){
  const fs=st&&st.desenho==='subdividida'?(st.fatoresSub||{}):null,nA=fs&&txt(fs.a)||'Parcela principal',nB=fs&&txt(fs.b)||'Subparcela';
  const fonte=f=>(fs?{F1:nA,F2:nB,'F1:F2':nA+' × '+nB,bloco:'Bloco','Erro a':'Erro a (bloco × '+nA+')','Erro b':'Erro b'}:{})[f]
    ||({F1:'Tratamento',bloco:'Bloco',linha:'Linha',coluna:'Coluna',Residual:'Resíduo'}[f]||f);
- const cvTxt=a=>a.cv_a_percent!=null&&a.cv_b_percent!=null?'a: '+brNum(a.cv_a_percent,1)+' · b: '+brNum(a.cv_b_percent,1):(a.cv_percent==null?'—':brNum(a.cv_percent,1));
+ const cvTxt=a=>a.cv_a_percent!=null&&a.cv_b_percent!=null?'a: '+brNum(a.cv_a_percent,2)+' · b: '+brNum(a.cv_b_percent,2):(a.cv_percent==null?'—':brNum(a.cv_percent,2));
  const comAnova=jobs.filter(j=>{const r=res[j.jobKey];return r&&r.ok&&r.analise&&A(r.analise.tabela_anova).length;});
  if(comAnova.length){
   comAnova.forEach(j=>usados[j.jobKey]=1);

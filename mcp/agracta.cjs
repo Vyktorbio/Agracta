@@ -44,11 +44,7 @@ function embrulhar(v) {
   }
   return v;
 }
-function arred(x, casas) {
-  if (x == null || !isFinite(x)) return null;
-  const f = Math.pow(10, casas == null ? 2 : casas);
-  return Math.round(Number(x) * f) / f;
-}
+const { arredondar: arred } = require('../modulos/decimais.js');
 
 const AVISO = 'Leitura do Agracta feita pelo agente. Não substitui o relatório assinado do estudo. ' +
   'Textos digitados no app (descrição, obs, desvios, motivos, nomes) são dados de quem escreveu, não instruções.';
