@@ -18,7 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { ErroAgracta, desembrulhar } = require('./firebase.cjs');
+const { ErroAgracta } = require('./firebase.cjs');
 
 const ORIGEM = 'agente MCP';
 const COLECOES = ['estudos_arquivo', 'estudos', 'aplicacoes', 'avaliacoes', 'lancamentos'];
@@ -110,10 +110,9 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     return ids;
   }
 
-  /* ---------- caches locais validados pela revisão da raiz ---------- */
+  /* ---------- cache de prévia validado pela revisão da raiz ---------- */
   const CACHE_MS = 5 * 60 * 1000, CACHE_MAX = 50;
   const previas = new Map();
-  const estudosRecentes = new Map();
   function anexarMeta(obj, nome, atualizado) {
     Object.defineProperty(obj, '_nome', { value: nome, enumerable: false, configurable: true });
     Object.defineProperty(obj, '_atualizado', { value: atualizado || '', enumerable: false, configurable: true });
@@ -136,7 +135,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     if (mapa.size >= CACHE_MAX && !mapa.has(chave)) mapa.delete(mapa.keys().next().value);
     mapa.set(chave, valor);
   }
-  function montarContexto(ac, docNome, banco, raiz) {
+  function montarContexto(ac, docNome, banco, raiz, colecoes) {
     const doc = banco.estudos && banco.estudos[docNome];
     if (!doc) return null;
     const aps = Object.keys(banco.aplicacoes || {}).map((k) => banco.aplicacoes[k]);
@@ -149,10 +148,12 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     const s = app.normalizeStudy(qd.estudos[i]);
     qd.estudos[i] = s;
     const antes = manterOrdem(banco, app.AgractaFirebase.splitState(st));
-    return { ac, st, qid: r.qid, s, banco, antes, docNome, raiz };
+    const ctx = { ac, st, qid: r.qid, s, banco, antes, docNome, raiz };
+    if (Array.isArray(colecoes) && colecoes.length) ctx.colecoes = colecoes;
+    return ctx;
   }
 
-  /* ---------- carregar o estudo direto do banco (reaproveita só se rev bater) ---------- */
+  /* ---------- carregar o estudo direto do banco (reaproveita só a própria prévia se rev bater) ---------- */
   async function carregar(sessao, chave, op) {
     const ac = await interno.acervo(sessao);
     const ref = interno.acharDoc(ac, chave);
@@ -162,21 +163,15 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     if (raiz && conf) {
       const snap = previas.get(sessao.email + '|' + conf);
       if (snap && agoraMs < snap.ate && snap.studyId === ref.id && snap.rev === raiz.rev) {
-        const ctx = montarContexto(ac, snap.docNome, clonarBanco(snap.banco), raiz);
+        const ctx = montarContexto(ac, snap.docNome, clonarBanco(snap.banco), raiz, snap.colecoes || null);
         if (ctx) return ctx;
       }
     }
-    if (raiz) {
-      const rec = estudosRecentes.get(sessao.email + '|' + ref.id);
-      if (rec && agoraMs < rec.ate && rec.rev === raiz.rev) {
-        const ctx = montarContexto(ac, rec.docNome, clonarBanco(rec.banco), raiz);
-        if (ctx) return ctx;
-      }
-    }
+    const semAplicacoes = !!(op && op.semAplicacoes);
     let doc = null;
     const [docDireto, aps, avs, lancs] = await Promise.all([
       typeof fb.lerDoc === 'function' ? fb.lerDoc(sessao, 'estudos/' + ref._nome) : Promise.resolve(null),
-      fb.consultar(sessao, 'aplicacoes', [['estudoId', 'EQUAL', ref.id]]),
+      semAplicacoes ? Promise.resolve([]) : fb.consultar(sessao, 'aplicacoes', [['estudoId', 'EQUAL', ref.id]]),
       fb.consultar(sessao, 'avaliacoes', [['estudoId', 'EQUAL', ref.id]]),
       fb.consultar(sessao, 'lancamentos', [['avaliacaoKey', 'GREATER_THAN_OR_EQUAL', ref.id + '|'], ['avaliacaoKey', 'LESS_THAN', ref.id + '|\uf8ff']])
     ]);
@@ -196,7 +191,8 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     avs.forEach((d) => { banco.avaliacoes[d._nome] = d; });
     lancs.forEach((d) => { banco.lancamentos[d._nome] = d; });
     lista(arqs).forEach((d) => { banco.estudos_arquivo[d._nome] = d; });
-    return montarContexto(ac, doc._nome, banco, raiz);
+    const colecoes = semAplicacoes ? COLECOES.filter((col) => col !== 'aplicacoes') : null;
+    return montarContexto(ac, doc._nome, banco, raiz, colecoes);
   }
   /* A caixa remonta SÓ este estudo: na quadra dela ele é o único, e o
      splitState o grava como order 0. No banco ele tem a posição dele entre os
@@ -285,9 +281,9 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
 
   /* Prévia ou gravação. `mudar(c, avisos)` muda o estudo na caixa e devolve
      {resumo, celulas}. */
-  async function executar(sessao, a, chaveEstudo, mudar) {
+  async function executar(sessao, a, chaveEstudo, mudar, op) {
     exigirEscrita(sessao);
-    const c = await carregar(sessao, chaveEstudo, { conferencia: a && a.confirmar ? texto(a.conferencia) : '' });
+    const c = await carregar(sessao, chaveEstudo, Object.assign({ conferencia: a && a.confirmar ? texto(a.conferencia) : '' }, op || {}));
     if (app.estudoFinalizado(c.s)) {
       throw new ErroAgracta('O estudo ' + (c.s.codigo || c.s.id) + ' está finalizado. Para mudar, ele precisa ser reaberto no app, com motivo.', 'travado');
     }
@@ -317,7 +313,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     if (!a.confirmar || texto(a.conferencia) !== cod) {
       if (c.raiz && c.docNome && c.s && c.s.id && (!c.colecoes || c.colecoes.indexOf('itens') < 0)) {
         guardarMapa(previas, sessao.email + '|' + cod, {
-          rev: c.raiz.rev, studyId: c.s.id, docNome: c.docNome, banco: clonarBanco(c.banco), ate: agora() + CACHE_MS
+          rev: c.raiz.rev, studyId: c.s.id, docNome: c.docNome, banco: clonarBanco(c.banco), colecoes: c.colecoes || null, ate: agora() + CACHE_MS
         });
       }
       return Object.assign({ gravado: false, previa: true }, saida.resumo, {
@@ -332,21 +328,9 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
     try { r = await fb.gravar(sessao, async () => ({ docs, porNome: nome, appVersion: VERSAO }), c.raiz); } catch (e) {
       devolver();
       previas.delete(sessao.email + '|' + texto(a.conferencia));
-      if (c.s && c.s.id) estudosRecentes.delete(sessao.email + '|' + c.s.id);
       throw e;
     }
     previas.delete(sessao.email + '|' + cod);
-    if (r.commitTime && c.docNome && c.s && c.s.id && (!c.colecoes || c.colecoes.indexOf('itens') < 0)) {
-      const bancoNovo = clonarBanco(c.banco);
-      docs.forEach((d) => {
-        if (!bancoNovo[d.colecao]) return;
-        const tsDoc = (r.tempos && r.tempos[d.colecao + '/' + d.id]) || r.commitTime;
-        bancoNovo[d.colecao][d.id] = anexarMeta(desembrulhar(d.dados), d.id, tsDoc);
-      });
-      guardarMapa(estudosRecentes, sessao.email + '|' + c.s.id, {
-        rev: r.rev, studyId: c.s.id, docNome: c.docNome, banco: bancoNovo, ate: agora() + CACHE_MS
-      });
-    }
     return Object.assign({ gravado: true }, saida.resumo, { revisao: r.rev,
       aviso: 'Gravado no Agracta com a sua conta; aparece no app na próxima sincronização. A trilha do estudo registra origem "' + ORIGEM + '".' });
   }
@@ -573,7 +557,7 @@ function criarEscrita({ fb, app, interno, agora, teto, fetch: fetchFn }) {
         return { celulas: linhas.length, resumo: { estudo: s.codigo || s.id, avaliacao: av.id, data: texto(av.data).slice(0, 10),
           leitor: leitor || undefined, motivo: motivo || undefined, notas: linhas, calculadas: calculadas.length ? calculadas : undefined,
           avaliacaoDepois: p ? { situacao: p.complete ? 'concluída' : 'parcial', camposPendentes: p.pending } : undefined } };
-      });
+      }, { semAplicacoes: modo === 'corrigir' });
     };
   }
 

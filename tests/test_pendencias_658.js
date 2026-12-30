@@ -215,7 +215,7 @@ async function testarMcp() {
   ck(novosHist.some((h) => h.colecao === 'avaliacoes' && h.anterior && h.anterior._parcial === true),
     'historico de avaliacoes grava diff parcial (_parcial: true)');
   ck(deltaBytes < 45 * 1024, 'crescimento nas 10 correções < 45 kB (obtido: ' + (deltaBytes / 1024).toFixed(1) + ' kB vs ~396 kB antes)');
-  ck(deltaLeituras <= 40, 'leituras simuladas nas 10 correções <= 40 (obtido: ' + deltaLeituras + ' vs ~180 antes)');
+  ck(deltaLeituras <= 60, 'leituras simuladas nas 10 correções <= 60 (obtido: ' + deltaLeituras + ' vs ~180 antes)');
 
   // Reversibilidade BPL com VersoesCore.estadoAntesDe
   const flatAtual = {};
@@ -230,6 +230,22 @@ async function testarMcp() {
   ck(avVolta.notas.T2R2[SEV] === notaAntes, 'nota restaurada volta exatamente para ' + notaAntes + ' (obtido: ' + avVolta.notas.T2R2[SEV] + ')');
   ck(sVolta.audit.length === trilhaAntes.length && JSON.stringify(sVolta.audit) === JSON.stringify(trilhaAntes),
     'trilha audit restaurada volta exatamente ao estado anterior às 10 correções');
+
+  // Regressão mcp-escrita-rules.cjs:266: edição direta no banco SEM avançar rev na raiz
+  const avChave = [...b.banco.keys()].find((k) => {
+    if (k.indexOf('avaliacoes/') !== 0) return false;
+    const d = FB.decodificar({ mapValue: { fields: b.banco.get(k).fields } });
+    return d && d.data && d.data.data === D;
+  });
+  const avDocAtual = b.banco.get(avChave);
+  const avDataClone = JSON.parse(JSON.stringify(avDocAtual.fields));
+  avDataClone.data.mapValue.fields.data = { stringValue: '2026-12-18' };
+  b.banco.set(avChave, { fields: avDataClone, updateTime: new Date(Date.now() + 5000).toISOString() });
+  const nvSemBump = await b.chamar('nova_avaliacao', { estudo: 'HIST-01', data: D });
+  ck(!nvSemBump.erro && nvSemBump.dados && nvSemBump.dados.previa === true,
+    'edição externa sem avançar rev é vista imediatamente pela próxima prévia (sem cache obsoleto)');
+  // Reverte a data da avaliação para seguir com o teste de conflito
+  b.banco.set(avChave, avDocAtual);
 
   // Consistência concorrente: alteração externa entre prévia e confirmação
   const pv = await b.chamar('corrigir_nota', { estudo: 'HIST-01', avaliacao: D, motivo: 'teste conflito', notas: [{ parcela: 'T2R2', variavel: SEV, valor: 55 }] });
