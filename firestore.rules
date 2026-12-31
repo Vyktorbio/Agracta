@@ -466,8 +466,8 @@ service cloud.firestore {
           /* Coleção que exige trilha só aceita o registro no formato dela (com
              `~`). Um registro avulso, de id automático, era aceito para qualquer
              coleção, e uma restauração usaria o "anterior" inventado nele. */
-          && (registro.matches('.*~.*') || !(trilhaObrigatoria(request.resource.data.colecao)
-              || (request.resource.data.colecao == 'quadras' && request.resource.data.docId == 'X19pc21z')));
+          && (registro.matches('.*~.*') || !trilhaObrigatoria(request.resource.data.colecao))
+          && (registro.matches('.*~.*') || !(request.resource.data.colecao == 'quadras' && request.resource.data.docId == 'X19pc21z'));
         allow update, delete: if false;
       }
 

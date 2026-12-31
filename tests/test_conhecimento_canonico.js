@@ -59,7 +59,7 @@ let reg = E.anexar([], 'observacao.corrigida', { entidade: { tipo: 'observacao',
   motivo: 'transcrição', de: 10, para: 14 }, ctx).registro;
 c = CC.comparacoes(acervo, w.data, { [k1]: reg }, {});
 ok(c.grupos[0].linhas.find(l => l.codigo === 'AGR-1' && l.tratamento.id === 'T1').media === 13, 'correção formal aplicada');
-reg = E.anexar(reg, 'avaliacao.invalidada', { entidade: { tipo: 'avaliacao', id: 'A1', estudo: k1 }, motivo: 'm', rubrica: 1 }, ctx).registro;
+reg = E.anexar(reg, 'avaliacao.invalidada', { entidade: { tipo: 'avaliacao', id: 'A1', estudo: k1 }, motivo: 'm', rubrica: 'data:rub' }, ctx).registro;
 c = CC.comparacoes(acervo, w.data, { [k1]: reg }, {});
 ok(c.grupos.length === 0 && c.fora === 4, 'avaliação invalidada sai, e a conta diz quantas ficaram de fora');
 
