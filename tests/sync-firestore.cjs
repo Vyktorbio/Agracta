@@ -65,8 +65,12 @@ function adapt(db){return {doc:p=>db.doc(p),runTransaction:fn=>db.runTransaction
   assert.equal(a.state.notas_campo[0].foto,localPhoto,'confirmar envio preserva foto no aparelho');
   assert.deepEqual((await adminDb.doc(ROOT+'/media/legacy').get()).data(),legacy);
   const largeRev=(await adminDb.doc(ROOT).get()).data().rev;
-  const historyLarge=await adminDb.collection(ROOT+'/historico').where('rev','==',largeRev).get();
-  assert.equal(historyLarge.docs.filter(d=>d.data().colecao==='notas_campo').length,510,'510 notas e seus 510 históricos têm a mesma revisão atômica');
+  const historyLarge=await adminDb.collection(ROOT+'/historico').where('rev','>',rev+1).get();
+  const notasHist=historyLarge.docs.filter(d=>d.data().colecao==='notas_campo');
+  assert.equal(notasHist.length,510,'510 notas e seus 510 históricos gravados atomicamente por fatia');
+  const revsNotas=new Set(notasHist.map(d=>d.data().rev));
+  assert.ok(revsNotas.size>=3&&largeRev===Math.max(...revsNotas),'510 notas fatiadas abaixo do limite de 500 escritas por transação');
+  for(const rv of revsNotas)assert.ok(notasHist.filter(d=>d.data().rev===rv).length*2+1<=500,'cada fatia respeita o limite de 500 escritas do Firestore');
   assert.ok(historyLarge.docs.every(d=>d.data().colecao!=='media'),'foto legada não cria histórico novo');
   await a.c.cloudSave();assert.equal((await adminDb.doc(ROOT).get()).data().rev,largeRev,'mídia legada não causa envio sem mudanças');
   a.state.data.Q1.estudos[0].estatisticaFinal={memo:'E'.repeat(80000)};
