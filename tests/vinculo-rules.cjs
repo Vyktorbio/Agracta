@@ -30,10 +30,11 @@ async function passo(n,f){try{return await f();}catch(e){e.message='[passo '+n+'
           dono=cx('u-dono','ligado@example.com'),
           intruso=cx('u-intruso','ligado@example.com',false),
           legado=cx('u-legado','legado@example.com',false),
+          legadoVer=cx('u-legado-v','legado@example.com',true),
           novoSenha=cx('u-senha','semlogin@example.com',false),
           novoGoogle=cx('u-google','semlogin2@example.com',true),
-          tec=cx('u-tec','tec@example.com',false),
-          outra=cx('u-outra','outra@example.com',false);
+          tec=cx('u-tec','tec@example.com',true),
+          outra=cx('u-outra','outra@example.com',true);
     await env.withSecurityRulesDisabled(async ctx=>{
       const db=ctx.firestore();
       await setDoc(doc(db,'workspaces/agracta'),{rev:1});
@@ -45,7 +46,7 @@ async function passo(n,f){try{return await f();}catch(e){e.message='[passo '+n+'
       await setDoc(doc(db,W+'members/tec@example.com'),{active:true,papel:'tecnico'});
       await setDoc(doc(db,W+'members/outra@example.com'),{active:true,papel:'tecnico'});
       await setDoc(doc(db,W+'estudos/E1'),{id:'E1',data:{codigo:'A'}});
-      await setDoc(doc(db,W+'config/main'),{data:{allowedUsers:[],nomesPorEmail:{'tec@example.com':'Tec','outra@example.com':'Outra'},
+      await setDoc(doc(db,W+'config/main'),{data:{allowedUsers:[],perfisEquip:{},nomesPorEmail:{'tec@example.com':'Tec','outra@example.com':'Outra'},
         nomesPorEmailTS:{'tec@example.com':1,'outra@example.com':1}}});
     });
     const E1=W+'estudos/E1';
@@ -53,14 +54,16 @@ async function passo(n,f){try{return await f();}catch(e){e.message='[passo '+n+'
     /* Cadastro ligado: só a conta dele passa. */
     await passo(1,()=>assertSucceeds(getDoc(doc(dono,E1))));
     await passo(2,()=>assertFails(getDoc(doc(intruso,E1))));
-    /* Cadastro antigo, sem vínculo, continua entrando. */
-    await passo(3,()=>assertSucceeds(getDoc(doc(legado,E1))));
-    /* A pessoa grava o próprio vínculo uma vez, só com a conta da sessão. */
+    /* Cadastro sem vínculo: e-mail não verificado é recusado (P0-08/SY-01); verificado entra. */
+    await passo(3,()=>assertFails(getDoc(doc(legado,E1))));
+    await passo(301,()=>assertSucceeds(getDoc(doc(legadoVer,E1))));
+    /* A pessoa grava o próprio vínculo uma vez, só com a conta da sessão e e-mail verificado. */
     const vinc=(db,email,uid)=>updateDoc(doc(db,W+'members/'+email),{uid,uidEm:serverTimestamp()});
-    await passo(4,()=>assertFails(vinc(legado,'legado@example.com','u-outro')));
-    await passo(5,()=>assertFails(updateDoc(doc(legado,W+'members/legado@example.com'),{uid:'u-legado',uidEm:serverTimestamp(),active:true,papel:'diretor'})));
-    await passo(6,()=>assertSucceeds(vinc(legado,'legado@example.com','u-legado')));
-    await passo(7,()=>assertFails(vinc(legado,'legado@example.com','u-legado')));
+    await passo(4,()=>assertFails(vinc(legadoVer,'legado@example.com','u-outro')));
+    await passo(5,()=>assertFails(updateDoc(doc(legadoVer,W+'members/legado@example.com'),{uid:'u-legado-v',uidEm:serverTimestamp(),active:true,papel:'diretor'})));
+    await passo(601,()=>assertFails(vinc(legado,'legado@example.com','u-legado')));
+    await passo(6,()=>assertSucceeds(vinc(legadoVer,'legado@example.com','u-legado-v')));
+    await passo(7,()=>assertFails(vinc(legadoVer,'legado@example.com','u-legado-v')));
     await passo(8,()=>assertFails(vinc(intruso,'ligado@example.com','u-intruso')));
     /* Ninguém liga o cadastro de outra pessoa. */
     await passo(9,()=>assertFails(vinc(tec,'outra@example.com','u-tec')));
@@ -78,7 +81,7 @@ async function passo(n,f){try{return await f();}catch(e){e.message='[passo '+n+'
     await passo(19,()=>assertSucceeds(grava(cx('u-google3','semlogin3@example.com',true),'B')));
     await passo(22,()=>assertSucceeds(grava(dono,'C')));       /* criado pelo painel: uid gravado */
     await passo(23,()=>assertSucceeds(getDoc(doc(cx('u-dono','ligado@example.com',false),E1)))); /* senha do painel não tem e-mail verificado */
-    await passo(24,()=>assertSucceeds(grava(tec,'D')));        /* cadastro antigo, sem uid e sem marca */
+    await passo(24,()=>assertSucceeds(grava(tec,'D')));        /* membro com e-mail verificado */
     await passo(25,()=>assertSucceeds(getDoc(doc(cx('admin2','machadovictorchaves@gmail.com',false),E1))));
     /* Aparelho que ficou sem sinal: a mesma conta, já ligada, volta a gravar. */
     await passo(26,()=>assertSucceeds(grava(novoGoogle,'E')));
@@ -101,8 +104,9 @@ async function passo(n,f){try{return await f();}catch(e){e.message='[passo '+n+'
     await passo(31,()=>assertFails(commit(tec,t=>t.update(doc(tec,cfg),F('data','nomesPorEmail','outra@example.com'),'Nome Falso'))));
     await passo(32,()=>assertFails(commit(tec,t=>t.update(doc(tec,cfg),F('data','nomesPorEmailTS','outra@example.com'),99))));
     await passo(33,()=>assertSucceeds(commit(admin,t=>t.update(doc(admin,cfg),F('data','nomesPorEmail','outra@example.com'),'Outra Silva'))));
-    /* Gravar a configuração sem mexer em nomes continua livre. */
-    await passo(34,()=>assertSucceeds(commit(tec,t=>t.update(doc(tec,cfg),'data.allowedUsers',[{email:'x@example.com'}]))));
+    /* Gravar a configuração sem mexer em nomes nem allowedUsers continua livre; allowedUsers pede admin/restaurar. */
+    await passo(34,()=>assertSucceeds(commit(tec,t=>t.update(doc(tec,cfg),'data.perfisEquip',{drone:{speed:'20'}}))));
+    await passo(35,()=>assertFails(commit(tec,t=>t.update(doc(tec,cfg),'data.allowedUsers',[{email:'x@example.com'}]))));
 
     console.log('Vínculo da conta, histórico avulso nas coleções com trilha e nome de assinatura por pessoa OK.');
   }finally{await env.cleanup();}

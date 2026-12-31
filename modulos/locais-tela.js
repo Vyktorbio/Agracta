@@ -218,7 +218,7 @@ function abrirLocalidade(kEnc){
   var lista=ids.map(function(id){
     var Lc=LOCAIS[id], n=quadrasDoLocal(id).length, outra=_localidadeDe(id);
     var dica=(outra && !sel[id]) ? ' · está em '+esc(outra) : '';
-    return '<label class="lm-chk"><input type="checkbox" value="'+id+'"'+(sel[id]?' checked':'')+'><span><b>'+esc(Lc.nome)+'</b><i>'+n+' quadra'+(n===1?'':'s')+dica+'</i></span></label>';
+    return '<label class="lm-chk"><input type="checkbox" value="'+esc(id)+'"'+(sel[id]?' checked':'')+'><span><b>'+esc(Lc.nome)+'</b><i>'+n+' quadra'+(n===1?'':'s')+dica+'</i></span></label>';
   }).join('');
   var m=document.getElementById('locModal');
   if(!m){ m=document.createElement('div'); m.id='locModal'; m.className='loc-modal'; m.onclick=function(e){ if(e.target===m) m.style.display='none'; }; }

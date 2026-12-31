@@ -2056,7 +2056,7 @@ function avaliarPipelineAtual(){
 }
 function pipelineHtml(info, compacto=false){
   if(!info) return "";
-  const chips=(info.rota.chips||[]).map(c=>chip(esc(c),"chip-info")).join("");
+  const chips=(info.rota.chips||[]).map(c=>chip(c,"chip-info")).join("");
   const status=info.criticos ? chip(`${info.criticos} ${pl(info.criticos,'crítico','críticos')}`,"chip-alerta") : chip("sem críticos","chip-ok");
   const resumo=`<div class="pipeline-resumo">`+
     `<span>${status}</span><span>${chip(info.avisos+" "+pl(info.avisos,"aviso","avisos"), info.avisos?"chip-alerta":"chip-ok")}</span><span>${chip(info.oks+" OK","chip-ok")}</span>`+
@@ -2312,7 +2312,7 @@ function statusCriterioChip(status){
 }
 function blocoParecerValidacao(parecer){
   const cls = parecer.conclusao === "revisar" ? "chip-alerta" : (parecer.conclusao === "aprovado" ? "chip-ok" : "chip-info");
-  let h = `<div class="criteria-summary">${chip(esc(parecer.resumo), cls)} `+
+  let h = `<div class="criteria-summary">${chip(parecer.resumo, cls)} `+
     `${chip(`${parecer.oks || 0} OK`, "chip-ok")} ${chip(`${parecer.falhas || 0} revisar`, parecer.falhas ? "chip-alerta" : "chip-ok")} `+
     `${chip(`${parecer.nao_avaliados || 0} ${pl(parecer.nao_avaliados || 0,'não avaliado','não avaliados')}`, parecer.nao_avaliados ? "chip-info" : "chip-ok")}</div>`;
   h += `<div class="tab-rolavel"><table><thead><tr><th>Parâmetro</th><th>Critério</th><th>Valor</th><th>Status</th><th>Detalhe</th></tr></thead><tbody>`;
@@ -3003,7 +3003,7 @@ function renderRelatorio(rel){
 
 function secao(titulo, htmlInterno){ const b=el("div","bloco"); b.innerHTML=`<h3>${esc(titulo)}</h3>`+htmlInterno; return b; }
 function htmlBloco(html){ const b=el("div","bloco"); b.innerHTML=html; return b; }
-function chip(t,c="chip-info"){ return `<span class="chip ${c}">${t}</span>`; }
+function chip(t,c="chip-info"){ return `<span class="chip ${esc(c)}">${esc(t)}</span>`; }
 function renderErroRelatorio(rel){
   const detalhe = rel.trace ? `<details class="trace-box"><summary>Detalhes técnicos</summary><pre>${esc(rel.trace)}</pre></details>` : "";
   return htmlBloco(`<div class="erro-box"><b>Não foi possível analisar.</b><br>${esc(rel.erro||"Verifique os dados e os papéis das colunas.")}</div>${detalhe}`);

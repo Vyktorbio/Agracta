@@ -720,11 +720,15 @@ function desenhar(){
       stroke="${estado.fundo==="satelite"?"#f0ede4":"#9aa09a"}" stroke-width="7" stroke-dasharray="1 11" stroke-linecap="round" opacity="0.85"/>`;
   }
 
+  function corSegura(c, padrao){
+    const s = String(c == null ? "" : c).trim();
+    return /^(none|#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([0-9.,%\s/+-]+\)|[a-z]{3,20})$/i.test(s) ? s : (padrao || "#c9ccc6");
+  }
   /* --- quadras --- */
   QUADRAS.forEach(q=>{
     const d = q.pts.map(p=>`${px(p[0]).toFixed(1)},${py(p[1]).toFixed(1)}`).join(" ");
-    const f = preenche(q);
-    s += `<polygon points="${d}" fill="${f}" fill-opacity="${f==="none"?0:.86}"
+    const f = corSegura(preenche(q), "none");
+    s += `<polygon points="${d}" fill="${esc(f)}" fill-opacity="${f==="none"?0:.86}"
       stroke="${estado.fundo==="satelite"?"#ffffff":"#15181a"}" stroke-width="1.4" stroke-linejoin="round"/>`;
   });
 
@@ -792,7 +796,7 @@ function desenhar(){
       const mostra = usados.slice(0, cabem);
       mostra.forEach(cod=>{
         const tr = TRATAMENTOS[cod]; if(!tr) return;
-        s += `<rect x="${lx}" y="${ly}" width="13" height="13" fill="${tr.cor}" stroke="#15181a" stroke-width="0.8"/>`;
+        s += `<rect x="${lx}" y="${ly}" width="13" height="13" fill="${esc(corSegura(tr.cor))}" stroke="#15181a" stroke-width="0.8"/>`;
         s += `<text x="${lx+20}" y="${ly+11}" font-family="${F_COND}" font-size="13" font-weight="600" fill="#15181a">${esc(cod)}</text>`;
         const bruto = tr[estado.idioma];
         if(bruto && bruto !== cod){
@@ -844,7 +848,7 @@ function desenhar(){
       linhas.slice(0, cabem).forEach(u => {
         const pct = areaTotal ? Math.round(100*u.a/areaTotal) : 0;
         const rotulo = (u.k === SEM_SOLO) ? t().soloSem : u.k;   /* o balde não tem nome para mostrar */
-        s += `<rect x="${lx}" y="${ly}" width="13" height="13" fill="${u.cor}" stroke="#15181a" stroke-width="0.8"/>`;
+        s += `<rect x="${lx}" y="${ly}" width="13" height="13" fill="${esc(corSegura(u.cor))}" stroke="#15181a" stroke-width="0.8"/>`;
         s += `<text x="${lx+20}" y="${ly+11}" font-family="${F_COND}" font-size="13" font-weight="600" fill="${u.k===SEM_SOLO?"#646c6b":"#15181a"}">${esc(rotulo)} — ${pct}%</text>`;
         const nome = (u.k !== SEM_SOLO && u.classe && u.classe !== u.k)
               ? (u.classe.length>26 ? u.classe.slice(0,25)+"…" : u.classe) : "";

@@ -59,6 +59,10 @@ function commit(db,email,write){
     await semeia({id:'E1',data:{id:'E1',codigo:'E1'}});await passo('sem trilha',assertSucceeds(poe(tec,TEC,est([L(1)]))));
     await semeia(est([]));await passo('trilha vazia',assertSucceeds(poe(tec,TEC,est([L(1)]))));
     await semeia({id:'E1',data:{id:'E1',audit:tres}});await passo('formato antigo',assertSucceeds(poe(tec,TEC,est(tres))));
-    console.log('Trilha do estudo: só cresce, para todos os papéis; linha no fim, no meio e estudo antigo gravam OK.');
+    /* SY-05: apagar entrada duplicada inserindo uma falsa deve falhar. */
+    await semeia(est([L(1),L(1),L(5)]));
+    await passo('troca duplicata por linha falsa',assertFails(poe(tec,TEC,est([L(1),L(5),L(9)]))));
+    await passo('adiciona preservando duplicata',assertSucceeds(poe(tec,TEC,est([L(1),L(1),L(5),L(9)]))));
+    console.log('Trilha do estudo: só cresce, para todos os papéis; linha no fim, no meio, duplicata preservada e estudo antigo gravam OK.');
   }finally{await env.cleanup();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

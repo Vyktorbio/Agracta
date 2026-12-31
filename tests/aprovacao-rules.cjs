@@ -81,6 +81,16 @@ const PV=(por,v,x)=>Object.assign({status:'aprovado',versao:v||1,aprovadoEm:'202
       await passa(k+' cria estudo com marca',st(k,'N',Object.assign(L('_deletedAvaliacoes'),L('_deletedAplicacoes'))));}
     await base();await poe('sup','quadras','Q1',quadra('Q1',L('_deletedStudies')));
     await passa('técnico regrava quadra que já tinha a marca',poe('tec','quadras','Q1',quadra('Q1',Object.assign({cultura:'Soja'},L('_deletedStudies')))));
+    await nega('técnico remove marca de exclusão (SY-04)',poe('tec','quadras','Q1',quadra('Q1',{cultura:'Soja'})));
+    await nega('técnico altera valor da marca de exclusão (SY-04)',poe('tec','quadras','Q1',quadra('Q1',L('_deletedStudies',999))));
+    await passa('supervisor remove marca de exclusão (SY-04)',poe('sup','quadras','Q1',quadra('Q1',{cultura:'Soja'})));
+
+    /* SY-06: campos estruturais do protocolo aprovado pedem papel emendar. */
+    for(const [campo,val] of [['tratamentos',[{codigo:'T1'}]],['desenho','DIC'],['numRepeticoes',5],['testemunha','T1']]){
+      await base();
+      await nega('técnico altera '+campo+' em estudo aprovado (SY-06)',st('tec','A',{protocoloVivo:PV(E.dir),[campo]:val}));
+      await passa('diretor altera '+campo+' em estudo aprovado (SY-06)',st('dir','A',{protocoloVivo:PV(E.dir),[campo]:val}));
+    }
 
     console.log('Aprovação e marca de exclusão: '+n+' casos certos, '+falhas+' falhas.');if(falhas)process.exitCode=1;
   }finally{await env.cleanup();}

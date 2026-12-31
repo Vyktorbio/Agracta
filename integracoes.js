@@ -614,8 +614,8 @@ function _unNome(v,tipo){
     extras.forEach(function(x){if(!x||!x.id)return;if(x.id==='entre')abas.push([x.id,x.rotulo]);else consultas.push([x.id,x.rotulo]);});
     var emConsulta=consultas.some(function(c){return c[0]===view.aba;});
     abas.push([emConsulta?view.aba:(view.ultimaConsulta||'fontes'),'Consultas','consultas']);
-    function seg(lista_,rotulo,cls){return '<nav class="con-seg'+(cls?' '+cls:'')+'" aria-label="'+rotulo+'">'+lista_.map(function(a){var on=a[2]==='consultas'?emConsulta:view.aba===a[0];
-      return '<button type="button" data-con="aba" data-aba="'+a[0]+'" aria-current="'+(on?'page':'false')+'"'+(on?' class="on"':'')+'>'+e(a[1])+'</button>';}).join('')+'</nav>';}
+    function seg(lista_,rotulo,cls){return '<nav class="con-seg'+(cls?' '+e(cls):'')+'" aria-label="'+e(rotulo)+'">'+lista_.map(function(a){var on=a[2]==='consultas'?emConsulta:view.aba===a[0];
+      return '<button type="button" data-con="aba" data-aba="'+e(a[0])+'" aria-current="'+(on?'page':'false')+'"'+(on?' class="on"':'')+'>'+e(a[1])+'</button>';}).join('')+'</nav>';}
     ov.innerHTML='<section class="con-shell"><header class="con-head"><h1>Resultados</h1><button type="button" class="ag-close con-x" data-con="fechar" aria-label="Fechar Resultados" title="Fechar">✕</button></header>'+
       seg(abas,'Análise de resultados')+(emConsulta?seg(consultas,'Consultas','con-seg-sub'):'')+'<p id="conhecimentoAviso" role="status" aria-live="polite"></p><main>'+
       (view.estudo?ficha():extra?extra.html(acervo):view.aba==='estudos'?abaEstudos():view.aba==='fontes'?(w.agFontesHtml?w.agFontesHtml():vazio('Fontes indisponíveis.')):selecao())+'</main></section>';

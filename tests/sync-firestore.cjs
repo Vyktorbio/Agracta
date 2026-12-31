@@ -22,7 +22,7 @@ function adapt(db){return {doc:p=>db.doc(p),runTransaction:fn=>db.runTransaction
  try{
   await env.clearFirestore();
   const adminDb=env.authenticatedContext('admin',{email:'machadovictorchaves@gmail.com'}).firestore();
-  const staffDb=env.authenticatedContext('staff',{email:'tecnico@example.test'}).firestore();
+  const staffDb=env.authenticatedContext('staff',{email:'tecnico@example.test',email_verified:true}).firestore();
   await adminDb.doc(ROOT+'/members/tecnico@example.test').set({active:true});
   const a=client(adapt(adminDb),initial()),b=client(adapt(staffDb),initial());
   for(const c of [a,b])c.c.firebase={firestore:{FieldValue:firebase.firestore.FieldValue,FieldPath:firebase.firestore.FieldPath}};

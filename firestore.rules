@@ -78,8 +78,7 @@ service cloud.firestore {
     function vinculoOk() {
       return memberData().get('uid', null) == request.auth.uid
         || (memberData().get('uid', null) == null
-            && (memberData().get('semLogin', false) == false
-                || request.auth.token.get('email_verified', false) == true));
+            && request.auth.token.get('email_verified', false) == true);
     }
 
     function isActiveMember() {
@@ -208,17 +207,29 @@ service cloud.firestore {
                || pode('emendar'))
         && (!protocoloAprovado(antes) || !protocoloAprovado(depois)
                || versaoProtocolo(antes) == versaoProtocolo(depois)
+               || pode('emendar'))
+        && (!protocoloAprovado(antes) || !protocoloAprovado(depois)
+               || (antes.get('tratamentos', null) == depois.get('tratamentos', null)
+                   && antes.get('desenho', null) == depois.get('desenho', null)
+                   && antes.get('numRepeticoes', null) == depois.get('numRepeticoes', null)
+                   && antes.get('testemunha', null) == depois.get('testemunha', null))
                || pode('emendar'));
     }
     /* Lápide nova é exclusão. Ela mora no documento do pai (estudo ou quadra),
        que qualquer membro grava; sem isto o técnico punha a lápide e o aparelho
        do supervisor, ao mesclar, apagava o registro com a credencial dele.
        Documento novo com lápide também pede o papel: a quadra recriada pode
-       ter estudo na nuvem, e a lápide o apagava com a credencial de outro. */
+       ter estudo na nuvem, e a lápide o apagava com a credencial de outro.
+       Remover ou alterar lápide existente pede restaurar ou excluir. */
     function semLapideNova(chave) {
-      return request.resource.data.get('data', {}).get(chave, {})
-             .diff(resource == null ? {} : resource.data.get('data', {}).get(chave, {})).addedKeys().size() == 0
-        || pode('excluir');
+      let antes = resource == null || !(resource.data.get('data', {}).get(chave, null) is map)
+        ? {} : resource.data.get('data', {}).get(chave, {});
+      let depois = !(request.resource.data.get('data', {}).get(chave, null) is map)
+        ? {} : request.resource.data.get('data', {}).get(chave, {});
+      let d = depois.diff(antes);
+      return (d.addedKeys().size() == 0 || pode('excluir'))
+        && ((d.removedKeys().size() == 0 && d.changedKeys().size() == 0)
+            || pode('restaurar') || pode('excluir'));
     }
     /* A TRILHA DO ESTUDO SÓ CRESCE. As linhas que já estão gravadas continuam,
        iguais; linha nova entra em qualquer posição, porque a trilha é ordenada
@@ -226,6 +237,11 @@ service cloud.firestore {
     /* O app grava lista como mapa ({_agractaItems: {"0": …}, _agractaLength}). */
     function linhasDaTrilha(d) {
       return d.get('data', {}).get('audit', {}).get('_agractaItems', {});
+    }
+    function trilhaReordenadaCresce(va, vd) {
+      return vd.size() > va.size()
+        && vd.hasAll(va)
+        && (vd.size() - vd.toSet().size()) >= (va.size() - va.toSet().size());
     }
     function trilhaSoCresce() {
       let audit = request.resource.data.get('data', {}).get('audit', {});
@@ -236,7 +252,7 @@ service cloud.firestore {
             && audit.get('_agractaArray', false) == true
             && audit.get('_agractaLength', 0) == linhasDaTrilha(request.resource.data).size()
             && (soAcrescenta(linhasDaTrilha(resource.data), linhasDaTrilha(request.resource.data))
-                || linhasDaTrilha(request.resource.data).values().hasAll(linhasDaTrilha(resource.data).values())));
+                || trilhaReordenadaCresce(linhasDaTrilha(resource.data).values(), linhasDaTrilha(request.resource.data).values())));
     }
     /* O caso comum: a linha nova entra no fim e nenhuma muda de lugar. */
     function soAcrescenta(antes, depois) {
@@ -266,6 +282,35 @@ service cloud.firestore {
       return geracaoDeRestauracao(request.resource.data)
                == (resource == null ? 0 : geracaoDeRestauracao(resource.data))
         || pode('restaurar');
+    }
+    function mapaLapidePermitido(chave) {
+      let antes = resource == null || !(resource.data.get(chave, null) is map)
+        ? {} : resource.data.get(chave, {});
+      let depois = !(request.resource.data.get(chave, null) is map)
+        ? {} : request.resource.data.get(chave, {});
+      let d = depois.diff(antes);
+      return (d.addedKeys().size() == 0 || pode('excluir'))
+        && ((d.removedKeys().size() == 0 && d.changedKeys().size() == 0)
+            || pode('restaurar') || pode('excluir'));
+    }
+    function listaVazia(v) {
+      return v == null
+        || (v is list && v.size() == 0)
+        || (v is map && v.get('_agractaArray', false) == true && v.get('_agractaLength', 0) == 0);
+    }
+    function configPermitido() {
+      let aAntes = resource == null ? null : resource.data.get('data', {}).get('allowedUsers', null);
+      let aDepois = request.resource.data.get('data', {}).get('allowedUsers', null);
+      let qAntes = resource == null || !(resource.data.get('deletedQuadras', null) is map)
+        ? {} : resource.data.get('deletedQuadras', {});
+      let qDepois = !(request.resource.data.get('deletedQuadras', null) is map)
+        ? {} : request.resource.data.get('deletedQuadras', {});
+      return (aAntes == aDepois || (listaVazia(aAntes) && listaVazia(aDepois)) || isAdmin() || pode('restaurar'))
+        && (qDepois.get('__isms', null) == qAntes.get('__isms', null) || isAdmin())
+        && mapaLapidePermitido('deletedItens')
+        && mapaLapidePermitido('deletedEquipamentos')
+        && mapaLapidePermitido('deletedRandomizacoes')
+        && mapaLapidePermitido('deletedLocais');
     }
     function papelDoCadastroValido() {
       return !('papel' in request.resource.data)
@@ -314,7 +359,7 @@ service cloud.firestore {
               : (h.data.get('anterior', null) != null || h.data.get('grande', false) == true));
     }
     function comTrilha(collection, document, acoes) {
-      return !trilhaObrigatoria(collection)
+      return !(trilhaObrigatoria(collection) || (collection == 'quadras' && document == 'X19pc21z'))
         || registroDiz(registroTrilha(collection, document), acoes);
     }
     /* Coleções que a regra genérica NÃO pode gravar: cada uma tem a sua. */
@@ -334,17 +379,15 @@ service cloud.firestore {
                     || canUseAgracta();
         allow create, update: if isAdmin() && papelDoCadastroValido();
         /* A pessoa grava no PRÓPRIO cadastro só o vínculo, uma vez, com a conta
-           da sessão. Cadastro feito "sem criar login" (semLogin) exige e-mail
-           verificado (entrada pelo Google): senha criada por um estranho para
-           aquele e-mail não vincula. */
+           da sessão. Sempre exige e-mail verificado: senha criada por um
+           estranho para aquele e-mail não vincula. */
         allow update: if signedIn()
           && email == request.auth.token.email.lower()
           && resource.data.get('uid', null) == null
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'uidEm'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.uidEm == request.time
-          && (resource.data.get('semLogin', false) == false
-              || request.auth.token.get('email_verified', false) == true);
+          && request.auth.token.get('email_verified', false) == true;
         allow delete: if isAdmin();
       }
 
@@ -423,7 +466,8 @@ service cloud.firestore {
           /* Coleção que exige trilha só aceita o registro no formato dela (com
              `~`). Um registro avulso, de id automático, era aceito para qualquer
              coleção, e uma restauração usaria o "anterior" inventado nele. */
-          && (registro.matches('.*~.*') || !trilhaObrigatoria(request.resource.data.colecao));
+          && (registro.matches('.*~.*') || !(trilhaObrigatoria(request.resource.data.colecao)
+              || (request.resource.data.colecao == 'quadras' && request.resource.data.docId == 'X19pc21z')));
         allow update, delete: if false;
       }
 
@@ -457,7 +501,8 @@ service cloud.firestore {
           && (collection != 'estudos' || (transicaoDoEstudoPermitida() && trilhaSoCresce()
                 && semLapideNova('_deletedAvaliacoes') && semLapideNova('_deletedAplicacoes')))
           && (collection != 'quadras' || semLapideNova('_deletedStudies'))
-          && (collection != 'config' || (restauracaoPermitida() && nomesSoDaSessao()))
+          && (collection != 'quadras' || document != 'X19pc21z' || isAdmin())
+          && (collection != 'config' || (restauracaoPermitida() && nomesSoDaSessao() && configPermitido()))
           /* O arquivo de finalizações é registro: cria-se, não se reescreve. */
           && (collection != 'estudos_arquivo' || resource == null || pode('excluir'))
           && comTrilha(collection, document, resource == null ? ['criar', 'alterar'] : ['alterar']);
@@ -465,7 +510,8 @@ service cloud.firestore {
           /* O app nunca apaga a configuração (config/main vai inteira em toda
              gravação). Apagá-la levava junto as lápides e a restauração. */
           && (collection != 'config' || pode('restaurar'))
-          && (!(collection in ['estudos', 'aplicacoes', 'avaliacoes', 'estudos_arquivo']) || pode('excluir'))
+          && (collection != 'quadras' || document != 'X19pc21z' || isAdmin())
+          && (!(collection in ['estudos', 'aplicacoes', 'avaliacoes', 'estudos_arquivo', 'lancamentos', 'randomizacoes', 'locais', 'itens', 'equipamentos', 'tarefas']) || pode('excluir'))
           && comTrilha(collection, document, ['apagar']);
       }
     }

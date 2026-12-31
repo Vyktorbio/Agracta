@@ -194,8 +194,9 @@ function onProbeClick(e){
   proxyFetch(NDVI_PROXY+'/point?lat='+lat+'&lng='+lng+'&date='+ndviDate)
    .then(function(r){return r.json();}).then(function(d){
      if(d.error){ pop.setContent('<div class="ndvi-pop-b">Erro: '+esc(d.error)+'</div>'); return; }
-     function row(l,v){ return '<div class="ndvi-pop-row"><span>'+l+'</span><b>'+(v==null?'—':(v>0?'+':'')+v.toFixed(2))+'</b></div>'; }
-     pop.setContent('<div class="ndvi-pop-b"><div class="ndvi-pop-t">'+(q?('Quadra '+esc(q)):'fora das quadras')+' &middot; '+(d.date||ndviDate)+'</div>'+row('NDVI',d.ndvi)+row('NDRE',d.ndre)+row('GNDVI',d.gndvi)+row('NDMI',d.ndmi)+'</div>');
+     function row(l,v){ return '<div class="ndvi-pop-row"><span>'+esc(l)+'</span><b>'+(typeof v==='number'&&isFinite(v)?(v>0?'+':'')+v.toFixed(2):'—')+'</b></div>'; }
+     var qRot=q?(typeof quadraNome==='function'?quadraNome(q):((typeof QNOME!=='undefined'&&QNOME&&QNOME[q])||q)):'';
+     pop.setContent('<div class="ndvi-pop-b"><div class="ndvi-pop-t">'+(q?('Quadra '+esc(qRot)):'fora das quadras')+' &middot; '+esc(d.date||ndviDate)+'</div>'+row('NDVI',d.ndvi)+row('NDRE',d.ndre)+row('GNDVI',d.gndvi)+row('NDMI',d.ndmi)+'</div>');
    }).catch(function(){ pop.setContent('<div class="ndvi-pop-b">Proxy desligado? Rode python3 ndvi-proxy.py</div>'); });
 }
 /* GPS de PRECISÃO: coleta vários sinais por alguns segundos e fica com o de MENOR erro
@@ -430,12 +431,13 @@ function ndviSerie(id){
 function showSerieModal(id, ix, arr, err){
   var m=document.getElementById('ndviModal');
   if(!m){ m=document.createElement('div'); m.id='ndviModal'; m.className='ndvi-modal'; m.onclick=function(e){ if(e.target===m) m.style.display='none'; }; document.body.appendChild(m); }
-  var inner='<div class="ndvi-modal-box"><div class="ndvi-modal-top"><b>'+esc(ix)+' — quadra '+esc(id)+'</b><button onclick="document.getElementById(\'ndviModal\').style.display=\'none\'">✕</button></div>';
+  var qRot=typeof quadraNome==='function'?quadraNome(id):((typeof QNOME!=='undefined'&&QNOME&&QNOME[id])||id);
+  var inner='<div class="ndvi-modal-box"><div class="ndvi-modal-top"><b>'+esc(ix)+' — quadra '+esc(qRot)+'</b><button onclick="document.getElementById(\'ndviModal\').style.display=\'none\'">✕</button></div>';
   if(err){ inner+='<div class="ndvi-status" style="color:var(--ag-err,#ff8a80)">'+esc(String(err))+'</div>'; }
   else if(arr==='carregando'){ inner+='<div class="ndvi-status">Calculando série dos últimos 12 meses…</div>'; }
   else if(!arr.length){ inner+='<div class="ndvi-status">Sem dados no período (muita nuvem?).</div>'; }
   else { inner+=serieSvg(arr); var last=arr[arr.length-1];
-    inner+='<div class="ndvi-status">Último: <b style="color:var(--marca-tinta,#9ac49a)">'+last.mean.toFixed(2)+'</b> em '+last.date+' • '+arr.length+' datas</div>'; }
+    inner+='<div class="ndvi-status">Último: <b style="color:var(--marca-tinta,#9ac49a)">'+(typeof last.mean==='number'&&isFinite(last.mean)?last.mean.toFixed(2):'—')+'</b> em '+esc(last.date)+' • '+arr.length+' datas</div>'; }
   inner+='</div>';
   m.innerHTML=inner; m.style.display='flex';
 }
@@ -448,6 +450,6 @@ function serieSvg(arr){
   var path=arr.map(function(d,i){return (i?'L':'M')+X(i).toFixed(1)+' '+Y(d.mean).toFixed(1);}).join(' ');
   var dots=arr.map(function(d,i){return '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(d.mean).toFixed(1)+'" r="2.5" fill="#9ac49a"/>';}).join('');
   var lbls='<text x="4" y="14" fill="#789" font-size="10">'+mx.toFixed(2)+'</text><text x="4" y="'+(H-pad+4)+'" fill="#789" font-size="10">'+mn.toFixed(2)+'</text>';
-  var dlab='<text x="'+pad+'" y="'+(H-8)+'" fill="#789" font-size="9">'+arr[0].date+'</text><text x="'+(W-pad)+'" y="'+(H-8)+'" fill="#789" font-size="9" text-anchor="end">'+arr[arr.length-1].date+'</text>';
+  var dlab='<text x="'+pad+'" y="'+(H-8)+'" fill="#789" font-size="9">'+esc(arr[0].date)+'</text><text x="'+(W-pad)+'" y="'+(H-8)+'" fill="#789" font-size="9" text-anchor="end">'+esc(arr[arr.length-1].date)+'</text>';
   return '<svg width="100%" viewBox="0 0 '+W+' '+H+'" class="ndvi-svg"><rect width="'+W+'" height="'+H+'" fill="#0a110a"/><path d="'+path+'" fill="none" stroke="#5a8a5a" stroke-width="2"/>'+dots+lbls+dlab+'</svg>';
 }

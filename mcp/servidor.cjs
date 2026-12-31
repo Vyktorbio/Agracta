@@ -362,7 +362,8 @@ function criarServidor(op) {
   const cfg = op.firebaseConfig || configFirebase();
   const fb = op.fb || criarFirebase({ projectId: cfg.projectId, apiKey: cfg.apiKey, fetch: op.fetch, agora: op.agora,
     tetoLeituras: Number(env.MCP_TETO_LEITURAS) || 2000, firestoreBase: op.firestoreBase, chavesPublicas: op.chavesPublicas });
-  const oauth = criarOAuth({ segredo: env.MCP_SEGREDO, contas: () => env.MCP_CONTAS || '', escrita: () => env.MCP_ESCRITA || '', fb, agora: op.agora });
+  const oauth = criarOAuth({ segredo: env.MCP_SEGREDO, contas: () => env.MCP_CONTAS || '', escrita: () => env.MCP_ESCRITA || '', fb, agora: op.agora,
+    arquivoEstado: op.arquivoEstado !== undefined ? op.arquivoEstado : env.MCP_ESTADO_ARQUIVO });
   const app = op.app || require('./app-agracta.cjs').carregar();
   const ag = criarAgracta({ fb, app });
   const esc = criarEscrita({ fb, app, interno: ag.interno, agora: op.agora, fetch: op.fetchClima || op.fetch, teto: Number(env.MCP_TETO_GRAVACOES) || 500 });
@@ -382,10 +383,15 @@ function criarServidor(op) {
     declarar_parcela_perdida: esc.declararParcelaPerdida, nova_avaliacao: esc.novaAvaliacao, registrar_aplicacao: esc.registrarAplicacao, baixar_estoque: esc.baixarEstoque
   }));
 
+  function escHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  }
   function baseDe(req) {
     const b = env.MCP_ENDERECO || env.RENDER_EXTERNAL_URL;
     if (b) return String(b).replace(/\/+$/, '');
-    return 'http://' + (req.headers.host || 'localhost');
+    const raw = String((req && req.headers && req.headers.host) || '').trim();
+    const ok = /^[a-z0-9.-]+(?::\d{1,5})?$/i.test(raw) || /^\[[0-9a-f:]+\](?::\d{1,5})?$/i.test(raw);
+    return 'http://' + (ok ? raw : 'localhost');
   }
   function enviar(res, status, corpo, cab) {
     const json = typeof corpo !== 'string';
@@ -469,7 +475,7 @@ function criarServidor(op) {
     const rota = url.pathname.replace(/\/+$/, '') || '/';
     if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
 
-    if (rota === '/' && req.method === 'GET') return enviar(res, 200, '<!doctype html><meta charset="utf-8"><title>Agracta MCP</title><p>Agracta MCP. Endereço do conector: <code>' + base + '/mcp</code></p>');
+    if (rota === '/' && req.method === 'GET') return enviar(res, 200, '<!doctype html><meta charset="utf-8"><title>Agracta MCP</title><p>Agracta MCP. Endereço do conector: <code>' + escHtml(base) + '/mcp</code></p>', { 'content-security-policy': "default-src 'none'" });
     if (rota === '/saude') return enviar(res, 200, { ok: true, versao: VERSAO });
     if (rota.indexOf('/.well-known/oauth-protected-resource') === 0) return enviar(res, 200, oauth.recurso(base), CORS);
     if (rota.indexOf('/.well-known/oauth-authorization-server') === 0 || rota.indexOf('/.well-known/openid-configuration') === 0) {
@@ -516,6 +522,15 @@ function criarServidor(op) {
         f = /json/.test(req.headers['content-type'] || '') ? JSON.parse(txt || '{}') : Object.fromEntries(new URLSearchParams(txt));
       } catch (e) { return enviar(res, 400, { error: 'invalid_request' }, CORS); }
       const r = oauth.token(f);
+      return enviar(res, r.status, r.json, Object.assign({ pragma: 'no-cache' }, CORS));
+    }
+    if (rota === '/revogar' && req.method === 'POST') {
+      let f;
+      try {
+        const txt = await lerCorpo(req, 20000);
+        f = /json/.test(req.headers['content-type'] || '') ? JSON.parse(txt || '{}') : Object.fromEntries(new URLSearchParams(txt));
+      } catch (e) { return enviar(res, 400, { error: 'invalid_request' }, CORS); }
+      const r = oauth.revogar(f);
       return enviar(res, r.status, r.json, Object.assign({ pragma: 'no-cache' }, CORS));
     }
     if (rota === '/mcp') {

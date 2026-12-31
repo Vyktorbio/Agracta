@@ -84,7 +84,11 @@ const relatorio=()=>({schema:1,codigo:'E1',resultados:[],tratamentos:[],sourceRe
 
     /* Item 25: restoreGeneration só com o papel restaurar. */
     await passo(15,()=>assertFails(commit(tec,tx=>tx.update(ref(tec,'config/main'),'data.restoreGeneration',9999999999999))));
-    await passo(16,()=>assertSucceeds(commit(tec,tx=>tx.update(ref(tec,'config/main'),'data.allowedUsers',[{email:'x@example.com'}]))));
+    await passo(16,()=>assertSucceeds(commit(tec,tx=>tx.update(ref(tec,'config/main'),'data.perfisEquip',{drone:{speed:'20'}}))));
+    await passo(161,()=>assertFails(commit(tec,tx=>tx.update(ref(tec,'config/main'),'data.allowedUsers',[{email:'x@example.com'}]))));
+    await passo(162,()=>assertFails(commit(tec,tx=>tx.update(ref(tec,'config/main'),'deletedQuadras',{__isms:1}))));
+    await passo(163,()=>assertFails(commit(tec,tx=>tx.set(ref(tec,'quadras/X19pc21z'),{id:'__isms',data:{escopo:'falso'}}))));
+    await passo(164,()=>assertSucceeds(commit(admin,tx=>tx.set(ref(admin,'quadras/X19pc21z'),{id:'__isms',data:{escopo:'ok'}}))));
     await passo(17,()=>assertSucceeds(commit(sup,tx=>tx.update(ref(sup,'config/main'),'data.restoreGeneration',6))));
     /* Apagar a configuração levava lápides e restauração junto; o app nunca apaga. */
     await passo(171,()=>assertFails(commit(tec,tx=>tx.delete(ref(tec,'config/main')))));
