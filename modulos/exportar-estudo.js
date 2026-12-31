@@ -43,7 +43,7 @@ function buildStudyModelo(qid, s, opts){
      e DESCRIÇÃO). O conteúdo é indexado de forma compactada; _mr() mapeia p/ a linha FÍSICA do
      modelo (≤12 → +1; ≥13 → +2) pra colar exatamente nas células certas. */
   function _mr(r){ return r + (r<=12?1:2); }
-  function put(r,c,v){ if(v==null||v==='')return; r=_mr(r); cells[r+'_'+c]=String(v).replace(/[\t\n\r]/g,' '); if(r>maxR)maxR=r; if(c>maxC)maxC=c; }
+  function put(r,c,v){ if(v==null||v==='')return; r=_mr(r); var _raw=String(v),_s=_raw.replace(/[\t\n\r]/g,' '); if(typeof v!=='number'&&(/^[\t\r\n ]*[=+@-]|^[\t\r]/.test(_raw))&&!/^[+-]?\d+(?:[.,]\d+)?(?:e[+-]?\d+)?$/i.test(_raw.trim()))_s="'"+_s; cells[r+'_'+c]=_s; if(r>maxR)maxR=r; if(c>maxC)maxC=c; }
   /* Número no padrão do Excel em português: vírgula decimal. Com ponto, "32.5"
      colado vira texto e "10.5" vira data (10/mai). Só número puro muda; texto,
      data e letra do grupo ficam como estão. */
@@ -408,7 +408,12 @@ function buildStudySinergista(qid,s,opts){
   for(var r=1;r<=last;r++){
     var row=[];for(var col=0;col<=10;col++){
       var a=String.fromCharCode(65+col)+r,v=cells[a];
-      row.push(v==null?'':String(v).replace(/[\t\r\n]+/g,' '));
+      if(v==null) row.push('');
+      else {
+        var raw=String(v),s=raw.replace(/[\t\r\n]+/g,' ');
+        if(typeof v!=='number'&&(/^[\t\r\n ]*[=+@-]|^[\t\r]/.test(raw))&&!/^[+-]?\d+(?:[.,]\d+)?(?:e[+-]?\d+)?$/i.test(raw.trim())) s="'"+s;
+        row.push(s);
+      }
     }
     out.push(row.join('\t'));
   }
@@ -424,7 +429,7 @@ function copyStudySinergistaDados(qid,sid){
     _stxCopy(buildStudySinergista(qid,s,{soDados:true})).then(function(ok){_stxToast(ok?'✓ Dados do Sinergista copiados — em A1, use Colar Especial → Ignorar em branco':'Selecione e copie');});
   }catch(e){_stxToast('Erro: '+e.message);}
 }
-function _sinergistaXmlEscape(v){return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function _sinergistaXmlEscape(v){return String(v).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function _sinergistaPatchCell(xml,addr,value){
   var re=new RegExp('<c\\b([^>]*\\br="'+addr+'"[^>]*)\\s*/>|<c\\b([^>]*\\br="'+addr+'"[^>]*)>([\\s\\S]*?)<\\/c>'),m=re.exec(xml);
   if(!m)throw new Error('O modelo Sinergista mudou: célula '+addr+' não foi encontrada.');
@@ -432,7 +437,11 @@ function _sinergistaPatchCell(xml,addr,value){
   var novo;
   if(value==null||String(value)==='')novo='<c'+attrs+'/>';
   else if(typeof value==='number'&&isFinite(value))novo='<c'+attrs+'><v>'+value+'</v></c>';
-  else novo='<c'+attrs+' t="inlineStr"><is><t xml:space="preserve">'+_sinergistaXmlEscape(value)+'</t></is></c>';
+  else {
+    var s=String(value).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g,'');
+    if(s.length>32767)s=s.slice(0,32700)+' … [cortado: '+s.length+' caracteres]';
+    novo='<c'+attrs+' t="inlineStr"><is><t xml:space="preserve">'+_sinergistaXmlEscape(s)+'</t></is></c>';
+  }
   return xml.slice(0,m.index)+novo+xml.slice(m.index+m[0].length);
 }
 function _sinergistaPatchSheetXml(xml,cells){
@@ -494,7 +503,9 @@ function showStudyWorkbookFormats(qid,sid){
 function _xlsPut(ws,r,c,v,modo){
   if(v==null||String(v).trim()==='')return;
   var addr=XLSX.utils.encode_cell({r:r,c:c}), old=ws[addr]||{}, t=String(v).trim(), numeric=typeof v==='number'||(modo!=='texto'&&/^[+-]?\d+(?:[.,]\d+)?$/.test(t)&&(modo==='medida'||!/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(t)));
-  ws[addr]=Object.assign({},old,{t:numeric?'n':'s',v:numeric?(typeof v==='number'?v:Number(t.replace(',','.'))):String(v)});
+  var sv=numeric?(typeof v==='number'?v:Number(t.replace(',','.'))):String(v).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g,'');
+  if(!numeric&&sv.length>32767) sv=sv.slice(0,32700)+' … [cortado: '+sv.length+' caracteres]';
+  ws[addr]=Object.assign({},old,{t:numeric?'n':'s',v:sv});
   delete ws[addr].f; delete ws[addr].w;
 }
 /* Apaga somente o conteúdo, preservando bordas, preenchimento e demais estilos
@@ -660,13 +671,20 @@ function _bioestatStatSheet(qid,s){
 }
 function _bioestatAppendSheet(wb,nome,aoa){
   if(!window.XLSX||!wb||!aoa||!aoa.length)return;
-  var ws=XLSX.utils.aoa_to_sheet(aoa), ncol=aoa[0].length;
-  ws['!cols']=aoa[0].map(function(h,c){
+  var limpo=aoa.map(function(row){
+    return (row||[]).map(function(v){
+      if(typeof v!=='string')return v;
+      var s=v.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g,'');
+      return s.length>32767?s.slice(0,32700)+' … [cortado: '+s.length+' caracteres]':s;
+    });
+  });
+  var ws=XLSX.utils.aoa_to_sheet(limpo), ncol=limpo[0].length;
+  ws['!cols']=limpo[0].map(function(h,c){
     var mx=String(h||'').length;
-    for(var r=1;r<Math.min(aoa.length,500);r++)mx=Math.max(mx,String(aoa[r][c]==null?'':aoa[r][c]).length);
+    for(var r=1;r<Math.min(limpo.length,500);r++)mx=Math.max(mx,String(limpo[r][c]==null?'':limpo[r][c]).length);
     return {wch:Math.min(Math.max(mx+2,10),48)};
   });
-  if(ncol)ws['!autofilter']={ref:'A1:'+XLSX.utils.encode_col(ncol-1)+aoa.length};
+  if(ncol)ws['!autofilter']={ref:'A1:'+XLSX.utils.encode_col(ncol-1)+limpo.length};
   var ix=wb.SheetNames.indexOf(nome);if(ix>=0){wb.SheetNames.splice(ix,1);delete wb.Sheets[nome];}
   XLSX.utils.book_append_sheet(wb,ws,nome);
 }
@@ -807,9 +825,16 @@ function _armEntrada(qid,s,eppo){
 function _armWorkbook(res){
   var wb=XLSX.utils.book_new();
   res.abas.forEach(function(aba){
-    var ws=XLSX.utils.aoa_to_sheet(aba.aoa), ncol=0;
-    aba.aoa.forEach(function(l){ if(l.length>ncol) ncol=l.length; });
-    var cols=[]; for(var c=0;c<ncol;c++){ var mx=8; for(var r=0;r<Math.min(aba.aoa.length,300);r++){ var x=aba.aoa[r][c]; mx=Math.max(mx,String(x==null?'':(typeof x==='object'?'00/00/0000':x)).length); } cols.push({wch:Math.min(mx+2,aba.nome==='Leia-me'?140:44)}); }
+    var limpo=aba.aoa.map(function(row){
+      return (row||[]).map(function(v){
+        if(typeof v!=='string')return v;
+        var s=v.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g,'');
+        return s.length>32767?s.slice(0,32700)+' … [cortado: '+s.length+' caracteres]':s;
+      });
+    });
+    var ws=XLSX.utils.aoa_to_sheet(limpo), ncol=0;
+    limpo.forEach(function(l){ if(l.length>ncol) ncol=l.length; });
+    var cols=[]; for(var c=0;c<ncol;c++){ var mx=8; for(var r=0;r<Math.min(limpo.length,300);r++){ var x=limpo[r][c]; mx=Math.max(mx,String(x==null?'':(typeof x==='object'?'00/00/0000':x)).length); } cols.push({wch:Math.min(mx+2,aba.nome==='Leia-me'?140:44)}); }
     ws['!cols']=cols;
     XLSX.utils.book_append_sheet(wb,ws,aba.nome);
   });

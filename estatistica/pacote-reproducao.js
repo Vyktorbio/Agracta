@@ -352,7 +352,10 @@ function roCrate(ctx, arquivos, hashes){
 async function montarArquivos(ctx){
   var pacote = ctx.pacote, rel = pacote.resultado || {};
   var tab = tabelasDoResultado(rel, pacote.papeis, pacote.opcoes);
-  var raizNome = String((pacote.metadata || {}).record_id || 'agracta-reproducao').replace(/[^\w.\-]+/g, '_');
+  var raizNome = String((pacote.metadata || {}).record_id || '')
+    .replace(/[^\w.\-]+/g, '_')
+    .replace(/\.{2,}/g, '_')
+    .replace(/^[._\-]+|[._\-]+$/g, '') || 'agracta-reproducao';
   var tem = {parcelas: !!linhasOrdemParcelas(ctx.parcelas)};
   var arqs = [];
   var add = function(nome, conteudo){ if(conteudo != null) arqs.push({nome: nome, conteudo: conteudo}); };
@@ -366,7 +369,10 @@ async function montarArquivos(ctx){
   add('reproduzir/parametros.csv', csv(parametros(pacote, tab.comparacao)));
   add('reproduzir/reproduzir.R', (ctx.scripts || {}).R);
   add('reproduzir/reproduzir.py', (ctx.scripts || {}).py);
-  Object.keys(ctx.motor || {}).sort().forEach(function(f){ add('reproduzir/bioengine/' + f, ctx.motor[f]); });
+  Object.keys(ctx.motor || {}).sort().forEach(function(f){
+    var seg = String(f).replace(/[^\w.\-]+/g, '_').replace(/\.{2,}/g, '_').replace(/^[.\-]+|[.\-]+$/g, '');
+    if(seg && /[A-Za-z0-9]/.test(seg)) add('reproduzir/bioengine/' + seg, ctx.motor[f]);
+  });
   add('sistema/versoes.json', JSON.stringify({
     agracta: (ctx.versoes || {}).agracta || null,
     estatistica: (ctx.versoes || {}).estatistica || null,

@@ -122,8 +122,8 @@ function _markStateRestored(previous,snapshot){
   _cloudPendingParked=false;
 }
 
-function _safetyCounts(s){ var d=s.data||{}, est=0,ap=0,av=0;
-  Object.keys(d).forEach(function(k){ (d[k].estudos||[]).forEach(function(e){ est++; ap+=(e.aplicacoes||[]).length; av+=(e.avaliacoes||[]).length; }); });
+function _safetyCounts(s){ var d=(s&&s.data&&typeof s.data==='object'&&!Array.isArray(s.data))?s.data:{}, est=0,ap=0,av=0;
+  Object.keys(d).forEach(function(k){ var q=d[k]; if(!q||typeof q!=='object'||!Array.isArray(q.estudos)) return; q.estudos.forEach(function(e){ if(!e||typeof e!=='object') return; est++; ap+=(Array.isArray(e.aplicacoes)?e.aplicacoes.length:0); av+=(Array.isArray(e.avaliacoes)?e.avaliacoes.length:0); }); });
   /* Quadras = chaves de dados (inclui laboratórios, que não têm desenho no
      mapa); antes contava só as desenhadas e dizia "2 quadras" com 4. */
   var _qs={}; Object.keys(d).forEach(function(k){ if(k!=='__config') _qs[k]=1; }); Object.keys(s.qgeo||{}).forEach(function(k){ _qs[k]=1; });
@@ -251,6 +251,8 @@ function _trilhaNaRestauracao(novoData,rotulo){
 }
 function safetyApply(snap,rotulo){
   if(!snap||!snap.data||typeof snap.data!=='object'||Array.isArray(snap.data))return false;
+  var _snapBad=Object.keys(snap.data).some(function(k){ var v=snap.data[k]; return !v||typeof v!=='object'||Array.isArray(v); });
+  if(_snapBad)return false;
   if(!_papelPermiteMudanca(snap.data)) return false;
   if(!safetyBackup('antes de restaurar')){
     alert('Não foi possível guardar o estado atual neste aparelho — sem isso a restauração não teria volta.\n\n'+
@@ -793,9 +795,23 @@ function importData(ev){
     try{
       var previous=_restoreGeneration(cloudState());
       var dd, qq=null, gg=null, ll=null, ql=null, qn=null, rz=null;
-      if(imported && imported._iracema){ dd=imported.data||{}; qq=imported.qgeo||null; gg=imported.georef||null; ll=imported.locais||null; ql=imported.qlocal||null; qn=imported.qnome||null; rz=imported.randomizacoes||null; }
+      if(!imported||typeof imported!=='object'||Array.isArray(imported))throw new Error('Backup sem dados válidos.');
+      if(imported._iracema){
+        if(!imported.data||typeof imported.data!=='object'||Array.isArray(imported.data))throw new Error('Backup sem dados válidos.');
+        dd=imported.data; qq=imported.qgeo||null; gg=imported.georef||null; ll=imported.locais||null; ql=imported.qlocal||null; qn=imported.qnome||null; rz=imported.randomizacoes||null;
+      }
       else { dd=imported; } /* formato antigo: só os dados */
       if(!dd||typeof dd!=='object'||Array.isArray(dd))throw new Error('Backup sem dados válidos.');
+      var _hasQuadra=Object.keys(dd).some(function(k){ return k!=='__config'; });
+      var _hasExtra=!!(imported._iracema && (
+        (ll&&typeof ll==='object'&&Object.keys(ll).length)||
+        (imported.itens&&typeof imported.itens==='object'&&Object.keys(imported.itens).length)||
+        (imported.equipamentos&&typeof imported.equipamentos==='object'&&Object.keys(imported.equipamentos).length)||
+        (imported.tarefas&&typeof imported.tarefas==='object'&&Object.keys(imported.tarefas).length)||
+        (Array.isArray(imported.notas_campo)&&imported.notas_campo.length)||
+        (Array.isArray(rz)&&rz.length)
+      ));
+      if(!_hasQuadra&&!_hasExtra)throw new Error('Backup vazio ou sem registros válidos.');
       Object.keys(dd).forEach(function(k){
         if(!dd[k]||typeof dd[k]!=='object'||Array.isArray(dd[k]))throw new Error('Registro inválido no backup: '+k);
       });

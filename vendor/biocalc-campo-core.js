@@ -7,7 +7,13 @@
 
   function parseNum(value){
     if(value===null||value===undefined||value==="")return 0;
-    var cleaned=String(value).trim().replace(/\s+/g,"").replace(",",".");
+    if(typeof value==='number')return Number.isFinite(value)?value:0;
+    var cleaned=String(value).trim().replace(/\s+/g,"");
+    var mPt=cleaned.match(/^([+-]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?)(?=$|[^\d.,])/);
+    var mEn=!mPt&&cleaned.match(/^([+-]?[1-9]\d{0,2}(?:,\d{3})+\.\d+)(?=$|[^\d.,])/);
+    if(mPt)cleaned=mPt[1].replace(/\./g,"");
+    else if(mEn)cleaned=mEn[1].replace(/,/g,"");
+    cleaned=cleaned.replace(",",".");
     var number=Number.parseFloat(cleaned);
     return Number.isFinite(number)?number:0;
   }
@@ -19,6 +25,7 @@
     if(typeof value==='number')return Number.isFinite(value)?value:NaN;
     var s=String(value==null?'':value).trim().replace(/\s+/g,'');
     if(!decimalOnly && /^[+-]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(s))s=s.replace(/\./g,'');
+    else if(!decimalOnly && /^[+-]?[1-9]\d{0,2}(?:,\d{3})+\.\d+$/.test(s))s=s.replace(/,/g,'');
     if(!/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(s))return NaN;
     var n=Number(s.replace(',','.'));
     return Number.isFinite(n)?n:NaN;
@@ -33,10 +40,10 @@
      frasco e texto inválido precisam ser corrigidos, nunca arredondados. */
   function recipeInput(input){
     var out=Object.assign({},input||{});
-    var fields=[['sprayVolume','volume de calda',null,true],
-      ['plotLength','comprimento da parcela',null,true],['plotWidth','largura da parcela',null,true],
-      ['numPlots','número de parcelas',1,true],['numBottles','número de frascos',1,true],
-      ['deadVolumeMl','volume morto',0,false],['bottleCapacity','capacidade do frasco',0,true],
+    var fields=[['sprayVolume','volume de calda',null,false],
+      ['plotLength','comprimento da parcela',null,false],['plotWidth','largura da parcela',null,false],
+      ['numPlots','número de parcelas',1,false],['numBottles','número de frascos',1,false],
+      ['deadVolumeMl','volume morto',0,false],['bottleCapacity','capacidade do frasco',0,false],
       ['minimumOperatingMl','carga mínima inicial',0,false]];
     fields.forEach(function(f){
       var raw=out[f[0]],missing=raw==null||String(raw).trim()==='';

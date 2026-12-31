@@ -61,11 +61,20 @@ def _df(resp, fatores, bloco=None, linha=None, coluna=None, covariavel=None):
 
 
 def _numeros(valores):
+    import re
     out = []
     for v in valores:
         if v is None or (isinstance(v, float) and np.isnan(v)):
             out.append(np.nan); continue
-        t = str(v).strip().replace(',', '.')
+        raw = str(v).strip()
+        if re.match(r"^[+-]?\d{1,3}(?:\.\d{3})+,\d+$", raw):
+            t = raw.replace('.', '').replace(',', '.')
+        elif re.match(r"^[+-]?\d{1,3}(?:,\d{3})+\.\d+$", raw):
+            t = raw.replace(',', '')
+        elif re.match(r"^[+-]?[1-9]\d{0,2}(?:\.\d{3}){2,}$", raw):
+            t = raw.replace('.', '')
+        else:
+            t = raw.replace(',', '.')
         if t.lower() in ('', 'na', 'nan', 'null', 'none'):
             out.append(np.nan); continue
         try:
