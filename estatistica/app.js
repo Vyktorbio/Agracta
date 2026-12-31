@@ -2861,9 +2861,9 @@ function normalizarDadosParaMotor(dados, papeis){
     if(!Array.isArray(out[nome])) return;
     out[nome] = out[nome].map(v => {
       if(typeof v !== "string") return v;
-      const s = v.trim();
-      if(/^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/.test(s) || /^[+-]?\d{1,3}(?:,\d{3})+\.\d+$/.test(s) || /^[+-]?[1-9]\d{0,2}(?:\.\d{3}){2,}$/.test(s)){
-        const n = numBR(s);
+      const txt = v.trim();
+      if(/^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/.test(txt) || /^[+-]?\d{1,3}(?:,\d{3})+\.\d+$/.test(txt) || /^[+-]?[1-9]\d{0,2}(?:\.\d{3}){2,}$/.test(txt)){
+        const n = numBR(txt);
         return Number.isFinite(n) ? String(n) : v;
       }
       return v;
@@ -2873,7 +2873,7 @@ function normalizarDadosParaMotor(dados, papeis){
 }
 async function rodarPythonComDados(fnNome, dados, papeis, opcoes){
   await garantirPyodide();
-  const dadosPy = normalizarDadosParaMotor(dados, papeis);
+  const dadosPy = typeof normalizarDadosParaMotor === "function" ? normalizarDadosParaMotor(dados, papeis) : dados;
   if (motorWorker){
     const json = await chamarMotor(fnNome, [JSON.stringify(dadosPy), JSON.stringify(papeis), JSON.stringify(opcoes)]);
     return JSON.parse(json);

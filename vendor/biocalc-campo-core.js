@@ -41,7 +41,7 @@
   function recipeInput(input){
     var out=Object.assign({},input||{});
     var fields=[['sprayVolume','volume de calda',null,false],
-      ['plotLength','comprimento da parcela',null,false],['plotWidth','largura da parcela',null,false],
+      ['plotLength','comprimento da parcela',null,true],['plotWidth','largura da parcela',null,true],
       ['numPlots','número de parcelas',1,false],['numBottles','número de frascos',1,false],
       ['deadVolumeMl','volume morto',0,false],['bottleCapacity','capacidade do frasco',0,false],
       ['minimumOperatingMl','carga mínima inicial',0,false]];
