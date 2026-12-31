@@ -63,11 +63,27 @@
     return out;
   }
 
+  /* Chave opaca determinística para modo às cegas: não expõe tratId nem rep no QR/CSV. */
+  function fnv(str, seed){
+    var h=seed>>>0;
+    for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619)>>>0; }
+    return h>>>0;
+  }
+  function chaveCega(qid, sid, key){
+    var base=s(qid)+'\x1f'+s(sid)+'\x1f'+s(key);
+    var h1=fnv(base,2166136261).toString(36), h2=fnv(base+'\x1f2',2246822519).toString(36);
+    while(h1.length<7) h1='0'+h1;
+    while(h2.length<7) h2='0'+h2;
+    return '~'+h1+h2;
+  }
+
   /* O código que a pessoa vê e escreve: o número da parcela no campo, quando
-     a randomização deu um; senão o código de tratamento+repetição (1A). */
-  function codigo(row){
+     a randomização deu um; senão o código de tratamento+repetição (1A) ou, às
+     cegas, um índice neutro (#1, #2…) sem revelar o tratamento. */
+  function codigo(row, opts){
     row=row||{};
     if(row.parcela!=null && s(row.parcela)!=='') return s(row.parcela);
+    if(opts && opts.cego) return '#'+(opts.indice||1);
     return s(row.campo||row.label||row.key);
   }
   function norm(x){ return s(x).replace(/\s+/g,'').toLowerCase(); }
@@ -85,6 +101,9 @@
       if((atual.sid!=null && lido.sid!==s(atual.sid)) || (atual.qid!=null && atual.qid!=='' && lido.qid!==s(atual.qid)))
         return {ok:false, motivo:'outro_estudo', lido:lido};
       var r=null; rows.some(function(x){ if(s(x.key)===lido.key){ r=x; return true; } return false; });
+      if(!r && lido.key.charAt(0)==='~'){
+        rows.some(function(x){ if(chaveCega(lido.qid,lido.sid,x.key)===lido.key){ r=x; return true; } return false; });
+      }
       return r?{ok:true, row:r, via:'qr', lido:lido}:{ok:false, motivo:'nao_achou', lido:lido};
     }
     /* Digitado: o número da parcela, o código 1A, ou a chave da grade. */
@@ -119,10 +138,10 @@
     var copias=tipo==='frasco'?Math.max(1,Math.min(50,num(opts.copias,1))):1;
     var unidade=s(estudo.unidade)||'parcela', Un=unidade.charAt(0).toUpperCase()+unidade.slice(1);
     var out=[];
-    rows.forEach(function(r){
+    rows.forEach(function(r, idx){
       if(opts.rep!=null && opts.rep!=='' && s(r.rep)!==s(opts.rep)) return;
       for(var i=1;i<=copias;i++){
-        var cod=codigo(r), linhas=[];
+        var cod=codigo(r,{cego:!mostrar,indice:r.ordem||(idx+1)}), linhas=[];
         linhas.push(Un+(estudo.codigo?' · '+s(estudo.codigo):''));
         if(mostrar){
           var trat=s(r.tratId)+' · rep '+s(r.repDisplay||r.rep);
@@ -135,9 +154,10 @@
           if(copias>1) linhas.push('Frasco '+i+' de '+copias);
           linhas.push('Data ____/____');
         } else if(estudo.local) linhas.push(s(estudo.local));
+        var qrKey=mostrar?r.key:chaveCega(estudo.qid,estudo.sid,r.key);
         out.push({
           tipo:tipo, key:r.key, codigo:cod, linhas:linhas, n:(tipo==='frasco'&&copias>1)?i:null,
-          qr:payload({tipo:tipo, qid:estudo.qid, sid:estudo.sid, key:r.key, n:(tipo==='frasco'&&copias>1)?i:null})
+          qr:payload({tipo:tipo, qid:estudo.qid, sid:estudo.sid, key:qrKey, n:(tipo==='frasco'&&copias>1)?i:null})
         });
       }
     });
@@ -260,7 +280,7 @@
   }
 
   var API={VERSION:VERSION, PREFIXO:PREFIXO, TIPOS:TIPOS, MODELOS:MODELOS,
-           payload:payload, ler:ler, codigo:codigo, achar:achar,
+           payload:payload, ler:ler, chaveCega:chaveCega, codigo:codigo, achar:achar,
            modelo:modelo, modeloPadrao:modeloPadrao, montar:montar, paginas:paginas,
            matriz:matriz, svg:svg, caber:caber, html:html, csv:csv};
   if(typeof module!=='undefined' && module.exports) module.exports=API;

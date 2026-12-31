@@ -50,9 +50,22 @@ function contexto(qid,sid){
   var trats={}; (st.tratamentos||[]).forEach(function(t){ if(t&&t.id) trats[t.id]=t; });
   /* Produto com código cego sai com o código nas fotos e nos slides, como no
      relatório e na prancha (testadores 26/12, D1). */
-  var cego={}; try{ var pj=w.agConhecimento&&w.agConhecimento.projetar?w.agConhecimento.projetar(qid,st,(w.data||{})[qid]):null;
-    ((pj&&pj.tratamentos)||[]).forEach(function(x){ var t=x&&trats[x.id]; if(t&&t.produto&&x.produto&&x.produto!==t.produto) cego[x.id]=x.produto; }); }catch(e){}
-  var nomeT=function(t){ return (t&&cego[t.id])||(t&&t.produto)||''; };
+  var cego={}, projErro=false;
+  try{
+    if(w.agConhecimento&&w.agConhecimento.projetar){
+      var pj=w.agConhecimento.projetar(qid,st,(w.data||{})[qid]);
+      ((pj&&pj.tratamentos)||[]).forEach(function(x){ var t=x&&trats[x.id]; if(t&&t.produto&&x.produto&&x.produto!==t.produto) cego[x.id]=x.produto; });
+    }
+  }catch(e){ projErro=true; }
+  var nomeT=function(t){
+    if(!t) return '';
+    if(cego[t.id]) return cego[t.id];
+    if(projErro){
+      try{ if(typeof w.tratExportado==='function'){ var ex=w.tratExportado(st,t); if(ex&&ex.cego) return ex.nome; } }catch(e){}
+      return t.id||'';
+    }
+    return t.produto||'';
+  };
   var parcelas=rows.map(function(r){ var t=trats[r.tratId]||{}; return {tratamento:r.tratId, rep:r.rep, parcela:String(r.parcela||r.campo||r.label||r.key), produto:nomeT(t), chave:r.key}; });
   var avs=(st.avaliacoes||[]).filter(function(a){ return a&&a.id; }).map(function(a,i){
     var rot=''; try{ rot=w.avRotuloMomento(st,a); }catch(e){}

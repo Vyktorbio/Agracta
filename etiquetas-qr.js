@@ -76,11 +76,28 @@ function dialogo(id,titulo){
 function abrirEtiquetasQR(qid,sid){
   var C=E(); if(!C||typeof w.qrcode!=='function'){ alert('As etiquetas QR não carregaram. Atualize o app e tente de novo.'); return; }
   var st=estudoDe(qid,sid); if(!st){ toast('Estudo não encontrado.'); return; }
-  var rows=linhasDe(st); if(!rows.length){ toast('Cadastre os tratamentos e as repetições do estudo antes das etiquetas.'); return; }
+  var rows=linhasDe(st).map(function(r){ return Object.assign({},r); }); if(!rows.length){ toast('Cadastre os tratamentos e as repetições do estudo antes das etiquetas.'); return; }
+  /* Sigilo do código cego (CR-02): prévia, impressão e CSV usam nome protegido. */
+  var _projNomes=null, _projErro=false;
+  try{
+    if(w.agConhecimento&&w.agConhecimento.projetar){
+      var _pj=w.agConhecimento.projetar(qid,st,(typeof data!=='undefined'&&data)?data[qid]:null);
+      if(_pj&&Array.isArray(_pj.tratamentos)){ _projNomes={}; _pj.tratamentos.forEach(function(pt){ if(pt&&pt.id) _projNomes[pt.id]=pt.produto||''; }); }
+    }
+  }catch(e){ _projErro=true; }
+  var _emCeg=!!(w.AvaliacaoCore&&typeof w.AvaliacaoCore.emCegamento==='function'&&
+    (st.avaliacoes||[]).some(function(a){ return a&&a.duplaLeitura&&w.AvaliacaoCore.emCegamento(st,a); }));
   /* A dose vai na etiqueta: com o mesmo produto em dois tratamentos, era ela
      que separava os potes e as estacas (rodada de 21/12). */
-  rows.forEach(function(r){ try{ var t=(st.tratamentos||[]).find(function(x){ return x&&x.id===r.tratId; });
-    if(t&&!t.testemunha&&String(t.dose||'').trim()) r.dose=(typeof doseTextoDe==='function'?doseTextoDe(st,t.dose):'')||String(t.dose); }catch(e){} });
+  rows.forEach(function(r){
+    try{
+      var t=(st.tratamentos||[]).find(function(x){ return x&&x.id===r.tratId; });
+      if(_projNomes&&Object.prototype.hasOwnProperty.call(_projNomes,r.tratId)) r.produto=_projNomes[r.tratId];
+      else if(t&&typeof tratExportado==='function') r.produto=tratExportado(st,t).nome;
+      else if(_projErro) r.produto=r.tratId||'';
+      if(t&&!t.testemunha&&String(t.dose||'').trim()) r.dose=(typeof doseTextoDe==='function'?doseTextoDe(st,t.dose):'')||String(t.dose);
+    }catch(e){ if(_projErro) r.produto=r.tratId||''; }
+  });
   css();
   var un=unidadeDe(st,qid), Un=un.charAt(0).toUpperCase()+un.slice(1);
   var reps=[]; rows.forEach(function(r){ if(reps.indexOf(String(r.rep))<0) reps.push(String(r.rep)); });
@@ -95,15 +112,15 @@ function abrirEtiquetasQR(qid,sid){
       '<label>Repetição<select id="etqRep"><option value="">Todas</option>'+reps.map(function(r){ return '<option value="'+escH(r)+'">'+escH(repTxt[r])+'</option>'; }).join('')+'</select></label>'+
       '<label>Começar na etiqueta nº<input type="number" id="etqInicio" min="1" value="1" inputmode="numeric"></label>'+
       '<label id="etqCopiasL" hidden>Frascos por '+escH(un)+'<input type="number" id="etqCopias" min="1" max="50" value="1" inputmode="numeric"></label>'+
-      '<label class="etq-chk"><input type="checkbox" id="etqTrat" checked> Mostrar tratamento e produto</label>'+
+      '<label class="etq-chk"><input type="checkbox" id="etqTrat"'+(_emCeg?'':' checked')+'> Mostrar tratamento e produto</label>'+
       '<label class="etq-chk"><input type="checkbox" id="etqContorno"> Linha de corte (papel comum)</label>'+
     '</div>'+
     '<div class="etq-resumo" id="etqResumo" role="status" aria-live="polite"></div>'+
     '<div class="etq-acoes"><button type="button" class="prim" id="etqImprimir">Imprimir</button><button type="button" id="etqCsv">Baixar CSV</button></div>'+
     '<div class="etq-prev" id="etqPrev"></div>'+
     '<div class="etq-dica">Na impressão, escolha tamanho real (100%, sem ajustar à página) e sem margens. "Começar na etiqueta nº" aproveita uma folha já usada. '+
-      'O CSV leva o texto do QR na última coluna, para o programa de impressora térmica. Desligar "Mostrar tratamento" deixa só o número da '+escH(un)+' na etiqueta'+
-      (rows.some(function(r){ return r.parcela!=null&&String(r.parcela)!==''; })?'.':' (este estudo não tem numeração de campo, então o código, como 1A, ainda mostra o número do tratamento).')+'</div>';
+      'O CSV leva o texto do QR na última coluna, para o programa de impressora térmica. Desligar "Mostrar tratamento" deixa só o código neutro na etiqueta'+
+      (rows.some(function(r){ return r.parcela!=null&&String(r.parcela)!==''; })?' e gera QR cego sem o tratamento.':' (#1, #2… e QR cego, sem expor o número do tratamento).')+'</div>';
   dlg.appendChild(corpo);
   var $=function(id){ return corpo.querySelector('#'+id); };
   $('etqModelo').value=C.modeloPadrao('parcela').id;

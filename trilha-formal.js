@@ -49,9 +49,18 @@
     return out;
   }
 
+  function emCegamentoEstudo(study){
+    var A=w.AvaliacaoCore;
+    if(!study||!A||typeof A.emCegamento!=='function') return false;
+    return (study.avaliacoes||[]).some(function(a){ return !!(a&&a.duplaLeitura&&A.emCegamento(study,a)); });
+  }
+  function trilhaCegaHtml(){
+    return '<div class="sd-section-title">Trilha formal</div>'+
+      '<div class="sd-empty" style="color:var(--text-3,#8aa88a)">Trilha formal oculta durante a leitura dupla em andamento.</div>';
+  }
   /* HTML puro a partir do registro: testável no Node, sem DOM. */
-  function renderizar(ficha, verif) {
-    var E = w.EventosCore, O = w.ObservacaoCore;
+  function renderizar(ficha, verif, opts) {
+    var E = w.EventosCore, O = w.ObservacaoCore, cego = !!(opts && opts.cegamento);
     var eventos = E.ordenar(ficha.eventos || []), enviados = {};
     (ficha.enviados || []).forEach(function (id) { enviados[id] = 1; });
     var pend = eventos.filter(function (e) { return !enviados[e.id] && !e.legado; }).length;
@@ -79,9 +88,12 @@
     eventos.slice().reverse().forEach(function (e) {
       var tipo = (E.TIPOS[e.tipo] || {}).rotulo || e.tipo, alvo = '';
       if (e.tipo === 'observacao.corrigida') {
-        var p = O.partesDoId(e.entidade.id) || {};
-        alvo = esc(p.parcela || '?') + ' · ' + esc(p.variavel || '?') + ': <span style="color:var(--ag-err,#ff9a8a)">' + esc(valorTxt(e.de)) +
-          '</span> → <span style="color:var(--marca-tinta,#9fe0b6)">' + esc(valorTxt(e.para)) + '</span>';
+        if (cego) alvo = 'Oculta durante a leitura dupla em andamento.';
+        else {
+          var p = O.partesDoId(e.entidade.id) || {};
+          alvo = esc(p.parcela || '?') + ' · ' + esc(p.variavel || '?') + ': <span style="color:var(--ag-err,#ff9a8a)">' + esc(valorTxt(e.de)) +
+            '</span> → <span style="color:var(--marca-tinta,#9fe0b6)">' + esc(valorTxt(e.para)) + '</span>';
+        }
       } else if (e.tipo === 'protocolo.emendado') {
         alvo = esc(valorTxt(e.de)) + ' → ' + esc(valorTxt(e.para));
       }
@@ -93,7 +105,7 @@
         '<div style="display:flex;justify-content:space-between;gap:8px"><b style="color:var(--accent,#37d684)">' + esc(tipo) + '</b>' +
         '<span style="color:var(--text-3,#7c8a80);font-size:10px">' + esc(quando(e.em)) + '</span></div>' +
         (alvo ? '<div>' + alvo + '</div>' : '') +
-        (e.motivo ? '<div style="color:var(--gp-text-3,#d8b6e6);font-size:10px">Motivo: <b>' + esc(e.motivo) + '</b></div>' : '') +
+        (e.motivo && !(cego && e.tipo === 'observacao.corrigida') ? '<div style="color:var(--gp-text-3,#d8b6e6);font-size:10px">Motivo: <b>' + esc(e.motivo) + '</b></div>' : '') +
         '<div style="color:var(--text-2,#9fb1a5);font-size:9px;font-style:italic">Por: <b>' + esc((e.autor && (e.autor.nome || e.autor.email)) || 'Não identificado') + '</b>' +
         (selos.length ? ' · ' + esc(selos.join(' · ')) : '') +
         ' · <span title="' + esc(e.id) + '">' + esc(e.id.slice(3, 15)) + '…</span></div></div>';
@@ -130,6 +142,7 @@
   function preencher(el, study) {
     var A = w.AgractaEventos;
     if (!A || !A.ficha || !el) return Promise.resolve();
+    if (emCegamentoEstudo(study)) { el.innerHTML = trilhaCegaHtml(); return Promise.resolve(); }
     var qid = A.qidDoEstudo(study), sid = study.id;
     return A.importarLegado(study).then(function () {
       /* No máximo uma rodada a cada 2 min por abrir a tela: cada repintura
@@ -160,6 +173,7 @@
       var html = orig.apply(this, arguments);
       try {
         if (!study || !study.id) return html;
+        if (emCegamentoEstudo(study)) return html + '<div class="sd-section" data-trilha-formal="1">' + trilhaCegaHtml() + '</div>';
         var id = 'trilha-formal-' + (++_seq);
         setTimeout(function () { preencher(w.document && w.document.getElementById(id), study); }, 0);
         return html + '<div class="sd-section" id="' + id + '" data-trilha-formal="1">' +

@@ -179,7 +179,7 @@ function _openPranchaFrame(src, titulo){
    O probit.html lê o pacote uma vez e o apaga. */
 function _probitTextoDoEstudo(qid, study){
   var ds=null; try{ ds=bioensaioDados(study,qid); }catch(e){ return ''; }
-  if(!ds||ds.vazio||ds.metodo!=='potter'||!ds.leituras.length) return '';
+  if(!ds||ds.vazio||ds.metodo!=='potter'||!ds.leituras.length||(ds.cegamento&&!ds.leituras.length)) return '';
   var L=ds.leituras[ds.leituras.length-1], porT={};
   L.parcelas.forEach(function(p){
     var n=_numBR(p.n,NaN), N=_numBR(p.N,NaN); if(!isFinite(n)||!isFinite(N)||N<=0) return;

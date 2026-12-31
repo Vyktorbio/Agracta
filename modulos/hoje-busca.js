@@ -383,14 +383,33 @@ function renderSearchResults(query){
     if(score>0||_labHit) results.push({qid:qid,d:d,matches:_labHit?matches.concat("laboratório"):matches,score:score+(_labHit?4:0),type:"quadra"});
     (d.estudos||[]).forEach(function(s){
       s=normalizeStudy(s);
-      var trat=(s.tratamentos||[]).map(function(t){return [t.id,t.produto,t.dose,t.volume,t.obs].join(' ');}).join(' ');
+      var _ocultos=[];
+      var _tratNomeSeg=function(t){
+        try{
+          if(typeof tratExportado==='function'){ var ex=tratExportado(s,t); if(ex&&ex.cego){ if(t.produto&&t.produto!==ex.nome) _ocultos.push(t.produto); return ex.nome; } return ex.nome; }
+          if(typeof tratProdutoNome==='function') return tratProdutoNome(t,!!(s&&s.finalizacao));
+        }catch(e){}
+        return (t&&t.produto)||'';
+      };
+      if(!(s&&s.finalizacao)&&typeof ITENS!=='undefined'&&ITENS){
+        (s.tratamentos||[]).forEach(function(t){
+          if(!t) return;
+          var _ids=[];
+          if(t.itemId) _ids.push(t.itemId);
+          (t.componentes||[]).forEach(function(c){ if(c&&c.itemId) _ids.push(c.itemId); });
+          _ids.forEach(function(id){ var it=ITENS[id]; if(it&&it.codigoCego){ if(it.nome) _ocultos.push(it.nome); if(it.ativos) _ocultos.push(it.ativos); } });
+        });
+      }
+      var trat=(s.tratamentos||[]).map(function(t){return [t.id,_tratNomeSeg(t),t.dose,t.volume,t.obs].join(' ');}).join(' ');
       /* Também alvo, local, pessoas e datas (dd/mm): "lagarta", "rio claro",
          "Souza" e "09/12" não achavam nada (uso 2, #60). */
       var _loc=nomeLocal(qid);
       var _pes=[]; try{ (s.aplicacoes||[]).forEach(function(a){ var c=a&&a.condicoes; if(c&&c.aplicador) _pes.push(c.aplicador); }); (s.audit||[]).forEach(function(e){ if(e&&e.user) _pes.push(e.user); }); if(s.responsavel) _pes.push(s.responsavel); if(s.protocolo&&s.protocolo.diretor) _pes.push(s.protocolo.diretor); }catch(e){}
       var _datas=[]; try{ [s.dataInicio].concat((s.aplicacoes||[]).map(function(a){return a&&a.data;}),(s.avaliacoes||[]).map(function(a){return a&&a.data;})).forEach(function(d){ if(d){ _datas.push(isoToBR(d)); } }); }catch(e){}
       var _area=''; try{ if(isQuadraLab(qid)) _area='Laboratório'; }catch(e){}
-      var stxt=[s.codigo,s.nome,s.descricao,s.tipo,s.tipoEstudo,_area,s.alvo,s.alvoSci,(s.protocolo||{}).alvo,quadraNome(qid),_loc,trat,_pes.join(' '),_datas.join(' ')].join(' '), acha=!!q&&junta(stxt).indexOf(q)>=0;
+      var stxt=junta([s.codigo,s.nome,s.descricao,s.tipo,s.tipoEstudo,_area,s.alvo,s.alvoSci,(s.protocolo||{}).alvo,quadraNome(qid),_loc,trat,_pes.join(' '),_datas.join(' ')].join(' '));
+      _ocultos.forEach(function(o){ var oj=junta(o); if(oj) stxt=stxt.split(oj).join(' '); });
+      var acha=!!q&&stxt.indexOf(q)>=0;
       var hit=!q || acha || score>0;
       if(hit){
         results.push({qid:qid,d:d,s:s,matches:["estudo"],score:score+(acha?8:0),type:"estudo"});

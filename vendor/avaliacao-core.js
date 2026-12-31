@@ -53,15 +53,8 @@ function duplaVale(av,v){
   if(c.leituraUnica===true)return false;
   return (av.tipos||{})[v]!=='numero';
 }
-function celula(av,row,v,somenteLeitor){
-  if(naoAplicavel(av,row,v))return {iniciada:false,completa:true,na:true};
-  if(duplaVale(av,v)&&!somenteLeitor){
-    var leitores=av.avaliadores||{},n=0;
-    ['A','B'].forEach(function(k){if(numero(valor((leitores[k]||{}).notas,row,v))!==null)n++;});
-    return {iniciada:n>0,completa:n===2};
-  }
-  var nota=numero(valor(av.notas,row,v)),cfg=(av.varcfg||{})[v]||{},tipo=(av.tipos||{})[v];
-  var bruto=valor(av.bruto,row,v),sub=Math.max(1,Math.round(numero(cfg.sub)||1));
+function celulaSimples(notas,bruto,cfg,tipo,row,v){
+  var nota=numero(valor(notas,row,v)),sub=Math.max(1,Math.round(numero(cfg.sub)||1));
   // Registros antigos só têm a nota derivada: continuam legíveis e contáveis.
   if(!bruto||typeof bruto!=='object')return {iniciada:nota!==null,completa:nota!==null};
   /* A leitura de campo completa não basta: a célula só está completa com o
@@ -78,6 +71,22 @@ function celula(av,row,v,somenteLeitor){
     return {iniciada:cheias>0,completa:cheias===sub&&nota!==null};
   }
   return {iniciada:nota!==null,completa:nota!==null};
+}
+function celula(av,row,v,somenteLeitor){
+  if(naoAplicavel(av,row,v))return {iniciada:false,completa:true,na:true};
+  var cfg=(av.varcfg||{})[v]||{},tipo=(av.tipos||{})[v];
+  if(duplaVale(av,v)&&!somenteLeitor){
+    var leitores=av.avaliadores||{},ini=0,comp=0;
+    ['A','B'].forEach(function(k){
+      var lk=leitores[k]||{},bl=valor(lk.bruto,row,v),ba=valor(av.bruto,row,v);
+      var brk=(bl&&typeof bl==='object')?bl:((ba&&typeof ba==='object')?ba:null);
+      var ck=celulaSimples(lk.notas,brk,cfg,tipo,row,v);
+      if(ck.iniciada)ini++;
+      if(ck.completa)comp++;
+    });
+    return {iniciada:ini>0,completa:comp===2};
+  }
+  return celulaSimples(av.notas,valor(av.bruto,row,v),cfg,tipo,row,v);
 }
 /* Variável que não se avalia nesta parcela (não prevista na data ou no
    tratamento) não entra na conta: o relatório dizia "60 de 60" com 40 valores
@@ -185,13 +194,17 @@ function quedas(st,av,ref){
    numa sub-amostra ou na leitura do 2º avaliador. Mesma regra de `celula` —
    a lista e a contagem nunca discordam. */
 function motivo(av,row,v){
-  if(duplaVale(av,v)){
-    var leitores=av.avaliadores||{},faltam=[];
-    ['A','B'].forEach(function(k){if(numero(valor((leitores[k]||{}).notas,row,v))===null)faltam.push(k);});
-    if(faltam.length)return 'falta a leitura do avaliador '+faltam.join(' e ')+' (dupla leitura)';
-  }
   var cfg=(av.varcfg||{})[v]||{},tipo=(av.tipos||{})[v],bruto=valor(av.bruto,row,v);
   var sub=Math.max(1,Math.round(numero(cfg.sub)||1));
+  if(duplaVale(av,v)){
+    var leitores=av.avaliadores||{},faltam=[];
+    ['A','B'].forEach(function(k){
+      var lk=leitores[k]||{},bl=valor(lk.bruto,row,v),ba=valor(av.bruto,row,v);
+      var brk=(bl&&typeof bl==='object')?bl:((ba&&typeof ba==='object')?ba:null);
+      if(!celulaSimples(lk.notas,brk,cfg,tipo,row,v).completa)faltam.push(k);
+    });
+    if(faltam.length)return 'falta a leitura completa do avaliador '+faltam.join(' e ')+' (dupla leitura)';
+  }
   if(bruto&&typeof bruto==='object'){
     if(tipo==='razao'){
       var n=numero(bruto.n),N=numero(bruto.N);

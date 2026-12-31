@@ -742,13 +742,18 @@ function bioensaioDados(study, qid){
   var test=_bioTestemunha(study);
   var trats=(study.tratamentos||[]).filter(function(t){ return t&&t.id; }).map(function(t){
     var d=(serie&&serie.doses[t.id]!=null)?serie.doses[t.id]:_arenaDoseValor(t.dose);
-    return {id:t.id, nome:t.produto||'', dose:d, doseTexto:(typeof _doseVirgula==='function'?_doseVirgula(t.dose||''):(t.dose||'')), testemunha:t.id===test};
+    var nm=(typeof tratExportado==='function')?tratExportado(study,t).nome:(typeof tratProdutoNome==='function'?tratProdutoNome(t,!!(study&&study.finalizacao)):(t.produto||''));
+    return {id:t.id, nome:nm||'', dose:d, doseTexto:(typeof _doseVirgula==='function'?_doseVirgula(t.dose||''):(t.dose||'')), testemunha:t.id===test};
   });
   var ds={metodo:m, prot:P, testemunha:test, variavel:nomeVar, tratamentos:trats, serie:serie, leituras:[]};
   if(!nomeVar){ ds.vazio=true; return ds; }
   var rows=_avRowsForStudy(study,false);
   (study.avaliacoes||[]).forEach(function(av){
     if(!av||(av.variaveis||[]).indexOf(nomeVar)<0) return;
+    if(av.duplaLeitura && typeof AvaliacaoCore!=='undefined' && AvaliacaoCore.emCegamento(study,av)){
+      ds.cegamento=true;
+      return;
+    }
     var tipo=_avTipo(av,nomeVar), parcelas=[];
     rows.forEach(function(rw){
       var cel=_avCel(av,rw.key,nomeVar,false), nota=_avNota(av,rw,nomeVar,study);
@@ -1088,6 +1093,7 @@ function bioensaioPainelHtml(qid, sid, study){
   var prot=bioensaioResumoTexto(study,qid);
   if(prot) H+='<div class="e-hint" style="margin:0 0 6px">Protocolo: '+esc(prot)+'</div>';
   if(ds.vazio){
+    if(ds.cegamento) return H+'<div class="e-hint">Resultados ocultos enquanto houver leitura dupla em andamento.</div></div>';
     return H+'<div class="e-hint">As contas aparecem quando houver leitura com <b>'+(ds.metodo==='placa'?'Diâmetro da colônia (mm)':'Mortalidade (mortos/N)')+'</b>.</div></div>';
   }
   var R=BioensaioCore.resumo(ds), refs=(def.refs||[]).slice();
