@@ -44,6 +44,10 @@ var _ISMS_MAPA=[
   ['NIT-038 · Validação IQ/OQ/PQ','docs/VALIDACAO-SISTEMA.md (v2.0) — pronta para executar (L10)','doc']
 ];
 function openComplianceISMS(){
+  if(typeof isAdmin!=='function'||!isAdmin()){
+    alert('A configuração de conformidade (ISMS) só abre para a conta do administrador.');
+    return;
+  }
   ensureISMS(); var m=data.__isms;
   var ovl=document.getElementById('ismsOvl');
   if(!ovl){ ovl=document.createElement('div'); ovl.id='ismsOvl'; ovl.style.cssText='position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.66);display:flex;align-items:flex-start;justify-content:center;padding:16px 10px;overflow-y:auto;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)'; ovl.onclick=function(e){ if(e.target===ovl) ovl.style.display='none'; }; document.body.appendChild(ovl); }
@@ -66,6 +70,10 @@ function openComplianceISMS(){
   '</div>';
 }
 function saveISMS(){
+  if(typeof isAdmin!=='function'||!isAdmin()){
+    if(typeof _stxToast==='function') _stxToast('Apenas o administrador pode alterar o ISMS.');
+    return;
+  }
   ensureISMS();
   _ISMS_FIELDS.forEach(function(f){ var el=document.getElementById('isms_'+f.k); if(el) data.__isms[f.k]=el.value; });
   data.__isms._updatedAt=new Date().toISOString(); data.__isms._updatedBy=(typeof _currentUserName==='function'?_currentUserName():'');

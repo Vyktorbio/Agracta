@@ -844,6 +844,10 @@
     });
     Object.keys(st.data||{}).forEach(function(qid){
       if(qid==='__config')return;
+      if(qid==='__isms'){
+        flat.quadras[docId('__isms')]=clean({id:'__isms',data:clone(st.data[qid]||{})});
+        return;
+      }
       var q=clone(st.data[qid]||{}),studies=q.estudos||[];
       delete q.estudos;
       /* Lápide vazia não é gravada (ver cloudMerge): `{}` de um lado e
@@ -989,7 +993,9 @@
     });
     Object.keys(flat.locais).forEach(function(k){var r=flat.locais[k];st.locais[r.id]=clone(r.value||{});st.locaists[r.id]=r.ts||0;});
     Object.keys(flat.quadras).forEach(function(k){
-      var r=flat.quadras[k],q=clone(r.data||{});q.estudos=[];st.data[r.id]=q;
+      var r=flat.quadras[k];
+      if(r&&r.id==='__isms'){st.data.__isms=clone(r.data||{});return;}
+      var q=clone(r.data||{});q.estudos=[];st.data[r.id]=q;
       if(r.geo)st.qgeo[r.id]=clone(r.geo);st.qgeots[r.id]=r.geoTs||0;
       st.qnome[r.id]=r.nome||r.id;st.qnomets[r.id]=r.nomeTs||0;
       st.qlocal[r.id]=r.localId||'iracemapolis';st.qlocalts[r.id]=r.localTs||0;
@@ -1009,6 +1015,7 @@
        estudos no mesmo envio. Lápide com estudo vivo é de quem não podia:
        aplicá-la fazia o aparelho do supervisor apagar os estudos na mescla.
        A lápide que ESTE aparelho pôs continua valendo (vem do estado local). */
+    delete st._deletedQuadras.__isms;
     Object.keys(st._deletedQuadras).forEach(function(qid){
       var q=st.data[qid];
       if(qid!=='__config'&&q&&(q.estudos||[]).length)delete st._deletedQuadras[qid];
@@ -1306,6 +1313,7 @@
         opHist.bytes=reg.anterior?V.bytes(reg.anterior)+256:256;
         var par=[w.op,opHist];
         if(typeof V.trilhaObrigatoria==='function'&&V.trilhaObrigatoria(m.colecao))par.trilha=true;
+        if(m.colecao==='quadras'&&m.docId==='X19pc21z')par.trilha=true;
         pares.push(par);
       });
     }else{
@@ -1343,6 +1351,12 @@
          nova tentativa a cada 60 s gastava leituras para sempre. O documento
          retido continua no aparelho e o selo avisa qual é. */
       var envio=_semGrandes(next,r.flat);
+      if(!isFirebaseAdminEmail(FB.user&&FB.user.email)){
+        var qEnv=Object.assign({},envio.flat.quadras||{});
+        if(r.flat&&r.flat.quadras&&r.flat.quadras['X19pc21z'])qEnv['X19pc21z']=clone(r.flat.quadras['X19pc21z']);
+        else delete qEnv['X19pc21z'];
+        envio.flat=Object.assign({},envio.flat,{quadras:qEnv});
+      }
       /* Mesma mudança só na configuração, gravação após gravação: é laço,
          venha de onde vier (ver _configEmLaco). A configuração fica como está
          na nuvem; o resto sobe normalmente. */
@@ -2224,8 +2238,13 @@
         var sender=String(bundle.sender||''),seq=Number(bundle.seq)||0;
         if(!sender||!(seq>0)||seq<=(_p2pSeenSeq[sender]||0))return Promise.resolve(false);
         _p2pSeenSeq[sender]=seq;
-      }else if(rev===Number(FB.lastRev||0)&&wid===String(FB.lastSeenWrite||'')){
-        return Promise.resolve(false);
+      }else{
+        if(rev===Number(FB.lastRev||0)&&wid===String(FB.lastSeenWrite||''))return Promise.resolve(false);
+        var vistosCloud=FB._p2pSeenCloud||(FB._p2pSeenCloud={});
+        if(vistosCloud[wid])return Promise.resolve(false);
+        var chavesCloud=Object.keys(vistosCloud);
+        if(chavesCloud.length>=200)delete vistosCloud[chavesCloud[0]];
+        vistosCloud[wid]=Date.now();
       }
       var remote;
       try{remote=buildState(bundle.flat,{rev:rev,writeId:wid});}
@@ -2235,26 +2254,18 @@
       var flatBefore=splitState(current),flatIncoming=clone(bundle.flat);
       var incomingDiffers=!sameWritable(flatBefore,flatIncoming);
       var merged=typeof cloudMerge==='function'?cloudMerge(current,remote):remote;
-      merged.rev=Math.max(rev,Number(current.rev)||0);
+      /* Pacote P2P (local ou retrato offline) não é leitura autenticada do
+         Firestore: nunca avança rev, remoteFlat nem lastSeenWrite. */
+      merged.rev=Number(current.rev)||0;
       var flatMerged=_ordemEstavel(splitState(merged),flatIncoming),changed=!sameWritable(flatMerged,flatIncoming);
-      if(!local){
-        /* O pacote P2P não traz as fotos antigas (media): um mapa vazio também
-           não pode apagar o que este aparelho já tinha lido da nuvem. */
-        if(!flatIncoming.media||!Object.keys(flatIncoming.media).length)flatIncoming.media=(FB.remoteFlat&&FB.remoteFlat.media)||{};
-        FB.remoteFlat=flatIncoming;FB.lastRev=rev;FB.lastSeenWrite=wid;
-        /* completaEm NÃO se renova por P2P: a leitura completa de segurança
-           (uma vez por dia) confere a nuvem, e um pacote de colega não é ela. */
-        FB.remoteToken=null;window._cloudRev=rev;
-      }
       /* Pacote de colega sem internet não é a nuvem: o pendente daqui continua pendente,
          mesmo quando os dois aparelhos já têm o mesmo rascunho. */
       var pendente=!!window._unsavedChanges;
-      setUnsavedChanges(false);cloudApply(merged);setUnsavedChanges(changed||FB.pushing||(local&&(incomingDiffers||pendente)));
+      setUnsavedChanges(false);cloudApply(merged);setUnsavedChanges(changed||FB.pushing||incomingDiffers||pendente);
       checkpointPut(merged).catch(checkpointFalhou);
-      if(!local)salvarCacheRemoto();
       if(local)return incomingDiffers?Promise.resolve(window.cloudSaveSoon?window.cloudSaveSoon():false).then(function(){return true;}):Promise.resolve(true);
-      if(changed)return commitState(merged).then(function(){return true;});
-      cloudBadge('saved');return Promise.resolve(true);
+      if(incomingDiffers||changed)return commitState(merged).then(function(){return true;});
+      return Promise.resolve(true);
     }
   };
   /* O pacote P2P chega de qualquer membro conectado e o que ele trouxer sobe
@@ -2263,20 +2274,25 @@
      nuvem, gravadas por quem as fez. Lançamentos, avaliações e edições comuns
      — que qualquer membro já grava — continuam viajando offline. Também evita
      que o aparelho do técnico trave tentando subir a finalização do diretor. */
-  var _P2P_CAMPOS_ESTUDO=['finalizacao','protocoloVivo','_deletedAvaliacoes','_deletedAplicacoes','estatisticaFinal'];
+  var _P2P_CAMPOS_ESTUDO=['finalizacao','protocoloVivo','_deletedAvaliacoes','_deletedAplicacoes','estatisticaFinal','audit','auditLog'];
   function _p2pSemPapel(remote,current){
     if(!remote||!remote.data)return remote;
     var cd=(current&&current.data)||{},porId={};
     Object.keys(cd).forEach(function(qid){
-      if(qid==='__config')return;
+      if(qid==='__config'||qid==='__isms')return;
       ((cd[qid]&&cd[qid].estudos)||[]).forEach(function(s){if(s&&s.id)porId[s.id]=s;});
     });
+    if(cd.__isms!=null)remote.data.__isms=clone(cd.__isms);else delete remote.data.__isms;
     var cfgR=remote.data.__config||(remote.data.__config={}),cfgC=cd.__config||{};
-    if(cfgC.restoreGeneration!=null)cfgR.restoreGeneration=cfgC.restoreGeneration;else delete cfgR.restoreGeneration;
-    /* Lápide de quadra é exclusão: como a de estudo, só chega pela nuvem. */
-    remote._deletedQuadras=clone((current&&current._deletedQuadras)||{});
+    ['restoreGeneration','nomesPorEmail','nomesPorEmailTS','allowedUsers','delUsers','adminPasswordHash','adminPasswordSalt'].forEach(function(k){
+      if(cfgC[k]!=null)cfgR[k]=clone(cfgC[k]);else delete cfgR[k];
+    });
+    /* Lápides são exclusão: só chegam pela nuvem. */
+    ['_deletedQuadras','_deletedLocais','_deletedItens','_deletedEquipamentos','_deletedRandomizacoes'].forEach(function(k){
+      remote[k]=clone((current&&current[k])||{});
+    });
     Object.keys(remote.data).forEach(function(qid){
-      if(qid==='__config')return;
+      if(qid==='__config'||qid==='__isms')return;
       var q=remote.data[qid];if(!q||typeof q!=='object')return;
       var qc=cd[qid];
       if(qc&&qc._deletedStudies)q._deletedStudies=clone(qc._deletedStudies);else delete q._deletedStudies;

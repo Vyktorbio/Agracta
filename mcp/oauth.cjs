@@ -17,6 +17,9 @@
  */
 'use strict';
 const crypto = require('crypto');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { ErroAgracta } = require('./firebase.cjs');
 
 const DURACAO = { pedido: 15 * 60, codigo: 5 * 60, acesso: 60 * 60, renovar: 30 * 24 * 3600 };
@@ -63,7 +66,56 @@ function criarOAuth(op) {
   const cofre = criarCofre(op.segredo);
   const fb = op.fb;
   const contasPermitidas = () => String(op.contas() || '').split(/[,;\s]+/).map((e) => e.trim().toLowerCase()).filter(Boolean);
-  const usados = new Map(); // código já trocado -> expira
+  const usados = new Map(); // código já trocado -> expira (ms)
+  const rtUsados = new Map(); // refresh_token já rotacionado -> expira (ms)
+  const revogadas = new Map(); // família revogada -> expira (ms)
+  const arquivoEstado = op.arquivoEstado === false
+    ? null
+    : (op.arquivoEstado || process.env.MCP_ESTADO_ARQUIVO ||
+       path.join(os.tmpdir(), 'agracta-mcp-oauth-' + crypto.createHash('sha256').update(String(op.segredo)).digest('hex').slice(0, 16) + '.json'));
+
+  function limparExpirados(t) {
+    for (const [k, ate] of usados) if (ate < t) usados.delete(k);
+    for (const [k, ate] of rtUsados) if (ate < t) rtUsados.delete(k);
+    for (const [k, ate] of revogadas) if (ate < t) revogadas.delete(k);
+  }
+  function carregarEstado(t) {
+    if (!arquivoEstado) return;
+    try {
+      const d = JSON.parse(fs.readFileSync(arquivoEstado, 'utf8'));
+      if (d && typeof d === 'object') {
+        const merge = (mapa, obj) => {
+          if (!obj || typeof obj !== 'object') return;
+          Object.keys(obj).forEach((k) => {
+            const ate = Number(obj[k]);
+            if (isFinite(ate) && ate >= t) mapa.set(k, Math.max(mapa.get(k) || 0, ate));
+          });
+        };
+        merge(usados, d.usados);
+        merge(rtUsados, d.rtUsados);
+        merge(revogadas, d.revogadas);
+      }
+    } catch (e) { /* arquivo ainda não existe ou ilegível: mantém memória */ }
+    limparExpirados(t);
+  }
+  function salvarEstado(t) {
+    if (!arquivoEstado) return;
+    limparExpirados(t);
+    try {
+      fs.mkdirSync(path.dirname(arquivoEstado), { recursive: true });
+      const paraObj = (m) => { const o = {}; for (const [k, v] of m) o[k] = v; return o; };
+      const tmp = arquivoEstado + '.' + process.pid + '.' + crypto.randomBytes(4).toString('hex') + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify({ usados: paraObj(usados), rtUsados: paraObj(rtUsados), revogadas: paraObj(revogadas) }), { mode: 0o600 });
+      fs.renameSync(tmp, arquivoEstado);
+    } catch (e) { /* sem permissão de disco: mantém proteção em memória */ }
+  }
+  function rtIdDe(r, bruto) {
+    return (r && r.j) ? String(r.j) : ('leg:' + crypto.createHash('sha256').update(String(bruto || '')).digest('hex').slice(0, 24));
+  }
+  function famDe(r, bruto) {
+    return (r && r.fam) ? String(r.fam) : ('leg:' + crypto.createHash('sha256').update(String(bruto || '')).digest('hex').slice(0, 24));
+  }
+  carregarEstado(agora());
 
   function permitida(email) { return contasPermitidas().indexOf(String(email || '').toLowerCase()) >= 0; }
   /* Escrita: lista própria (MCP_ESCRITA). Sem ela, ninguém grava pelo agente. A
@@ -86,6 +138,7 @@ function criarOAuth(op) {
       authorization_endpoint: base + '/autorizar',
       token_endpoint: base + '/token',
       registration_endpoint: base + '/registrar',
+      revocation_endpoint: base + '/revogar',
       response_types_supported: ['code'],
       grant_types_supported: ['authorization_code', 'refresh_token'],
       code_challenge_methods_supported: ['S256'],
@@ -159,18 +212,21 @@ function criarOAuth(op) {
     return { redirecionar: p.r + (p.r.indexOf('?') >= 0 ? '&' : '?') + new URLSearchParams(Object.assign({ code: codigo }, p.s ? { state: p.s } : {})).toString() };
   }
 
-  function emitir(sessao, cid) {
+  function emitir(sessao, cid, fam) {
+    const familia = fam || crypto.randomBytes(12).toString('base64url');
+    const rtJ = crypto.randomBytes(12).toString('base64url');
+    const t = agora();
     return {
-      access_token: cofre.fechar('acesso', { e: sessao.email, u: sessao.uid, rt: sessao.rt, w: sessao.w ? 1 : 0 }, DURACAO.acesso, agora()),
+      access_token: cofre.fechar('acesso', { e: sessao.email, u: sessao.uid, rt: sessao.rt, w: sessao.w ? 1 : 0, fam: familia }, DURACAO.acesso, t),
       token_type: 'Bearer', expires_in: DURACAO.acesso, scope: sessao.w ? 'agracta.leitura agracta.escrita' : 'agracta.leitura',
-      refresh_token: cofre.fechar('renovar', { e: sessao.email, u: sessao.uid, rt: sessao.rt, c: cid, w: sessao.w ? 1 : 0 }, DURACAO.renovar, agora())
+      refresh_token: cofre.fechar('renovar', { e: sessao.email, u: sessao.uid, rt: sessao.rt, c: cid, w: sessao.w ? 1 : 0, j: rtJ, fam: familia }, DURACAO.renovar, t)
     };
   }
   function erroToken(error, desc) { return { status: 400, json: { error, error_description: desc } }; }
 
   function token(f) {
     const t = agora();
-    for (const [k, ate] of usados) if (ate < t) usados.delete(k);
+    carregarEstado(t);
     if (!f.client_id || !cliente(f.client_id)) return { status: 401, json: { error: 'invalid_client' } };
     const cid = idCurto(f.client_id);
     if (f.grant_type === 'authorization_code') {
@@ -182,11 +238,20 @@ function criarOAuth(op) {
       if (!f.code_verifier || desafio !== c.cc) return erroToken('invalid_grant', 'PKCE não confere.');
       if (!permitida(c.e)) return erroToken('invalid_grant', 'Conta não liberada.');
       usados.set(c.j, t + DURACAO.codigo * 1000);
+      salvarEstado(t);
       return { status: 200, json: emitir({ email: c.e, uid: c.u, rt: c.rt, w: c.w }, cid) };
     }
     if (f.grant_type === 'refresh_token') {
       const r = cofre.abrir('renovar', f.refresh_token, t);
       if (!r || r.c !== cid) return erroToken('invalid_grant', 'Permissão inválida ou vencida. Conecte de novo.');
+      const fam = famDe(r, f.refresh_token);
+      if (revogadas.has(fam)) return erroToken('invalid_grant', 'Permissão revogada. Conecte de novo.');
+      const rtId = rtIdDe(r, f.refresh_token);
+      if (rtUsados.has(rtId)) {
+        revogadas.set(fam, t + DURACAO.renovar * 1000);
+        salvarEstado(t);
+        return erroToken('invalid_grant', 'Reuso detectado; sessão revogada. Conecte de novo.');
+      }
       if (!permitida(r.e)) return erroToken('invalid_grant', 'Conta não liberada.');
       let querEscrita = !!r.w;
       if (f.scope != null && String(f.scope).trim() !== '') {
@@ -195,23 +260,48 @@ function criarOAuth(op) {
         if (esc.escrita && !r.w) return erroToken('invalid_scope', 'A permissão original é somente leitura; reconecte para pedir escrita.');
         querEscrita = esc.escrita;
       }
-      return { status: 200, json: emitir({ email: r.e, uid: r.u, rt: r.rt, w: querEscrita && r.w && podeGravar(r.e) ? 1 : 0 }, cid) };
+      rtUsados.set(rtId, t + DURACAO.renovar * 1000);
+      salvarEstado(t);
+      return { status: 200, json: emitir({ email: r.e, uid: r.u, rt: r.rt, w: querEscrita && r.w && podeGravar(r.e) ? 1 : 0 }, cid, fam) };
     }
     return erroToken('unsupported_grant_type', 'Só authorization_code e refresh_token.');
+  }
+
+  /* RFC 7009: revoga a família do refresh_token ou access_token informado. */
+  function revogar(f) {
+    const t = agora();
+    carregarEstado(t);
+    const bruto = f && typeof f.token === 'string' ? f.token : '';
+    if (bruto) {
+      const r = cofre.abrir('renovar', bruto, t);
+      const a = r ? null : cofre.abrir('acesso', bruto, t);
+      const obj = r || a;
+      if (obj) {
+        const fam = obj.fam ? String(obj.fam) : (r ? famDe(r, bruto) : '');
+        if (fam) {
+          revogadas.set(fam, t + DURACAO.renovar * 1000);
+          salvarEstado(t);
+        }
+      }
+    }
+    return { status: 200, json: {} };
   }
 
   /* Cabeçalho Authorization: Bearer <permissão> -> sessão, ou null. */
   function sessaoDe(cabecalho) {
     const m = /^Bearer\s+(\S+)$/i.exec(String(cabecalho || ''));
     if (!m) return null;
-    const a = cofre.abrir('acesso', m[1], agora());
+    const t = agora();
+    carregarEstado(t);
+    const a = cofre.abrir('acesso', m[1], t);
     if (!a || !permitida(a.e)) return null;
+    if (a.fam && revogadas.has(a.fam)) return null;
     /* Grava só com as duas coisas: conta na lista de escrita agora e permissão
        emitida depois do consentimento que fala de gravação. */
     return { email: a.e, uid: a.u, rt: a.rt, escrita: !!a.w && podeGravar(a.e) };
   }
 
-  return { metadados, recurso, registrar, iniciar, concluir, token, sessaoDe, permitida, podeGravar };
+  return { metadados, recurso, registrar, iniciar, concluir, token, revogar, sessaoDe, permitida, podeGravar };
 }
 
 module.exports = { criarOAuth, criarCofre, redirectValido, ErroAgracta };

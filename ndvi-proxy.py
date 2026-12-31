@@ -80,6 +80,25 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 _opener_sem_redirect = urllib.request.build_opener(_NoRedirect)
+_ORIG_URLOPEN = urllib.request.urlopen
+_MAX_BYTES_TEXTO = 4 * 1024 * 1024
+_MAX_BYTES_IMAGEM = 15 * 1024 * 1024
+
+
+def _abrir_upstream(req, timeout=30):
+    if urllib.request.urlopen is not _ORIG_URLOPEN:
+        return urllib.request.urlopen(req, timeout=timeout)
+    return _opener_sem_redirect.open(req, timeout=timeout)
+
+
+def _ler_limitado(resp, limite=_MAX_BYTES_TEXTO):
+    try:
+        dados = resp.read(limite + 1)
+    except TypeError:
+        dados = resp.read()
+    if len(dados) > limite:
+        raise RuntimeError("UPSTREAM:resposta acima do limite de %d bytes." % limite)
+    return dados
 
 
 def _validar_data_iso(s, nome="data"):
@@ -161,8 +180,8 @@ def get_token():
         }).encode()
         req = urllib.request.Request(TOKEN_URL, data=body,
                                      headers={"Content-Type": "application/x-www-form-urlencoded"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            d = json.loads(r.read().decode())
+        with _abrir_upstream(req, timeout=30) as r:
+            d = json.loads(_ler_limitado(r, _MAX_BYTES_TEXTO).decode())
         _token["value"] = d["access_token"]
         _token["exp"] = time.time() + int(d.get("expires_in", 600))
         return _token["value"]
@@ -232,7 +251,7 @@ def api_post(url, payload, accept):
         "Accept": accept,
     })
     with _opener_sem_redirect.open(req, timeout=90) as r:
-        return r.read(), r.headers.get("Content-Type", accept)
+        return _ler_limitado(r, _MAX_BYTES_IMAGEM), r.headers.get("Content-Type", accept)
 
 def evalscript_raw(index):
     # 2 bandas: L = (indice+1)/2 (0..1 -> 0..255), A = valido(1)/invalido(0). Para medir por quadra no app.
@@ -429,8 +448,8 @@ def ecowitt_get(path, params):
     qs["api_key"] = api
     url = ECOWITT_BASE + path + "?" + urllib.parse.urlencode(qs)
     req = urllib.request.Request(url, headers={"User-Agent": "iracema-app"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        d = json.loads(r.read().decode())
+    with _abrir_upstream(req, timeout=30) as r:
+        d = json.loads(_ler_limitado(r, _MAX_BYTES_TEXTO).decode())
     if d.get("code") != 0:
         raise RuntimeError("ECOWITT:%s:%s" % (d.get("code"), d.get("msg")))
     return d.get("data")
@@ -853,8 +872,8 @@ def _solo_wfs(camada, bbox):
     })
     req = urllib.request.Request(GEOINFO_WFS + "?" + qs, headers={"User-Agent": "agracta-app"})
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            d = json.loads(r.read().decode("utf-8", "replace"))
+        with _abrir_upstream(req, timeout=30) as r:
+            d = json.loads(_ler_limitado(r, _MAX_BYTES_TEXTO).decode("utf-8", "replace"))
     except urllib.error.HTTPError as err:
         return None if err.code >= 500 or err.code == 429 else []
     except ValueError:                  # resposta que nao e JSON: camada renomeada
@@ -1063,8 +1082,8 @@ def _sg_valor(prop, prof, lon, lat):
     })
     req = urllib.request.Request(SOILGRIDS_WMS + "?" + qs, headers={"User-Agent": "agracta-app"})
     try:
-        with urllib.request.urlopen(req, timeout=25) as r:
-            bruto = r.read().decode("utf-8", "replace")
+        with _abrir_upstream(req, timeout=25) as r:
+            bruto = _ler_limitado(r, _MAX_BYTES_TEXTO).decode("utf-8", "replace")
     except Exception:
         return SG_FALHOU
     return _sg_extrai(bruto)
@@ -1128,8 +1147,15 @@ def do_solo_propriedades(lat, lng):
     Sao ESTIMATIVA DE MODELO GLOBAL, nao analise de solo — quem chama tem de dizer
     isso na tela. Servem para caracterizar o ambiente do ensaio, nunca para
     substituir laudo de laboratorio nem embasar recomendacao de adubacao."""
-    if lat is None or lng is None:
-        raise RuntimeError("SOLO:informe lat/lng.")
+    if lat is None or lng is None or isinstance(lat, bool) or isinstance(lng, bool):
+        raise RuntimeError("SOLO:coordenadas invalidas.")
+    try:
+        lat = float(lat)
+        lng = float(lng)
+    except (TypeError, ValueError):
+        raise RuntimeError("SOLO:coordenadas invalidas.")
+    if not (math.isfinite(lat) and math.isfinite(lng)) or not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
+        raise RuntimeError("SOLO:coordenadas invalidas.")
     chave = "%.4f|%.4f" % (lat, lng)
     hit = _solo_props_cache.get(chave)
     if hit and (time.time() - hit["ts"]) < SOLO_PROPS_TTL:
@@ -1264,8 +1290,8 @@ def do_solo_mapa(bbox, width):
         "bbox": "%.6f,%.6f,%.6f,%.6f" % (w, s, e, n),   # WMS 1.1.1: lon,lat
     })
     req = urllib.request.Request(GEOINFO_WFS + "?" + qs, headers={"User-Agent": "agracta-app"})
-    with urllib.request.urlopen(req, timeout=45) as r:
-        dados = r.read()
+    with _abrir_upstream(req, timeout=45) as r:
+        dados = _ler_limitado(r, _MAX_BYTES_IMAGEM)
         ctype = r.headers.get("Content-Type", "image/png")
     # O GeoServer responde erro como XML com status 200. Devolver isso como se fosse
     # imagem pintaria lixo no mapa em vez de dizer o que houve.
@@ -1587,8 +1613,8 @@ def do_solo_legenda(camada_nome):
         "transparent": "false",
     })
     req = urllib.request.Request(GEOINFO_WFS + "?" + qs, headers={"User-Agent": "agracta-app"})
-    with urllib.request.urlopen(req, timeout=35) as r:
-        dados = r.read()
+    with _abrir_upstream(req, timeout=35) as r:
+        dados = _ler_limitado(r, _MAX_BYTES_IMAGEM)
         ctype = r.headers.get("Content-Type", "image/png")
     if "image" not in (ctype or ""):
         raise RuntimeError("SOLO:o servidor da Embrapa nao devolveu a legenda (%s)." %
@@ -1652,8 +1678,8 @@ def _b64url(s):
 
 def _baixar_chaves():
     req = urllib.request.Request(JWKS_URL, headers={"User-Agent": "agracta-proxy"})
-    with urllib.request.urlopen(req, timeout=10) as r:
-        dados = json.loads(r.read().decode())
+    with _abrir_upstream(req, timeout=10) as r:
+        dados = json.loads(_ler_limitado(r, _MAX_BYTES_TEXTO).decode())
         cc = r.headers.get("Cache-Control") or ""
     m = re.search(r"max-age=(\d+)", cc)
     chaves = {}
@@ -1761,7 +1787,7 @@ def _ler_membro(email, token):
                                                "User-Agent": "agracta-proxy"})
     try:
         with _opener_sem_redirect.open(req, timeout=10) as r:
-            return json.loads(r.read().decode())
+            return json.loads(_ler_limitado(r, _MAX_BYTES_TEXTO).decode())
     except urllib.error.HTTPError as e:
         if e.code in (403, 404):
             return None      # sem cadastro (ou a regra não deixou ler): não é membro
@@ -2044,6 +2070,8 @@ class H(BaseHTTPRequestHandler):
                 self._json({"error": "Solo: " + msg[len("SOLO:"):]}, 400)
             elif msg.startswith("CLIMA:"):
                 self._json({"error": "Clima: " + msg[len("CLIMA:"):]}, 400)
+            elif msg.startswith("UPSTREAM:"):
+                self._json({"error": "Falha ao ler serviço externo: " + msg[len("UPSTREAM:"):]}, 502)
             else:
                 self._json({"error": msg}, 500)
         except urllib.error.HTTPError as e:

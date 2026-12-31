@@ -137,7 +137,7 @@ const bk = fs.readFileSync('modulos/backup-exportar.js', 'utf8');
 ok((bk.match(/tarefas:\(typeof ensureTarefas/g) || []).length === 2 && /imported\.tarefas/.test(bk) && /snap\.tarefas/.test(bk), 'cópia de segurança e arquivo exportado levam e trazem as tarefas');
 ok(fs.readFileSync('firebase-sync.js', 'utf8').indexOf("localStorage.setItem('agracta-tarefas-v1'") >= 0, 'checkpoint offline devolve as tarefas');
 const regras = fs.readFileSync('firestore.rules', 'utf8');
-ok(/gravavelPelaRegraGenerica/.test(regras) && !/'tarefas'/.test(regras), 'regras do banco sem mudança: tarefas pela regra genérica');
+ok(/gravavelPelaRegraGenerica/.test(regras) && !/function gravavelPelaRegraGenerica\([^)]*\)\s*\{[^}]*'tarefas'/.test(regras), 'tarefas continua na regra genérica (e delete exige excluir)');
 
 console.log('\n6. Telas');
 const dom = new JSDOM('<!doctype html><html><head></head><body><div id="todayOvl"><div id="todayPnl"></div></div><div id="sdOvl"></div></body></html>');

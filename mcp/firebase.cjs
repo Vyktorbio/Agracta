@@ -436,7 +436,7 @@ function criarFirebase(op) {
     } else if (cache.has(chAcervo)) {
       const cAc = cache.get(chAcervo);
       const ests = cAc && cAc.valor && Array.isArray(cAc.valor.estudos) ? cAc.valor.estudos : null;
-      if (ests) {
+      if (ests && Number(cAc.rev) === r0.rev) {
         plano.docs.forEach((d) => {
           if (d.colecao !== 'estudos') return;
           const idx = ests.findIndex((x) => x && x._nome === d.id);

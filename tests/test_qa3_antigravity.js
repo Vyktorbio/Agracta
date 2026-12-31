@@ -82,8 +82,9 @@ const tQa04 = (async () => {
   ck(!!uInv && uInv.searchParams.get('error') === 'invalid_scope',
     'oauth.iniciar com escopo desconhecido redireciona com error=invalid_scope');
 
+  const tEscrita2 = await conectar('agracta.leitura agracta.escrita');
   listaEscrita = '';
-  const tRevogado = oauth.token({ grant_type: 'refresh_token', refresh_token: tEscrita.refresh_token, client_id: reg.client_id }).json;
+  const tRevogado = oauth.token({ grant_type: 'refresh_token', refresh_token: tEscrita2.refresh_token, client_id: reg.client_id }).json;
   ck(tRevogado.scope === 'agracta.leitura', 'refresh após remoção de MCP_ESCRITA remove agracta.escrita do escopo (obtido: ' + tRevogado.scope + ')');
   ck(oauth.sessaoDe('Bearer ' + tRevogado.access_token).escrita === false, 'sessão renovada após revogação fica só leitura');
 

@@ -187,11 +187,11 @@ function climaMotivo(r){
 }
 function climaLocalRender(j, ll, fromGps){
   var b=document.getElementById('climaBody'); if(!b) return;
-  function card(lab,val,unit){ return '<div class="clima-card"><div class="lab">'+lab+'</div><div class="val">'+val+(unit?' <small>'+unit+'</small>':'')+'</div></div>'; }
+  function card(lab,val,unit){ return '<div class="clima-card"><div class="lab">'+lab+'</div><div class="val">'+val+(unit?' <small>'+esc(unit)+'</small>':'')+'</div></div>'; }
   /* Vírgula decimal, como no chip e na página do clima: "21.1°C" aqui e
      "21,1°" no chip era o mesmo número escrito de dois jeitos. */
-  function nv(x,dec){ if(x==null||x==='') return '—'; return (typeof x==='number'&&dec!=null)?x.toFixed(dec).replace('.',','):x; }
-  function hm(iso){ if(!iso) return '—'; var t=String(iso).split('T')[1]||''; return t.slice(0,5); }
+  function nv(x,dec){ if(x==null||x==='') return '—'; return esc((typeof x==='number'&&isFinite(x)&&dec!=null)?x.toFixed(dec).replace('.',','):x); }
+  function hm(iso){ if(!iso) return '—'; var t=String(iso).split('T')[1]||''; return esc(t.slice(0,5)); }
   var c=j.current||{}, du=j.daily||{};
   var dir=(c.wind_direction_10m!=null)?Math.round(c.wind_direction_10m):null;
   var h='<div class="clima-grid">';
@@ -222,7 +222,7 @@ function climaLocalRender(j, ll, fromGps){
   /* A coordenada já está no topo do painel; aqui fica só o que muda: GPS ou
      não, a fonte e a hora. */
   var atual=(c.time&&String(c.time).indexOf('T')>=0)?String(c.time).split('T')[1].slice(0,5):'';
-  h+='<div class="clima-foot">'+(fromGps?('Onde estou ('+((+ll[0]).toFixed(3)+', '+(+ll[1]).toFixed(3)).replace(/\./g,',')+') · '):'')+'Previsão Open-Meteo'+(atual?(' · atualizado '+atual):'')+'</div>';
+  h+='<div class="clima-foot">'+(fromGps?('Onde estou ('+((+ll[0]).toFixed(3)+', '+(+ll[1]).toFixed(3)).replace(/\./g,',')+') · '):'')+'Previsão Open-Meteo'+(atual?(' · atualizado '+esc(atual)):'')+'</div>';
   b.innerHTML=h;
 }
 function climaSay(msg,cls){ var b=document.getElementById('climaBody'); if(b) b.innerHTML='<div class="ndvi-status'+(cls?' '+cls:'')+'" style="margin:8px 0;min-height:auto">'+esc(msg)+'</div>'; }
@@ -394,7 +394,7 @@ function climaLoad(){
     _climaTimer=setInterval(function(){var p=document.getElementById('climaPanel');if(p&&p.style.display==='block')climaLoad();else{clearInterval(_climaTimer);_climaTimer=null;}},300000);
   }).catch(falha);
 }
-function _cval(n,dec){ if(!n||n.value==null||n.value==='') return '—'; var v=n.value; if(typeof v==='number'&&dec!=null) v=v.toFixed(dec); return v; }
+function _cval(n,dec){ if(!n||n.value==null||n.value==='') return '—'; var v=n.value; if(typeof v==='number'&&isFinite(v)&&dec!=null) v=v.toFixed(dec); return esc(v); }
 function _compass(deg){ if(deg==null) return ''; return ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'][Math.round(deg/22.5)%16]; }
 /* Nascer/pôr do sol + horas de luz — cálculo OFFLINE (equação do nascer do sol, NOAA).
    date local; lat/lng em graus. Retorna {sunrise:Date, sunset:Date, dayMs} (UTC) ou {polar}. */
@@ -431,7 +431,7 @@ function _kmEntre(la1,lo1,la2,lo2){
 }
 function climaRender(d){
   var b=document.getElementById('climaBody'); if(!b) return;
-  function card(lab,val,unit){ return '<div class="clima-card"><div class="lab">'+lab+'</div><div class="val">'+val+(unit?' <small>'+unit+'</small>':'')+'</div></div>'; }
+  function card(lab,val,unit){ return '<div class="clima-card"><div class="lab">'+lab+'</div><div class="val">'+val+(unit?' <small>'+esc(unit)+'</small>':'')+'</div></div>'; }
   var dir=(d.wind_dir&&d.wind_dir.value!=null)?Math.round(d.wind_dir.value):null;
   var h='<div class="clima-grid">';
   h+='<div class="clima-card clima-temp"><div><div class="lab">'+ic('thermo',13)+' Temperatura</div><div class="t">'+_cval(d.temp,1)+'°C</div></div>'+

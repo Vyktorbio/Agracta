@@ -50,22 +50,19 @@ service cloud.firestore {
     function localNow() {
       return request.time - duration.value(180, 'm');
     }
-    function localMinutes() {
-      return localNow().hours() * 60 + localNow().minutes();
-    }
-    /* dayOfWeek() devolve 1 (segunda) … 7 (domingo); %7 alinha com o JavaScript. */
-    function localWeekday() {
-      return localNow().dayOfWeek() % 7;
+    function janelaAtivaAberta(j) {
+      let now = localNow();
+      let mins = now.hours() * 60 + now.minutes();
+      return j.get('dias', [0,1,2,3,4,5,6]).hasAny([now.dayOfWeek() % 7])
+        && mins >= j.get('iniMin', 0)
+        && mins <  j.get('fimMin', 1440);
     }
 
     function withinWindow() {
-      return !('janela' in memberData())
-        || memberData().janela.get('on', false) == false
-        || (
-             memberData().janela.get('dias', [0,1,2,3,4,5,6]).hasAny([localWeekday()])
-             && localMinutes() >= memberData().janela.get('iniMin', 0)
-             && localMinutes() <  memberData().janela.get('fimMin', 1440)
-           );
+      let j = memberData().get('janela', null);
+      return !(j is map)
+        || j.get('on', false) == false
+        || janelaAtivaAberta(j);
     }
 
     /* VÍNCULO DA CONTA (revisão do zero, 20/12). O cadastro é pelo e-mail, e o
@@ -76,10 +73,9 @@ service cloud.firestore {
        Com uid gravado, só aquela conta passa. Sem uid, o cadastro feito "sem
        criar login" (semLogin) segue a mesma condição do vínculo (vinculoProprio). */
     function vinculoOk() {
-      return memberData().get('uid', null) == request.auth.uid
-        || (memberData().get('uid', null) == null
-            && (memberData().get('semLogin', false) == false
-                || request.auth.token.get('email_verified', false) == true));
+      let u = memberData().get('uid', null);
+      return u == request.auth.uid
+        || (u == null && request.auth.token.get('email_verified', false) == true);
     }
 
     function isActiveMember() {
@@ -139,8 +135,9 @@ service cloud.firestore {
       return {'reabrir': 'supervisor', 'excluir': 'supervisor', 'restaurar': 'supervisor', 'aprovar': 'diretor', 'emendar': 'diretor', 'finalizar': 'diretor'}.get(acao, 'diretor');
     }
     function papelMinimo(acao) {
-      return exists(politicaPath())
-        ? get(politicaPath()).data.get('minimo', {}).get(acao, papelPadrao(acao))
+      let p = politicaPath();
+      return exists(p)
+        ? get(p).data.get('minimo', {}).get(acao, papelPadrao(acao))
         : papelPadrao(acao);
     }
     function pode(acao) {
@@ -159,84 +156,116 @@ service cloud.firestore {
        o campo não ser nulo: apagar só finalizacao.em deixava o estudo fechado
        para o banco e aberto para o app — reabertura sem papel nem trilha. */
     function finalizado(s) {
-      return s.get('finalizacao', null) is map
-        && s.get('finalizacao', {}).get('em', null) is string
-        && s.get('finalizacao', {}).get('em', '') != '';
+      let f = s.get('finalizacao', null);
+      return f is map && f.get('em', null) is string && f.get('em', '') != '';
     }
     function protocoloAprovado(s) {
-      return s.get('protocoloVivo', null) != null
-        && s.get('protocoloVivo', {}).get('status', '') == 'aprovado';
+      let p = s.get('protocoloVivo', null);
+      return p is map && p.get('status', '') == 'aprovado';
     }
-    function versaoProtocolo(s) {
-      return s.get('protocoloVivo', {}).get('versao', 1);
+    function protocoloAprovadoInalterado(antes, depois) {
+      let pvA = antes.get('protocoloVivo', {});
+      let pvD = depois.get('protocoloVivo', {});
+      return pvA.get('aprovadoPor', null) == pvD.get('aprovadoPor', null)
+        && pvA.get('aprovadoEm', null) == pvD.get('aprovadoEm', null)
+        && pvA.get('aprovadoNome', null) == pvD.get('aprovadoNome', null)
+        && pvA.get('versao', 1) == pvD.get('versao', 1)
+        && antes.get('tratamentos', null) == depois.get('tratamentos', null)
+        && antes.get('desenho', null) == depois.get('desenho', null)
+        && antes.get('numRepeticoes', null) == depois.get('numRepeticoes', null)
+        && antes.get('testemunha', null) == depois.get('testemunha', null);
     }
     /* Só a MUDANÇA de estado pede papel. Gravar um estudo que já estava
        finalizado (ou aprovado) sem mexer nisso não é finalizar de novo. */
-    function transicaoDoEstudoPermitida() {
-      let antes = estudoAntes();
-      let depois = estudoDepois();
-      return (finalizado(antes) == finalizado(depois)
-               || (finalizado(depois) ? pode('finalizar') : pode('reabrir')))
-        /* Finalizar é assinar em nome PRÓPRIO: quem fecha o estudo é a conta
-           da sessão (o app grava finalizacao.por = e-mail do login). Sem isto
-           um diretor gravava uma finalização "assinada" por outra pessoa. */
-        && (finalizado(antes) || !finalizado(depois)
-               || ehDaSessao(depois.get('finalizacao', {}).get('por', null))
-               /* Restaurar estudo finalizado por outra pessoa: só o administrador;
-                  o histórico guarda quem repôs. */
-               || isAdmin())
-        /* Fechado antes e depois: a assinatura não muda sem papel (trocar quem
-           assinou, ou a hora, é refazer a finalização). Refazer é FINALIZAR:
-           o papel de reabrir não basta (o supervisor reassinava o estudo). */
-        && (!finalizado(antes) || !finalizado(depois)
-               || antes.get('finalizacao', {}) == depois.get('finalizacao', {})
-               || pode('finalizar'))
-        && (protocoloAprovado(antes) == protocoloAprovado(depois)
-               || pode('aprovar'))
-        /* Aprovar é assinar em nome próprio, como finalizar. */
-        && (protocoloAprovado(antes) || !protocoloAprovado(depois)
-               || ehDaSessao(depois.get('protocoloVivo', {}).get('aprovadoPor', null))
-               /* O administrador repõe o aprovado por outra pessoa ao restaurar;
-                  o histórico guarda quem repôs. */
-               || isAdmin())
-        /* Aprovado antes e depois, na mesma versão: quem aprovou e quando não
-           mudam sem o papel de emendar. Compara campos simples, não o mapa. */
-        && (!protocoloAprovado(antes) || !protocoloAprovado(depois)
-               || (antes.get('protocoloVivo', {}).get('aprovadoPor', null) == depois.get('protocoloVivo', {}).get('aprovadoPor', null)
-                   && antes.get('protocoloVivo', {}).get('aprovadoEm', null) == depois.get('protocoloVivo', {}).get('aprovadoEm', null)
-                   && antes.get('protocoloVivo', {}).get('aprovadoNome', null) == depois.get('protocoloVivo', {}).get('aprovadoNome', null))
-               || pode('emendar'))
-        && (!protocoloAprovado(antes) || !protocoloAprovado(depois)
-               || versaoProtocolo(antes) == versaoProtocolo(depois)
-               || pode('emendar'));
+    function transicaoDoEstudoPermitida(antes, depois) {
+      let fA = finalizado(antes);
+      let fD = finalizado(depois);
+      let pA = protocoloAprovado(antes);
+      let pD = protocoloAprovado(depois);
+      return (!(fA && !fD) || pode('reabrir'))
+        && (!(fD && (!fA || antes.get('finalizacao', {}) != depois.get('finalizacao', {}))) || pode('finalizar'))
+        && (fA || !fD || ehDaSessao(depois.get('finalizacao', {}).get('por', null)) || isAdmin())
+        && (pA == pD || pode('aprovar'))
+        && (pA || !pD || ehDaSessao(depois.get('protocoloVivo', {}).get('aprovadoPor', null)) || isAdmin())
+        && (!(pA && pD) || protocoloAprovadoInalterado(antes, depois) || pode('emendar'));
     }
     /* Lápide nova é exclusão. Ela mora no documento do pai (estudo ou quadra),
        que qualquer membro grava; sem isto o técnico punha a lápide e o aparelho
        do supervisor, ao mesclar, apagava o registro com a credencial dele.
        Documento novo com lápide também pede o papel: a quadra recriada pode
-       ter estudo na nuvem, e a lápide o apagava com a credencial de outro. */
+       ter estudo na nuvem, e a lápide o apagava com a credencial de outro.
+       Remover ou alterar lápide existente pede restaurar ou excluir. */
+    function diffLapide(a, b) {
+      return (b is map ? b : {}).diff(a is map ? a : {});
+    }
+    function lapideSemAdd(a, b) {
+      return a == b || (!(a is map) && !(b is map)) || diffLapide(a, b).addedKeys().size() == 0;
+    }
+    function diffSemAlt(a, b) {
+      let d = diffLapide(a, b);
+      return d.removedKeys().size() == 0 && d.changedKeys().size() == 0;
+    }
+    function lapideSemAlt(a, b) {
+      return a == b || (!(a is map) && !(b is map)) || diffSemAlt(a, b);
+    }
+    function lapideDiffOk(a, b) {
+      let d = diffLapide(a, b);
+      let semAdd = d.addedKeys().size() == 0;
+      let semAlt = d.removedKeys().size() == 0 && d.changedKeys().size() == 0;
+      return (semAdd && semAlt) || pode('excluir') || (semAdd && pode('restaurar'));
+    }
     function semLapideNova(chave) {
-      return request.resource.data.get('data', {}).get(chave, {})
-             .diff(resource == null ? {} : resource.data.get('data', {}).get(chave, {})).addedKeys().size() == 0
-        || pode('excluir');
+      let a = (resource == null ? {} : resource.data.get('data', {})).get(chave, null);
+      let d = request.resource.data.get('data', {}).get(chave, null);
+      return a == d || (!(a is map) && !(d is map)) || lapideDiffOk(a, d);
+    }
+    function lapidesParOk(a1, d1, a2, d2) {
+      let semAdd = lapideSemAdd(a1, d1) && lapideSemAdd(a2, d2);
+      let semAlt = lapideSemAlt(a1, d1) && lapideSemAlt(a2, d2);
+      return (semAdd && semAlt) || pode('excluir') || (semAdd && pode('restaurar'));
+    }
+    function lapidesEstudoOk(antes, depois) {
+      let a1 = antes.get('_deletedAvaliacoes', null);
+      let d1 = depois.get('_deletedAvaliacoes', null);
+      let a2 = antes.get('_deletedAplicacoes', null);
+      let d2 = depois.get('_deletedAplicacoes', null);
+      return (a1 == d1 && a2 == d2) || lapidesParOk(a1, d1, a2, d2);
     }
     /* A TRILHA DO ESTUDO SÓ CRESCE. As linhas que já estão gravadas continuam,
        iguais; linha nova entra em qualquer posição, porque a trilha é ordenada
        pela hora e a de um colega sem sinal chega depois. Vale para todos. */
     /* O app grava lista como mapa ({_agractaItems: {"0": …}, _agractaLength}). */
-    function linhasDaTrilha(d) {
-      return d.get('data', {}).get('audit', {}).get('_agractaItems', {});
+    function trilhaReordenadaCresce(va, vd) {
+      return vd.size() > va.size()
+        && vd.hasAll(va)
+        && (vd.size() - vd.toSet().size()) >= (va.size() - va.toSet().size());
     }
-    function trilhaSoCresce() {
-      let audit = request.resource.data.get('data', {}).get('audit', {});
+    function trilhaItensCresce(itensAntes, itensDepois) {
+      return itensAntes == itensDepois
+        || soAcrescenta(itensAntes, itensDepois)
+        || trilhaReordenadaCresce(itensAntes.values(), itensDepois.values());
+    }
+    function trilhaAuditValido(auditAntes, auditDepois) {
+      let itensAntes = auditAntes.get('_agractaItems', {});
+      let itensDepois = auditDepois is map ? auditDepois.get('_agractaItems', {}) : {};
+      return itensAntes.size() == 0
+        || (auditDepois is map
+            && auditDepois.get('_agractaArray', false) == true
+            && auditDepois.get('_agractaLength', 0) == itensDepois.size()
+            && trilhaItensCresce(itensAntes, itensDepois));
+    }
+    function trilhaSoCresce(antes, depois) {
+      let auditAntes = antes.get('audit', null);
       return resource == null
-        || !(resource.data.get('data', {}).get('audit', null) is map)
-        || linhasDaTrilha(resource.data).size() == 0
-        || (audit is map
-            && audit.get('_agractaArray', false) == true
-            && audit.get('_agractaLength', 0) == linhasDaTrilha(request.resource.data).size()
-            && (soAcrescenta(linhasDaTrilha(resource.data), linhasDaTrilha(request.resource.data))
-                || linhasDaTrilha(request.resource.data).values().hasAll(linhasDaTrilha(resource.data).values())));
+        || !(auditAntes is map)
+        || trilhaAuditValido(auditAntes, depois.get('audit', null));
+    }
+    function estudoPermitido() {
+      let antes = estudoAntes();
+      let depois = estudoDepois();
+      return transicaoDoEstudoPermitida(antes, depois)
+        && trilhaSoCresce(antes, depois)
+        && lapidesEstudoOk(antes, depois);
     }
     /* O caso comum: a linha nova entra no fim e nenhuma muda de lugar. */
     function soAcrescenta(antes, depois) {
@@ -253,12 +282,15 @@ service cloud.firestore {
        administrador e quem restaura mudam qualquer um. Antes, qualquer membro
        trocava o nome com que outra pessoa ia assinar. */
     function nomesSoDaSessao() {
-      let antes = resource == null ? {} : resource.data.get('data', {}).get('nomesPorEmail', {});
-      let depois = request.resource.data.get('data', {}).get('nomesPorEmail', {});
-      let tsAntes = resource == null ? {} : resource.data.get('data', {}).get('nomesPorEmailTS', {});
-      let tsDepois = request.resource.data.get('data', {}).get('nomesPorEmailTS', {});
+      let aData = resource == null ? {} : resource.data.get('data', {});
+      let dData = request.resource.data.get('data', {});
+      let antes = aData.get('nomesPorEmail', {});
+      let depois = dData.get('nomesPorEmail', {});
+      let tsAntes = aData.get('nomesPorEmailTS', {});
+      let tsDepois = dData.get('nomesPorEmailTS', {});
       let eu = request.auth.token.email.lower();
-      return isAdmin() || pode('restaurar')
+      return (antes == depois && tsAntes == tsDepois)
+        || isAdmin() || pode('restaurar')
         || (depois.diff(antes).affectedKeys().hasOnly([eu])
             && tsDepois.diff(tsAntes).affectedKeys().hasOnly([eu]));
     }
@@ -266,6 +298,41 @@ service cloud.firestore {
       return geracaoDeRestauracao(request.resource.data)
                == (resource == null ? 0 : geracaoDeRestauracao(resource.data))
         || pode('restaurar');
+    }
+    function lapidesResultado(semAdd, semAlt) {
+      return (semAdd && semAlt) || pode('excluir') || (semAdd && pode('restaurar'));
+    }
+    function lapidesConfigOk(rAntes, rDepois) {
+      let a1 = rAntes.get('deletedItens', null);
+      let d1 = rDepois.get('deletedItens', null);
+      let a2 = rAntes.get('deletedEquipamentos', null);
+      let d2 = rDepois.get('deletedEquipamentos', null);
+      let a3 = rAntes.get('deletedRandomizacoes', null);
+      let d3 = rDepois.get('deletedRandomizacoes', null);
+      let a4 = rAntes.get('deletedLocais', null);
+      let d4 = rDepois.get('deletedLocais', null);
+      return (a1 == d1 && a2 == d2 && a3 == d3 && a4 == d4)
+        || lapidesResultado(
+             lapideSemAdd(a1, d1) && lapideSemAdd(a2, d2) && lapideSemAdd(a3, d3) && lapideSemAdd(a4, d4),
+             lapideSemAlt(a1, d1) && lapideSemAlt(a2, d2) && lapideSemAlt(a3, d3) && lapideSemAlt(a4, d4));
+    }
+    function listaVazia(v) {
+      return v == null
+        || (v is list && v.size() == 0)
+        || (v is map && v.get('_agractaArray', false) == true && v.get('_agractaLength', 0) == 0);
+    }
+    function configPermitido() {
+      let rAntes = resource == null ? {} : resource.data;
+      let rDepois = request.resource.data;
+      let aAntes = rAntes.get('data', {}).get('allowedUsers', null);
+      let aDepois = rDepois.get('data', {}).get('allowedUsers', null);
+      let qAntes = rAntes.get('deletedQuadras', null);
+      let qDepois = rDepois.get('deletedQuadras', null);
+      return (aAntes == aDepois || (listaVazia(aAntes) && listaVazia(aDepois)) || isAdmin() || pode('restaurar'))
+        && (qAntes == qDepois
+            || (qDepois is map ? qDepois.get('__isms', null) : null) == (qAntes is map ? qAntes.get('__isms', null) : null)
+            || isAdmin())
+        && lapidesConfigOk(rAntes, rDepois);
     }
     function papelDoCadastroValido() {
       return !('papel' in request.resource.data)
@@ -314,7 +381,7 @@ service cloud.firestore {
               : (h.data.get('anterior', null) != null || h.data.get('grande', false) == true));
     }
     function comTrilha(collection, document, acoes) {
-      return !trilhaObrigatoria(collection)
+      return !(trilhaObrigatoria(collection) || (collection == 'quadras' && document == 'X19pc21z'))
         || registroDiz(registroTrilha(collection, document), acoes);
     }
     /* Coleções que a regra genérica NÃO pode gravar: cada uma tem a sua. */
@@ -334,17 +401,15 @@ service cloud.firestore {
                     || canUseAgracta();
         allow create, update: if isAdmin() && papelDoCadastroValido();
         /* A pessoa grava no PRÓPRIO cadastro só o vínculo, uma vez, com a conta
-           da sessão. Cadastro feito "sem criar login" (semLogin) exige e-mail
-           verificado (entrada pelo Google): senha criada por um estranho para
-           aquele e-mail não vincula. */
+           da sessão. Sempre exige e-mail verificado: senha criada por um
+           estranho para aquele e-mail não vincula. */
         allow update: if signedIn()
           && email == request.auth.token.email.lower()
           && resource.data.get('uid', null) == null
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'uidEm'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.uidEm == request.time
-          && (resource.data.get('semLogin', false) == false
-              || request.auth.token.get('email_verified', false) == true);
+          && request.auth.token.get('email_verified', false) == true;
         allow delete: if isAdmin();
       }
 
@@ -423,7 +488,8 @@ service cloud.firestore {
           /* Coleção que exige trilha só aceita o registro no formato dela (com
              `~`). Um registro avulso, de id automático, era aceito para qualquer
              coleção, e uma restauração usaria o "anterior" inventado nele. */
-          && (registro.matches('.*~.*') || !trilhaObrigatoria(request.resource.data.colecao));
+          && (registro.matches('.*~.*') || !trilhaObrigatoria(request.resource.data.colecao))
+          && (registro.matches('.*~.*') || !(request.resource.data.colecao == 'quadras' && request.resource.data.docId == 'X19pc21z'));
         allow update, delete: if false;
       }
 
@@ -454,10 +520,10 @@ service cloud.firestore {
       match /{collection}/{document} {
         allow read: if collection != 'members' && canUseAgracta();
         allow create, update: if gravavelPelaRegraGenerica(collection) && canUseAgracta() && atomicWorkspaceCommit()
-          && (collection != 'estudos' || (transicaoDoEstudoPermitida() && trilhaSoCresce()
-                && semLapideNova('_deletedAvaliacoes') && semLapideNova('_deletedAplicacoes')))
+          && (collection != 'estudos' || estudoPermitido())
           && (collection != 'quadras' || semLapideNova('_deletedStudies'))
-          && (collection != 'config' || (restauracaoPermitida() && nomesSoDaSessao()))
+          && (collection != 'quadras' || document != 'X19pc21z' || isAdmin())
+          && (collection != 'config' || (restauracaoPermitida() && nomesSoDaSessao() && configPermitido()))
           /* O arquivo de finalizações é registro: cria-se, não se reescreve. */
           && (collection != 'estudos_arquivo' || resource == null || pode('excluir'))
           && comTrilha(collection, document, resource == null ? ['criar', 'alterar'] : ['alterar']);
@@ -465,7 +531,8 @@ service cloud.firestore {
           /* O app nunca apaga a configuração (config/main vai inteira em toda
              gravação). Apagá-la levava junto as lápides e a restauração. */
           && (collection != 'config' || pode('restaurar'))
-          && (!(collection in ['estudos', 'aplicacoes', 'avaliacoes', 'estudos_arquivo']) || pode('excluir'))
+          && (collection != 'quadras' || document != 'X19pc21z' || isAdmin())
+          && (!(collection in ['estudos', 'aplicacoes', 'avaliacoes', 'estudos_arquivo', 'lancamentos', 'randomizacoes', 'locais', 'itens', 'equipamentos', 'tarefas']) || pode('excluir'))
           && comTrilha(collection, document, ['apagar']);
       }
     }

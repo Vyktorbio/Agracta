@@ -93,7 +93,7 @@ const ctx = (autor, em, extra) => Object.assign({ autor, em, organizacao: 'org-1
 assert.throws(() => E.criar('estudo.reaberto', { entidade: { tipo: 'estudo', id: kEst } }, ctx(ana, '2026-09-20T10:00:00Z')), /motivo obrigatório/); n++;
 assert.throws(() => E.criar('estudo.reaberto', { entidade: { tipo: 'estudo', id: kEst }, motivo: 'x' }, ctx(ana, '2026-09-20T10:00:00Z')), /rubrica/); n++;
 assert.throws(() => E.criar('estudo.finalizado', { entidade: { tipo: 'estudo', id: kEst }, rubrica: 'r' }, ctx(ana, '2026-09-20T10:00:00Z')), /exige diretor/); n++;
-assert.throws(() => E.criar('avaliacao.invalidada', { entidade: { tipo: 'avaliacao', id: 'A1' }, motivo: 'm', rubrica: 1 }, ctx(ana, '2026-09-20T10:00:00Z')), /estudo a que pertence/); n++;
+assert.throws(() => E.criar('avaliacao.invalidada', { entidade: { tipo: 'avaliacao', id: 'A1' }, motivo: 'm', rubrica: 'data:rub' }, ctx(ana, '2026-09-20T10:00:00Z')), /estudo a que pertence/); n++;
 assert.throws(() => E.criar('observacao.corrigida', { entidade: { tipo: 'observacao', id: o1.id }, motivo: 'm', de: 10, para: 10 }, ctx(ana, '2026-09-20T10:00:00Z')), /iguais/); n++;
 assert.throws(() => E.criar('inventado', {}, ctx(ana, '2026-09-20T10:00:00Z')), /desconhecido/); n++;
 assert.throws(() => E.criar('legado.registro', { entidade: { tipo: 'estudo', id: kEst } }, ctx(ana, '2026-09-20T10:00:00Z')), /reservado/); n++;
@@ -135,17 +135,17 @@ eq(seguinte.evento.pais, E.pontas(m1), 'evento seguinte une as duas pontas');
 ok(E.verificar(seguinte.registro).ok, 'grafo unido continua íntegro');
 
 /* invalidação e exclusão lógica */
-let r2 = E.anexar(reg, 'avaliacao.invalidada', { entidade: { tipo: 'avaliacao', id: 'A2', estudo: kEst }, motivo: 'avaliador sem treinamento', rubrica: 1 }, ctx(ana, '2026-09-22T09:00:00Z')).registro;
+let r2 = E.anexar(reg, 'avaliacao.invalidada', { entidade: { tipo: 'avaliacao', id: 'A2', estudo: kEst }, motivo: 'avaliador sem treinamento', rubrica: 'data:rub' }, ctx(ana, '2026-09-22T09:00:00Z')).registro;
 ok(E.aplicar(obs, r2).filter(o => o.situacao === 'invalidada').length === 2, 'avaliação invalidada marca suas observações');
 ok(O.resumir(E.aplicar(obs, r2)).every(x => x.avaliacao.id !== 'A2'), 'invalidada sai do resumo');
-r2 = E.anexar(r2, 'avaliacao.revalidada', { entidade: { tipo: 'avaliacao', id: 'A2', estudo: kEst }, motivo: 'treinamento comprovado', rubrica: 1 }, ctx(ana, '2026-09-22T10:00:00Z')).registro;
+r2 = E.anexar(r2, 'avaliacao.revalidada', { entidade: { tipo: 'avaliacao', id: 'A2', estudo: kEst }, motivo: 'treinamento comprovado', rubrica: 'data:rub' }, ctx(ana, '2026-09-22T10:00:00Z')).registro;
 ok(E.aplicar(obs, r2).every(o => o.situacao === 'valida'), 'revalidação desfaz com outro evento');
 const r3 = E.anexar(reg, 'registro.excluido', { entidade: { tipo: 'estudo', id: kEst }, motivo: 'estudo duplicado' }, ctx(ana, '2026-09-22T09:00:00Z')).registro;
 ok(E.aplicar(obs, r3).every(o => o.situacao === 'excluida'), 'exclusão lógica do estudo');
 ok(r3.length === 3, 'nada foi removido do registro');
 
 /* relógio atrasado: aviso, não adulteração */
-const atrasado = E.anexar(reg, 'avaliacao.invalidada', { entidade: { tipo: 'avaliacao', id: 'A1', estudo: kEst }, motivo: 'm', rubrica: 1 }, ctx(ana, '2026-09-19T00:00:00Z')).registro;
+const atrasado = E.anexar(reg, 'avaliacao.invalidada', { entidade: { tipo: 'avaliacao', id: 'A1', estudo: kEst }, motivo: 'm', rubrica: 'data:rub' }, ctx(ana, '2026-09-19T00:00:00Z')).registro;
 const va = E.verificar(atrasado);
 ok(va.ok && va.avisos.length === 1, 'instante anterior ao pai é aviso');
 

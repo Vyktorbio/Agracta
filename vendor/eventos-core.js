@@ -161,12 +161,21 @@
     return o;
   }
 
-  function validar(ev) {
+  function rubricaValida(r) {
+    return r === true
+      || (typeof r === 'string' && !!txt(r))
+      || (!!r && typeof r === 'object' && !Array.isArray(r) && Object.keys(r).length > 0);
+  }
+  function validar(ev, opts) {
     var erros = [], avisos = [];
+    opts = opts || {};
     if (!ev || typeof ev !== 'object') return { erros: ['evento ausente'], avisos: avisos };
     var r = TIPOS[ev.tipo];
     if (!r) return { erros: ['tipo desconhecido: ' + txt(ev.tipo)], avisos: avisos };
     if (r.soLegado && !ev.legado) erros.push('tipo reservado à trilha anterior');
+    if (ev.legado && ['legado.registro', 'estudo.finalizado', 'estudo.reaberto'].indexOf(ev.tipo) < 0) {
+      erros.push('legado não permitido para ' + ev.tipo);
+    }
     var ent = ev.entidade || {};
     if (r.entidade.indexOf(ent.tipo) < 0) erros.push('entidade "' + txt(ent.tipo) + '" não serve para ' + ev.tipo);
     if (!txt(ent.id)) erros.push('entidade sem id');
@@ -175,7 +184,7 @@
     var autor = ev.autor || {};
     if (!txt(autor.email) && !txt(autor.nome)) erros.push('autor não identificado');
     if (r.motivo && !txt(ev.motivo)) erros.push('motivo obrigatório');
-    if (r.rubrica && !ev.rubrica && !ev.legado) erros.push('rubrica obrigatória');
+    if (r.rubrica && !rubricaValida(ev.rubrica) && !ev.legado) erros.push('rubrica obrigatória');
     if (r.dePara && !ev.legado) {
       if (!('de' in ev) || !('para' in ev)) erros.push('de→para obrigatório');
       else if (estavel(ev.de) === estavel(ev.para)) erros.push('de e para são iguais: não há correção');
@@ -184,12 +193,26 @@
        (`papelExigido`, gravado no próprio evento — vendor/papeis-core.js);
        sem ele, o padrão da tabela TIPOS. */
     var exige = ev.papelExigido != null ? ev.papelExigido : r.papel;
-    if (ev.papelExigido != null && PAPEIS.indexOf(ev.papelExigido) < 0) erros.push('papel exigido desconhecido: ' + ev.papelExigido);
-    else if (exige && !ev.legado) {
+    if (ev.papelExigido != null && PAPEIS.indexOf(ev.papelExigido) < 0) {
+      erros.push('papel exigido desconhecido: ' + ev.papelExigido);
+    } else if (exige) {
+      var acaoPol = { 'estudo.finalizado': 'finalizar', 'estudo.reaberto': 'reabrir', 'protocolo.aprovado': 'aprovar', 'protocolo.emendado': 'emendar', 'observacao.corrigida': 'corrigir' }[ev.tipo];
+      var minPol = opts.politica && opts.politica.minimo && acaoPol && opts.politica.minimo[acaoPol];
+      if (minPol && PAPEIS.indexOf(minPol) >= 0 && ev.papelExigido != null && PAPEIS.indexOf(ev.papelExigido) < PAPEIS.indexOf(minPol)) {
+        erros.push('papel exigido ' + ev.papelExigido + ' abaixo da política (' + minPol + ')');
+      } else if (!minPol && r.papel && ev.papelExigido != null && PAPEIS.indexOf(ev.papelExigido) < PAPEIS.indexOf(r.papel)) {
+        avisos.push('papel exigido ' + ev.papelExigido + ' abaixo do padrão (' + r.papel + ')');
+      }
       var p = PAPEIS.indexOf(autor.papel), min = PAPEIS.indexOf(exige);
-      if (!txt(autor.papel)) avisos.push('papel do autor não declarado (exigido: ' + exige + ')');
-      else if (p < 0) erros.push('papel desconhecido: ' + autor.papel);
-      else if (p < min) erros.push('papel ' + autor.papel + ' não pode registrar ' + ev.tipo + ' (exige ' + exige + ')');
+      if (typeof autor.papel === 'string' && !txt(autor.papel)) {
+        erros.push('papel do autor vazio (exigido: ' + exige + ')');
+      } else if (!txt(autor.papel)) {
+        if (!ev.legado) avisos.push('papel do autor não declarado (exigido: ' + exige + ')');
+      } else if (p < 0) {
+        erros.push('papel desconhecido: ' + autor.papel);
+      } else if (p < min) {
+        erros.push('papel ' + autor.papel + ' não pode registrar ' + ev.tipo + ' (exige ' + exige + ')');
+      }
     }
     if (!Array.isArray(ev.pais)) erros.push('pais ausentes');
     if (!('organizacao' in ev)) erros.push('campo organizacao ausente');
@@ -198,9 +221,15 @@
 
   /* dados: { entidade:{tipo,id,estudo}, motivo, de, para, rubrica, detalhe }
      ctx:   { autor:{email,nome,papel}, organizacao, dispositivo, em, fuso, pais, papelExigido } */
-  function criar(tipo, dados, ctx) {
+  function _criar(tipo, dados, ctx, permitirLegado) {
     dados = dados || {}; ctx = ctx || {};
+    if (ctx.legado && !permitirLegado) {
+      var errLeg = new Error('Evento ' + tipo + ' recusado: legado reservado à importação da trilha anterior');
+      errLeg.erros = ['legado reservado à importação da trilha anterior'];
+      throw errLeg;
+    }
     var a = ctx.autor || {};
+    var papelAutor = (typeof a.papel === 'string' && !txt(a.papel)) ? '' : ouNull(a.papel);
     var ev = {
       schema: SCHEMA,
       tipo: tipo,
@@ -211,7 +240,7 @@
         estudo: ouNull((dados.entidade || {}).estudo)
       },
       motivo: ouNull(dados.motivo),
-      autor: { email: ouNull(a.email) && txt(a.email).toLowerCase(), nome: ouNull(a.nome), papel: ouNull(a.papel) },
+      autor: { email: ouNull(a.email) && txt(a.email).toLowerCase(), nome: ouNull(a.nome), papel: papelAutor },
       em: txt(ctx.em) || new Date().toISOString(),
       fuso: ouNull(ctx.fuso),
       dispositivo: ouNull(ctx.dispositivo),
@@ -219,9 +248,12 @@
     };
     if ('de' in dados) ev.de = dados.de === undefined ? null : JSON.parse(JSON.stringify(dados.de));
     if ('para' in dados) ev.para = dados.para === undefined ? null : JSON.parse(JSON.stringify(dados.para));
-    if (dados.rubrica) ev.rubrica = typeof dados.rubrica === 'string' ? dados.rubrica : true;
+    if (dados.rubrica !== undefined) {
+      var rub = typeof dados.rubrica === 'string' ? ouNull(dados.rubrica) : dados.rubrica;
+      if (rub) ev.rubrica = rub;
+    }
     if (dados.detalhe != null) ev.detalhe = JSON.parse(JSON.stringify(dados.detalhe));
-    if (ctx.legado) ev.legado = true;
+    if (ctx.legado && permitirLegado) ev.legado = true;
     if (ctx.papelExigido != null) ev.papelExigido = txt(ctx.papelExigido).toLowerCase();
     var v = validar(ev);
     if (v.erros.length) {
@@ -232,6 +264,7 @@
     ev.id = idDe(ev);
     return { evento: congelar(ev), avisos: v.avisos };
   }
+  function criar(tipo, dados, ctx) { return _criar(tipo, dados, ctx, false); }
 
   /* ---- registro (grafo) --------------------------------------------------- */
 
@@ -265,20 +298,22 @@
     }
     return out;
   }
-  function anexar(reg, tipo, dados, ctx) {
+  function _anexar(reg, tipo, dados, ctx, permitirLegado) {
     var c = Object.assign({}, ctx || {}, { pais: pontas(reg) });
-    var r = criar(tipo, dados, c);
+    var r = _criar(tipo, dados, c, permitirLegado);
     return { registro: ordenar(lista(reg).concat([r.evento])), evento: r.evento, avisos: r.avisos };
   }
+  function anexar(reg, tipo, dados, ctx) { return _anexar(reg, tipo, dados, ctx, false); }
   function merge(a, b) { return ordenar(lista(a).concat(lista(b))); }
 
-  function verificar(reg) {
+  function verificar(reg, opts) {
     var m = porId(reg), problemas = [], avisos = [];
     lista(reg).forEach(function (e) {
       if (!e || !txt(e.id)) { problemas.push({ id: null, problema: 'evento sem id' }); return; }
       if (idDe(e) !== e.id) problemas.push({ id: e.id, problema: 'conteúdo não confere com o id (evento alterado)' });
-      var v = validar(e);
+      var v = validar(e, opts);
       v.erros.forEach(function (x) { problemas.push({ id: e.id, problema: x }); });
+      v.avisos.forEach(function (x) { avisos.push({ id: e.id, aviso: x }); });
       lista(e.pais).forEach(function (p) {
         if (!m.has(p)) problemas.push({ id: e.id, problema: 'pai ausente no registro: ' + p });
         /* Relógio de aparelho atrasado produz isso sem fraude nenhuma: é aviso. */
@@ -364,14 +399,14 @@
           motivo = m ? m[1] : null;
         }
         if (tipo === 'estudo.reaberto' && !motivo) tipo = 'legado.registro';
-        var r = anexar(reg, tipo, {
+        var r = _anexar(reg, tipo, {
           entidade: { tipo: 'estudo', id: ctx.estudo },
           motivo: motivo,
           detalhe: { acao: ouNull(a.action), texto: ouNull(a.details), mudancas: a.mudancas || null }
         }, {
           autor: { email: a.por, nome: a.user }, organizacao: ctx.organizacao,
           em: em, fuso: a.fuso, dispositivo: ctx.dispositivo, legado: true
-        });
+        }, true);
         reg = r.registro;
       });
     return reg;

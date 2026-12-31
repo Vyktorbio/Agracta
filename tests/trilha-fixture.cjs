@@ -17,7 +17,7 @@ function comTrilha(db,tx,rev){
   const feitos=new Set();
   const trilha=(ref,acao)=>{
     const m=/^workspaces\/agracta\/([^/]+)\/([^/]+)$/.exec(ref.path);
-    if(!m||!COLECOES_TRILHA.includes(m[1]))return;
+    if(!m||(!COLECOES_TRILHA.includes(m[1])&&!(m[1]==='quadras'&&m[2]==='X19pc21z')))return;
     const id=idRegistro(rev,m[1],m[2]);
     if(feitos.has(id))return;feitos.add(id);
     /* Alterar e apagar levam o anterior (a regra exige desde 14/12/2026, L2);

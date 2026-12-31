@@ -67,7 +67,9 @@ const CENAS={
   ck([a,b].every(z=>st(z).avaliacoes[0].duplaLeitura===true&&st(z).avaliacoes[0].avaliadores.B.nome==='Bia'),'leitura dupla ligada, com o nome do avaliador');
   c.avToggleDupla();await um();
   ck([a,b].every(z=>st(z).avaliacoes[0].duplaLeitura===false),'leitura dupla desligada continua desligada');
+  const _uAnt=c._authUser,_eAnt=c.__testFB.user.email;c._authUser={email:'machadovictorchaves@gmail.com'};c.__testFB.user.email='machadovictorchaves@gmail.com';
   for(const t of ['texto 1','texto 2']){roda(a,"_ISMS_FIELDS.forEach(function(f){document.getElementById('isms_'+f.k).value='"+t+"';});saveISMS();");await um();}
+  c._authUser=_uAnt;c.__testFB.user.email=_eAnt;
   ck([a,b].every(z=>roda(z,'data.__isms.escopo')==='texto 2'),'ficha ISMS: a segunda edição fica',[a,b].map(z=>roda(z,'data.__isms.escopo')).join(' | '));
   ck(/data\[id\]\._ts=_agoraTS\(data\[id\]\._ts\); _touchQGEO\(id\)/.test(require('fs').readFileSync('modulos/mapa-desenho.js','utf8')),'pino do laboratório arrastado leva a hora da quadra');},
 };
