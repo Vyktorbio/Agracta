@@ -331,7 +331,11 @@ function charts(){
    lado, o lançado e cada troca com o motivo, tirados da trilha
    (vendor/historico-nota-core.js). Sem isso, o 18 corrigido saía igual a um
    18 lançado de primeira e o 15 só existia na trilha da ficha. */
+function avEmCegamento(st,av){
+ return !!(av&&av.duplaLeitura&&w.AvaliacaoCore&&typeof w.AvaliacaoCore.emCegamento==='function'&&w.AvaliacaoCore.emCegamento(st,av));
+}
 function corrigida(st,av,key,v,atual){
+ if(avEmCegamento(st,av))return '';
  var H=w.HistoricoNotaCore;if(!H||!st||!av)return '';
  try{var hn=H.daNota(st,av.id,key,v,{atual:atual});if(!hn||!hn.mudancas||!hn.mudancas.length)return '';
   var lanc=hn.lancamento&&hn.lancamento.valor!==''?hn.lancamento.valor:'';
@@ -339,13 +343,13 @@ function corrigida(st,av,key,v,atual){
  }catch(_e){return '';}
 }
 function rawTable(st,s){
- var rows=[];arr(st.avaliacoes).forEach(function(av,ai){if(state&&state.rawAv&&av.id!==state.rawAv)return;s.tratamentos.forEach(function(t){for(var rep=1;rep<=Math.max(1,parseInt(st.numRepeticoes,10)||1);rep++){arr(av.variaveis).forEach(function(v){var row={key:t.id+'R'+rep,tratId:t.id,rep:rep};var value=typeof w._avNota==='function'?w._avNota(av,row,v,st):((av.notas||{})[row.key]||{})[v];var val=C.numero(value);rows.push([e(date(av.data))+(av.hora?'<small>'+e(av.hora)+'</small>':''),e(t.id)+' · '+e(prodRot(t)),'R'+rep,e(v),(val===null?(typeof w._avCelulaFora==='function'&&w._avCelulaFora(st,av,row,v)?'— (perdida ou não avaliada)':'— (sem nota)'):num(val))+corrigida(st,av,row.key,v,value)]);});}});});
+ var rows=[];arr(st.avaliacoes).forEach(function(av,ai){if(state&&state.rawAv&&av.id!==state.rawAv)return;var avCega=avEmCegamento(st,av);s.tratamentos.forEach(function(t){for(var rep=1;rep<=Math.max(1,parseInt(st.numRepeticoes,10)||1);rep++){arr(av.variaveis).forEach(function(v){var row={key:t.id+'R'+rep,tratId:t.id,rep:rep};if(avCega){rows.push([e(date(av.data))+(av.hora?'<small>'+e(av.hora)+'</small>':''),e(t.id)+' · '+e(prodRot(t)),'R'+rep,e(v),'— (leitura dupla em andamento)']);return;}var value=typeof w._avNota==='function'?w._avNota(av,row,v,st):((av.notas||{})[row.key]||{})[v];var val=C.numero(value);rows.push([e(date(av.data))+(av.hora?'<small>'+e(av.hora)+'</small>':''),e(t.id)+' · '+e(prodRot(t)),'R'+rep,e(v),(val===null?(typeof w._avCelulaFora==='function'&&w._avCelulaFora(st,av,row,v)?'— (perdida ou não avaliada)':'— (sem nota)'):num(val))+corrigida(st,av,row.key,v,value)]);});}});});
  return (state&&state.rawAv?'<button class="con-btn" data-ep-source="">Mostrar todas as avaliações</button>':'')+(rows.length?table(['Avaliação','Tratamento','Repetição','Variável','Valor registrado'],rows)+ '<p class="con-note">— = sem valor. Valores na escala em que foram anotados. ↺ corrigida: a nota mudou depois de lançada; o valor lançado, cada troca e o motivo vêm da trilha BPL.</p>':empty('Nenhuma avaliação cadastrada.'));
 }
 /* Uma dobra por variável e um quadro por avaliação: média, DP, n e controle cabem
    no celular, sem coluna cortada e sem repetir o código do estudo em cada linha. */
 function leituraEmAberto(st){
- return arr(st.avaliacoes).some(function(a){return a && a.duplaLeitura && w.AvaliacaoCore.emCegamento(st,a);});
+ return arr(st.avaliacoes).some(function(a){return avEmCegamento(st,a);});
 }
 function resultados(st,s){
  if(leituraEmAberto(st))return empty('Resultados provisórios. Aguardando o fim da leitura dupla.');
@@ -379,46 +383,110 @@ function fieldNotes(st,s){
    protegido fica; o resto leva o código do tratamento. */
 function cegarMemoria(st,s){
  var cegos={};arr(st.tratamentos).forEach(function(t){var safe=tr(s,t.id).produto;if(t.produto&&safe!==t.produto)cegos[t.id]=safe;});
- if(!Object.keys(cegos).length)return st;
- var it=w.ITENS||{};
- var aps=arr(st.aplicacoes).map(function(a){var m=a&&a.memoriaCalculo;if(!m||!Array.isArray(m.tratamentos))return a;
-  var mt=m.tratamentos.map(function(t){var safe=t&&cegos[t.id];if(!safe)return t;
-   var comps=arr(t.componentes).map(function(c){var item=c&&c.itemId&&it[c.itemId],nome=String(c&&c.nome||'');
-    var cod=item&&item.codigoCego?item.codigoCego:(nome&&safe.indexOf(nome)>=0?nome:safe);
-    var o=Object.assign({},c,{nome:cod});delete o.ia;delete o.ingredienteAtivo;delete o.ativos;return o;});
-   return Object.assign({},t,{componentes:comps,produto:safe});});
-  return Object.assign({},a,{memoriaCalculo:Object.assign({},m,{tratamentos:mt})});});
+ var it=w.ITENS||{},fin=!!(st&&st.finalizacao);
+ function itemCego(c){if(fin||!c||!c.itemId)return null;var x=it[c.itemId];return x&&x.codigoCego?x:null;}
+ var aps=arr(st.aplicacoes).map(function(a){
+  if(!a)return a;
+  var outA=a;
+  var m=a.memoriaCalculo;
+  if(Object.keys(cegos).length&&m&&Array.isArray(m.tratamentos)){
+   var mt=m.tratamentos.map(function(t){var safe=t&&cegos[t.id];if(!safe)return t;
+    var comps=arr(t.componentes).map(function(c){var item=c&&c.itemId&&it[c.itemId],nome=String(c&&c.nome||'');
+     var cod=item&&item.codigoCego?item.codigoCego:(nome&&safe.indexOf(nome)>=0?nome:safe);
+     var o=Object.assign({},c,{nome:cod});delete o.ia;delete o.ingredienteAtivo;delete o.ativos;return o;});
+    return Object.assign({},t,{componentes:comps,produto:safe});});
+   outA=Object.assign({},outA,{memoriaCalculo:Object.assign({},m,{tratamentos:mt})});
+  }
+  if(!fin&&Array.isArray(a.consumos)){
+   var consMudou=false;
+   var cons=a.consumos.map(function(c){var x=itemCego(c);if(!x)return c;consMudou=true;var o=Object.assign({},c);delete o.lote;delete o.loteCodigo;if(o.descricao)o.descricao=x.codigoCego;return o;});
+   if(consMudou)outA=Object.assign({},outA,{consumos:cons});
+  }
+  return outA;
+ });
  return Object.assign({},st,{aplicacoes:aps});
 }
-function protectedReport(value,st,s){
- var hidden=[];
- arr(st.tratamentos).forEach(function(t){var safe=tr(s,t.id).produto;if(t.produto&&safe!==t.produto)hidden.push([t.produto,safe]);});
- Object.keys(w.ITENS||{}).forEach(function(k){var it=w.ITENS[k];if(it&&it.codigoCego){[it.nome,it.ativos].forEach(function(name){if(typeof name==='string'&&name)hidden.push([name,it.codigoCego]);});}});
+function cegarEstudoParaExport(st){
+ if(!st||!leituraEmAberto(st))return st;
+ var avs=arr(st.avaliacoes).map(function(av){
+  if(!avEmCegamento(st,av))return av;
+  return Object.assign({},av,{notas:{},bruto:{},avaliadores:{},_emCegamento:true});
+ });
+ var out=Object.assign({},st,{avaliacoes:avs,audit:[],auditLog:[]});
+ delete out.estatisticaFinal;
+ return out;
+}
+function _escReg(x){return String(x).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+function _paresSigilo(st,s){
+ var hidden=[],vistos={},itMap=w.ITENS||{};
+ function add(nome,safe){
+  if(typeof nome!=='string'||typeof safe!=='string')return;
+  var n=nome.trim();if(!n||n===safe)return;
+  var k=n.toLowerCase();if(vistos[k])return;
+  vistos[k]=1;hidden.push([n,safe]);
+ }
+ function addAtivos(texto,safe){
+  if(typeof texto!=='string'||!texto.trim())return;
+  add(texto,safe);
+  texto.split(/\s*\+\s*/).forEach(function(parte){
+   var p=parte.trim();if(p.length>=4)add(p,safe);
+   var base=p.replace(/\s*\([^)]*\)\s*/g,'').trim();if(base.length>=4)add(base,safe);
+  });
+ }
+ arr(st.tratamentos).forEach(function(t){
+  if(!t)return;
+  var safe=tr(s,t.id).produto;
+  var itemCego=(t.itemId&&itMap[t.itemId]&&itMap[t.itemId].codigoCego)||arr(t.componentes).some(function(c){return c&&c.itemId&&itMap[c.itemId]&&itMap[c.itemId].codigoCego;});
+  if(safe&&(safe!==t.produto||itemCego)){
+   add(t.produto,safe);add(t.produtoOriginal,safe);addAtivos(t.ia,safe);addAtivos(t.ingredienteAtivo,safe);
+   arr(t.componentes).forEach(function(c){
+    if(!c)return;
+    var ci=c.itemId&&itMap[c.itemId],cod=(ci&&ci.codigoCego)||safe;
+    var nC=String(c.nome||c.produto||'').trim();
+    if((ci&&ci.codigoCego)||(nC&&safe.toLowerCase().indexOf(nC.toLowerCase())<0)){
+     add(c.nome,cod);add(c.produto,cod);addAtivos(c.ia,cod);addAtivos(c.ingredienteAtivo,cod);
+    }
+   });
+  }
+ });
+ Object.keys(itMap).forEach(function(k){
+  var it=itMap[k];if(it&&it.codigoCego){add(it.nome,it.codigoCego);addAtivos(it.ativos,it.codigoCego);}
+ });
  hidden.sort(function(a,b){return b[0].length-a[0].length;});
- function clean(x){if(typeof x==='string'){hidden.forEach(function(p){x=x.split(p[0]).join(p[1]);});return x;}if(Array.isArray(x))return x.map(clean);if(x&&typeof x==='object'){var out=Object.create(null);Object.keys(x).forEach(function(k){out[clean(k)]=clean(x[k]);});return out;}return x;}
+ return hidden.map(function(p){return [new RegExp(_escReg(p[0]),'gi'),p[1]];});
+}
+function protectedReport(value,st,s){
+ var regs=_paresSigilo(st,s);
+ if(!regs.length)return value;
+ function clean(x){
+  if(typeof x==='string'){regs.forEach(function(p){x=x.replace(p[0],function(){return p[1];});});return x;}
+  if(Array.isArray(x))return x.map(clean);
+  if(x&&typeof x==='object'){var out=Object.create(null);Object.keys(x).forEach(function(k){out[clean(k)]=clean(x[k]);});return out;}
+  return x;
+ }
  return clean(value);
 }
 /* Snapshot de leitura: um estudo, sem credenciais nem acervo de outros clientes. */
 function exportContext(st,s){
- var hidden=[];
- arr(st.tratamentos).forEach(function(t){var safe=tr(s,t.id).produto;if(safe!==t.produto){[t.produto,t.ia,t.ingredienteAtivo].forEach(function(v){if(typeof v==='string'&&v)hidden.push([v,safe]);});arr(t.componentes).forEach(function(c){[c.nome,c.ia,c.ingredienteAtivo].forEach(function(v){if(typeof v==='string'&&v)hidden.push([v,safe]);});});}});
- hidden.sort(function(a,b){return b[0].length-a[0].length;});
+ var regs=_paresSigilo(st,s),aberto=leituraEmAberto(st);
  function clean(v){
-  if(typeof v==='string'){if(/^data:|^blob:/.test(v))return '[Arquivo binário não incluído nos campos; fotos locais são opcionais na exportação]';hidden.forEach(function(p){v=v.split(p[0]).join(p[1]);});return v;}
+  if(typeof v==='string'){if(/^data:|^blob:/.test(v))return '[Arquivo binário não incluído nos campos; fotos locais são opcionais na exportação]';regs.forEach(function(p){v=v.replace(p[0],function(){return p[1];});});return v;}
   if(Array.isArray(v))return v.map(clean);
   if(v&&typeof v==='object'){var out=Object.create(null);Object.keys(v).forEach(function(k){if(/^(password|senha|access_token|refresh_token|token|apiKey|apikey|secret|credenciais)$/i.test(k))return;out[k]=clean(v[k]);});return out;}return v;
  }
  var q=w.data[s.qid]||{},lid=(w.QLOCAL||{})[s.qid],loc=(w.LOCAIS||{})[lid]||{};
  var context={local:{id:lid,nome:loc.nome},quadra:{id:s.qid,nome:s.quadra,tipo:q.tipo,cultura:q.cultura,solo:q.solo},geometria:(w.QGEO||{})[s.qid],vinculos:s.integracoes,consumos:s.consumos,custos:C.custo(s.consumos,s.integracoes),notas:typeof w.notasDoEstudo==='function'?w.notasDoEstudo(s.qid,st):[]};
- var findings=typeof w._forenseAchadosEstudo==='function'?w._forenseAchadosEstudo(st,s.qid):[];
+ var findings=aberto?[]:(typeof w._forenseAchadosEstudo==='function'?w._forenseAchadosEstudo(st,s.qid):[]);
  /* O bioensaio (Potter, placa) entra no laudo com as mesmas contas do painel e os
     números do motor preservados; passa pelo mesmo cegamento que o resto. */
- var analysis=analysisData(st,s),bioensaio=null;
+ var stExp=cegarMemoria(cegarEstudoParaExport(st),s);
+ var analysis=aberto?null:analysisData(st,s),bioensaio=null;
  /* Leitura prévia (antes da aplicação) não tem letras no relatório, como no
     cartão e nas planilhas: nada foi aplicado ainda (revisão 20/12). */
  if(analysis&&typeof w._avEhPrevia==='function'){try{var _pv=arr(st.avaliacoes).filter(function(a){return a&&w._avEhPrevia(st,a);}).map(function(a){return a.id||a.data;});if(_pv.length)analysis=Object.assign({},analysis,{previas:_pv});}catch(err){}}
- try{if(typeof w.bioensaioRelatorio==='function')bioensaio=w.bioensaioRelatorio(s.qid,st,analysis,!!s.finalizado);}catch(err){bioensaio=null;}
- return clean(protectedReport({schema:'agracta-relatorio-1',generated:new Date().toISOString(),projection:s,study:cegarMemoria(st,s),context:context,analysis:analysis,bioensaio:bioensaio,forensics:{estudo:findings,eventos:arr(st.avaliacoes).concat(arr(st.aplicacoes)).map(function(a){return {id:a.id,data:a.data,achados:typeof w._forenseAchados==='function'?w._forenseAchados(a):[]};})}},st,s));
+ try{if(typeof w.bioensaioRelatorio==='function')bioensaio=w.bioensaioRelatorio(s.qid,stExp,analysis,!!s.finalizado);}catch(err){bioensaio=null;}
+ var evs=aberto?[]:arr(st.avaliacoes).concat(arr(st.aplicacoes)).map(function(a){return {id:a.id,data:a.data,achados:typeof w._forenseAchados==='function'?w._forenseAchados(a):[]};});
+ return clean(protectedReport({schema:'agracta-relatorio-1',generated:new Date().toISOString(),projection:s,study:stExp,context:context,analysis:analysis,bioensaio:bioensaio,forensics:{estudo:findings,eventos:evs}},st,s));
 }
 function reportTree(value){
  if(value===null||value===undefined)return '<span>Não disponível</span>';
@@ -706,8 +774,8 @@ function render(s,parts){
  /* Desvios e emendas no dossiê: só havia a linha "Desvio de protocolo" no
     histórico, sem texto, data do fato nem impacto (testadores 26/12, E6). */
  if(arr(st.desvios).length||arr(st.emendas).length)h+=section('desvios','Desvios e emendas do protocolo',
-  (arr(st.desvios).length?'<h4>Desvios</h4>'+table(['Data do fato','O que saiu do protocolo','Impacto','Registrado'],protectedReport(arr(st.desvios).map(function(d){return [e(d.data?date(d.data):'Não informada'),e(d.descricao||''),e(d.impacto||'Não avaliado'),e((d.nome||d.por||'')+(d.registradoEm?' · '+date(String(d.registradoEm).slice(0,10)):''))];}),st,s)):'')+
-  (arr(st.emendas).length?'<h4>Emendas</h4>'+table(['Emenda','Versão','Motivo','Quando'],protectedReport(arr(st.emendas).map(function(m){return [e('Emenda '+(m.n||'')),e('v'+(m.versaoDe||'')+' → v'+(m.versaoPara||'')),e(m.motivo||''),e((m.nome||m.por||'')+(m.em?' · '+date(String(m.em).slice(0,10)):''))];}),st,s)):''));
+  (arr(st.desvios).length?'<h4>Desvios</h4>'+table(['Data do fato','O que saiu do protocolo','Impacto','Registrado'],arr(st.desvios).map(function(d){return [e(d.data?date(d.data):'Não informada'),e(protectedReport(d.descricao||'',st,s)),e(protectedReport(d.impacto||'Não avaliado',st,s)),e(protectedReport((d.nome||d.por||'')+(d.registradoEm?' · '+date(String(d.registradoEm).slice(0,10)):''),st,s))];})):'')+
+  (arr(st.emendas).length?'<h4>Emendas</h4>'+table(['Emenda','Versão','Motivo','Quando'],arr(st.emendas).map(function(m){return [e('Emenda '+(m.n||'')),e('v'+(m.versaoDe||'')+' → v'+(m.versaoPara||'')),e(protectedReport(m.motivo||'',st,s)),e(protectedReport((m.nome||m.por||'')+(m.em?' · '+date(String(m.em).slice(0,10)):''),st,s))];})):''));
  h+=section('brutos','Dados por repetição','<div id="ep-raw-body">'+rawTable(st,s)+'</div>');
  h+=section('fotos','Fotos','<p>As fotos das parcelas ficam na galeria deste aparelho.</p><button type="button" class="con-btn" data-ep-action="photos">Abrir galeria local e montar slides</button>');
  h+=section('conducao','Linha do tempo e execução',timeline(st,s));

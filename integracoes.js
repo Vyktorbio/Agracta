@@ -32,6 +32,7 @@ function _unNome(v,tipo){
     return m||st._ts;}
   function isoTimestamp(x){var d=new Date(x);return x&&Number.isFinite(d.getTime())?d.toISOString():'';}
   function item(id,ctx){var its=ctx?ctx.itens:w.ITENS,del=ctx?ctx._deletedItens:w._delItens;return id&&its&&!(del||{})[id]?its[id]||null:null;}
+  function itemParaSigilo(id,ctx){var its=ctx?ctx.itens:w.ITENS;return id&&its?its[id]||null:null;}
   function msg(t){var b=document.getElementById('conhecimentoAviso');if(b)b.textContent=t;else if(w._stxToast)w._stxToast(t);}
   function metodo(st,qid,t){
     var m=st.metodoAplicacao;
@@ -47,7 +48,7 @@ function _unNome(v,tipo){
     return ({tractor:'Trator / sider',co2:'Costal CO₂',drone:'Drone',atomizer:'Atomizador',lab:'Laboratório'})[m]||m||'Não informado';
   }
   function identidades(t,qid,sid,ctx){
-    var ps=[],nomes=[],cs=lista(t.componentes),base=item(t.itemId,ctx);
+    var ps=[],nomes=[],cs=lista(t.componentes),base=item(t.itemId,ctx)||((itemParaSigilo(t.itemId,ctx)||{}).codigoCego?itemParaSigilo(t.itemId,ctx):null);
     /* Testemunha sem produto não é produto: aparecia em Resultados > Produtos
        como "Testemunha" e "Testemunha sem aplicação". O controle positivo
        (padrão) tem produto e segue indexado. */
@@ -55,16 +56,43 @@ function _unNome(v,tipo){
       return {ids:[],nome:String(t.produto||'').trim()||'Testemunha'};
     if(base&&base.codigoCego)return {ids:[{key:'item:'+base.id,nome:base.codigoCego,tipo:'produto',identificado:true}],nome:base.codigoCego};
     if(!cs.length)cs=[{itemId:t.itemId,nome:t.produto,ia:t.ia||t.ingredienteAtivo}];
-    cs.forEach(function(c){
-      if(!c)return;
+    var itsObj=(ctx?ctx.itens:w.ITENS)||{}, vinculosSemComp=[];
+    Object.keys(itsObj).forEach(function(id){
+      var cand=item(id,ctx)||((itemParaSigilo(id,ctx)||{}).codigoCego?itemParaSigilo(id,ctx):null);
+      if(!cand)return;
+      if(lista(cand.vinculosHistoricos).some(function(v){return v&&v.qid===qid&&v.estudoId===sid&&v.tratamentoId===t.id&&!(v.componenteId||'');})){
+        vinculosSemComp.push(cand);
+      }
+    });
+    var cegosSemComp=vinculosSemComp.filter(function(x){return !!x.codigoCego;});
+    var usadosSemComp=new Set();
+    var resComps=cs.map(function(c){
+      if(!c)return null;
       var it=item(c.itemId,ctx);
-      /* Mistura com componente sem id: o vínculo do tratamento não diz qual
-         componente é, e o mesmo item saía duas vezes ("DEMO-REF + DEMO-REF"). */
-      if(!it&&(c.id||cs.length===1))Object.keys((ctx?ctx.itens:w.ITENS)||{}).some(function(id){
-        var candidato=item(id,ctx);if(!candidato)return false;
-        var vinculo=lista(candidato.vinculosHistoricos).some(function(v){return v.qid===qid&&v.estudoId===sid&&v.tratamentoId===t.id&&(v.componenteId||'')===(c.id||'');});
-        if(vinculo)it=candidato;return vinculo;
+      if(!it&&c.itemId){ var ciDel=itemParaSigilo(c.itemId,ctx); if(ciDel&&ciDel.codigoCego)it=ciDel; }
+      if(!it&&(c.id||cs.length===1))Object.keys(itsObj).some(function(id){
+        var cand=item(id,ctx)||((itemParaSigilo(id,ctx)||{}).codigoCego?itemParaSigilo(id,ctx):null);
+        if(!cand)return false;
+        var vinculo=lista(cand.vinculosHistoricos).some(function(v){return v&&v.qid===qid&&v.estudoId===sid&&v.tratamentoId===t.id&&(v.componenteId||'')===(c.id||'');});
+        if(vinculo)it=cand;return vinculo;
       });
+      if(!it&&cs.length>1&&!c.id&&vinculosSemComp.length){
+        var cn=C.normal(c.nome||''), cia=C.normal(c.ia||'');
+        var matched=vinculosSemComp.find(function(cand){
+          var inome=C.normal(cand.nome||''), iat=C.normal(cand.ativos||'');
+          return (cn&&inome&&(inome===cn||inome.indexOf(cn)>=0||cn.indexOf(inome)>=0))||(cia&&iat&&iat.indexOf(cia)>=0);
+        });
+        if(matched){ it=matched; usadosSemComp.add(matched.id); }
+      }
+      return {c:c,it:it};
+    });
+    var cegoSemMatch=cegosSemComp.filter(function(x){return !usadosSemComp.has(x.id);});
+    resComps.forEach(function(rc){
+      if(!rc)return;
+      var c=rc.c,it=rc.it;
+      /* Fail-closed: mistura sem c.id com vínculo cego sem correspondência nominal
+         não expõe nome nem ativo de componente não identificado. */
+      if(!it&&cs.length>1&&!c.id&&cegoSemMatch.length){ it=cegoSemMatch[0]; }
       var nome=it?(it.codigoCego||it.nome):c.nome;
       if(!nome)return;
       if(nomes.indexOf(nome)<0)nomes.push(nome);
@@ -82,7 +110,7 @@ function _unNome(v,tipo){
     });
     // Um componente pode repetir o mesmo ativo numa mistura: indexa uma vez.
     var seen=new Set();ps=ps.filter(function(p){if(seen.has(p.key))return false;seen.add(p.key);return true;});
-    return {ids:ps,nome:nomes.join(' + ')||(base&&base.codigoCego)||t.produto||'Sem produto'};
+    return {ids:ps,nome:nomes.join(' + ')||(base&&base.codigoCego)||(cegoSemMatch[0]&&cegoSemMatch[0].codigoCego)||t.produto||'Sem produto'};
   }
   function clima(c){
     if(!c)return null;
@@ -171,9 +199,11 @@ function _unNome(v,tipo){
       var exe=null;if(cond){var ceu={limpo:'céu limpo',poucas:'poucas nuvens',parcial:'parcialmente nublado',nublado:'nublado',garoa:'garoa'};exe=[cond.ventoDir?'vento de '+cond.ventoDir:'',cond.ceu?(ceu[cond.ceu]||cond.ceu):'',cond.aplicador?'aplicador: '+cond.aplicador:'',cond.equipamento?'equipamento: '+cond.equipamento:'',cond.bicos?'bicos: '+cond.bicos:'',cond.pressao?'pressão: '+cond.pressao:''].filter(Boolean).join(' · ')||null;}
       out.aplicacoes.push({id:a.id||'ap-'+ai,data:a.data||'',hora:a.hora||ini.hora||'',clima:cIni,execucao:exe,ndvi:car.ndvi||null,pos:a.pos||null});
       lista(a.consumos).forEach(function(c,ci){
-        var it=item(c.itemId,ctx),lt=it&&lista(it.lotes).find(function(l){return l.id===c.loteId;});
+        var it=item(c.itemId,ctx),itSig=it||itemParaSigilo(c.itemId,ctx),cego=!!(itSig&&itSig.codigoCego);
+        var lt=it&&lista(it.lotes).find(function(l){return l.id===c.loteId;});
         out.consumos.push({id:JSON.stringify([a.id||ai,c.eventoId||c.id||ci]),aplicacao:a.id||'',data:a.data||'',tratamento:c.tratamentoId||'',
-          descricao:it?(it.codigoCego||it.nome):(c.nome||c.produto||'Produto'),lote:lt&&lt.codigo||c.loteCodigo||'',
+          descricao:cego?itSig.codigoCego:(it?it.nome:(c.nome||c.produto||'Produto')),
+          lote:cego?((lt&&lt.codigoCego)?lt.codigoCego:''):(lt&&lt.codigo||c.loteCodigo||''),
           quantidade:C.numero(c.quantidade),unidade:c.unidade||'',origem:c.origem==='derivada'?'Baixa derivada do preparo':'Baixa registrada'});
       });
     });

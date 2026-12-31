@@ -112,7 +112,22 @@ function dialogo(id,titulo){
 function abrirMapaCalor(qid,sid){
   if(!C()){ alert('O mapa de calor não carregou. Atualize o app e tente de novo.'); return; }
   var st=estudoDe(qid,sid); if(!st){ toast('Estudo não encontrado.'); return; }
-  var rows=linhas(st); if(!rows.length){ toast('Cadastre os tratamentos e as repetições do estudo.'); return; }
+  var rows=linhas(st).map(function(r){ return Object.assign({},r); }); if(!rows.length){ toast('Cadastre os tratamentos e as repetições do estudo.'); return; }
+  var _projNomes=null, _projErro=false;
+  try{
+    if(w.agConhecimento&&w.agConhecimento.projetar){
+      var _pj=w.agConhecimento.projetar(qid,st,(typeof data!=='undefined'&&data)?data[qid]:null);
+      if(_pj&&Array.isArray(_pj.tratamentos)){ _projNomes={}; _pj.tratamentos.forEach(function(pt){ if(pt&&pt.id) _projNomes[pt.id]=pt.produto||''; }); }
+    }
+  }catch(e){ _projErro=true; }
+  rows.forEach(function(r){
+    try{
+      var t=(st.tratamentos||[]).find(function(x){ return x&&x.id===r.tratId; });
+      if(_projNomes&&Object.prototype.hasOwnProperty.call(_projNomes,r.tratId)) r.produto=_projNomes[r.tratId];
+      else if(t&&typeof tratExportado==='function') r.produto=tratExportado(st,t).nome;
+      else if(_projErro) r.produto=r.tratId||'';
+    }catch(e){ if(_projErro) r.produto=r.tratId||''; }
+  });
   var avs=avaliacoes(st).filter(function(a){ return variaveisNumericas(st,a,rows).length; });
   css();
   var dlg=dialogo('mcDialog','Mapa de calor · '+(st.codigo||st.nome||st.id));

@@ -31,10 +31,43 @@ var _pranchaMetVaria=false;
    ou null quando não há código cego. */
 function _pranchaNomeCego(qid,s,q,t){
   try{
+    if(!t) return null;
+    if(!(s&&s.finalizacao)&&typeof tratExportado==='function'){
+      var ex=tratExportado(s,t);
+      if(ex&&ex.cego) return ex.nome||t.id;
+    }
     if(!window.agConhecimento||typeof window.agConhecimento.projetar!=='function') return null;
     var pj=window.agConhecimento.projetar(qid,s,q), pt=pj&&(pj.tratamentos||[]).find(function(x){return x&&x.id===t.id;});
-    return (pt&&pt.produto&&t.produto&&pt.produto!==t.produto)?pt.produto:null;
+    if(!pt) return null;
+    if(pt.produto&&pt.produto!==t.produto) return pt.produto;
+    var it=(t.itemId&&typeof ITENS!=='undefined'&&ITENS&&ITENS[t.itemId]);
+    if(it&&it.codigoCego) return it.codigoCego;
+    return null;
   }catch(e){ return null; }
+}
+function _pranchaMascararTexto(txt,qid,s,q){
+  var out=String(txt==null?'':txt);
+  if(!out||!s||s.finalizacao) return out;
+  var pares=[], vistos={}, itMap=(typeof ITENS!=='undefined'&&ITENS)||{};
+  function add(n,safe){
+    if(typeof n!=='string'||typeof safe!=='string') return;
+    var t=n.trim(); if(!t||t===safe) return;
+    var k=t.toLowerCase(); if(vistos[k]) return;
+    vistos[k]=1; pares.push([t,safe]);
+  }
+  (s.tratamentos||[]).forEach(function(t){
+    var safe=_pranchaNomeCego(qid,s,q,t); if(!safe) return;
+    add(t.produto,safe); add(t.produtoOriginal,safe); add(t.ia,safe); add(t.ingredienteAtivo,safe);
+  });
+  Object.keys(itMap).forEach(function(k){
+    var it=itMap[k]; if(it&&it.codigoCego){ add(it.nome,it.codigoCego); add(it.ativos,it.codigoCego); }
+  });
+  pares.sort(function(a,b){ return b[0].length-a[0].length; });
+  pares.forEach(function(p){
+    var re=new RegExp(p[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+    out=out.replace(re,function(){ return p[1]; });
+  });
+  return out;
 }
 function _pranchaPayload(qid, sid, variavel){
   var q=data[qid]||{}, s=(q.estudos||[]).find(function(x){ return x && x.id===sid; });
@@ -65,7 +98,7 @@ function _pranchaPayload(qid, sid, variavel){
   var dts=_pranchaDatas(s, variavel, trats, reps, base.data);
   /* tratamento que não se avalia nesta variável sai da folha dela */
   if(dts.trats) trats=dts.trats;
-  if(!dts.comData) return { erro:'Nenhuma avaliação datada com a variável "'+variavel+'".' };
+  if(!dts.comData) return { erro:dts.cegamento?'Avaliações de "'+variavel+'" em leitura dupla em andamento: aguarde o fim da leitura dupla.':'Nenhuma avaliação datada com a variável "'+variavel+'".' };
   if(!dts.usadas.length){
     if(!dts.parciais.length) return { erro:'Nenhuma avaliação com data utilizável para "'+variavel+'".' };
     if(faixa) return { erro:'Nenhuma data de "'+variavel+'" tem trecho lido em todos os tratamentos, que é o mínimo para a folha:\n\n• '+
@@ -81,6 +114,7 @@ function _pranchaPayload(qid, sid, variavel){
   var avs=dts.usadas;
   /* avisos: a folha sai, mas o usuário precisa saber o que ficou de fora */
   var avisos=[];
+  if(dts.cegamento) avisos.push(dts.cegamento+' '+_nP(dts.cegamento,'avaliação','avaliações')+' em leitura dupla em andamento ficaram fora da folha.');
   /* Abrir gráfico é leitura e não se interrompe com pergunta (ver
      openPranchaEstudo). Então a figura sai com a dose em número cru, e o aviso
      diz por quê — antes, o eixo estampava "10 L/ha" numa dose que ninguém
@@ -284,18 +318,22 @@ function _pranchaPayload(qid, sid, variavel){
       finalizadoEm: (s.finalizadoEm || (s.finalizacao&&s.finalizacao.em) || null),
       registros: []
         .concat((s.aplicacoes||[]).map(function(a){ return _forenseDe(a,'APL'); }))
-        .concat((s.avaliacoes||[]).map(function(a){ return _forenseDe(a,'AV'); }))
+        .concat((s.avaliacoes||[]).filter(function(a){
+          return !(a&&a.duplaLeitura&&typeof AvaliacaoCore!=='undefined'&&AvaliacaoCore.emCegamento(s,a));
+        }).map(function(a){ return _forenseDe(a,'AV'); }))
         .filter(Boolean),
       /* Achados que não pertencem a um registro isolado: "avaliação antes da
          aplicação" só existe quando se olham os dois. Vão à parte, e a folha os
          mostra na mesma lista de achados. */
       achadosEstudo:(function(){ try{ return _forenseAchadosEstudo(s, qid); }catch(e){ return []; } })(),
-      trilha: (s.audit||[]).map(function(e){
-        var q=new Date(e.ts||0);
-        var id=_identidadeBPL(e.user,e.por);
-        return { quando: (isNaN(q) ? '' : _agFormatDateTime(q,{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})),
-                 quem: id.nome, email:id.email, acao: (e.action || ''), detalhe: (e.details || '') };
-      })
+      trilha: ((s.avaliacoes||[]).some(function(a){ return a&&a.duplaLeitura&&typeof AvaliacaoCore!=='undefined'&&AvaliacaoCore.emCegamento(s,a); })
+        ? []
+        : (s.audit||[]).map(function(e){
+            var qd=new Date(e.ts||0);
+            var id=_identidadeBPL(e.user,e.por);
+            return { quando: (isNaN(qd) ? '' : _agFormatDateTime(qd,{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})),
+                     quem: id.nome, email:id.email, acao: (e.action || ''), detalhe: _pranchaMascararTexto(e.details || '',qid,s,q) };
+          }))
     },
     avisos: avisos
   };

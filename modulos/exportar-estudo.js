@@ -341,31 +341,55 @@ function _sinergistaDynamicCells(qid,s){
   for(r=14;r<=22;r++)for(col=66;col<=75;col++)c[String.fromCharCode(col)+r]='';
   for(r=29;r<=38;r++){c['B'+r]='';c['C'+r]='';}
 
-  var lead=_sinergistaStudyItem(s),it=lead.item||{},tlead=lead.trat||{};
+  var fin=!!(s&&s.finalizacao);
+  function _sinCegoDe(t){
+    if(!t||fin) return {nome:'',cego:false};
+    try{ if(typeof tratExportado==='function') return tratExportado(s,t); }catch(e){}
+    var tits=_sinergistaTreatmentItems(t);
+    var algum=tits.some(function(x){ return x&&x.codigoCego; });
+    if(!algum) return {nome:'',cego:false};
+    var base=null; try{ base=typeof tratItem==='function'?tratItem(t):null; }catch(e){}
+    if(base&&base.codigoCego) return {nome:base.codigoCego,cego:true};
+    var cs=Array.isArray(t.componentes)&&t.componentes.length?t.componentes:null;
+    if(cs){
+      var ns=cs.map(function(cp){
+        var ci=null; try{ ci=cp&&cp.itemId&&typeof itemPorId==='function'?itemPorId(cp.itemId):null; }catch(e){}
+        return ci&&ci.codigoCego?ci.codigoCego:((cp&&(cp.nome||cp.produto))||'');
+      }).filter(Boolean);
+      return {nome:ns.join(' + ')||tits.map(function(x){return x.codigoCego||x.nome||'';}).filter(Boolean).join(' + '),cego:true};
+    }
+    return {nome:tits.filter(function(x){return x.codigoCego;}).map(function(x){return x.codigoCego;}).join(' + '),cego:true};
+  }
+  var lead=_sinergistaStudyItem(s),it=lead.item||{},tlead=lead.trat||{},leadCego=_sinCegoDe(tlead);
+  var leadEhCego=!fin&&((it&&it.codigoCego)||leadCego.cego);
   c.C5=studyCultura(s,q); c.C6=s.alvo||p.alvo||q.alvo||'';
-  c.I5=it.nome||it.codigo||tlead.produto||''; c.K5=it.registro||p.ret||'';
+  c.I5=leadEhCego?((it&&it.codigoCego)||leadCego.nome||''):(it.nome||it.codigo||tlead.produto||'');
+  c.K5=leadEhCego?(p.ret||''):(it.registro||p.ret||'');
   c.K6=p.val||''; c.C7=p.executadoPor||p.empresa||'Plantec Laboratories';
-  c.I7=it.formulacao||p.classe||''; c.K7=p.retFase||p.retPhase||'';
+  c.I7=leadEhCego?(p.classe||''):(it.formulacao||p.classe||''); c.K7=p.retFase||p.retPhase||'';
   _sinergistaObjectiveLines(s.descricao||s.objetivo||'').forEach(function(v,ix){c['C'+(9+ix)]=v;});
 
   var tr=s.tratamentos||[],test=(typeof studyTestemunha==='function')?studyTestemunha(s):s.testemunha;
   if(tr.length>9)throw new Error('O protocolo Sinergista possui espaço para até 9 tratamentos. Use “Copiar modelo” do Modelo Agracta, que leva todos os tratamentos.');
   tr.forEach(function(t,ix){
     var row=14+ix,tits=_sinergistaTreatmentItems(t);
-    var witness=(t.papelControle!=='positivo'&&(t.testemunha||t.id===test)),nm='';
+    var witness=(t.papelControle!=='positivo'&&(t.testemunha||t.id===test)),nm='',ex=_sinCegoDe(t);
     if(witness)nm='UNTREATED';
-    else try{nm=(typeof tratProdutoNome==='function'?tratProdutoNome(t,true):t.produto)||'';}catch(e){nm=t.produto||'';}
-    if(!nm)nm=tits.map(function(x){return x.nome||x.codigo||'';}).filter(Boolean).join(' + ');
+    else if(ex&&ex.cego)nm=ex.nome;
+    else try{nm=(typeof tratProdutoNome==='function'?tratProdutoNome(t,fin):t.produto)||'';}catch(e){nm=t.produto||'';}
+    if(!nm&&!(ex&&ex.cego))nm=tits.map(function(x){return x.nome||x.codigo||'';}).filter(Boolean).join(' + ');
     c['B'+row]=ix+1;c['C'+row]=nm;
-    c['D'+row]=t.ingredienteAtivo||t.ia||tits.map(function(x){return x.ativos||'';}).filter(Boolean).join(' + ');
-    c['E'+row]=t.concentracao||tits.map(function(x){return x.concentracao||'';}).filter(Boolean).join(' + ');
+    c['D'+row]=(ex&&ex.cego)?'':(t.ingredienteAtivo||t.ia||tits.map(function(x){return x.ativos||'';}).filter(Boolean).join(' + '));
+    c['E'+row]=(ex&&ex.cego)?'':(t.concentracao||tits.map(function(x){return x.concentracao||'';}).filter(Boolean).join(' + '));
     c['F'+row]=(typeof doseTextoDe==='function')?doseTextoDe(s,t.dose):(t.dose||'');
     /* equivalentesIA devolve UM item por ativo ({itens:[...]}); ler eq.valor deixava a coluna sempre vazia */
-    c['G'+row]=_giaPlanilha(s,t);
+    c['G'+row]=(ex&&ex.cego)?'':_giaPlanilha(s,t);
     c['H'+row]=s.numAplicacoes||'';
     c['I'+row]=(parseInt(s.numAplicacoes)>1)?(s.intervaloDias||''):'';
     c['J'+row]=t.volume||p.volumeCalda||'';
-    c['K'+row]=t.adjuvante||tits.filter(function(x){return x.tipo==='adjuvante';}).map(function(x){return x.nome||x.codigo||'';}).filter(Boolean).join(' + ');
+    c['K'+row]=(ex&&ex.cego)
+      ? tits.filter(function(x){return x.tipo==='adjuvante';}).map(function(x){return x.codigoCego||x.nome||x.codigo||'';}).filter(Boolean).join(' + ')
+      : (t.adjuvante||tits.filter(function(x){return x.tipo==='adjuvante';}).map(function(x){return x.nome||x.codigo||'';}).filter(Boolean).join(' + '));
   });
 
   c.D24=_sinergistaDesign(s);c.I24=p.tamanhoParcela||'';c.K24=Math.max(1,parseInt(s.numRepeticoes)||1);

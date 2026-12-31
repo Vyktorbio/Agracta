@@ -218,10 +218,11 @@ function _avTardioPendente(base, av){
 function _avTrilhaResumo(base, av){
   var nova=!!(base&&base.nova);
   var mud, brutoN;
-  if(!nova && base && base.porLeitor && av.avaliadores && typeof avDupla==='function' && avDupla(av)){
+  if(!nova && base && av.avaliadores && typeof avDupla==='function' && avDupla(av)){
+    var _pl=base.porLeitor||{ A:{notas:base.notas||{}, bruto:base.bruto||{}}, B:{notas:{}, bruto:{}} };
     mud=[]; brutoN=0;
     ['A','B'].forEach(function(k){
-      var bl=base.porLeitor[k]||{}, al=av.avaliadores[k]||{};
+      var bl=_pl[k]||{}, al=av.avaliadores[k]||{};
       _avDiffCells(bl.notas||{}, al.notas||{}).forEach(function(m){ m.leitor=k; mud.push(m); });
       brutoN+=_avDiffBruto(bl.bruto||{}, al.bruto||{});
     });
@@ -259,7 +260,7 @@ function _avTrilhaResumo(base, av){
   var _col=_avDiffColunas(base, av);
   if(_col.length) changes.push('Coluna: '+_col.slice(0,4).join('; ')+(_col.length>4?'; …':''));
   if(brutoN){ var _bl=_avDiffBrutoLista(base?base.bruto:{}, av.bruto);
-    if(base&&base.porLeitor&&av.avaliadores&&typeof avDupla==='function'&&avDupla(av)){ _bl=[]; ['A','B'].forEach(function(k){ _avDiffBrutoLista((base.porLeitor[k]||{}).bruto,(av.avaliadores[k]||{}).bruto).forEach(function(x){ x.leitor=k; _bl.push(x); }); }); }
+    if(base&&av.avaliadores&&typeof avDupla==='function'&&avDupla(av)){ var _plB=base.porLeitor||{ A:{bruto:base.bruto||{}}, B:{bruto:{}} }; _bl=[]; ['A','B'].forEach(function(k){ _avDiffBrutoLista((_plB[k]||{}).bruto,(av.avaliadores[k]||{}).bruto).forEach(function(x){ x.leitor=k; _bl.push(x); }); }); }
     var _ex=_bl.slice(0,3).map(function(x){ return (x.leitor?('['+x.leitor+'] '):'')+x.parcela+' · '+x.variavel+' · '+x.campo+': '+_avValorBR(x.de)+' -> '+_avValorBR(x.para); });
     changes.push('Dado bruto: '+_bl.length+' '+_nP(_bl.length,'alteração','alterações')+(_ex.length?(' — '+_ex.join('; ')+(_bl.length>3?'; …':'')):'')+(mud.length?'':' (sem mudar a média)')); }
   /* Qual avaliação: com duas ou mais, a linha não dizia (testadores 26/12, E5). */
@@ -402,6 +403,14 @@ function reabrirAvaliacao(aid){
 
 function studyAuditHtml(study){
   var s = study;
+  var _emCeg = !!(s && typeof AvaliacaoCore !== 'undefined' && AvaliacaoCore.emCegamento &&
+    (s.avaliacoes||[]).some(function(a){ return a && a.duplaLeitura && AvaliacaoCore.emCegamento(s, a); }));
+  if (_emCeg) {
+    return '<div class="sd-section">' +
+      '<div class="sd-section-title">Trilha de Auditoria BPL</div>' +
+      '<div class="sd-empty" style="color:var(--text-3,#8aa88a)">Trilha oculta durante a leitura dupla em andamento.</div>' +
+      '</div>';
+  }
   if(!s.audit || !s.audit.length) {
     return '<div class="sd-section">' +
       '<div class="sd-section-title">Trilha de Auditoria BPL</div>' +

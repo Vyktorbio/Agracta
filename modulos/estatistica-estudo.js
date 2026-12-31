@@ -597,8 +597,9 @@ function openBioestat(qid, sid, modo){
 /* Variáveis (alvos) que têm ao menos UMA nota lançada — variável declarada e vazia
    só enche o menu e sempre falhou na hora de montar a folha. */
 function _pranchaVariaveis(s){
-  var c={};
+  var c={}, A=(typeof AvaliacaoCore!=='undefined'?AvaliacaoCore:(typeof window!=='undefined'&&window.AvaliacaoCore));
   (s.avaliacoes||[]).forEach(function(a){
+    if(!a||(a.duplaLeitura&&A&&typeof A.emCegamento==='function'&&A.emCegamento(s,a))) return;
     var notas=a.notas||{};
     (a.variaveis||[]).forEach(function(v){
       var tem=false;
@@ -724,10 +725,11 @@ function _momentoNaSerie(s, mom, d, base){
   return Object.assign({}, mom, { dias:dh, chave:mom.chave+'@'+ref, rotulo:mom.rotulo+' (APL '+(ref+1)+')' });
 }
 function _pranchaDatas(s, variavel, trats, reps, base){
-  var todas=[];
+  var todas=[], cegamento=0, _AvC=(typeof AvaliacaoCore!=='undefined'?AvaliacaoCore:(typeof window!=='undefined'&&window.AvaliacaoCore));
   (s.avaliacoes||[]).forEach(function(a){
     var d=pD(isoToBR(a.data))||pD(a.data); if(!d||isNaN(d)) return;
     if((a.variaveis||[]).indexOf(variavel)<0) return;
+    if(a.duplaLeitura&&_AvC&&typeof _AvC.emCegamento==='function'&&_AvC.emCegamento(s,a)){ cegamento++; return; }
     /* Data em que o protocolo não avalia esta variável: não é data da série
        (nem "completa", nem "faltando"). Estudo completo, 20/12. */
     if(typeof _protocoloNaoAvalia==='function' && _protocoloNaoAvalia(s,a,variavel)) return;
@@ -817,7 +819,7 @@ function _pranchaDatas(s, variavel, trats, reps, base){
   var degenerado = completas.length ? (mx===mn ? (mx===0?'zero':'iguais') : '') : '';
   return {usadas:completas, parciais:parciais, candidatas:unicas.length, comData:todas.length,
           descartadasPreAplicacao:(pos.length?todas.length-pos.length:0), degenerado:degenerado,
-          trats:trats, semAvaliar:semAvaliar};
+          trats:trats, semAvaliar:semAvaliar, cegamento:cegamento};
 }
 /* "falta 1 nota e 1 parcela perdida": a folha somava as duas e dizia "faltam 2
    notas" onde a ficha dizia "falta 1". */

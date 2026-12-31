@@ -114,20 +114,39 @@ function montarColeta(qid,st,av,nomesVars,cego){
     });
     vars.push({nome:v, sub:cfg.sub||1, unidade:cfg.unidade||'', na:na});
   });
-  var i0=avaliacoes(st).indexOf(av);
+  var i0=avaliacoes(st).indexOf(av), _nomes=mapaProdutosSeguros(qid,st);
   return F().coleta({
     estudo:dadosEstudo(qid,st),
     avaliacao:av?{rotulo:rotuloAv(av,i0), data:dataBR(av.data), momento:momentoDe(av), tipo:''}:{},
     variaveis:vars, cego:cego,
-    linhas:rows.map(function(r,i){ return {key:r.key, ordem:i+1, campo:codigoDe(r,i,cego), bloco:blocoDe(r), tratId:r.tratId, produto:prodComDose(st,r.tratId,r.produto)}; })
+    linhas:rows.map(function(r,i){ return {key:r.key, ordem:i+1, campo:codigoDe(r,i,cego), bloco:blocoDe(r), tratId:r.tratId, produto:prodComDose(st,r.tratId,Object.prototype.hasOwnProperty.call(_nomes,r.tratId)?_nomes[r.tratId]:r.produto)}; })
   });
 }
+function mapaProdutosSeguros(qid,st){
+  var out={}, erro=false;
+  try{
+    if(w.agConhecimento&&w.agConhecimento.projetar){
+      var pj=w.agConhecimento.projetar(qid,st,(typeof data!=='undefined'&&data)?data[qid]:null);
+      if(pj&&Array.isArray(pj.tratamentos)) pj.tratamentos.forEach(function(pt){ if(pt&&pt.id) out[pt.id]=pt.produto||''; });
+    }
+  }catch(e){ erro=true; }
+  (st.tratamentos||[]).forEach(function(t){
+    if(!t||!t.id||Object.prototype.hasOwnProperty.call(out,t.id)) return;
+    try{
+      if(typeof tratExportado==='function') out[t.id]=tratExportado(st,t).nome;
+      else if(typeof tratProdutoNome==='function') out[t.id]=tratProdutoNome(t,false);
+      else out[t.id]=erro?t.id:(t.produto||'');
+    }catch(e){ out[t.id]=erro?t.id:(t.produto||''); }
+  });
+  return out;
+}
 function montarAplicacao(qid,st,numero){
-  var rows=linhasDe(st);
+  var rows=linhasDe(st), _nomes=mapaProdutosSeguros(qid,st);
   var ts=(st.tratamentos||[]).map(function(t){
     var dose=''; try{ dose=typeof doseTextoDe==='function'?doseTextoDe(st,t.dose):String(t.dose||''); }catch(e){ dose=String(t.dose||''); }
     var vol=''; try{ vol=typeof _volumeCaldaTexto==='function'?_volumeCaldaTexto(t.volume):String(t.volume||''); }catch(e){ vol=String(t.volume||''); }
-    return {id:t.id, produto:t.produto||'', dose:dose||'', volume:vol||'', veiculo:t.veiculo||'',
+    var prod=Object.prototype.hasOwnProperty.call(_nomes,t.id)?_nomes[t.id]:(t.produto||'');
+    return {id:t.id, produto:prod, dose:dose||'', volume:vol||'', veiculo:t.veiculo||'',
             testemunha:!!(t.papelControle!=='positivo'&&(t.testemunha||t.id===st.testemunha)),
             parcelas:rows.map(function(r,i){ return r.tratId===t.id?codigoDe(r,i,false):null; }).filter(Boolean)};
   });
@@ -260,16 +279,17 @@ function geoEstudo(qid,st){
   if(!w.AgractaParcelas||!w.AgractaParcelas.layout||!w.CroquiCore) return [];
   var g; try{ g=w.AgractaParcelas.layout(st); }catch(e){ return []; }
   if(!g||!g.parcelas||!g.parcelas.length||!g.pos) return [];
-  var cod=st.codigo||st.nome||st.id, out=[];
+  var cod=st.codigo||st.nome||st.id, out=[], _nomes=mapaProdutosSeguros(qid,st);
   var trat={}; (st.tratamentos||[]).forEach(function(t){ trat[t.id]=t; });
   if(!g.livre) out.push({tipo:'ensaio', nome:cod, aneis:[w.CroquiCore.cantosDoConjunto(g,g.pos)],
     props:{grupo:'Ensaio '+cod, estudo:cod, quadra:localDe(qid), parcelas:g.parcelas.length}});
   g.parcelas.forEach(function(p){
     var r=p.row||{}, t=trat[r.tratId]||{};
     var dose=''; try{ dose=typeof doseTextoDe==='function'?doseTextoDe(st,t.dose):String(t.dose||''); }catch(e){}
+    var prod=Object.prototype.hasOwnProperty.call(_nomes,r.tratId)?_nomes[r.tratId]:(t.produto||'');
     out.push({tipo:'parcela', nome:String(r.campo||r.label||p.key), aneis:aneisDe(w.CroquiCore.cantosDaParcela(p,g.pos)),
       props:{grupo:'Parcelas '+cod, estudo:cod, parcela:(r.parcela!=null&&r.parcela!=='')?String(r.parcela):'', campo:r.campo||'',
-             tratamento:r.tratId||'', produto:t.produto||'', dose:dose||'', bloco:blocoDe(r), ordem:p.ordem}});
+             tratamento:r.tratId||'', produto:prod, dose:dose||'', bloco:blocoDe(r), ordem:p.ordem}});
   });
   return out;
 }

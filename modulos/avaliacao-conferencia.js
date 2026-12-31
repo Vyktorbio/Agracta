@@ -189,10 +189,19 @@ function avToggleDupla(){
   if(av.duplaLeitura){
     avAvaliadores(av);
     /* A primeira leitura já feita vira a de A: ela existe e é de alguém. */
-    if(!Object.keys(av.avaliadores.A.notas).length && av.notas && Object.keys(av.notas).length){
+    var _copiouA=!Object.keys(av.avaliadores.A.notas).length && av.notas && Object.keys(av.notas).length;
+    if(_copiouA){
       av.avaliadores.A.notas=JSON.parse(JSON.stringify(av.notas));
       if(!Object.keys(av.avaliadores.A.bruto||{}).length && av.bruto) av.avaliadores.A.bruto=JSON.parse(JSON.stringify(av.bruto));
       av.avaliadores.A._ts=_agoraTS(av.avaliadores.A._ts); /* carimbo do avaliador (sync-mescla.js, _mergeAval) */
+    }
+    if(typeof _avBase!=='undefined' && _avBase && _avBase.avid===av.id && !_avBase.porLeitor){
+      var _clBase=function(x){ return x==null?x:JSON.parse(JSON.stringify(x)); };
+      _avBase.porLeitor=_copiouA
+        ? { A:{notas:_clBase(_avBase.notas||{}), bruto:_clBase(_avBase.bruto||{})}, B:{notas:{}, bruto:{}} }
+        : { A:{notas:_clBase((av.avaliadores.A||{}).notas||{}), bruto:_clBase((av.avaliadores.A||{}).bruto||{})},
+            B:{notas:_clBase((av.avaliadores.B||{}).notas||{}), bruto:_clBase((av.avaliadores.B||{}).bruto||{})} };
+      if(typeof _avBaseGuardar==='function') try{ _avBaseGuardar(_avBase); }catch(e){}
     }
     avSetQuem('A');
   }else{

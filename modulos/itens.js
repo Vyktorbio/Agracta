@@ -1792,11 +1792,44 @@ function tratItem(t){ return (t&&t.itemId)?itemPorId(t.itemId):null; }
 
 /* O nome que aparece na tela. Item ligado manda; senão, o texto digitado. E código
    cego, quando existe, esconde a identidade de quem não deve vê-la. */
+function _itemParaSigilo(id){
+  try{ return (id&&typeof ITENS!=='undefined'&&ITENS&&ITENS[id])||null; }catch(e){ return null; }
+}
+function _itemVinculoTrat(s,t,c){
+  try{
+    if(!s||!s.id||!t||!t.id||typeof ITENS==='undefined'||!ITENS) return null;
+    var norm=function(x){ return String(x||'').trim().toLowerCase(); };
+    var cId=(c&&c.id)||'', cNome=norm(c&&(c.nome||c.produto)||(!c&&t.produto)||''), ks=Object.keys(ITENS), hit=null;
+    ks.some(function(id){
+      var it=ITENS[id]; if(!it||!Array.isArray(it.vinculosHistoricos)) return false;
+      var v=it.vinculosHistoricos.some(function(x){
+        if(!x||x.estudoId!==s.id||x.tratamentoId!==t.id) return false;
+        if(cId) return (x.componenteId||'')===cId;
+        if(!c) return !x.componenteId;
+        return !x.componenteId && cNome && norm(it.nome)===cNome;
+      });
+      if(v){ hit=it; return true; }
+      return false;
+    });
+    return hit;
+  }catch(e){ return null; }
+}
 function tratProdutoNome(t, revelar){
   var it=tratItem(t);
-  if(!it) return (t&&t.produto)||'';
-  if(it.codigoCego && !revelar) return it.codigoCego;
-  return it.nome||((t&&t.produto)||'');
+  if(it){
+    if(it.codigoCego && !revelar) return it.codigoCego;
+    return it.nome||((t&&t.produto)||'');
+  }
+  if(Array.isArray(t&&t.componentes)&&t.componentes.length){
+    var ns=t.componentes.map(function(c){
+      if(!c) return '';
+      var ci=null; try{ ci=c.itemId?itemPorId(c.itemId):null; }catch(e){}
+      if(ci&&ci.codigoCego&&!revelar) return ci.codigoCego;
+      return ci?(ci.nome||c.nome||c.produto||''):(c.nome||c.produto||'');
+    }).filter(Boolean);
+    if(ns.length) return ns.join(' + ');
+  }
+  return (t&&t.produto)||'';
 }
 
 /* NOME QUE SAI DO APP (planilha, ARM, gráficos, resumo): com item cego, o
@@ -1805,11 +1838,14 @@ function tratProdutoNome(t, revelar){
 function tratExportado(s,t){
   var o={nome:(t&&t.produto)||'', ia:(t&&(t.ingredienteAtivo||t.ia))||'', concentracao:(t&&t.concentracao)||'', concentracaoAtivo:(t&&t.concentracaoAtivo)||'', cego:false};
   if(!t||(s&&s.finalizacao)) return o;
-  var it=null; try{ it=tratItem(t); }catch(e){}
+  var it=null; try{ it=tratItem(t)||_itemParaSigilo(t.itemId)||_itemVinculoTrat(s,t,null); }catch(e){}
   if(it&&it.codigoCego){ o.nome=it.codigoCego; o.cego=true; }
   else if(Array.isArray(t.componentes)&&t.componentes.length){
-    var algum=false, ns=t.componentes.map(function(c){ var ci=null; try{ ci=c&&c.itemId?itemPorId(c.itemId):null; }catch(e){}
-      if(ci&&ci.codigoCego){ algum=true; return ci.codigoCego; } return (c&&(c.nome||c.produto))||''; });
+    var algum=false, ns=t.componentes.map(function(c){
+      var ci=null; try{ ci=(c&&c.itemId?(itemPorId(c.itemId)||_itemParaSigilo(c.itemId)):null)||_itemVinculoTrat(s,t,c); }catch(e){}
+      if(ci&&ci.codigoCego){ algum=true; return ci.codigoCego; }
+      return (c&&(c.nome||c.produto))||'';
+    });
     if(algum){ o.nome=ns.filter(Boolean).join(' + '); o.cego=true; }
   }
   if(o.cego){ o.ia='—'; o.concentracao=''; o.concentracaoAtivo=''; }
