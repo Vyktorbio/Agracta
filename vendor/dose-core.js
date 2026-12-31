@@ -105,6 +105,8 @@
     if(v==null) return {erro:'Dose não informada.'};
     if(a.familia!==b.familia)
       return {erro:'"'+de+'" e "'+para+'" medem coisas diferentes ('+a.familia+' e '+b.familia+'). Use converterComContexto.'};
+    if(a.familia==='alvo' && a.alvo!==b.alvo)
+      return {erro:'"'+de+'" é por '+a.alvo+' e "'+para+'" é por '+b.alvo+'. São alvos diferentes.'};
     if(a.base!==b.base)
       return {erro:'"'+de+'" descreve '+a.fase+' e "'+para+'" descreve '+b.fase+'. Converter exigiria a densidade.'};
     return {valor:v*a.fator/b.fator, unidade:para};

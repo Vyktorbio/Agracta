@@ -591,6 +591,9 @@
     FB.timer=FB.pullPromise=FB.pushPromise=FB.queuedState=FB.writePlan=null;
     FB.pushing=FB.pulling=FB.lerDepois=window._cloudSavingActive=false;
     FB.pendingWrites=0;FB.revAvisado='';FB.recusaTentada=0;
+    FB.ecoPausado=0;FB.ecos=[];FB.regravacoes=0;FB.lacoCfg=null;
+    FB.myWrites={};FB.retidos=[];FB._p2pSeenCloud={};
+    FB.colegaVisto='';FB.pendenteDesde=0;FB.descartarAlheio='';FB.descartarSeq=0;
     window._agractaLeituraOk=0;
     if(!user||user.uid!==anterior.uid||user.email!==anterior.email){
       /* Também quando a sessão acaba sem outra entrar (janela de horário,
@@ -601,6 +604,8 @@
       if(user && !trustedForUser(user)){
         try{localStorage.removeItem(TRUST_KEY);}catch(e){}
       }
+      window._perfisCache=[];
+      try{if(typeof _limpaAvisoSync==='function')_limpaAvisoSync();}catch(e){}
       apagarCacheRemoto();
     }
   }
@@ -1374,7 +1379,7 @@
       cloudBadge('saving','· '+todosOps.length+(todosOps.length===1?' alteração':' alterações'));
       try{
         var V=window.VersoesCore;
-        var fatias=(V&&typeof V.lotes==='function'&&todosOps._pares)?V.lotes(todosOps._pares,4000,7500000):[todosOps];
+        var fatias=(V&&typeof V.lotes==='function'&&todosOps._pares)?V.lotes(todosOps._pares,450,7500000):[todosOps];
         var curMeta=r.meta,confirmado=false,lastWriteId='';
         for(var fi=0;fi<fatias.length;fi++){
           var ops=fatias[fi],fatiaRev=(Number(curMeta.rev)||0)+1;
@@ -1879,8 +1884,10 @@
     if(FB.retryTimer)return;
     var i=Math.min(FB.falhas||0,TENTATIVAS_MS.length-1),ms=TENTATIVAS_MS[i];
     FB.falhas=(FB.falhas||0)+1;FB.tentarEm=Date.now()+ms;
+    var sessao=FB.sessao;
     FB.retryTimer=setTimeout(function(){
       FB.retryTimer=null;FB.tentarEm=0;
+      if(sessao!==FB.sessao||!FB.user)return;
       if(window._unsavedChanges&&typeof window.cloudSave==='function')window.cloudSave();
     },ms);
   }

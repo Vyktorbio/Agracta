@@ -96,9 +96,9 @@ if(require.main===module)(async()=>{
   edit(a,'T1R1',50,400);env.offline=true;const saved=JSON.stringify(env.docs);
   await assert.rejects(a.c.cloudSave(),/sem rede/);assert.equal(JSON.stringify(env.docs),saved);assert.equal(a.c._unsavedChanges,true);
   env.offline=false;await a.c.cloudSave();assert.equal(av(remote(env,a.c)).notas.T1R1.v,50);
-  // Hundreds of documents remain atomic; photos belong to the local device.
+  // Hundreds of documents split within Firestore's 500-write transaction cap while staying atomic per slice; photos belong to the local device.
   a.state.notas_campo=Array.from({length:420},(_,i)=>({id:'N'+i,titulo:'Nota '+i,_ts:500,foto:i===0?'data:image/jpeg;base64,'+'a'.repeat(1200100):''}));
-  const before=env.commits.length;await a.c.cloudSave();assert.equal(env.commits.length-before,1);assert.equal(remote(env,a.c).notas_campo[0].foto,undefined,'foto permanece local, sem virar documento Firestore');
+  const before=env.commits.length;await a.c.cloudSave();assert.equal(env.commits.length-before,2,'420 notas (840 ops) fatiadas abaixo do limite de 500 escritas por transação do Firestore');assert.ok(env.commits.slice(before).every(ws=>ws.length<=500),'nenhuma transação excede 500 escritas');assert.equal(remote(env,a.c).notas_campo[0].foto,undefined,'foto permanece local, sem virar documento Firestore');
   assert.equal(a.state.notas_campo[0].foto.length,1200123,'confirmar envio mantém a foto do aparelho');
   assertAtomicHistory(env);
   // Read-only legacy media must survive a write and must not trigger an endless no-op send.

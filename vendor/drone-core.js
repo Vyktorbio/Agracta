@@ -16,7 +16,8 @@
         if(required) pending.push('Informe '+label+'.');
         return null;
       }
-      var value=numbers.parseStrictNumber(raw,key!=='minimumOperatingMl');
+      var allowThousands=(key==='minimumOperatingMl'||key==='tankCapacity'||key==='preparedMl');
+      var value=numbers.parseStrictNumber(raw,!allowThousands);
       if(!Number.isFinite(value)||value<0||(required&&value===0)){
         errors.push('Confira '+label+': use um número '+(required?'maior que zero':'igual ou maior que zero')+'.');
         return null;

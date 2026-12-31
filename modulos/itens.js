@@ -1908,9 +1908,24 @@ function tratDoseForaDaBula(t, study){
      de comparar, senão a dose certa saía "fora da bula" e a errada passava. */
   var D=(typeof window!=='undefined')?window.DoseCore:null;
   var u=(typeof doseUnidadeDe==='function')?doseUnidadeDe(study||null, t.dose):'';
-  if(D && D.converter && u && r.unidade && u!==r.unidade){
+  if(!u && /[a-zA-Z%]/.test(String(t.dose||''))){
+    var norm=String(t.dose||'').toLowerCase().replace(/\s+/g,'');
+    if(D && typeof D.unidades==='function'){
+      var us=D.unidades().slice().sort(function(a,b){ return b.length-a.length; });
+      for(var i=0;i<us.length;i++){
+        if(norm.indexOf(us[i].toLowerCase().replace(/\s+/g,''))>=0){ u=us[i]; break; }
+      }
+    } else if(r.unidade){
+      var uNorm=String(r.unidade).toLowerCase().replace(/\s+/g,'');
+      if(norm.indexOf(uNorm)>=0 && norm.slice(-uNorm.length)===uNorm) u=r.unidade;
+    }
+    if(!u) return true;
+  }
+  if(u && r.unidade && u!==r.unidade){
+    if(!D || !D.converter) return true;
     var cv=D.converter(v, u, r.unidade);
-    if(cv && !cv.erro && isFinite(cv.valor)) v=cv.valor;
+    if(!cv || cv.erro || !isFinite(cv.valor)) return true;
+    v=cv.valor;
   }
   return (v<min-1e-9 || v>max+1e-9);
 }

@@ -232,10 +232,16 @@
   // 0 é um valor MEDIDO e precisa sobreviver até a média, o CV e os alertas.
   function parseReading(value) {
     if (value === null || value === undefined) return null;
+    if (typeof value === "number") return Number.isFinite(value) ? value : null;
     const text = String(value).trim();
     if (!text) return null;
-    if (!/^-?[\d.,\s]*\d[\d.,\s]*$/.test(text)) return null;
-    const number = parseNumber(text);
+    const compact = text.replace(/\s+/g, "");
+    let norm = compact;
+    if (/^-?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(norm)) norm = norm.replace(/\./g, "").replace(",", ".");
+    else if (/^-?[1-9]\d{0,2}(?:,\d{3})+\.\d+$/.test(norm)) norm = norm.replace(/,/g, "");
+    else if (/^-?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(norm)) norm = norm.replace(",", ".");
+    else return null;
+    const number = Number(norm);
     return Number.isFinite(number) ? number : null;
   }
 
@@ -392,7 +398,7 @@
   }
 
   function calculateLabHelpers(lab) {
-    const directValid = lab.c1 > 0 && lab.c2 >= 0 && lab.v2Ml > 0;
+    const directValid = lab.c1 > 0 && lab.c2 >= 0 && lab.c2 <= lab.c1 && lab.v2Ml > 0;
     const v1Ml = directValid ? lab.c2 * lab.v2Ml / lab.c1 : 0;
     const diluentMl = directValid ? lab.v2Ml - v1Ml : 0;
     const serialValid = lab.serialStart > 0 && lab.serialFactor > 1 && lab.serialCount > 0 && lab.serialVolumeMl > 0;

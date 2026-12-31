@@ -275,17 +275,50 @@
   /* Casa "A + B" com "1,5 L + 0,033%". Devolve {components, problems}.
      NUNCA adivinha: se a contagem não bate, o problema é relatado e quem chama
      decide — o pecado antigo era justamente seguir em frente em silêncio. */
-  function partesTopo(txt){var out=[],cur="",nivel=0;txt=String(txt==null?"":txt);
-    for(var k=0;k<txt.length;k++){var ch=txt.charAt(k);
+  function partesTopo(txt,nomesConhecidos){
+    var s=String(txt==null?"":txt);
+    var protegidos=false;
+    if(Array.isArray(nomesConhecidos)&&nomesConhecidos.length){
+      var lista=nomesConhecidos.map(function(n){return String(n==null?"":n).trim();})
+        .filter(function(n){return n.indexOf("+")>=0;})
+        .sort(function(a,b){return b.length-a.length;});
+      lista.forEach(function(nome){
+        var escNome=nome.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+        var re=new RegExp("(^|[+\\s])("+escNome+")(?=($|\\s*\\+|\\s))","gi");
+        s=s.replace(re,function(_,pre,hit){
+          protegidos=true;
+          return pre+hit.replace(/\+/g,"\uE000");
+        });
+      });
+    }
+    var temBinarioEsp=false,nivel=0;
+    for(var j=0;j<s.length;j++){
+      var c0=s.charAt(j);
+      if(c0==="("||c0==="[")nivel++;else if((c0===")"||c0==="]")&&nivel>0)nivel--;
+      else if(c0==="+"&&nivel===0&&j>0&&/\s/.test(s.charAt(j-1))&&j+1<s.length&&/\s/.test(s.charAt(j+1))){
+        temBinarioEsp=true;break;
+      }
+    }
+    var out=[],cur="";nivel=0;
+    for(var k=0;k<s.length;k++){
+      var ch=s.charAt(k);
       if(ch==="("||ch==="[")nivel++;else if((ch===")"||ch==="]")&&nivel>0)nivel--;
-      if(ch==="+"&&nivel===0){out.push(cur);cur="";}else cur+=ch;}
-    out.push(cur);return out.map(function(x){return x.trim();}).filter(function(x){return x!=="";});}
+      var sep=false;
+      if(ch==="+"&&nivel===0){
+        if(temBinarioEsp) sep=(k>0&&/\s/.test(s.charAt(k-1))&&k+1<s.length&&/\s/.test(s.charAt(k+1)));
+        else sep=!/^\s*$/.test(s.slice(k+1));
+      }
+      if(sep){out.push(cur);cur="";}else cur+=ch;
+    }
+    out.push(cur);
+    return out.map(function(x){return (protegidos?x.replace(/\uE000/g,"+"):x).trim();}).filter(function(x){return x!=="";});
+  }
   function parseComponents(produtoTxt,doseTxt,fallbackUnit,opts){
     var SEP=/\s\+\s|\s*\+\s*/;
     /* "+" dentro de parênteses é composição do produto, não mistura:
        "Padrão comercial (protioconazol + trifloxistrobina)" é UM produto, e
        virava dois — o segundo, "trifloxistrobina)", sem dose e com aviso. */
-    var nomes=partesTopo(String(produtoTxt==null?"":produtoTxt))
+    var nomes=partesTopo(String(produtoTxt==null?"":produtoTxt),opts&&opts.itensConhecidos)
       .map(function(x){return x.trim();}).filter(function(x){return x!=="";});
     var doses=String(doseTxt==null?"":doseTxt).split(SEP)
       .map(function(x){return x.trim();}).filter(function(x){return x!=="";});

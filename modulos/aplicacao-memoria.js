@@ -534,8 +534,10 @@ function calcMemoria(study, cfg){
              componentes:[], veiculo:null, caldaTotalMl:null, caldaTotalL:null,
              liquidosTotalMl:null, liquidosPct:null, liberado:false, avisos:[]};
 
+    var _temDosePos=String(t.dose==null?'':t.dose).split('+').some(function(p){ return _calcNum(p)>0; }) ||
+      (Array.isArray(t.componentes)&&t.componentes.some(function(c){ return c&&Number(c.valor)>0; }));
     /* Testemunha sem dose não gera calda — e isso é resultado, não falta de dado. */
-    if(testemunha && !(dval>0)){
+    if(testemunha && !_temDosePos){
       reg.semPreparo=true;
       mem.tratamentos.push(reg);
       return;
@@ -544,7 +546,7 @@ function calcMemoria(study, cfg){
     /* Unidade não declarada: a memória registra a PENDÊNCIA. Gravar um preparo
        calculado com unidade adivinhada seria o pior dos dois mundos — a conta
        errada ganharia a autoridade de um registro assinado. */
-    if(!dunit && dval>0){
+    if(!dunit && _temDosePos && !(String(t.dose||'').indexOf('+')>=0)){
       if(/\bsementes?\s*\/\s*ha\b/i.test(String(t.dose))){
         reg.erro='Sementes/ha indica densidade de semeadura. Para calcular a calda, informe a dose do produto por área separadamente.';
       }else reg.erro='Unidade da dose não declarada no estudo. "'+String(t.dose||'').trim()+
@@ -565,18 +567,28 @@ function calcMemoria(study, cfg){
        Ciproconazol SC Albaugh 02") é um produto só, como com o vínculo: o "+"
        separava em duas partes com a dose inteira na primeira, e o tratamento
        saía "Não liberado" (testadores 26/12, D2). */
-    var _nomeDeItem=false;
+    var _nomeDeItem=false, _itensConhecidos=[];
     try{ if(t.produto&&String(t.produto).indexOf('+')>=0&&typeof itensLista==='function'&&typeof _itemChave==='function'){
-      var _kN=_itemChave(t.produto); _nomeDeItem=!!_kN&&itensLista().some(function(it){ return it&&it.nome&&_itemChave(it.nome)===_kN; }); } }catch(e){ _nomeDeItem=false; }
+      var _kN=_itemChave(t.produto);
+      var _itensPlus=itensLista().filter(function(it){ return it&&it.nome&&String(it.nome).indexOf('+')>=0; });
+      _nomeDeItem=!!_kN&&_itensPlus.some(function(it){ return _itemChave(it.nome)===_kN; });
+      _itensConhecidos=_itensPlus.map(function(it){ return String(it.nome).trim(); }); } }catch(e){ _nomeDeItem=false; }
     var _fbUnidade=doseUnidadeDeclarada(study)||dunit;
     var mix=(Array.isArray(t.componentes)&&t.componentes.length&&BC.parseStructuredComponents)
       ? BC.parseStructuredComponents(t.componentes,_fbUnidade)
-      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!(t.itemId||(t.loteRef&&t.loteRef.itemId)||_nomeDeItem)});
-    (mix.problems||[]).forEach(function(p){ reg.avisos.push(p); });
+      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!(t.itemId||(t.loteRef&&t.loteRef.itemId)||_nomeDeItem),itensConhecidos:_itensConhecidos});
+    var _compsCalc=mix.components||[];
+    var _probs=mix.problems||[];
+    if(testemunha && _compsCalc.length>1 && _compsCalc.some(function(c){ return c&&c.valor===0; }) && _compsCalc.some(function(c){ return c&&c.valor>0; })){
+      _compsCalc=_compsCalc.filter(function(c){ return !(c&&c.valor===0&&!c.erro); });
+      _probs=_probs.filter(function(p){ return !/^Dose "0(?:[.,]0+)?[^"]*" não é um número maior que zero\.$/.test(p); });
+      mix.problems=_probs;
+    }
+    _probs.forEach(function(p){ reg.avisos.push(p); });
 
     var r;
     try{
-      r=BC.calculateMixture({components:mix.components, carrier:(t.veiculo||'Água'),
+      r=BC.calculateMixture({components:_compsCalc, carrier:(t.veiculo||'Água'),
         sprayVolume:vol, plotLength:cfg.parcelaComprimento, plotWidth:cfg.parcelaLargura,
         numPlots:cfg.parcelas, numBottles:cfg.frascos,
         deadVolumeMl:cfg.volumeMortoMl, bottleCapacity:cfg.capacidadeFrascoL,
