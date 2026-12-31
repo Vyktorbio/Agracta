@@ -168,8 +168,14 @@
       if(num(t.produtoMl)!=null && num(t.produtoMl)>0){ q=num(t.produtoMl); u='mL'; }
       else if(num(t.massaMg)!=null && num(t.massaMg)>0){ q=num(t.massaMg); u='mg'; }
       if(q==null) return;
-      out.push({tratamentoId:(t.id||null), indice:0, nome:(t.produto||''),
-                quantidade:arred(q), unidade:u, contexto:'laboratorio'});
+      var c0=(Array.isArray(t.componentes)&&t.componentes.length===1&&t.componentes[0])||null;
+      var itemLab={tratamentoId:(t.id||null), indice:0, nome:(t.produto||''),
+                   quantidade:arred(q), unidade:u, contexto:'laboratorio'};
+      if(c0&&c0.itemId) itemLab.itemId=c0.itemId;
+      else if(t.itemId) itemLab.itemId=t.itemId;
+      if(c0&&c0.loteRef&&c0.loteRef.loteId) itemLab.loteRef=c0.loteRef;
+      else if(t.loteRef&&t.loteRef.loteId) itemLab.loteRef=t.loteRef;
+      out.push(itemLab);
     });
     return out;
   }
@@ -208,7 +214,7 @@
       for(var i=0;i<cs.length;i++){
         if(alvo && norm(cs[i]&&cs[i].nome)===alvo){ c=cs[i]; break; }
       }
-      if(!c && cs[consumo.indice]) c=cs[consumo.indice];
+      if(!c && cs.length===1 && !alvo && cs[0]) c=cs[0];
     }
     if(c && c.loteRef && c.loteRef.loteId) return {loteRef:c.loteRef, componenteId:(c.id||null), componenteNome:(c.nome||consumo.nome)};
     /* Receita com mais de um componente NÃO herda o lote do tratamento: o lote é

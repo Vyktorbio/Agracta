@@ -239,6 +239,7 @@
     r.vence = ultimo.proxima || (intervalo ? somaDias(ultimo.data, intervalo) : null);
     if (!r.vence) { r.status = 'registrada'; return r; }
     r.dias = diferenca(hoje, r.vence);
+    if (!ehData(hoje) || !isFinite(r.dias)) { r.dias = null; r.status = 'indefinido'; return r; }
     r.status = r.dias < 0 ? 'vencida' : (r.dias <= Math.min(AVISO_DIAS, Math.max(1, Math.floor((intervalo || 60) / 4))) ? 'vence_logo' : 'em_dia');
     return r;
   }
@@ -253,11 +254,12 @@
     PRAZOS.forEach(function (k) {
       var p = prazos[k], nome = ROTULO_PRAZO[k];
       if (p.status === 'sem_registro') motivos.push(nome + ' sem registro');
+      else if (p.status === 'indefinido') motivos.push(nome + ': data de referência ausente');
       else if (p.status === 'nao_conforme') motivos.push(nome + ' não conforme em ' + brData(p.ultimo.data));
       else if (p.status === 'vencida') motivos.push(nome + ' vencida em ' + brData(p.vence));
       else if (p.status === 'vence_logo') motivos.push(nome + ' vence em ' + brData(p.vence));
       if (sit !== 'ativo') return;
-      if (p.status === 'sem_registro' || p.status === 'nao_conforme' || p.status === 'vencida') geral = 'nao_apto';
+      if (p.status === 'sem_registro' || p.status === 'indefinido' || p.status === 'nao_conforme' || p.status === 'vencida') geral = 'nao_apto';
       else if (p.status === 'vence_logo' && geral === 'apto') geral = 'atencao';
     });
     return { geral: geral, rotulo: ESTADOS[geral], situacao: sit, prazos: prazos, motivos: motivos };

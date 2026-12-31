@@ -564,16 +564,20 @@ function _mergeAval(la,ca){
         d.notas=JSON.parse(JSON.stringify(inteiro.notas||{}));
         if(inteiro.bruto!==undefined||outro.bruto!==undefined) d.bruto=JSON.parse(JSON.stringify(inteiro.bruto||{}));
         var _tem=function(o,p,v){ return !!(o&&o[p]&&Object.prototype.hasOwnProperty.call(o[p],v)); };
-        var _pes={}; [outro.notas,outro.bruto].forEach(function(o){ Object.keys(o||{}).forEach(function(p){ Object.keys(o[p]||{}).forEach(function(v){ (_pes[p]=_pes[p]||{})[v]=1; }); }); });
+        var _pes={}; [inteiro.notas,inteiro.bruto,outro.notas,outro.bruto].forEach(function(o){ Object.keys(o||{}).forEach(function(p){ Object.keys(o[p]||{}).forEach(function(v){ (_pes[p]=_pes[p]||{})[v]=1; }); }); });
         Object.keys(_pes).forEach(function(p){ Object.keys(_pes[p]).forEach(function(v){
           var xI=(mI[p]||{})[v], xO=(mO[p]||{})[v], hI=_celTsLeitor(xI,q,tI), hO=_celTsLeitor(xO,q,tO);
-          var nI=_tem(inteiro.notas,p,v), nO=_tem(outro.notas,p,v), usa=false;
-          if(hO>hI) usa=nO||_tem(outro.bruto,p,v);
-          else if(!nI&&!_tem(inteiro.bruto,p,v)) usa=nO||_tem(outro.bruto,p,v);
+          var nI=_tem(inteiro.notas,p,v), nO=_tem(outro.notas,p,v), bO=_tem(outro.bruto,p,v), usa=false;
+          if(hO>hI){
+            var leitO=parseInt(xO&&xO.leit&&xO.leit[q])||0;
+            usa=nO||bO||(leitO>hI);
+          }
+          else if(!nI&&!_tem(inteiro.bruto,p,v)) usa=nO||bO;
           if(!usa) return;
-          if(nO) (d.notas[p]=d.notas[p]||{})[v]=outro.notas[p][v]; else if(nI) delete d.notas[p][v];
-          if(_tem(outro.bruto,p,v)){ if(!d.bruto) d.bruto={}; (d.bruto[p]=d.bruto[p]||{})[v]=JSON.parse(JSON.stringify(outro.bruto[p][v])); }
-          else if(d.bruto&&_tem(d.bruto,p,v)) delete d.bruto[p][v];
+          if(nO) (d.notas[p]=d.notas[p]||{})[v]=outro.notas[p][v];
+          else if(nI){ delete d.notas[p][v]; if(!Object.keys(d.notas[p]).length) delete d.notas[p]; }
+          if(bO){ if(!d.bruto) d.bruto={}; (d.bruto[p]=d.bruto[p]||{})[v]=JSON.parse(JSON.stringify(outro.bruto[p][v])); }
+          else if(d.bruto&&_tem(d.bruto,p,v)){ delete d.bruto[p][v]; if(!Object.keys(d.bruto[p]).length) delete d.bruto[p]; }
         }); });
       }
       if(tl||tc) d._ts=Math.max(tl,tc);
@@ -1352,6 +1356,35 @@ function cloudMerge(local,cloud){
        "A edição mais nova vence" (acima) levaria o objeto inteiro de um aparelho
        e apagaria as visitas do outro; aqui os registros se UNEM por id. */
     if((lq.acomp||cq.acomp) && _acompCore()) m.acomp=_acompCore().juntar(lq.acomp,cq.acomp);
+    if(lq.solo||cq.solo){
+      var ls=lq.solo&&typeof lq.solo==='object'?lq.solo:null;
+      var cs=cq.solo&&typeof cq.solo==='object'?cq.solo:null;
+      if(ls&&cs){
+        var sBase=(lts2>cts2)?cs:ls, sTop=(lts2>cts2)?ls:cs, sm={};
+        Object.keys(sBase).forEach(function(k){ sm[k]=sBase[k]; });
+        Object.keys(sTop).forEach(function(k){ sm[k]=sTop[k]; });
+        if(Array.isArray(sBase.analises)&&Array.isArray(sTop.analises)){
+          var porId={}, ordem=[];
+          var tsAn=function(a){ return Math.max(Number(a&&a.revisadoEm)||0, Number(a&&a.ts)||0); };
+          sBase.analises.forEach(function(a){
+            if(!a||typeof a!=='object') return;
+            var k=a.id!=null?String(a.id):JSON.stringify(a);
+            if(!Object.prototype.hasOwnProperty.call(porId,k)) ordem.push(k);
+            porId[k]=a;
+          });
+          sTop.analises.forEach(function(a){
+            if(!a||typeof a!=='object') return;
+            var k=a.id!=null?String(a.id):JSON.stringify(a);
+            if(!Object.prototype.hasOwnProperty.call(porId,k)){ ordem.push(k); porId[k]=a; }
+            else if(tsAn(a)>=tsAn(porId[k])) porId[k]=a;
+          });
+          sm.analises=ordem.map(function(k){ return porId[k]; });
+        }
+        m.solo=sm;
+      } else {
+        m.solo=ls||cs;
+      }
+    }
     out.data[qid]=m;
   });
   return out;

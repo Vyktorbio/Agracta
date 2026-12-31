@@ -263,6 +263,7 @@
     if(!ordenadas.length) return out;
     var fim=ordenadas[ordenadas.length-1];
     var soma=0, faltas=0, k=0, cal=calendario(de, fim);
+    while(k<ordenadas.length && ordenadas[k]<de){ out[ordenadas[k]]=null; k++; }
     for(var i=0;i<cal.length;i++){
       var d=cal[i], x=m[d];
       if(x && x.tmax!=null && x.tmin!=null) soma+=gdDia(x.tmax, x.tmin, b); else faltas++;

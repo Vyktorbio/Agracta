@@ -589,6 +589,27 @@ def _hist_perto(serie, alvo_epoch, tolerancia_s=1800):
 def _hist_unit(node, default):
     return (node.get("unit") if isinstance(node, dict) else None) or default
 
+def _validar_data_hora(data, hora=None):
+    """Valida AAAA-MM-DD e [HH:MM[:SS]] estritamente. Sem hora, devolve (data, (0, 0), False)."""
+    if not isinstance(data, str) or not re.match(r"^\d{4}-\d{2}-\d{2}$", data.strip()):
+        raise RuntimeError("CLIMA:data invalida (esperado AAAA-MM-DD).")
+    data_str = data.strip()
+    try:
+        datetime.strptime(data_str, "%Y-%m-%d")
+    except ValueError:
+        raise RuntimeError("CLIMA:data invalida (esperado AAAA-MM-DD).")
+    if hora is None or str(hora).strip() == "":
+        return (data_str, (0, 0), False)
+    h_str = str(hora).strip()
+    m = re.match(r"^(\d{1,2}):(\d{2})(?::(\d{2}))?$", h_str)
+    if not m:
+        raise RuntimeError("CLIMA:hora invalida (esperado HH:MM).")
+    hh, mm = int(m.group(1)), int(m.group(2))
+    ss = int(m.group(3)) if m.group(3) is not None else 0
+    if not (0 <= hh <= 23 and 0 <= mm <= 59 and 0 <= ss <= 59):
+        raise RuntimeError("CLIMA:hora invalida (esperado HH:MM).")
+    return (data_str, (hh, mm), True)
+
 def do_clima_history(mac, date, hora=None):
     """Histórico de uma estação p/ a data YYYY-MM-DD.
 
@@ -599,6 +620,7 @@ def do_clima_history(mac, date, hora=None):
 
     Devolve o MESMO formato do tempo-real (temp/humidity/rain_day/wind_*),
     pra o app tratar igual."""
+    date, (hh, mm), hora_valida = _validar_data_hora(date, hora)
     start = date + " 00:00:00"
     end = date + " 23:59:59"
     d = ecowitt_get("/device/history", {
@@ -624,13 +646,9 @@ def do_clima_history(mac, date, hora=None):
     # Instante pedido (HH:MM). O epoch sai da data+hora em America/Sao_Paulo (UTC-3),
     # independente do fuso do servidor (ex.: UTC no Render).
     alvo = None
-    if hora:
-        try:
-            hh, mm = str(hora).strip().split(":")[:2]
-            dt = datetime.strptime("%s %02d:%02d" % (date, int(hh), int(mm)), "%Y-%m-%d %H:%M")
-            alvo = int(dt.replace(tzinfo=TZ_BR).timestamp())
-        except (ValueError, TypeError):
-            alvo = None
+    if hora_valida:
+        dt = datetime.strptime("%s %02d:%02d" % (date, hh, mm), "%Y-%m-%d %H:%M")
+        alvo = int(dt.replace(tzinfo=TZ_BR).timestamp())
 
     def avg(v):
         return round(sum(v) / len(v), 1) if v else None
@@ -1460,17 +1478,8 @@ _pos_cache = _BoundedCache(512)
 
 def _epoch_de(data, hora=None):
     """Epoch em America/Sao_Paulo (UTC-3) de AAAA-MM-DD [HH:MM]. Sem hora, meia-noite do dia."""
-    hh, mm = 0, 0
-    if hora:
-        try:
-            partes = str(hora).strip().split(":")
-            hh, mm = int(partes[0]), int(partes[1]) if len(partes) > 1 else 0
-        except (ValueError, TypeError, IndexError):
-            hh, mm = 0, 0
-    try:
-        dt = datetime.strptime("%s %02d:%02d" % (data, hh, mm), "%Y-%m-%d %H:%M")
-    except (ValueError, TypeError):
-        raise RuntimeError("CLIMA:data ou hora invalida (esperado AAAA-MM-DD e HH:MM).")
+    data_str, (hh, mm), _ = _validar_data_hora(data, hora)
+    dt = datetime.strptime("%s %02d:%02d" % (data_str, hh, mm), "%Y-%m-%d %H:%M")
     return int(dt.replace(tzinfo=TZ_BR).timestamp())
 
 
@@ -1540,11 +1549,13 @@ def do_clima_pos(mac, data, hora=None, horas=48):
     if horas <= 0 or horas > POS_MAX_HORAS:
         raise RuntimeError("CLIMA:janela de %d horas fora do limite (1 a %d)." % (horas, POS_MAX_HORAS))
 
-    ini = _epoch_de(data, hora)
+    hora_norm = (str(hora).strip() if hora is not None else "") or None
+    ini = _epoch_de(data, hora_norm)
+    data = data.strip()
     fim = ini + horas * 3600
     agora = int(time.time())
 
-    chave = "%s|%s|%s|%d" % (mac, data, hora or "-", horas)
+    chave = "%s|%s|%s|%d" % (mac, data, hora_norm or "-", horas)
     hit = _pos_cache.get(chave)
     if hit and (time.time() - hit[0]) < POS_TTL:
         return hit[1]
@@ -1578,12 +1589,12 @@ def do_clima_pos(mac, data, hora=None, horas=48):
 
     total = len(dias)
     out = {
-        "mac": mac, "data": data, "hora": (hora or None), "horas": horas,
+        "mac": mac, "data": data, "hora": hora_norm, "horas": horas,
         "de_epoch": ini, "ate_epoch": fim,
         # Sem hora na aplicacao a conta e a do dia inteiro, e isso vai declarado:
         # e a diferenca entre "choveu 12 mm depois de pulverizar" e "choveu 12 mm
         # no dia em que se pulverizou".
-        "hora_conhecida": bool(hora),
+        "hora_conhecida": bool(hora_norm),
         # A janela ainda aberta nao pode ser lida como fechada: 0 mm em 6 das 48
         # horas nao e "nao choveu depois da aplicacao".
         "completa": fim <= agora,

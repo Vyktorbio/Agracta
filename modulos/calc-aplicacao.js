@@ -1098,7 +1098,9 @@ function _calcCompute(){
        "costal CO₂" em cinco cartões idênticos não informa nada; a diferença, sim. */
     var _met=(_metVariam && typeof tratMetodo==='function')?tratMetodo(study,(_calcSel||{}).qid,t):null;
     var head='<div class="calc-cardh"><span class="calc-tname">'+esc(t.id)+(t.produto?' · '+esc(t.produto):'')+(_isWitness?' <span style="color:var(--ag-warn,#fbbf24)">('+esc(papelControleCurto(t))+')</span>':'')+(_met?' <span class="calc-met">'+esc(APLIC_METODOS_CURTO[_met]||_met)+'</span>':'')+'</span><span style="font-size:10px;color:var(--gp-text-3,#9fb1a5)">'+esc(((typeof doseTextoDe==='function'&&t.dose?doseTextoDe(study,t.dose):t.dose)||'—')+(vol?(' · calda '+f(vol,0)+' L/ha'):''))+'</span></div>';
-    if(_isWitness && !(dval>0)){
+    var _temDosePos=String(t.dose==null?'':t.dose).split('+').some(function(p){ return _calcNum(p)>0; }) ||
+      (Array.isArray(t.componentes)&&t.componentes.some(function(c){ return c&&Number(c.valor)>0; }));
+    if(_isWitness && !_temDosePos){
       html+='<div class="calc-card">'+head+'<div class="calc-kv"><span>Preparo</span><b>não preparar</b><span>Produto / calda</span><b>0 / 0</b></div><div class="calc-warn" style="color:var(--gp-text-3,#7ca88a)">Testemunha sem aplicação: nenhuma calda é necessária.</div></div>';
       return;
     }
@@ -1114,15 +1116,23 @@ function _calcCompute(){
        mil vezes, e líquido no lugar de sólido. A auditoria da declaração já diz
        o contrário: "é ela que passa a completar toda dose escrita sem unidade". */
     /* Nome igual ao de um produto do cadastro: um produto só, como na memória (D2, 26/12). */
-    var _nomeDeItem=false;
+    var _nomeDeItem=false, _itensConhecidos=[];
     try{ if(t.produto&&String(t.produto).indexOf('+')>=0&&typeof itensLista==='function'&&typeof _itemChave==='function'){
-      var _kN=_itemChave(t.produto); _nomeDeItem=!!_kN&&itensLista().some(function(it){ return it&&it.nome&&_itemChave(it.nome)===_kN; }); } }catch(e){ _nomeDeItem=false; }
+      var _kN=_itemChave(t.produto);
+      var _itensPlus=itensLista().filter(function(it){ return it&&it.nome&&String(it.nome).indexOf('+')>=0; });
+      _nomeDeItem=!!_kN&&_itensPlus.some(function(it){ return _itemChave(it.nome)===_kN; });
+      _itensConhecidos=_itensPlus.map(function(it){ return String(it.nome).trim(); }); } }catch(e){ _nomeDeItem=false; }
     var _fbUnidade=doseUnidadeDeclarada(study)||dunit;
     var mix=(Array.isArray(t.componentes)&&t.componentes.length&&BC.parseStructuredComponents)
       ? BC.parseStructuredComponents(t.componentes,_fbUnidade)
-      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!(t.itemId||(t.loteRef&&t.loteRef.itemId)||_nomeDeItem)});
+      : BC.parseComponents(t.produto, t.dose, _fbUnidade, {umProduto:!!(t.itemId||(t.loteRef&&t.loteRef.itemId)||_nomeDeItem),itensConhecidos:_itensConhecidos});
+    var _compsCalc=mix.components||[];
+    if(_isWitness && _compsCalc.length>1 && _compsCalc.some(function(c){ return c&&c.valor===0; }) && _compsCalc.some(function(c){ return c&&c.valor>0; })){
+      _compsCalc=_compsCalc.filter(function(c){ return !(c&&c.valor===0&&!c.erro); });
+      if(Array.isArray(mix.problems)) mix.problems=mix.problems.filter(function(p){ return !/^Dose "0(?:[.,]0+)?[^"]*" não é um número maior que zero\.$/.test(p); });
+    }
     var res=null, err='';
-    try{ res=BC.calculateMixture({components:mix.components, carrier:(t.veiculo||'Água'), sprayVolume:vol, plotLength:len, plotWidth:wid, numPlots:plots, numBottles:bottles, deadVolumeMl:dead, bottleCapacity:cap,
+    try{ res=BC.calculateMixture({components:_compsCalc, carrier:(t.veiculo||'Água'), sprayVolume:vol, plotLength:len, plotWidth:wid, numPlots:plots, numBottles:bottles, deadVolumeMl:dead, bottleCapacity:cap,
       minimumOperatingMl:typeof calcDroneMinimum==='function'?calcDroneMinimum(study,t):0}); }
     catch(e){ err=e.message||String(e); }
     html+='<div class="calc-card">'+head;
@@ -1348,8 +1358,11 @@ function _partesMistura(txt){
 function _tratSemAplicacao(t){
   if(!t || !t.testemunha) return false;
   if(Array.isArray(t.componentes) && t.componentes.length) return false;
-  var n=parseFloat(String(t.dose==null?'':t.dose).replace(',','.'));
-  return !(n>0);
+  var temPos=String(t.dose==null?'':t.dose).split('+').some(function(p){
+    var n=(typeof _calcNum==='function')?_calcNum(p):parseFloat(String(p).replace(',','.'));
+    return n>0;
+  });
+  return !temPos;
 }
 /* Os métodos que o estudo de fato usa, na ordem do catálogo: "Drone + Costal
    pressurizado a CO₂". Vazio quando não há métodos por tratamento. */

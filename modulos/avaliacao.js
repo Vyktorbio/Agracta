@@ -1192,6 +1192,7 @@ var _avGravaGeracao=0;
 function _avGravaLocal(){
   _avGravaTimer=null;
   var ok=false, savedAt=Date.now(), geracao=_avGravaGeracao;
+  try{ if(typeof _tcCarimba==='function') _tcCarimba(); }catch(e){}
   try{ localStorage.setItem("iracema-v7", JSON.stringify(data)); ok=true; }catch(e){}
   window._agractaLocalSaveOk=ok;
   if(ok){

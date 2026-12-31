@@ -54,8 +54,12 @@ function _seReceitaDoTexto(t, study){
   if(study&&study.doseModo==='ppm') return {erro:'a dose do estudo é em ppm, e a receita usa dose por área ou % v/v.'};
   /* Produto do banco com "+" no nome é um produto só, como na calculadora. */
   var chave=(typeof _itemChave==='function')?_itemChave:function(n){ return String(n||'').trim().toLowerCase(); }, kp=chave(produto);
-  var nomeDeItem=produto.indexOf('+')>=0 && itensLista().some(function(x){ return x&&x.nome&&chave(x.nome)===kp; });
-  var mix=BC.parseComponents(produto,dose,decl,{umProduto:!!t.itemId||nomeDeItem}), sem=(mix.semDose||[]).length;
+  var _itensPlus=(produto.indexOf('+')>=0 && typeof itensLista==='function')
+    ? itensLista().filter(function(x){ return x&&x.nome&&String(x.nome).indexOf('+')>=0; })
+    : [];
+  var nomeDeItem=_itensPlus.some(function(x){ return chave(x.nome)===kp; });
+  var itensConhecidos=_itensPlus.map(function(x){ return String(x.nome).trim(); });
+  var mix=BC.parseComponents(produto,dose,decl,{umProduto:!!t.itemId||nomeDeItem,itensConhecidos:itensConhecidos}), sem=(mix.semDose||[]).length;
   if(sem) return {erro:'falta a dose de '+mix.semDose.join(', ')+'.'};
   var comps=[], i, c, u;
   for(i=0;i<mix.components.length;i++){
