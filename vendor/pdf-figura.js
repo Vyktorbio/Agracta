@@ -4,7 +4,7 @@
 (function(root){
 'use strict';
 var WIN={0x2014:0x97,0x2013:0x96,0x2026:0x85,0x201C:0x93,0x201D:0x94,0x2018:0x91,0x2019:0x92,0x2022:0x95,0x20AC:0x80};
-var TROCA={0x2264:'<=',0x2265:'>=',0x2212:'-',0x2248:'~',0x03C1:'rho',0x2192:'->',0x2191:'^',0x2193:'v',0x2715:'x',0x2713:'v'};
+var TROCA={0x2260:'!=',0x2264:'<=',0x2265:'>=',0x226E:'!<',0x226F:'!>',0x2270:'!<=',0x2271:'!>=',0x2249:'!~',0x2212:'-',0x2248:'~',0x03C1:'rho',0x2192:'->',0x2191:'^',0x2193:'v',0x2715:'x',0x2713:'v'};
 function winAnsi(s){
   var out=[];
   Array.from(String(s==null?'':s).normalize('NFC')).forEach(function(ch){
@@ -14,7 +14,7 @@ function winAnsi(s){
     if(c<128||(c>=160&&c<256)){out.push(c);return;}
     if(WIN[c]){out.push(WIN[c]);return;}
     var t=TROCA[c];
-    if(t==null){var base=ch.normalize('NFD').replace(/[̀-ͯ]/g,'');t=/^[\x20-\x7e]+$/.test(base)?base:'?';}
+    if(t==null){var nfd=ch.normalize('NFD');var base=nfd.indexOf('\u0338')>=0?'?':nfd.replace(/[̀-ͯ]/g,'');t=/^[\x20-\x7e]+$/.test(base)?base:'?';}
     for(var i=0;i<t.length;i++)out.push(t.charCodeAt(i));
   });
   return out;

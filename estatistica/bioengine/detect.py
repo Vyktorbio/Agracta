@@ -21,7 +21,23 @@ E o desenho em:
 from __future__ import annotations
 
 import math
+import re
 import numpy as np
+
+_RE_MILHAR_PT = re.compile(r"^[+-]?\d{1,3}(?:\.\d{3})+,\d+$")
+_RE_MILHAR_EN = re.compile(r"^[+-]?\d{1,3}(?:,\d{3})+\.\d+$")
+_RE_MILHAR_MULTI = re.compile(r"^[+-]?[1-9]\d{0,2}(?:\.\d{3}){2,}$")
+
+
+def _normalizar_numero_str(v):
+    s = str(v).strip()
+    if _RE_MILHAR_PT.match(s):
+        return s.replace(".", "").replace(",", ".")
+    if _RE_MILHAR_EN.match(s):
+        return s.replace(",", "")
+    if _RE_MILHAR_MULTI.match(s):
+        return s.replace(".", "")
+    return s.replace(",", ".")
 
 
 def _numerico(serie):
@@ -32,7 +48,7 @@ def _numerico(serie):
         if v is None or (isinstance(v, float) and math.isnan(v)):
             vals.append(np.nan)
             continue
-        s = str(v).strip().replace(",", ".")
+        s = _normalizar_numero_str(v)
         if s == "" or s.lower() in ("na", "nan", "null", "none"):
             vals.append(np.nan)
             continue

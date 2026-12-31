@@ -88,7 +88,7 @@
     return JSON.stringify(out,null,1)+'\n';
   }
 
-  function xml(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
+  function xml(s){ return String(s==null?'':s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
   /* Cores KML são aabbggrr. Contorno forte e preenchimento leve: no Google
      Earth a parcela fica visível sem esconder a imagem. */
   var ESTILOS={
@@ -98,9 +98,9 @@
   };
   function kml(lista, meta){
     var fs=feicoes(lista), nome=(meta&&meta.nome)||'Agracta';
-    var tipos={}; fs.forEach(function(f){ tipos[f.tipo]=1; });
+    var tipos=Object.create(null); fs.forEach(function(f){ tipos[f.tipo]=1; });
     var estilos=Object.keys(tipos).map(function(t){
-      var e=ESTILOS[t]||ESTILOS.quadra;
+      var e=Object.prototype.hasOwnProperty.call(ESTILOS,t)?ESTILOS[t]:ESTILOS.quadra;
       return '<Style id="'+xml('ag-'+(t||'area'))+'"><LineStyle><color>'+e.linha+'</color><width>'+e.larg+'</width></LineStyle><PolyStyle><color>'+e.fundo+'</color></PolyStyle></Style>';
     }).join('');
     function pm(f){
@@ -118,7 +118,7 @@
     }
     /* Uma pasta por grupo (quadras; parcelas de cada ensaio): no Google Earth
        dá para ligar e desligar o ensaio inteiro. */
-    var grupos=[], porGrupo={};
+    var grupos=[], porGrupo=Object.create(null);
     fs.forEach(function(f){
       var g=String((f.props&&f.props.grupo)||(f.tipo==='quadra'?'Quadras':'Área'));
       if(!porGrupo[g]){ porGrupo[g]=[]; grupos.push(g); }

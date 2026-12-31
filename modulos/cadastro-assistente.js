@@ -202,13 +202,20 @@ function _seTrocaContagem(){
    texto vale mais que a do seletor; sem nenhuma das duas, número puro é litro,
    como todo estudo antigo está gravado. */
 function _capFrascoL(txt, unidade){
+  if(typeof txt==='number'){
+    if(!(txt>0)||!isFinite(txt)) return 0;
+    return unidade==='mL'?txt/1000:txt;
+  }
   var s=String(txt==null?'':txt).trim();
   if(!s) return 0;
-  var n=_numBR(s.replace(/[^\d.,-]/g,''),0);
+  var raw=s.replace(/[^\d.,-]/g,'');
+  if(/^[+-]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(raw)) raw=raw.replace(/\./g,'');
+  else if(/^[+-]?[1-9]\d{0,2}(?:,\d{3})+\.\d+$/.test(raw)) raw=raw.replace(/,/g,'');
+  var n=_numBR(raw,0);
   if(!(n>0)) return 0;
-  var u=s.toLowerCase().replace(/\s/g,'');
-  if(/ml\b|ml$/.test(u)) return n/1000;
-  if(/\dl$/.test(u)) return n;
+  var u=s.toLowerCase().replace(/\s+/g,'');
+  if(/(?:ml|mililitros?)$/.test(u)) return n/1000;
+  if(/(?:litros?|\dl)$/.test(u)) return n;
   if(unidade==='mL') return n/1000;
   return n;
 }

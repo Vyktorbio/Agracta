@@ -40,7 +40,11 @@
 
   var VERSAO='1.0.0';
 
-  function txt(v){ return String(v==null?'':v).trim(); }
+  function txt(v){
+    var s=String(v==null?'':v).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g,'').trim();
+    if(s.length>32767) return s.slice(0,32700)+' … [cortado: '+s.length+' caracteres]';
+    return s;
+  }
   function num(v){
     if(typeof v==='number') return isFinite(v)?v:null;
     var t=txt(v).replace(/\s/g,'').replace(',','.');

@@ -594,6 +594,7 @@ function separarLinha(l, sep){
   return out;
 }
 function parseTexto(texto){
+  texto = String(texto || "").replace(/^\uFEFF/, "");
   const sep = detectarSeparador(texto);
   const linhas = texto.split(/\r?\n/).filter(x=>x.trim()!=="");
   if (!linhas.length) throw new Error("Sem dados.");
@@ -669,13 +670,19 @@ function matrizNumericaSemCabecalho(aoa){
   if(linhas.length < 2) return null;
   const largura = Math.max(...linhas.map(r => r.length));
   if(largura < 3 || largura > 8) return null;
-  let validas = 0;
+  const primeira = linhas[0] || [];
+  if(!primeira.slice(1, 5).some(celulaNumerica)) return null;
+  let validas = 0, tratTextual = 0;
   linhas.forEach(r => {
     const trat = textoLimpo(r[0]);
     const reps = [r[1], r[2], r[3], r[4]].filter(celulaNumerica);
-    if(trat && reps.length >= 2) validas++;
+    if(trat && reps.length >= 2){
+      validas++;
+      if(!celulaNumerica(trat)) tratTextual++;
+    }
   });
   if(validas < Math.max(2, Math.ceil(linhas.length * 0.6))) return null;
+  if(tratTextual < Math.ceil(validas * 0.6)) return null;
   const rows = [];
   linhas.forEach(r => {
     const tratamento = textoLimpo(r[0]);
@@ -814,6 +821,27 @@ $("#entrada-arquivo").addEventListener("change", async (ev) => {
   const file = ev.target.files[0]; if(!file) return;
   try {
     const buf = await file.arrayBuffer();
+    const ehTextoTab = /\.(csv|tsv|txt)$/i.test(file.name || "") || /^(text\/(csv|tab-separated-values|plain)|application\/csv)/i.test(file.type || "");
+    if(ehTextoTab){
+      let texto;
+      try { texto = new TextDecoder("utf-8", {fatal:true}).decode(buf); }
+      catch(_e){ texto = new TextDecoder("windows-1252").decode(buf); }
+      texto = texto.replace(/^\uFEFF/, "");
+      const matriz = parseTexto(texto);
+      const fonte = {
+        origem: "arquivo",
+        arquivo: file.name,
+        tamanho_bytes: file.size,
+        tipo_mime: file.type || "",
+        separador: detectarSeparador(texto),
+      };
+      if(carregarAvaliacaoModeloSePossivel(matriz, fonte)){
+        avisar("Bloco de avaliação carregado.", "ok");
+        return;
+      }
+      carregarColunas(matrizParaColunas(matriz), null, fonte);
+      return;
+    }
     const wb = XLSX.read(buf, {type:"array"});
     const ws = wb.Sheets[wb.SheetNames[0]];
     const aoa = XLSX.utils.sheet_to_json(ws, {header:1, blankrows:false, defval:""});
@@ -849,12 +877,15 @@ function valorLinha(row, nomes){
 }
 function numBR(v){
   if(v==null || v==="") return NaN;
-  if(typeof v==="number") return v;
+  if(typeof v==="number") return Number.isFinite(v) ? v : NaN;
   let s=String(v).trim();
   if(!s) return NaN;
-  if(s.includes(",") && s.includes(".")) s=s.replace(/\./g,"").replace(",",".");
+  if(/^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/.test(s)) s=s.replace(/\./g,"").replace(",",".");
+  else if(/^[+-]?\d{1,3}(?:,\d{3})+\.\d+$/.test(s)) s=s.replace(/,/g,"");
+  else if(/^[+-]?[1-9]\d{0,2}(?:\.\d{3}){2,}$/.test(s)) s=s.replace(/\./g,"");
+  else if(!/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(s)) return NaN;
   else s=s.replace(",",".");
-  const n=parseFloat(s);
+  const n=Number(s);
   return Number.isFinite(n) ? n : NaN;
 }
 function textoLimpo(v){ return String(v==null?"":v).trim(); }
@@ -2818,15 +2849,38 @@ async function rodarPython(fnNome, papeis, opcoes){
     esconderOverlay();
   }
 }
+function normalizarDadosParaMotor(dados, papeis){
+  if(!dados || typeof dados !== "object" || !papeis || typeof papeis !== "object") return dados;
+  const cols = new Set();
+  ["resposta","resposta2","dose","n_total","covariavel","concentracao","esperado","branco"].forEach(k => {
+    if(typeof papeis[k] === "string" && papeis[k]) cols.add(papeis[k]);
+  });
+  if(!cols.size) return dados;
+  const out = Object.assign({}, dados);
+  cols.forEach(nome => {
+    if(!Array.isArray(out[nome])) return;
+    out[nome] = out[nome].map(v => {
+      if(typeof v !== "string") return v;
+      const txt = v.trim();
+      if(/^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/.test(txt) || /^[+-]?\d{1,3}(?:,\d{3})+\.\d+$/.test(txt) || /^[+-]?[1-9]\d{0,2}(?:\.\d{3}){2,}$/.test(txt)){
+        const n = numBR(txt);
+        return Number.isFinite(n) ? String(n) : v;
+      }
+      return v;
+    });
+  });
+  return out;
+}
 async function rodarPythonComDados(fnNome, dados, papeis, opcoes){
   await garantirPyodide();
+  const dadosPy = typeof normalizarDadosParaMotor === "function" ? normalizarDadosParaMotor(dados, papeis) : dados;
   if (motorWorker){
-    const json = await chamarMotor(fnNome, [JSON.stringify(dados), JSON.stringify(papeis), JSON.stringify(opcoes)]);
+    const json = await chamarMotor(fnNome, [JSON.stringify(dadosPy), JSON.stringify(papeis), JSON.stringify(opcoes)]);
     return JSON.parse(json);
   }
   const fn = pyodide.globals.get(fnNome);
   try{
-    const json = fn(JSON.stringify(dados), JSON.stringify(papeis), JSON.stringify(opcoes));
+    const json = fn(JSON.stringify(dadosPy), JSON.stringify(papeis), JSON.stringify(opcoes));
     return JSON.parse(json);
   }finally{
     fn.destroy();

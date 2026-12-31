@@ -302,7 +302,7 @@ function sections(c,d){c=semForense(c);const s=c.projection,st=c.study,stLimpo=e
   return sections;
  }
  /* Texto que começa com = + - ou @ vira fórmula no Excel: vai com apóstrofo. Número segue número. */
- function csv(rows,headers){headers=headers||Object.keys(rows[0]||{});const cell=v=>{let x=txt(v);if(/^[=+@-]/.test(x)&&!/^[+-]?\d*[.,]?\d+(e[+-]?\d+)?$/i.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};return headers.map(cell).join(',')+'\r\n'+rows.map(r=>headers.map(k=>cell(r[k])).join(',')).join('\r\n')+'\r\n';}
+ function csv(rows,headers){headers=headers||Object.keys(rows[0]||{});const cell=v=>{let x=txt(v);if((/^[\t\r\n ]*[=+@-]|^[\t\r]/.test(x))&&!/^[+-]?\d*[.,]?\d+(?:e[+-]?\d+)?$/i.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};return headers.map(cell).join(',')+'\r\n'+rows.map(r=>headers.map(k=>cell(r[k])).join(',')).join('\r\n')+'\r\n';}
  const rScript=`# Agracta: execute este script dentro da pasta extraída.
 # CSV UTF-8, separador vírgula, ponto decimal. IDs sempre como texto.
 base <- getwd()

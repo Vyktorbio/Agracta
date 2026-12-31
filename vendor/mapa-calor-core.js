@@ -65,7 +65,7 @@
      quatro repetições a regra de Tukey não tem o que dizer (os quartis caem
      nos próprios pontos): o tratamento fica sem marcação e isso é dito. */
   function analisar(linhas, ordemTrat){
-    var grupos={}, ordem=[];
+    var grupos=Object.create(null), ordem=[];
     (ordemTrat||[]).forEach(function(t){ t=String(t); if(!grupos[t]){ grupos[t]=[]; ordem.push(t); } });
     var todos=[];
     (linhas||[]).forEach(function(l){

@@ -11,7 +11,7 @@ const SHELL = [
      pré-carga justamente o que o HTML vai buscar — a casa parece offline e
      não está. O portão passa a conferir este pareamento (conferir.sh). */
   "./", "./index.html", "./styles.css?v=bioensaio-auditoria-31", "./pacote-reproducao.js?v=bioensaio-auditoria-40", "./app.js?v=bioensaio-auditoria-46", "./reproducao/reproduzir.R", "./reproducao/reproduzir.py", "./exemplos.js?v=bioensaio-auditoria-26", "./motor-worker.js?v=bioensaio-auditoria-31",
-  "./manifest.webmanifest", "./manifest.webmanifest?v=bioensaio-auditoria-25",
+  "./manifest.webmanifest", "./manifest.webmanifest?v=bioensaio-auditoria-31",
   "./lib/xlsx.full.min.js",
   "./pyodide/pyodide.js",
   "./bioengine/__init__.py", "./bioengine/detect.py", "./bioengine/diagnostics.py",

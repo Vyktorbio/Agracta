@@ -131,7 +131,7 @@
     var med=mediana(outras), x=cel.valor, dist=Math.abs(x-med);
     /* espalhamento dentro de tratamento, dos OUTROS grupos e do próprio sem a
        célula — mediana entre grupos, para um grupo ruim não mascarar */
-    var grupos={};
+    var grupos=Object.create(null);
     valores.forEach(function(v){ if(v.valor==null||v.key===key) return; (grupos[v.trat]=grupos[v.trat]||[]).push(v.valor); });
     var sigmas=[];
     Object.keys(grupos).forEach(function(t){

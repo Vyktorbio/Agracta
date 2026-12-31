@@ -81,7 +81,12 @@
 
   function num(v){
     if(v===''||v==null) return null;
-    var n=(typeof v==='number')?v:Number(String(v).replace(',','.'));
+    if(typeof v==='number') return isFinite(v)?v:null;
+    var s=String(v).trim().replace(/\s+/g,'');
+    if(!s) return null;
+    if(/^[+-]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(s)) s=s.replace(/\./g,'');
+    else if(/^[+-]?[1-9]\d{0,2}(?:,\d{3})+\.\d+$/.test(s)) s=s.replace(/,/g,'');
+    var n=Number(s.replace(',','.'));
     return isFinite(n)?n:null;
   }
 

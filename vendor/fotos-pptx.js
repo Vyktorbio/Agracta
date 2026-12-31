@@ -56,7 +56,7 @@ function zipar(arquivos){                 /* [{nome, dados:Uint8Array}] */
 const POL = 914400;                        /* EMU por polegada */
 const SL_L = 13.333, SL_A = 7.5, FAIXA = 1.30;
 const CINZA_PPT = "808080", LARANJA_PPT = "F5901E";
-const xesc = s => String(s==null?"":s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const xesc = s => String(s==null?"":s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const emu = pol => Math.round(pol * POL);
 
 /* quadrilátero de cor chapada, via geometria personalizada */

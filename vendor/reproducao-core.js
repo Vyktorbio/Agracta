@@ -163,7 +163,7 @@ function hora(ts){
 var VEREDITO_TXT={dentro:'dentro da parcela', perto:'perto (margem do GPS)', longe:'longe da parcela', 'sem-croqui':'sem croqui posicionado'};
 function csv(vs,meta){
   meta=meta||{};
-  var q=function(x){ x=String(x==null?'':x); if(/^[=+@-]/.test(x)&&!/^[+-]?\d*[.,]?\d+$/.test(x)) x="'"+x; /* no Excel viraria fórmula */ return /[";\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x; };
+  var q=function(x){ x=String(x==null?'':x); if((/^[\t\r\n ]*[=+@-]|^[\t\r]/.test(x))&&!/^[+-]?\d*[.,]?\d+(?:e[+-]?\d+)?$/i.test(x)) x="'"+x; /* no Excel viraria fórmula */ return /[";\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x; };
   var linhas=['passo;passo_da_pessoa;avaliador;parcela;tratamento;repeticao;variavel;data_hora;latitude;longitude;precisao_gps_m;gps_s_da_nota;veredito;distancia_da_parcela_m;intervalo_desde_anterior_s;distancia_desde_anterior_m;sinais'];
   (vs||[]).forEach(function(v){
     var sin=v.sinais.map(function(s){ return s.tipo+': '+s.texto; }).join(' | ');
