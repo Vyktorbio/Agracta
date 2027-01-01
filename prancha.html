@@ -1320,6 +1320,17 @@ function geoBarras(n){
   return             {h:21, gap:7,  fId:12, fNome:10,   fVal:12, linhas:1};
 }
 
+function doseUnidEfetiva(tr){
+  return (tr && tr.doseUnid === undefined) ? "L/ha" : String((tr && tr.doseUnid) || "").trim();
+}
+function doseRotuloCurto(tr){
+  var dt = String((tr && tr.doseTxt) || "").trim();
+  if(dt) return dt;
+  if(!tr || !tr.dose) return "";
+  var u = doseUnidEfetiva(tr);
+  return u ? `${fmt(tr.dose,2)} ${u}` : fmt(tr.dose,2);
+}
+
 function secEficacia(x, y, w){
   const d = t();
   /* Eficácia que não se calcula (testemunha zerada) vai para o fim e sai "—":
@@ -1378,7 +1389,7 @@ function secEficacia(x, y, w){
     const corte = Math.floor((rotW-36)/(G.fNome*0.50));
     s += txt(x+G.fId*1.9, linhaBase, nm.length>corte ? nm.slice(0,corte-1)+"…" : nm, {t:G.fNome, c:GRAF});
     if(G.linhas > 2)
-      s += txt(x+G.fId*1.9, linhaBase+G.fNome*1.3, [`${fmt(o.tr.dose,2)} ${o.tr.doseUnid||"L/ha"}`, o.tr.gia ? `${o.tr.gia} ${d.gia}` : null].filter(Boolean).join(" · "), {t:G.fNome*0.85, c:GRAF});
+      s += txt(x+G.fId*1.9, linhaBase+G.fNome*1.3, [doseRotuloCurto(o.tr), o.tr.gia ? `${o.tr.gia} ${d.gia}` : null].filter(Boolean).join(" · "), {t:G.fNome*0.85, c:GRAF});
     if(!Number.isFinite(o.ef)){
       s += txt(x0+9, by+hBarra*0.72, "—", {t:G.fVal, w:600, c:GRAF});
       return;
@@ -1580,24 +1591,34 @@ function secTratamentos(x,y,w){
   /* A unidade da dose vem do estudo (cadastro) ou do que foi escrito em cada
      tratamento. Quando todos concordam ela sobe para o cabeçalho e a coluna fica
      só com números; quando o estudo mistura unidades, cada célula leva a sua. */
-  const _un = [...new Set(TRAT.filter(tr=>!tr.testemunha && tr.dose).map(tr=>tr.doseUnid||"L/ha"))];
-  const unUnica = _un.length === 1 ? _un[0] : null;
+  const _trAtivos = TRAT.filter(tr=>!tr.testemunha && (tr.dose || String(tr.doseTxt||"").trim()));
+  const _temMist = _trAtivos.some(tr=>/\+/.test(String(tr.doseTxt||"")));
+  const _un = [...new Set(_trAtivos.map(doseUnidEfetiva))];
+  const unUnica = (!_temMist && _un.length === 1 && _un[0]) ? _un[0] : null;
   const cabDose = unUnica ? `${d.doseBase} (${unUnica})` : d.doseBase;
   const cols = [
     {t:d.trat, w:w*0.10}, {t:d.produto, w:w*0.26},
     {t:cabDose, w:w*0.13, a:"right"}, {t:d.gia, w:w*0.15, a:"right"},
     {t:d.prodP, w:w*0.18, a:"right"}, {t:d.caldaP, w:w*0.18, a:"right"}
   ];
-  const linhas = TRAT.map(tr=>[
-    {v:tr.id, w:600, swatch:tr.cor},
-    nome(tr),
-    tr.dose ? (unUnica ? fmt(tr.dose,2) : `${fmt(tr.dose,2)} ${tr.doseUnid||"L/ha"}`) : "—",
-    tr.gia || "—",
-    /* sem área de parcela ou sem volume de calda a conta dava 0 — "—" diz que
-       falta o dado. Dose já em mL/ha ou g/ha não se multiplica por 1000. */
-    (tr.dose && areaHa) ? fmt(tr.dose*(/^(m[lL]|g)\b/.test(tr.doseUnid||"L/ha") ? 1 : 1000)*areaHa,1) : "—",
-    (dl.caldaLha && areaHa) ? fmt(dl.caldaLha*1000*areaHa, 0) : "—"
-  ]);
+  const linhas = TRAT.map(tr=>{
+    const _u = doseUnidEfetiva(tr);
+    const _ehMist = /\+/.test(String(tr.doseTxt||""));
+    const _doseCell = tr.testemunha ? "—"
+      : (unUnica ? (tr.dose ? fmt(tr.dose,2) : (doseRotuloCurto(tr) || "—"))
+                 : (doseRotuloCurto(tr) || "—"));
+    const _podeCalc = !!(tr.dose && areaHa && _u && !_ehMist && /^(?:m?[lL]|k?g)\/ha$/i.test(_u));
+    return [
+      {v:tr.id, w:600, swatch:tr.cor},
+      nome(tr),
+      _doseCell,
+      tr.gia || "—",
+      /* sem área de parcela, sem unidade ou em mistura a conta fica "—".
+         Dose já em mL/ha ou g/ha não se multiplica por 1000. */
+      _podeCalc ? fmt(tr.dose*(/^(m[lL]|g)\b/.test(_u) ? 1 : 1000)*areaHa,1) : "—",
+      (dl.caldaLha && areaHa) ? fmt(dl.caldaLha*1000*areaHa, 0) : "—"
+    ];
+  });
   const tb = tabela(x, y, cols, linhas, {zebra:true});
   const nota = estado.idioma==="pt"
     ? [dl.parcela ? `Parcela de ${dl.parcela}` : null,

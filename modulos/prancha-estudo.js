@@ -268,8 +268,9 @@ function _pranchaPayload(qid, sid, variavel){
       /* Código cego: a prancha escrevia o nome inteiro do produto (testadores
          26/12, D1). Só o texto do nome muda; o desenho é o mesmo. */
       var _cego=_pranchaNomeCego(qid,s,q,t);
+      var _isMist=/\+/.test(String(t.dose||''));
       if(_cego) return { id:t.id, pt:_cego, en:_cego, ia:'—', iaEn:'',
-               dose:(parseFloat(String(t.dose||'').replace(',','.'))||0),
+               dose:_isMist?null:(parseFloat(String(t.dose||'').replace(',','.'))||0),
                doseTxt:(_met?((_dTxt?_dTxt+' · ':'')+_met):_dTxt), metodo:_met,
                doseUnid:doseUnidadeDe(s, t.dose), gia:'', testemunha:(i===iTest) };
       return { id:t.id, pt:(t.produto||t.id), en:_pranchaNomeEN(t.produto||t.id),
@@ -277,7 +278,7 @@ function _pranchaPayload(qid, sid, variavel){
                   antigos (ia, gia) só de reserva: a folha saía com "—" no estudo
                   cadastrado na versão atual (achados do Antigravity, 23/12) */
                ia:(t.ingredienteAtivo||t.ia||'—'), iaEn:_pranchaNomeEN(t.ingredienteAtivo||t.ia||''),
-               dose:(parseFloat(String(t.dose||'').replace(',','.'))||0),
+               dose:_isMist?null:(parseFloat(String(t.dose||'').replace(',','.'))||0),
                doseTxt:(_met?((_dTxt?_dTxt+' · ':'')+_met):_dTxt),   /* já com unidade; preserva mistura "500 + 300" */
                metodo:_met,
                doseUnid:doseUnidadeDe(s, t.dose),

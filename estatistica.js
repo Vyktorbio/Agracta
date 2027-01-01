@@ -278,7 +278,7 @@ const phi = z => Math.exp(-0.5*z*z)/Math.sqrt(2*Math.PI);
 /* P(W ≤ w) — amplitude de k normais padrão, por Simpson */
 function pAmplitude(w, k){
   if(w <= 0) return 0;
-  const a = -8.5, b = w + 8.5, n = 400, h = (b - a)/n;
+  const a = -8.5, b = 8.5, n = 400, h = (b - a)/n;
   let acc = 0;
   for(let i = 0; i <= n; i++){
     const z = a + i*h;
@@ -294,15 +294,24 @@ function pAmplitudeStudentizada(q, k, nu){
   if(!(nu > 0) || nu > 5000) return pAmplitude(q, k);
   const lc = (nu/2)*Math.log(nu) - lgamma(nu/2) - (nu/2 - 1)*Math.LN2;
   const dens = s => Math.exp(lc + (nu - 1)*Math.log(s) - nu*s*s/2);
+  const simp = (x0, x1, n) => {
+    const h = (x1 - x0)/n;
+    let acc = 0;
+    for(let i = 0; i <= n; i++){
+      const s0 = x0 + i*h;
+      acc += (i === 0 || i === n ? 1 : (i % 2 ? 4 : 2)) * dens(s0) * pAmplitude(q*s0, k);
+    }
+    return acc * h / 3;
+  };
+  if(nu <= 2 || q > 25){
+    const b = Math.max(3, 1 + 10/Math.sqrt(Math.max(1, nu)));
+    const a0 = 1e-12, mid = Math.min(b, 14/Math.max(q, 1));
+    const total = simp(a0, mid, 160) + (mid < b ? simp(mid, b, 160) : 0);
+    return Math.min(1, Math.max(0, total));
+  }
   const dp = 1/Math.sqrt(2*nu);
   const a = Math.max(1e-9, 1 - 9*dp), b = 1 + 9*dp;
-  const n = 160, h = (b - a)/n;
-  let acc = 0;
-  for(let i = 0; i <= n; i++){
-    const s0 = a + i*h;
-    acc += (i === 0 || i === n ? 1 : (i % 2 ? 4 : 2)) * dens(s0) * pAmplitude(q*s0, k);
-  }
-  return Math.min(1, acc * h / 3);
+  return Math.min(1, simp(a, b, 160));
 }
 
 /* a–z, depois A–Z: antes a 27ª letra saía "{" */
@@ -315,11 +324,16 @@ function qTukey(k, gl, alfa){
   if(k < 2) throw new Error("qTukey: k precisa ser ≥ 2");
   if(!(gl >= 1)) throw new Error("qTukey: graus de liberdade precisam ser ≥ 1");
   alfa = alfa === undefined ? 0.05 : alfa;
+  if(typeof alfa !== "number" || !Number.isFinite(alfa) || alfa <= 0 || alfa >= 1)
+    throw new Error("qTukey: alfa precisa estar entre 0 e 1");
   const chave = k + ":" + gl + ":" + alfa;
   if(_cacheQ.has(chave)) return _cacheQ.get(chave);
   if(gl === 1 && alfa === 0.05 && k <= 20) return Q5_1GL[k - 2];
   const alvo = 1 - alfa;
   let lo = 0.5, hi = 30;
+  if(pAmplitudeStudentizada(hi, k, gl) < alvo){
+    while(pAmplitudeStudentizada(hi, k, gl) < alvo && hi < 1e6){ lo = hi; hi *= 2; }
+  }
   for(let i = 0; i < 60 && hi - lo > 1e-5; i++){
     const m = (lo + hi)/2;
     if(pAmplitudeStudentizada(m, k, gl) < alvo) lo = m; else hi = m;
@@ -508,8 +522,14 @@ function analisar(cfg) {
 
   /* AACPD por parcela e médias por tratamento na escala original */
   const AACPD = cubo.map(bl => bl.map(s => aacpd(s, tempos)));
+  const _perdSet = new Set(perd.map(c => c[0] + ":" + c[1]));
+  const _todosObsNaoNeg = AACPD.every((bl, i) => bl.every((v, j) => _perdSet.has(i + ":" + j) || v >= 0));
+  let estimativaTruncada = false;
   if (perd.length)
-    anovaDBC(AACPD, { dic: !!cfg.dic, perdidas: perd }).estimativas.forEach(e => { AACPD[e.i][e.j] = e.valor; });
+    anovaDBC(AACPD, { dic: !!cfg.dic, perdidas: perd }).estimativas.forEach(e => {
+      if (_todosObsNaoNeg && e.valor < 0) { AACPD[e.i][e.j] = 0; estimativaTruncada = true; }
+      else AACPD[e.i][e.j] = e.valor;
+    });
   const mAACPD = AACPD.map(media);
   const mSeveridade = cubo.map(bl => tempos.map((_, ie) => media(bl.map(s => s[ie]))));
 
@@ -525,10 +545,14 @@ function analisar(cfg) {
      inteira; agora a eficácia fica nula e o motivo vai junto, como no descrever. */
   const semEficacia = !(mAACPD[iTest] > 0);
   const eficacia = mAACPD.map((m, i) => (i === iTest || semEficacia) ? null : abbott(m, mAACPD[iTest]));
+  const avisos = estimativaTruncada
+    ? ["Estimativa de Yates negativa para parcela perdida em variável não-negativa foi limitada a 0 na média e eficácia de Abbott."]
+    : [];
 
   return {
     tratamentos, blocos, tempos, testemunha,
     semEficacia: semEficacia ? "AACPD da testemunha igual a zero. Não é possível calcular a eficácia de Abbott." : null,
+    estimativaTruncada, avisos,
     aacpdParcela: AACPD, mediaAACPD: mAACPD, mediaSeveridade: mSeveridade,
     eficacia, anova, dms, dmsFaixa, letras,
     q: qTukey(anova.k, anova.glErro),

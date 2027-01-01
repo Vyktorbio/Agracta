@@ -81,12 +81,18 @@ function intervalos(dias,pontos){
   var out=[];
   for(var i=1;i<un.length;i++){
     var a=un[i-1],b=un[i],ini=diaMs(a.data),fim=diaMs(b.data),nd=Math.round((fim-ini)/864e5);
-    var lidos=[];for(var t=ini+864e5;t<=fim;t+=864e5){var k=new Date(t).toISOString().slice(0,10);if(porDia[k])lidos.push(porDia[k]);}
-    var ok=nd>0&&lidos.length>=Math.ceil(nd*0.8);
-    var ch=lidos.map(function(d){return d.chuva;});
+    var lidos=[];for(var t=ini+864e5;t<=fim;t+=864e5){var k=new Date(t).toISOString().slice(0,10);var reg=porDia[k];if(reg&&(fin(reg.chuva)||fin(reg.tmed)||fin(reg.urmed)))lidos.push(reg);}
+    var minDias=Math.ceil(nd*0.8);
+    var ch=lidos.map(function(d){return d.chuva;}).filter(fin);
+    var tm=lidos.map(function(d){return d.tmed;}).filter(fin);
+    var ur=lidos.map(function(d){return d.urmed;}).filter(fin);
+    var okCh=nd>0&&ch.length>=minDias;
+    var okTm=nd>0&&tm.length>=minDias;
+    var okUr=nd>0&&ur.length>=minDias;
+    var ok=nd>0&&lidos.length>=minDias&&(okCh||okTm||okUr);
     out.push({de:a.data,ate:b.data,dias:nd,antes:a.valor,depois:b.valor,delta:b.valor-a.valor,
-      chuva:ok?soma(ch):null,diasChuva:ok?ch.filter(function(v){return fin(v)&&v>=LIMIAR_CHUVA;}).length:null,
-      tmed:ok?media(lidos.map(function(d){return d.tmed;})):null,urmed:ok?media(lidos.map(function(d){return d.urmed;})):null,
+      chuva:okCh?soma(ch):null,diasChuva:okCh?ch.filter(function(v){return v>=LIMIAR_CHUVA;}).length:null,
+      tmed:okTm?media(tm):null,urmed:okUr?media(ur):null,
       completo:ok});
   }
   return out;

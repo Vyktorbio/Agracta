@@ -115,18 +115,24 @@ def _decisao_letras(valores, grupos, alfa=0.05, sk_threshold=SEMPRE_TUKEY):
 
     gs = [valores[grupos == g] for g in niveis]
     # homogeneidade (Levene) e normalidade dos resíduos (Shapiro)
-    try:
-        out["p_levene"] = float(stats.levene(*gs, center="median")[1])
-    except Exception:
+    if max(g.size for g in gs) < 3:
         out["p_levene"] = None
-    grand = np.concatenate([g - g.mean() for g in gs])
-    try:
-        out["p_shapiro"] = float(stats.shapiro(grand)[1]) if grand.size >= 3 else None
-    except Exception:
         out["p_shapiro"] = None
+    else:
+        try:
+            pl = float(stats.levene(*gs, center="median")[1])
+            out["p_levene"] = pl if np.isfinite(pl) else None
+        except Exception:
+            out["p_levene"] = None
+        grand = np.concatenate([g - g.mean() for g in gs])
+        try:
+            ps = float(stats.shapiro(grand)[1]) if grand.size >= 3 else None
+            out["p_shapiro"] = ps if (ps is not None and np.isfinite(ps)) else None
+        except Exception:
+            out["p_shapiro"] = None
 
-    normal = (out["p_shapiro"] is not None and out["p_shapiro"] >= alfa and
-              out["p_levene"] is not None and out["p_levene"] >= alfa)
+    normal = ((out["p_shapiro"] is None or out["p_shapiro"] >= alfa) and
+              (out["p_levene"] is None or out["p_levene"] >= alfa))
 
     if normal:
         # MSE e gl do erro de uma ANOVA de uma via

@@ -153,7 +153,7 @@ def detectar_resposta(serie, n_total=None, nome=None):
         return {"tipo": "desconhecido", "detalhe": "coluna sem valores numéricos válidos",
                 "valores": arr, "positivo": None}
 
-    todos_inteiros = np.all(np.isclose(validos, np.round(validos)))
+    todos_inteiros = bool(np.all(np.isfinite(validos)) and np.all(np.abs(validos - np.round(validos)) <= 1e-9))
     minimo, maximo = float(np.min(validos)), float(np.max(validos))
     distintos = np.unique(validos)
 

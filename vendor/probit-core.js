@@ -264,7 +264,9 @@
     // Qui-quadrado de Pearson
     let chi2 = 0;
     const table = P.groups.map((g, i) => {
-      const p = fit.probs[i].p, exp = g.n * p, res = g.r - exp, sres = res / Math.sqrt(g.n * p * (1 - p));
+      const p = fit.probs[i].p, exp = g.n * p, res = g.r - exp;
+      const pEff = Math.min(Math.max(p, 1e-12), 1 - 1e-12);
+      const sres = res === 0 ? 0 : res / Math.sqrt(g.n * pEff * (1 - pEff));
       chi2 += sres * sres;
       return { dose: g.isCtrl ? 0 : g.dose, isCtrl: !!g.isCtrl, n: g.n, r: g.r, expected: exp, residual: res, p, stdResid: sres };
     });

@@ -33,6 +33,8 @@ import re
 
 import numpy as np
 
+from statsmodels.tools.sm_exceptions import MissingDataError
+
 from . import detect, diagnostics as diag, doseresponse, anova as anova_mod, glmcount
 from . import posthoc, contrastes, mistos, equivalencia, dosecontinua, efeito, subdividida
 
@@ -334,6 +336,10 @@ def _analisar(dados, papeis, opcoes=None):
     if tipo == "contagem" and chaves is not None and not dinfo["tem_dose"]:
         if opcoes.get('comparacao') in ('equivalencia', 'nao_inferioridade'):
             return {'ok': False, 'erro': EQUIVALENCIA_SEM_ESCALA}
+        y_cnt = np.asarray(rinfo["valores"], float)
+        ha_cnt = np.isfinite(y_cnt)
+        if np.any(y_cnt[ha_cnt] < 0):
+            raise ValueError('Uma contagem não pode ter valores negativos. Confira os dados ou mude o tipo da resposta para contínua.')
         return _rodar_anova(relatorio, dados, rinfo, fatores_cols, fatores_vals, bloco, chaves, tipo, alfa,
                             opcoes, avisos, escala_fixa=ESCALA_CONTAGEM)
 
@@ -359,6 +365,8 @@ def _analisar(dados, papeis, opcoes=None):
         # tratamento apagava o delineamento e deixava o modelo saturado.
         relatorio['decisao'] = 'Resposta binária analisada por GLM Binomial, preservando os blocos informados.'
         relatorio['analise'] = glmcount.glm_proporcao(rinfo['valores'], np.ones(len(resp)), chaves, alfa, bloco=bloco, maior_melhor=bool(opcoes.get('maior_melhor', True)))
+        if relatorio['analise'].get('separacao'):
+            avisos.append('Separação completa/quase-separação detectada na resposta binária (efeito Hauck-Donner); pares afetados comparados por razão de verossimilhança.')
         return relatorio
 
     # ----------------------------------------------------------------- #
@@ -428,15 +436,25 @@ def _rodar_dose_resposta(dados, papeis, rinfo, chaves, fatores_cols, opcoes, alf
     link_op = opcoes.get("link", "auto")
     if len(grupos) > 1 and link_op == "auto":
         try:
-            dd_all = np.log10(dose[dose > 0]) if log_dose else dose[dose > 0]
             sel_all = dose > 0
             if rinfo["tipo"] == "binomial":
+                d_all = dose[sel_all]
                 y_all = vals[sel_all]; n_all = np.asarray(rinfo["n_total"], float)[sel_all]
-                pool = doseresponse.analisar_dose_resposta(
-                    dose[sel_all], y_all, n_all, controle_mort=controle,
-                    log_dose=log_dose, link="auto", alfa=alfa)
-                link_op = pool["link"]
+            else:
+                ud_all = np.unique(dose[sel_all])
+                dd_a, yy_a, nn_a = [], [], []
+                for u in ud_all:
+                    su = sel_all & (dose == u)
+                    dd_a.append(u); yy_a.append(float(np.nansum(vals[su])))
+                    nn_a.append(int(np.sum(su & ~np.isnan(vals))))
+                d_all, y_all, n_all = np.array(dd_a), np.array(yy_a), np.array(nn_a)
+            pool = doseresponse.analisar_dose_resposta(
+                d_all, y_all, n_all, controle_mort=controle,
+                log_dose=log_dose, link="auto", alfa=alfa)
+            link_op = pool["link"]
         except Exception:
+            link_op = "logit"
+        if link_op not in ("probit", "logit"):
             link_op = "logit"
 
     curvas, dados_grupos = [], []
@@ -709,5 +727,5 @@ def analisar(dados,papeis,opcoes=None):
                 rel['comparacao_medias'] = {'equivalencia': _equivalencia(
                     cm['misto'], opcoes, float(opcoes.get('alfa',.05)), bool(opcoes.get('maior_melhor',True)))}
         return rel
-    except (ValueError, RuntimeError, np.linalg.LinAlgError) as e:
+    except (ValueError, RuntimeError, np.linalg.LinAlgError, MissingDataError) as e:
         return {'ok':False,'erro':str(e)}

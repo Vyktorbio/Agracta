@@ -545,7 +545,7 @@ def _desenho_bidirecional(estratos):
     """
     out = []
     for e in estratos:
-        trats = list(e["grupos"].keys())
+        trats = sorted(e["grupos"].keys())
         blocos = sorted({str(b) for t in trats for b in e["blocos"][t] if str(b).strip()})
         if len(trats) < 2 or len(blocos) < 3:
             return None
@@ -569,7 +569,8 @@ def _desenho_bidirecional(estratos):
         if gl < 1:
             return None
         out.append({"y": np.asarray(ys, float), "ti": ti, "bi": bi,
-                    "a": len(trats), "r": len(blocos), "gl": int(gl)})
+                    "a": len(trats), "r": len(blocos), "gl": int(gl),
+                    "trats": trats, "blocos": blocos})
     return out or None
 
 
@@ -597,8 +598,20 @@ def _ruido_correlato(mats, rng, N):
     ficar acima na seguinte; sortear cada data por conta própria deixava o nulo
     estreito demais e acusava estudo honesto com muitas datas.
     """
-    a, r = max(d["a"] for d in mats), max(d["r"] for d in mats)
-    cel = [d["ti"] * r + d["bi"] for d in mats]
+    if all("trats" in d and "blocos" in d for d in mats):
+        todos_trats = sorted({t for d in mats for t in d["trats"]})
+        todos_blocos = sorted({b for d in mats for b in d["blocos"]})
+        tmap = {t: i for i, t in enumerate(todos_trats)}
+        bmap = {b: i for i, b in enumerate(todos_blocos)}
+        a, r = len(todos_trats), len(todos_blocos)
+        cel = [
+            np.array([tmap[d["trats"][ti]] * r + bmap[d["blocos"][bi]]
+                      for ti, bi in zip(d["ti"], d["bi"])], np.intp)
+            for d in mats
+        ]
+    else:
+        a, r = max(d["a"] for d in mats), max(d["r"] for d in mats)
+        cel = [d["ti"] * r + d["bi"] for d in mats]
     D = len(mats)
     C = np.eye(D)
     if D > 1:
