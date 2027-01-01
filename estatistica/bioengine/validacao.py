@@ -388,14 +388,41 @@ def precisao(y, nivel=None, analista=None, dia=None, matriz=None, grupo=None, al
     cond = _combine_labels([analista, dia, matriz, grupo])
     reprod = {"aplicavel": False}
     if cond is not None:
-        st = _stats(np.asarray(y, dtype=float)[np.isfinite(y)])
-        reprod = {
-            "aplicavel": st.get("n", 0) >= 2,
-            "s_R": st.get("dp"),
-            "cv_R": st.get("cv"),
-            "n": st.get("n"),
-            "condicoes": len(set(cond)),
-        }
+        if nivel is not None:
+            grupos_R = _groups(y, nivel, min_n=2)
+            ss_R = 0.0
+            gl_R = 0
+            ss_cv_rel = 0.0
+            gl_cv = 0
+            por_nivel = []
+            for lv, vals in grupos_R:
+                ss_R += float(np.sum((vals - np.mean(vals)) ** 2))
+                gl_R += int(vals.size - 1)
+                st_lv = _stats(vals)
+                if st_lv.get("cv") is not None and np.isfinite(st_lv["cv"]):
+                    ss_cv_rel += (vals.size - 1) * (st_lv["cv"] ** 2)
+                    gl_cv += int(vals.size - 1)
+                por_nivel.append({"nivel": lv, **st_lv})
+            s_R = math.sqrt(ss_R / gl_R) if gl_R > 0 else None
+            cv_R = math.sqrt(ss_cv_rel / gl_cv) if gl_cv > 0 else None
+            reprod = {
+                "aplicavel": s_R is not None,
+                "s_R": s_R,
+                "cv_R": cv_R,
+                "n": int(sum(v.size for _, v in grupos_R)),
+                "gl": int(gl_R),
+                "condicoes": len(set(cond)),
+                "por_nivel": por_nivel,
+            }
+        else:
+            st = _stats(np.asarray(y, dtype=float)[np.isfinite(y)])
+            reprod = {
+                "aplicavel": st.get("n", 0) >= 2,
+                "s_R": st.get("dp"),
+                "cv_R": st.get("cv"),
+                "n": st.get("n"),
+                "condicoes": len(set(cond)),
+            }
     return {
         "repetibilidade": repet,
         "precisao_intermediaria": fatores,

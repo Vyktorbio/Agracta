@@ -33,14 +33,20 @@ _PROBS = [0.10, 0.25, 0.50, 0.90, 0.95, 0.99]
 
 
 def _link_obj(nome):
-    return L.Probit() if nome == "probit" else L.Logit()
+    if nome == "probit":
+        return L.Probit()
+    if nome == "logit":
+        return L.Logit()
+    raise ValueError(f"Ligação inválida: '{nome}'. Use 'probit' ou 'logit'.")
 
 
 def _quantil(nome, p):
     """Valor da função de ligação no ponto p: probit=Phi^-1(p); logit=log(p/(1-p))."""
     if nome == "probit":
         return stats.norm.ppf(p)
-    return np.log(p / (1 - p))
+    if nome == "logit":
+        return np.log(p / (1 - p))
+    raise ValueError(f"Ligação inválida: '{nome}'. Use 'probit' ou 'logit'.")
 
 
 def abbott(prop_obs, controle):

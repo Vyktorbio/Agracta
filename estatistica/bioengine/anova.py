@@ -78,9 +78,12 @@ def _numeros(valores):
         if t.lower() in ('', 'na', 'nan', 'null', 'none'):
             out.append(np.nan); continue
         try:
-            out.append(float(t))
+            fval = float(t)
         except ValueError:
             raise ValueError(f'A covariável tem valor que não é número: "{v}". Corrija a coluna.')
+        if not np.isfinite(fval):
+            raise ValueError(f'A covariável contém valor infinito ("{v}"). Corrija a coluna.')
+        out.append(fval)
     return np.asarray(out, float)
 
 
@@ -176,9 +179,13 @@ def _erro_dos_que_variam(df, nomes_fatores, tem_bloco):
     if not fixos:
         return None
     dv = df[~df[f].astype(str).isin(fixos)]
+    if dv.empty:
+        return {"sem_residuo": True, "fixos": fixos, "residuos": np.asarray([], float), "modo": "dentro"}
     if dv[f].nunique() >= 2:
         try:
             m, _, _ = _ajustar(dv, nomes_fatores, tem_bloco)
+            if sem_residuo(m.ssr, dv["y"]):
+                return {"sem_residuo": True, "fixos": fixos, "residuos": np.asarray(m.resid.values, float), "modo": "modelo"}
             return {"mse": float(m.mse_resid), "gl": float(m.df_resid), "fixos": fixos,
                     "residuos": np.asarray(m.resid.values, float), "modo": "modelo"}
         except ValueError:
@@ -187,7 +194,10 @@ def _erro_dos_que_variam(df, nomes_fatores, tem_bloco):
     gl = len(dv) - dv[f].nunique()
     if gl < 1:
         return None
-    return {"mse": float((r**2).sum())/gl, "gl": float(gl), "fixos": fixos,
+    ssr_d = float((r**2).sum())
+    if sem_residuo(ssr_d, dv["y"]):
+        return {"sem_residuo": True, "fixos": fixos, "residuos": r.to_numpy(float), "modo": "dentro"}
+    return {"mse": ssr_d / gl, "gl": float(gl), "fixos": fixos,
             "residuos": r.to_numpy(float), "modo": "dentro"}
 
 
@@ -224,6 +234,8 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
         if faltam:
             return {'ok': False, 'erro': (f'{faltam} {_pl(faltam, "parcela tem", "parcelas têm")} resposta sem o valor da covariável. '
                                           'Complete a covariável ou tire a covariável da análise; nenhuma parcela foi excluída.')}
+        if np.any(np.isinf(df["covariavel"])):
+            return {'ok': False, 'erro': 'A covariável contém valor infinito. Confira a entrada.'}
         if float(df["covariavel"].std(ddof=0)) <= 1e-12 * max(1.0, abs(float(df["covariavel"].mean()))):
             return {'ok': False, 'erro': 'A covariável tem o mesmo valor em todas as parcelas: ela não explica nada. Tire-a da análise.'}
     if quadrado:
@@ -288,8 +300,16 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
         transformacao, f_escala, inversa = escala_fixa
         usada = transformacao
         df = df.copy()
-        df["y"] = f_escala(df["y"].to_numpy(float))
-        modelo, aov, formula = _ajustar(df, nomes_fatores, tem_bloco)
+        y_tr = np.asarray(f_escala(df["y"].to_numpy(float)), float)
+        if not np.all(np.isfinite(y_tr)):
+            return {'ok': False, 'erro': f'A transformação fixa ({transformacao}) gerou valores inválidos (fora do domínio dos dados). Confira os valores da resposta.'}
+        df["y"] = y_tr
+        try:
+            modelo, aov, formula = _ajustar(df, nomes_fatores, tem_bloco)
+        except ValueError as e:
+            return {'ok': False, 'erro': str(e)}
+        if sem_residuo(modelo.ssr, df["y"]):
+            return {'ok': False, 'erro': 'Sem variação residual estimável na escala transformada. Apresente médias e dados individuais; não há base para teste F ou letras.'}
         transformar_auto = False
     grupos = [g["y"].values for _, g in df.groupby("_grp")]
     erro = _erro(df)
@@ -312,6 +332,8 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
                     continue
                 modelo_t, aov_t, formula_t = _ajustar(df2, nomes_fatores, tem_bloco)
                 erro_t = _erro(df2)
+                if erro_t and erro_t.get("sem_residuo"):
+                    continue
                 norm_t, homog_t, ok_t = _pressupostos(df2, modelo_t, erro_t)
                 sc = _score(norm_t, homog_t)
                 if sc > base and (melhor is None or sc > melhor[0]):
@@ -322,6 +344,9 @@ def anova(resp, fatores, bloco=None, alfa=0.05, transformar_auto=True,
         if melhor is not None:
             (_, nome_t, modelo, aov, formula, norm, homog, df, inversa, erro, pressupostos_ok) = melhor
             transformacao, usada = nome_t, nome_t
+
+    if erro and erro.get("sem_residuo"):
+        return {'ok': False, 'erro': 'Sem variação residual estimável nos tratamentos que variam. Apresente médias e dados individuais; não há base para teste F ou letras.'}
 
     # extrai QME e g.l. do erro
     mse = float(modelo.mse_resid)
@@ -481,11 +506,13 @@ def _resumo_covariavel(df, nomes_fatores, tem_bloco, modelo, alfa, escala, media
                       "a ANOVA sem covariável é a mais simples de defender.")
     # Inclinação comum (paralelismo das retas)
     try:
-        trat = " + ".join(f"C({f})" for f in nomes_fatores)
-        inter = ":".join(f"C({f})" for f in nomes_fatores)
         ctrl = "".join(f" + C({c})" for c in _controles(df))
-        cheio = smf.ols(f"y ~ {trat}{ctrl} + covariavel + {inter}:covariavel", data=df).fit()
-        if cheio.df_resid >= 1:
+        if len(nomes_fatores) == 2:
+            trat_cov = f"C({nomes_fatores[0]})*C({nomes_fatores[1]})*covariavel"
+        else:
+            trat_cov = " + ".join(f"C({f})*covariavel" for f in nomes_fatores)
+        cheio = smf.ols(f"y ~ {trat_cov}{ctrl}", data=df).fit()
+        if cheio.df_resid >= 1 and cheio.df_model > modelo.df_model:
             F, p_int, gl_int = cheio.compare_f_test(modelo)
             info["paralelismo"] = {"F": float(F), "p": float(p_int), "gl": float(gl_int)}
             if p_int < alfa:

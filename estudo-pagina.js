@@ -684,7 +684,7 @@ function destaques(st,s,reps){
    var media=vals.reduce(function(a,b){return a+b;},0)/vals.length;
    h+=destaque(num(media,2)+'<small> '+e(unit(ultima))+'</small>','Média de '+ultima.variavel,quando+' · média dos tratamentos');
   }
-  var maior=ultima.sentido==='maior';
+  var maior=maiorPrimeiro(ultima);
   var melhor=atual.filter(function(r){return Number.isFinite(r.media);})
     .sort(function(a,b){return maior?b.media-a.media:a.media-b.media;})[0];
   if(melhor){

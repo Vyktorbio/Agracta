@@ -98,7 +98,7 @@ function csv(linhas){ return '\uFEFF' + linhas.map(function(l){ return l.map(cam
 
 /* ------------------------------------------------- tabelas do relatório */
 /* A MESMA regra do reproduzir.py (função tabelas): mudar uma, mudar a outra. */
-var ORDEM_COMPARACAO = ['tukey', 'ajustadas', 'controle', 'equivalencia', 'dunn'];
+var ORDEM_COMPARACAO = ['tukey', 'ajustadas', 'misto', 'controle', 'equivalencia', 'dunn'];
 function escolherComparacao(rel, opcoes){
   var cm = (rel && rel.comparacao_medias) || {};
   var pt = String((rel && rel.posteste) || (opcoes && opcoes.posteste) || '').toLowerCase();

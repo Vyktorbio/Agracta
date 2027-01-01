@@ -45,9 +45,9 @@ function _ncdf(x){ return 1-0.5*_erfc(x/Math.SQRT2); }
    um par (tratamentos, GL do erro) fica guardado (_qtukey). test_abertura_leve_2.js
    compara bit a bit com a conta original. */
 function _prange(w,k){ if(w<=0)return 0; var lo=-8,hi=8,n=240,h=(hi-lo)/n,sum=0,g=_prange._g; if(!g){ var SQ=Math.sqrt(2*Math.PI); g=_prange._g={d:[],p:[]}; for(var j=0;j<=n;j++){ var v=lo+j*h; g.d.push(Math.exp(-v*v/2)/SQ); g.p.push(_ncdf(v)); } } for(var i=0;i<=n;i++){ var u=lo+i*h,f=g.d[i]*Math.pow(g.p[i]-_ncdf(u-w),k-1),wg=(i===0||i===n)?1:(i%2?4:2); sum+=wg*f; } return Math.min(1,Math.max(0,k*sum*h/3)); }
-function _ptukey(q,k,nu){ if(nu>2000) return _prange(q,k); var c=(nu/2)*Math.log(nu/2)-_lgamma(nu/2), lo=1e-4, hi=Math.max(3,1+10/Math.sqrt(Math.max(1,nu))), n=160, h=(hi-lo)/n, sum=0; for(var i=0;i<=n;i++){ var s=lo+i*h, dens=Math.exp(Math.log(2)+c+(nu-1)*Math.log(s)-nu*s*s/2), f=_prange(q*s,k)*dens, wg=(i===0||i===n)?1:(i%2?4:2); sum+=wg*f; } return Math.min(1,Math.max(0,sum*h/3)); }
+function _ptukey(q,k,nu){ if(nu>2000) return _prange(q,k); var c=(nu/2)*Math.log(nu/2)-_lgamma(nu/2), lo=1e-4, hi=Math.max(3,1+10/Math.sqrt(Math.max(1,nu))), n=160; if(nu<=2||q>25){ var mid=Math.min(hi,14/Math.max(q,1)), s2=function(a,b){ var h2=(b-a)/n, sm=0; for(var j=0;j<=n;j++){ var s0=a+j*h2, d0=Math.exp(Math.log(2)+c+(nu-1)*Math.log(s0)-nu*s0*s0/2), f0=_prange(q*s0,k)*d0, w0=(j===0||j===n)?1:(j%2?4:2); sm+=w0*f0; } return sm*h2/3; }; return Math.min(1,Math.max(0,s2(1e-12,mid)+(mid<hi?s2(mid,hi):0))); } var h=(hi-lo)/n, sum=0; for(var i=0;i<=n;i++){ var s=lo+i*h, dens=Math.exp(Math.log(2)+c+(nu-1)*Math.log(s)-nu*s*s/2), f=_prange(q*s,k)*dens, wg=(i===0||i===n)?1:(i%2?4:2); sum+=wg*f; } return Math.min(1,Math.max(0,sum*h/3)); }
 /* q a 5% com 1 GL no erro, k de 2 a 20 (R/SciPy): a busca para em 30 e erra em poucos GL. */
-function _qtukey(k,nu,alpha){ alpha=alpha||0.05; var memo=_qtukey._m||(_qtukey._m={}),ch=k+'|'+nu+'|'+alpha; if(memo[ch]!==undefined) return memo[ch]; var target=1-alpha,lo=0.1,hi=30; if(nu===1&&alpha===0.05&&k<=20) return (memo[ch]=[17.9693,26.9755,32.8187,37.0815,40.4076,43.1186,45.3973,47.3566,49.0710,50.5922,51.9574,53.1939,54.3230,55.3607,56.3202,57.2119,58.0441,58.8241,59.5576][k-2]); for(var it=0;it<60;it++){ var mid=(lo+hi)/2; if(_ptukey(mid,k,nu)<target) lo=mid; else hi=mid; } return (memo[ch]=(lo+hi)/2); }
+function _qtukey(k,nu,alpha){ if(alpha===undefined) alpha=0.05; if(typeof alpha!=='number'||!isFinite(alpha)||alpha<=0||alpha>=1) throw new Error('_qtukey: alpha precisa estar entre 0 e 1'); if(!(k>=2)||!(nu>=1)) throw new Error('_qtukey: k >= 2 e nu >= 1'); var memo=_qtukey._m||(_qtukey._m={}),ch=k+'|'+nu+'|'+alpha; if(memo[ch]!==undefined) return memo[ch]; var target=1-alpha,lo=0.1,hi=30; if(nu===1&&alpha===0.05&&k<=20) return (memo[ch]=[17.9693,26.9755,32.8187,37.0815,40.4076,43.1186,45.3973,47.3566,49.0710,50.5922,51.9574,53.1939,54.3230,55.3607,56.3202,57.2119,58.0441,58.8241,59.5576][k-2]); if(_ptukey(hi,k,nu)<target){ while(_ptukey(hi,k,nu)<target&&hi<1e6){ lo=hi; hi*=2; } } for(var it=0;it<60;it++){ var mid=(lo+hi)/2; if(_ptukey(mid,k,nu)<target) lo=mid; else hi=mid; } return (memo[ch]=(lo+hi)/2); }
 function _tukeyLetters(order, tMean, hsd){ var n=order.length, m=order.map(function(id){return tMean[id];}); var ivs=[], lastB=-1; for(var a=0;a<n;a++){ var b=a; while(b+1<n && Math.abs(m[a]-m[b+1])<=hsd+1e-9) b++; if(b>lastB){ ivs.push([a,b]); lastB=b; } } var lt=order.map(function(){return '';}); ivs.forEach(function(iv,ki){ var ch=ki<26?String.fromCharCode(97+ki):ki<52?String.fromCharCode(39+ki):'('+(ki+1)+')'; for(var x=iv[0];x<=iv[1];x++) lt[x]+=ch; }); var out={}; order.forEach(function(id,i){ out[id]=lt[i]; }); return out; }
 /* ANOVA em blocos casualizados (DBC, blocos=repetições) + Tukey 5% p/ UMA avaliação+variável. null se desbalanceado/insuficiente. */
 /* ===== O ESTUDO TEM REPLICAÇÃO DE VERDADE? =================================
@@ -334,7 +334,7 @@ function buildStudyRecord(qid,s){
       }catch(e){}
       return false;
     }
-    function _audpc(v,tr){ var pts=_bv[v]; if(!pts||pts.length<2)return null; var t0=new Date(pts[0].date), days=pts.map(function(p){return Math.max(0,Math.round((new Date(p.date)-t0)/864e5));}); var ss=0,prev=null,pt=null; for(var i=0;i<pts.length;i++){ var mm=pts[i].m, y=mm&&mm[tr]&&mm[tr][v]; if(y==null)return null; if(prev!=null)ss+=(prev+y)/2*(days[i]-pt); prev=y; pt=days[i]; } return ss; }
+    function _audpc(v,tr){ return _audpcPorDia(_bv[v], v, tr); }
     L.push(''); L.push('RESUMO — média por avaliação · (% controle vs testemunha '+_test+'; em medida como altura ou produtividade, ± % sobre a testemunha) · AACPD');
     var _rh='Variável\tTrat'; _avsR.forEach(function(a){ _rh+='\t'+(isoToBR(a.data)||''); }); _rh+='\tAACPD';
     L.push(_rh);
@@ -2749,6 +2749,27 @@ function avResultHtml(study, av){
   });
   return h;
 }
+/* Agrupa avaliações na mesma data pela média antes de integrar a AACPD por trapézio. */
+function _audpcPorDia(pts, v, tr){
+  if(!pts||pts.length<2) return null;
+  var porDia={}, ordem=[];
+  for(var i=0;i<pts.length;i++){
+    var dk=String(pts[i].date||'').slice(0,10);
+    var mm=pts[i].m, y=mm&&mm[tr]&&mm[tr][v];
+    if(y==null) return null;
+    if(!porDia[dk]){ porDia[dk]={sum:0,n:0}; ordem.push(dk); }
+    porDia[dk].sum+=Number(y); porDia[dk].n++;
+  }
+  ordem.sort();
+  if(ordem.length<2) return null;
+  var t0=new Date(ordem[0]), ss=0, prev=null, pt=null;
+  for(var j=0;j<ordem.length;j++){
+    var dk2=ordem[j], d=Math.max(0,Math.round((new Date(dk2)-t0)/864e5)), val=porDia[dk2].sum/porDia[dk2].n;
+    if(prev!=null) ss+=(prev+val)/2*(d-pt);
+    prev=val; pt=d;
+  }
+  return ss;
+}
 function studyAudpcHtml(study){
   /* A prévia é antes da 1ª aplicação: não entra na curva. A folha de gráficos
      (prancha) já a deixava de fora; a tabela dizia "5 datas" e a folha "4". */
@@ -2765,6 +2786,9 @@ function studyAudpcHtml(study){
   var test=studyTestemunha(study), ts=(study.tratamentos||[]), h='';
   Object.keys(byVar).forEach(function(v){
     var pts=byVar[v]; if(pts.length<2) return;
+    var unDatas=[]; pts.forEach(function(p){ var dk=String(p.date||'').slice(0,10); if(unDatas.indexOf(dk)<0) unDatas.push(dk); });
+    unDatas.sort();
+    if(unDatas.length<2) return;
     var _ac=_avCfgDoEstudo(study,v),_ar=(_ac&&_ac.varcfg||{})[v]||{};
     /* Nota de escala é ordinal: sem área sob a curva. O índice de McKinney (%)
        é contínuo e tem AACPD — sumir com ela em toda escala era regressão. */
@@ -2781,13 +2805,14 @@ function studyAudpcHtml(study){
     /* Diâmetro de colônia em placa também não tem AACPD: o crescimento micelial
        se resume por inibição e IVCM, no painel do bioensaio. */
     if(study.tipoEstudo==='Fungo in vitro' && window.BioensaioCore && BioensaioCore.papelDaVariavel('placa',v)==='diametro') return;
-    var t0=new Date(pts[0].date), days=pts.map(function(p){ return Math.max(0,Math.round((new Date(p.date)-t0)/864e5)); });
-    function audpc(tr){ var s=0,prev=null,pt=null; for(var i=0;i<pts.length;i++){ var y=pts[i].m[tr]&&pts[i].m[tr][v]; if(y==null) return null; if(prev!=null) s+=(prev+y)/2*(days[i]-pt); prev=y; pt=days[i]; } return s; }
+    var diasTot=Math.max(0,Math.round((new Date(unDatas[unDatas.length-1])-new Date(unDatas[0]))/864e5));
+    function audpc(tr){ return _audpcPorDia(pts, v, tr); }
     var ta=audpc(test);
     /* Só chega aqui variável de dano/doença — em 'maior' a seção já saiu acima.
        A conta é a redução de Abbott sobre a AACPD, que é o que ela sempre foi. */
     var _fora=foraVar[v]||0;
-    h+='<div class="res-title">'+esc(v)+' · '+pts.length+' datas, '+days[days.length-1]+' dias'+(_audPrev?' (sem a prévia)':'')+'</div>'+
+    var _mesmoDia=pts.length>unDatas.length?' (média no mesmo dia)':'';
+    h+='<div class="res-title">'+esc(v)+' · '+unDatas.length+' datas, '+diasTot+' dias'+_mesmoDia+(_audPrev?' (sem a prévia)':'')+'</div>'+
       (_fora?'<div class="e-hint" style="margin:0 0 6px">'+_fora+' '+_nP(_fora,'avaliação incompleta ficou','avaliações incompletas ficaram')+' fora da AACPD. Complete as notas para ela entrar.</div>':'')+'<div class="av-scroll"><table class="av-table"><thead><tr><th>Trat.</th><th>AACPD</th><th>% ctrl</th></tr></thead><tbody>';
     ts.forEach(function(t){ var a=audpc(t.id), ctrl;
       if(t.id===test) ctrl='<b>test.</b>';
@@ -2940,7 +2965,7 @@ function studyChartsHtml(study,qid){
     }catch(_e){}
     var _notaInc=_soIncompleta?'<div class="e-hint" style="margin:0 0 6px">Leitura incompleta: '+(_avNotasFaltando(study,lastAv,v)===1?'falta ':'faltam ')+_avNotasFaltando(study,lastAv,v)+' '+_nP(_avNotasFaltando(study,lastAv,v),'nota','notas')+'. O ranking pode mudar quando ela for completada.</div>'
       :(_pulada?'<div class="e-hint" style="margin:0 0 6px">A leitura de '+esc(_momentoRotulo(_pulada,study))+' está incompleta ('+(_avNotasFaltando(study,_pulada,v)===1?'falta ':'faltam ')+_avNotasFaltando(study,_pulada,v)+' '+_nP(_avNotasFaltando(study,_pulada,v),'nota','notas')+') e ficou fora do ranking.</div>':'');
-    if(lastAv){ test=((lastAv.varcfg||{})[v]||{}).referencia||studyTestemunha(study);var _mai=(_avSentido(lastAv,v)==='maior'), _metR=_avMetodoEficacia(study,lastAv,v);
+    if(lastAv){ var _cfgR=(lastAv.varcfg&&lastAv.varcfg[v])||{}; test=_cfgR.referencia||studyTestemunha(study);var _mai=(_avSentido(lastAv,v)==='maior'), _metR=_avMetodoEficacia(study,lastAv,v);
       var m=_avMeans(study,lastAv), tm=m[test]&&m[test][v], bars=[];
       ts.forEach(function(t,ti){ if(t.id===test||t.papelControle==='sem_alvo')return; var mv=m[t.id]&&m[t.id][v];
         /* Mesmo produto em vários tratamentos (curva de doses): a dose é a única
@@ -2952,8 +2977,8 @@ function studyChartsHtml(study,qid){
         bars.push({label:t.id, nome:[(_dc||(typeof tratNomeExportado==='function'?tratNomeExportado(study,t):t.produto)||''),_mt].filter(Boolean).join(' · '), cor:_chartPal(ti), val:_avEficacia(study,lastAv,v,t.id,tm,mv,_metR)}); });
       /* Do melhor para o pior. É a leitura que o bioensaio pede primeiro, e a
          ordem de cadastro não a responde. Sem valor vai para o fim. */
-      /* "Diferença sobre a testemunha" com menor = melhor: o melhor é o mais negativo. */
-      var _asc=(_metR.metodo==='ganho' && !_mai);
+      /* "Diferença sobre a testemunha" com menor = melhor explícito: o melhor é o mais negativo. */
+      var _asc=(_metR.metodo==='ganho' && _cfgR.sentido==='menor');
       bars.sort(function(a,b){ if(a.val==null) return 1; if(b.val==null) return -1; return _asc?(a.val-b.val):(b.val-a.val); });
       if(_placaVar && v===_placaVar){}
       else if(bars.length && _invAv[lastAv.id+'|'+v]) H+='<div class="res-title">'+esc(v)+' — ranking em '+esc(_momentoRotulo(lastAv,study))+'</div><div class="e-hint" style="margin:0 0 6px">Sem ranking: a testemunha passou do limite e a leitura precisa ser repetida.</div>';

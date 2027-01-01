@@ -113,7 +113,7 @@ def rodar_motor(pacote):
 
 
 # A MESMA regra de pacote-reproducao.js (tabelasDoResultado): mudar uma, mudar a outra.
-ORDEM_COMPARACAO = ['tukey', 'ajustadas', 'controle', 'equivalencia', 'dunn']
+ORDEM_COMPARACAO = ['tukey', 'ajustadas', 'misto', 'controle', 'equivalencia', 'dunn']
 
 
 def escolher_comparacao(rel, opcoes):

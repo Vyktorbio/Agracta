@@ -196,16 +196,18 @@
     s += '</svg>';
 
     var H2 = 260, m2 = { l: 54, r: 18, t: 14, b: 40 }, todos = [];
-    R.preps.forEach(function (p, i) { p.table.forEach(function (r) { todos.push({ i: i, p: r.p, s: r.stdResid }); }); });
-    var ymax = Math.max(3, Math.ceil(Math.max.apply(null, todos.map(function (a) { return Math.abs(a.s); }))));
+    R.preps.forEach(function (p, i) { p.table.forEach(function (r) { if (isFinite(r.p) && isFinite(r.stdResid)) todos.push({ i: i, p: r.p, s: r.stdResid }); }); });
+    var maxAbs = todos.reduce(function (m, a) { return Math.max(m, Math.abs(a.s)); }, 0);
+    var ymax = Math.max(3, Math.min(50, Math.ceil(maxAbs)));
+    var step = ymax <= 6 ? 1 : (ymax <= 15 ? 2 : Math.ceil(ymax / 5));
     var X2 = function (p) { return m2.l + p * (W - m2.l - m2.r); }, Y2 = function (v) { return m2.t + (ymax - v) / (2 * ymax) * (H2 - m2.t - m2.b); };
     var r = '<svg viewBox="0 0 ' + W + ' ' + H2 + '" role="img" aria-label="Resíduos padronizados contra a probabilidade prevista">';
     r += '<rect class="band" x="' + m2.l + '" y="' + Y2(2) + '" width="' + (W - m2.l - m2.r) + '" height="' + (Y2(-2) - Y2(2)) + '"/>';
-    for (var v = -ymax; v <= ymax; v++) r += '<text x="' + (m2.l - 8) + '" y="' + (Y2(v) + 4) + '" text-anchor="end">' + v + '</text>';
+    for (var v = -ymax; v <= ymax; v += step) r += '<text x="' + (m2.l - 8) + '" y="' + (Y2(v) + 4) + '" text-anchor="end">' + v + '</text>';
     [0, .25, .5, .75, 1].forEach(function (p) { r += '<text x="' + X2(p) + '" y="' + (H2 - m2.b + 16) + '" text-anchor="middle">' + num(p) + '</text>'; });
     r += '<line class="ax" x1="' + m2.l + '" x2="' + (W - m2.r) + '" y1="' + Y2(0) + '" y2="' + Y2(0) + '"/><line class="ax" x1="' + m2.l + '" x2="' + m2.l + '" y1="' + m2.t + '" y2="' + (H2 - m2.b) + '"/>';
     r += '<text x="' + ((m2.l + W - m2.r) / 2) + '" y="' + (H2 - 6) + '" text-anchor="middle">Probabilidade prevista</text>';
-    todos.forEach(function (a) { r += '<circle class="rs ' + kls(a.i) + (Math.abs(a.s) > 2 ? ' out' : '') + '" cx="' + X2(a.p) + '" cy="' + Y2(a.s) + '" r="4"/>'; });
+    todos.forEach(function (a) { var sy = Math.max(-ymax, Math.min(ymax, a.s)); r += '<circle class="rs ' + kls(a.i) + (Math.abs(a.s) > 2 ? ' out' : '') + '" cx="' + X2(a.p) + '" cy="' + Y2(sy) + '" r="4"><title>res. padr. ' + fmt(a.s) + '</title></circle>'; });
     r += '</svg>';
 
     var leg = '<div class="legend">' + R.preps.map(function (p, i) { return '<span><span class="sw ' + cls(i) + '"></span>' + esc(p.name) + '</span>'; }).join('') + '</div>';

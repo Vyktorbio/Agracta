@@ -30,8 +30,36 @@ def _linha(design_info, nivel, blocos=None):
     return np.asarray(patsy.build_design_matrices([design_info], df)[0], float).mean(axis=0)
 
 
-def _letras_por_contraste(res, niveis, design_info, alfa, dispersao=1.0, blocos=None):
+def _lrt_par(modelo, df, a, b, dispersao, blocos, eh_proporcao):
+    """Teste da razão de verossimilhança ao fundir os níveis a e b (1 GL)."""
+    from scipy import stats as _st
+    df0 = df.copy()
+    df0["F1"] = df0["F1"].replace({b: a})
+    tem_f1 = df0["F1"].nunique() >= 2
+    if eh_proporcao:
+        if tem_f1:
+            f0 = "C(F1)" + (" + C(bloco)" if blocos else "")
+        else:
+            f0 = "C(bloco)" if blocos else "1"
+        X0 = patsy.dmatrix(f0, df0, return_type="dataframe")
+        endog0 = df0[["y", "falha"]].values
+        m0 = sm.GLM(endog0, X0, family=modelo.model.family).fit()
+    else:
+        if tem_f1:
+            f0 = "y ~ C(F1)" + (" + C(bloco)" if blocos else "")
+        else:
+            f0 = "y ~ " + ("C(bloco)" if blocos else "1")
+        m0 = smf.glm(f0, data=df0, family=modelo.model.family).fit()
+    disp = max(float(dispersao or 1.0), 1.0)
+    lr = max(0.0, float(m0.deviance - modelo.deviance)) / disp
+    p = float(_st.chi2.sf(lr, 1))
+    return lr, p
+
+
+def _letras_por_contraste(res, niveis, design_info, alfa, dispersao=1.0, blocos=None,
+                          df=None, fronteira=None, eh_proporcao=False):
     """Comparações pareadas no preditor linear -> letras."""
+    from scipy import stats as _st
     linhas = {}
     for lv in niveis:
         linhas[lv] = _linha(design_info, lv, blocos)
@@ -40,17 +68,31 @@ def _letras_por_contraste(res, niveis, design_info, alfa, dispersao=1.0, blocos=
     beta = np.asarray(res.params, float)
 
     pares, pvals, detalhes = [], [], []
+    houve_sep = False
     for i in range(len(niveis)):
         for j in range(i + 1, len(niveis)):
             a, b = niveis[i], niveis[j]
             c = linhas[a] - linhas[b]
             est = float(c @ beta)
             se = float(np.sqrt(max(c @ cov @ c, 0.0)))
-            z = est / se if se > 0 else 0.0
-            from scipy import stats as _st
-            p = 2 * (1 - _st.norm.cdf(abs(z)))
-            pares.append((a, b)); pvals.append(p)
-            detalhes.append({"g1": a, "g2": b, "dif_link": est, "ep_link": se, "z": z, "p": p})
+            sep_par = bool(
+                (fronteira and (a in fronteira or b in fronteira))
+                or (not np.isfinite(se) or se > 10.0 or abs(est) > 10.0)
+            )
+            if sep_par and df is not None:
+                houve_sep = True
+                lr, p = _lrt_par(res, df, a, b, dispersao, blocos, eh_proporcao)
+                pares.append((a, b)); pvals.append(p)
+                detalhes.append({
+                    "g1": a, "g2": b, "dif_link": None, "ep_link": None, "z": None,
+                    "estatistica_lrt": lr, "metodo": "razao_verossimilhanca",
+                    "separacao": True, "p": p,
+                })
+            else:
+                z = est / se if se > 0 else 0.0
+                p = float(2 * (1 - _st.norm.cdf(abs(z))))
+                pares.append((a, b)); pvals.append(p)
+                detalhes.append({"g1": a, "g2": b, "dif_link": est, "ep_link": se, "z": z, "p": p})
 
     pajs = _ajuste_p(pvals, "holm")
     difere = set()
@@ -59,7 +101,7 @@ def _letras_por_contraste(res, niveis, design_info, alfa, dispersao=1.0, blocos=
         det["significativo"] = bool(paj < alfa)
         if paj < alfa:
             difere.add(frozenset({a, b}))
-    return difere, detalhes
+    return difere, detalhes, houve_sep
 
 
 def _medias_preditas(res, niveis, design_info, link_inv, blocos=None):
@@ -112,13 +154,21 @@ def glm_contagem(resp, fator, alfa=0.05, bloco=None, maior_melhor=True):
 
     design_info = especificacao(modelo.model)
     dispersao = over["phi"] if (familia == "Poisson" and over["sobredisperso"]) else 1.0
-    difere, comparacoes = _letras_por_contraste(modelo, niveis, design_info, alfa, dispersao, blocos)
+    fronteira = {g for g in niveis if float(df.loc[df['F1'] == g, 'y'].sum()) == 0.0}
+    difere, comparacoes, houve_sep = _letras_por_contraste(
+        modelo, niveis, design_info, alfa, dispersao, blocos,
+        df=df, fronteira=fronteira, eh_proporcao=False
+    )
+    if houve_sep:
+        aviso_sep = ("separação completa/quase-separação detectada (efeito Hauck-Donner); "
+                     "pares afetados avaliados por razão de verossimilhança")
+        nota = f"{nota}; {aviso_sep}" if nota else aviso_sep
     medias = _medias_preditas(modelo, niveis, design_info, np.exp, blocos)
     ordem = [t for t, _ in sorted(medias.items(), key=lambda kv: kv[1], reverse=maior_melhor)]
     letras = compact_letters(ordem, difere)
 
     return {"tipo_analise": f"GLM {familia} (contagem)", "familia": familia,
-            "nota_modelo": nota, "sobredispersao": over,
+            "nota_modelo": nota, "sobredispersao": over, "separacao": houve_sep,
             "medias_estimadas": medias, "letras": letras,
             "comparacoes": comparacoes, "ordem": ordem,
             "aic": float(modelo.aic), "alfa": alfa, 'formula': formula, 'blocos': blocos,
@@ -160,13 +210,24 @@ def glm_proporcao(y, n, fator, alfa=0.05, bloco=None, maior_melhor=True):
             if over["sobredisperso"] else None)
 
     inv = lambda eta: 1 / (1 + np.exp(-eta))
-    difere, comparacoes = _letras_por_contraste(modelo, niveis, design_info, alfa, dispersao, blocos)
+    fronteira = {
+        g for g in niveis
+        if float(df.loc[df['F1'] == g, 'y'].sum()) in (0.0, float(df.loc[df['F1'] == g, 'n'].sum()))
+    }
+    difere, comparacoes, houve_sep = _letras_por_contraste(
+        modelo, niveis, design_info, alfa, dispersao, blocos,
+        df=df, fronteira=fronteira, eh_proporcao=True
+    )
+    if houve_sep:
+        aviso_sep = ("separação completa/quase-separação detectada (efeito Hauck-Donner); "
+                     "pares afetados avaliados por razão de verossimilhança")
+        nota = f"{nota}; {aviso_sep}" if nota else aviso_sep
     medias = _medias_preditas(modelo, niveis, design_info, inv, blocos)
     ordem = [t for t, _ in sorted(medias.items(), key=lambda kv: kv[1], reverse=maior_melhor)]
     letras = compact_letters(ordem, difere)
 
     return {"tipo_analise": f"GLM {familia} (proporção x de n)", "familia": familia,
-            "nota_modelo": nota, "sobredispersao": over,
+            "nota_modelo": nota, "sobredispersao": over, "separacao": houve_sep,
             "proporcoes_estimadas": medias, "letras": letras,
             "comparacoes": comparacoes, "ordem": ordem,
             "aic": float(modelo.aic), "alfa": alfa, 'formula': 'eventos/total ~ '+formula, 'blocos': blocos,
